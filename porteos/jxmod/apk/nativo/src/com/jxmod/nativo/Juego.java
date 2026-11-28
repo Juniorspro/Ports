@@ -30,6 +30,8 @@ public class Juego extends NativeActivity {
         if (Build.VERSION.SDK_INT >= 28) w.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         refrescoMaximo(w);
         super.onCreate(b);
+        // (las teclas de volumen del celular manejan el sonido del juego, la tele y la radio)
+        try { setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC); } catch (Throwable t) { }
         completa();
         // (¿hay una versión nueva de la app? la tarjeta del inicio la muestra y la baja: Actualizar.java)
         Actualizar.revisar(this);
@@ -49,9 +51,9 @@ public class Juego extends NativeActivity {
 
     // (el video que se eligió para Bugs y sugerencias: Archivo.java)
     @Override protected void onActivityResult(int pedido, int res, android.content.Intent data) { super.onActivityResult(pedido, res, data); Archivo.llego(this, pedido, res, data); }
-    @Override protected void onResume() { super.onResume(); Actualizar.alVolver(this); Voz.volver(this); Medios.volver(); }
+    @Override protected void onResume() { super.onResume(); Actualizar.alVolver(this); Voz.volver(this); Medios.volver(this); Manos.alVolver(); }
     // (en segundo plano: el micrófono se suelta y la radio y la tele se pausan; al volver, siguen)
-    @Override protected void onPause() { Voz.pausar(); Medios.pausar(); super.onPause(); }
+    @Override protected void onPause() { Voz.pausar(); Medios.pausar(); Manos.alPausar(); super.onPause(); }
     @Override protected void onDestroy() { Actualizar.soltar(this); super.onDestroy(); }
 
     /** (Rust: Ajustes → «Buscar actualización») */

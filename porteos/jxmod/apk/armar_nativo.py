@@ -27,6 +27,9 @@ MANIFIESTO = """<?xml version="1.0" encoding="utf-8"?>
   <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT"/>
   <!-- (la voz por cercanía: el micrófono, se pide al prender el botón; y los efectos de voz del celular) -->
   <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+  <!-- (tus manos con la cámara: el motor de manos en Rust; se pide al prender la opción) -->
+  <uses-permission android:name="android.permission.CAMERA"/>
+  <uses-feature android:name="android.hardware.camera" android:required="false"/>
   <!-- (si hay internet: la música del menú por YouTube o la del paquete) -->
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>

@@ -182,7 +182,7 @@ impl Juego {
             // (el mismo Ajustes del menú principal, como la web; Volver vuelve a la pausa)
             Pz::Ajustes => { self.ini.pz.abierta = false; self.ini.desde_juego = true; self.pn_abrir(super::paneles_juego::PanelIni::Opciones { tab: 0, scroll: 0.0 }); }
             Pz::Borrar => { self.pz_borrar_todo(); self.ini.pz.abierta = false; self.avisar("Se borró todo".into()); }
-            Pz::Salir => { self.ini.pz.abierta = false; self.lan_salir(); self.inicio_abrir(); }
+            Pz::Salir => { self.ini.pz.abierta = false; self.med_parar_todo(); self.lan_salir(); self.inicio_abrir(); }
             Pz::Arma => { self.ini.pz.abierta = false; self.arma_aj_abrir(); }
             Pz::Tutorial => self.tut_abrir(),
             Pz::Guardar => { self.ini.pz.abierta = false; self.pz_guardar(); }

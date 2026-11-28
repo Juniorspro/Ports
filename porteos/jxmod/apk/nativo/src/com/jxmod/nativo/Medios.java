@@ -34,6 +34,10 @@ public class Medios {
     private static final HashMap<Integer, PopupWindow> teles = new HashMap<Integer, PopupWindow>();
     private static final HashMap<Integer, WebView> webs = new HashMap<Integer, WebView>();
     private static final HashMap<Integer, String> testado = new HashMap<Integer, String>();
+    /** el video de cada tele (para volver a ponerlo al volver a la app) y las que se cerraron al irse */
+    private static final HashMap<Integer, String> vids = new HashMap<Integer, String>(), dormidas = new HashMap<Integer, String>();
+    /** el último volumen de cada tele: se vuelve a poner cuando carga la página */
+    private static final HashMap<Integer, Integer> vols = new HashMap<Integer, Integer>();
 
     // —— la radio ——
     /** suena la emisora `url` en la radio `id` (si ya sonaba otra, la cambia) */
@@ -54,11 +58,15 @@ public class Medios {
     /** la app se fue a segundo plano: pausar las radios y las teles (al volver, siguen) */
     public static synchronized void pausar() {
         for (MediaPlayer m : radios.values()) try { if (m.isPlaying()) m.pause(); } catch (Throwable t) { }
-        for (WebView w : webs.values()) try { w.evaluateJavascript("try{if(window.pl&&pl.pauseVideo)pl.pauseVideo()}catch(e){}try{if(window.jxPausa)jxPausa()}catch(e){}", null); w.onPause(); } catch (Throwable t) { }
+        // (las teles se cierran del todo —pausar el reproductor no alcanzaba: seguía sonando con la app en el fondo— y al
+        // volver se ponen de nuevo)
+        dormidas.clear(); dormidas.putAll(vids);
+        for (Integer id : new java.util.ArrayList<Integer>(teles.keySet())) teleCerrar(id);
     }
-    public static synchronized void volver() {
+    public static synchronized void volver(final Activity a) {
         for (java.util.Map.Entry<Integer, MediaPlayer> e : radios.entrySet()) try { if ("sonando".equals(estado.get(e.getKey()))) e.getValue().start(); } catch (Throwable t) { }
-        for (WebView w : webs.values()) try { w.onResume(); w.evaluateJavascript("try{if(window.pl&&pl.playVideo)pl.playVideo()}catch(e){}try{if(window.jxSigue)jxSigue()}catch(e){}", null); } catch (Throwable t) { }
+        for (java.util.Map.Entry<Integer, String> e : dormidas.entrySet()) telePoner(a, e.getKey(), e.getValue());
+        dormidas.clear();
     }
     /** «cargando», «sonando», «error» o "" */
     public static synchronized String radioEstado(int id) { String s = estado.get(id); return s == null ? "" : s; }
@@ -109,6 +117,7 @@ public class Medios {
                         }
                         return null;
                     }
+                    @Override public void onPageFinished(WebView v, String url) { Integer vo = vols.get(id); if (vo != null) try { v.evaluateJavascript("try{vol(" + vo + ")}catch(e){}", null); } catch (Throwable t) { } }
                     @Override public void onReceivedHttpError(WebView v, WebResourceRequest req, WebResourceResponse res) {
                         if (!cayo && req.isForMainFrame() && res.getStatusCode() >= 400) { cayo = true; v.loadDataWithBaseURL(ORIGEN + "/", html(v0), "text/html", "utf-8", null); }
                     }
@@ -123,7 +132,7 @@ public class Medios {
                 // ventana se ve, así el video no se frena—; sin él, afuera de la pantalla y de 256 px, como antes)
                 PopupWindow p = new PopupWindow(cont, fijo ? 1 : 256, fijo ? 1 : 256, false); p.setTouchable(false); p.setFocusable(false); p.setClippingEnabled(false);
                 View raiz = a.getWindow().getDecorView(); p.showAtLocation(raiz, Gravity.TOP | Gravity.LEFT, fijo ? 0 : -4000, fijo ? 0 : -4000);
-                teles.put(id, p); webs.put(id, w);
+                teles.put(id, p); webs.put(id, w); vids.put(id, v0);
             } catch (Throwable t) { }
         } });
     }
@@ -142,7 +151,12 @@ public class Medios {
                 if (ve && !fuera && w > 8 && h > 8) {
                     WebView v = webs.get(id);
                     if (Build.VERSION.SDK_INT >= 29 && v != null && q != null && q.length == 8) {
-                        Matrix m = new Matrix(); if (m.setPolyToPoly(new float[] { 0, 0, TW, 0, TW, TH, 0, TH }, 0, q, 0, 4)) v.setAnimationMatrix(m);
+                        // (el WebView no respeta la perspectiva de verdad —la tercera fila de la matriz—: el video se corría al
+                        // mirarlo de costado. Va la mejor afín: centrada en las 4 esquinas, con los lados promediados)
+                        float ax = ((q[2] - q[0]) + (q[4] - q[6])) / (2f * TW), ay = ((q[3] - q[1]) + (q[5] - q[7])) / (2f * TW);
+                        float bx = ((q[6] - q[0]) + (q[4] - q[2])) / (2f * TH), by2 = ((q[7] - q[1]) + (q[5] - q[3])) / (2f * TH);
+                        float cx = (q[0] + q[2] + q[4] + q[6]) / 4f, cy = (q[1] + q[3] + q[5] + q[7]) / 4f;
+                        Matrix m = new Matrix(); m.setValues(new float[] { ax, bx, cx - ax * TW / 2f - bx * TH / 2f, ay, by2, cy - ay * TW / 2f - by2 * TH / 2f, 0, 0, 1 }); v.setAnimationMatrix(m);
                     }
                     p.update(x, y, w, h);
                 } else if (Build.VERSION.SDK_INT >= 29) p.update(0, 0, 1, 1); else p.update(-4000, -4000, 256, 256);
@@ -178,9 +192,9 @@ public class Medios {
         + "</script></body></html>";
     /** el volumen (0..100) */
     public static void teleVol(final Activity a, final int id, final int v) {
-        a.runOnUiThread(new Runnable() { @Override public void run() { WebView w = webs.get(id); if (w != null) try { w.evaluateJavascript("vol(" + Math.max(0, Math.min(100, v)) + ")", null); } catch (Throwable t) { } } });
+        a.runOnUiThread(new Runnable() { @Override public void run() { vols.put(id, Math.max(0, Math.min(100, v))); WebView w = webs.get(id); if (w != null) try { w.evaluateJavascript("vol(" + Math.max(0, Math.min(100, v)) + ")", null); } catch (Throwable t) { } } });
     }
-    public static void teleParar(final Activity a, final int id) { a.runOnUiThread(new Runnable() { @Override public void run() { teleCerrar(id); } }); }
+    public static void teleParar(final Activity a, final int id) { a.runOnUiThread(new Runnable() { @Override public void run() { vids.remove(id); dormidas.remove(id); teleCerrar(id); } }); }
     private static void teleCerrar(int id) {
         PopupWindow p = teles.remove(id); WebView w = webs.remove(id); synchronized (Medios.class) { testado.remove(id); }
         try { if (p != null) p.dismiss(); } catch (Throwable t) { }

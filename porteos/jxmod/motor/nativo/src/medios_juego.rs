@@ -242,7 +242,12 @@ impl Juego {
             let esq: Vec<V> = [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|(sx, sy)| if eje_x { mundo([mejor[0] + sx * ax, c[1] + 0.06 * (caja[4] - caja[1]) + sy * ay, mejor[2]]) } else { mundo([mejor[0], c[1] + 0.06 * (caja[4] - caja[1]) + sy * ay, mejor[2] + sx * ax]) }).collect();
             (esq, mundo(mejor)) };
             let dist = ((centro[0] - cam[0]).powi(2) + (centro[1] - cam[1]).powi(2) + (centro[2] - cam[2]).powi(2)).sqrt();
-            let mut ve = !menu && dist < 30.0; let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+            let mut ve = !menu && dist < 30.0;
+            // (la pantalla de video: de atrás o casi de canto no se ve la imagen —el video encima quedaría flotando al lado—;
+            // la normal de las esquinas —abajo A, abajo B, arriba A— es la del frente, el lado de la imagen)
+            if pant.is_some() && esq.len() >= 4 { let r = |a: V, b: V| [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; let (a, b) = (r(esq[1], esq[0]), r(esq[3], esq[0])); let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; let ln = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
+                let v = r(cam, centro); let c = (n[0] * v[0] + n[1] * v[1] + n[2] * v[2]) / ln / dist.max(1e-3); if c < 0.12 { ve = false; } }
+            let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
             let mut sp = [[0f32; 2]; 4];
             for (k, p) in esq.iter().enumerate().take(4) { let cl = [vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12], vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13], vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15]];
                 if cl[2] <= 0.05 { ve = false; break; } let (sx, sy) = ((cl[0] / cl[2] * 0.5 + 0.5) * wf, (0.5 - cl[1] / cl[2] * 0.5) * hf); sp[k] = [sx, sy]; x0 = x0.min(sx); y0 = y0.min(sy); x1 = x1.max(sx); y1 = y1.max(sy); }
@@ -255,6 +260,14 @@ impl Juego {
                 if let Some(t) = self.med.teles.get_mut(&id) { if (t.3 - vv).abs() >= 3 { t.3 = vv; a.tele_vol(id as i32, vv); } } }
         }
         if self.med.t_oclu > 0.4 { self.med.t_oclu = 0.0; }
+    }
+    /// se sale de la partida o se arma otro mapa: se apagan todas las teles y las radios de la partida (la música del menú
+    /// y la estación Frutiger siguen: no están en estas listas)
+    pub(crate) fn med_parar_todo(&mut self) {
+        let teles: Vec<u32> = self.med.teles.keys().copied().collect(); self.med.teles.clear(); self.med.yt_err.clear();
+        let radios: Vec<u32> = self.med.radios.keys().copied().collect();
+        if let Some(a) = &self.med.app { for id in teles { a.tele_parar(id as i32); } }
+        for id in radios { self.med_quitar_radio(id); }
     }
     /// en los menús, las teles se esconden (el video sigue)
     pub(crate) fn med_esconder(&mut self) { if let Some(a) = &self.med.app { for id in self.med.teles.keys() { a.tele_lugar(*id as i32, [0; 4], false); } } }
