@@ -8,6 +8,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebViewClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.PopupWindow;
@@ -80,6 +83,14 @@ public class Medios {
                 // (la página del reproductor está en nuestro servidor —/api/tv—: con origen y referrer de verdad YouTube deja ver el
                 // video; armada adentro de la app daba el error 153. «video@desde-hasta»: un tramo en bucle)
                 int seg = vid.indexOf('@'); String q = seg > 0 ? vid.substring(0, seg) + "&a=" + vid.substring(seg + 1).replace("-", "&b=") : vid;
+                // (si el servidor no la tiene —todavía no se publicó o falla—, la de antes, armada acá)
+                final String v0 = vid;
+                w.setWebViewClient(new WebViewClient() {
+                    boolean cayo = false;
+                    @Override public void onReceivedHttpError(WebView v, WebResourceRequest req, WebResourceResponse res) {
+                        if (!cayo && req.isForMainFrame() && res.getStatusCode() >= 400) { cayo = true; v.loadDataWithBaseURL(ORIGEN + "/", html(v0), "text/html", "utf-8", null); }
+                    }
+                });
                 w.loadUrl(ORIGEN + "/api/tv?v=" + q);
                 PopupWindow p = new PopupWindow(w, 256, 256, false); p.setTouchable(false); p.setFocusable(false); p.setClippingEnabled(false);
                 View raiz = a.getWindow().getDecorView(); p.showAtLocation(raiz, Gravity.TOP | Gravity.LEFT, -4000, -4000);
