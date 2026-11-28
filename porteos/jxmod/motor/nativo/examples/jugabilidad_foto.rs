@@ -264,6 +264,15 @@ fn main() {
             j.aj.cielo = cielo; j.jug.pitch = pitch; j.jug.yaw = yaw; paso(&mut j, &mut m, 8); foto(&mut m, n);
         }
     }
+    if hace("pantalla") {
+        // (la pantalla de video de las Opciones: puesta delante, en 3,2 m y en 8 m)
+        j.aj.sin_ui = true; j.aj.res = 100; j.aj.dinamica = false; j.aj.turbo = false; j.aj.poner_calidad(3);
+        j.poner_mapa("RB_Flatgrass"); paso(&mut j, &mut m, 3); paso(&mut j, &mut m, 60); j.jug.pitch = 0.0;
+        j.jg.ents.poner = Some("pantalla"); paso(&mut j, &mut m, 3);
+        j.jug.yaw += 0.0; let p0 = j.jug.pos; j.jug.pos = [p0[0] - j.jug.yaw.sin() * 3.0, p0[1], p0[2] - j.jug.yaw.cos() * 3.0]; paso(&mut j, &mut m, 10); foto(&mut m, "pantalla_32");
+        if let Some(id) = j.jg.ents.lista.iter().find(|e| e.t == "pantalla").map(|e| e.id) { j.ent_pantalla_tam(id, 8.0); }
+        j.jug.pos = [p0[0] - j.jug.yaw.sin() * 9.0, p0[1], p0[2] - j.jug.yaw.cos() * 9.0]; j.jug.pitch = 0.12; paso(&mut j, &mut m, 10); foto(&mut m, "pantalla_8");
+    }
     if hace("taa") {
         // (la reconstrucción temporal: la misma vista al 20 % sin y con, contra el 50 % de verdad; quieto, después de juntar)
         j.aj.sin_ui = true; j.aj.fps = false; j.aj.dinamica = false; j.aj.turbo = false; j.aj.auto = false;

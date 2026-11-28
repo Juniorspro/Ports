@@ -33,13 +33,23 @@ fn color_rgb(h: &str) -> [f32; 3] {
     let c = |i: usize| u8::from_str_radix(&h[i..i + 2], 16).map(|x| x as f32 / 255.0);
     match (c(1), c(3), c(5)) { (Ok(r), Ok(g), Ok(b)) => [r, g, b], _ => [1.0; 3] }
 }
+/// la pantalla de video (pantalla.js): los anchos de la imagen que se eligen, en metros
+pub const PANT_TAM: [f32; 5] = [1.2, 2.0, 3.2, 5.0, 8.0];
+/// sus medidas para un ancho de imagen `w`: alto de la imagen (16:9), marco, grueso y alto de las patas
+pub fn pant_medidas(w: f32) -> (f32, f32, f32, f32) { let w = w.clamp(0.6, 12.0); (w * 9.0 / 16.0, 0.03 + 0.012 * w, 0.06 + 0.01 * w, (0.12 * w).max(0.3)) }
+fn pant_w(e: &Ent) -> f32 { pf(&e.prm, "w", 3.2).clamp(0.6, 12.0) }
+/// la caja que choca de una pantalla: centro, medio tamaño y el radio
+fn pant_caja(e: &Ent) -> (V, V, f32) {
+    let w = pant_w(e); let (h, b, d, l) = pant_medidas(w); let alto = l + h + 2.0 * b;
+    (add(e.p, qrot(e.q, [0.0, alto / 2.0, 0.0])), [w / 2.0 + b, alto / 2.0, (d / 2.0).max(0.12)], (w / 2.0 + b).hypot(alto) + 0.5)
+}
 /// lo de fábrica de cada tipo (ENT_INFO)
 fn por_defecto(t: &str) -> Option<Value> {
     Some(match t {
         "piano" => json!({ "n": 25, "o": 3, "a": 1.2, "l": 5 }), "rampa" => json!({ "alto": 120, "ancho": 16, "ang": 50, "salto": true }),
         "boton_autos" => json!({ "auto": "", "a": null, "ya": null, "ini": false }), "teleport" => json!({ "a": null }), "zona_muerte" => json!({ "s": [6, 3, 6] }),
         "cartel" => json!({ "texto": "JXMod", "color": "#ffffff" }), "luz" => json!({ "color": "#ffd9a0", "r": 14, "i": 1 }), "impulso" => json!({ "f": 16, "d": 8 }),
-        "meta" => json!({ "texto": "" }), "radio" => json!({ "v": "", "vol": 1, "r": 40 }), _ => return None,
+        "meta" => json!({ "texto": "" }), "radio" => json!({ "v": "", "vol": 1, "r": 40 }), "pantalla" => json!({ "w": 3.2 }), _ => return None,
     })
 }
 
@@ -141,6 +151,23 @@ impl Juego {
         let _ = m.cargar(&Escena { c: cab, datos: vec![] });
     }
     /// una caja fija de choque (cajaFija): centro, medios lados y giro
+    /// cambiar el ancho de la imagen de una pantalla (pantTamano): otra caja en el mismo lugar, apoyada en el mismo piso
+    pub fn ent_pantalla_tam(&mut self, id: u32, w: f32) {
+        let Some(i) = self.jg.ents.lista.iter().position(|e| e.id == id && e.t == "pantalla") else { return };
+        let viejos = std::mem::take(&mut self.jg.ents.lista[i].cuerpos); for c in viejos { self.fis.quitar(c); }
+        if let Some(o) = self.jg.ents.lista[i].prm.as_object_mut() { o.insert("w".into(), json!(w.clamp(0.6, 12.0))); }
+        let (c, h, r) = pant_caja(&self.jg.ents.lista[i]); let q = self.jg.ents.lista[i].q;
+        let cu = self.ent_caja_fija(c, h, q); let e = &mut self.jg.ents.lista[i]; e.cuerpos.push(cu); e.rad = r;
+    }
+    /// el ancho de la imagen de una pantalla
+    pub(crate) fn ent_pantalla_ancho(&self, id: u32) -> Option<f32> { self.jg.ents.lista.iter().find(|e| e.id == id && e.t == "pantalla").map(pant_w) }
+    /// las cuatro esquinas de la imagen de una pantalla en el mundo (abajo izq., abajo der., arriba der., arriba izq.) y su centro
+    pub(crate) fn ent_pantalla_imagen(&self, id: u32) -> Option<([V; 4], V)> {
+        let e = self.jg.ents.lista.iter().find(|e| e.id == id && e.t == "pantalla")?;
+        let w = pant_w(e); let (h, b, d, l) = pant_medidas(w); let cy = l + b + h / 2.0; let z = -d / 2.0 - 0.004;
+        let ew = |x: f32, y: f32| add(e.p, qrot(e.q, [x, y, z]));
+        Some(([ew(w / 2.0, cy - h / 2.0), ew(-w / 2.0, cy - h / 2.0), ew(-w / 2.0, cy + h / 2.0), ew(w / 2.0, cy + h / 2.0)], ew(0.0, cy)))
+    }
     fn ent_caja_fija(&mut self, c: V, h: V, q: Q) -> u32 {
         let mut b = Cuerpo::nuevo(std::sync::Arc::new(forma_caja(h[0] as f64, h[1] as f64, h[2] as f64)), 0.0, OpCuerpo::default());
         b.pos = v64(c); b.q = [q[0] as f64, q[1] as f64, q[2] as f64, q[3] as f64]; self.fis.agregar(b)
@@ -174,6 +201,8 @@ impl Juego {
             "boton_autos" => { let c = ew(&e, 0.0, 0.06, 0.0); let id = self.ent_caja_fija(c, [0.75, 0.06, 0.75], e.q); e.cuerpos.push(id); }
             // (la radio: una caja de 72 × 46 × 28 cm que choca —y se mira para Usar—)
             "radio" => { let c = ew(&e, 0.0, 0.23, 0.0); let id = self.ent_caja_fija(c, [0.36, 0.23, 0.14], e.q); e.cuerpos.push(id); e.rad = 1.0; }
+            // (la pantalla de video: una caja que choca del tamaño de la imagen con su marco, parada sobre las patas)
+            "pantalla" => { let (c, h, r) = pant_caja(&e); let id = self.ent_caja_fija(c, h, e.q); e.cuerpos.push(id); e.rad = r; }
             "luz" => { let c = color_rgb(e.prm.get("color").and_then(|x| x.as_str()).unwrap_or("")); let id = M_FOCO - self.jg.ents.n_focos; self.jg.ents.n_focos += 1; e.mat = id;
                 let foco = Mat { ti: [0.0; 12], pbr: [0.3, 0.0, 0.04], fol: 0, id, t2: -1, terr: None, c: [c[0], c[1], c[2], 1.0], st: [1.0, 1.0, 0.0, 0.0], t: -1, blend: 0, cut: 0, unlit: 0, add: 0, agua: 0, em: [c[0] * 2.5, c[1] * 2.5, c[2] * 2.5] };
                 let cab = Cabecera { mapa: String::new(), w: 0, h: 0, cam: None, luz: None, mallas: vec![], mats: vec![foco], texs: vec![], lms: vec![], items: vec![], agua: None, cielo: None };
@@ -359,7 +388,7 @@ impl Juego {
     }
     /// entidadPonerMod: el piano que pone una Opción, delante del jugador (uno: si ya está, se trae)
     pub(super) unsafe fn ent_poner_mod(&mut self, m: &mut Motor3d, t: &str) {
-        let f = [self.jug.yaw.sin(), 0.0, self.jug.yaw.cos()]; let d = if t == "piano" { 3.0 } else { 1.6 }; let mut p = add(self.jug.pos, esc(f, d));
+        let f = [self.jug.yaw.sin(), 0.0, self.jug.yaw.cos()]; let d = match t { "piano" => 3.0, "pantalla" => 4.0, _ => 1.6 }; let mut p = add(self.jug.pos, esc(f, d));
         let piso = self.mapa.as_ref().and_then(|mp| mp.mundo.rayo([p[0], self.jug.pos[1] + 1.0, p[2]], [0.0, -1.0, 0.0], 40.0)).map(|g| self.jug.pos[1] + 1.0 - g.t);
         p[1] = piso.unwrap_or(self.jug.pos[1] - 1.0);
         // (la radio que ya tenía sigue con su emisora en la nueva; a la sala: la vieja se va y llega la nueva)
@@ -528,6 +557,12 @@ impl Juego {
                 "radio" => { caja(ew(0.0, 0.23, 0.0), [0.72, 0.42, 0.26], e.q, M_RADIO, out); for x in [-0.19f32, 0.19] { caja(ew(x, 0.21, -0.132), [0.24, 0.24, 0.02], e.q, M_PARLANTE, out); }
                     caja(ew(0.0, 0.36, -0.132), [0.1, 0.06, 0.02], e.q, M_METAL, out); caja(ew(0.0, 0.48, 0.0), [0.5, 0.04, 0.05], e.q, M_METAL, out); for x in [-0.23f32, 0.23] { caja(ew(x, 0.455, 0.0), [0.04, 0.06, 0.05], e.q, M_METAL, out); }
                     caja(ew(0.3, 0.7, 0.06), [0.015, 0.5, 0.015], e.q, M_METAL, out); }
+                // (la pantalla de video: el marco negro, la imagen —oscura: el video va encima—, dos patas y la base)
+                "pantalla" => { let w = pant_w(e); let (h, b, d, l) = pant_medidas(w);
+                    caja(ew(0.0, l + b + h / 2.0, 0.0), [w + 2.0 * b, h + 2.0 * b, d], e.q, M_PARLANTE, out);
+                    caja(ew(0.0, l + b + h / 2.0, -d / 2.0 - 0.002), [w, h, 0.004], e.q, M_METAL, out);
+                    for x in [-0.3f32, 0.3] { caja(ew(x * w, (l + b) / 2.0, 0.0), [0.05 + 0.006 * w, l + b, 0.05 + 0.006 * w], e.q, M_PARLANTE, out); }
+                    caja(ew(0.0, 0.015, 0.0), [w * 0.8, 0.03, (0.25 + 0.06 * w).min(1.2)], e.q, M_PARLANTE, out); }
                 "boton_autos" => { caja(ew(0.0, 0.04, 0.0), [1.6, 0.08, 1.6], e.q, M_BOTON_B, out);
                     let k = 0.5 + 0.5 * (t * 4.0).sin(); caja(ew(0.0, 0.13 - e.ap * 0.06, 0.0), [1.1, 0.1, 1.1], e.q, M_BOTON_R - nivel(k), out); }
                 "teleport" => { let k = 0.5 + 0.5 * (t * 3.0).sin(); caja(ew(0.0, 0.05, 0.0), [2.4, 0.1, 2.4], e.q, M_TELE - nivel(k), out); }

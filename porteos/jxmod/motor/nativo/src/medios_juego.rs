@@ -54,6 +54,8 @@ pub const FRUTIGER: u32 = 0x7fff_fff1;
 const FRUTIGER_IDS: &str = "psuRGfAaju4,E9s1ltPGQOo,04mfKJWDSzI,yyjUmv1gJEg,eimgRedLkkU,XdBzSSMyC58,MmZexg8sxyk,2qvAxPqy2wA,4JkIs37a2JE,NoWJIeNtFds,0wrsZog8qXg,iX6ex5fYT7o,vyut3GyQtn0,Bz0r-JfhYJo,68ugkg9RePc,DP3rDP02lE0,FxzBvqY5PP0,UAb6r1HoNf0,iJP73zJbBZg,tjlvmb8SGEs,T0RvPYRRRbE,_leCDwul69I,pIz2K3ArrWk,-yNHlKAzyVA,sOS9aOIXPEk";
 /// la tele escondida que hace sonar una canción de YouTube en una radio (el número de la entidad con este bit)
 pub const RADIO_YT: u32 = 0x4000_0000;
+/// la tele que es una pantalla de video (entidad, con este bit) y no el objeto TV
+pub const PANT_BIT: u32 = 0x2000_0000;
 /// el estado de la radio y la tele
 #[derive(Default)]
 pub struct Medios {
@@ -149,6 +151,8 @@ impl Juego {
         } }
         match a {
             "buscar" => { let q = self.med.q.clone(); self.pedir_texto(Escribir::Med, if self.med.modo >= 1 || self.med.radio_yt { "Buscar en YouTube" } else { "Buscar emisoras" }, &q, 80, false); }
+            // (la pantalla de video: el ancho de su imagen)
+            "tam" => { let c = self.med.cual; if c & PANT_BIT != 0 { if let Some(&tw) = crate::comun::jugabilidad::ent_juego::PANT_TAM.get(b.parse::<usize>().unwrap_or(usize::MAX)) { self.ent_pantalla_tam(c & !PANT_BIT, tw); } } }
             // (la radio: canciones de YouTube o emisoras)
             "ytradio" => { let m = &mut self.med; m.radio_yt = !m.radio_yt; m.res.clear(); m.tag.clear(); m.q = if m.radio_yt { "música para jugar".into() } else { String::new() }; self.med_buscar(); }
             "gen" => { self.med.radio_yt = false; self.med.tag = if self.med.tag == b { String::new() } else { b.to_string() }; self.med.q.clear(); self.med_buscar(); }
@@ -208,6 +212,10 @@ impl Juego {
         let vp = self.vp_ult;
         let ids: Vec<u32> = self.med.teles.keys().copied().collect();
         for id in ids {
+            // (la pantalla de video: las esquinas de su imagen; el objeto TV: el frente de su caja)
+            let cam = o.0;
+            let pant = if id & PANT_BIT != 0 { match self.ent_pantalla_imagen(id & !PANT_BIT) { Some(x) => Some(x), None => { self.med.teles.remove(&id); if let Some(a) = &self.med.app { a.tele_parar(id as i32); } continue } } } else { None };
+            let (esq, centro): (Vec<V>, V) = if let Some((e4, c)) = pant { (e4.to_vec(), c) } else {
             let Some(ob) = self.objs.iter().find(|x| x.id == id) else { self.med.teles.remove(&id); if let Some(a) = &self.med.app { a.tele_parar(id as i32); } continue };
             let caja = self.prefabs.get(&ob.nombre).map(|p| p.caja).unwrap_or([-0.5, 0.0, -0.1, 0.5, 0.7, 0.1]);
             let (q, pos) = (ob.q, ob.pos);
@@ -216,10 +224,11 @@ impl Juego {
             let (dx, dz) = (caja[3] - caja[0], caja[5] - caja[2]); let c = [(caja[0] + caja[3]) / 2.0, (caja[1] + caja[4]) / 2.0, (caja[2] + caja[5]) / 2.0];
             let (eje_x, fr) = if dz <= dx { (true, [c[0], c[1], caja[5]]) } else { (false, [caja[3], c[1], c[2]]) };
             let mut lados = vec![fr]; if eje_x { lados.push([c[0], c[1], caja[2]]); } else { lados.push([caja[0], c[1], c[2]]); }
-            let cam = o.0; let mejor = lados.iter().copied().min_by(|a, b| { let (pa, pb) = (mundo(*a), mundo(*b)); let d = |p: V| (p[0] - cam[0]).powi(2) + (p[1] - cam[1]).powi(2) + (p[2] - cam[2]).powi(2); d(pa).partial_cmp(&d(pb)).unwrap_or(std::cmp::Ordering::Equal) }).unwrap();
+            let mejor = lados.iter().copied().min_by(|a, b| { let (pa, pb) = (mundo(*a), mundo(*b)); let d = |p: V| (p[0] - cam[0]).powi(2) + (p[1] - cam[1]).powi(2) + (p[2] - cam[2]).powi(2); d(pa).partial_cmp(&d(pb)).unwrap_or(std::cmp::Ordering::Equal) }).unwrap();
             let (ax, ay) = (if eje_x { (caja[3] - caja[0]) * 0.42 } else { (caja[5] - caja[2]) * 0.42 }, (caja[4] - caja[1]) * 0.38);
             let esq: Vec<V> = [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|(sx, sy)| if eje_x { mundo([mejor[0] + sx * ax, c[1] + 0.06 * (caja[4] - caja[1]) + sy * ay, mejor[2]]) } else { mundo([mejor[0], c[1] + 0.06 * (caja[4] - caja[1]) + sy * ay, mejor[2] + sx * ax]) }).collect();
-            let centro = mundo(mejor); let dist = ((centro[0] - cam[0]).powi(2) + (centro[1] - cam[1]).powi(2) + (centro[2] - cam[2]).powi(2)).sqrt();
+            (esq, mundo(mejor)) };
+            let dist = ((centro[0] - cam[0]).powi(2) + (centro[1] - cam[1]).powi(2) + (centro[2] - cam[2]).powi(2)).sqrt();
             let mut ve = !menu && dist < 30.0; let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
             for p in &esq { let cl = [vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12], vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13], vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15]];
                 if cl[2] <= 0.05 { ve = false; break; } let (sx, sy) = ((cl[0] / cl[2] * 0.5 + 0.5) * wf, (0.5 - cl[1] / cl[2] * 0.5) * hf); x0 = x0.min(sx); y0 = y0.min(sy); x1 = x1.max(sx); y1 = y1.max(sy); }
@@ -240,7 +249,7 @@ impl Juego {
         let tele = self.med.modo >= 1; let mia = self.med.modo == 2; let cual = self.med.cual;
         let est = if tele { if self.med.teles.contains_key(&cual) { "En la tele".to_string() } else { String::new() } } else if self.med.radios.get(&cual).is_some_and(|r| r.0.starts_with("yt:")) { "De YouTube".to_string() } else { self.med.app.as_ref().map(|a| a.radio_estado(cual as i32)).unwrap_or_default() };
         let (alto, cont) = self.pn_marco(p, m, t, |p, c| {
-            let (_, hc) = self.pn_cabecera(p, m, c, "", Some((if mia { "musica" } else if tele { "video" } else { "radio" }, AMA)), if mia { "Mi música" } else if tele { "Tele" } else { "Radio" }, t);
+            let (_, hc) = self.pn_cabecera(p, m, c, "", Some((if mia { "musica" } else if tele { "video" } else { "radio" }, AMA)), if mia { "Mi música" } else if tele && cual & PANT_BIT != 0 { "Pantalla de video" } else if tele { "Tele" } else { "Radio" }, t);
             let pie_h = m.ph + 2.0 + m.u * 1.5 + 1.0; let pie = self.pn_pie(p, m, c, pie_h, t, z);
             let pby = pie[1] + 1.0 + (pie_h - 1.0 - m.ph) / 2.0; let mut xd = pie[0] + pie[2] - m.u * 1.5;
             for (s, ic, a) in [("Buscar", "buscar", Acc::Med("buscar".into())), (if mia { if self.med.musica_on { "Parar" } else { "Escuchar" } } else { "Apagar" }, if mia && !self.med.musica_on { "musica" } else { "parar" }, Acc::Med("apagar".into()))] { let w = self.pn_principal_ancho(p, m, s); xd -= w; self.pn_principal(p, m, [xd, pby - 1.0, w, m.ph + 2.0], s, ic, a, z); xd -= m.u; }
@@ -261,6 +270,12 @@ impl Juego {
                 if let Some((n, v)) = ahora { let est = match est.as_str() { "cargando" => "Sintonizando…", "sonando" => "Sonando", "error" => "No anda: probá otra", s => s };
                     p.rect(x0, y, w, m.ph, rgba(0x13314f, 0.9)); p.borde(x0, y, w, m.ph, 1.0, con_a(AMA, 0.6));
                     p.texto_max(Cara::S7, m.ft, x0 + u, y + m.ph / 2.0 + m.ft * 0.35, TX, 0.02, &n, w * 0.6); p.texto_d(Cara::S4, m.fs, x0 + w - u, y + m.ph / 2.0 + m.fs * 0.35, PN_T2, 0.0, &format!("{est} · volumen {:.0} %", v * 100.0)); y += m.ph + u; }
+                // (la pantalla de video: el ancho de la imagen, de tele a pantalla de cine —pantalla.js—)
+                if tele && cual & PANT_BIT != 0 { let wa = self.ent_pantalla_ancho(cual & !PANT_BIT).unwrap_or(3.2); let bh = m.ph * 0.85;
+                    p.texto(Cara::S4, m.ft, x0, y + bh / 2.0 + m.ft * 0.35, PN_T2, 0.0, "Tamaño"); let mut x = x0 + m.ft * 4.5;
+                    for (k, tw) in crate::comun::jugabilidad::ent_juego::PANT_TAM.iter().enumerate() { let s = format!("{tw} m").replace('.', ","); let sel = (wa - tw).abs() < 0.05;
+                        let bw = self.pn_boton_ancho(p, m, &s, false, sel); if x + bw > x0 + w { x = x0 + m.ft * 4.5; y += bh + u * 0.4; } self.pn_boton(p, m, [x, y, bw, bh], &s, None, sel, Acc::Med(format!("tam|{k}")), z); x += bw + u * 0.4; }
+                    y += bh + u; }
                 // (la radio: el botón de las canciones de YouTube y, con emisoras, los géneros)
                 if !tele { let s = "Canciones de YouTube"; let bw = self.pn_boton_ancho(p, m, s, false, self.med.radio_yt); self.pn_boton(p, m, [x0, y, bw, m.ph * 0.85], s, Some("video"), self.med.radio_yt, Acc::Med("ytradio".into()), z); y += m.ph * 0.85 + u * 0.6; }
                 if !tele && !self.med.radio_yt { let mut x = x0; for g in GENEROS { let bw = self.pn_boton_ancho(p, m, g, false, self.med.tag == g); if x + bw > x0 + w { x = x0; y += m.ph * 0.85 + u * 0.4; }

@@ -177,7 +177,7 @@ impl Jugabilidad {
     pub fn nombre_item<'a>(&'a self, it: &'a str) -> &'a str {
         if let Some(m) = MUNDO.iter().find(|m| m.0 == it) { return m.1; }
         if let Some(a) = agua_juego::ITEMS.iter().find(|a| a.0 == it) { return a.1; }
-        match it { "opc:construir" => "Modo construcción", "opc:piano" => "Piano gigante", "opc:radio" => "Radio", "opc:volar" => "Volar", "opc:ragdoll" => "Muñeco de trapo", "opc:scp" => "SCP en cuatro patas", "opc:ciclope" => "Cíclope", "mun:todo" => "Cajón de munición (todo)", "mun:limitada" => "Munición limitada (como en GMod)", "mun:pistol" => "Balas de pistola", "mun:smg1" => "Balas de SMG", "mun:ar2" => "Balas de rifle", "mun:buckshot" => "Cartuchos de escopeta", "mun:357" => "Balas .357", "mun:xbowbolt" => "Flechas de ballesta", "mun:rpg_round" => "Cohetes", _ => self.nombres.get(it).map(|s| s.as_str()).unwrap_or(it) }
+        match it { "opc:construir" => "Modo construcción", "opc:piano" => "Piano gigante", "opc:radio" => "Radio", "opc:pantalla" => "Pantalla de video", "opc:volar" => "Volar", "opc:ragdoll" => "Muñeco de trapo", "opc:scp" => "SCP en cuatro patas", "opc:ciclope" => "Cíclope", "mun:todo" => "Cajón de munición (todo)", "mun:limitada" => "Munición limitada (como en GMod)", "mun:pistol" => "Balas de pistola", "mun:smg1" => "Balas de SMG", "mun:ar2" => "Balas de rifle", "mun:buckshot" => "Cartuchos de escopeta", "mun:357" => "Balas .357", "mun:xbowbolt" => "Flechas de ballesta", "mun:rpg_round" => "Cohetes", _ => self.nombres.get(it).map(|s| s.as_str()).unwrap_or(it) }
     }
     pub fn activo(&self, k: &str) -> bool { self.mods.contains(&k) }
     /// (pruebas) las nucleares que están explotando y las definitivas del Cíclope de los demás
@@ -217,7 +217,7 @@ impl Juego {
         let cab = Cabecera { mapa: String::new(), w: 0, h: 0, cam: None, luz: None, mallas: vec![malla], mats, texs: vec![], lms: vec![], items: vec![], agua: None, cielo: None };
         let _ = m.cargar(&Escena { c: cab, datos });
         // (las Opciones de JXMod, primeras en Props: ui.js, spawnSubs; las de los mods nativos de esta parte)
-        if !self.catalogo.iter().any(|c| c.0 == "Opciones") { self.catalogo.insert(0, ("Opciones".into(), ["opc:construir", "opc:volar", "opc:ragdoll", "opc:scp", "opc:ciclope", "opc:piano", "opc:radio"].iter().map(|s| s.to_string()).collect())); }
+        if !self.catalogo.iter().any(|c| c.0 == "Opciones") { self.catalogo.insert(0, ("Opciones".into(), ["opc:construir", "opc:volar", "opc:ragdoll", "opc:scp", "opc:ciclope", "opc:piano", "opc:radio", "opc:pantalla"].iter().map(|s| s.to_string()).collect())); }
         // (la tele —el prop «TV» del menú— también en Opciones, al lado de la radio: se encuentra sin buscarla entre los props)
         if let Some(tv) = self.catalogo.iter().flat_map(|c| c.1.iter()).find(|x| *x == "TV" || x.starts_with("TV#")).cloned() {
             if let Some(o) = self.catalogo.iter_mut().find(|c| c.0 == "Opciones") { if !o.1.contains(&tv) { o.1.push(tv); } } }
@@ -334,6 +334,8 @@ impl Juego {
     pub(super) fn jg_usar(&mut self) -> bool {
         if self.vehs.jugador.is_some() { return false; }
         // (la radio —una entidad— y la tele —el objeto TV—: su panel)
+        // (la pantalla de video —otra entidad—: el panel de la tele, con su tamaño)
+        if let Some((id, t)) = self.ent_mirada() { if t == "pantalla" { self.med_abrir(true, crate::comun::paneles_juego::medios::PANT_BIT | id); return true; } }
         if let Some((id, t)) = self.ent_mirada() { if t == "radio" {
             // (la de otro de la sala la maneja su dueño)
             if self.jg.ents.lista.iter().any(|e| e.id == id && e.dueno.is_some()) { self.avisar("Es la radio de otro: la maneja él".into()); return true; }
@@ -358,7 +360,7 @@ impl Juego {
     }
     fn mirado_txt(&mut self) -> Option<&'static str> {
         if self.vehs.jugador.is_some() { return None; }
-        if let Some((_, "radio")) = self.ent_mirada().map(|(i, t)| (i, if t == "radio" { "radio" } else { "" })) { return Some("Radio"); }
+        match self.ent_mirada().map(|(_, t)| t) { Some(t) if t == "radio" => return Some("Radio"), Some(t) if t == "pantalla" => return Some("Pantalla de video"), _ => {} }
         let i = self.mirado()?; let o = &self.objs[i];
         if self.es_tele(&o.nombre) { return Some("Tele"); }
         if self.nuk_bomba(&o.nombre).is_some() { return if self.jg.nuk.armadas.iter().any(|a| a.id == o.id) { None } else { Some("Armar") }; }
@@ -393,6 +395,7 @@ impl Juego {
         let Some(k) = nombre.strip_prefix("opc:") else { return false };
         // (el piano gigante: se pone delante —o se trae, si ya está—; entidadPonerMod)
         if k == "construir" { self.cons_alternar(); return true; }
+        if k == "pantalla" { self.jg.ents.poner = Some("pantalla"); self.avisar("Pantalla de video: mirala y tocá Usar para buscar un video y elegir el tamaño".into()); return true; }
         if k == "radio" { self.jg.ents.poner = Some("radio"); self.avisar("Radio: mirala y tocá Usar para elegir una emisora".into()); return true; }
         if k == "piano" { self.jg.ents.poner = Some("piano"); self.avisar("Piano: pisá las teclas (también con un auto o tirándoles cosas)".into()); return true; }
         let k: &'static str = match k { "volar" => "volar", "ragdoll" => "ragdoll", "scp" => "scp", "ciclope" => "ciclope", _ => return true };

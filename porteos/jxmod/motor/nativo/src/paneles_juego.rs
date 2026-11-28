@@ -279,7 +279,7 @@ impl Juego {
     fn pn_titulo(&self) -> (&'static str, Option<&'static str>) {
         match self.ini.panel.as_ref() {
             Some(PanelIni::Nueva { .. }) => ("Empezar partida nueva", Some("jugar")), Some(PanelIni::Multi { .. }) => ("Buscar partida multijugador", Some("mundo")),
-            Some(PanelIni::Social { .. }) => ("Social", Some("gente")), Some(PanelIni::Medios { .. }) => (if self.med.modo == 1 { "Tele" } else { "Radio" }, Some("radio")), Some(PanelIni::Tienda { .. }) => ("Mods y mapas", Some("mods")),
+            Some(PanelIni::Social { .. }) => ("Social", Some("gente")), Some(PanelIni::Medios { .. }) => (if self.med.modo == 1 && self.med.cual & medios::PANT_BIT != 0 { "Pantalla de video" } else if self.med.modo == 1 { "Tele" } else { "Radio" }, Some(if self.med.modo == 1 { "video" } else { "radio" })), Some(PanelIni::Tienda { .. }) => ("Mods y mapas", Some("mods")),
             Some(PanelIni::Crear) => ("Crear un mapa", Some("martillo")), Some(PanelIni::Personajes { .. }) => ("Personajes", Some("persona")),
             Some(PanelIni::Opciones { .. }) => ("Opciones", Some("ajustes")), Some(PanelIni::Idioma) => ("Idioma", Some("mundo")),
             Some(PanelIni::Avisos) => ("Avisos", Some("campana")), Some(PanelIni::Bugs { .. }) => ("Bugs y sugerencias", Some("bicho")),
