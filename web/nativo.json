@@ -1,9 +1,9 @@
 {
- "codigo": 26112737,
- "version": "0.70",
+ "codigo": 26112738,
+ "version": "0.71",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 77367888,
- "sha256": "ac2b4f776f7dd2337831163e59eeed1c609306149104f5cf4f7657b7123cb5d8",
- "notas_es": "Cielo Frutiger Aero propio: degradé azul, sol con halo y rayos, nubes y burbujas de vidrio que suben (de noche se apaga). En Opciones → Cielo: Automático (va solo en los mapas con el fondo de Windows 7), El del mapa o Frutiger.",
- "notas_en": "Our own Frutiger Aero sky: blue gradient, sun with halo and rays, clouds and rising glass bubbles (dims at night). Options → Sky: Automatic (on maps with the Windows 7 wallpaper), Map's own or Frutiger."
+ "tam": 77388368,
+ "sha256": "fef779572b8d82d9d43ccf09c79c90805dc77de23ce421f922c4f21dbec047a3",
+ "notas_es": "Tele: YouTube ahora carga desde una página de verdad (antes daba error y no andaba). Radio: «Canciones de YouTube». El arma ya no muestra la parte de atrás de los brazos al subir el FOV, y al recargar se mueve en vez de quedar quieta de costado.",
+ "notas_en": "TV: YouTube now loads from a real page (it used to fail). Radio: «YouTube songs». Raising the FOV no longer shows the back of the arms, and reloading now moves instead of freezing sideways."
 }
