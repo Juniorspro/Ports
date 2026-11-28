@@ -59,7 +59,7 @@ pub struct Armas {
     pub herr: Option<bool>,
     /// las balas en el cargador de cada una, lo que falta para el próximo tiro (ARM.t), ocupada (sacando o recargando),
     /// recargando, el retroceso, apuntando (y cuánto: 0 a 1), la mira del francotirador y el golpe que va a pegar
-    pub balas: Vec<u32>, pub t: f32, pub ocup: f32, pub recargando: f32, pub retro: f32, pub apunta: bool, pub ap_k: f32, pub zoom: bool, pub golpe_t: f32,
+    pub balas: Vec<u32>, pub t: f32, pub ocup: f32, pub recargando: f32, /** lo que dura la recarga en curso */ pub rec_total: f32, pub retro: f32, pub apunta: bool, pub ap_k: f32, pub zoom: bool, pub golpe_t: f32,
     /// cada vez que se empieza a apuntar (el arma calcula dónde va con la pose de ese momento: ARM.apTok)
     pub ap_tok: u32,
     azar: u32,
@@ -221,7 +221,7 @@ impl Armas {
         let i = self.i; let d = &ARMAS[i];
         if d.car == 0 || self.balas.get(i).copied().unwrap_or(0) >= d.car || self.recargando > 0.0 { return; }
         if self.limitada && mun_de(d).is_some_and(|m| self.res[m] == 0) { return; }
-        self.recargando = if dur_clip > 0.0 { dur_clip } else { 1.2 }.clamp(0.6, 4.0); self.ocup = self.recargando;
+        self.recargando = if dur_clip > 0.0 { dur_clip } else { 1.2 }.clamp(0.6, 4.0); self.ocup = self.recargando; self.rec_total = self.recargando;
         if !d.recarga.is_empty() { self.anim = Some(d.recarga); }
         if !d.s_r.is_empty() { self.son(d.s_r, 0.7); }
     }

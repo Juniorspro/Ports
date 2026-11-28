@@ -1362,6 +1362,13 @@ impl Juego {
             } self.jg_luces(&mut luces); self.pjs_luces(&mut luces, ojos);
             // (el piso de abajo de la cámara, para su reflejo en OpenGL 2: sólo si es casi plano)
             let suelo_y = jxjuego::persona::rayo_mundo(&mp.mundo, jugabilidad::v64(cam), [0.0, -1.0, 0.0], 30.0).filter(|h| h.1[1] > 0.9).map(|h| cam[1] - h.0 as f32);
+            // (el arma con su propio FOV —como viewmodel_fov de GMod—: se dibuja como con 70° aunque el mundo use otro; así con más
+            // FOV no asoma la parte de atrás de los brazos ni se achica. Se escala en lo ancho y lo alto de la vista, alrededor de la
+            // cámara: los intermedios de JX Turbo la mueven igual porque va pegada a la cámara)
+            { let fv = (self.aj.fov as f32).clamp(40.0, 130.0);
+              if (fv - 70.0).abs() > 0.5 { let k = (fv.to_radians() / 2.0).tan() / (70f32.to_radians() / 2.0).tan();
+                let s = [k, 0.0, 0.0, 0.0, 0.0, k, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]; let t = m4::mul(&m4::inv(&vista), &m4::mul(&s, &vista));
+                for it in items.iter_mut().filter(|it| it.fl & jxmotor::escena::FL_ARMA != 0) { it.mm = m4::mul(&t, &it.mm); } } }
             // (como CameraDrawDistance/DistanceLod de Hyper Sandbox: lo que en pantalla mide menos de unos pocos píxeles no se
             // dibuja —ni hace sombra—; más temprano en las calidades bajas y según la distancia de dibujo elegida)
             { let um = if self.aj.simple { 0.006 } else { [0.008f32, 0.006, 0.004, 0.003, 0.002, 0.0015][self.aj.calidad.min(5)] } * 100.0 / self.aj.dist.max(50) as f32;

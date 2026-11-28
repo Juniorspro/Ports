@@ -334,7 +334,7 @@ impl Juego {
         if subir_tex(m, TEX_EMO, aw, ah, px) { self.pjs.emo.ico = Some(lista); }
     }
     /// dibuja la tarjeta de un emote: el ícono (o el color de su sección con el muñequito) y el nombre
-    fn emo_tarjeta(&self, l: &Letras, u: &mut Vec<f32>, ico: &mut Vec<f32>, icv: &mut Vec<f32>, id: &str, r: [f32; 4], css: f32, todos: &HashMap<String, Item>) {
+    fn emo_tarjeta(&self, l: &Letras, u: &mut Vec<f32>, ico: &mut Vec<f32>, icv: &mut Vec<f32>, encima: &mut Vec<f32>, id: &str, r: [f32; 4], css: f32, todos: &HashMap<String, Item>) {
         l.caja(u, r[0], r[1], r[2], r[3], 8.0 * css, [38.0 / 255.0, 40.0 / 255.0, 46.0 / 255.0, 1.0]);
         let f = [r[0] + 4.0 * css, r[1] + 4.0 * css, r[2] - 8.0 * css, r[2] - 8.0 * css];
         let (n, cat, sub) = if let Some(j) = id.strip_prefix("jnt:") { (junto(j).map(|x| x.n).unwrap_or(j).to_string(), "gesto".to_string(), String::new()) }
@@ -348,10 +348,10 @@ impl Juego {
         }
         let tf = 10.5 * css; texto_cabe(l, u, r[0] + 3.0 * css, r[1] + r[2] - 2.0 * css, tf, r[2] - 6.0 * css, [0.93, 0.93, 0.93, 1.0], &n, true);
         if !sub.is_empty() { texto_cabe(l, u, r[0] + 3.0 * css, r[1] + r[2] + tf * 1.1, tf * 0.9, r[2] - 6.0 * css, [0.6, 0.6, 0.67, 1.0], &sub, true); }
-        if !id.starts_with("jnt:") { let fav = self.pjs.prefs.emo_fav.iter().any(|x| x == id); estrella(l, u, r[0] + r[2] - 11.0 * css, r[1] + 11.0 * css, 7.0 * css, if fav { [1.0, 0.83, 0.29, 1.0] } else { [1.0, 1.0, 1.0, 0.35] }); }
+        if !id.starts_with("jnt:") { let fav = self.pjs.prefs.emo_fav.iter().any(|x| x == id); l.caja(encima, r[0] + r[2] - 20.0 * css, r[1] + 2.0 * css, 18.0 * css, 18.0 * css, 9.0 * css, [0.0, 0.0, 0.0, 0.45]); estrella(l, encima, r[0] + r[2] - 11.0 * css, r[1] + 11.0 * css, 6.5 * css, if fav { [1.0, 0.83, 0.29, 1.0] } else { [1.0, 1.0, 1.0, 0.85] }); }
     }
     pub(crate) fn emo_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32, _t: f32, otras: &mut Vec<(i64, Vec<f32>)>) {
-        let css = hf / 393.0; let bl = [1.0; 4]; let tf = 13.0 * css; let mut ico = vec![]; let mut icv = vec![];
+        let css = hf / 393.0; let bl = [1.0; 4]; let tf = 13.0 * css; let mut ico = vec![]; let mut icv = vec![]; let mut encima = vec![];
         let todos: HashMap<String, Item> = self.emo_items().into_iter().map(|e| (e.id.clone(), e)).collect();
         if let Some(p) = &self.pjs.emo.panel {
             let (c, _) = Self::geo_emo(wf, hf);
@@ -370,7 +370,7 @@ impl Juego {
             if CATS[p.cat].0 == "juntos" { for (i, rr) in jugabilidad::partir(l, tf * 0.85, "Ponete frente a alguien (un jugador o un NPC, a menos de 3 m) y elegí uno: se lo pedís y, si acepta, lo hacen juntos.", c[2] - 30.0 * css).iter().enumerate() { l.texto(u, c[0] + 14.0 * css, c[3] + c[1] - 30.0 * css + i as f32 * tf, tf * 0.85, [1.0, 1.0, 1.0, 0.7], rr); } }
             let (cartas, _, _) = self.emo_cartas(wf, hf);
             if cartas.is_empty() { let v = match CATS[p.cat].0 { "fav" => "Tocá la estrella de un emote para guardarlo acá.", "mio" => "Todavía no tenés: llegan los que hace la gente en la sala.", _ => "Sin resultados" }; l.texto(u, c[0] + 16.0 * css, c[1] + 116.0 * css, tf, [1.0, 1.0, 1.0, 0.7], v); }
-            for (id, r) in cartas { self.emo_tarjeta(l, u, &mut ico, &mut icv, &id, r, css, &todos); }
+            for (id, r) in cartas { self.emo_tarjeta(l, u, &mut ico, &mut icv, &mut encima, &id, r, css, &todos); }
         }
         // la ruleta
         let r = &self.pjs.emo.rul;
@@ -406,7 +406,8 @@ impl Juego {
             l.caja(u, si[0], si[1], si[2], si[3], 8.0 * css, [0.243, 0.435, 0.847, 1.0]); texto_cabe(l, u, si[0], si[1] + (si[3] - tf) / 2.0 - 1.0, tf, si[2], bl, "Aceptar (E)", true);
             l.caja(u, no[0], no[1], no[2], no[3], 8.0 * css, [0.333, 0.361, 0.412, 1.0]); texto_cabe(l, u, no[0], no[1] + (no[3] - tf) / 2.0 - 1.0, tf, no[2], bl, "No", true);
         }
-        otras.push((TEX_EMO, ico)); otras.push((TEX_ICO, icv));
+        // (lo de encima de las fotos —la estrella de favorito—, con las letras: después de los íconos, que la tapaban)
+        otras.push((TEX_EMO, ico)); otras.push((TEX_ICO, icv)); if !encima.is_empty() { otras.push((jxmotor::gpu::TEX_LETRAS, encima)); }
     }
     fn emo_tarjeta_rul(&self, l: &Letras, u: &mut Vec<f32>, ico: &mut Vec<f32>, icv: &mut Vec<f32>, id: &str, r: [f32; 4], css: f32, todos: &HashMap<String, Item>) {
         let k = self.pjs.emo.ico.as_ref().and_then(|v| v.iter().position(|x| x == id)); let f = [r[0], r[1], r[2], r[2]];

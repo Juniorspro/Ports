@@ -403,6 +403,21 @@ fn main() {
             let (x, y) = jxmod::comun::pos_boton(wf, hf, jxmod::comun::Boton::Disparo); j.dedo_abajo(91, x, y, wf, hf); paso(&mut j, &mut m, 6); foto(&mut m, &format!("arma_{n}_tiro")); j.dedo_arriba(91); paso(&mut j, &mut m, 30);
         }
     }
+    if hace("recarga") {
+        // (la recarga cuadro a cuadro de tres armas y la misma arma con FOV 70 y 110: la parte de atrás de los brazos no se ve)
+        j.aj.sin_ui = false; j.aj.res = 100; j.aj.dinamica = false; j.aj.turbo = false;
+        for n in ["Pistol", "Smg", "Shotgun"] {
+            let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == n) else { continue };
+            j.armas.elegir(&mut j.fis, i); j.jug.pitch = 0.0; paso(&mut j, &mut m, 70);
+            if let Some(b) = j.armas.balas.get_mut(i) { *b = 1; }
+            let (x, y) = jxmod::comun::pos_boton(wf, hf, jxmod::comun::Boton::Recargar); j.dedo_abajo(92, x, y, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(92); println!("{n}: recargando {:.2} s · clip {:?}", j.armas.recargando, jxmod::armas::ARMAS[i].recarga);
+            for k in [4, 12, 24, 40] { paso(&mut j, &mut m, if k == 4 { 4 } else { 10 }); foto(&mut m, &format!("recarga_{n}_{k}")); }
+            paso(&mut j, &mut m, 90);
+        }
+        let i = jxmod::armas::ARMAS.iter().position(|a| a.n == "Smg").unwrap_or(0); j.armas.elegir(&mut j.fis, i); paso(&mut j, &mut m, 70);
+        for f in [70u32, 110] { j.aj.fov = f; paso(&mut j, &mut m, 10); foto(&mut m, &format!("fov_{f}")); }
+        j.aj.fov = 70;
+    }
     if hace("hud") {
         // el HUD como la web (hud_web.rs): la barra de armas abierta en fila arriba a la derecha, la Pistol con sus balas en el
         // recuadro del arma, y la linterna y la cámara libre prendidas (amarillas, con el ícono negro)

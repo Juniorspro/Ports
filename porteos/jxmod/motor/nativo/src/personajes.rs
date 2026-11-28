@@ -614,6 +614,19 @@ impl Juego {
     }
     /// el corrimiento del arma de primera persona de ahora (armaAjDe), apagándose al apuntar: (posición, giro)
     pub fn arma_aj_matriz(&self) -> Option<M4> {
+        let base = self.arma_aj_base();
+        // (la recarga: además del clip, el arma baja a sacar el cargador, se sacude al meterlo y sube al cerrar —así no queda
+        // quieta de costado mientras dura—)
+        let r = &self.armas; if r.recargando <= 0.0 || r.rec_total <= 0.0 || r.ap_k > 0.5 { return base; }
+        let k = (1.0 - r.recargando / r.rec_total).clamp(0.0, 1.0);
+        let campana = |c: f32, w: f32| { let x = ((k - c) / w).clamp(-1.0, 1.0); (1.0 - x * x).powi(2) };
+        let s = (std::f32::consts::PI * k).sin(); let baja = s * s; let golpe = campana(0.62, 0.12); let cierra = campana(0.86, 0.1);
+        let roll = 0.10 * baja + 0.06 * golpe * (k * 60.0).sin(); let pitch = -0.12 * cierra + 0.05 * golpe;
+        let (sr, cr) = (roll / 2.0).sin_cos(); let (sp, cp) = (pitch / 2.0).sin_cos();
+        let m = mapa::trs([0.0, -0.05 * baja - 0.015 * golpe, 0.025 * baja], [cr * sp, sr * sp, sr * cp, cr * cp], [1.0; 3]);
+        Some(match base { Some(b) => m4::mul(&b, &m), None => m })
+    }
+    fn arma_aj_base(&self) -> Option<M4> {
         let a = self.pjs.prefs.arma_aj.get(self.armas.def().n)?; let f = 1.0 - self.armas.ap_k; if f <= 0.001 { return None; }
         let g = -a.g.clamp(-ARMAJ_LIM[3], ARMAJ_LIM[3]).to_radians() * f;
         Some(mapa::trs([-a.x.clamp(-ARMAJ_LIM[0], ARMAJ_LIM[0]) * f, a.y.clamp(-ARMAJ_LIM[1], ARMAJ_LIM[1]) * f, a.z.clamp(-ARMAJ_LIM[2], ARMAJ_LIM[2]) * f], [0.0, (g / 2.0).sin(), 0.0, (g / 2.0).cos()], [1.0; 3]))
