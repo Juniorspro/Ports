@@ -1,9 +1,9 @@
 {
- "codigo": 26112738,
- "version": "0.71",
+ "codigo": 26112739,
+ "version": "0.72",
  "apk": "jxmod/JXModNativo.apk",
  "tam": 77388368,
- "sha256": "fef779572b8d82d9d43ccf09c79c90805dc77de23ce421f922c4f21dbec047a3",
- "notas_es": "Tele: YouTube ahora carga desde una página de verdad (antes daba error y no andaba). Radio: «Canciones de YouTube». El arma ya no muestra la parte de atrás de los brazos al subir el FOV, y al recargar se mueve en vez de quedar quieta de costado.",
- "notas_en": "TV: YouTube now loads from a real page (it used to fail). Radio: «YouTube songs». Raising the FOV no longer shows the back of the arms, and reloading now moves instead of freezing sideways."
+ "sha256": "9db506d40e090ff449b2598598ddf2dd22d58d129889498928eba5c716bc2d0c",
+ "notas_es": "Tele y radio: YouTube carga desde una página de verdad y, si no está, como antes (así nunca queda muda). Radio: «Canciones de YouTube». El arma ya no muestra la parte de atrás de los brazos al subir el FOV y al recargar se mueve.",
+ "notas_en": "TV and radio: YouTube loads from a real page and falls back to the old way if it's missing. Radio: «YouTube songs». Raising the FOV no longer shows the back of the arms and reloading now moves."
 }
