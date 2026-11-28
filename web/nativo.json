@@ -1,9 +1,9 @@
 {
- "codigo": 26112740,
- "version": "0.73",
+ "codigo": 26112741,
+ "version": "0.74",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 77474384,
- "sha256": "13ed721df9cc4e6d10293653c920e1a24fa7d91c2a58f23ee0d30fe1dd7c7e67",
- "notas_es": "Pantalla de video (Props → Opciones): pantalla grande con patas, tamaños de 1,2 a 8 m y YouTube encima. Emotes de ActMod y de los packs de animaciones del Workshop: sección «ActMod y Workshop» en los emotes (si está vacía te lleva a bajar ActMod), con su sonido si lo trae.",
- "notas_en": "Video screen (Props → Options): a big screen on legs, sizes from 1.2 to 8 m, with YouTube on it. ActMod and Workshop animation-pack emotes: «ActMod & Workshop» section in emotes (empty takes you to download ActMod), with sound when included."
+ "tam": 77478480,
+ "sha256": "2927a4620a118b48638ee5f5fb40dda904ee20b099ad0c70f7a0367d46fcbd05",
+ "notas_es": "ActMod se baja de un toque: en Emotes → «ActMod y Workshop», tocá el cartel y se baja e instala solo (527 MB, una sola vez); el cartel muestra cómo va.",
+ "notas_en": "ActMod in one tap: in Emotes → «ActMod & Workshop», tap the card and it downloads and installs by itself (527 MB, once); the card shows progress."
 }
