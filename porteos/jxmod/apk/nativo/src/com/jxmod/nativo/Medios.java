@@ -2,18 +2,23 @@ package com.jxmod.nativo;
 
 import android.app.Activity;
 import android.graphics.Color;
+import android.graphics.Matrix;
+import android.os.Build;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebViewClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
 import android.widget.PopupWindow;
+import java.io.ByteArrayInputStream;
 import java.util.HashMap;
 
 /**
@@ -28,6 +33,7 @@ public class Medios {
     private static final HashMap<Integer, String> estado = new HashMap<Integer, String>();
     private static final HashMap<Integer, PopupWindow> teles = new HashMap<Integer, PopupWindow>();
     private static final HashMap<Integer, WebView> webs = new HashMap<Integer, WebView>();
+    private static final HashMap<Integer, String> testado = new HashMap<Integer, String>();
 
     // —— la radio ——
     /** suena la emisora `url` en la radio `id` (si ya sonaba otra, la cambia) */
@@ -48,11 +54,11 @@ public class Medios {
     /** la app se fue a segundo plano: pausar las radios y las teles (al volver, siguen) */
     public static synchronized void pausar() {
         for (MediaPlayer m : radios.values()) try { if (m.isPlaying()) m.pause(); } catch (Throwable t) { }
-        for (WebView w : webs.values()) try { w.evaluateJavascript("if(pl&&pl.pauseVideo)pl.pauseVideo()", null); w.onPause(); } catch (Throwable t) { }
+        for (WebView w : webs.values()) try { w.evaluateJavascript("try{if(window.pl&&pl.pauseVideo)pl.pauseVideo()}catch(e){}try{if(window.jxPausa)jxPausa()}catch(e){}", null); w.onPause(); } catch (Throwable t) { }
     }
     public static synchronized void volver() {
         for (java.util.Map.Entry<Integer, MediaPlayer> e : radios.entrySet()) try { if ("sonando".equals(estado.get(e.getKey()))) e.getValue().start(); } catch (Throwable t) { }
-        for (WebView w : webs.values()) try { w.onResume(); w.evaluateJavascript("if(pl&&pl.playVideo)pl.playVideo()", null); } catch (Throwable t) { }
+        for (WebView w : webs.values()) try { w.onResume(); w.evaluateJavascript("try{if(window.pl&&pl.playVideo)pl.playVideo()}catch(e){}try{if(window.jxSigue)jxSigue()}catch(e){}", null); } catch (Throwable t) { }
     }
     /** «cargando», «sonando», «error» o "" */
     public static synchronized String radioEstado(int id) { String s = estado.get(id); return s == null ? "" : s; }
@@ -82,36 +88,101 @@ public class Medios {
                 // (desde una página nuestra de verdad: YouTube ya no deja ver insertados sin el origen —error 153—)
                 // (la página del reproductor está en nuestro servidor —/api/tv—: con origen y referrer de verdad YouTube deja ver el
                 // video; armada adentro de la app daba el error 153. «video@desde-hasta»: un tramo en bucle)
-                int seg = vid.indexOf('@'); String q = seg > 0 ? vid.substring(0, seg) + "&a=" + vid.substring(seg + 1).replace("-", "&b=") : vid;
-                // (si el servidor no la tiene —todavía no se publicó o falla—, la de antes, armada acá)
+                // (como la web, que en el celu sí anda: una página nuestra servida desde la app en https://appassets.androidplatform.net
+                // —el mismo origen que la APK web— con el reproductor de youtube-nocookie, su origen y el referrer
+                // strict-origin-when-cross-origin; si YouTube igual da error de configuración —5, 152, 153—, la de nuestro
+                // servidor —/api/tv—; y si el servidor falla, la de antes, armada acá)
+                int seg = vid.indexOf('@'); String v1 = (seg > 0 ? vid.substring(0, seg) : vid);
+                String q = seg > 0 ? v1 + "&a=" + vid.substring(seg + 1).replace("-", "&b=") : vid;
+                String vv = v1.split(",")[0], lista = v1.contains(",") ? v1.substring(v1.indexOf(',') + 1) : "";
+                String loc = "https://" + HOST + "/tv.html?v=" + vv + (lista.isEmpty() ? "" : "&l=" + lista)
+                    + (seg > 0 ? "&a=" + vid.substring(seg + 1).replace("-", "&b=") : "") + "&f=" + android.net.Uri.encode(ORIGEN + "/api/tv?v=" + q);
                 final String v0 = vid;
+                synchronized (Medios.class) { testado.put(id, "cargando"); }
+                w.addJavascriptInterface(new Puente(id), "JX");
                 w.setWebViewClient(new WebViewClient() {
                     boolean cayo = false;
+                    @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                        android.net.Uri u = req.getUrl();
+                        if (u != null && HOST.equals(u.getHost()) && "/tv.html".equals(u.getPath())) {
+                            try { return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(TV_HTML.getBytes("UTF-8"))); } catch (Throwable t) { }
+                        }
+                        return null;
+                    }
                     @Override public void onReceivedHttpError(WebView v, WebResourceRequest req, WebResourceResponse res) {
                         if (!cayo && req.isForMainFrame() && res.getStatusCode() >= 400) { cayo = true; v.loadDataWithBaseURL(ORIGEN + "/", html(v0), "text/html", "utf-8", null); }
                     }
                 });
-                w.loadUrl(ORIGEN + "/api/tv?v=" + q);
-                PopupWindow p = new PopupWindow(w, 256, 256, false); p.setTouchable(false); p.setFocusable(false); p.setClippingEnabled(false);
-                View raiz = a.getWindow().getDecorView(); p.showAtLocation(raiz, Gravity.TOP | Gravity.LEFT, -4000, -4000);
+                w.loadUrl(loc);
+                // (desde Android 10 el reproductor tiene un tamaño fijo —16:9— y se deforma con una matriz hasta las 4 esquinas de la
+                // pantalla en perspectiva: queda pegado a la tele aunque se mire de costado; antes, un rectángulo derecho)
+                View cont = w;
+                boolean fijo = Build.VERSION.SDK_INT >= 29;
+                if (fijo) { FrameLayout f = new FrameLayout(a); f.addView(w, new FrameLayout.LayoutParams(TW, TH)); cont = f; }
+                // (escondida: con el tamaño fijo, una ventanita de 1 píxel en la esquina —el reproductor sigue de 640×360 y la
+                // ventana se ve, así el video no se frena—; sin él, afuera de la pantalla y de 256 px, como antes)
+                PopupWindow p = new PopupWindow(cont, fijo ? 1 : 256, fijo ? 1 : 256, false); p.setTouchable(false); p.setFocusable(false); p.setClippingEnabled(false);
+                View raiz = a.getWindow().getDecorView(); p.showAtLocation(raiz, Gravity.TOP | Gravity.LEFT, fijo ? 0 : -4000, fijo ? 0 : -4000);
                 teles.put(id, p); webs.put(id, w);
             } catch (Throwable t) { }
         } });
     }
+    private static final int TW = 640, TH = 360;
     /** dónde se ve la pantalla de la tele (píxeles de la pantalla) y si se ve */
     public static void teleLugar(final Activity a, final int id, final int x, final int y, final int w, final int h, final boolean ve) {
+        teleForma(a, id, x, y, w, h, ve, new float[] { 0, 0, w, 0, w, h, 0, h });
+    }
+    /** lo mismo con las 4 esquinas de la imagen (arriba a la izquierda, arriba a la derecha, abajo a la derecha, abajo a la
+     * izquierda; relativas a x, y): el video en perspectiva */
+    public static void teleForma(final Activity a, final int id, final int x, final int y, final int w, final int h, final boolean ve, final float[] q) {
         a.runOnUiThread(new Runnable() { @Override public void run() {
             PopupWindow p = teles.get(id); if (p == null) return;
-            try { if (ve && w > 8 && h > 8) p.update(x, y, w, h); else p.update(-4000, -4000, 256, 256); } catch (Throwable t) { }
+            try {
+                boolean fuera = x < -1000 || y < -1000;
+                if (ve && !fuera && w > 8 && h > 8) {
+                    WebView v = webs.get(id);
+                    if (Build.VERSION.SDK_INT >= 29 && v != null && q != null && q.length == 8) {
+                        Matrix m = new Matrix(); if (m.setPolyToPoly(new float[] { 0, 0, TW, 0, TW, TH, 0, TH }, 0, q, 0, 4)) v.setAnimationMatrix(m);
+                    }
+                    p.update(x, y, w, h);
+                } else if (Build.VERSION.SDK_INT >= 29) p.update(0, 0, 1, 1); else p.update(-4000, -4000, 256, 256);
+            } catch (Throwable t) { }
         } });
     }
+    /** lo último que contó el reproductor de la tele `id`: «cargando», «listo», «estado N» (1 reproduciendo, 3 cargando) o «error N» */
+    public static synchronized String teleEstado(int id) { String s = testado.get(id); return s == null ? "" : s; }
+    /** el puente de la página del reproductor (sólo deja contar cómo va) */
+    static class Puente {
+        final int id; Puente(int id) { this.id = id; }
+        @JavascriptInterface public void estado(String s) { if (s != null && s.length() < 40) synchronized (Medios.class) { if (testado.containsKey(id)) testado.put(id, s); } }
+    }
+    static final String HOST = "appassets.androidplatform.net";
+    /** la página del reproductor (como entidades.js de la web): youtube-nocookie con su API por mensajes */
+    static final String TV_HTML = "<!doctype html><html><head><meta name=viewport content='width=device-width,initial-scale=1'>"
+        + "<meta name=referrer content='strict-origin-when-cross-origin'><style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}"
+        + "iframe{border:0;width:100%;height:100%;display:block}</style></head><body><iframe id=f allow='autoplay; encrypted-media' referrerpolicy='strict-origin-when-cross-origin'></iframe><script>"
+        + "var q=new URLSearchParams(location.search),v=q.get('v')||'',L=q.get('l')||'',A=q.get('a'),B=q.get('b'),F=q.get('f'),f=document.getElementById('f'),vv=100,cayo=false;"
+        + "if(!/^[A-Za-z0-9_-]{11}$/.test(v))v='';"
+        + "var s='https://www.youtube-nocookie.com/embed/'+v+'?autoplay=1&enablejsapi=1&playsinline=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&origin='+encodeURIComponent(location.origin);"
+        + "if(L&&/^[A-Za-z0-9_,-]+$/.test(L))s+='&playlist='+L+'&loop=1';else if(A!=null&&/^[0-9]+$/.test(A))s+='&start='+A+(B&&/^[0-9]+$/.test(B)?'&end='+B:'');"
+        + "f.src=s;function cmd(n,a){try{f.contentWindow.postMessage(JSON.stringify({event:'command',func:n,args:a||[]}),'*')}catch(e){}}"
+        + "function est(x){try{JX.estado(String(x))}catch(e){}}"
+        + "function vol(x){vv=x;cmd('setVolume',[x])}function jxPausa(){cmd('pauseVideo')}function jxSigue(){cmd('playVideo')}"
+        + "function oir(){try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:'jx'}),'*')}catch(e){}}"
+        + "f.onload=function(){oir();cmd('setVolume',[vv]);cmd('playVideo');est('listo')};var k=0,iv=setInterval(function(){oir();if(++k>20)clearInterval(iv)},500);"
+        + "addEventListener('message',function(ev){if(!/youtube/.test(ev.origin))return;var d;try{d=typeof ev.data=='string'?JSON.parse(ev.data):ev.data}catch(e){return}if(!d)return;"
+        + "if(d.event=='onReady'){cmd('setVolume',[vv]);cmd('playVideo');est('listo')}"
+        + "else if(d.event=='onError'){var c=+d.info;est('error '+c);if(!cayo&&F&&(c==5||c==152||c==153||c==2)){cayo=true;location.replace(F)}}"
+        + "else{var st=d.event=='onStateChange'?d.info:(d.info&&d.info.playerState!=null?d.info.playerState:null);if(st!=null){est('estado '+st);"
+        + "if(st==0&&A!=null&&!L){cmd('seekTo',[+A,true]);cmd('playVideo')}if(st==5||st==-1){cmd('playVideo')}}}});"
+        + "</script></body></html>";
     /** el volumen (0..100) */
     public static void teleVol(final Activity a, final int id, final int v) {
         a.runOnUiThread(new Runnable() { @Override public void run() { WebView w = webs.get(id); if (w != null) try { w.evaluateJavascript("vol(" + Math.max(0, Math.min(100, v)) + ")", null); } catch (Throwable t) { } } });
     }
     public static void teleParar(final Activity a, final int id) { a.runOnUiThread(new Runnable() { @Override public void run() { teleCerrar(id); } }); }
     private static void teleCerrar(int id) {
-        PopupWindow p = teles.remove(id); WebView w = webs.remove(id);
+        PopupWindow p = teles.remove(id); WebView w = webs.remove(id); synchronized (Medios.class) { testado.remove(id); }
         try { if (p != null) p.dismiss(); } catch (Throwable t) { }
         try { if (w != null) { w.loadUrl("about:blank"); ViewGroup g = (ViewGroup) w.getParent(); if (g != null) g.removeView(w); w.destroy(); } } catch (Throwable t) { }
     }

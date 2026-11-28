@@ -15,7 +15,7 @@ Cada archivo de la web y dónde quedó en la nativa (lo de jugabilidad.rs, una v
 | cielo3d.js | ✔ (la maqueta va con la niebla del mapa, no con la de su cámara) | nativo/mapas_juego.rs, jxmotor (FL_CIELO en los tres motores) |
 | noche.js (la noche de FNAF en RB_Pizzeria: un modo de juego, no la luz de la noche) | — (el dueño lo sacó: la pizzería no está en la nativa; FNAF se juega con lo del Workshop) | |
 | vhs.js, vivo.js | — | (el VHS del evento de los 300 y los eventos en vivo, que son JavaScript firmado) |
-| linterna.js | ◐ | nativo/jugabilidad.rs (la propia y la de los demás de la sala —bandera 128—; sin el Lua de GMod; en OpenGL 2, una luz donde pega) |
+| linterna.js | ✔ | nativo/jugabilidad.rs (la propia y la de los demás de la sala —bandera 128—; sin el Lua de GMod; en OpenGL 2 también el cono de luz, como en OpenGL 3, y los focos de los mapas con su cono) |
 | puertas.js, mapaio.js | ✔ (sin avisarle a la sala) | juego/puertas.rs, nativo/mapas_juego.rs |
 | portales.js | ◐ (se cruza; falta ver a través de la puerta) | juego/portales.rs |
 | entidades.js (piano, radio, mega rampa… de los mapas de la comunidad y los mods) | ✔ | nativo/ent_juego.rs + medios_juego.rs; en la sala, el piano y la radio de las Opciones de cada uno («ent», «entb», «radio» y ROOM/w), con su emisora; falta «musica» (la música de fondo de un mapa) |
@@ -101,10 +101,10 @@ Cada archivo de la web y dónde quedó en la nativa (lo de jugabilidad.rs, una v
 |---|---|---|
 | sonidos.js, audio.js | ◐ | nativo/sonido.rs + acustica.rs: sonido espacial (24 ambientes medidos con rayos, eco, reverberación, paredes que tapan, bajo el agua) |
 | memes.js | ✔ (los míos, desde la carpeta memes/ de la app; sin el interruptor de silenciar los de los demás) | nativo/memes_juego.rs, celu_juego.rs (app Memes) |
-| maquinitas.js, pantalla.js | ◐ | tele: el objeto «TV» se usa y pasa YouTube (reproductor oficial encima de la pantalla, sigue a la cámara y se esconde tapado/lejos); maquinitas después |
+| maquinitas.js, pantalla.js | ◐ | la tele y la Pantalla de video pasan YouTube con el reproductor como la web (youtube-nocookie desde una página de la app en appassets.androidplatform.net; si YouTube da error de configuración, /api/tv del servidor), en perspectiva sobre la pantalla desde Android 10, sigue a la cámara y se esconde tapada/lejos; los errores de YouTube se avisan; maquinitas después |
 | animedit.js, creador.js, verity.js, veritycrea.js | ✘ | |
-| grabar.js | ✘ | |
-| vr.js, manos_jx.js | ✘ | |
+| grabar.js | ✔ | nativo/app.rs + Grabar.java (video H.264 desde la pantalla con EGL y el sonido del juego en AAC, a la Galería) |
+| vr.js, manos_jx.js | ◐ | nativo/vr_juego.rs (la escena por ojo, la cabeza con el giroscopio; faltan las manos con la cámara) |
 | pepe_vuelve.js | ◐ | nativo/pepe_juego.rs (la cinta VHS, aproximada con el HUD: vhs.js no está) |
 | evento.js | ◐ (la grieta en el cielo de los mapas del juego —la misma forma, las vetas y el resplandor horneados igual que la web, píxel a píxel, con el tono de la web sobre el cielo del juego— en el pase del cielo del motor, y las caídas: de 1 a 6 cada 100 a 260 s, con estela de fuego y humo, luz, silbido, golpe con polvo y temblor, la cosa de verdad o la explosión, las 12 últimas. Falta: el pulso que corre por las vetas y el parpadeo de las líneas —quedan quietos—, y en una sala no caen: el reparto por la red no está) | nativo/grieta_juego.rs |
 | ev300*.js (evento terminado) | — | |

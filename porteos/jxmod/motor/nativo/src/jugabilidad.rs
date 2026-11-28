@@ -444,15 +444,10 @@ impl Juego {
         if let Some(l) = self.pv_luz(cam) { v.push(l); }
         v
     }
-    /// las luces puntuales de acá (los ojos y el rayo del Cíclope, la catapulta…): adelante, para que no las corte el tope;
-    /// en OpenGL 2 (sin luces especiales) la linterna va como una luz donde pega
+    /// las luces puntuales de acá (los ojos y el rayo del Cíclope, la catapulta…): adelante, para que no las corte el tope
+    /// (la linterna va en las especiales —jg_esp—, con su cono también en OpenGL 2)
     pub(super) fn jg_luces(&self, luces: &mut Vec<LuzP>) {
         let mut mias = self.cic_luces(); mias.extend(self.ent_luces());
-        if self.en_uso == Placa::Gl2 && self.jg.lint && self.jug.vida > 0.0 {
-            if let Some(mp) = &self.mapa { let (o, f) = (self.jg.cam_ult, self.jg.mira_ult);
-                let t = mp.mundo.rayo(o, f, 30.0).map(|g| g.t).unwrap_or(30.0); let p = add(o, esc(f, (t - 0.6).max(0.3)));
-                let k = (1.0 - t / 30.0).max(0.15); mias.insert(0, [p[0], p[1], p[2], 3.0 + t * 0.35, 6.8 * k, 6.5 * k, 5.9 * k, 0.0, 0.0, -1.0, 0.0, -2.0]); }
-        }
         for (k, l) in mias.into_iter().enumerate() { luces.insert(k, l); }
         luces.truncate(8);
     }

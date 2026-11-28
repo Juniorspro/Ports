@@ -22,6 +22,11 @@ pub trait MediosApp {
     fn tele_poner(&self, id: i32, vid: &str);
     /// si el celular tiene internet ahora
     fn hay_red(&self) -> bool; fn tele_lugar(&self, id: i32, r: [i32; 4], ve: bool); fn tele_vol(&self, id: i32, v: i32); fn tele_parar(&self, id: i32);
+    /// como tele_lugar con las 4 esquinas de la imagen (arriba izq., arriba der., abajo der., abajo izq.; relativas al
+    /// rectángulo): el video en perspectiva sobre la pantalla
+    fn tele_forma(&self, id: i32, r: [i32; 4], ve: bool, q: [f32; 8]) { let _ = q; self.tele_lugar(id, r, ve) }
+    /// lo último que contó el reproductor: «cargando», «listo», «estado N» (1 reproduciendo, 3 cargando) o «error N»
+    fn tele_estado(&self, id: i32) -> String { let _ = id; String::new() }
 }
 
 /// los géneros de la radio (RADIO_GENEROS)
@@ -72,6 +77,8 @@ pub struct Medios {
     pub radios: HashMap<u32, (String, String, f32, f32)>,
     /// lo que pasa cada tele: objeto → (video, título, volumen 0..1, último volumen mandado)
     pub teles: HashMap<u32, (String, String, f32, i32)>,
+    /// el último error de YouTube avisado de cada tele (para avisarlo una vez)
+    yt_err: HashMap<u32, String>, t_err: f32,
     t_oclu: f32, cuadro: u32,
     /// el tamaño de la pantalla del último cuadro
     pub pantalla: (f32, f32),
@@ -192,6 +199,12 @@ impl Juego {
         let (wf, hf) = self.med.pantalla;
         if self.med.radios.is_empty() && self.med.teles.is_empty() { return; }
         self.med.cuadro = self.med.cuadro.wrapping_add(1); self.med.t_oclu += dt;
+        // (si YouTube da un error en una tele o en la radio de YouTube, se avisa una vez qué pasó)
+        self.med.t_err += dt;
+        if self.med.t_err > 1.0 { self.med.t_err = 0.0; let mut aviso = None; if let Some(a) = &self.med.app {
+            let ids: Vec<u32> = self.med.teles.keys().copied().chain(self.med.radios.iter().filter(|r| r.1.0.starts_with("yt:")).map(|r| RADIO_YT | *r.0)).collect();
+            for id in ids { let e = a.tele_estado(id as i32); if e.starts_with("error") && self.med.yt_err.get(&id) != Some(&e) { aviso = Some(yt_estado(e.clone(), "")); self.med.yt_err.insert(id, e); } }
+        } if let Some(t) = aviso { self.avisar(t); } }
         let o = self.sonido.oyente; let menu = self.ini.abierto || self.ini.panel.is_some() || self.ini.pz.abierta;
         // —— las radios: las 3 más cercanas suenan, con el volumen de cada oído del sonido espacial ——
         let mut lugares: Vec<(u32, V, f32)> = vec![];
@@ -230,13 +243,15 @@ impl Juego {
             (esq, mundo(mejor)) };
             let dist = ((centro[0] - cam[0]).powi(2) + (centro[1] - cam[1]).powi(2) + (centro[2] - cam[2]).powi(2)).sqrt();
             let mut ve = !menu && dist < 30.0; let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
-            for p in &esq { let cl = [vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12], vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13], vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15]];
-                if cl[2] <= 0.05 { ve = false; break; } let (sx, sy) = ((cl[0] / cl[2] * 0.5 + 0.5) * wf, (0.5 - cl[1] / cl[2] * 0.5) * hf); x0 = x0.min(sx); y0 = y0.min(sy); x1 = x1.max(sx); y1 = y1.max(sy); }
+            let mut sp = [[0f32; 2]; 4];
+            for (k, p) in esq.iter().enumerate().take(4) { let cl = [vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12], vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13], vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15]];
+                if cl[2] <= 0.05 { ve = false; break; } let (sx, sy) = ((cl[0] / cl[2] * 0.5 + 0.5) * wf, (0.5 - cl[1] / cl[2] * 0.5) * hf); sp[k] = [sx, sy]; x0 = x0.min(sx); y0 = y0.min(sy); x1 = x1.max(sx); y1 = y1.max(sy); }
             if ve && (x1 < 0.0 || y1 < 0.0 || x0 > wf || y0 > hf) { ve = false; }
             // (tapada: el rayo de los ojos al centro de la pantalla pega antes)
             if ve && self.med.cuadro % 4 == 0 { if let Some(mp) = self.mapa.as_ref() { let v = [centro[0] - cam[0], centro[1] - cam[1], centro[2] - cam[2]]; if dist > 0.5 { if let Some(g) = mp.mundo.rayo(cam, [v[0] / dist, v[1] / dist, v[2] / dist], dist) { if g.t < dist - 0.3 { ve = false; } } } } }
             let vol = self.med.teles.get(&id).map(|t| t.2).unwrap_or(0.0); let vv = if ve || dist < 12.0 { ((1.0 - dist / 25.0).clamp(0.0, 1.0) * vol * self.sonido.volumen * 100.0) as i32 } else { 0 };
-            if let Some(a) = &self.med.app { a.tele_lugar(id as i32, [x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32], ve);
+            if let Some(a) = &self.med.app { let r = [x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32];
+                a.tele_forma(id as i32, r, ve, forma_tele(&sp, r[0] as f32, r[1] as f32));
                 if let Some(t) = self.med.teles.get_mut(&id) { if (t.3 - vv).abs() >= 3 { t.3 = vv; a.tele_vol(id as i32, vv); } } }
         }
         if self.med.t_oclu > 0.4 { self.med.t_oclu = 0.0; }
@@ -247,7 +262,7 @@ impl Juego {
     /// el panel de la radio o de la tele (radioAbrir)
     pub(super) fn pn_medios(&mut self, p: &mut Pincel, m: &Pm, scroll: f32, t: f32, z: &mut Vec<([f32; 4], Acc)>) {
         let tele = self.med.modo >= 1; let mia = self.med.modo == 2; let cual = self.med.cual;
-        let est = if tele { if self.med.teles.contains_key(&cual) { "En la tele".to_string() } else { String::new() } } else if self.med.radios.get(&cual).is_some_and(|r| r.0.starts_with("yt:")) { "De YouTube".to_string() } else { self.med.app.as_ref().map(|a| a.radio_estado(cual as i32)).unwrap_or_default() };
+        let est = if tele { if self.med.teles.contains_key(&cual) { yt_estado(self.med.app.as_ref().map(|a| a.tele_estado(cual as i32)).unwrap_or_default(), "En la tele") } else { String::new() } } else if self.med.radios.get(&cual).is_some_and(|r| r.0.starts_with("yt:")) { yt_estado(self.med.app.as_ref().map(|a| a.tele_estado((RADIO_YT | cual) as i32)).unwrap_or_default(), "De YouTube") } else { self.med.app.as_ref().map(|a| a.radio_estado(cual as i32)).unwrap_or_default() };
         let (alto, cont) = self.pn_marco(p, m, t, |p, c| {
             let (_, hc) = self.pn_cabecera(p, m, c, "", Some((if mia { "musica" } else if tele { "video" } else { "radio" }, AMA)), if mia { "Mi música" } else if tele && cual & PANT_BIT != 0 { "Pantalla de video" } else if tele { "Tele" } else { "Radio" }, t);
             let pie_h = m.ph + 2.0 + m.u * 1.5 + 1.0; let pie = self.pn_pie(p, m, c, pie_h, t, z);
@@ -312,5 +327,38 @@ mod pruebas {
     fn lo_que_no_va() {
         assert!(yt_malo("video PORNO") && yt_malo("Sexy dance") && yt_malo("s e x o") && yt_malo("+18 sin censura") && yt_malo("Erótica"));
         assert!(!yt_malo("música para jugar") && !yt_malo("FNAF song") && !yt_malo("Lofi hip hop radio") && !yt_malo("Sussex county") && !yt_malo("Essex"));
+    }
+}
+
+/// las 4 esquinas en la pantalla (abajo A, abajo B, arriba B, arriba A —el orden de las teles y de la pantalla de video—)
+/// en el orden del reproductor (arriba izq., arriba der., abajo der., abajo izq.), relativas a (x0, y0), sin espejar: si
+/// se ve de atrás, A y B se cambian (el video se lee siempre derecho)
+pub(crate) fn forma_tele(sp: &[[f32; 2]; 4], x0: f32, y0: f32) -> [f32; 8] {
+    let mut o = [sp[3], sp[2], sp[1], sp[0]];
+    let area: f32 = (0..4).map(|i| { let (a, b) = (o[i], o[(i + 1) % 4]); a[0] * b[1] - b[0] * a[1] }).sum();
+    if area < 0.0 { o = [sp[2], sp[3], sp[0], sp[1]]; }
+    let mut q = [0f32; 8]; for (i, p) in o.iter().enumerate() { q[i * 2] = p[0] - x0; q[i * 2 + 1] = p[1] - y0; } q
+}
+
+#[cfg(test)]
+mod pruebas_forma {
+    #[test]
+    fn la_tele_no_se_espeja() {
+        // (de frente: A a la izquierda) y (de atrás: A a la derecha) dan lo mismo
+        let de_frente = [[10.0, 100.0], [110.0, 100.0], [110.0, 40.0], [10.0, 40.0]];
+        let de_atras = [[110.0, 100.0], [10.0, 100.0], [10.0, 40.0], [110.0, 40.0]];
+        let q = super::forma_tele(&de_frente, 10.0, 40.0); assert_eq!(q, [0.0, 0.0, 100.0, 0.0, 100.0, 60.0, 0.0, 60.0]);
+        assert_eq!(super::forma_tele(&de_atras, 10.0, 40.0), q);
+    }
+}
+
+/// lo que contó el reproductor de YouTube, en palabras (vacío o sin novedad: `si_no`)
+pub(crate) fn yt_estado(e: String, si_no: &str) -> String {
+    match e.as_str() {
+        "estado 1" => "Reproduciendo".into(), "estado 3" | "cargando" | "listo" | "estado -1" => "Cargando el video…".into(), "estado 2" => "En pausa".into(),
+        "error 100" => "YouTube: ese video ya no existe".into(),
+        "error 101" | "error 150" => "YouTube: el dueño de ese video no deja verlo fuera de YouTube; elegí otro".into(),
+        _ if e.starts_with("error") => format!("YouTube no lo pudo pasar ({e})"),
+        _ => si_no.into(),
     }
 }

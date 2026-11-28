@@ -510,6 +510,7 @@ fn main() {
         } else { println!("grieta: no hay un mapa con grieta en este paquete"); }
     }
     if hace("linterna") {
+        if let Ok(h) = std::env::var("JXM_HORA") { j.aj.hora = h.parse().unwrap_or(0.0); paso(&mut j, &mut m, 2); }
         boton(&mut j, Boton::Jg(Bj::Linterna)); j.poner_ojos([base[0], base[1] + 0.72, base[2]], j.jug.yaw, -0.5); paso(&mut j, &mut m, 3); foto(&mut m, "linterna"); println!("linterna: {}", j.jg.lint); boton(&mut j, Boton::Jg(Bj::Linterna)); j.jug.noclip = false;
     }
     if hace("camlibre") {

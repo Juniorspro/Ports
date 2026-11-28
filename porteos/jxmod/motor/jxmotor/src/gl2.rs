@@ -70,7 +70,7 @@ precision mediump float;
 #endif
 uniform sampler2D uT, uT1, uT2, uT3, uLM; uniform vec4 uS1; uniform vec2 uS3;
 uniform vec4 uC, uTi, uTi2, uTi3; uniform vec3 uSol, uSolC, uAmbS, uAmbG, uNieC, uNieS, uCam, uEm, uMat, uNie; uniform float uExpo; uniform float uModo;
-uniform vec4 uLP[4], uLC[4]; uniform float uLN;
+uniform vec4 uLP[4], uLC[4], uLD[4]; uniform float uLN;
 // (las banderas del material ya separadas: terreno, dos texturas, recorte, sin luz · luz horneada, hojas)
 uniform vec4 uBan; uniform vec4 uBan2;
 varying vec3 vW; varying vec3 vN; varying vec2 vU; varying vec2 vL; varying float vMz; varying vec4 vS, vS2;
@@ -284,8 +284,11 @@ void main() {
       if (float(i) >= uLN) break;
       vec3 L = uLP[i].xyz - vW; float d2 = dot(L, L), r = uLP[i].w;
       if (d2 > r * r) continue;
-      float d = sqrt(d2), q = d2 / (r * r), cae = clamp(1.0 - q * q, 0.0, 1.0); float at = cae * cae / (d2 + 1.0);
-      col += dif * uLC[i].rgb * max(dot(n, L / d), 0.0) * at;
+      float d = sqrt(d2), q = d2 / (r * r), cae = clamp(1.0 - q * q, 0.0, 1.0); L /= d;
+      // (las especiales —linternas, w del color = 1—: caen suave, llegan lejos y envuelven un poco; con cono si tienen)
+      bool es = uLC[i].w > 0.5; float at = es ? pow(1.0 - d / r, 1.2) / (1.0 + 0.012 * d2) : cae * cae / (d2 + 1.0);
+      if (uLD[i].w > -1.0) at *= smoothstep(uLD[i].w, uLD[i].w + 0.08, dot(-L, uLD[i].xyz));
+      col += dif * uLC[i].rgb * (max(dot(n, L), 0.0) + (es ? 0.08 : 0.0)) * at;
     }
 #endif
     vec3 amb;
@@ -805,7 +808,7 @@ const BRILLO_PISO: f32 = 0.72;
 /// el agua a la vista más lejos que esto (m, de lado) no le quita el reflejo al piso (Definitivo)
 const AGUA_LEJOS: f32 = 10.0;
 
-const U_LUZ: [&str; 39] = ["uTam", "uBan", "uBan2", "uTi", "uTi2", "uTi3", "uVP", "uM", "uMn", "uSc", "uSt", "uT", "uT1", "uT2", "uT3", "uLM", "uS1", "uS3", "uC", "uSol", "uSolC", "uAmbS", "uAmbG", "uNieC", "uNieS", "uCam", "uEm", "uMat", "uNie", "uExpo", "uModo", "uLP", "uLC", "uLN", "uIVP", "uTop", "uMid", "uBot", "uExp"];
+const U_LUZ: [&str; 40] = ["uLD", "uTam", "uBan", "uBan2", "uTi", "uTi2", "uTi3", "uVP", "uM", "uMn", "uSc", "uSt", "uT", "uT1", "uT2", "uT3", "uLM", "uS1", "uS3", "uC", "uSol", "uSolC", "uAmbS", "uAmbG", "uNieC", "uNieS", "uCam", "uEm", "uMat", "uNie", "uExpo", "uModo", "uLP", "uLC", "uLN", "uIVP", "uTop", "uMid", "uBot", "uExp"];
 const U_OTROS: [&str; 54] = ["uInvE", "uNit", "uBorde", "uVPa", "uGI", "uGIo", "uGIn", "uAOk", "uProf", "uRadio", "uRay0", "uRayX", "uRayY", "uZl", "uFuerza", "uAO", "uOnd", "uOndN", "uCaus", "uCausB", "uEsc", "uAd", "uAdapta", "uNubes", "uBlo", "uBloomK", "uVol", "uAlfaD", "uCieloA", "uRay", "uRayK", "uRayP", "uTiene", "uCieloK", "uInv", "uRet", "uTinte", "uDia", "uCubo", "uN", "uF", "uH", "uS", "uTiempo", "uSolC", "uSuma", "uSVP", "uSom", "uSomP", "uClip", "uR", "uRP", "uSVP2", "uSomP2"];
 
 unsafe fn programa(gl: &glow::Context, vs: &str, fs: &str, atrs: &[&str]) -> Result<Prog2, String> {
@@ -822,7 +825,7 @@ unsafe fn programa(gl: &glow::Context, vs: &str, fs: &str, atrs: &[&str]) -> Res
     for s in sh { gl.delete_shader(s); }
     let mut u = HashMap::new();
     for n in U_LUZ.iter().chain(U_OTROS.iter()) {
-        let q = if *n == "uLP" || *n == "uLC" || *n == "uOnd" { format!("{n}[0]") } else { n.to_string() };
+        let q = if *n == "uLP" || *n == "uLC" || *n == "uLD" || *n == "uOnd" { format!("{n}[0]") } else { n.to_string() };
         if let Some(l) = gl.get_uniform_location(p, &q) { u.insert(*n, l); }
     }
     Ok(Prog2 { p, u })
@@ -1545,9 +1548,14 @@ impl Motor {
         gl.uniform_3_f32(p.u("uTop"), top[0], top[1], top[2]); gl.uniform_3_f32(p.u("uMid"), mid[0], mid[1], mid[2]); gl.uniform_3_f32(p.u("uBot"), bot[0], bot[1], bot[2]);
         gl.uniform_2_f32(p.u("uExp"), ex[0], ex[1]); gl.uniform_1_f32(p.u("uCieloK"), k);
         gl.uniform_4_f32(p.u("uNubes"), if self.op.aaa { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0);
-        let n = c.luces.len().min(MAX_LUCES2); let (mut lp, mut lc) = ([0f32; 16], [0f32; 16]);
-        for (i, q) in c.luces.iter().take(n).enumerate() { lp[i * 4..i * 4 + 4].copy_from_slice(&q[0..4]); lc[i * 4..i * 4 + 4].copy_from_slice(&q[4..8]); }
-        gl.uniform_4_f32_slice(p.u("uLP"), &lp); gl.uniform_4_f32_slice(p.u("uLC"), &lc); gl.uniform_1_f32(p.u("uLN"), n as f32);
+        // (primero las especiales —la linterna, con su cono— y después las del mapa: hasta 4)
+        let todas: Vec<(&crate::escena::LuzP, bool)> = c.esp.iter().take(2).map(|q| (q, true)).chain(c.luces.iter().map(|q| (q, false))).take(MAX_LUCES2).collect();
+        let n = todas.len(); let (mut lp, mut lc, mut ld) = ([0f32; 16], [0f32; 16], [0f32; 16]);
+        for (i, (q, es)) in todas.iter().enumerate() {
+            lp[i * 4..i * 4 + 4].copy_from_slice(&q[0..4]); lc[i * 4..i * 4 + 3].copy_from_slice(&q[4..7]); lc[i * 4 + 3] = if *es { 1.0 } else { 0.0 };
+            ld[i * 4..i * 4 + 4].copy_from_slice(&q[8..12]);
+        }
+        gl.uniform_4_f32_slice(p.u("uLP"), &lp); gl.uniform_4_f32_slice(p.u("uLC"), &lc); gl.uniform_4_f32_slice(p.u("uLD"), &ld); gl.uniform_1_f32(p.u("uLN"), n as f32);
         for (k, nm) in ["uT", "uT1", "uT2", "uT3", "uLM"].iter().enumerate() { gl.uniform_1_i32(p.u(nm), k as i32); }
         // (la sombra, en la unidad 6: la 5 es la del cielo de cubo)
         gl.uniform_matrix_4_f32_slice(p.u("uSVP"), false, &self.som_vp[0]); gl.uniform_matrix_4_f32_slice(p.u("uSVP2"), false, &self.som_vp[1]); gl.uniform_1_i32(p.u("uSom"), 6);
