@@ -314,7 +314,7 @@ pub struct Juego {
     /// las tres armas de diseño nuevo (armas_aero.rs: Physics, Gravity y Tool Gun), su eje de arriba (arma, eje, signo), los
     /// segundos desde el último tiro y cuánto están abiertas las garras
     aero: Option<jxjuego::armas_aero::Aero>, aero_tiro: f32, aero_abre: f32,
-    pub vista: Option<Vista>, vista_cargados: vista::Cargados, clips: vista::Clips, clip_ya: &'static str, sway: [f32; 5], bob_arma: f32, mdx: f32, tubo_ok: bool,
+    pub vista: Option<Vista>, vista_cargados: vista::Cargados, clips: vista::Clips, clip_ya: &'static str, rec_vuelve: bool, sway: [f32; 5], bob_arma: f32, mdx: f32, tubo_ok: bool,
     // —— el sonido (como sonidos.js): pasos, golpes, agua, botones ——
     /// los ajustes (ajustes.txt) y la pestaña del menú de Ajustes, si está abierto (el juego queda en pausa)
     pub aj: Ajustes, pub ajustes: Option<usize>,
@@ -413,7 +413,7 @@ impl Juego {
             pj: None, pj_cargados: personaje::Cargados::default(), camara: 0, nado: None, skin: "Hero".into(),
             npcs: Npcs::nuevo(&serde_json::Value::Null, 1), npc_skins: Skins::nuevo(1, 512), vehs: Vehiculos::nuevo(), ondas: Vec::new(), onda_t: 0.0, gi: Default::default(), aguas: Aguas::de_cajas(&[]), usar_ve: false, pila: vec![], vp_ult: m4::id(), ef: Efectos::nuevo(0x0ef), ef_atlas: false,
             her: Herramientas::default(), soc: Default::default(), med: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), gr: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
-            armas_ico: false, armas_ico_h: 256, hud_ico: false, aero: None, aero_tiro: 9.0, aero_abre: 0.0, vista: None, vista_cargados: vista::Cargados::default(), clips: vista::Clips::default(), clip_ya: "", sway: [0.0; 5], bob_arma: 0.0, mdx: 0.0, tubo_ok: false,
+            armas_ico: false, armas_ico_h: 256, hud_ico: false, aero: None, aero_tiro: 9.0, aero_abre: 0.0, vista: None, vista_cargados: vista::Cargados::default(), clips: vista::Clips::default(), rec_vuelve: false, clip_ya: "", sway: [0.0; 5], bob_arma: 0.0, mdx: 0.0, tubo_ok: false,
             aj, ajustes: None, sonido: crate::sonido::Sonido::mudo(), amb_t: 3.0, paso_d: 0.0, aire_t: 0.0, vy_aire: 0.0, golpe_max: 0.0, saltos_vistos: 0, ahogos_vistos: 0, nadaba: false, brazada_t: 0.0, azar: 0x9e3779b9 };
         // los mapas: todos los de la web (DATA.esc), primero los RB (los de la versión personal); empieza en el último elegido
         if let Some(p) = &j.paq { if let Some(e) = p.d["esc"].as_object() {
@@ -714,7 +714,13 @@ impl Juego {
         }
         let Some(paq) = self.paq.as_ref() else { return };
         let Some(v) = self.vista.as_mut() else { return };
-        if let Some(a) = self.armas.anim.take() { let c = self.clips.de(&paq.d, a); if v.tocar(c, false) > 0.0 { self.clip_ya = a; } if a == d.fuego { self.aero_tiro = 0.0; } }
+        if let Some(a) = self.armas.anim.take() { let c = self.clips.de(&paq.d, a); if v.tocar(c, false) > 0.0 { self.clip_ya = a; self.rec_vuelve = a == d.recarga && d.quieto.is_empty(); } if a == d.fuego { self.aero_tiro = 0.0; } }
+        // (las que no tienen «quieto» —la escopeta—: al terminar la recarga vuelven a su lugar con el final de sacarlas; si no,
+        // quedaban con la última pose de la recarga, apuntando para arriba de costado)
+        if self.rec_vuelve && v.termino() {
+            self.rec_vuelve = false;
+            if let Some(c) = self.clips.de(&paq.d, d.sacar) { let dd = c.d; if v.tocar(Some(c), false) > 0.0 { v.t = dd * 0.55; self.clip_ya = d.sacar; } }
+        }
         // (las de diseño nuevo: la vieja escondida —quedan las manos—; el tiro y las garras que se abren al agarrar, suave)
         // (por ahora las de siempre: el dueño prefirió quedarse con ellas; las de diseño nuevo quedan armadas para más adelante)
         v.ocultar_arma = ARMAS_AERO && self.aero.is_some() && !d.jx.is_empty() && jxjuego::armas_aero::Tipo::de(d.n).is_some();

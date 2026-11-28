@@ -428,6 +428,12 @@ fn main() {
             let (x, y) = jxmod::comun::pos_boton(wf, hf, jxmod::comun::Boton::Disparo); j.dedo_abajo(91, x, y, wf, hf); paso(&mut j, &mut m, 6); foto(&mut m, &format!("arma_{n}_tiro")); j.dedo_arriba(91); paso(&mut j, &mut m, 30);
         }
     }
+    if hace("suelo") {
+        // (mirando al piso y pegado a una pared: el arma no se mete en ellos —su franja de la profundidad—)
+        j.aj.sin_ui = false;
+        for (k, pit) in [(0, -1.35f32), (1, -0.9)] { j.jug.pitch = pit; paso(&mut j, &mut m, 20); foto(&mut m, &format!("suelo_{k}")); }
+        j.jug.pitch = 0.0;
+    }
     if hace("recarga") {
         // (la recarga cuadro a cuadro de tres armas y la misma arma con FOV 70 y 110: la parte de atrás de los brazos no se ve)
         j.aj.sin_ui = false; j.aj.res = 100; j.aj.dinamica = false; j.aj.turbo = false;

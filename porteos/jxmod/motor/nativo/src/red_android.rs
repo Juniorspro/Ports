@@ -125,12 +125,24 @@ impl Java {
 /// el cuadro para escribir de Juego.java (pedirTexto / tomarEscrito): el chat, la contraseña de una sala, el nombre
 #[derive(Clone)]
 pub struct Teclado { vm: JavaVM, act: Arc<Global<JObject<'static>>> }
+/// el cargador de clases de la actividad: en Android, FindClass desde un hilo nativo (el del juego) usa el del sistema y no
+/// ve las clases de la app —la tele, la radio, la grabación, la voz y el selector de archivos fallaban callados—
+static CARGADOR: std::sync::OnceLock<Global<JObject<'static>>> = std::sync::OnceLock::new();
+/// una clase nuestra («com.jxmod.nativo.Medios») por el cargador de la app
+fn clase<'l>(env: &mut Env<'l>, nombre: &str) -> Result<jni::objects::JClass<'l>, JErr> {
+    let Some(cl) = CARGADOR.get() else { return Err(JErr::NullPtr("sin cargador de clases")) };
+    let n = env.new_string(nombre)?;
+    let c = env.call_method(cl.as_obj(), jni_str!("loadClass"), jni_sig!("(Ljava/lang/String;)Ljava/lang/Class;"), &[JValue::Object(&n)])?.l()?;
+    env.cast_local::<jni::objects::JClass>(c)
+}
 impl Teclado {
     /// # Safety
     /// `vm` y `act`: el JavaVM* y el jobject de la actividad (AndroidApp::vm_as_ptr y activity_as_ptr)
     pub unsafe fn nuevo(vm: *mut std::ffi::c_void, act: *mut std::ffi::c_void) -> Option<Teclado> {
         let vm = unsafe { JavaVM::from_raw(vm as *mut jni::sys::JavaVM) };
         let g = con_java(&vm, |env| { let o = unsafe { JObject::from_raw(env, act as jni::sys::jobject) }; env.new_global_ref(&o) }).ok()?;
+        // (el cargador de clases de la app, para encontrar las nuestras —Medios, Grabar, Voz, Archivo— desde el hilo del juego)
+        if CARGADOR.get().is_none() { if let Ok(cl) = con_java(&vm, |env| { let c = env.call_method(g.as_obj(), jni_str!("getClassLoader"), jni_sig!("()Ljava/lang/ClassLoader;"), &[])?.l()?; env.new_global_ref(&c) }) { let _ = CARGADOR.set(cl); } }
         Some(Teclado { vm, act: Arc::new(g) })
     }
     /// abre el cuadro (en el hilo de la interfaz de Android)
@@ -152,7 +164,7 @@ impl Teclado {
         }).unwrap_or_default()
     }
     fn medios<R>(&self, f: impl FnOnce(&mut Env, &jni::objects::JClass, &JObject) -> Result<R, JErr>) -> Option<R> {
-        let a = self.act.clone(); con_java(&self.vm, |env| { let c = env.find_class(jni_str!("com/jxmod/nativo/Medios"))?; f(env, &c, a.as_obj()) }).ok()
+        let a = self.act.clone(); con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Medios")?; f(env, &c, a.as_obj()) }).ok()
     }
     /// abre una dirección en el navegador del celular (Juego.abrirUrl: la cuenta con Google)
     pub fn abrir_url(&self, u: &str) { let a = self.act.clone(); let _ = con_java(&self.vm, |env| { let s = env.new_string(u)?; env.call_method(a.as_obj(), jni_str!("abrirUrl"), jni_sig!("(Ljava/lang/String;)V"), &[JValue::Object(&s)])?; Ok(()) }); }
@@ -187,7 +199,7 @@ impl Teclado {
         #[link(name = "android")] extern "C" { fn ANativeWindow_fromSurface(env: *mut jni::sys::JNIEnv, s: jni::sys::jobject) -> *mut std::ffi::c_void; }
         let a = self.act.clone();
         con_java(&self.vm, |env| {
-            let c = env.find_class(jni_str!("com/jxmod/nativo/Grabar"))?;
+            let c = clase(env, "com.jxmod.nativo.Grabar")?;
             let sup = env.call_static_method(&c, jni_str!("empezar"), jni_sig!("(Landroid/app/Activity;IIII)Landroid/view/Surface;"), &[JValue::Object(a.as_obj()), JValue::Int(w), JValue::Int(h), JValue::Int(fps), JValue::Int(rate)])?.l()?;
             if sup.is_null() {
                 let e = env.call_static_method(&c, jni_str!("error"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
@@ -200,7 +212,7 @@ impl Teclado {
     pub fn grabar_audio(&self, pcm: &[i16]) {
         if pcm.is_empty() { return; }
         let _ = con_java(&self.vm, |env| {
-            let c = env.find_class(jni_str!("com/jxmod/nativo/Grabar"))?;
+            let c = clase(env, "com.jxmod.nativo.Grabar")?;
             let a = env.new_short_array(pcm.len())?; a.set_region(env, 0, pcm)?;
             env.call_static_method(&c, jni_str!("audio"), jni_sig!("([SI)V"), &[JValue::Object(&a), JValue::Int(pcm.len() as i32)])?;
             Ok(())
@@ -209,7 +221,7 @@ impl Teclado {
     /// termina la grabación: dónde quedó (o «!» y el motivo)
     pub fn grabar_terminar(&self) -> String {
         con_java(&self.vm, |env| {
-            let c = env.find_class(jni_str!("com/jxmod/nativo/Grabar"))?;
+            let c = clase(env, "com.jxmod.nativo.Grabar")?;
             let r = env.call_static_method(&c, jni_str!("terminar"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
             if r.is_null() { return Ok(String::from("!")); }
             env.cast_local::<JString>(r)?.try_to_string(env)
@@ -333,12 +345,12 @@ impl crate::comun::paneles_juego::medios::MediosApp for Teclado {
 impl crate::comun::vozcerca::Micro for Teclado {
     fn prender(&self) -> i32 {
         let a = self.act.clone();
-        con_java(&self.vm, |env| { let c = env.find_class(jni_str!("com/jxmod/nativo/Voz"))?; env.call_static_method(&c, jni_str!("prender"), jni_sig!("(Landroid/app/Activity;)I"), &[JValue::Object(a.as_obj())])?.i() }).unwrap_or(-1)
+        con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Voz")?; env.call_static_method(&c, jni_str!("prender"), jni_sig!("(Landroid/app/Activity;)I"), &[JValue::Object(a.as_obj())])?.i() }).unwrap_or(-1)
     }
-    fn apagar(&self) { let _ = con_java(&self.vm, |env| { let c = env.find_class(jni_str!("com/jxmod/nativo/Voz"))?; env.call_static_method(&c, jni_str!("soltar"), jni_sig!("()V"), &[])?; Ok(()) }); }
+    fn apagar(&self) { let _ = con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Voz")?; env.call_static_method(&c, jni_str!("soltar"), jni_sig!("()V"), &[])?; Ok(()) }); }
     fn leer(&self) -> Vec<i16> {
         con_java(&self.vm, |env| {
-            let c = env.find_class(jni_str!("com/jxmod/nativo/Voz"))?;
+            let c = clase(env, "com.jxmod.nativo.Voz")?;
             let r = env.call_static_method(&c, jni_str!("leer"), jni_sig!("()[S"), &[])?.l()?;
             if r.is_null() { return Ok(vec![]); }
             let arr = env.cast_local::<jni::objects::JShortArray>(r)?; let n = arr.len(env)?;
@@ -348,10 +360,10 @@ impl crate::comun::vozcerca::Micro for Teclado {
 }
 /// el video para Bugs y sugerencias (Archivo.java)
 impl crate::comun::paneles_juego::bugs::ArchivoApp for Teclado {
-    fn elegir(&self) { let a = self.act.clone(); let _ = con_java(&self.vm, |env| { let c = env.find_class(jni_str!("com/jxmod/nativo/Archivo"))?; env.call_static_method(&c, jni_str!("elegir"), jni_sig!("(Landroid/app/Activity;)V"), &[JValue::Object(a.as_obj())])?; Ok(()) }); }
-    fn estado(&self) -> String { con_java(&self.vm, |env| { let c = env.find_class(jni_str!("com/jxmod/nativo/Archivo"))?; let r = env.call_static_method(&c, jni_str!("estado"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?; if r.is_null() { return Ok(String::new()); } env.cast_local::<JString>(r)?.try_to_string(env) }).unwrap_or_default() }
-    fn subir(&self, base: &str) { let _ = con_java(&self.vm, |env| { let c = env.find_class(jni_str!("com/jxmod/nativo/Archivo"))?; let b = env.new_string(base)?; env.call_static_method(&c, jni_str!("subir"), jni_sig!("(Ljava/lang/String;)V"), &[JValue::Object(&b)])?; Ok(()) }); }
-    fn olvidar(&self) { let _ = con_java(&self.vm, |env| { let c = env.find_class(jni_str!("com/jxmod/nativo/Archivo"))?; env.call_static_method(&c, jni_str!("olvidar"), jni_sig!("()V"), &[])?; Ok(()) }); }
-    fn atajo(&self, png: &str, nombre: &str) -> bool { let a = self.act.clone(); con_java(&self.vm, |env| { let c = env.find_class(jni_str!("com/jxmod/nativo/Archivo"))?; let p = env.new_string(png)?; let n = env.new_string(nombre)?; Ok(env.call_static_method(&c, jni_str!("atajo"), jni_sig!("(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;)Z"), &[JValue::Object(a.as_obj()), JValue::Object(&p), JValue::Object(&n)])?.z()?) }).unwrap_or(false) }
-    fn png(&self, dst: &str) -> bool { con_java(&self.vm, |env| { let c = env.find_class(jni_str!("com/jxmod/nativo/Archivo"))?; let d = env.new_string(dst)?; Ok(env.call_static_method(&c, jni_str!("png"), jni_sig!("(Ljava/lang/String;)Z"), &[JValue::Object(&d)])?.z()?) }).unwrap_or(false) }
+    fn elegir(&self) { let a = self.act.clone(); let _ = con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Archivo")?; env.call_static_method(&c, jni_str!("elegir"), jni_sig!("(Landroid/app/Activity;)V"), &[JValue::Object(a.as_obj())])?; Ok(()) }); }
+    fn estado(&self) -> String { con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Archivo")?; let r = env.call_static_method(&c, jni_str!("estado"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?; if r.is_null() { return Ok(String::new()); } env.cast_local::<JString>(r)?.try_to_string(env) }).unwrap_or_default() }
+    fn subir(&self, base: &str) { let _ = con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Archivo")?; let b = env.new_string(base)?; env.call_static_method(&c, jni_str!("subir"), jni_sig!("(Ljava/lang/String;)V"), &[JValue::Object(&b)])?; Ok(()) }); }
+    fn olvidar(&self) { let _ = con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Archivo")?; env.call_static_method(&c, jni_str!("olvidar"), jni_sig!("()V"), &[])?; Ok(()) }); }
+    fn atajo(&self, png: &str, nombre: &str) -> bool { let a = self.act.clone(); con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Archivo")?; let p = env.new_string(png)?; let n = env.new_string(nombre)?; Ok(env.call_static_method(&c, jni_str!("atajo"), jni_sig!("(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;)Z"), &[JValue::Object(a.as_obj()), JValue::Object(&p), JValue::Object(&n)])?.z()?) }).unwrap_or(false) }
+    fn png(&self, dst: &str) -> bool { con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Archivo")?; let d = env.new_string(dst)?; Ok(env.call_static_method(&c, jni_str!("png"), jni_sig!("(Ljava/lang/String;)Z"), &[JValue::Object(&d)])?.z()?) }).unwrap_or(false) }
 }

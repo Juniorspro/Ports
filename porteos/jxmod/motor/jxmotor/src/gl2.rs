@@ -21,6 +21,8 @@ use glow::HasContext;
 use std::collections::HashMap;
 
 pub const MAX_LUCES2: usize = 4;
+/// la franja de la profundidad del arma en primera persona (FL_ARMA): de 0 a esto; el mundo, de 0 a 1
+const FRANJA_ARMA2: f32 = 0.04;
 /// a lo sumo cuántos huesos por malla (como gpu.rs y WebGL)
 const MAX_HUESOS2: usize = 56;
 
@@ -1658,7 +1660,12 @@ impl Motor {
         }
         if hace(1, st.ib != Some(m.ib)) { gl.bind_buffer(glow::ELEMENT_ARRAY_BUFFER, Some(m.ib)); st.ib = Some(m.ib); }
         let (tipo, tam) = if m.i32 { (glow::UNSIGNED_INT, 4) } else { (glow::UNSIGNED_SHORT, 2) };
+        // (el arma en primera persona en su franja de la profundidad, como gpu.rs: delante de todo, no se mete en el piso ni en
+        // las paredes; la franja es más ancha que la de OpenGL 3 por las placas de 16 bits de profundidad)
+        let franja = it.fl & FL_ARMA != 0 && !self.refl_activo;
+        if franja { gl.depth_range_f32(0.0, FRANJA_ARMA2); }
         hace(1, true); gl.draw_elements(glow::TRIANGLES, it.sn as i32, tipo, (it.s0 * tam) as i32);
+        if franja { gl.depth_range_f32(0.0, 1.0); }
         self.dibujos += 1;
     }
     /// la sombra del sol (como la cascada de lejos de gpu.rs, una sola): un mapa ortográfico de `sombra_radio` alrededor de la
