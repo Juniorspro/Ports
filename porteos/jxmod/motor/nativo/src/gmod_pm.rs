@@ -52,7 +52,7 @@ pub(crate) fn m4quat(m: &M4) -> Q {
     qnorm(q)
 }
 /// rotEntre: el giro más corto que lleva la dirección a hacia la b
-fn rot_entre(a: V, b: V) -> Q {
+pub(crate) fn rot_entre(a: V, b: V) -> Q {
     let (la, lb) = (largo(a), largo(b)); if la < 1e-6 || lb < 1e-6 { return [0.0, 0.0, 0.0, 1.0]; }
     let c = cruz(a, b); let s = largo(c) / (la * lb); let d = dot(a, b) / (la * lb);
     if s < 1e-7 { return [0.0, 0.0, 0.0, 1.0]; }
@@ -79,7 +79,7 @@ pub(crate) fn m34_juego(s: &[f32; 12]) -> M4 {
 
 // ---------------- el esqueleto de Valve y el del Hero ----------------
 /// ValveBiped.Bip01_<x> → el hueso del Hero (GMP_VB)
-fn vb_mix(x: &str) -> Option<String> {
+pub(crate) fn vb_mix(x: &str) -> Option<String> {
     let x = x.to_lowercase();
     let f = match x.as_str() { "pelvis" => "Hips", "spine" => "Spine", "spine1" => "Spine1", "spine2" | "spine4" => "Spine2", "neck1" => "Neck", "head1" => "Head", _ => "" };
     if !f.is_empty() { return Some(f.into()); }
@@ -91,7 +91,7 @@ fn vb_mix(x: &str) -> Option<String> {
     Some(format!("{lado}Hand{dedo}{n}"))
 }
 /// el hueso que sigue (la punta) de cada hueso del Hero (GMP_PUNTA)
-fn punta_de(m: &str) -> Option<String> {
+pub(crate) fn punta_de(m: &str) -> Option<String> {
     let f = match m { "Hips" => "Spine", "Spine" => "Spine1", "Spine1" => "Spine2", "Spine2" => "Neck", "Neck" => "Head", _ => "" };
     if !f.is_empty() { return Some(f.into()); }
     for l in ["Left", "Right"] {

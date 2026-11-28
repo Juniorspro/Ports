@@ -30,7 +30,7 @@ Cada archivo de la web y dónde quedó en la nativa (lo de jugabilidad.rs, una v
 | vehiculos.js | ✔ | juego/vehiculo.rs, personaje.rs (sentados) |
 | gfxauto.js (calidad automática) | ✔ (la búsqueda, igual a la web en 400 de 400 casos; pide el refresco de la pantalla: 114 en una de 120 Hz) | juego/gfxauto.rs, nativo/gfx_juego.rs, ajustes.rs (Automático) |
 | destruccion.js | ✔ | juego/destruccion.rs (comparado con la web en node), nativo/des_juego.rs |
-| emotes.js | ◐ (los del juego, los de captura c: y rb:, en la red; falta la tienda y el editor de emotes) | comun.rs, juego/captura.rs, nativo/emotes_juego.rs |
+| emotes.js | ◐ (los del juego, los de captura c: y rb:, en la red; y los de los addons de animaciones —ActMod y los packs del Workshop, sección «ActMod y Workshop», con su sonido si trae uno con el nombre de la secuencia: gmod_emotes.rs—; falta la tienda y el editor de emotes) | comun.rs, juego/captura.rs, nativo/emotes_juego.rs |
 | juntos.js, ruleta.js | ✔ | nativo/emotes_juego.rs |
 | emomusica.js | ✘ | (usa YouTube) |
 | patadas.js | ✔ | nativo/jugabilidad.rs |

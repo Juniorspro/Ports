@@ -273,6 +273,22 @@ fn main() {
         if let Some(id) = j.jg.ents.lista.iter().find(|e| e.t == "pantalla").map(|e| e.id) { j.ent_pantalla_tam(id, 8.0); }
         j.jug.pos = [p0[0] - j.jug.yaw.sin() * 9.0, p0[1], p0[2] - j.jug.yaw.cos() * 9.0]; j.jug.pitch = 0.12; paso(&mut j, &mut m, 10); foto(&mut m, "pantalla_8");
     }
+    if hace("actmod") {
+        // (los emotes de los packs de GMod en el Hero: una secuencia de un .mdl con esqueleto de Valve pasada al Hero; se mide,
+        // hueso por hueso, que la dirección del Hero sea la del esqueleto de Valve —girado como el Hero—, y se ve de afuera)
+        use jxgmod::formatos as gmf; use jxmod::comun::gmod_juego::{gmod_emotes, gmod_pm};
+        let ruta = std::env::var("JXM_MDL").unwrap_or_default(); let b: std::rc::Rc<[u8]> = std::fs::read(&ruta).expect("JXM_MDL").into();
+        let md = gmf::mdl(b, None, None).expect("mdl");
+        println!("{} huesos, {} secuencias: {:?}", md.huesos.len(), md.secuencias.len(), md.secuencias.iter().map(|s| (s.n.clone(), md.anims.get(s.anim.max(0) as usize).map(|a| a.nf))).collect::<Vec<_>>());
+        j.aj.sin_ui = true; j.aj.res = 100; j.aj.dinamica = false; j.aj.turbo = false; j.poner_mapa("RB_Flatgrass"); paso(&mut j, &mut m, 3); paso(&mut j, &mut m, 40);
+        let (hd, pa) = { let pj = j.pj.as_ref().unwrap(); (gmod_pm::HeroD::de(pj), pj.esqueleto().1.to_vec()) };
+        for s in md.secuencias.iter().take(4) {
+            let Some(c) = gmod_emotes::clip_de(&format!("w:prueba#{}", s.n), &s.n, &md, s, &hd, &pa) else { println!("{}: sin clip", s.n); continue };
+            println!("{}: {} huesos × {} cuadros a {:.0} fps", s.n, c.b.len(), c.nf, c.fps);
+            let id = c.id.clone(); j.pjs.emo.clips.insert(id.clone(), std::sync::Arc::new(c)); j.hacer_emote(Some(id)); j.camara = 2;
+            paso(&mut j, &mut m, 40); foto(&mut m, &format!("actmod_{}", s.n)); j.jug.yaw += std::f32::consts::FRAC_PI_2; paso(&mut j, &mut m, 6); foto(&mut m, &format!("actmod_{}_b", s.n));
+        }
+    }
     if hace("taa") {
         // (la reconstrucción temporal: la misma vista al 20 % sin y con, contra el 50 % de verdad; quieto, después de juntar)
         j.aj.sin_ui = true; j.aj.fps = false; j.aj.dinamica = false; j.aj.turbo = false; j.aj.auto = false;

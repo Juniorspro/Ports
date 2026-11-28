@@ -11,13 +11,13 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 
 /// las secciones del panel (EMO_CATS sin la tienda, que es de la tienda de la red)
-pub const CATS: [(&str, &str); 15] = [("todos", "Todos"), ("fav", "Favoritos"), ("rec", "Recientes"), ("juntos", "Juntos"), ("clasico", "Clásicos"), ("baile", "Bailes"), ("gesto", "Gestos"), ("accion", "Acciones"),
-    ("pelea", "Peleas"), ("deporte", "Deportes"), ("acrobacia", "Acrobacias"), ("animal", "Animales"), ("caminar", "Caminar y correr"), ("otro", "Otros"), ("mio", "Míos")];
+pub const CATS: [(&str, &str); 16] = [("todos", "Todos"), ("fav", "Favoritos"), ("rec", "Recientes"), ("juntos", "Juntos"), ("clasico", "Clásicos"), ("baile", "Bailes"), ("gesto", "Gestos"), ("accion", "Acciones"),
+    ("pelea", "Peleas"), ("deporte", "Deportes"), ("acrobacia", "Acrobacias"), ("animal", "Animales"), ("caminar", "Caminar y correr"), ("otro", "Otros"), ("mio", "Míos"), ("ws", "ActMod y Workshop")];
 /// los colores de cada sección (EMO_COL)
 fn color_cat(c: &str) -> ([f32; 3], [f32; 3]) {
     let h = |s: &str| [1, 3, 5].map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap_or(0) as f32 / 255.0);
     let (a, b) = match c { "baile" => ("#8e44ad", "#d35400"), "caminar" => ("#2471a3", "#17a589"), "gesto" | "clasico" => ("#2e86c1", "#5dade2"), "accion" => ("#c0392b", "#e67e22"), "pelea" => ("#922b21", "#cb4335"),
-        "deporte" => ("#1e8449", "#52be80"), "acrobacia" => ("#b9770e", "#f4d03f"), "animal" => ("#6e2c00", "#ca6f1e"), _ => ("#4d5656", "#839192") };
+        "deporte" => ("#1e8449", "#52be80"), "acrobacia" => ("#b9770e", "#f4d03f"), "animal" => ("#6e2c00", "#ca6f1e"), "ws" => ("#1a5276", "#48c9b0"), _ => ("#4d5656", "#839192") };
     (h(a), h(b))
 }
 /// los nombres en castellano de los del paquete que no se dicen igual (em.* de idiomas3.js)
@@ -65,7 +65,7 @@ pub struct Emo {
     /// juntos: el pedido que me hicieron (de quién, cuál, cuándo), el mío (cuál, a quién, cuándo) y las escenas en curso
     pub jnt_pedido: Option<(String, String, f32)>, jnt_mio: Option<(String, String, f32)>, pub escena: Option<EscenaJ>, pub rem_esc: HashMap<String, EscenaJ>, npc_esc: Option<(u32, EscenaJ)>,
     /// el atlas de íconos de la página del panel (qué emotes) y el de la ruleta
-    ico: Option<Vec<String>>, ico_rul: Option<Vec<String>>,
+    pub(crate) ico: Option<Vec<String>>, ico_rul: Option<Vec<String>>,
     pub t: f32,
 }
 impl Emo {
@@ -112,6 +112,7 @@ impl Juego {
             }
         } else if let Some(k) = id.strip_prefix("rb:") { let p = self.paq.as_ref()?; let x = &p.d["emo"][k]; if !x.is_object() { return None; } Captura::de_json(id, x["n"].as_str().unwrap_or(k), x) }
         else if let Some(k) = id.strip_prefix("u:") { let v = self.pjs.emo.remotos.get(k)?; Captura::de_json(id, v["nombre"].as_str().unwrap_or(k), &v["clip"]) }
+        else if id.starts_with("w:") { self.gme_clip(id) }
         else { None }?;
         let c = Arc::new(c); self.pjs.emo.clips.insert(id.to_string(), c.clone()); Some(c)
     }
@@ -139,6 +140,8 @@ impl Juego {
         if let Some(o) = p.d["emo"].as_object() { for (k, c) in o { l.push(Item { id: format!("rb:{k}"), n: nombre_rb(k, c["n"].as_str().unwrap_or(k)), cat: c["cat"].as_str().map(String::from).unwrap_or_else(|| if c["loop"].as_bool().unwrap_or(false) { "baile".into() } else { "gesto".into() }), dur: 0.0, cmu: false, ico: Some(format!("emo_{k}")), mio: false }); } }
         if let Some((_, it)) = &self.pjs.emo.cat { for x in it { let mut n: Vec<char> = x.1.chars().collect(); if let Some(c) = n.first_mut() { *c = c.to_uppercase().next().unwrap_or(*c); } l.push(Item { id: format!("c:{}", x.0), n: n.into_iter().collect(), cat: x.2.clone(), dur: x.3, cmu: true, ico: None, mio: false }); } }
         for (k, v) in &self.pjs.emo.remotos { l.push(Item { id: format!("u:{k}"), n: v["nombre"].as_str().unwrap_or(k).to_string(), cat: v["cat"].as_str().unwrap_or("baile").to_string(), dur: 0.0, cmu: false, ico: None, mio: true }); }
+        // (los de los addons de animaciones: ActMod y los packs del Workshop —gmod_emotes.rs—)
+        for x in &self.gmod.emo.items { l.push(Item { id: x.id.clone(), n: x.n.clone(), cat: "ws".into(), dur: 0.0, cmu: false, ico: None, mio: false }); }
         if let Some(i) = l.iter().position(|e| e.id == "c:99_01") { let e = l.remove(i); l.insert(0, e); }
         l
     }
@@ -147,7 +150,7 @@ impl Juego {
     /// emote(e) con uno nuevo (de captura, del paquete o de la gente): el jugador lo hace (los de captura se bajan la primera
     /// vez: arranca cuando llegó) y lo ven los demás. Devuelve si era de éstos
     pub(crate) fn emo_hacer(&mut self, e: &Option<String>) -> bool {
-        let Some(id) = e.as_deref().filter(|x| x.starts_with("c:") || x.starts_with("rb:") || x.starts_with("u:")) else { self.pjs.emo.quiero = None; return false };
+        let Some(id) = e.as_deref().filter(|x| x.starts_with("c:") || x.starts_with("rb:") || x.starts_with("u:") || x.starts_with("w:")) else { self.pjs.emo.quiero = None; return false };
         if self.pj.is_none() || self.vehs.jugador.is_some() { return true; }
         match self.emo_clip(id) {
             Some(c) => {
@@ -164,6 +167,8 @@ impl Juego {
     // ---------------- cada cuadro ----------------
     pub(crate) fn emo_cuadro(&mut self, m: &mut Motor3d, dt: f32) {
         self.pjs.emo.t += dt;
+        // (los packs de animaciones de los addons: se leen con el panel abierto; y el sonido del emote propio)
+        if self.pjs.emo.panel.is_some() { self.gme_paso(); } self.gme_sonido();
         // (lo que se bajó)
         let llegaron: Vec<(String, Option<Vec<u8>>)> = self.pjs.emo.bajada.as_ref().map(|(_, rx)| rx.try_iter().collect()).unwrap_or_default();
         for (k, d) in llegaron {
@@ -302,6 +307,8 @@ impl Juego {
             return;
         }
         let (cartas, _, _) = self.emo_cartas(w, h);
+        // (la sección ActMod y Workshop vacía: el cartel lleva a ActMod en el Workshop)
+        if cartas.is_empty() && CATS[p.cat].0 == "ws" { self.pjs.emo.panel = None; self.gmod.ws.q = super::gmod_juego::gmod_emotes::ACTMOD_WS.into(); self.gmod.ws.cat = 0; self.ini.abierto = true; self.pn_abrir(crate::comun::paneles_juego::PanelIni::Tienda { tab: 3, cat: 0 }); self.ws_buscar(true); return; }
         for (id, r) in cartas {
             if !dentro(x, y, r) { continue; }
             // (la estrella de favorito, arriba a la derecha de la tarjeta)
@@ -369,7 +376,7 @@ impl Juego {
             let cu = format!("{n} emotes"); let an = l.ancho(tf * 0.9, &cu); l.texto(u, c[0] + c[2] - 22.0 * css - an, yb + 5.0 * css, tf * 0.9, [0.6, 0.6, 0.67, 1.0], &cu);
             if CATS[p.cat].0 == "juntos" { for (i, rr) in jugabilidad::partir(l, tf * 0.85, "Ponete frente a alguien (un jugador o un NPC, a menos de 3 m) y elegí uno: se lo pedís y, si acepta, lo hacen juntos.", c[2] - 30.0 * css).iter().enumerate() { l.texto(u, c[0] + 14.0 * css, c[3] + c[1] - 30.0 * css + i as f32 * tf, tf * 0.85, [1.0, 1.0, 1.0, 0.7], rr); } }
             let (cartas, _, _) = self.emo_cartas(wf, hf);
-            if cartas.is_empty() { let v = match CATS[p.cat].0 { "fav" => "Tocá la estrella de un emote para guardarlo acá.", "mio" => "Todavía no tenés: llegan los que hace la gente en la sala.", _ => "Sin resultados" }; l.texto(u, c[0] + 16.0 * css, c[1] + 116.0 * css, tf, [1.0, 1.0, 1.0, 0.7], v); }
+            if cartas.is_empty() { let v = match CATS[p.cat].0 { "fav" => "Tocá la estrella de un emote para guardarlo acá.", "mio" => "Todavía no tenés: llegan los que hace la gente en la sala.", "ws" => "Bajá ActMod (u otro pack de animaciones) del Workshop: sus emotes aparecen acá. Tocá este cartel para buscarlo.", _ => "Sin resultados" }; l.texto(u, c[0] + 16.0 * css, c[1] + 116.0 * css, tf, [1.0, 1.0, 1.0, 0.7], v); }
             for (id, r) in cartas { self.emo_tarjeta(l, u, &mut ico, &mut icv, &mut encima, &id, r, css, &todos); }
         }
         // la ruleta

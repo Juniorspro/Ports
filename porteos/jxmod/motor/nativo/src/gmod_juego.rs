@@ -20,6 +20,7 @@ const TEX_GMOD: i64 = -3000;
 #[path = "gmod_menu.rs"] mod gmod_menu;
 // (los modelos de jugador de GMod como personaje: gmod_pm.js)
 #[path = "gmod_pm.rs"] pub mod gmod_pm;
+#[path = "gmod_emotes.rs"] pub mod gmod_emotes;
 // (los NPC y los vehículos de las listas de GMod: gmod_spawn.js)
 #[path = "gmod_spawn.rs"] mod gmod_spawn;
 // (los Pill Packs: pillpacks.js y pill_gmod.js)
@@ -325,13 +326,15 @@ pub struct EnGmod {
     pub modo_elegido: String, modo_mapa: Option<usize>, modo_fase: u8, modo_quiere: Option<String>, pub modo_barra: Option<String>, pub equipos_panel: bool, pub muerto_t: f32, modo_t: u32,
     /// la Workshop de «Mods y mapas» (como el navegador de GMod): lo buscado, la categoría, el orden, las páginas y las fotos
     pub ws: Ws,
+    /// los emotes de los addons de animaciones (ActMod y los packs del Workshop)
+    pub emo: gmod_emotes::GmEmo,
 }
 
 impl EnGmod {
     pub fn nueva(datos: Option<&Path>) -> EnGmod {
         let (tx, rx) = channel();
         EnGmod { gm: None, addons: vec![], pendientes: vec![], arma: None, base: 0, teclas: vec![], teclas_de: String::new(), carpeta_externa: None, datos: datos.map(|d| d.to_path_buf()), panel: false, scroll: 0.0, texs: vec![], hud_px: vec![], escala: 1.0,
-            http_bin: None, tienda: vec![], tx, rx, tienda_pedida: false, ms: 0.0, ms_prom: 0.0, pantalla: (1280.0, 720.0), buscado: false, cuenta: BTreeMap::new(), mods: Default::default(), ms_3d: 0.0, calc: None, usable: false, usar_ant: false, vgui_dedo: None, lector_rb: None, lib: None, jxp: None, menu: Default::default(), pm: Default::default(), veh_fis: HashMap::new(), modo_elegido: datos.and_then(|d| std::fs::read_to_string(d.join("gmod_modo.txt")).ok()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "auto".into()), modo_mapa: None, modo_fase: 0, modo_quiere: None, modo_barra: None, equipos_panel: false, muerto_t: 0.0, modo_t: 0, ws: Ws::default(), bucles: HashMap::new(), t_snd: 0.0, pill: Default::default() }
+            http_bin: None, tienda: vec![], tx, rx, tienda_pedida: false, ms: 0.0, ms_prom: 0.0, pantalla: (1280.0, 720.0), buscado: false, cuenta: BTreeMap::new(), mods: Default::default(), ms_3d: 0.0, calc: None, usable: false, usar_ant: false, vgui_dedo: None, lector_rb: None, lib: None, jxp: None, menu: Default::default(), pm: Default::default(), veh_fis: HashMap::new(), modo_elegido: datos.and_then(|d| std::fs::read_to_string(d.join("gmod_modo.txt")).ok()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "auto".into()), modo_mapa: None, modo_fase: 0, modo_quiere: None, modo_barra: None, equipos_panel: false, muerto_t: 0.0, modo_t: 0, ws: Ws::default(), emo: Default::default(), bucles: HashMap::new(), t_snd: 0.0, pill: Default::default() }
     }
     fn apagados_ruta(&self) -> Option<PathBuf> { self.datos.as_ref().map(|d| d.join("gmod_apagados.txt")) }
     /// los addons de las carpetas (.gma y carpetas con lua/), en orden de nombre; los apagados quedan anotados

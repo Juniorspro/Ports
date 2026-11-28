@@ -216,6 +216,9 @@ impl Gmod {
     pub fn mundo_arma(&self, clase: &str) -> Option<String> { self.activar(); let clase = clase.trim_start_matches("gm:"); let t = clase_tabla(clase, Lado::S).or_else(|| clase_tabla(clase, Lado::C))?; let v = buscar_en_clase(&t, "WorldModel"); if v.es_nil() { None } else { Some(js_str(&v)) } }
     /// dónde está una entidad del Lua (para los sonidos que suenan atados a ella); None si ya no está
     pub fn pos_ent(&self, id: f64) -> Option<V3> { self.activar(); let e = g(|g| g.ent_get(id as i64))?; if !ce(&e, |x| x.vivo).unwrap_or(false) { return None; } Some(ent_pos(&e)) }
+    /// cuántos addons hay montados y el id de cada uno
+    pub fn cantidad_addons(&self) -> usize { self.activar(); g(|g| g.addons.len()) }
+    pub fn id_addon(&self, addon: usize) -> Option<String> { self.activar(); g(|g| g.addons.get(addon).map(|a| a.borrow().id.clone())) }
     /// los archivos de un addon montado (rutas en minúsculas con /)
     pub fn archivos_addon(&self, addon: usize) -> Vec<String> { self.activar(); let mut v: Vec<String> = g(|g| g.addons.get(addon).map(|a| a.borrow().archivos.keys().cloned().collect()).unwrap_or_default()); v.sort(); v }
     /// el número del addon montado con ese id (el de Addon::de_archivos)
