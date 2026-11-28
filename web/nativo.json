@@ -1,9 +1,9 @@
 {
- "codigo": 26112743,
- "version": "0.76",
+ "codigo": 26112744,
+ "version": "0.77",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 77507152,
- "sha256": "2669ae705110b58b363eb1c8b7aa4dc8ae1c74a25f9447847d3e1c87538d0f7a",
- "notas_es": "Arreglado de raíz: la tele, la Pantalla de video, la radio y la música de YouTube nunca llegaban a abrirse (la app no encontraba su parte de Android). Las armas vuelven a su lugar al terminar de recargar y en OpenGL 2 ya no se meten en el piso.",
- "notas_en": "Root fix: the TV, video screen, radio and YouTube music never opened (the app couldn't find its Android part). Weapons go back to place after reloading and no longer clip into the floor in OpenGL 2."
+ "tam": 77539920,
+ "sha256": "bed88cb4946ef0059f858b3a0c205c59bdc058664711311b7b0312e00c2c859f",
+ "notas_es": "La tele y la Pantalla de video: el video queda sobre la pantalla (y no se ve de atrás). Salir de la partida apaga las teles y radios, con la app en el fondo dejan de sonar y las teclas de volumen del celular manejan el sonido.",
+ "notas_en": "TV and video screen: the video stays on the screen (and is hidden from behind). Leaving the match stops TVs and radios, they stop when the app goes to the background, and the phone volume keys control the sound."
 }
