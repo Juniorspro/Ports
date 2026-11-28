@@ -1,9 +1,9 @@
 {
- "codigo": 26112742,
- "version": "0.75",
+ "codigo": 26112743,
+ "version": "0.76",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 77503056,
- "sha256": "c3e44ad8841e9ac2838d5db7d0c2db0519750ad355af145cc24a05acd5f690dd",
- "notas_es": "YouTube en la tele, la Pantalla de video y la radio ahora usa el mismo reproductor que la web (y avisa si un video no se puede ver). El video queda en perspectiva sobre la pantalla. La linterna en OpenGL 2 tiene su cono de luz.",
- "notas_en": "YouTube on the TV, video screen and radio now uses the same player as the web version (and tells you when a video can't be played). The video follows the screen's perspective. The flashlight in OpenGL 2 has a proper light cone."
+ "tam": 77507152,
+ "sha256": "2669ae705110b58b363eb1c8b7aa4dc8ae1c74a25f9447847d3e1c87538d0f7a",
+ "notas_es": "Arreglado de raíz: la tele, la Pantalla de video, la radio y la música de YouTube nunca llegaban a abrirse (la app no encontraba su parte de Android). Las armas vuelven a su lugar al terminar de recargar y en OpenGL 2 ya no se meten en el piso.",
+ "notas_en": "Root fix: the TV, video screen, radio and YouTube music never opened (the app couldn't find its Android part). Weapons go back to place after reloading and no longer clip into the floor in OpenGL 2."
 }
