@@ -177,6 +177,15 @@ impl Juego {
         let n = self.gmod.emo.items.iter().find(|x| x.id == id).map(|x| x.n.clone()).unwrap_or_else(|| nombre_lindo(sq));
         clip_de(id, &n, &m, seq, &hd, pa)
     }
+    /// bajar ActMod de una (sin el buscador): sus detalles a la tienda y a bajar —se monta solo al terminar—
+    pub(crate) fn gme_bajar_actmod(&mut self) {
+        if self.gmod.tienda.iter().any(|t| t.id == ACTMOD_WS && t.estado != "Bajar") { self.avisar("ActMod ya se está bajando".into()); return; }
+        let Some(h) = self.gmod_http_bin() else { self.avisar("Para bajar ActMod hace falta internet (la conexión de la app)".into()); return };
+        let tx = self.gmod.tx.clone(); self.avisar("Pidiendo ActMod a la Workshop (527 MB)…".into());
+        std::thread::spawn(move || { let r = h(&format!("{}gmod/detalles?ids={}", TIENDA_URL, ACTMOD_WS)).and_then(|(c, b)| if c == 200 { Ok(b) } else { Err(format!("HTTP {c}")) }); let _ = tx.send(("actmod".into(), r)); });
+    }
+    /// cómo va la bajada de ActMod (para el cartel de la sección vacía)
+    pub(crate) fn gme_estado_actmod(&self) -> Option<String> { self.gmod.tienda.iter().find(|t| t.id == ACTMOD_WS).map(|t| t.estado.clone()).filter(|e| e != "Bajar") }
     /// el sonido del emote propio: arranca con el emote de un pack que tiene sonido y se corta al terminar
     pub(crate) fn gme_sonido(&mut self) {
         let quiere = self.emote.as_ref().filter(|e| e.starts_with("w:")).and_then(|e| self.gmod.emo.items.iter().find(|x| &x.id == e).and_then(|x| x.son.clone().map(|s| (e.clone(), s))));

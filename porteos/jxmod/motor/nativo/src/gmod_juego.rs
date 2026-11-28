@@ -1007,7 +1007,8 @@ impl Juego {
         while let Ok((k, r)) = self.gmod.rx.try_recv() {
             if let Some(g) = k.strip_prefix("ws:") { self.ws_respuesta(g, r); continue; }
             if k.starts_with("req:") { self.ws_requeridos(r); continue; }
-            if k == "reqdet" { self.ws_requeridos_bajar(r); continue; }
+            if k == "reqdet" { self.ws_requeridos_bajar(r, "También hace falta"); continue; }
+            if k == "actmod" { self.ws_requeridos_bajar(r, "Bajando (se instala solo)"); continue; }
             if let Some(id) = k.strip_prefix("wsgif:") { if let Ok(b) = r { self.ws_hoja(id, &b); } continue; }
             if let Some(id) = k.strip_prefix("wsimg:") { if let Ok(b) = r { if b.len() > 8 { let w = u32::from_le_bytes(b[0..4].try_into().unwrap()); let h = u32::from_le_bytes(b[4..8].try_into().unwrap()); if (w * h * 4) as usize == b.len() - 8 { self.ws_guardar_foto(&format!("ws:{id}"), w, h, b[8..].to_vec()); } } } continue; }
             if k == "lista" {
@@ -1581,7 +1582,7 @@ impl Juego {
         let Some(h) = self.gmod_http_bin() else { return }; let tx = self.gmod.tx.clone();
         std::thread::spawn(move || { let r = h(&format!("{}gmod/detalles?ids={}", TIENDA_URL, faltan.join(","))).and_then(|(c, b)| if c == 200 { Ok(b) } else { Err(format!("HTTP {c}")) }); let _ = tx.send(("reqdet".into(), r)); });
     }
-    fn ws_requeridos_bajar(&mut self, r: Result<Vec<u8>, String>) {
+    fn ws_requeridos_bajar(&mut self, r: Result<Vec<u8>, String>, aviso: &str) {
         let Some(v) = r.ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) else { return };
         let items: Vec<ItemWs> = v["items"].as_array().map(|a| a.iter().filter_map(ws_item).collect()).unwrap_or_default();
         let mut nombres = vec![];
@@ -1589,7 +1590,7 @@ impl Juego {
             let k = match self.gmod.tienda.iter().position(|t| t.id == it.id) { Some(k) => k, None => { self.gmod.tienda.push(ItemTienda { id: it.id.clone(), titulo: it.t.clone(), estado: "Bajar".into(), mb: it.mb, pipe: !it.dir, prog: None }); self.gmod.tienda.len() - 1 } };
             if self.gmod.tienda[k].estado == "Bajar" { self.gmod_bajar(k); nombres.push(it.t.clone()); }
         }
-        if !nombres.is_empty() { self.avisar(format!("También hace falta: {}", nombres.join(", "))); }
+        if !nombres.is_empty() { self.avisar(format!("{aviso}: {}", nombres.join(", "))); }
     }
     /// prender o apagar un addon instalado (se rearma el Lua, como en el panel Mods)
     pub fn ws_alternar(&mut self, id: &str) {

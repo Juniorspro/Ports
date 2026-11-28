@@ -308,7 +308,7 @@ impl Juego {
         }
         let (cartas, _, _) = self.emo_cartas(w, h);
         // (la sección ActMod y Workshop vacía: el cartel lleva a ActMod en el Workshop)
-        if cartas.is_empty() && CATS[p.cat].0 == "ws" { self.pjs.emo.panel = None; self.gmod.ws.q = super::gmod_juego::gmod_emotes::ACTMOD_WS.into(); self.gmod.ws.cat = 0; self.ini.abierto = true; self.pn_abrir(crate::comun::paneles_juego::PanelIni::Tienda { tab: 3, cat: 0 }); self.ws_buscar(true); return; }
+        if cartas.is_empty() && CATS[p.cat].0 == "ws" { self.gme_bajar_actmod(); return; }
         for (id, r) in cartas {
             if !dentro(x, y, r) { continue; }
             // (la estrella de favorito, arriba a la derecha de la tarjeta)
@@ -376,7 +376,8 @@ impl Juego {
             let cu = format!("{n} emotes"); let an = l.ancho(tf * 0.9, &cu); l.texto(u, c[0] + c[2] - 22.0 * css - an, yb + 5.0 * css, tf * 0.9, [0.6, 0.6, 0.67, 1.0], &cu);
             if CATS[p.cat].0 == "juntos" { for (i, rr) in jugabilidad::partir(l, tf * 0.85, "Ponete frente a alguien (un jugador o un NPC, a menos de 3 m) y elegí uno: se lo pedís y, si acepta, lo hacen juntos.", c[2] - 30.0 * css).iter().enumerate() { l.texto(u, c[0] + 14.0 * css, c[3] + c[1] - 30.0 * css + i as f32 * tf, tf * 0.85, [1.0, 1.0, 1.0, 0.7], rr); } }
             let (cartas, _, _) = self.emo_cartas(wf, hf);
-            if cartas.is_empty() { let v = match CATS[p.cat].0 { "fav" => "Tocá la estrella de un emote para guardarlo acá.", "mio" => "Todavía no tenés: llegan los que hace la gente en la sala.", "ws" => "Bajá ActMod (u otro pack de animaciones) del Workshop: sus emotes aparecen acá. Tocá este cartel para buscarlo.", _ => "Sin resultados" }; l.texto(u, c[0] + 16.0 * css, c[1] + 116.0 * css, tf, [1.0, 1.0, 1.0, 0.7], v); }
+            if cartas.is_empty() { let v = match CATS[p.cat].0 { "fav" => "Tocá la estrella de un emote para guardarlo acá.", "mio" => "Todavía no tenés: llegan los que hace la gente en la sala.", "ws" => "Tocá acá para bajar ActMod (527 MB, una sola vez): se instala solo y sus emotes aparecen en esta sección. También andan otros packs de animaciones del Workshop.", _ => "Sin resultados" };
+                let estado = if CATS[p.cat].0 == "ws" { self.gme_estado_actmod().map(|e| format!("ActMod: {e}")) } else { None }; let v = estado.as_deref().unwrap_or(v); l.texto(u, c[0] + 16.0 * css, c[1] + 116.0 * css, tf, [1.0, 1.0, 1.0, 0.7], v); }
             for (id, r) in cartas { self.emo_tarjeta(l, u, &mut ico, &mut icv, &mut encima, &id, r, css, &todos); }
         }
         // la ruleta
