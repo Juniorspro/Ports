@@ -467,6 +467,19 @@ export default {
         const res = admin ? await env.DB.prepare('DELETE FROM items WHERE id = ?1').bind(m[1]).run() : await env.DB.prepare('DELETE FROM items WHERE id = ?1 AND clave = ?2').bind(m[1], h).run();
         return json({ ok: !!(res.meta && res.meta.changes) });
       }
+      // el reproductor de YouTube de la tele y la radio de la app nativa: una página de verdad (con origen y referrer), porque
+      // YouTube ya no deja ver insertados desde una página armada adentro de la app (error 152/153). ?v=ID[,ID…] (lista en
+      // bucle) o ?v=ID&a=desde&b=hasta (un tramo en bucle); vol(0..100) lo llama la app
+      if (req.method === 'GET' && r === '/api/tv') {
+        const v = url.searchParams.get('v') || '', a = url.searchParams.get('a'), b = url.searchParams.get('b');
+        if (!/^[A-Za-z0-9_-]{11}(,[A-Za-z0-9_-]{11}){0,199}$/.test(v)) return new Response('video no válido', { status: 400 });
+        const ids = v.split(','), seg = /^\d{1,5}$/.test(a || '') && /^\d{1,5}$/.test(b || '') && +b > +a;
+        const vars = ['autoplay:1', 'controls:0', 'playsinline:1', 'rel:0', 'modestbranding:1', 'iv_load_policy:3', 'fs:0', 'disablekb:1', `origin:'${url.origin}'`]
+          .concat(ids.length > 1 ? [`playlist:'${ids.slice(1).join(',')}'`, 'loop:1'] : []).concat(seg ? [`start:${+a}`, `end:${+b}`] : []);
+        const html = `<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content="strict-origin-when-cross-origin"><style>html,body,#p{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head><body><div id=p></div>`
+          + `<script src="https://www.youtube.com/iframe_api"></script><script>var pl,vv=100,A=${seg ? +a : -1};function onYouTubeIframeAPIReady(){pl=new YT.Player('p',{width:'100%',height:'100%',videoId:'${ids[0]}',playerVars:{${vars.join(',')}},events:{onReady:function(e){e.target.setVolume(vv);e.target.playVideo();},onStateChange:function(e){if(e.data===0&&!e.target.getPlaylist()){if(A>=0)e.target.seekTo(A,true);e.target.playVideo();}},onError:function(e){e.target.nextVideo();}}});}function vol(x){vv=x;if(pl&&pl.setVolume)pl.setVolume(x);}</script></body></html>`;
+        return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=3600', 'Referrer-Policy': 'strict-origin-when-cross-origin' } });
+      }
       if (req.method === 'GET' && r === '/api/yt') {
         const q = texto(url.searchParams.get('q'), 80); if (!q) return json({ items: [] });
         const ck = new Request('https://cache.rezobox/yt?q=' + encodeURIComponent(q.toLowerCase())), c = caches.default;

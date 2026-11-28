@@ -77,7 +77,10 @@ public class Medios {
                 w.setWebChromeClient(new WebChromeClient());
                 // (escondida fuera de la pantalla pero de 256 px: YouTube no reproduce en reproductores de menos de 200 px)
                 // (desde una página nuestra de verdad: YouTube ya no deja ver insertados sin el origen —error 153—)
-                w.loadDataWithBaseURL(ORIGEN + "/", html(vid), "text/html", "utf-8", null);
+                // (la página del reproductor está en nuestro servidor —/api/tv—: con origen y referrer de verdad YouTube deja ver el
+                // video; armada adentro de la app daba el error 153. «video@desde-hasta»: un tramo en bucle)
+                int seg = vid.indexOf('@'); String q = seg > 0 ? vid.substring(0, seg) + "&a=" + vid.substring(seg + 1).replace("-", "&b=") : vid;
+                w.loadUrl(ORIGEN + "/api/tv?v=" + q);
                 PopupWindow p = new PopupWindow(w, 256, 256, false); p.setTouchable(false); p.setFocusable(false); p.setClippingEnabled(false);
                 View raiz = a.getWindow().getDecorView(); p.showAtLocation(raiz, Gravity.TOP | Gravity.LEFT, -4000, -4000);
                 teles.put(id, p); webs.put(id, w);

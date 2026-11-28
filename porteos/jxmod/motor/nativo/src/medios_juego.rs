@@ -52,6 +52,8 @@ pub const MUSICA: u32 = 0x7fff_fff0;
 /// con internet suena apenas se abre el juego; sin internet, la de música libre del paquete)
 pub const FRUTIGER: u32 = 0x7fff_fff1;
 const FRUTIGER_IDS: &str = "psuRGfAaju4,E9s1ltPGQOo,04mfKJWDSzI,yyjUmv1gJEg,eimgRedLkkU,XdBzSSMyC58,MmZexg8sxyk,2qvAxPqy2wA,4JkIs37a2JE,NoWJIeNtFds,0wrsZog8qXg,iX6ex5fYT7o,vyut3GyQtn0,Bz0r-JfhYJo,68ugkg9RePc,DP3rDP02lE0,FxzBvqY5PP0,UAb6r1HoNf0,iJP73zJbBZg,tjlvmb8SGEs,T0RvPYRRRbE,_leCDwul69I,pIz2K3ArrWk,-yNHlKAzyVA,sOS9aOIXPEk";
+/// la tele escondida que hace sonar una canción de YouTube en una radio (el número de la entidad con este bit)
+pub const RADIO_YT: u32 = 0x4000_0000;
 /// el estado de la radio y la tele
 #[derive(Default)]
 pub struct Medios {
@@ -61,6 +63,8 @@ pub struct Medios {
     pub lista: Option<Vec<(String, String)>>, pub musica_on: bool, pub musica_vol: f32,
     /// la estación Frutiger Aero del menú: sonando, si hay internet y cuándo se miró
     pub frutiger_on: bool, red: bool, red_t: f32,
+    /// la radio busca canciones de YouTube (en vez de emisoras) y el último volumen mandado a cada una
+    pub radio_yt: bool, radio_yt_vol: HashMap<u32, i32>,
     pub modo: u8, pub cual: u32, pub res: Vec<Value>, pub q: String, pub tag: String, pub cargando: bool, pub error: Option<String>,
     /// lo que suena en cada radio: entidad → (emisora, nombre, volumen 0..1, lo tapado 0..1)
     pub radios: HashMap<u32, (String, String, f32, f32)>,
@@ -83,8 +87,8 @@ impl Juego {
         let Some(h) = self.gmod.http_bin.clone() else { self.med.error = Some("Sin conexión".into()); return };
         let m = &mut self.med; m.cargando = true; m.error = None;
         let enc = |s: &str| s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect::<String>();
-        let url = if m.modo >= 1 { format!("{}yt?q={}", gmod_juego::TIENDA_URL, enc(&m.q)) } else { format!("{}radio?q={}{}", gmod_juego::TIENDA_URL, enc(&m.q), if m.tag.is_empty() { String::new() } else { format!("&tag={}", enc(&m.tag)) }) };
-        let (tx, k) = (self.gmod.tx.clone(), format!("med:{}", if m.modo >= 1 { "yt" } else { "radio" }));
+        let url = if m.modo >= 1 || m.radio_yt { format!("{}yt?q={}", gmod_juego::TIENDA_URL, enc(&m.q)) } else { format!("{}radio?q={}{}", gmod_juego::TIENDA_URL, enc(&m.q), if m.tag.is_empty() { String::new() } else { format!("&tag={}", enc(&m.tag)) }) };
+        let (tx, k) = (self.gmod.tx.clone(), format!("med:{}", if m.modo >= 1 || m.radio_yt { "yt" } else { "radio" }));
         std::thread::spawn(move || { let r = h(&url).and_then(|(c, b)| if c == 200 { Ok(b) } else { Err(format!("HTTP {c}")) }); let _ = tx.send((k, r)); });
     }
     /// lo que contestó la tienda (desde gmod_juego.rs)
@@ -101,7 +105,7 @@ impl Juego {
             Ok(v) => { let tele = k == "yt"; let mut l = v["items"].as_array().cloned().unwrap_or_default();
                 l.retain(|x| { let id = x["id"].as_str().unwrap_or(""); let ok_id = if tele { id.len() == 11 } else { id.len() == 36 }; ok_id && !yt_malo(x["t"].as_str().unwrap_or("")) && !yt_malo(x["c"].as_str().unwrap_or("")) });
                 for x in l.iter_mut() { for k in ["t", "c", "g"] { if let Some(t) = x[k].as_str().map(limpio) { x[k] = Value::String(t); } } }
-                if (k == "yt") == (m.modo >= 1) { m.res = l; } }
+                if (k == "yt") == (m.modo >= 1 || m.radio_yt) { m.res = l; } }
             Err(e) => m.error = Some(format!("No se pudo buscar ({e})")),
         }
     }
@@ -144,13 +148,16 @@ impl Juego {
             _ => {}
         } }
         match a {
-            "buscar" => { let q = self.med.q.clone(); self.pedir_texto(Escribir::Med, if self.med.modo == 1 { "Buscar en YouTube" } else { "Buscar emisoras" }, &q, 80, false); }
-            "gen" => { self.med.tag = if self.med.tag == b { String::new() } else { b.to_string() }; self.med.q.clear(); self.med_buscar(); }
+            "buscar" => { let q = self.med.q.clone(); self.pedir_texto(Escribir::Med, if self.med.modo >= 1 || self.med.radio_yt { "Buscar en YouTube" } else { "Buscar emisoras" }, &q, 80, false); }
+            // (la radio: canciones de YouTube o emisoras)
+            "ytradio" => { let m = &mut self.med; m.radio_yt = !m.radio_yt; m.res.clear(); m.tag.clear(); m.q = if m.radio_yt { "música para jugar".into() } else { String::new() }; self.med_buscar(); }
+            "gen" => { self.med.radio_yt = false; self.med.tag = if self.med.tag == b { String::new() } else { b.to_string() }; self.med.q.clear(); self.med_buscar(); }
             "poner" => { let Some(it) = self.med.res.get(b.parse::<usize>().unwrap_or(usize::MAX)).cloned() else { return };
                 let (id, t) = (it["id"].as_str().unwrap_or("").to_string(), it["t"].as_str().unwrap_or("").to_string()); let cual = self.med.cual;
                 if self.med.modo == 1 { if let Some(a) = &self.med.app { a.tele_poner(cual as i32, &id); } self.med.teles.insert(cual, (id, t, 0.8, -1)); }
+                else if self.med.radio_yt && id.len() == 11 { self.med_poner_radio_yt(cual, id, t); self.ent_contar("radio", cual); }
                 else { self.med_poner_radio(cual, id, t); self.ent_contar("radio", cual); } }
-            "apagar" => { let c = self.med.cual; if self.med.modo == 1 { self.med.teles.remove(&c); if let Some(a) = &self.med.app { a.tele_parar(c as i32); } } else { self.med.radios.remove(&c); if let Some(a) = &self.med.app { a.radio_parar(c as i32); } self.ent_contar("radio", c); } }
+            "apagar" => { let c = self.med.cual; if self.med.modo == 1 { self.med.teles.remove(&c); if let Some(a) = &self.med.app { a.tele_parar(c as i32); } } else { self.med_quitar_radio(c); self.ent_contar("radio", c); } }
             "vol" => { let d: f32 = b.parse().unwrap_or(0.0); let c = self.med.cual;
                 if self.med.modo == 1 { if let Some(t) = self.med.teles.get_mut(&c) { t.2 = (t.2 + d).clamp(0.0, 1.0); t.3 = -1; } } else if let Some(r) = self.med.radios.get_mut(&c) { r.2 = (r.2 + d).clamp(0.0, 1.0); } }
             _ => {}
@@ -158,13 +165,23 @@ impl Juego {
     }
     /// una emisora de Radio Browser (su uuid) en la radio `cual`: se pide su dirección a la tienda y suena
     pub(crate) fn med_poner_radio(&mut self, cual: u32, id: String, t: String) {
+        if self.med.radios.get(&cual).is_some_and(|r| r.0.starts_with("yt:")) { if let Some(a) = &self.med.app { a.tele_parar((RADIO_YT | cual) as i32); } }
         let vol = self.med.radios.get(&cual).map(|r| r.2).unwrap_or(0.8); self.med.radios.insert(cual, (id.clone(), t, vol, 0.0));
         if let Some(h) = self.gmod.http_bin.clone() { let (tx, url, k) = (self.gmod.tx.clone(), format!("{}radio/u/{id}", gmod_juego::TIENDA_URL), format!("med:u:{cual}:{id}"));
             std::thread::spawn(move || { let r = h(&url).and_then(|(c, b)| if c == 200 { Ok(b) } else { Err(format!("HTTP {c}")) }); let _ = tx.send((k, r)); }); }
     }
-    pub(crate) fn med_escrito(&mut self, t: String) { self.med.q = t.chars().take(80).collect(); self.med.tag.clear(); if self.med.modo == 1 && yt_malo(&self.med.q) { self.avisar("Esa búsqueda no va".into()); self.med.res.clear(); return; } self.med_buscar(); }
+    /// una canción de YouTube en la radio `cual`: suena en una tele escondida, con el volumen del sonido espacial de la radio
+    pub(crate) fn med_poner_radio_yt(&mut self, cual: u32, id: String, t: String) {
+        let vol = self.med.radios.get(&cual).map(|r| r.2).unwrap_or(0.8);
+        if let Some(a) = &self.med.app {
+            if self.med.radios.get(&cual).is_some_and(|r| !r.0.starts_with("yt:")) { a.radio_parar(cual as i32); }
+            a.tele_poner((RADIO_YT | cual) as i32, &id); a.tele_lugar((RADIO_YT | cual) as i32, [-4000, -4000, 256, 256], true);
+        }
+        self.med.radio_yt_vol.remove(&cual); self.med.radios.insert(cual, (format!("yt:{id}"), t, vol, 0.0));
+    }
+    pub(crate) fn med_escrito(&mut self, t: String) { self.med.q = t.chars().take(80).collect(); self.med.tag.clear(); if (self.med.modo >= 1 || self.med.radio_yt) && yt_malo(&self.med.q) { self.avisar("Esa búsqueda no va".into()); self.med.res.clear(); return; } self.med_buscar(); }
     /// la radio que se quita (la entidad ya no está)
-    pub(crate) fn med_quitar_radio(&mut self, id: u32) { if self.med.radios.remove(&id).is_some() { if let Some(a) = &self.med.app { a.radio_parar(id as i32); } } }
+    pub(crate) fn med_quitar_radio(&mut self, id: u32) { if let Some(r) = self.med.radios.remove(&id) { self.med.radio_yt_vol.remove(&id); if let Some(a) = &self.med.app { if r.0.starts_with("yt:") { a.tele_parar((RADIO_YT | id) as i32); } else { a.radio_parar(id as i32); } } } }
 
     /// cada cuadro jugando (después de la cámara): el volumen de cada radio y dónde se ve cada tele
     pub(crate) fn med_paso(&mut self, dt: f32) {
@@ -183,7 +200,10 @@ impl Juego {
         if self.med.cuadro % 2 == 0 { if let Some(a) = &self.med.app { for (k, (id, p, _)) in lugares.iter().enumerate() {
             let (vol, ocl) = self.med.radios.get(id).map(|r| (r.2, r.3)).unwrap_or((0.0, 0.0));
             let (g, _, _, _) = if k < 3 { crate::sonido::espacio(o, *p, vol * self.sonido.volumen, ocl, 0.0) } else { ([0.0; 2], [0.0; 2], [0.0; 2], 0.0) };
-            a.radio_vol(*id as i32, g[0].min(1.0), g[1].min(1.0)); } } }
+            // (la de YouTube: un solo volumen —el promedio de los dos oídos—, mandado sólo si cambió)
+            if self.med.radios.get(id).is_some_and(|r| r.0.starts_with("yt:")) { let v = ((g[0] + g[1]) * 50.0).min(100.0) as i32;
+                if self.med.radio_yt_vol.get(id).is_none_or(|u| (u - v).abs() >= 3) { a.tele_vol((RADIO_YT | *id) as i32, v); self.med.radio_yt_vol.insert(*id, v); } }
+            else { a.radio_vol(*id as i32, g[0].min(1.0), g[1].min(1.0)); } } } }
         // —— las teles: las esquinas del frente del objeto en la pantalla ——
         let vp = self.vp_ult;
         let ids: Vec<u32> = self.med.teles.keys().copied().collect();
@@ -218,7 +238,7 @@ impl Juego {
     /// el panel de la radio o de la tele (radioAbrir)
     pub(super) fn pn_medios(&mut self, p: &mut Pincel, m: &Pm, scroll: f32, t: f32, z: &mut Vec<([f32; 4], Acc)>) {
         let tele = self.med.modo >= 1; let mia = self.med.modo == 2; let cual = self.med.cual;
-        let est = if tele { if self.med.teles.contains_key(&cual) { "En la tele".to_string() } else { String::new() } } else { self.med.app.as_ref().map(|a| a.radio_estado(cual as i32)).unwrap_or_default() };
+        let est = if tele { if self.med.teles.contains_key(&cual) { "En la tele".to_string() } else { String::new() } } else if self.med.radios.get(&cual).is_some_and(|r| r.0.starts_with("yt:")) { "De YouTube".to_string() } else { self.med.app.as_ref().map(|a| a.radio_estado(cual as i32)).unwrap_or_default() };
         let (alto, cont) = self.pn_marco(p, m, t, |p, c| {
             let (_, hc) = self.pn_cabecera(p, m, c, "", Some((if mia { "musica" } else if tele { "video" } else { "radio" }, AMA)), if mia { "Mi música" } else if tele { "Tele" } else { "Radio" }, t);
             let pie_h = m.ph + 2.0 + m.u * 1.5 + 1.0; let pie = self.pn_pie(p, m, c, pie_h, t, z);
@@ -241,20 +261,22 @@ impl Juego {
                 if let Some((n, v)) = ahora { let est = match est.as_str() { "cargando" => "Sintonizando…", "sonando" => "Sonando", "error" => "No anda: probá otra", s => s };
                     p.rect(x0, y, w, m.ph, rgba(0x13314f, 0.9)); p.borde(x0, y, w, m.ph, 1.0, con_a(AMA, 0.6));
                     p.texto_max(Cara::S7, m.ft, x0 + u, y + m.ph / 2.0 + m.ft * 0.35, TX, 0.02, &n, w * 0.6); p.texto_d(Cara::S4, m.fs, x0 + w - u, y + m.ph / 2.0 + m.fs * 0.35, PN_T2, 0.0, &format!("{est} · volumen {:.0} %", v * 100.0)); y += m.ph + u; }
-                if !tele { let mut x = x0; for g in GENEROS { let bw = self.pn_boton_ancho(p, m, g, false, self.med.tag == g); if x + bw > x0 + w { x = x0; y += m.ph * 0.85 + u * 0.4; }
+                // (la radio: el botón de las canciones de YouTube y, con emisoras, los géneros)
+                if !tele { let s = "Canciones de YouTube"; let bw = self.pn_boton_ancho(p, m, s, false, self.med.radio_yt); self.pn_boton(p, m, [x0, y, bw, m.ph * 0.85], s, Some("video"), self.med.radio_yt, Acc::Med("ytradio".into()), z); y += m.ph * 0.85 + u * 0.6; }
+                if !tele && !self.med.radio_yt { let mut x = x0; for g in GENEROS { let bw = self.pn_boton_ancho(p, m, g, false, self.med.tag == g); if x + bw > x0 + w { x = x0; y += m.ph * 0.85 + u * 0.4; }
                     self.pn_boton(p, m, [x, y, bw, m.ph * 0.85], g, None, self.med.tag == g, Acc::Med(format!("gen|{g}")), z); x += bw + u * 0.4; } y += m.ph * 0.85 + u; }
                 if !self.med.q.is_empty() { p.texto_max(Cara::S4, m.fs, x0, y + m.fs, PN_T3, 0.0, &format!("Buscado: «{}»", self.med.q), w); y += m.fs * 1.6; }
                 if self.med.cargando { p.texto(Cara::S4, m.ft, x0, y + m.ft, PN_T2, 0.0, "Buscando…"); y += m.ft * 2.0; }
                 else if let Some(e) = &self.med.error { p.texto_max(Cara::S4, m.ft, x0, y + m.ft, rgba(0xff9b9b, 1.0), 0.0, e, w); y += m.ft * 2.0; }
                 else if self.med.res.is_empty() { p.texto(Cara::S4, m.ft, x0, y + m.ft, PN_T2, 0.0, "No hay resultados: probá otra búsqueda."); y += m.ft * 2.0; }
-                let rh = m.ph * 1.1; let elegido = if tele { self.med.teles.get(&cual).map(|x| x.0.clone()) } else { self.med.radios.get(&cual).map(|x| x.0.clone()) };
+                let rh = m.ph * 1.1; let elegido = if tele { self.med.teles.get(&cual).map(|x| x.0.clone()) } else { self.med.radios.get(&cual).map(|x| x.0.trim_start_matches("yt:").to_string()) };
                 for (i, it) in self.med.res.iter().enumerate() {
                     let r = [x0, y, w, rh]; let sel = elegido.as_deref() == it["id"].as_str();
                     if y + rh > cu[1] && y < cu[1] + cu[3] {
                         p.rect(r[0], r[1], r[2], r[3], if sel { rgba(0x1d2733, 0.95) } else { PN_PL2 }); p.borde(r[0], r[1], r[2], r[3], 1.0, if sel { con_a(AMA, 0.6) } else { PN_LIN });
-                        p.icono(if tele { "video" } else { "radio" }, x0 + u, y + (rh - m.ft * 1.3) / 2.0, m.ft * 1.3, 2.0, if sel { AMA } else { PN_T2 });
+                        p.icono(if tele || self.med.radio_yt { "video" } else { "radio" }, x0 + u, y + (rh - m.ft * 1.3) / 2.0, m.ft * 1.3, 2.0, if sel { AMA } else { PN_T2 });
                         let tx = x0 + u * 2.0 + m.ft * 1.3; p.texto_max(Cara::S7, m.ft, tx, y + rh / 2.0 - m.ft * 0.1, TX, 0.02, it["t"].as_str().unwrap_or(""), w - (tx - x0) - u);
-                        let sub = if tele { format!("{} · {}", it["c"].as_str().unwrap_or(""), it["d"].as_str().unwrap_or("")) } else { [it["c"].as_str().unwrap_or("").to_string(), it["g"].as_str().unwrap_or("").to_string(), match it["b"].as_i64().unwrap_or(0) { 0 => String::new(), b => format!("{b} kbps") }].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ") };
+                        let sub = if tele || self.med.radio_yt { format!("{} · {}", it["c"].as_str().unwrap_or(""), it["d"].as_str().unwrap_or("")) } else { [it["c"].as_str().unwrap_or("").to_string(), it["g"].as_str().unwrap_or("").to_string(), match it["b"].as_i64().unwrap_or(0) { 0 => String::new(), b => format!("{b} kbps") }].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ") };
                         p.texto_max(Cara::S4, m.fs * 0.85, tx, y + rh / 2.0 + m.fs * 1.0, PN_T3, 0.0, &sub, w - (tx - x0) - u);
                         zona(p, z, r, Acc::Med(format!("poner|{i}")));
                     }
