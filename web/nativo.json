@@ -1,9 +1,9 @@
 {
- "codigo": 26112748,
- "version": "0.81",
+ "codigo": 26112749,
+ "version": "0.82",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 88755300,
- "sha256": "fa51cdae18306e7238970cb9b57896a4d3ddf2ddf1c9d69324bc75e8722de012",
- "notas_es": "Menú navideño: ahora todo es vidrio (las ventanas esmeriladas con el fondo desenfocado detrás, las filas, las pestañas, los botones y los avisos). El menú ya no tiene «Crear un mapa».",
- "notas_en": "Christmas menu: now everything is glass (frosted windows with the blurred background behind, rows, tabs, buttons and notices). The menu no longer has «Create a map»."
+ "tam": 99958884,
+ "sha256": "0795b2a26477d7d3a7f3bc660df83a9b15bb3106deedfbda5f15a21bbd610299",
+ "notas_es": "Más GMod y Workshop en Rust: efectos y partículas de los addons, dibujo 3D del Lua (cajas, carteles, pantallas, estelas), bases que se bajan solas, importar .gma o .zip, y en la ficha Cancelar, Quitar, Jugar, Probar y Ponérmelo. El menú navideño es el único estilo, los clics suenan como siempre y los fondos en video tienen mucha más calidad. Sale la tele chica (queda la Pantalla de video). Novedades y versión del nativo.",
+ "notas_en": "More GMod and Workshop in Rust: addon effects and particles, Lua 3D drawing (boxes, signs, screens, trails), required bases downloaded automatically, import .gma or .zip, and Cancel, Remove, Play, Try and Wear it on the item page. The Christmas menu is the only style, clicks sound as before and the video backgrounds are much higher quality. The small TV is gone (the Video screen stays). Native changelog and version."
 }
