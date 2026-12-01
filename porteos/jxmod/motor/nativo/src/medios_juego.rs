@@ -28,6 +28,12 @@ pub trait MediosApp {
     fn tele_forma(&self, id: i32, r: [i32; 4], ve: bool, q: [f32; 8]) { let _ = q; self.tele_lugar(id, r, ve) }
     /// lo último que contó el reproductor: «cargando», «listo», «estado N» (1 reproduciendo, 3 cargando) o «error N»
     fn tele_estado(&self, id: i32) -> String { let _ = id; String::new() }
+    /// la tele dentro del mundo (Android 8 o más nuevo): el WebView se dibuja en la textura `tex` (hilo de GL); cada cuadro,
+    /// tele_cuadro trae lo último (false: hay que volver a armar la textura); tele_tex_soltar la suelta
+    fn tele_en_textura(&self) -> bool { false }
+    fn tele_textura(&self, _id: i32, _tex: u32) -> bool { false }
+    fn tele_cuadro(&self, _id: i32) -> bool { false }
+    fn tele_tex_soltar(&self, _id: i32) {}
 }
 
 /// los géneros de la radio (RADIO_GENEROS)
@@ -83,6 +89,9 @@ pub struct Medios {
     t_oclu: f32, cuadro: u32,
     /// el tamaño de la pantalla del último cuadro
     pub pantalla: (f32, f32),
+    /// la tele dentro del mundo: las 4 esquinas de cada una (abajo izq., abajo der., arriba der., arriba izq., derecha para el
+    /// que mira) y si se dibuja; su textura de GL; si el celular puede (Android 8+); la de prueba (JXM_TELE_PRUEBA)
+    pub esq_mundo: HashMap<u32, ([V; 4], bool)>, cajas: HashMap<String, [f32; 6]>, texs: HashMap<u32, u32>, en_tex: Option<bool>, tex_prueba: u32,
 }
 
 impl Juego {
@@ -233,8 +242,9 @@ impl Juego {
             let pant = if id & PANT_BIT != 0 { match self.ent_pantalla_imagen(id & !PANT_BIT) { Some(x) => Some(x), None => { self.med.teles.remove(&id); if let Some(a) = &self.med.app { a.tele_parar(id as i32); } continue } } } else { None };
             let (esq, centro): (Vec<V>, V) = if let Some((e4, c)) = pant { (e4.to_vec(), c) } else {
             let Some(ob) = self.objs.iter().find(|x| x.id == id) else { self.med.teles.remove(&id); if let Some(a) = &self.med.app { a.tele_parar(id as i32); } continue };
-            let caja = self.prefabs.get(&ob.nombre).map(|p| p.caja).unwrap_or([-0.5, 0.0, -0.1, 0.5, 0.7, 0.1]);
-            let (q, pos) = (ob.q, ob.pos);
+            // (la caja del cuerpo de choque, centrada en el cuerpo —como ob.pos—: la del dibujo trae la antena y está corrida)
+            let (nom, oc, q, pos) = (ob.nombre.clone(), ob.c, ob.q, ob.pos);
+            let caja = self.med_caja_tele(&nom, oc).unwrap_or([-0.5, 0.0, -0.1, 0.5, 0.7, 0.1]);
             let mundo = |l: V| add(pos, qrot(q, l));
             // (el frente: el lado más angosto de la caja, el que mira a la cámara)
             let (dx, dz) = (caja[3] - caja[0], caja[5] - caja[2]); let c = [(caja[0] + caja[3]) / 2.0, (caja[1] + caja[4]) / 2.0, (caja[2] + caja[5]) / 2.0];
@@ -245,6 +255,11 @@ impl Juego {
             let esq: Vec<V> = [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|(sx, sy)| if eje_x { mundo([mejor[0] + sx * ax, c[1] + 0.06 * (caja[4] - caja[1]) + sy * ay, mejor[2]]) } else { mundo([mejor[0], c[1] + 0.06 * (caja[4] - caja[1]) + sy * ay, mejor[2] + sx * ax]) }).collect();
             (esq, mundo(mejor)) };
             let dist = ((centro[0] - cam[0]).powi(2) + (centro[1] - cam[1]).powi(2) + (centro[2] - cam[2]).powi(2)).sqrt();
+            // (la tele dentro del mundo: sus 4 esquinas con la imagen derecha para el que mira; la pantalla de video, de atrás no)
+            if esq.len() >= 4 { let r = |a: V, b: V| [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; let (u, w) = (r(esq[1], esq[0]), r(esq[3], esq[0]));
+                let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; let v = r(cam, centro); let de_frente = n[0] * v[0] + n[1] * v[1] + n[2] * v[2] >= 0.0;
+                let e4 = if de_frente { [esq[0], esq[1], esq[2], esq[3]] } else { [esq[1], esq[0], esq[3], esq[2]] };
+                self.med.esq_mundo.insert(id, (e4, dist < 60.0 && (de_frente || pant.is_none()))); }
             let mut ve = !menu && dist < 30.0;
             // (la pantalla de video: de atrás o casi de canto no se ve la imagen —el video encima quedaría flotando al lado—;
             // la normal de las esquinas —abajo A, abajo B, arriba A— es la del frente, el lado de la imagen)
@@ -259,17 +274,59 @@ impl Juego {
             if ve && self.med.cuadro % 4 == 0 { if let Some(mp) = self.mapa.as_ref() { let v = [centro[0] - cam[0], centro[1] - cam[1], centro[2] - cam[2]]; if dist > 0.5 { if let Some(g) = mp.mundo.rayo(cam, [v[0] / dist, v[1] / dist, v[2] / dist], dist) { if g.t < dist - 0.3 { ve = false; } } } } }
             let vol = self.med.teles.get(&id).map(|t| t.2).unwrap_or(0.0); let vv = if ve || dist < 12.0 { ((1.0 - dist / 25.0).clamp(0.0, 1.0) * vol * self.sonido.volumen * 100.0) as i32 } else { 0 };
             if let Some(a) = &self.med.app { let r = [x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32];
-                a.tele_forma(id as i32, r, ve, forma_tele(&sp, r[0] as f32, r[1] as f32));
+                if self.med.en_tex != Some(true) { a.tele_forma(id as i32, r, ve, forma_tele(&sp, r[0] as f32, r[1] as f32)); }
                 if let Some(t) = self.med.teles.get_mut(&id) { if (t.3 - vv).abs() >= 3 { t.3 = vv; a.tele_vol(id as i32, vv); } } }
         }
         if self.med.t_oclu > 0.4 { self.med.t_oclu = 0.0; }
+    }
+    /// la caja de la tele en el marco de su cuerpo (centrada en él): la de su casco de choque; si no tiene, la del dibujo corrida
+    /// al centro del cuerpo
+    fn med_caja_tele(&mut self, nombre: &str, c: V) -> Option<[f32; 6]> {
+        if let Some(k) = self.med.cajas.get(nombre) { return Some(*k); }
+        let fis = match (self.paq.as_ref(), self.cat_fis.as_mut()) { (Some(paq), Some(cf)) => cf.prefab(paq, nombre), _ => None };
+        let k = match fis.as_deref().map(|p| &*p.forma) {
+            Some(jxjuego::fisica::Forma::Casco(h)) if !h.v.is_empty() => { let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]); for v in &h.v { for e in 0..3 { lo[e] = lo[e].min(v[e] as f32); hi[e] = hi[e].max(v[e] as f32); } } [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]] }
+            _ => { let p = self.prefabs.get(nombre)?.caja; [p[0] - c[0], p[1] - c[1], p[2] - c[2], p[3] - c[0], p[4] - c[1], p[5] - c[2]] }
+        };
+        self.med.cajas.insert(nombre.to_string(), k); Some(k)
+    }
+    /// (hilo de GL, antes de mandar el cuadro) las teles dentro del mundo: su textura —el WebView dibujado ahí—, el último cuadro
+    /// del video y el rectángulo en la pantalla de cada una
+    pub(crate) unsafe fn med_pantallas(&mut self, m: &mut crate::motor::Motor3d) {
+        let mut v = vec![];
+        let ids: Vec<u32> = self.med.esq_mundo.keys().copied().collect();
+        for id in ids { if !self.med.teles.contains_key(&id) { self.med.esq_mundo.remove(&id); } }
+        match self.med.app.as_ref() {
+            Some(app) => {
+                let en = *self.med.en_tex.get_or_insert_with(|| app.tele_en_textura());
+                let fuera: Vec<u32> = self.med.texs.keys().copied().filter(|id| !self.med.teles.contains_key(id)).collect();
+                for id in fuera { app.tele_tex_soltar(id as i32); self.med.texs.remove(&id); }
+                if en { for (id, (esq, ve)) in self.med.esq_mundo.clone() {
+                    let tex = match self.med.texs.get(&id) { Some(&t) => t, None => { let t = m.textura_externa(); if t == 0 || !app.tele_textura(id as i32, t) { continue; } self.med.texs.insert(id, t); t } };
+                    // (si la textura dejó de andar —se perdió el contexto—, se arma otra el cuadro que viene)
+                    if !app.tele_cuadro(id as i32) { self.med.texs.remove(&id); continue; }
+                    if ve { v.push(jxmotor::escena::Pantalla { esq, tex, externa: true }); }
+                } }
+            }
+            // (pruebas en la compu: JXM_TELE_PRUEBA pone una imagen de prueba —arriba azul, abajo rojo, a la izquierda una franja
+            // blanca— para ver que quede pegada y derecha)
+            None if std::env::var_os("JXM_TELE_PRUEBA").is_some() => {
+                if self.med.tex_prueba == 0 { let (w, h) = (64u32, 36u32); let mut px = vec![0u8; (w * h * 4) as usize];
+                    for y in 0..h { for x in 0..w { let k = ((y * w + x) * 4) as usize; let c = if x < 6 { [255, 255, 255] } else if y < h / 2 { [40, 90, 230] } else { [220, 40, 40] }; px[k..k + 4].copy_from_slice(&[c[0], c[1], c[2], 255]); } }
+                    self.med.tex_prueba = m.textura_comun(w, h, &px); }
+                for (_, (esq, ve)) in self.med.esq_mundo.iter() { if *ve { v.push(jxmotor::escena::Pantalla { esq: *esq, tex: self.med.tex_prueba, externa: false }); } }
+            }
+            None => {}
+        }
+        m.poner_pantallas(v);
     }
     /// se sale de la partida o se arma otro mapa: se apagan todas las teles y las radios de la partida (la música del menú
     /// y la estación Frutiger siguen: no están en estas listas)
     pub(crate) fn med_parar_todo(&mut self) {
         let teles: Vec<u32> = self.med.teles.keys().copied().collect(); self.med.teles.clear(); self.med.yt_err.clear();
         let radios: Vec<u32> = self.med.radios.keys().copied().collect();
-        if let Some(a) = &self.med.app { for id in teles { a.tele_parar(id as i32); } }
+        if let Some(a) = &self.med.app { for id in teles { a.tele_parar(id as i32); } for (id, _) in self.med.texs.drain() { a.tele_tex_soltar(id as i32); } }
+        self.med.esq_mundo.clear();
         for id in radios { self.med_quitar_radio(id); }
         self.emu_parar();
     }

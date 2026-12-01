@@ -122,6 +122,11 @@ pub const POR_ITEM: usize = 26;
 
 /// una puerta portal a la vista (portales.js): la cámara llevada a su compañera —con el plano cercano en la compañera— y las 4
 /// esquinas de la puerta en el mundo; el motor dibuja esa vista y la pone en el hueco de la puerta
+/// una pantalla con video (la tele, la pantalla de video): las 4 esquinas en el mundo (abajo izq., abajo der., arriba der.,
+/// arriba izq.) y la textura (`externa`: la de un SurfaceTexture de Android —GL_TEXTURE_EXTERNAL_OES—, con el origen abajo;
+/// si no, una común con la primera fila arriba)
+#[derive(Clone, Debug)]
+pub struct Pantalla { pub esq: [[f32; 3]; 4], pub tex: u32, pub externa: bool }
 #[derive(Clone, Debug)]
 pub struct PortalVista { pub vp: [f32; 16], pub esq: [[f32; 3]; 4], /** el plano de la compañera (lo de adelante: n·p + d > 0) */ pub plano: [f32; 4] }
 impl Cuadro {

@@ -1,7 +1,10 @@
 package com.jxmod.nativo;
 
 import android.app.Activity;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.SurfaceTexture;
+import android.view.Surface;
 import android.graphics.Matrix;
 import android.os.Build;
 import android.media.AudioAttributes;
@@ -89,7 +92,8 @@ public class Medios {
         a.runOnUiThread(new Runnable() { @Override public void run() {
             teleCerrar(id);
             try {
-                WebView w = new WebView(a); w.setBackgroundColor(Color.BLACK);
+                final boolean enTex = teleEnTextura(); WebView w = enTex ? new TeleVista(a) : new WebView(a); w.setBackgroundColor(Color.BLACK);
+                if (enTex) { synchronized (Medios.class) { ((TeleVista) w).sup = sups.get(id); } }
                 WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setDomStorageEnabled(true);
                 w.setWebChromeClient(new WebChromeClient());
                 // (escondida fuera de la pantalla pero de 256 px: YouTube no reproduce en reproductores de menos de 200 px)
@@ -130,13 +134,59 @@ public class Medios {
                 if (fijo) { FrameLayout f = new FrameLayout(a); f.addView(w, new FrameLayout.LayoutParams(TW, TH)); cont = f; }
                 // (escondida: con el tamaño fijo, una ventanita de 1 píxel en la esquina —el reproductor sigue de 640×360 y la
                 // ventana se ve, así el video no se frena—; sin él, afuera de la pantalla y de 256 px, como antes)
-                PopupWindow p = new PopupWindow(cont, fijo ? 1 : 256, fijo ? 1 : 256, false); p.setTouchable(false); p.setFocusable(false); p.setClippingEnabled(false);
-                View raiz = a.getWindow().getDecorView(); p.showAtLocation(raiz, Gravity.TOP | Gravity.LEFT, fijo ? 0 : -4000, fijo ? 0 : -4000);
+                // (dentro del mundo: la ventana de su tamaño, transparente y sin tocar, en la esquina —el WebView no se dibuja ahí—)
+                if (enTex) { FrameLayout f = new FrameLayout(a); f.addView(w, new FrameLayout.LayoutParams(TW, TH)); cont = f; }
+                PopupWindow p = enTex ? new PopupWindow(cont, TW, TH, false) : new PopupWindow(cont, fijo ? 1 : 256, fijo ? 1 : 256, false); p.setTouchable(false); p.setFocusable(false); p.setClippingEnabled(false);
+                View raiz = a.getWindow().getDecorView(); p.showAtLocation(raiz, Gravity.TOP | Gravity.LEFT, enTex || fijo ? 0 : -4000, enTex || fijo ? 0 : -4000);
                 teles.put(id, p); webs.put(id, w); vids.put(id, v0);
             } catch (Throwable t) { }
         } });
     }
     private static final int TW = 640, TH = 360;
+    // ---------------- la tele dentro del mundo (Android 8 o más nuevo) ----------------
+    // El reproductor no va encima del juego (llegaba tarde al mover la cámara, sin perspectiva de verdad): el WebView se dibuja
+    // en un SurfaceTexture —una textura de GL del juego— y Rust la pone en la pantalla de la tele, en el mundo 3D, como en la
+    // web (allá con matrix3d): queda clavada, en perspectiva y tapada por lo que tenga delante. La ventana del WebView sigue
+    // en la pantalla (si no, Chromium no lo dibuja) pero transparente y sin tocar: no se ve.
+    private static final HashMap<Integer, SurfaceTexture> sts = new HashMap<Integer, SurfaceTexture>();
+    private static final HashMap<Integer, Surface> sups = new HashMap<Integer, Surface>();
+    private static final java.util.Set<Integer> nuevos = java.util.Collections.synchronizedSet(new java.util.HashSet<Integer>());
+    public static boolean teleEnTextura() { return Build.VERSION.SDK_INT >= 26; }
+    /** un WebView que en vez de dibujarse en la pantalla se dibuja en la superficie de la textura */
+    static class TeleVista extends WebView {
+        volatile Surface sup;
+        TeleVista(Activity a) { super(a); }
+        @Override public void draw(Canvas c) {
+            Surface s = sup;
+            if (s != null && s.isValid()) {
+                try { Canvas h = s.lockHardwareCanvas(); try { h.drawColor(Color.BLACK); super.draw(h); } finally { s.unlockCanvasAndPost(h); } } catch (Throwable t) { }
+            }
+            postInvalidateOnAnimation();
+        }
+    }
+    /** (hilo de GL) la textura `tex` de la tele `id`: su SurfaceTexture y la superficie donde se dibuja el WebView */
+    public static synchronized boolean teleTextura(final Activity a, final int id, int tex) {
+        try {
+            SurfaceTexture viejo = sts.remove(id); Surface sv = sups.remove(id); if (viejo != null) viejo.release(); if (sv != null) sv.release();
+            SurfaceTexture st = new SurfaceTexture(tex); st.setDefaultBufferSize(TW, TH);
+            st.setOnFrameAvailableListener(new SurfaceTexture.OnFrameAvailableListener() { @Override public void onFrameAvailable(SurfaceTexture x) { nuevos.add(id); } });
+            final Surface s = new Surface(st); sts.put(id, st); sups.put(id, s);
+            a.runOnUiThread(new Runnable() { @Override public void run() { WebView w = webs.get(id); if (w instanceof TeleVista) { ((TeleVista) w).sup = s; w.invalidate(); } } });
+            return true;
+        } catch (Throwable t) { return false; }
+    }
+    /** (hilo de GL, cada cuadro) trae el último cuadro del video a la textura; false si la textura ya no anda */
+    public static boolean teleCuadro(int id) {
+        SurfaceTexture st; synchronized (Medios.class) { st = sts.get(id); } if (st == null) return false;
+        if (nuevos.remove(id)) { try { st.updateTexImage(); } catch (Throwable t) { return false; } }
+        return true;
+    }
+    /** (hilo de GL) suelta la textura de la tele `id` */
+    public static void teleTexSoltar(final Activity a, final int id) {
+        final SurfaceTexture st; final Surface s; synchronized (Medios.class) { st = sts.remove(id); s = sups.remove(id); }
+        if (st != null) try { st.release(); } catch (Throwable t) { }
+        a.runOnUiThread(new Runnable() { @Override public void run() { WebView w = webs.get(id); if (w instanceof TeleVista) ((TeleVista) w).sup = null; if (s != null) s.release(); } });
+    }
     /** dónde se ve la pantalla de la tele (píxeles de la pantalla) y si se ve */
     public static void teleLugar(final Activity a, final int id, final int x, final int y, final int w, final int h, final boolean ve) {
         teleForma(a, id, x, y, w, h, ve, new float[] { 0, 0, w, 0, w, h, 0, h });
@@ -146,6 +196,7 @@ public class Medios {
     public static void teleForma(final Activity a, final int id, final int x, final int y, final int w, final int h, final boolean ve, final float[] q) {
         a.runOnUiThread(new Runnable() { @Override public void run() {
             PopupWindow p = teles.get(id); if (p == null) return;
+            if (webs.get(id) instanceof TeleVista) return;   // (dentro del mundo: la pone Rust)
             try {
                 boolean fuera = x < -1000 || y < -1000;
                 if (ve && !fuera && w > 8 && h > 8) {

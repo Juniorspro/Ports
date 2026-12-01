@@ -1404,6 +1404,8 @@ impl Juego {
             // (la puerta portal de frente: lo de delante de su compañera en el hueco —portales.js—; en VR no)
             let pv = if self.vr.on { None } else { self.mj.por.vista(&p, &vista, cam).map(|(vp, esq, plano)| jxmotor::escena::PortalVista { vp, esq, plano }) };
             m.poner_portal(pv);
+            // (las teles dentro del mundo: el video en su pantalla)
+            unsafe { self.med_pantallas(m); }
             m.poner_cuadro(c);
         } }
         let mut u = self.hud(w, h, placa_txt);

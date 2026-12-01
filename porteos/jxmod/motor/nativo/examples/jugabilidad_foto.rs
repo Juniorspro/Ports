@@ -270,6 +270,17 @@ fn main() {
         j.poner_mapa("RB_Flatgrass"); paso(&mut j, &mut m, 3); paso(&mut j, &mut m, 60); j.jug.pitch = 0.0;
         j.jg.ents.poner = Some("pantalla"); paso(&mut j, &mut m, 3);
         j.jug.yaw += 0.0; let p0 = j.jug.pos; j.jug.pos = [p0[0] - j.jug.yaw.sin() * 3.0, p0[1], p0[2] - j.jug.yaw.cos() * 3.0]; paso(&mut j, &mut m, 10); foto(&mut m, "pantalla_32");
+        // (con un video: JXM_TELE_PRUEBA pone la imagen de prueba —arriba azul, abajo rojo, franja blanca a la izquierda— en la
+        // pantalla, dentro del mundo: de frente, de costado, girando la cámara y de cerca)
+        if let Some((id, ep)) = j.jg.ents.lista.iter().find(|e| e.t == "pantalla").map(|e| (e.id, e.p)) {
+            j.med.teles.insert(jxmod::comun::paneles_juego::medios::PANT_BIT | id, ("dQw4w9WgXcQ".into(), "prueba".into(), 0.8, -1)); paso(&mut j, &mut m, 5); foto(&mut m, "pantalla_video_frente");
+            let (f, r) = ([j.jug.yaw.sin(), 0.0, j.jug.yaw.cos()], [-j.jug.yaw.cos(), 0.0, j.jug.yaw.sin()]);
+            for (n, o, mira) in [("costado", [ep[0] - f[0] * 2.5 + r[0] * 3.0, ep[1] + 1.6, ep[2] - f[2] * 2.5 + r[2] * 3.0], [ep[0], ep[1] + 1.5, ep[2]]),
+                ("girando", [ep[0] - f[0] * 3.0, ep[1] + 1.6, ep[2] - f[2] * 3.0], [ep[0] + r[0] * 2.5, ep[1] + 1.2, ep[2] + r[2] * 2.5]),
+                ("cerca", [ep[0] - f[0] * 1.0 - r[0] * 0.6, ep[1] + 1.2, ep[2] - f[2] * 1.0 - r[2] * 0.6], [ep[0], ep[1] + 1.4, ep[2]])] {
+                mirar(&mut j, o, mira); paso(&mut j, &mut m, 3); foto(&mut m, &format!("pantalla_video_{n}")); }
+            println!("pantalla: esquinas {:?}", j.med.esq_mundo.get(&(jxmod::comun::paneles_juego::medios::PANT_BIT | id)));
+        }
         if let Some(id) = j.jg.ents.lista.iter().find(|e| e.t == "pantalla").map(|e| e.id) { j.ent_pantalla_tam(id, 8.0); }
         j.jug.pos = [p0[0] - j.jug.yaw.sin() * 9.0, p0[1], p0[2] - j.jug.yaw.cos() * 9.0]; j.jug.pitch = 0.12; paso(&mut j, &mut m, 10); foto(&mut m, "pantalla_8");
     }
@@ -534,6 +545,19 @@ fn main() {
         j.mj.por = jxjuego::portales::Portales::nuevo(&[]); paso(&mut j, &mut m, 3); foto(&mut m, "portal_sin");
         // (lo que hay delante de B visto desde B: para comparar)
         mirar(&mut j, [bo[0] - der[0] * 0.5, pie + 1.6, bo[2] - der[2] * 0.5], [bo[0] + der[0] * 3.0, pie + 1.0, bo[2] + der[2] * 3.0]); paso(&mut j, &mut m, 3); foto(&mut m, "portal_desde_b");
+    }
+    if hace("tele") {
+        // (la tele dentro del mundo: con JXM_TELE_PRUEBA la imagen de prueba en su pantalla, vista de frente, de costado y de cerca)
+        j.aj.sin_ui = true; j.jug.noclip = false; j.jug.pitch = 0.0; paso(&mut j, &mut m, 5);
+        let b0 = j.jug.pos; let fw = [j.jug.yaw.sin(), 0.0, j.jug.yaw.cos()]; let pie = b0[1] - 0.95; let der = [-fw[2], 0.0, fw[0]];
+        let giro = j.jug.yaw + std::f32::consts::PI; let q = [0.0, (giro / 2.0).sin(), 0.0, (giro / 2.0).cos()];
+        let tp = [b0[0] + fw[0] * 3.0, pie, b0[2] + fw[2] * 3.0];
+        let k = j.crear(&mut m, "TV", tp, q, false, false).expect("TV").expect("objeto"); let id = j.objs[k].id;
+        j.med.teles.insert(id, ("dQw4w9WgXcQ".into(), "prueba".into(), 0.8, -1)); paso(&mut j, &mut m, 60);
+        let c = j.objs[k].pos;
+        for (n, o) in [("frente", [c[0] - fw[0] * 2.2, c[1] + 0.3, c[2] - fw[2] * 2.2]), ("costado", [c[0] - fw[0] * 1.6 + der[0] * 1.6, c[1] + 0.5, c[2] - fw[2] * 1.6 + der[2] * 1.6]), ("cerca", [c[0] - fw[0] * 0.9 - der[0] * 0.5, c[1] + 0.1, c[2] - fw[2] * 0.9 - der[2] * 0.5])] {
+            mirar(&mut j, o, [c[0], c[1] + 0.15, c[2]]); paso(&mut j, &mut m, 3); foto(&mut m, &format!("tele_{n}")); }
+        println!("tele: pantallas en el mundo {} · caja {:?} · c {:?} · pos {:?} · esquinas {:?}", j.med.esq_mundo.len(), j.pri_prueba_caja("TV"), j.objs[k].c, j.objs[k].pos, j.med.esq_mundo.get(&id).map(|x| x.0));
     }
     if hace("vrmanos") {
         // (el VR con tus manos, con manos de prueba de la cámara de atrás —x derecha, y abajo, z adelante—: tocar el piso y
