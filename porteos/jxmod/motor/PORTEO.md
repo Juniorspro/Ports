@@ -32,9 +32,10 @@ Cada archivo de la web y dónde quedó en la nativa (lo de jugabilidad.rs, una v
 | destruccion.js | ✔ | juego/destruccion.rs (comparado con la web en node), nativo/des_juego.rs |
 | emotes.js | ◐ (los del juego, los de captura c: y rb:, en la red; y los de los addons de animaciones —ActMod y los packs del Workshop, sección «ActMod y Workshop», con su sonido si trae uno con el nombre de la secuencia: gmod_emotes.rs—; falta la tienda y el editor de emotes) | comun.rs, juego/captura.rs, nativo/emotes_juego.rs |
 | juntos.js, ruleta.js | ✔ | nativo/emotes_juego.rs |
-| emomusica.js | ✘ | (usa YouTube) |
+| emomusica.js | ✘ | (la tele de YouTube ya repite un tramo —video@desde-hasta—: falta elegir la canción de cada emote, sonarla y mandarla en la sala —mu—) |
 | patadas.js | ✔ | nativo/jugabilidad.rs |
-| accesorios.js | ✔ (GLB, GLTF, OBJ y ZIP desde datos/importar; sin texturas JPEG) | nativo/accesorio.rs |
+| accesorios.js | ✔ (GLB, GLTF, OBJ y ZIP con el selector de archivos de Android —en la compu, desde datos/importar—; texturas PNG, WebP y JPEG) | nativo/accesorio.rs, Archivo.java |
+| propimportar.js | ✔ (Props → Importados → «Importar prop»: el selector de Android —uno o varios archivos: el .gltf con su .bin y texturas, o el .zip de Sketchfab—, leído en otro hilo con vista previa dibujada por software, nombre y tamaño de 5 cm a 20 m; cae, choca con el casco convexo de su malla, pesa la caja por 180 kg/m³ —1 a 800 kg—, flota como la madera, se borra con la cruz de su tarjeta y en la sala los demás lo bajan del que lo puso, de a pedazos —prq/prd, el formato de la web—) | nativo/prop_importar.rs, menu_objetos.rs, Archivo.java |
 | gorros.js, identidad.js | ✔ (los 23 gorros y los tintes de las 12 skins iguales a la web) | juego/gorros.rs, geo.rs, identidad.rs, nativo/personajes.rs |
 | gmod_pm.js | ✔ (el .mdl del addon en la pose del Hero: alineación, cadera escalada, IK de manos y pies, el arma en su mano, muñeco apoyado; los que no tienen esqueleto de Valve, con sus secuencias. Los números de gmpPreparar iguales a la web y los huesos a menos de 5 mm; sin la red: los demás te ven con el Hero) | nativo/gmod_pm.rs (comun.rs con integrar_gmod2.py), gmod/jugadores.rs (player_manager y las manos de cada modelo) |
 | gmod_autorig.js | ✔ (las mismas cuentas que la web: los 23 huesos de una persona de prueba a menos de 0,002 pulgadas y los mismos pesos —tests/autorig.rs, con los números de la web en node—) | gmod/autorig.rs |
