@@ -1091,6 +1091,9 @@ impl Juego {
         // (el server creado con «Mi mundo»: cuando el mapa ya está, vuelve lo guardado)
         if self.ini.pn.srv.pend && self.mapa.is_some() && !self.recargar { self.ini.pn.srv.pend = false; self.pz_cargar(); }
         aero::ESCALA.store(self.aj.menus, std::sync::atomic::Ordering::Relaxed);
+        aero::dibujo::NAVIDAD.store(self.aj.navidad, std::sync::atomic::Ordering::Relaxed);
+        unsafe { self.fv_paso(m); }
+        self.nav_piezas(); aero::dibujo::poner_reloj(self.ini.reloj);
         // (lo que llega de la tienda y de la Workshop también con el menú abierto)
         if self.ini.abierto { self.gmod_tienda_paso(); return self.ini_cuadro(m, w, h); }
         // (al cargar: primero un cuadro con el cartel de «Cargando…», y en el siguiente se arma el mapa, que tarda)

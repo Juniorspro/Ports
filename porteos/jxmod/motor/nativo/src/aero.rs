@@ -5,6 +5,7 @@
 //! (1 u = 1 px de la web en el celular de las pruebas: 873 × 393)
 use crate::pincel::{self, Cara, Col, Pincel, TEX_MENUS};
 use std::f32::consts::PI;
+#[path = "dibujo.rs"] pub mod dibujo;
 
 /// la textura del kit: una nube blanca suave (el brillo detrás de los títulos, las sombras y los reflejos)
 pub const TEX_AERO: i64 = -2104;
@@ -206,6 +207,7 @@ impl<'a> Aero for Pincel<'a> {
 /// una ventana de vidrio: la sombra, el vidrio con su brillo y sus reflejos, los bordes, la barra de título (la flecha para
 /// volver, el ícono, el título con su brillo y el botón rojo de cerrar) y el adentro blanco
 pub fn ventana(p: &mut Pincel, r: [f32; 4], u: f32, o: &OpVentana) -> Ventana {
+    if dibujo::activo() { return dibujo::ventana(p, r, u, o); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let (b, t) = (BORDE * u, ALTO_TITULO * u);
     let g = (0.75 * u).max(1.0);
     p.nube(x, y + 3.0 * u, w, h, 16.0 * u, negro(0.5), false);
@@ -239,6 +241,7 @@ pub fn ventana(p: &mut Pincel, r: [f32; 4], u: f32, o: &OpVentana) -> Ventana {
 
 /// el botón rojo de cerrar (la mitad de arriba clara, la de abajo roja, un brillo naranja abajo y la cruz blanca)
 pub fn boton_cerrar(p: &mut Pincel, r: [f32; 4], u: f32, apretado: bool) {
+    if dibujo::activo() { return dibujo::boton_cerrar(p, r, u, apretado); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let rr = [0.0, 0.0, 4.0 * u, 4.0 * u]; let c = camino(x, y, w, h, rr); let g = (0.75 * u).max(1.0);
     let par: [(f32, Col); 4] = if apretado { [(0.0, hex(0xd28a7c)), (0.48, hex(0xb5543f)), (0.52, hex(0x8e1d08)), (1.0, hex(0xb2401f))] }
         else { [(0.0, hex(0xeaa999)), (0.48, hex(0xd6806e)), (0.52, hex(0xc13b25)), (1.0, hex(0xd65b3b))] };
@@ -254,6 +257,7 @@ pub fn boton_cerrar(p: &mut Pincel, r: [f32; 4], u: f32, apretado: bool) {
 
 /// la flecha redonda azul para volver (la de los asistentes)
 pub fn flecha_volver(p: &mut Pincel, r: [f32; 4], u: f32, apretado: bool) {
+    if dibujo::activo() { return dibujo::flecha_volver(p, r, u, apretado); }
     let (x, y, d) = (r[0], r[1], r[2]); let (cx, cy, ra) = (x + d / 2.0, y + d / 2.0, d / 2.0); let c = circulo(cx, cy, ra);
     let k = if apretado { 0.78 } else { 1.0 }; let f = |c: u32| { let v = hex(c); [v[0] * k, v[1] * k, v[2] * k, 1.0] };
     p.degrade(&c, true, y, y + d, &[(0.0, f(0x63aef0)), (0.5, f(0x2c74c8)), (0.5, f(0x1a5ab0)), (1.0, f(0x4aa0ea))]);
@@ -265,6 +269,7 @@ pub fn flecha_volver(p: &mut Pincel, r: [f32; 4], u: f32, apretado: bool) {
 
 /// un botón de los de las ventanas: gris con la mitad de arriba más clara; apretado, celeste; el elegido, con el borde azul
 pub fn boton(p: &mut Pincel, r: [f32; 4], u: f32, txt: &str, ico: Option<&'static str>, e: Est) {
+    if dibujo::activo() { return dibujo::boton(p, r, u, txt, ico, e); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let rr = [3.0 * u; 4]; let c = camino(x, y, w, h, rr); let g = (0.75 * u).max(1.0);
     let (par, borde): ([(f32, Col); 4], Col) = match e {
         Est::Apretado => ([(0.0, hex(0xe4f3fb)), (0.5, hex(0xc4e4f5)), (0.5, hex(0x98d0ee)), (1.0, hex(0x6ab4dc))], hex(0x2c628b)),
@@ -285,6 +290,7 @@ pub fn boton(p: &mut Pincel, r: [f32; 4], u: f32, txt: &str, ico: Option<&'stati
 
 /// el botón principal sobre el vidrio oscuro: azul con brillo (la mitad de arriba clara) y un resplandor celeste abajo
 pub fn boton_azul(p: &mut Pincel, r: [f32; 4], u: f32, apretado: bool) {
+    if dibujo::activo() { return dibujo::boton_azul(p, r, u, apretado); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let rr = [3.0 * u; 4]; let c = camino(x, y, w, h, rr); let g = (0.75 * u).max(1.0);
     let k = if apretado { 0.78 } else { 1.0 }; let f = |c: u32| { let v = hex(c); [v[0] * k, v[1] * k, v[2] * k, 1.0] };
     p.degrade(&c, true, y, y + h, &[(0.0, f(0x86c6ff)), (0.5, f(0x3a8ee6)), (0.5, f(0x1b6acc)), (1.0, f(0x3d97f0))]);
@@ -295,6 +301,7 @@ pub fn boton_azul(p: &mut Pincel, r: [f32; 4], u: f32, apretado: bool) {
 
 /// un botón de vidrio (los de la barra de tareas y los que van sobre el vidrio)
 pub fn boton_vidrio(p: &mut Pincel, r: [f32; 4], u: f32, apretado: bool, activo: bool) {
+    if dibujo::activo() { return dibujo::boton_vidrio(p, r, u, apretado, activo); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let rr = [3.0 * u; 4]; let c = camino(x, y, w, h, rr); let g = (0.75 * u).max(1.0);
     let k = if apretado { 0.55 } else if activo { 1.25 } else { 1.0 };
     p.degrade(&c, true, y, y + h, &[(0.0, blanco(0.30 * k)), (0.5, blanco(0.12 * k)), (0.5, blanco(0.03 * k)), (1.0, blanco(0.14 * k))]);
@@ -306,6 +313,7 @@ pub fn boton_vidrio(p: &mut Pincel, r: [f32; 4], u: f32, apretado: bool, activo:
 
 /// una fila elegida (o apretada: más fuerte) en una lista: celeste con el borde azul
 pub fn fila_sel(p: &mut Pincel, r: [f32; 4], u: f32, fuerte: bool) {
+    if dibujo::activo() { return dibujo::fila_sel(p, r, u, fuerte); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let rr = [3.0 * u; 4]; let c = camino(x, y, w, h, rr); let g = (0.75 * u).max(1.0);
     if fuerte { p.degrade(&c, true, y, y + h, &[(0.0, hex(0xdcebfc)), (1.0, hex(0xc1dcfc))]); p.contorno(x, y, w, h, rr, g, hex(0x7da2ce)); }
     else { p.degrade(&c, true, y, y + h, &[(0.0, hex(0xf4f9fe)), (1.0, hex(0xe0eefd))]); p.contorno(x, y, w, h, rr, g, hex(0xa9cbf2)); }
@@ -314,6 +322,7 @@ pub fn fila_sel(p: &mut Pincel, r: [f32; 4], u: f32, fuerte: bool) {
 
 /// una fila elegida sobre el vidrio (la del menú de inicio)
 pub fn fila_vidrio(p: &mut Pincel, r: [f32; 4], u: f32, fuerte: bool) {
+    if dibujo::activo() { return dibujo::fila_vidrio(p, r, u, fuerte); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let rr = [4.0 * u; 4]; let c = camino(x, y, w, h, rr); let g = (0.75 * u).max(1.0);
     p.vidrio(&c, hexa(0x203040, 0.0));
     let k = if fuerte { 1.3 } else { 1.0 };
@@ -326,6 +335,7 @@ pub fn fila_vidrio(p: &mut Pincel, r: [f32; 4], u: f32, fuerte: bool) {
 /// las pestañas (como las de las hojas de propiedades): devuelve dónde quedó cada una. La de `sel` está delante, blanca y un
 /// poco más alta; abajo, la raya del borde de la hoja
 pub fn pestanas(p: &mut Pincel, x: f32, y: f32, w: f32, u: f32, nombres: &[&str], sel: usize, apretada: Option<usize>) -> Vec<[f32; 4]> {
+    if dibujo::activo() { return dibujo::pestanas(p, x, y, w, u, nombres, sel, apretada); }
     let h = 26.0 * u; let tam = 12.5 * u; let pad = 12.0 * u; let g = (0.75 * u).max(1.0);
     let anchos: Vec<f32> = nombres.iter().map(|n| p.at.ancho(Cara::S4, tam, 0.0, n) + pad * 2.0).collect();
     let total: f32 = anchos.iter().sum(); let k = if total > w - 4.0 * u { (w - 4.0 * u) / total } else { 1.0 };
@@ -354,6 +364,7 @@ pub fn pestanas(p: &mut Pincel, x: f32, y: f32, w: f32, u: f32, nombres: &[&str]
 
 /// una casilla para marcar
 pub fn casilla(p: &mut Pincel, x: f32, y: f32, u: f32, marcada: bool, apretada: bool) {
+    if dibujo::activo() { return dibujo::casilla(p, x, y, u, marcada, apretada); }
     let s = 16.0 * u; let g = (0.75 * u).max(1.0);
     p.rect(x, y, s, s, if apretada { hex(0x2c628b) } else { hex(0x8f8f8f) });
     p.rect(x + g, y + g, s - 2.0 * g, s - 2.0 * g, hex(0xf4f4f4));
@@ -365,6 +376,7 @@ pub fn casilla(p: &mut Pincel, x: f32, y: f32, u: f32, marcada: bool, apretada: 
 
 /// una barra de progreso (verde con brillo, y el destello que la recorre)
 pub fn progreso(p: &mut Pincel, r: [f32; 4], u: f32, frac: f32, t: f32, error: bool) {
+    if dibujo::activo() { let _ = t; return dibujo::progreso(p, r, u, frac, error); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let rr = [2.0 * u; 4]; let g = (0.75 * u).max(1.0);
     let c = camino(x, y, w, h, rr); p.degrade(&c, true, y, y + h, &[(0.0, hex(0xe6e6e6)), (1.0, hex(0xf8f8f8))]);
     let fw = (w - 2.0 * g) * frac.clamp(0.0, 1.0);
@@ -394,6 +406,7 @@ pub fn barra_desplazar(p: &mut Pincel, r: [f32; 4], u: f32, desde: f32, cuanto: 
 
 /// un campo para escribir (blanco con el borde gris; vacío, el texto de ayuda en gris)
 pub fn campo(p: &mut Pincel, r: [f32; 4], u: f32, txt: &str, ayuda: &str, apretado: bool) {
+    if dibujo::activo() { return dibujo::campo(p, r, u, txt, ayuda, apretado); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let g = (0.75 * u).max(1.0);
     p.rect(x, y, w, h, hex(0xffffff)); p.borde(x, y, w, h, g, if apretado { hex(0x3c7fb1) } else { hex(0xabadb3) }); p.rect(x + g, y + g, w - 2.0 * g, g, hex(0xe3e9ef));
     let tam = 13.0 * u; let base = p.at.base_centrada(Cara::S4, tam, h, y, h);
@@ -402,6 +415,7 @@ pub fn campo(p: &mut Pincel, r: [f32; 4], u: f32, txt: &str, ayuda: &str, apreta
 
 /// la barra de tareas: vidrio negro con el brillo arriba
 pub fn barra_tareas(p: &mut Pincel, r: [f32; 4], u: f32) {
+    if dibujo::activo() { return dibujo::barra_tareas(p, r, u); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let c = camino(x, y, w, h, [0.0; 4]); let g = (0.75 * u).max(1.0);
     p.vidrio(&c, hexa(0x0b0d10, 0.88));
     p.relleno(&c, negro(0.64));
@@ -412,6 +426,7 @@ pub fn barra_tareas(p: &mut Pincel, r: [f32; 4], u: f32) {
 
 /// un panel de vidrio sin barra de título (los «gadgets» de la derecha del inicio)
 pub fn tarjeta(p: &mut Pincel, r: [f32; 4], u: f32, apretada: bool) {
+    if dibujo::activo() { return dibujo::tarjeta(p, r, u, apretada); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let rr = [6.0 * u; 4]; let c = camino(x, y, w, h, rr); let g = (0.75 * u).max(1.0);
     p.nube(x, y + 2.0 * u, w, h, 10.0 * u, negro(0.4), false);
     p.vidrio(&c, hexa(0x1e2b39, 0.85));
@@ -424,6 +439,7 @@ pub fn tarjeta(p: &mut Pincel, r: [f32; 4], u: f32, apretada: bool) {
 
 /// el orbe de JXMod (el botón redondo de la barra de tareas: vidrio oscuro con el brillo arriba y «JX»)
 pub fn orbe(p: &mut Pincel, cx: f32, cy: f32, ra: f32, u: f32, apretado: bool) {
+    if dibujo::activo() { return dibujo::orbe(p, cx, cy, ra, u, apretado); }
     let c = circulo(cx, cy, ra); let k = if apretado { 0.8 } else { 1.0 };
     let f = |c: u32| { let v = hex(c); [v[0] * k, v[1] * k, v[2] * k, 1.0] };
     p.nube(cx - ra * 0.6, cy - ra * 0.6, ra * 1.2, ra * 1.2, ra * 0.7, hexa(0x7fc8ff, if apretado { 0.5 } else { 0.32 }), false);
@@ -440,6 +456,7 @@ pub fn orbe(p: &mut Pincel, cx: f32, cy: f32, ra: f32, u: f32, apretado: bool) {
 /// (desenfocado), el centro como una lente (lo de atrás nítido y un poco agrandado), un velo blanco leve, el brillo de arriba,
 /// el filo con luz (fuerte arriba, tenue abajo) y un reflejo chico. Jugando (sin fondo de fotos), vidrio liso translúcido
 pub fn vidrio_liquido(p: &mut Pincel, r: [f32; 4], u: f32, apretado: bool) {
+    if dibujo::activo() { return dibujo::opcion(p, r, u, apretado, false); }
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let ra = h * 0.5; let rr = [ra; 4]; let c = camino(x, y, w, h, rr); let g = (0.9 * u).max(1.0);
     p.nube(x + 3.0 * u, y + 4.0 * u, w - 6.0 * u, h - 4.0 * u, 9.0 * u, negro(0.28), false);
     p.vidrio(&c, hexa(0x1c2a3c, 0.5));

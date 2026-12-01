@@ -173,3 +173,5 @@ Banco: `JXM_WGPU=1 jxm-banco GRABACION.jxg SALIDA.png 1280 720 10 alto` (con `JX
 el motor de GLES en las mismas grabaciones (500 objetos y 50 NPC, NPC de cerca, explosiones, el lago): diferencia media
 1,0–2,7 sobre 255 (bordes de un píxel y el granulado del tramado).
 
+
+- **Menú navideño** (Ajustes → Controles → Menú navideño, apagado de entrada): el kit Aero (`aero.rs`) dibujado con las piezas de `nativo/activos/navidad_ui` (vidrio Frutiger Aero con escarcha, acebo, campana y carámbanos, hechas con IA en el estilo de la maqueta del dueño y recortadas sin fondo) estiradas por partes (`dibujo.rs`), con el logo nuevo, nieve, burbujas, el brillo que recorre las cápsulas, sonidos sintetizados propios y los fondos en video (`fondo_video.rs` + `FondoVideo.java`: las escenas de la web mejoradas con IA a Frutiger Aero navideño, `nativo/activos/navidad/N.mp4`, en bucle sin corte; MediaPlayer → SurfaceTexture → la textura externa que la interfaz dibuja en OpenGL 3 y 2).

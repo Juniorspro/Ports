@@ -11,6 +11,8 @@ use std::sync::OnceLock;
 
 /// los grupos de la lista (como los del menú de GMod: jugar, lo demás, las opciones y salir)
 const GRUPO: [usize; 8] = [0, 0, 1, 1, 1, 1, 2, 3];
+/// los íconos de cada opción (en el menú navideño van en una burbuja a la izquierda)
+const ICO: [&str; 8] = ["jugar", "mundo", "gente", "mods", "martillo", "persona", "ajustes", "salir"];
 
 /// la nota más nueva de novedades.js (versión, fecha y texto), leída una vez
 fn ultima_nota() -> &'static (String, String, String) {
@@ -30,19 +32,24 @@ impl Juego {
         let tb = 34.0 * u; let y_tb = h - ins[3] - tb;
 
         // —— el logo ——
-        let alto_logo = 54.0 * u;
+        let alto_logo = if aero::dibujo::activo() { 60.0 * u } else { 54.0 * u };
         if let Some((id, lw, lh)) = self.ini_foto("logo") {
             let k = ent(0.0, 0.5); let an = alto_logo * lw / lh;
             p.con_alfa(k, |p| { p.nube(x0 + an * 0.1, y_top + alto_logo * 0.3, an * 0.8, alto_logo * 0.4, 26.0 * u, negro(0.3), true);
-                p.foto(id, x0 - 2.0 * u, y_top - (1.0 - k) * 8.0 * u, an, alto_logo, BLANCO); });
+                let flota = if aero::dibujo::activo() { (aero::dibujo::reloj() * 1.3).sin() * 1.5 * u } else { 0.0 };
+                p.foto(id, x0 - 2.0 * u, y_top - (1.0 - k) * 8.0 * u + flota, an, alto_logo, BLANCO);
+                // (con el navideño: la ramita de acebo abajo a la izquierda del logo)
+                if aero::dibujo::activo() { let yl = y_top - (1.0 - k) * 8.0 * u + (aero::dibujo::reloj() * 1.3).sin() * 1.5 * u;
+                    for (j, (fx, fy)) in [(0.18f32, 0.2f32), (0.62, 0.12), (0.9, 0.55)].iter().enumerate() { let a = ((aero::dibujo::reloj() * 1.7 + j as f32 * 2.1).sin() * 0.5 + 0.5).powi(3); aero::dibujo::chispa(p, x0 + an * fx, yl + alto_logo * fy, 7.0 * u, a * 0.95); } if !aero::dibujo::mono(p, x0 - 12.0 * u, yl + alto_logo * 0.5, alto_logo * 0.55) { aero::dibujo::acebo(p, x0 + an * 0.06, yl + alto_logo * 0.84, alto_logo * 0.32, u, -0.4); } } });
         }
 
         // —— la lista ——
         let y_lista = y_top + alto_logo + 14.0 * u;
-        let ops: Vec<Op> = (0..8).map(|i| Op { txt: CL_TXT[i], grupo: GRUPO[i], col: BLANCO, apretada: apr(Pieza::Op(i)) }).collect();
+        let ops: Vec<Op> = (0..8).map(|i| Op { txt: CL_TXT[i], grupo: GRUPO[i], col: BLANCO, apretada: apr(Pieza::Op(i)), ico: ICO[i] }).collect();
         let (rs, ancho_lista) = lista_gmod(p, u, x0, y_lista, y_tb - 8.0 * u - y_lista, &ops, &ent);
         for (i, r) in rs.into_iter().enumerate() { z.push((r, Pieza::Op(i))); }
 
+        let nav = aero::dibujo::activo(); let tc = |a: f32| if nav { aero::hexa(0x0d2b5c, a) } else { blanco(a) }; let enl = if nav { aero::hex(0x0a64c8) } else { aero::hex(0x9fd6ff) };
         // —— los paneles de la derecha: las novedades y el evento ——
         let gw = 206.0 * u; let gx = w - ins[1] - 16.0 * u - gw;
         if gx > x0 + ancho_lista + 40.0 * u {
@@ -55,9 +62,9 @@ impl Juego {
                     let (tit, sub, f) = match &a { super::inicio_juego::Act::Nueva { version, mb } => (format!("{} {version}", tr("Actualización")), format!("{} · {mb:.0} MB", tr("Tocá para actualizar")), None),
                         super::inicio_juego::Act::Bajando { f } => (tr("Bajando la actualización…").to_string(), format!("{:.0} %", f * 100.0), Some(*f)),
                         super::inicio_juego::Act::Error(e) => (tr("No se pudo actualizar").to_string(), e.clone(), None) };
-                    p.icono("bajar", r[0] + 11.0 * u, gy + (gh - 22.0 * u) / 2.0, 22.0 * u, 2.2, aero::hex(0x6fdc6f));
-                    p.texto_sombra(Cara::S7, 12.5 * u, r[0] + 42.0 * u, gy + 20.0 * u, BLANCO, &tit, u);
-                    p.texto_max(Cara::S4, 11.0 * u, r[0] + 42.0 * u, gy + 35.0 * u, blanco(0.85), 0.0, &sub, gw - 52.0 * u);
+                    if nav { aero::dibujo::burbuja(p, r[0] + 22.0 * u, gy + gh / 2.0, 15.0 * u); } p.icono("bajar", r[0] + 11.0 * u, gy + (gh - 22.0 * u) / 2.0, 22.0 * u, 2.2, aero::hex(0x6fdc6f));
+                    p.texto_sombra(Cara::S7, 12.5 * u, r[0] + 42.0 * u, gy + 20.0 * u, tc(1.0), &tit, if nav { 0.0 } else { u });
+                    p.texto_max(Cara::S4, 11.0 * u, r[0] + 42.0 * u, gy + 35.0 * u, tc(0.85), 0.0, &sub, gw - 52.0 * u);
                     if let Some(f) = f { let (bx, bw) = (r[0] + 42.0 * u, gw - 54.0 * u); p.rect(bx, gy + 39.0 * u, bw, 2.5 * u, negro(0.45)); p.rect(bx, gy + 39.0 * u, bw * f.clamp(0.0, 1.0), 2.5 * u, aero::hex(0x3ccb45)); }
                 });
                 z.push((r, Pieza::Actualizar)); gy += gh + 10.0 * u;
@@ -72,15 +79,15 @@ impl Juego {
                 let gh = 30.0 * u + ls.len() as f32 * lh + 22.0 * u; let r = [gx + dx, gy, gw, gh];
                 p.con_alfa(k, |p| {
                     aero::tarjeta(p, r, u, apr(Pieza::Novedades));
-                    p.icono("estrella", r[0] + 10.0 * u, gy + 8.0 * u, 14.0 * u, 2.2, aero::hex(0xffd84d));
-                    p.texto_sombra(Cara::S7, 12.5 * u, r[0] + 30.0 * u, gy + 19.5 * u, BLANCO, "Novedades", u);
-                    p.texto_d(Cara::S4, 11.0 * u, r[0] + gw - 10.0 * u, gy + 19.5 * u, blanco(0.72), 0.0, &format!("v{v}"));
-                    p.rect(r[0] + 10.0 * u, gy + 27.0 * u, gw - 20.0 * u, (0.75 * u).max(1.0), blanco(0.22));
-                    for (i, l) in ls.iter().enumerate() { p.texto(Cara::S4, tl, r[0] + 11.0 * u, gy + 42.0 * u + i as f32 * lh, blanco(0.92), 0.0, l); }
+                    if nav { aero::dibujo::burbuja(p, r[0] + 17.0 * u, gy + 15.0 * u, 11.0 * u); } p.icono("estrella", r[0] + 10.0 * u, gy + 8.0 * u, 14.0 * u, 2.2, aero::hex(0xffd84d));
+                    p.texto_sombra(Cara::S7, 12.5 * u, r[0] + 30.0 * u, gy + 19.5 * u, tc(1.0), "Novedades", if nav { 0.0 } else { u });
+                    p.texto_d(Cara::S4, 11.0 * u, r[0] + gw - 10.0 * u, gy + 19.5 * u, tc(0.72), 0.0, &format!("v{v}"));
+                    p.rect(r[0] + 10.0 * u, gy + 27.0 * u, gw - 20.0 * u, (0.75 * u).max(1.0), tc(0.22));
+                    for (i, l) in ls.iter().enumerate() { p.texto(Cara::S4, tl, r[0] + 11.0 * u, gy + 42.0 * u + i as f32 * lh, tc(0.92), 0.0, l); }
                     let fecha = { let q: Vec<&str> = f.split('-').collect(); if q.len() == 3 { format!("{}/{}", q[2], q[1]) } else { f.clone() } };
-                    p.texto(Cara::S4, 10.5 * u, r[0] + 11.0 * u, gy + gh - 9.0 * u, blanco(0.6), 0.0, &fecha);
-                    p.icono("adelante", r[0] + gw - 21.0 * u, gy + gh - 19.5 * u, 12.0 * u, 2.6, aero::hex(0x9fd6ff));
-                    p.texto_d(Cara::S4, 11.0 * u, r[0] + gw - 23.0 * u, gy + gh - 9.0 * u, aero::hex(0x9fd6ff), 0.0, "Ver todo");
+                    p.texto(Cara::S4, 10.5 * u, r[0] + 11.0 * u, gy + gh - 9.0 * u, tc(0.6), 0.0, &fecha);
+                    p.icono("adelante", r[0] + gw - 21.0 * u, gy + gh - 19.5 * u, 12.0 * u, 2.6, enl);
+                    p.texto_d(Cara::S4, 11.0 * u, r[0] + gw - 23.0 * u, gy + gh - 9.0 * u, enl, 0.0, "Ver todo");
                 });
                 z.push((r, Pieza::Novedades)); gy += gh + 10.0 * u;
             }
@@ -89,9 +96,9 @@ impl Juego {
                 let r = [gx + dx, gy, gw, gh];
                 p.con_alfa(k, |p| {
                     aero::tarjeta(p, r, u, apr(Pieza::Grieta));
-                    p.icono("rayo", r[0] + 11.0 * u, gy + (gh - 22.0 * u) / 2.0, 22.0 * u, 2.2, aero::hex(0xffb347));
-                    p.texto_sombra(Cara::S7, 12.5 * u, r[0] + 42.0 * u, gy + 20.0 * u, BLANCO, "Evento: La grieta", u);
-                    p.texto(Cara::S4, 11.0 * u, r[0] + 42.0 * u, gy + 35.0 * u, blanco(0.78), 0.0, "Algo cae del cielo…");
+                    if nav { aero::dibujo::burbuja(p, r[0] + 22.0 * u, gy + gh / 2.0, 15.0 * u); } p.icono("rayo", r[0] + 11.0 * u, gy + (gh - 22.0 * u) / 2.0, 22.0 * u, 2.2, aero::hex(0xffb347));
+                    p.texto_sombra(Cara::S7, 12.5 * u, r[0] + 42.0 * u, gy + 20.0 * u, tc(1.0), "Evento: La grieta", if nav { 0.0 } else { u });
+                    p.texto(Cara::S4, 11.0 * u, r[0] + 42.0 * u, gy + 35.0 * u, tc(0.78), 0.0, "Algo cae del cielo…");
                 });
                 z.push((r, Pieza::Grieta));
             }
@@ -140,23 +147,39 @@ impl Juego {
 }
 
 /// una opción de la lista del menú
-pub struct Op<'s> { pub txt: &'s str, pub grupo: usize, pub col: Col, pub apretada: bool }
+pub struct Op<'s> { pub txt: &'s str, pub grupo: usize, pub col: Col, pub apretada: bool, pub ico: &'static str }
 
 /// la lista del menú (como la de GMod): por grupos, cada opción en un recuadro de vidrio líquido, entrando desde la izquierda;
 /// la apretada se hunde y brilla más; si no entra en `alto`, más apretada. Devuelve lo que se toca de cada una y el ancho del texto más
 /// largo
 pub fn lista_gmod(p: &mut Pincel, u: f32, x0: f32, y0: f32, alto: f32, ops: &[Op], ent: &dyn Fn(f32, f32) -> f32) -> (Vec<[f32; 4]>, f32) {
     let grupos = ops.windows(2).filter(|w| w[0].grupo != w[1].grupo).count();
-    let (mut fila, mut hueco, mut tam) = (29.0 * u, 8.0 * u, 16.5 * u);
+    let nav = aero::dibujo::activo();
+    let (mut fila, mut hueco, mut tam) = if nav { (35.0 * u, 3.0 * u, 18.5 * u) } else { (29.0 * u, 8.0 * u, 16.5 * u) };
     let total = ops.len() as f32 * fila + grupos as f32 * hueco;
     if total > alto { let k = (alto / total).max(0.7); fila *= k; hueco *= k; tam *= k.max(0.86); }
     // (todas del mismo ancho: una columna de recuadros de vidrio líquido)
     let ancho = ops.iter().map(|o| p.at.ancho(Cara::S4, tam, 0.0, o.txt)).fold(0.0f32, f32::max);
     let (bw, bh) = (ancho + 34.0 * u, fila - 5.0 * u);
+    // (el navideño: la burbuja del ícono a la izquierda, montada sobre la cápsula, y lugar para el acebo de la punta)
+    let ra = if nav { bh * 0.5 + 1.0 * u } else { 0.0 }; let extra = if nav { ra * 2.0 + 5.0 * u + bh * 0.9 } else { 0.0 };
     let mut y = y0; let mut v = vec![];
     for (i, o) in ops.iter().enumerate() {
         if i > 0 && o.grupo != ops[i - 1].grupo { y += hueco; }
         let k = ent(0.12 + i as f32 * 0.045, 0.35); let dx = (1.0 - k) * -26.0 * u;
+        if nav {
+            let xb = x0 - 14.0 * u + dx; let r = [xb + ra * 2.0 + 5.0 * u, y, bw + bh * 0.9, bh]; let s = if o.apretada { 0.97 } else { 1.0 };
+            p.con_alfa(k, |p| p.con(crate::pincel::escalar_en(s, s, r[0] + r[2] / 2.0, y + bh / 2.0), |p| {
+                aero::dibujo::opcion(p, r, u, o.apretada, i == 0);
+                // (el brillo que recorre las cápsulas, una tras otra; y la burbuja de la principal que late)
+                aero::dibujo::destello(p, [r[0], r[1], r[2] - bh * 0.9, r[3]], -(i as f32) * 0.18, 6.0);
+                let late = if i == 0 { 1.0 + 0.045 * (aero::dibujo::reloj() * 3.2).sin() } else { 1.0 };
+                if !o.ico.is_empty() { aero::dibujo::burbuja_ico(p, xb + ra, y + bh / 2.0, ra * late, u, o.ico, o.apretada); }
+                let base = p.at.base_centrada(Cara::S4, tam, bh, y, bh);
+                aero::dibujo::texto_suave(p, Cara::S4, tam, r[0] + bh * 0.42, base, o.col, o.txt);
+            }));
+            v.push([x0 - 14.0 * u, y - 2.0 * u, bw + extra, fila]); y += fila; continue;
+        }
         let r = [x0 - 14.0 * u + dx, y, bw, bh]; let s = if o.apretada { 0.96 } else { 1.0 };
         p.con_alfa(k, |p| p.con(crate::pincel::escalar_en(s, s, r[0] + bw / 2.0, y + bh / 2.0), |p| {
             aero::vidrio_liquido(p, r, u, o.apretada);
@@ -165,7 +188,7 @@ pub fn lista_gmod(p: &mut Pincel, u: f32, x0: f32, y0: f32, alto: f32, ops: &[Op
         }));
         v.push([x0 - 14.0 * u, y - 2.0 * u, bw, fila]); y += fila;
     }
-    (v, bw - 34.0 * u)
+    (v, bw - 34.0 * u + extra)
 }
 
 /// los botones de vidrio de la barra de tareas, de x0 a x1 (con el texto si entran; si no, sólo el ícono): (ícono, texto,

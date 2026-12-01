@@ -1,9 +1,9 @@
 {
- "codigo": 26112746,
- "version": "0.79",
+ "codigo": 26112747,
+ "version": "0.80",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 82778704,
- "sha256": "f508759a93bf7cded8e8c08e2bf41773b83bd7965490e20fc86d21da8fb1bd4b",
- "notas_es": "Nuevo: VR con manos completo (caminar con las manos, trepar, agarrar), importar props en GLB, OBJ o ZIP, portales, la pantalla plana con video adentro del mundo, miniaturas y búsqueda en todo lo de YouTube, música en los emotes y JX Turbo sin parpadeos.",
- "notas_en": "New: full VR with hands (walk with your hands, climb, grab), import props as GLB, OBJ or ZIP, portals, the flat screen playing video inside the world, thumbnails and search in everything YouTube, music on emotes and JX Turbo without flicker."
+ "tam": 88730724,
+ "sha256": "beaa16dba44b31e8d80129fdf2a1421334687cfd3c4861dd6a90323dc9297c77",
+ "notas_es": "Nuevo: menú navideño (Ajustes → Controles → Menú navideño): botones de vidrio Frutiger Aero con escarcha y acebo, fondos en video mejorados con IA, nieve, burbujas, brillos animados, sonidos nuevos y el logo nuevo de JXM.",
+ "notas_en": "New: Christmas menu (Settings → Controls → Christmas menu): Frutiger Aero glass buttons with frost and holly, AI-enhanced video backgrounds, snow, bubbles, animated shine, new sounds and the new JXM logo."
 }

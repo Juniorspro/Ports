@@ -10,6 +10,7 @@ use super::*;
 use crate::pincel::{self, rgba, con_a, Atlas, Cara, Col, Iconos, Pincel, TEX_FOTOS};
 use super::aero;
 use std::cell::Cell;
+#[path = "fondo_video.rs"] pub mod fondo_video;
 
 /// los colores de la web (--jxA, --jxT, --clPl, --clPl2 y el texto sobre amarillo)
 pub(super) const AMA: Col = rgba(0xf2b31b, 1.0);
@@ -61,6 +62,8 @@ pub struct Inicio {
     golpe: Option<(Pieza, f32)>, dedo: Option<(i32, Option<Pieza>, f32, f32)>, pub apretado: Option<Pieza>,
     /// las escenas de fondo: cuáles hay, cuál va, cuándo cambió y cuánto lleva a la vista
     pub(super) fondos: Vec<String>, fondo: usize, fondo_t: f32, fundido: f32, ken_t: f32,
+    /// si las escenas son las del menú navideño, y su video (fondo_video.rs)
+    fondos_nav: bool, pub(super) fv: fondo_video::FondoVid,
     /// el glitch del logo: cuándo empezó el último y cuándo el próximo
     glitch: f32, glitch_prox: f32, azar: u32,
     pub nivel: Nivel,
@@ -92,7 +95,7 @@ impl Default for Inicio {
         let version = nucleo.split("const JX_VERSION = '").nth(1).and_then(|r| r.split('\'').next()).unwrap_or("?").to_string();
         let armado = option_env!("JXM_ARMADO").map(|s| s.to_string()).unwrap_or_else(|| super::paneles_juego::novedades().first().map(|n| { let p: Vec<&str> = n.f.split('-').collect(); if p.len() == 3 { format!("{}/{}/{}", p[2], p[1], p[0]) } else { n.f.clone() } }).unwrap_or_default());
         Inicio { logo_elige: false, abierto: false, panel: None, act: None, act_estado: None, act_pedir: None, act_t: 0.0, reloj: 0.0, entrada: -10.0, sel: None, sel_t: -10.0, golpe: None, dedo: None, apretado: None,
-            fondos: vec![], fondo: 0, fondo_t: 0.0, fundido: -10.0, ken_t: 0.0, glitch: -10.0, glitch_prox: 14.0, azar: 0x51ed270b, nivel: Nivel::Pleno,
+            fondos: vec![], fondo: 0, fondo_t: 0.0, fundido: -10.0, ken_t: 0.0, fondos_nav: false, fv: Default::default(), glitch: -10.0, glitch_prox: 14.0, azar: 0x51ed270b, nivel: Nivel::Pleno,
             rec: Recursos::default(), perdidas: Cell::new(false), letras_ok: Cell::new(false), lector: None, version, armado, zonas: vec![], ins: [0.0; 4], desde_juego: false,
             pn: Default::default(), pz: Default::default(), salir: false, cuerpo_nuevo: false, quieto: false,
             lobby: None, lobby_cargados: personaje::Cargados::default(), cielo_ok: false }
@@ -160,9 +163,10 @@ impl Juego {
     fn ini_foto_px(&self, k: &str) -> Option<(u32, u32, Vec<u8>)> {
         if let Some(o) = k.strip_prefix("b:") { let (w, h, px) = self.ini_foto_px(o)?; return Some(aero::desenfocar(w, h, px)); }
         let b = if let Some(n) = k.strip_prefix("a:") { self.ini_leer(n)? }
+            else if let Some(n) = k.strip_prefix("n:") { aero::dibujo::pieza_bytes(n)?.to_vec() }
             else if let Some(n) = k.strip_prefix("i:") { let p = self.paq.as_ref()?; let id = p.d["ico"][n].as_str()?; p.parte(&format!("i:{id}"))?.to_vec() }
             // (el logo: el tuyo —Ajustes → Tu logo, logo.png en los datos— o el de JXMod)
-            else if k == "logo" { self.datos.as_ref().and_then(|d| std::fs::read(d.join("logo.png")).ok()).unwrap_or_else(|| include_bytes!("../../../juego/logo_jxm.webp").to_vec()) }
+            else if k == "logo" { self.datos.as_ref().and_then(|d| std::fs::read(d.join("logo.png")).ok()).unwrap_or_else(|| include_bytes!("../activos/logo_jxm_nuevo.webp").to_vec()) }
             else { return None };
         let (w, h, px) = pincel::decodificar(&b)?;
         // (las fotos de fondo hasta 1280; los íconos como vienen)
@@ -228,8 +232,15 @@ impl Juego {
     /// las escenas de fondo: las de la APK (fondos/1.webp, 2…: las de PAQUETE/fondos, como FONDOS_RB) o, sin ellas, los
     /// íconos de los mapas (como la web sin FONDOS_RB)
     fn ini_fondos(&mut self) {
-        if !self.ini.fondos.is_empty() { return; }
-        let mut v = vec![]; for k in 1..=24 { let n = format!("fondos/{k}.webp"); if self.ini_leer(&n).is_some() { v.push(format!("a:{n}")); } else { break; } }
+        // (con el menú navideño: las escenas mejoradas con IA —navidad/N.webp, el primer cuadro de cada video—; al cambiar
+        // el ajuste, la lista se arma de nuevo y la escena nueva entra con el fundido)
+        let nav = self.aj.navidad;
+        if !self.ini.fondos.is_empty() && self.ini.fondos_nav == nav { return; }
+        if !self.ini.fondos.is_empty() { self.ini.fondos.clear(); self.ini.fondo = 0; self.ini.fondo_t = 0.0; self.ini.fundido = self.ini.reloj; }
+        self.ini.fondos_nav = nav;
+        let mut v = vec![];
+        if nav { for k in 1..=24 { let n = format!("navidad/{k}.webp"); if self.ini_leer(&n).is_some() { v.push(format!("a:{n}")); } else { break; } } }
+        if v.is_empty() { for k in 1..=24 { let n = format!("fondos/{k}.webp"); if self.ini_leer(&n).is_some() { v.push(format!("a:{n}")); } else { break; } } }
         if v.is_empty() { v = self.mapas_inicio().iter().map(|m| format!("i:mapa_{m}")).collect(); }
         self.ini.fondos = v;
     }
@@ -326,7 +337,9 @@ impl Juego {
         let ini = &mut self.ini;
         if ini.nivel != Nivel::Quieto && !ini.fondos.is_empty() && !ini.quieto {
             ini.fondo_t += dt; ini.ken_t += dt;
-            if ini.fondo_t >= 9.0 && ini.fondos.len() > 1 { ini.fondo_t = 0.0; ini.fondo = (ini.fondo + 1) % ini.fondos.len(); ini.fundido = ini.reloj; }
+            // (los videos del navideño duran 9,25 s: cada escena, dos vueltas)
+            let per = if ini.fondos_nav { 18.5 } else { 9.0 };
+            if ini.fondo_t >= per && ini.fondos.len() > 1 { ini.fondo_t = 0.0; ini.fondo = (ini.fondo + 1) % ini.fondos.len(); ini.fundido = ini.reloj; }
         }
         if ini.nivel == Nivel::Pleno && ini.panel.is_none() && ini.reloj >= ini.glitch_prox { ini.glitch = ini.reloj; let a = ini.azar(); ini.glitch_prox = ini.reloj + 11.0 + a * 8.0; }
         if let Some((_, t)) = ini.golpe { if ini.reloj - t > 0.3 { ini.golpe = None; } }
@@ -421,12 +434,17 @@ impl Juego {
         let (s, dx) = self.ini_ken(w);
         if ini.fondos.is_empty() { p.rect(0.0, 0.0, w, h, rgba(0x1a1d24, 1.0)); }
         for (k, a) in self.ini_capas() {
+            // (la escena con su video andando: el cuadro del video en vez de la foto)
+            if let (Some(mt), true) = (ini.fv.mat, ini.fv.clave == k) { let (tw, th) = self.ini_foto(&k).map(|f| (f.1, f.2)).unwrap_or((1024.0, 576.0));
+                p.con(pincel::mm(pincel::mover(dx, 0.0), pincel::escalar_en(s, s, w / 2.0, h / 2.0)), |p| fondo_video::dibujar(p, mt, tw, th, w, h, a)); continue; }
             let Some((id, tw, th)) = self.ini_foto(&k) else { p.rect(0.0, 0.0, w, h, con_a(rgba(0x1a1d24, 1.0), a)); continue };
             p.con(pincel::mm(pincel::mover(dx, 0.0), pincel::escalar_en(s, s, w / 2.0, h / 2.0)), |p| p.foto_cubre(id, tw, th, 0.0, 0.0, w, h, [0.5, 0.5], [1.0, 1.0, 1.0, a]));
         }
         // (.rbSombra del inicio: de la izquierda, negro 0,42 hasta la mitad)
-        p.degrade_h(0.0, 0.0, w, h, &[(0.0, [0.0, 0.0, 0.0, 0.42]), (0.5, [0.0, 0.0, 0.0, 0.0])]);
-        if self.ini.panel.is_some() { return; }
+        // (con el navideño, más suave: el cielo es claro y la letra va con borde de tinta; y la nieve y las burbujas encima)
+        if aero::dibujo::activo() { p.degrade_h(0.0, 0.0, w, h, &[(0.0, [0.0, 0.0, 0.0, 0.18]), (0.45, [0.0, 0.0, 0.0, 0.0])]); aero::dibujo::clima(p, w, h, aero::unidad(w, h), self.ini.reloj); }
+        else { p.degrade_h(0.0, 0.0, w, h, &[(0.0, [0.0, 0.0, 0.0, 0.42]), (0.5, [0.0, 0.0, 0.0, 0.0])]); }
+        if self.ini.panel.is_some() || aero::dibujo::activo() { return; }
         // (.clGrano, con opacidad 0,2: el grano quieto y la viñeta suave —elipse en 62 % 42 %, de 52 % a 100 %: negro 0,32—)
         p.grano(0.0, 0.0, w, h, 0.0, 0.0, 0.2);
         let (cx, cy) = (0.62 * w, 0.42 * h); let (rx, ry) = (std::f32::consts::SQRT_2 * cx.max(w - cx), std::f32::consts::SQRT_2 * cy.max(h - cy));
@@ -453,6 +471,7 @@ impl Juego {
         if self.ini.panel.is_some() { self.pn_dedo_abajo(id, x, y, w, h); return true; }
         let pz = self.ini_pieza_en(x, y);
         if let Some(pz) = pz { if self.ini.nivel != Nivel::Quieto { self.ini.golpe = Some((pz, self.ini.reloj)); } if let Pieza::Op(i) = pz { self.ini.elegir(Some(i)); } }
+        if pz.is_some() { self.son_nav("nav_toque", None); }
         self.ini.apretado = pz; self.ini.dedo = Some((id, pz, x, y));
         true
     }
@@ -473,7 +492,7 @@ impl Juego {
         self.ini.dedo = None; let suelto = self.ini.apretado.take();
         // (al soltar el dedo, la elegida vuelve a ser la principal: pointerleave)
         self.ini.elegir(None);
-        if let (Some(a), Some(b)) = (pz, suelto) { if a == b { self.sonido.tocar("Click", 0.5, 1.0, None); self.ini_accion(a); } }
+        if let (Some(a), Some(b)) = (pz, suelto) { if a == b { self.son_nav("nav_click", Some("Click")); self.ini_accion(a); } }
         true
     }
     /// lo que hace cada cosa del menú (inicioAccion)

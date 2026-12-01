@@ -339,6 +339,17 @@ impl crate::comun::paneles_juego::medios::MediosApp for Teclado {
     fn tele_en_textura(&self) -> bool { self.medios(|env, c, _| Ok(env.call_static_method(c, jni_str!("teleEnTextura"), jni_sig!("()Z"), &[])?.z()?)).unwrap_or(false) }
     fn tele_textura(&self, id: i32, tex: u32) -> bool { self.medios(|env, c, a| Ok(env.call_static_method(c, jni_str!("teleTextura"), jni_sig!("(Landroid/app/Activity;II)Z"), &[JValue::Object(a), JValue::Int(id), JValue::Int(tex as i32)])?.z()?)).unwrap_or(false) }
     fn tele_cuadro(&self, id: i32) -> bool { self.medios(|env, c, _| Ok(env.call_static_method(c, jni_str!("teleCuadro"), jni_sig!("(I)Z"), &[JValue::Int(id)])?.z()?)).unwrap_or(false) }
+    fn fondo_abrir(&self, tex: u32, ruta: &str) -> bool {
+        let a = self.act.clone();
+        con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.FondoVideo")?; let r = env.new_string(ruta)?;
+            Ok(env.call_static_method(&c, jni_str!("abrir"), jni_sig!("(Landroid/app/Activity;ILjava/lang/String;)Z"), &[JValue::Object(a.as_obj()), JValue::Int(tex as i32), JValue::Object(&r)])?.z()?) }).unwrap_or(false)
+    }
+    fn fondo_cuadro(&self) -> Option<[f32; 16]> {
+        con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.FondoVideo")?;
+            let o = env.call_static_method(&c, jni_str!("cuadro"), jni_sig!("()[F"), &[])?.l()?; if o.is_null() { return Ok(None); }
+            let arr = env.cast_local::<jni::objects::JFloatArray>(o)?; let mut b = [0.0f32; 16]; arr.get_region(env, 0, &mut b)?; Ok(Some(b)) }).ok().flatten()
+    }
+    fn fondo_cerrar(&self) { let _ = con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.FondoVideo")?; env.call_static_method(&c, jni_str!("cerrar"), jni_sig!("()V"), &[])?; Ok(()) }); }
     fn tele_tex_soltar(&self, id: i32) { let _ = self.medios(|env, c, a| { env.call_static_method(c, jni_str!("teleTexSoltar"), jni_sig!("(Landroid/app/Activity;I)V"), &[JValue::Object(a), JValue::Int(id)])?; Ok(()) }); }
     fn tele_estado(&self, id: i32) -> String { self.medios(|env, c, _| { let r = env.call_static_method(c, jni_str!("teleEstado"), jni_sig!("(I)Ljava/lang/String;"), &[JValue::Int(id)])?.l()?; if r.is_null() { return Ok(String::new()); } env.cast_local::<JString>(r)?.try_to_string(env) }).unwrap_or_default() }
     fn tele_vol(&self, id: i32, v: i32) { self.medios(|env, c, a| { env.call_static_method(c, jni_str!("teleVol"), jni_sig!("(Landroid/app/Activity;II)V"), &[JValue::Object(a), JValue::Int(id), JValue::Int(v)])?; Ok(()) }); }

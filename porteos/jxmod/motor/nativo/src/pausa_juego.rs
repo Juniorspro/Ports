@@ -83,9 +83,9 @@ impl Juego {
         let x0 = ins[0] + 30.0 * u; let y_top = ins[2] + 16.0 * u; let tb = 34.0 * u; let y_tb = h - ins[3] - tb; let alto_logo = 54.0 * u;
         if let Some((id, lw, lh)) = self.ini_foto("logo") { let an = alto_logo * lw / lh; p.con_alfa(k, |p| p.foto(id, x0 - 2.0 * u, y_top - (1.0 - k) * 8.0 * u, an, alto_logo, BLANCO)); }
         // (la lista)
-        let ops: [(Pz, &str, usize, Col); 8] = [(Pz::Seguir, "Seguir jugando", 0, BLANCO), (Pz::Salir, "Salir al menú", 0, BLANCO), (Pz::Personaje, "Personaje", 1, BLANCO),
-            (Pz::Arma, "Arma en la mano", 1, BLANCO), (Pz::Social, "Social", 1, BLANCO), (Pz::Ajustes, "Opciones", 2, BLANCO), (Pz::Tutorial, "Ver el tutorial", 2, BLANCO), (Pz::Borrar, "Borrar todo", 3, hex(0xff9a8e))];
-        let lista: Vec<Op> = ops.iter().map(|o| Op { txt: o.1, grupo: o.2, col: o.3, apretada: apr(o.0) }).collect();
+        let ops: [(Pz, &str, usize, Col, &'static str); 8] = [(Pz::Seguir, "Seguir jugando", 0, BLANCO, "jugar"), (Pz::Salir, "Salir al menú", 0, BLANCO, "salir"), (Pz::Personaje, "Personaje", 1, BLANCO, "persona"),
+            (Pz::Arma, "Arma en la mano", 1, BLANCO, "pistola"), (Pz::Social, "Social", 1, BLANCO, "gente"), (Pz::Ajustes, "Opciones", 2, BLANCO, "ajustes"), (Pz::Tutorial, "Ver el tutorial", 2, BLANCO, "libro"), (Pz::Borrar, "Borrar todo", 3, hex(0xff9a8e), "basura")];
+        let lista: Vec<Op> = ops.iter().map(|o| Op { txt: o.1, grupo: o.2, col: o.3, apretada: apr(o.0), ico: o.4 }).collect();
         let y_l = y_top + alto_logo + 14.0 * u;
         let (rs, ancho) = lista_gmod(p, u, x0, y_l, y_tb - 8.0 * u - y_l, &lista, &ent);
         for (r, o) in rs.into_iter().zip(ops.iter()) { z.push((r, o.0)); }
@@ -131,7 +131,7 @@ impl Juego {
         if let Some((id, tw, th)) = self.pz_foto_carga().iter().find_map(|k| self.ini_foto(k)) { p.foto_cubre(id, tw, th, 0.0, 0.0, w, h, [0.5, 0.5], [1.0; 4]); }
         p.degrade_v(0.0, 0.0, w, h, &[(0.0, [0.0, 0.0, 0.0, 0.55]), (0.45, [0.0, 0.0, 0.0, 0.2]), (1.0, [0.0, 0.0, 0.0, 0.85])]);
         let vh = h / 100.0; let lh = (12.0 * vh).clamp(40.0, 110.0); let m = (5.0 * vh).max(12.0);
-        if let Some((id, _, _)) = self.ini_foto("logo") { p.foto(id, m, m, lh * 1155.0 / 360.0, lh, [1.0; 4]); }
+        if let Some((id, lw0, lh0)) = self.ini_foto("logo") { p.foto(id, m, m, lh * lw0 / lh0, lh, [1.0; 4]); }
         let f = (2.9 * vh).max(14.0); let y = m + lh + f * 0.8;
         let ws = p.texto(Cara::O5, f, m, y + f, AMA, 0.1, "SANDBOX"); p.texto(Cara::O5, f, m + ws + f * 0.6, y + f, con_a(TX, 0.68), 0.05, &format!("v{}", self.ini.version));
         let nom = super::paneles_juego::nombre_mapa(&self.mapas.get(self.mapa_i).cloned().unwrap_or_default()).to_uppercase(); let fg = (6.4 * vh).clamp(22.0, 50.0);
@@ -168,11 +168,11 @@ impl Juego {
         if self.ini.panel.is_some() { self.pn_dedo_arriba(id, w, h); return true; }
         let Some((d, pz)) = self.ini.pz.dedo else { return self.ini.pz.abierta }; if d != id { return true; }
         self.ini.pz.dedo = None; let suelto = self.ini.pz.apretado.take();
-        if let (Some(a), Some(b)) = (pz, suelto) { if a == b { self.sonido.tocar("Click", 0.5, 1.0, None); self.pz_accion(a); } }
+        if let (Some(a), Some(b)) = (pz, suelto) { if a == b { self.son_nav("nav_click", Some("Click")); self.pz_accion(a); } }
         true
     }
     /// abrir la pausa (abrirPausa)
-    pub fn pz_abrir(&mut self) { self.ini_pedir_foto("logo"); self.ini.pz.abierta = true; self.ini.pz.t0 = self.ini.reloj; self.dedos.clear(); }
+    pub fn pz_abrir(&mut self) { self.son_nav("nav_abrir", None); self.ini_pedir_foto("logo"); self.ini.pz.abierta = true; self.ini.pz.t0 = self.ini.reloj; self.dedos.clear(); }
     fn pz_accion(&mut self, a: Pz) {
         match a {
             Pz::Boton => self.pz_abrir(),

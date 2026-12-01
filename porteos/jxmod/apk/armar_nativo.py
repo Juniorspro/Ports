@@ -171,6 +171,13 @@ def main():
                 os.makedirs(os.path.join(act, sub), exist_ok=True)
                 for i, f in enumerate(sorted(x for x in os.listdir(d) if x.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')))):
                     Image.open(os.path.join(d, f)).convert('RGB').save(os.path.join(act, sub, nombre(i, f)), 'WEBP', quality=82, method=6)
+        # (el menú navideño: los fondos en video mejorados con IA y su primer cuadro —motor/nativo/activos/navidad: N.mp4 y
+        # N.webp—; los .mp4 van sin comprimir para que MediaPlayer los lea directo del APK)
+        nav = os.path.join(AQUI, '..', 'motor', 'nativo', 'activos', 'navidad')
+        if os.path.isdir(nav):
+            os.makedirs(os.path.join(act, 'navidad'), exist_ok=True)
+            for f in sorted(os.listdir(nav)):
+                if f.endswith(('.mp4', '.webp')): shutil.copyfile(os.path.join(nav, f), os.path.join(act, 'navidad', f))
         # (las dos capturas de nado del cuerpo —CMU 126_04 y 79_02, las que la web baja de emotes/cmu—)
         cmu = os.path.join(AQUI, '..', '..', '..', 'web', 'emotes', 'cmu'); os.makedirs(os.path.join(act, 'cmu'))
         for n in ('126_04.bin', '79_02.bin', 'catalogo.json'): shutil.copyfile(os.path.join(cmu, n), os.path.join(act, 'cmu', n))

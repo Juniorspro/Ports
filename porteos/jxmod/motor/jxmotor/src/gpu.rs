@@ -930,6 +930,7 @@ layout(location=0) in vec2 aP; layout(location=1) in vec2 aU; layout(location=2)
 void main(){ vU = aU; vC = aC; gl_Position = vec4(aP.x * uInv.x * 2.0 - 1.0, 1.0 - aP.y * uInv.y * 2.0, 0.0, 1.0); }"#;
 const FS_UI: &str = r#"#version 300 es
 precision mediump float; in vec2 vU; in vec4 vC; uniform sampler2D uT; out vec4 o; void main(){ o = texture(uT, vU) * vC; }"#;
+const FS_UI_EXT: &str = "#version 300 es\n#extension GL_OES_EGL_image_external_essl3 : require\nprecision mediump float; in vec2 vU; in vec4 vC; uniform samplerExternalOES uT; out vec4 o; void main(){ o = vec4(texture(uT, vU).rgb, 1.0) * vC; }";
 
 /// la fuente con unas definiciones después de `#version`
 fn con_defs(src: &str, defs: &str) -> String {
@@ -1144,6 +1145,8 @@ pub struct Motor {
     reflejo: Option<Destino>,
     /// la puerta portal a la vista, su vista dibujada y el programa que la pone en el hueco (programa, VAO, buffer, VP, tamaño)
     /// las pantallas con video (la tele) y sus programas (común y externa: programa, VAO, buffer)
+    /// (el fondo del menú con video) la tanda de la interfaz `.0` se dibuja con la textura externa `.1` (GL_TEXTURE_EXTERNAL_OES)
+    ui_ext: Option<(i64, u32)>, p_ui_ext: Option<Prog>,
     pantallas: Vec<crate::escena::Pantalla>, p_pant: [Option<(glow::Program, glow::VertexArray, glow::Buffer, Option<glow::UniformLocation>)>; 2],
     portal: Option<crate::escena::PortalVista>, portal_rt: Option<Destino>, p_portal: Option<(glow::Program, glow::VertexArray, glow::Buffer, Option<glow::UniformLocation>, Option<glow::UniformLocation>)>,
     escena_rt: Option<Destino>,
@@ -1266,7 +1269,7 @@ impl Motor {
         let blanca = textura(&gl, 1, 1, &[255, 255, 255, 255], true, false);
         let reloj = crate::reloj::Reloj::nuevo(&gl);
         Ok(Motor { vx: 0, gi_tex: None, gi_ver: -1.0, refl_agua: false, refl_piso: None, refl_piso_ult: (mat::id(), f32::NAN), p_adapta, adapta: None, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], rayos_rt: None, hongos: crate::hongo::Hongos::nuevo(true), gl, op, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), agua: None, agua_n: None, agua_p: None, agua_na: None, cielo: None, cubo: None, blanca,
-            p_luz, p_luz_piel, p_luz_c, p_luz_piel_c, p_luz_inst_c, p_pre, p_pre_piel, p_pre_inst, p_sombra, p_sombra_piel, p_agua, p_cielo, p_ao, p_ao_poner, p_final, p_part, p_flu, p_flu_g, p_flu_bl, p_flu_c, flu_rt: [None, None, None], p_lin, p_ui, ui, p_luz_inst, p_sombra_inst, inst_buf, part, flu, marcas, ao_rt: None, refr_rt: None, olas_t: None, sombra: None, reflejo: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, escena_rt: None, svp: mat::id(), sesgo: [0.0, 0.0], svp2: mat::id(), sesgo2: [0.0, 0.0], c: None, items: vec![], cuadro: 0, dibujos: 0,
+            p_luz, p_luz_piel, p_luz_c, p_luz_piel_c, p_luz_inst_c, p_pre, p_pre_piel, p_pre_inst, p_sombra, p_sombra_piel, p_agua, p_cielo, p_ao, p_ao_poner, p_final, p_part, p_flu, p_flu_g, p_flu_bl, p_flu_c, flu_rt: [None, None, None], p_lin, p_ui, ui, p_luz_inst, p_sombra_inst, inst_buf, part, flu, marcas, ao_rt: None, refr_rt: None, olas_t: None, sombra: None, reflejo: None, ui_ext: None, p_ui_ext: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, escena_rt: None, svp: mat::id(), sesgo: [0.0, 0.0], svp2: mat::id(), sesgo2: [0.0, 0.0], c: None, items: vec![], cuadro: 0, dibujos: 0,
             opacos: vec![], transp: vec![], aguas: vec![], memoria: 0, mapa: String::new(), ranuras: Vec::new(), instancias: std::env::var("JXM_SIN_INST").is_err(),
             ao_luz: false, esc_wh: (1.0, 1.0), oclu: HashMap::new(), sombra_huella: [0; 2], cubo_oclu, tapados: vec![], luces_puestas: std::cell::Cell::new((0, u32::MAX)), vp_ult: None, corte_ult: 0.0, final_rt: None, p_repro, p_copia, luz_s: None, taa_rt: [None, None], taa_i: 0, taa_vp: None, taa_vp0: None, taa_n: 0, taa_jit: [0.0; 2], p_taa, reloj, puesto: std::cell::RefCell::new(None), llamadas: std::cell::Cell::new([0; 2]), dbg: std::env::var("JXM_DBG").is_ok(), sin_agua: std::env::var("JXM_SIN_AGUA").is_ok(), fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), fases_b: vec![], luz_b, perfil: std::env::var_os("JXM_PERFIL").map(|_| std::cell::RefCell::new(vec![])) })
     }
@@ -1813,6 +1816,8 @@ impl Motor {
     unsafe fn pasada_reflejo(&mut self, w: i32, h: i32, ay: f32) { self.pasada_reflejo_de(w, h, ay, false) }
     /// las pantallas con video de este cuadro
     pub fn poner_pantallas(&mut self, v: Vec<crate::escena::Pantalla>) { self.pantallas = v; }
+    /// (el fondo del menú con video) la tanda de la interfaz con el número `.0` va con la textura externa `.1`; None: ninguna
+    pub fn ui_externa(&mut self, v: Option<(i64, u32)>) { self.ui_ext = v; }
     /// una textura para un SurfaceTexture de Android (GL_TEXTURE_EXTERNAL_OES): su número de GL
     pub unsafe fn textura_externa(&mut self) -> u32 {
         let gl = &self.gl; let Ok(t) = gl.create_texture() else { return 0 }; gl.bind_texture(0x8D65, Some(t));
@@ -2451,11 +2456,14 @@ impl Motor {
     /// letras: su cuadrado blanco sirve para los rectángulos lisos)
     pub unsafe fn ui(&mut self, salida: Option<glow::Framebuffer>, w: i32, h: i32, tex: i64, v: &[f32]) {
         if v.len() < 24 { return; }
+        let ext = self.ui_ext.filter(|e| e.0 == tex).and_then(|e| std::num::NonZeroU32::new(e.1)).map(glow::NativeTexture);
+        if ext.is_some() && self.p_ui_ext.is_none() { match programa(&self.gl, VS_UI, FS_UI_EXT, "") { Ok(p) => self.p_ui_ext = Some(p), Err(e) => { eprintln!("{e}"); self.ui_ext = None; return; } } }
         let gl = &self.gl;
         gl.bind_framebuffer(glow::FRAMEBUFFER, salida); gl.viewport(0, 0, w, h);
         gl.disable(glow::DEPTH_TEST); gl.depth_mask(false); gl.enable(glow::BLEND); gl.blend_func(glow::SRC_ALPHA, glow::ONE_MINUS_SRC_ALPHA);
-        let p = &self.p_ui; gl.use_program(Some(p.p)); gl.uniform_2_f32(p.u(U::Inv), 1.0 / w as f32, 1.0 / h as f32);
-        gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(self.texs.get(&tex).map(|t| t.t).unwrap_or(self.blanca)));
+        let p = if ext.is_some() { self.p_ui_ext.as_ref().unwrap() } else { &self.p_ui }; gl.use_program(Some(p.p)); gl.uniform_2_f32(p.u(U::Inv), 1.0 / w as f32, 1.0 / h as f32);
+        gl.active_texture(glow::TEXTURE0);
+        if let Some(t) = ext { gl.bind_texture(0x8D65, Some(t)); } else { gl.bind_texture(glow::TEXTURE_2D, Some(self.texs.get(&tex).map(|t| t.t).unwrap_or(self.blanca))); }
         gl.bind_vertex_array(Some(self.ui.0)); gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.ui.1));
         gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, f32_bytes(v), glow::STREAM_DRAW);
         gl.draw_arrays(glow::TRIANGLES, 0, (v.len() / 8) as i32);
@@ -2464,6 +2472,7 @@ impl Motor {
             eprintln!("ui tanda tex {tex}: {} triángulos, área {:.2} pantallas", v.len() / 24, area / (w as f64 * h as f64));
         }
         gl.bind_vertex_array(None); gl.disable(glow::BLEND); gl.enable(glow::DEPTH_TEST); gl.depth_mask(true);
+        if ext.is_some() { gl.bind_texture(0x8D65, None); }
         self.dibujos += 1;
     }
 

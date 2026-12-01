@@ -17,6 +17,8 @@ impl Motor3d {
     pub unsafe fn cargar(&mut self, e: &Escena) -> Result<(), String> { match self { Motor3d::Gl(m, _) => m.cargar(e), #[cfg(not(target_os = "android"))] Motor3d::Vk(m) => m.cargar(e), Motor3d::Gl2(m, _) => m.cargar(e) } }
     pub unsafe fn vaciar(&mut self) { match self { Motor3d::Gl(m, _) => m.vaciar(), #[cfg(not(target_os = "android"))] Motor3d::Vk(m) => m.vaciar(), Motor3d::Gl2(m, _) => m.vaciar() } }
     /// las pantallas con video (la tele dentro del mundo; Vulkan no las dibuja)
+    /// (el fondo del menú con video) la tanda de la interfaz con el número `.0` va con la textura externa `.1`
+    pub fn ui_externa(&mut self, v: Option<(i64, u32)>) { match self { Motor3d::Gl(m, _) => m.ui_externa(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.ui_externa(v) } }
     pub fn poner_pantallas(&mut self, v: Vec<jxmotor::escena::Pantalla>) { match self { Motor3d::Gl(m, _) => m.poner_pantallas(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.poner_pantallas(v) } }
     /// una textura para un SurfaceTexture de Android (0 si no se puede)
     pub unsafe fn textura_externa(&mut self) -> u32 { match self { Motor3d::Gl(m, _) => m.textura_externa(), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => 0, Motor3d::Gl2(m, _) => m.textura_externa() } }

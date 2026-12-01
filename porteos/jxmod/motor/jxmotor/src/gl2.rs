@@ -493,6 +493,7 @@ void main() { vU = aU; vC = aC; gl_Position = vec4(aP.x * uInv.x * 2.0 - 1.0, 1.
 const FS_UI: &str = r#"
 precision mediump float; uniform sampler2D uT; varying vec2 vU; varying vec4 vC;
 void main() { gl_FragColor = texture2D(uT, vU) * vC; }"#;
+const FS_UI_EXT: &str = "#extension GL_OES_EGL_image_external : require\nprecision mediump float; uniform samplerExternalOES uT; varying vec2 vU; varying vec4 vC;\nvoid main() { gl_FragColor = vec4(texture2D(uT, vU).rgb, 1.0) * vC; }";
 const VS_COPIA: &str = r#"
 attribute vec2 aP; varying vec2 vU;
 void main() { vU = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }"#;
@@ -930,6 +931,8 @@ pub struct Motor {
     /// de la luz con el plano que corta lo de abajo del agua
     /// la puerta portal a la vista, su vista dibujada y el programa que la pone en el hueco (programa, buffer, VP, 1/tamaño)
     /// las pantallas con video (la tele) y sus programas (común y externa: programa, buffer, VP)
+    /// (el fondo del menú con video) la tanda de la interfaz `.0` se dibuja con la textura externa `.1` (GL_TEXTURE_EXTERNAL_OES)
+    ui_ext: Option<(i64, u32)>, p_ui_ext: Option<Prog2>,
     pantallas: Vec<crate::escena::Pantalla>, p_pant: [Option<(glow::Program, glow::Buffer, Option<glow::UniformLocation>)>; 2],
     portal: Option<crate::escena::PortalVista>, portal_rt: Option<(glow::Framebuffer, glow::Texture, glow::Renderbuffer, i32, i32)>, p_portal: Option<(glow::Program, glow::Buffer, Option<glow::UniformLocation>, Option<glow::UniformLocation>)>,
     refl: Option<(glow::Framebuffer, glow::Texture, glow::Renderbuffer, i32, i32)>, refl_on: bool, refl_activo: bool, p_luz_r: Prog2, p_luz_rc: Prog2,
@@ -986,7 +989,7 @@ impl Motor {
             Some((HashMap::new(), pc, vb, ib))
         } else { None };
         let reloj = crate::reloj::Reloj::nuevo(&gl);
-        Ok(Motor { luz_s: None, simple_on: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
+        Ok(Motor { luz_s: None, simple_on: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, ui_ext: None, p_ui_ext: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
             c: None, items: vec![], opacos: vec![], opacos_todos: vec![], transp: vec![], uint32, npot, escena_rt: None, dibujos: 0, memoria: 0, mapa: String::new(), puesto: Puesto::default(), llamadas: [0; 2] })
     }
 
@@ -1851,6 +1854,8 @@ impl Motor {
     /// transparente ni lo de abajo del agua; devuelve si se dibujó
     /// las pantallas con video de este cuadro
     pub fn poner_pantallas(&mut self, v: Vec<crate::escena::Pantalla>) { self.pantallas = v; }
+    /// (el fondo del menú con video) la tanda de la interfaz con el número `.0` va con la textura externa `.1`; None: ninguna
+    pub fn ui_externa(&mut self, v: Option<(i64, u32)>) { self.ui_ext = v; }
     /// una textura para un SurfaceTexture de Android (GL_TEXTURE_EXTERNAL_OES): su número de GL
     pub unsafe fn textura_externa(&mut self) -> u32 {
         let gl = &self.gl; let Ok(t) = gl.create_texture() else { return 0 }; gl.bind_texture(0x8D65, Some(t));
@@ -2091,11 +2096,15 @@ impl Motor {
     }
     pub unsafe fn ui(&mut self, salida: Option<glow::Framebuffer>, w: i32, h: i32, tex: i64, v: &[f32]) {
         if v.len() < 8 { return; }
-        let gl = &self.gl; let p = &self.p_ui;
+        let ext = self.ui_ext.filter(|e| e.0 == tex).and_then(|e| std::num::NonZeroU32::new(e.1)).map(glow::NativeTexture);
+        if ext.is_some() && self.p_ui_ext.is_none() { match programa(&self.gl, VS_UI, FS_UI_EXT, &["aP", "aU", "aC"]) { Ok(p) => self.p_ui_ext = Some(p), Err(e) => { eprintln!("{e}"); self.ui_ext = None; return; } } }
+        let t2 = if ext.is_none() { Some(self.tex(tex)) } else { None };
+        let gl = &self.gl; let p = if ext.is_some() { self.p_ui_ext.as_ref().unwrap() } else { &self.p_ui };
         gl.bind_framebuffer(glow::FRAMEBUFFER, salida); gl.viewport(0, 0, w, h);
         gl.disable(glow::DEPTH_TEST); gl.enable(glow::BLEND); gl.blend_func(glow::SRC_ALPHA, glow::ONE_MINUS_SRC_ALPHA);
         gl.use_program(Some(p.p)); gl.uniform_2_f32(p.u("uInv"), 1.0 / w as f32, 1.0 / h as f32);
-        gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(self.tex(tex))); gl.uniform_1_i32(p.u("uT"), 0);
+        gl.active_texture(glow::TEXTURE0);
+        if let Some(t) = ext { gl.bind_texture(0x8D65, Some(t)); } else { gl.bind_texture(glow::TEXTURE_2D, t2); } gl.uniform_1_i32(p.u("uT"), 0);
         gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.ui_buf)); gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, f32b(v), glow::STREAM_DRAW);
         gl.enable_vertex_attrib_array(0); gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, 32, 0);
         gl.enable_vertex_attrib_array(1); gl.vertex_attrib_pointer_f32(1, 2, glow::FLOAT, false, 32, 8);
@@ -2103,6 +2112,7 @@ impl Motor {
         gl.disable_vertex_attrib_array(3);
         gl.draw_arrays(glow::TRIANGLES, 0, (v.len() / 8) as i32);
         gl.disable(glow::BLEND); gl.enable(glow::DEPTH_TEST);
+        if ext.is_some() { gl.bind_texture(0x8D65, None); }
     }
 
     /// la altura del piso que se reflejó en el último cuadro (None: no hubo reflejo del piso)

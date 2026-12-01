@@ -34,6 +34,12 @@ pub trait MediosApp {
     fn tele_textura(&self, _id: i32, _tex: u32) -> bool { false }
     fn tele_cuadro(&self, _id: i32) -> bool { false }
     fn tele_tex_soltar(&self, _id: i32) {}
+    /// el fondo del menú en video (FondoVideo.java): reproduce `ruta` (de la APK) en bucle y sin sonido en la textura externa `tex`
+    fn fondo_abrir(&self, _tex: u32, _ruta: &str) -> bool { false }
+    /// (hilo de GL, cada cuadro) trae el cuadro nuevo: la matriz de la textura, o None si todavía no llegó ninguno
+    fn fondo_cuadro(&self) -> Option<[f32; 16]> { None }
+    /// suelta el video del fondo
+    fn fondo_cerrar(&self) {}
 }
 
 /// los géneros de la radio (RADIO_GENEROS)

@@ -133,11 +133,12 @@ impl Juego {
         if let PanelIni::Multi { .. } = p { if self.ini.panel.is_none() { self.abrir_salas(); self.en_red.panel = false; } self.lan_buscar(); }
         if self.ini.pn.mapa.is_none() { self.ini.pn.mapa = Some(self.mapas.get(self.mapa_i).cloned().filter(|m| self.mapas_inicio().contains(m)).unwrap_or_else(|| self.mapas_inicio().last().cloned().unwrap_or_default())); }
         if self.ini.pn.base.is_none() { self.ini.pn.base = self.ini.pn.mapa.clone(); }
+        if otro { self.son_nav("nav_abrir", None); }
         if otro { self.ini.pn.t0 = self.ini.reloj; if let PanelIni::Opciones { .. } = p { self.ini.pn.aj_copia = Some(self.aj.clone()); } }
         self.ini.panel = Some(p);
     }
     /// «Volver»: al menú o, si el panel se abrió desde la pausa (jugando), a la pausa
-    fn pn_volver(&mut self) { self.ini.panel = None; if self.ini.desde_juego { self.ini.desde_juego = false; self.pz_abrir(); } else { self.ini.mostrar(); } }
+    fn pn_volver(&mut self) { self.son_nav("nav_cerrar", None); self.ini.panel = None; if self.ini.desde_juego { self.ini.desde_juego = false; self.pz_abrir(); } else { self.ini.mostrar(); } }
 
     // ———————————— el tacto ————————————
     pub(super) fn pn_dedo_abajo(&mut self, id: i32, x: f32, y: f32, _w: f32, _h: f32) {
@@ -159,7 +160,7 @@ impl Juego {
         let Some(d) = self.ini.pn.dedo.take() else { return }; if d.0 != id { return; }
         let a = self.ini.pn.apretado.take(); if d.5 { return; }
         let ahora = self.ini.pn.zonas.iter().rev().find(|(r, _)| d.3 >= r[0] && d.3 <= r[0] + r[2] && d.4 >= r[1] && d.4 <= r[1] + r[3]).map(|z| z.1.clone());
-        if let (Some(a), Some(b)) = (a, ahora) { if a == b { self.sonido.tocar("Click", 0.5, 1.0, None); self.pn_accion(a); } }
+        if let (Some(a), Some(b)) = (a, ahora) { if a == b { self.son_nav("nav_click", Some("Click")); self.pn_accion(a); } }
     }
     /// lo que hace cada cosa de un panel
     fn pn_accion(&mut self, a: Acc) {
