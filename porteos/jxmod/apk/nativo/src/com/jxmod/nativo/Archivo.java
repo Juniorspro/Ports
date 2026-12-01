@@ -25,6 +25,9 @@ import java.util.regex.Pattern;
  */
 public class Archivo {
     private static final int PEDIDO = 4242, PARTE = 1572864, MAX = 24 * 1048576;
+    /** un modelo 3D (Tus props importados y los accesorios): hasta 120 MB entre todos los archivos elegidos */
+    private static final int PEDIDO_MODELO = 4243; private static final long MAX_MODELO = 120L * 1048576;
+    private static String estadoModelo = "", dirModelo = "";
     private static String estado = "", mime = "", nombre = "";
     private static File copia;
     private static int ancho, alto; private static double dur;
@@ -80,8 +83,60 @@ public class Archivo {
         } });
     }
 
+    public static synchronized String modeloEstado() { return estadoModelo; }
+    private static synchronized void ponerModelo(String s) { estadoModelo = s; }
+    /** el selector de Android para un modelo (.glb, .gltf, .obj, .vrm o el .zip de Sketchfab; para un .gltf o un .obj, también
+     * sus texturas y su .bin o .mtl: se pueden elegir varios); se copian en `dir` y Rust pregunta con modeloEstado():
+     * «eligiendo», «modelo|ruta del principal», «error|por qué» o "" (se canceló) */
+    public static void elegirModelo(final Activity a, final String dir) {
+        synchronized (Archivo.class) { dirModelo = dir; estadoModelo = "eligiendo"; }
+        a.runOnUiThread(new Runnable() { @Override public void run() {
+            try {
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                a.startActivityForResult(Intent.createChooser(i, "Elegí el modelo (.glb, .gltf, .obj o .zip)"), PEDIDO_MODELO);
+            } catch (Throwable t) { ponerModelo("error|no se pudo abrir el selector"); }
+        } });
+    }
+    private static String nombreDe(Activity a, Uri u) {
+        String n = null;
+        try { Cursor c = a.getContentResolver().query(u, null, null, null, null);
+            if (c != null) { try { if (c.moveToFirst()) { int k = c.getColumnIndex(OpenableColumns.DISPLAY_NAME); if (k >= 0) n = c.getString(k); } } finally { c.close(); } } } catch (Throwable t) { }
+        if (n == null) { n = u.getLastPathSegment(); if (n == null) n = "modelo"; int b = n.lastIndexOf('/'); if (b >= 0) n = n.substring(b + 1); }
+        n = n.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim(); return n.isEmpty() ? "modelo" : n;
+    }
+    /** lo elegido para un modelo: se copia todo a la carpeta (vaciada antes) en otro hilo y se avisa cuál es el principal */
+    private static void llegoModelo(final Activity a, int res, Intent data) {
+        final java.util.ArrayList<Uri> us = new java.util.ArrayList<Uri>();
+        if (res == Activity.RESULT_OK && data != null) {
+            android.content.ClipData cd = data.getClipData();
+            if (cd != null) { for (int k = 0; k < cd.getItemCount(); k++) { Uri x = cd.getItemAt(k).getUri(); if (x != null) us.add(x); } }
+            else if (data.getData() != null) us.add(data.getData());
+        }
+        if (us.isEmpty()) { ponerModelo(""); return; }
+        final String dir; synchronized (Archivo.class) { dir = dirModelo; estadoModelo = "copiando"; }
+        new Thread(new Runnable() { @Override public void run() {
+            try {
+                File d = new File(dir); d.mkdirs(); File[] viejos = d.listFiles(); if (viejos != null) for (File f : viejos) if (f.isFile()) f.delete();
+                long total = 0; String prin = null; int rango = 9;
+                for (Uri u : us) {
+                    String n = nombreDe(a, u); File f = new File(d, n);
+                    InputStream in = a.getContentResolver().openInputStream(u); if (in == null) continue;
+                    OutputStream out = new FileOutputStream(f);
+                    try { byte[] b = new byte[65536]; int r; while ((r = in.read(b)) > 0) { total += r; if (total > MAX_MODELO) break; out.write(b, 0, r); } } finally { in.close(); out.close(); }
+                    if (total > MAX_MODELO) { ponerModelo("error|pesa demasiado (más de 120 MB)"); return; }
+                    String l = n.toLowerCase(); int k = l.endsWith(".glb") || l.endsWith(".gltf") || l.endsWith(".vrm") ? 0 : l.endsWith(".obj") ? 1 : l.endsWith(".zip") ? 2 : 9;
+                    if (k < rango) { rango = k; prin = f.getAbsolutePath(); }
+                }
+                if (prin == null) { ponerModelo("error|elegí un .glb, .gltf, .obj o el .zip de Sketchfab"); return; }
+                ponerModelo("modelo|" + prin);
+            } catch (Throwable t) { ponerModelo("error|no se pudo leer el archivo"); }
+        } }).start();
+    }
+
     /** lo que eligió (Juego.onActivityResult): se copia en otro hilo */
     public static void llego(final Activity a, int pedido, int res, Intent data) {
+        if (pedido == PEDIDO_MODELO) { llegoModelo(a, res, data); return; }
         if (pedido != PEDIDO) return;
         final Uri u = (res == Activity.RESULT_OK && data != null) ? data.getData() : null;
         if (u == null) { poner(""); return; }

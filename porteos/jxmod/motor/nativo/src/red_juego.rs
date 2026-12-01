@@ -284,12 +284,10 @@ impl Juego {
             Evento::Dano { dano, empuje, .. } => {
                 if self.en_red.red.sala.as_ref().map(|s| s.pvp).unwrap_or(false) { self.danar_jugador(dano as f32); if let Some(v) = empuje { for k in 0..3 { self.jug.vel[k] += v[k] as f32; } } }
             }
-            Evento::ObjetoNuevo { clave, nombre, pos, q, .. } => {
-                if self.en_red.cosas.contains_key(&clave) { return; }
-                let (aviso, pila) = (self.aviso.clone(), self.pila.len());
-                let r = self.crear(m, &nombre, [pos[0] as f32, pos[1] as f32, pos[2] as f32], [q[0] as f32, q[1] as f32, q[2] as f32, q[3] as f32], true, true);
-                self.aviso = aviso; self.pila.truncate(pila);   // (no es mía: ni el cartel de «Puesto» ni deshacer)
-                if let Ok(Some(k)) = r { let id = self.objs[k].id; if let Some(c) = self.objs[k].cuerpo { self.fis.poner(c, pos, q); } self.en_red.cosas.insert(clave, id); self.en_red.de_otros.insert(id); }
+            Evento::ObjetoNuevo { clave, nombre, pos, q, dueno, .. } => {
+                // (un prop importado que no tengo: se lo pido al que lo puso y se pone cuando llega)
+                if self.pri_falta(&nombre) { self.pri_esperar(clave, nombre, pos, q, dueno); return; }
+                self.red_obj_nuevo(m, clave, &nombre, pos, q);
             }
             Evento::ObjetoBorrado { clave } => {
                 if let Some(id) = self.en_red.cosas.remove(&clave) { self.en_red.de_otros.remove(&id); if let Some(i) = self.objs.iter().position(|o| o.id == id) { self.borrar_obj(i); } }
@@ -324,6 +322,14 @@ impl Juego {
     }
 
     /// los cuerpos de los demás: cargados con su skin (si no está, el Hero), con su arma, sentados en su vehículo y animados
+    /// un objeto que puso otro (ObjetoNuevo; también un prop importado cuando llega su paquete)
+    pub(super) fn red_obj_nuevo(&mut self, m: &mut Motor3d, clave: String, nombre: &str, pos: [f64; 3], q: [f64; 4]) {
+        if self.en_red.cosas.contains_key(&clave) { return; }
+        let (aviso, pila) = (self.aviso.clone(), self.pila.len());
+        let r = self.crear(m, nombre, [pos[0] as f32, pos[1] as f32, pos[2] as f32], [q[0] as f32, q[1] as f32, q[2] as f32, q[3] as f32], true, true);
+        self.aviso = aviso; self.pila.truncate(pila);   // (no es mía: ni el cartel de «Puesto» ni deshacer)
+        if let Ok(Some(k)) = r { let id = self.objs[k].id; if let Some(c) = self.objs[k].cuerpo { self.fis.poner(c, pos, q); } self.en_red.cosas.insert(clave, id); self.en_red.de_otros.insert(id); }
+    }
     unsafe fn red_cuerpos(&mut self, m: &mut Motor3d, dt: f32) {
         let rem: Vec<red::Remoto> = self.en_red.red.remotos().iter().filter(|r| r.visible).cloned().collect();
         let nps: Vec<red::NpcRemoto> = self.en_red.red.npcs_remotos().iter().filter(|n| !n.oculto).cloned().collect();

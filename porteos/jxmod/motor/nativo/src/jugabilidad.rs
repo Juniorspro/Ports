@@ -235,6 +235,8 @@ impl Juego {
         if !self.catalogo.iter().any(|c| c.0 == "Mundo") { let k = self.catalogo.iter().position(|c| c.0 == "Opciones").map_or(0, |i| i + 1);
             self.catalogo.insert(k, ("Mundo".into(), MUNDO.iter().map(|m| m.0.to_string()).collect())); }
         if let Some(paq) = &self.paq { if let Some(pf) = paq.d["pf"].as_object() { for (k, a) in pf { if let Some(b) = jxjuego::nucleares::Bomba::de(&a[0]) { self.jg.nombres.insert(k.split('#').next().unwrap_or(k).to_string(), b.n.clone()); } } } }
+        // (tus props importados: la categoría Importados, después de Agua)
+        self.pri_catalogo();
     }
 
     // ---------------- cada cuadro ----------------

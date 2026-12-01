@@ -69,6 +69,9 @@ impl Catalogo {
         let p = self.por_nombre.get(nombre).and_then(|k| prefab_de_clave(paq, nombre, k)).map(Arc::new);
         self.hechos.insert(nombre.to_string(), p.clone()); p
     }
+    /// uno que no viene en el paquete (un prop importado): queda como si se hubiera armado de DATA.pf
+    pub fn poner(&mut self, nombre: &str, pf: PrefabFisica) { self.hechos.insert(nombre.to_string(), Some(Arc::new(pf))); }
+    pub fn tiene(&self, nombre: &str) -> bool { matches!(self.hechos.get(nombre), Some(Some(_))) }
 }
 
 /// formaDe + la parte física de crearObjeto, por el nombre del prefab

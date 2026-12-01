@@ -9,6 +9,11 @@ use serde_json::{json, Value};
 /// el selector de archivos y la subida del video (Archivo.java)
 pub trait ArchivoApp {
     fn elegir(&self);
+    /// un modelo 3D (los props importados y los accesorios): el selector de Android copia lo elegido (uno o varios: el .gltf
+    /// con su .bin y sus texturas) en la carpeta `dir`; cómo va, en modelo_estado: «eligiendo», «modelo|ruta del principal»,
+    /// «error|por qué» o "" (se canceló)
+    fn elegir_modelo(&self, _dir: &str) {}
+    fn modelo_estado(&self) -> String { String::new() }
     /// «eligiendo», «listo|nombre|tamaño|mime», «grande», «subiendo|%», «subido|id|ancho|alto|segundos», «error|por qué» o ""
     fn estado(&self) -> String;
     fn subir(&self, base: &str);

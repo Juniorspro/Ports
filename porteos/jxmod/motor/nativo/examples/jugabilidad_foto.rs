@@ -461,6 +461,52 @@ fn main() {
         }
         j.aj.manos_cam = false; paso(&mut j, &mut m, 2);
     }
+    if hace("props") {
+        // (tus props importados: una mesa GLB de prueba —tapa con textura JPEG, patas de otro material— leída en el otro hilo,
+        // guardada con su ícono, puesta a 1 m del piso: tiene que caer, quedar apoyada sobre las patas y quieta)
+        let glb = std::env::var("JXM_PRI_GLB").unwrap_or("/tmp/claude-0/pri_prueba/mesa_prueba.glb".into());
+        j.aj.sin_ui = false; j.jug.noclip = false; j.jug.pitch = 0.0; paso(&mut j, &mut m, 5);
+        boton(&mut j, Boton::Objetos); paso(&mut j, &mut m, 10);
+        let k = j.catalogo.iter().position(|c| c.0 == "Importados").expect("categoría Importados"); if let Some(mm) = j.menu.as_mut() { mm.sub = k; } paso(&mut j, &mut m, 5);
+        let t0 = std::time::Instant::now(); j.pri_leer(std::path::PathBuf::from(&glb));
+        for _ in 0..900 { paso(&mut j, &mut m, 1); if j.pri.ven.as_ref().map_or(true, |v| !v.ocupado) { break; } }
+        let (tris, tam, est, vista) = { let v = j.pri.ven.as_ref().expect("ventana"); (v.tris, v.tam, v.estado.clone(), v.vista.clone().unwrap_or_default()) };
+        println!("props: leído en {:.0} ms · {} triángulos · tamaño {} · estado «{}»", t0.elapsed().as_secs_f32() * 1000.0, tris, jxmod::comun::prop_importar::metros(tam), est);
+        let opacos = vista.chunks_exact(4).filter(|p| p[3] > 0).count(); println!("props: vista previa {} px opacos de {} ({:.0} %)", opacos, vista.len() / 4, 100.0 * opacos as f32 / (vista.len() / 4).max(1) as f32);
+        if let Ok(f) = std::fs::File::create(format!("{sal}/props_vista.png")) { let mut e = png::Encoder::new(f, 192, 192); e.set_color(png::ColorType::Rgba); e.set_depth(png::BitDepth::Eight); if let Ok(mut w) = e.write_header() { let _ = w.write_image_data(&vista); } }
+        paso(&mut j, &mut m, 3); foto(&mut m, "props_ventana");
+        // (el tamaño con la barra: 2,4 m y de vuelta al suyo)
+        let f0 = jxmod::comun::prop_importar::barra_de(tam); j.pri_barra(jxmod::comun::prop_importar::barra_de(2.4)); let t2 = j.pri.ven.as_ref().map_or(0.0, |v| v.tam); j.pri_barra(f0);
+        println!("props: barra a 2,4 m → {:.3} m; de vuelta → {:.3} m", t2, j.pri.ven.as_ref().map_or(0.0, |v| v.tam));
+        let t1 = std::time::Instant::now(); j.pri_guardar();
+        for _ in 0..900 { paso(&mut j, &mut m, 1); if j.pri.ven.is_none() { break; } }
+        let meta = j.pri.lista.last().map(|x| (x.id.clone(), x.n.clone(), x.tam)).expect("guardado"); let nombre = format!("pri:{}", meta.0);
+        let dir = std::env::temp_dir().join("jxm_jug_datos").join("props");
+        println!("props: guardado en {:.0} ms · id {} · «{}» · {} · paquete {} bytes · ícono {} bytes · en el menú: {}", t1.elapsed().as_secs_f32() * 1000.0, meta.0, meta.1, jxmod::comun::prop_importar::metros(meta.2),
+            std::fs::metadata(dir.join(format!("{}.pk", meta.0))).map_or(0, |x| x.len()), std::fs::metadata(dir.join(format!("{}.ico", meta.0))).map_or(0, |x| x.len()), j.catalogo[k].1.contains(&nombre));
+        paso(&mut j, &mut m, 8); foto(&mut m, "props_menu");
+        j.menu = None; paso(&mut j, &mut m, 2);
+        // (puesta delante, a 1 m del piso)
+        let b0 = j.jug.pos; let fw = [j.jug.yaw.sin(), 0.0, j.jug.yaw.cos()]; let pie = b0[1] - 0.95;
+        let pp = [b0[0] + fw[0] * 3.0, pie + 1.0, b0[2] + fw[2] * 3.0];
+        let i = j.crear(&mut m, &nombre, pp, [0.0, 0.0, 0.0, 1.0], false, false).expect("crear").expect("objeto");
+        let (id, masa) = (j.objs[i].cuerpo.expect("cuerpo"), j.objs[i].masa);
+        let mut vmax_final = 0.0f64;
+        for k in 0..240 { paso(&mut j, &mut m, 1); if k >= 200 { if let Some(b) = j.fis.cuerpo(id) { vmax_final = vmax_final.max((b.vel[0] * b.vel[0] + b.vel[1] * b.vel[1] + b.vel[2] * b.vel[2]).sqrt()); } } }
+        let o = &j.objs[i]; let cj = j.pri_prueba_caja(&nombre).expect("prefab");
+        // (lo más bajo del modelo en el mundo: las 8 puntas de su caja con el giro del objeto y su centro c)
+        let qr = |q: [f32; 4], v: [f32; 3]| -> [f32; 3] { let (x, y, z, w) = (q[0], q[1], q[2], q[3]); let t = [2.0 * (y * v[2] - z * v[1]), 2.0 * (z * v[0] - x * v[2]), 2.0 * (x * v[1] - y * v[0])];
+            [v[0] + w * t[0] + (y * t[2] - z * t[1]), v[1] + w * t[1] + (z * t[0] - x * t[2]), v[2] + w * t[2] + (x * t[1] - y * t[0])] };
+        let mut ymin = f32::INFINITY; for e in 0..8 { let v = [if e & 1 != 0 { cj[3] } else { cj[0] } - o.c[0], if e & 2 != 0 { cj[4] } else { cj[1] } - o.c[1], if e & 4 != 0 { cj[5] } else { cj[2] } - o.c[2]]; let r = qr(o.q, v); ymin = ymin.min(o.pos[1] + r[1]); }
+        let suelo = j.mapa.as_ref().and_then(|mp| mp.mundo.rayo([o.pos[0], o.pos[1] + 0.5, o.pos[2]], [0.0, -1.0, 0.0], 20.0)).map(|g| o.pos[1] + 0.5 - g.t).unwrap_or(f32::NAN);
+        let incl = (1.0 - 2.0 * (o.q[0] * o.q[0] + o.q[2] * o.q[2])).clamp(-1.0, 1.0).acos().to_degrees();
+        println!("props: masa {:.1} kg (esperada {:.1}) · lo más bajo {:.3} · piso {:.3} · hueco {:+.1} cm · inclinada {:.1}° · velocidad al final {:.3} m/s", masa, 1.2 * 0.75 * 0.8 * 180.0, ymin, suelo, (ymin - suelo) * 100.0, incl, vmax_final);
+        let p = o.pos; mirar(&mut j, [p[0] - fw[0] * 2.2 + fw[2] * 1.2, pie + 1.5, p[2] - fw[2] * 2.2 - fw[0] * 1.2], [p[0], pie + 0.4, p[2]]); paso(&mut j, &mut m, 3); foto(&mut m, "props_mesa");
+        mirar(&mut j, [p[0] - fw[0] * 1.6, pie + 0.12, p[2] - fw[2] * 1.6], [p[0], pie + 0.1, p[2]]); paso(&mut j, &mut m, 3); foto(&mut m, "props_mesa_bajo");
+        // (y que se vuelva a armar después de olvidar los prefabs —como al cambiar de mapa—)
+        j.pri_prueba_olvidar(&nombre); let i2 = j.crear(&mut m, &nombre, [pp[0] + fw[2] * 1.6, pp[1], pp[2] - fw[0] * 1.6], [0.0, 0.0, 0.0, 1.0], false, false);
+        println!("props: rearmado después de olvidarlo: {}", matches!(i2, Ok(Some(_))));
+    }
     if hace("vrmanos") {
         // (el VR con tus manos, con manos de prueba de la cámara de atrás —x derecha, y abajo, z adelante—: tocar el piso y
         // empujarlo para atrás lleva el cuerpo adelante, levantar la mano lo suelta con envión; cerrar la mano en un objeto lo

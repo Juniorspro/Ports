@@ -2,8 +2,9 @@
 //! el .zip tal cual lo baja Sketchfab) se lee, se centra y se lleva al tamaño de una cabeza (0,3 m de lado), se empaca en
 //! el formato de los personajes importados de la web (JXPJ en gzip: JXPZ) y su id es la huella del paquete (pjiHuella: el
 //! mismo modelo, el mismo id en todos lados). Queda puesto en la cabeza, además del gorro, con barras para el tamaño, la
-//! altura, adelante/atrás, los costados y los tres giros. En la nativa los archivos se dejan en la carpeta «accesorios» de
-//! la app (no hay un selector de archivos sin Java); en la sala los demás lo bajan del que lo tiene puesto, de a pedazos.
+//! altura, adelante/atrás, los costados y los tres giros. En el celular se elige con el selector de archivos de Android
+//! (Archivo.java, como los props importados); en la compu se dejan en la carpeta «importar» de los datos. En la sala los
+//! demás lo bajan del que lo tiene puesto, de a pedazos.
 use super::*;
 use std::io::{Read, Write};
 
@@ -75,6 +76,8 @@ impl Juego {
     }
     /// «Importar accesorio»: muestra los archivos que hay en la carpeta (o cómo dejarlos ahí)
     pub fn acc_importar_boton(&mut self) {
+        // (en el celular: el selector de archivos de Android, como el «Elegir archivos» de la web)
+        if self.ini.pn.bf.app.is_some() { self.pri_elegir(true); self.pjs.acc.estado = "Elegí el .glb, .gltf, .obj o el .zip de Sketchfab (para un .gltf o un .obj, también sus texturas)".into(); return; }
         let mut v = vec![];
         for d in self.acc_dir_importar() { if let Ok(r) = std::fs::read_dir(&d) { for e in r.flatten() { let n = e.file_name().to_string_lossy().to_string(); let l = n.to_lowercase(); if l.ends_with(".glb") || l.ends_with(".gltf") || l.ends_with(".obj") || l.ends_with(".zip") || l.ends_with(".vrm") { v.push((n, e.path())); } } } }
         v.sort(); self.pjs.acc.ver_archivos = !v.is_empty(); self.pjs.acc.archivos = v;
@@ -84,8 +87,12 @@ impl Juego {
     /// accImportar: lee el archivo (y lo de al lado: .bin, .mtl, texturas), lo centra, lo achica a una cabeza y lo guarda
     pub fn acc_importar(&mut self, k: usize) {
         let Some((n, ruta)) = self.pjs.acc.archivos.get(k).cloned() else { return }; self.pjs.acc.ver_archivos = false;
+        self.acc_importar_ruta(&n, &ruta);
+    }
+    /// el que se eligió (con el selector de Android o de la carpeta)
+    pub fn acc_importar_ruta(&mut self, n: &str, ruta: &std::path::Path) {
         self.pjs.acc.estado = "Leyendo…".into();
-        match importar(&ruta) {
+        match importar(ruta) {
             Ok((meta, pack)) => {
                 if let Some(d) = self.acc_dir() { let _ = std::fs::create_dir_all(&d); let _ = std::fs::write(d.join(format!("{}.pk", meta.id)), &pack); }
                 self.pjs.acc.packs.insert(meta.id.clone(), pack); self.pjs.acc.lista.retain(|m| m.id != meta.id); self.pjs.acc.lista.push(meta.clone()); self.acc_guardar_lista();
@@ -126,22 +133,7 @@ impl Juego {
     /// accMalla: el modelo listo para dibujar (una parte por material)
     unsafe fn acc_armar(&mut self, m: &mut Motor3d, id: &str, b: &[u8]) -> Option<Malla3> {
         let u = desempacar(b).ok()?; self.pjs.acc.sig += 1; let k = self.pjs.acc.sig;
-        let base = ID_ACC - 1000 * k; let mut datos = vec![]; let (mut mallas, mut mats, mut texs) = (vec![], vec![], vec![]);
-        for (i, img) in u.imgs.iter().enumerate() { if let Some((w, h, px)) = img { let o = datos.len(); datos.extend_from_slice(px); while datos.len() % 4 != 0 { datos.push(0); } texs.push(Tex { id: base - 500 - i as i64, n: format!("acc{i}"), w: *w, h: *h, a: 1, o }); } }
-        let mut partes = vec![];
-        for (gi, g) in u.grupos.iter().enumerate() {
-            let mut re: HashMap<u32, u32> = HashMap::new(); let mut geo = Geo::nueva(); geo.parte();
-            for &v in &g.1 { let j = *re.entry(v).or_insert_with(|| { let i = v as usize; geo.p.extend([u.pos[i * 3] as f64, u.pos[i * 3 + 1] as f64, u.pos[i * 3 + 2] as f64]); geo.n.extend([u.nor[i * 3] as f64, u.nor[i * 3 + 1] as f64, u.nor[i * 3 + 2] as f64]); geo.u.extend([u.uv[i * 2] as f64, u.uv[i * 2 + 1] as f64]); (geo.nv() - 1) as u32 }); geo.s[0].push(j); }
-            if geo.s[0].is_empty() { continue; }
-            let ml = geo.malla(base - gi as i64, &mut datos); let mt = &u.mats[g.0.min(u.mats.len().saturating_sub(1))];
-            let tex = if mt.img >= 0 && u.imgs.get(mt.img as usize).map(|x| x.is_some()).unwrap_or(false) { base - 500 - mt.img as i64 } else { -1 };
-            let blend = mt.alfa == "blend" || mt.c[3] < 0.99; let cut = !blend && mt.alfa == "cut";
-            mats.push(Mat { ti: [0.0; 12], pbr: [0.85, 0.0, 0.04], fol: 0, id: base - 300 - gi as i64, t2: -1, terr: None, c: mt.c, st: [1.0, 1.0, 0.0, 0.0], t: tex, blend: blend as u8, cut: cut as u8, unlit: 0, add: 0, agua: 0, em: [0.0; 3] });
-            partes.push((ml.id, 0u32, ml.ni, base - 300 - gi as i64)); mallas.push(ml);
-        }
-        if partes.is_empty() { return None; }
-        let cab = Cabecera { mapa: String::new(), w: 0, h: 0, cam: None, luz: None, mallas, mats, texs, lms: vec![], items: vec![], agua: None, cielo: None };
-        if m.cargar(&Escena { c: cab, datos }).is_err() { return None; }
+        let partes = armar_escena(m, &u, ID_ACC - 1000 * k, "acc")?;
         let _ = id; Some(Malla3 { partes, esf: [0.0, 0.0, 0.0, ACC_LADO * 0.9] })
     }
     /// accDibujar: pegado al hueso de la cabeza, con el ajuste (el mío; el de cada uno de los demás); en primera persona no
@@ -180,6 +172,27 @@ impl Juego {
         self.pjs.acc.packs.insert(g.clone(), b); self.pjs.acc.mallas.remove(&g);
     }
 }
+/// lo desempacado, subido al motor con ids desde `base` (mallas base−i, materiales base−300−i, texturas base−500−i): una
+/// parte (malla, tramo, material) por grupo; también para los props importados (prop_importar.rs)
+pub unsafe fn armar_escena(m: &mut Motor3d, u: &Desempacado, base: i64, nom: &str) -> Option<Vec<(i64, u32, u32, i64)>> {
+    let mut datos = vec![]; let (mut mallas, mut mats, mut texs) = (vec![], vec![], vec![]);
+    for (i, img) in u.imgs.iter().enumerate() { if let Some((w, h, px)) = img { let o = datos.len(); datos.extend_from_slice(px); while datos.len() % 4 != 0 { datos.push(0); } texs.push(Tex { id: base - 500 - i as i64, n: format!("{nom}{i}"), w: *w, h: *h, a: 1, o }); } }
+    let mut partes = vec![];
+    for (gi, g) in u.grupos.iter().enumerate() {
+        let mut re: HashMap<u32, u32> = HashMap::new(); let mut geo = Geo::nueva(); geo.parte();
+        for &v in &g.1 { let j = *re.entry(v).or_insert_with(|| { let i = v as usize; geo.p.extend([u.pos[i * 3] as f64, u.pos[i * 3 + 1] as f64, u.pos[i * 3 + 2] as f64]); geo.n.extend([u.nor[i * 3] as f64, u.nor[i * 3 + 1] as f64, u.nor[i * 3 + 2] as f64]); geo.u.extend([u.uv[i * 2] as f64, u.uv[i * 2 + 1] as f64]); (geo.nv() - 1) as u32 }); geo.s[0].push(j); }
+        if geo.s[0].is_empty() { continue; }
+        let ml = geo.malla(base - gi as i64, &mut datos); let mt = &u.mats[g.0.min(u.mats.len().saturating_sub(1))];
+        let tex = if mt.img >= 0 && u.imgs.get(mt.img as usize).map(|x| x.is_some()).unwrap_or(false) { base - 500 - mt.img as i64 } else { -1 };
+        let blend = mt.alfa == "blend" || mt.c[3] < 0.99; let cut = !blend && mt.alfa == "cut";
+        mats.push(Mat { ti: [0.0; 12], pbr: [0.85, 0.0, 0.04], fol: 0, id: base - 300 - gi as i64, t2: -1, terr: None, c: mt.c, st: [1.0, 1.0, 0.0, 0.0], t: tex, blend: blend as u8, cut: cut as u8, unlit: 0, add: 0, agua: 0, em: [0.0; 3] });
+        partes.push((ml.id, 0u32, ml.ni, base - 300 - gi as i64)); mallas.push(ml);
+    }
+    if partes.is_empty() { return None; }
+    let cab = Cabecera { mapa: String::new(), w: 0, h: 0, cam: None, luz: None, mallas, mats, texs, lms: vec![], items: vec![], agua: None, cielo: None };
+    if m.cargar(&Escena { c: cab, datos }).is_err() { return None; }
+    Some(partes)
+}
 
 // ---------------- el paquete (pjiEmpacar / pjiDesempacar / pjiHuella) ----------------
 /// pjiHuella: el id (dos FNV de 32 bits y el largo, en base 36)
@@ -201,16 +214,16 @@ pub struct MatI { pub c: [f32; 4], pub img: i32, pub alfa: String, pub dos: bool
 /// lo crudo de un modelo: posiciones, normales, UV (con el origen arriba), grupos (material, triángulos), materiales e imágenes
 pub struct Crudo { pub pos: Vec<f32>, pub nor: Vec<f32>, pub uv: Vec<f32>, pub grupos: Vec<(usize, Vec<u32>)>, pub mats: Vec<MatI>, pub imgs: Vec<Option<(u32, u32, Vec<u8>)>>, pub img_bytes: Vec<Option<(String, Vec<u8>)>>, pub nombre: String }
 fn al(x: usize) -> usize { (x + 3) & !3 }
-/// pjiEmpacar (un solo «hueso», la cabeza) y gzip (JXPZ)
-pub fn empacar(c: &Crudo) -> Vec<u8> {
+/// pjiEmpacar (un solo «hueso»: la cabeza de un accesorio, «Prop» un prop importado; `alto`, su lado) y gzip (JXPZ)
+pub fn empacar(c: &Crudo, alto: f32, hueso: &str) -> Vec<u8> {
     let n = c.pos.len() / 3; let (mut mn, mut mx) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
     for i in 0..n { for k in 0..3 { let v = c.pos[i * 3 + k]; mn[k] = mn[k].min(v); mx[k] = mx[k].max(v); } }
     let sc = [0, 1, 2].map(|k| (mx[k] - mn[k]).max(1e-6)); let ni: usize = c.grupos.iter().map(|g| g.1.len()).sum(); let i32_ = n > 65535;
     let imgs: Vec<Value> = c.img_bytes.iter().map(|x| x.as_ref().map(|(m, b)| json!({ "mime": m, "len": b.len() })).unwrap_or(Value::Null)).collect();
     let r4 = |x: f32| (x as f64 * 10000.0).round() / 10000.0;
-    let j = json!({ "v": 1, "n": c.nombre.chars().take(24).collect::<String>(), "alto": ACC_LADO, "nv": n, "mn": mn, "sc": sc, "i32": i32_, "grupos": c.grupos.iter().map(|g| json!({ "mat": g.0, "n": g.1.len() })).collect::<Vec<_>>(),
+    let j = json!({ "v": 1, "n": c.nombre.chars().take(24).collect::<String>(), "alto": alto, "nv": n, "mn": mn, "sc": sc, "i32": i32_, "grupos": c.grupos.iter().map(|g| json!({ "mat": g.0, "n": g.1.len() })).collect::<Vec<_>>(),
         "mats": c.mats.iter().map(|m| json!({ "c": m.c.iter().map(|x| r4(*x)).collect::<Vec<_>>(), "img": if m.img >= 0 && c.img_bytes.get(m.img as usize).map(|x| x.is_some()).unwrap_or(false) { m.img } else { -1 }, "alfa": m.alfa, "dos": m.dos })).collect::<Vec<_>>(),
-        "imgs": imgs, "huesos": [{ "n": "Head", "pa": -1, "p": [0, 0, 0], "q": [0, 0, 0, 1], "mix": null }], "puntas": {}, "propio": true, "pts": null,
+        "imgs": imgs, "huesos": [{ "n": hueso, "pa": -1, "p": [0, 0, 0], "q": [0, 0, 0, 1], "mix": null }], "puntas": {}, "propio": true, "pts": null,
         "fecha": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }).to_string().into_bytes();
     let mut l = al(9 + j.len()); let op = l; l = al(l + n * 6); let on = l; l = al(l + n * 3); let ou = l; l = al(l + n * 4); let ohb = l; l = al(l + n * 3); let ohw = l; l = al(l + n * 2); let oix = l; l = al(l + ni * if i32_ { 4 } else { 2 });
     let oimg = l; for x in c.img_bytes.iter().flatten() { l += x.1.len(); }
@@ -247,7 +260,7 @@ pub fn desempacar(b0: &[u8]) -> Result<Desempacado, String> {
     for x in j["imgs"].as_array().into_iter().flatten() { if x.is_null() { imgs.push(None); continue; } let len = x["len"].as_u64().unwrap_or(0) as usize; let by = b.get(q..q + len).unwrap_or(&[]); q += len; imgs.push(decodificar(by, x["mime"].as_str().unwrap_or(""), 1024)); }
     Ok(Desempacado { pos, nor, uv, grupos, mats, imgs })
 }
-/// una imagen (PNG o WebP; las JPEG no: no hay con qué decodificarlas sin otra biblioteca) a RGBA, hasta `max` de lado
+/// una imagen (PNG, WebP o JPEG) a RGBA, hasta `max` de lado
 pub fn decodificar(b: &[u8], _mime: &str, max: u32) -> Option<(u32, u32, Vec<u8>)> {
     let (w, h, mut px) = if b.starts_with(&[0x89, b'P', b'N', b'G']) {
         let mut dec = png::Decoder::new(std::io::Cursor::new(b)); dec.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16); let mut r = dec.read_info().ok()?;
@@ -256,6 +269,12 @@ pub fn decodificar(b: &[u8], _mime: &str, max: u32) -> Option<(u32, u32, Vec<u8>
         (i.width, i.height, px)
     } else if b.len() > 12 && &b[0..4] == b"RIFF" && &b[8..12] == b"WEBP" {
         jxjuego::geo::webp_rgba(b)?
+    } else if b.starts_with(&[0xFF, 0xD8]) {
+        // (las JPEG, que son la mayoría de las texturas de Sketchfab)
+        let op = zune_jpeg::zune_core::options::DecoderOptions::default().jpeg_set_out_colorspace(zune_jpeg::zune_core::colorspace::ColorSpace::RGBA);
+        let mut d = zune_jpeg::JpegDecoder::new_with_options(zune_jpeg::zune_core::bytestream::ZCursor::new(b), op);
+        let px = d.decode().ok()?; let i = d.info()?; let (w, h) = (i.width as u32, i.height as u32);
+        if px.len() != (w * h * 4) as usize { return None; } (w, h, px)
     } else { return None };
     let (mut w, mut h) = (w, h); while w.max(h) > max { let (nw, nh) = ((w / 2).max(1), (h / 2).max(1)); px = jxjuego::paquete::mitad(&px, w, h, nw, nh); w = nw; h = nh; }
     Some((w, h, px))
@@ -295,26 +314,42 @@ pub fn zip(b: &[u8]) -> Result<Vec<(String, Vec<u8>)>, String> {
     }
     Ok(out)
 }
-/// accImportar: el archivo → el paquete y su meta
-pub fn importar(ruta: &std::path::Path) -> Result<(Meta, Vec<u8>), String> {
+/// lo leído de un archivo, todavía en sus unidades (glTF va en metros; un OBJ, en lo que sea), con su caja y sus triángulos
+pub struct Leido { pub c: Crudo, pub mn: [f32; 3], pub mx: [f32; 3], pub tris: usize }
+impl Leido {
+    /// el lado más largo de su caja
+    pub fn lado(&self) -> f32 { (self.mx[0] - self.mn[0]).max(self.mx[1] - self.mn[1]).max(self.mx[2] - self.mn[2]).max(1e-6) }
+    /// centrado en su caja y llevado a `lado` metros de lado más largo, con normales, UV y un material aunque no traiga
+    pub fn escalado(mut self, lado: f32) -> Crudo {
+        let (mn, mx, k) = (self.mn, self.mx, lado / self.lado()); let c = &mut self.c; let n = c.pos.len() / 3;
+        for i in 0..n { for e in 0..3 { c.pos[i * 3 + e] = (c.pos[i * 3 + e] - (mn[e] + mx[e]) / 2.0) * k; } }
+        if c.nor.len() != n * 3 { c.nor = normales(&c.pos, &c.grupos); }
+        if c.uv.len() != n * 2 { c.uv = vec![0.0; n * 2]; }
+        if c.mats.is_empty() { c.mats.push(MatI { c: [0.8, 0.8, 0.8, 1.0], img: -1, alfa: "op".into(), dos: false }); }
+        self.c
+    }
+}
+/// pjiLeerArchivos: el archivo (y lo de al lado: .bin, .mtl, texturas; o lo de adentro del .zip), hasta `max_tris` triángulos
+pub fn leer(ruta: &std::path::Path, max_tris: usize) -> Result<Leido, String> {
     let (a, prin) = archivos(ruta)?;
-    let mut c = if prin.ends_with(".obj") { leer_obj(&a, &prin)? } else { leer_gltf(&a, &prin)? };
+    let c = if prin.ends_with(".obj") { leer_obj(&a, &prin)? } else { leer_gltf(&a, &prin)? };
     let n = c.pos.len() / 3; let ni: usize = c.grupos.iter().map(|g| g.1.len()).sum();
     if n == 0 || ni == 0 { return Err("no se pudo leer ese archivo".into()); }
-    if ni / 3 > ACC_TRIS { return Err("tiene demasiados triángulos (más de 150 mil): bajá uno más liviano".into()); }
-    // centrado en su caja y llevado a ACC_LADO metros de lado
+    if ni / 3 > max_tris { return Err(format!("tiene demasiados triángulos (más de {} mil): bajá uno más liviano", max_tris / 1000)); }
     let (mut mn, mut mx) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
     for i in 0..n { for k in 0..3 { mn[k] = mn[k].min(c.pos[i * 3 + k]); mx[k] = mx[k].max(c.pos[i * 3 + k]); } }
-    let k = ACC_LADO / (mx[0] - mn[0]).max(mx[1] - mn[1]).max(mx[2] - mn[2]).max(1e-6);
-    for i in 0..n { for e in 0..3 { c.pos[i * 3 + e] = (c.pos[i * 3 + e] - (mn[e] + mx[e]) / 2.0) * k; } }
-    if c.nor.len() != n * 3 { c.nor = normales(&c.pos, &c.grupos); }
-    if c.uv.len() != n * 2 { c.uv = vec![0.0; n * 2]; }
-    if c.mats.is_empty() { c.mats.push(MatI { c: [0.8, 0.8, 0.8, 1.0], img: -1, alfa: "op".into(), dos: false }); }
-    let pack = empacar(&c); if pack.len() > PJI_TOT { return Err("pesa demasiado (más de 8 MB con las texturas)".into()); }
-    let id = huella(&pack);
-    Ok((Meta { id, n: c.nombre.chars().take(24).collect(), tris: ni / 3, fecha: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }, pack))
+    if !(mn.iter().chain(mx.iter()).all(|v| v.is_finite())) { return Err("no se pudo leer ese archivo".into()); }
+    Ok(Leido { c, mn, mx, tris: ni / 3 })
 }
-fn nombre_de(prin: &str) -> String { let s = prin.rsplit_once('.').map(|x| x.0).unwrap_or(prin); let s: String = s.chars().map(|c| if c == '_' || c == '-' || c == '.' { ' ' } else { c }).collect(); let s = s.trim().to_string(); if s.is_empty() { "Accesorio".into() } else { s.chars().take(24).collect() } }
+pub fn ahora_ms() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }
+/// accImportar: el archivo → el paquete y su meta (centrado y llevado a ACC_LADO metros de lado)
+pub fn importar(ruta: &std::path::Path) -> Result<(Meta, Vec<u8>), String> {
+    let l = leer(ruta, ACC_TRIS)?; let tris = l.tris; let c = l.escalado(ACC_LADO);
+    let pack = empacar(&c, ACC_LADO, "Head"); if pack.len() > PJI_TOT { return Err("pesa demasiado (más de 8 MB con las texturas)".into()); }
+    let id = huella(&pack);
+    Ok((Meta { id, n: c.nombre.chars().take(24).collect(), tris, fecha: ahora_ms() }, pack))
+}
+fn nombre_de(prin: &str) -> String { let s = prin.rsplit_once('.').map(|x| x.0).unwrap_or(prin); let s: String = s.chars().map(|c| if c == '_' || c == '-' || c == '.' { ' ' } else { c }).collect(); let s = s.trim().to_string(); if s.is_empty() { "Accesorio".into() } else { let mut c = s.chars(); c.next().map(|p| p.to_uppercase().chain(c).take(24).collect()).unwrap_or_default() } }
 fn mime_de(s: &str) -> String { let l = s.to_lowercase(); if l.ends_with(".png") { "image/png".into() } else if l.ends_with(".jpg") || l.ends_with(".jpeg") { "image/jpeg".into() } else if l.ends_with(".webp") { "image/webp".into() } else { "image/png".into() } }
 /// pjiLeerObj (con el .mtl)
 fn leer_obj(a: &HashMap<String, Vec<u8>>, prin: &str) -> Result<Crudo, String> {

@@ -190,6 +190,7 @@ impl Juego {
         // (celulares.js: la primera vez, la calidad según el modelo del celular y su GPU)
         self.celulares_calidad();
         self.acc_iniciar();
+        self.pri_iniciar();
     }
     pub(crate) fn pjs_guardar(&self) { if let Some(d) = &self.datos { let _ = std::fs::write(d.join("personaje.json"), self.pjs.prefs.json()); } }
 
@@ -717,6 +718,7 @@ impl Juego {
         if self.meme_red(de, k, d) { return; }
         match k {
             "acq" | "acd" => self.acc_red(de, d),
+            "prq" | "prd" => self.pri_red(de, d),
             "jnt" | "jntP" | "jntS" => self.juntos_red(de, d),
             "animq" | "anim" => self.emo_red(de, d),
             "echar" => self.celu_echado(de, d),

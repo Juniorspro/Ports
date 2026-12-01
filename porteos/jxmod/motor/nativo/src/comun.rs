@@ -41,6 +41,7 @@ use herramientas::{Herramientas, Logica, Valor};
 #[path = "paneles_juego.rs"] pub mod paneles_juego;
 // (tus manos con la cámara: el motor de manos en Rust y las manos de primera persona que copian las tuyas)
 #[path = "manos_cam.rs"] pub mod manos_cam;
+#[path = "prop_importar.rs"] pub mod prop_importar;
 #[path = "pausa_juego.rs"] pub mod pausa_juego;
 /// el HUD como el de la web: dónde va cada botón y sus íconos
 #[path = "hud_web.rs"] pub mod hud_web;
@@ -96,7 +97,7 @@ pub struct PanelNpc { pub npc: Option<u32>, pub est: String }
 pub enum BtnNpc { Rapida(usize), Arma(Option<npc::Arma>), SkinAnt, SkinSig, Escribir, Borrar, BorrarTodos, Cerrar }
 /// para qué se pidió escribir (el cuadro de texto de Android)
 #[derive(Clone, Debug)]
-pub enum Escribir { /** lo buscado en la radio o la tele */ Med, /** Bugs y sugerencias (bugs_juego.rs): 0 nombre, 1 título, 2 descripción */ Bug(u8), /** la cuenta y lo social (social_juego.rs): 0 Gmail, 1 código, 2 nombre, 3 ID, 4 mensaje, 5 grupo */ Soc(u8), Chat, Clave(jxjuego::red::Sala), Nombre, Actitud, Pj, SrvNombre, SrvClave, Buscar, /** un cuadro de texto de un menú de un addon (DTextEntry) */ Vgui, /** un cuadro de texto de las opciones de un mod (la opción y el control) */ OpcMod(usize, usize), /** la Workshop: lo buscado y un link o número */ WsBuscar, WsLink }
+pub enum Escribir { /** lo buscado en la radio o la tele */ Med, /** Bugs y sugerencias (bugs_juego.rs): 0 nombre, 1 título, 2 descripción */ Bug(u8), /** la cuenta y lo social (social_juego.rs): 0 Gmail, 1 código, 2 nombre, 3 ID, 4 mensaje, 5 grupo */ Soc(u8), Chat, Clave(jxjuego::red::Sala), Nombre, Actitud, Pj, SrvNombre, SrvClave, Buscar, /** un cuadro de texto de un menú de un addon (DTextEntry) */ Vgui, /** un cuadro de texto de las opciones de un mod (la opción y el control) */ OpcMod(usize, usize), /** la Workshop: lo buscado y un link o número */ WsBuscar, WsLink, /** el nombre de un prop importado */ PriNombre }
 /// pedir texto (título, lo que ya hay, hasta cuántas letras, si es contraseña; con un número) y levantar lo escrito
 /// (número y texto, o None si se canceló): en Android, el cuadro de Juego.java (red_android::Teclado)
 pub struct Teclado { pub pedir: Box<dyn Fn(i32, &str, &str, i32, bool)>, pub tomar: Box<dyn Fn() -> Option<(i32, Option<String>)>> }
@@ -360,6 +361,8 @@ pub struct Juego {
     pub med: paneles_juego::medios::Medios,
     /// tus manos con la cámara (manos_cam.rs)
     pub mjx: manos_cam::Mjx,
+    /// tus props importados (propimportar.js)
+    pub pri: prop_importar::Pri,
     /// el nombre de la placa de video (para Celulares en Bugs y sugerencias)
     pub placa_nombre: String,
     /// el latido al panel con el celular y sus fps (latido_juego.rs)
@@ -416,7 +419,7 @@ impl Juego {
             fis: Fisica::nueva(), cat_fis: None, acum_fis: 0.0, armas: Armas::default(), ojos_ult: [0.0; 3], acu_d: [crate::acustica::LEJOS; 14], acu_i: 0, acu_t: 0.0,
             pj: None, pj_cargados: personaje::Cargados::default(), camara: 0, nado: None, skin: "Hero".into(),
             npcs: Npcs::nuevo(&serde_json::Value::Null, 1), npc_skins: Skins::nuevo(1, 512), vehs: Vehiculos::nuevo(), ondas: Vec::new(), onda_t: 0.0, gi: Default::default(), aguas: Aguas::de_cajas(&[]), usar_ve: false, pila: vec![], vp_ult: m4::id(), ef: Efectos::nuevo(0x0ef), ef_atlas: false,
-            her: Herramientas::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), gr: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
+            her: Herramientas::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), pri: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), gr: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
             armas_ico: false, armas_ico_h: 256, hud_ico: false, aero: None, aero_tiro: 9.0, aero_abre: 0.0, vista: None, vista_cargados: vista::Cargados::default(), clips: vista::Clips::default(), rec_vuelve: false, clip_ya: "", sway: [0.0; 5], bob_arma: 0.0, mdx: 0.0, tubo_ok: false,
             aj, ajustes: None, sonido: crate::sonido::Sonido::mudo(), amb_t: 3.0, paso_d: 0.0, aire_t: 0.0, vy_aire: 0.0, golpe_max: 0.0, saltos_vistos: 0, ahogos_vistos: 0, nadaba: false, brazada_t: 0.0, azar: 0x9e3779b9 };
         // los mapas: todos los de la web (DATA.esc), primero los RB (los de la versión personal); empieza en el último elegido
@@ -541,6 +544,8 @@ impl Juego {
         if self.emotes_panel { if let Some(d) = self.dedos.iter_mut().find(|d| d.id == id) { self.emo_scroll = (self.emo_scroll - (y - d.y)).max(0.0); d.x = x; d.y = y; } return; }
         if self.gmod.panel { if let Some(d) = self.dedos.iter_mut().find(|d| d.id == id) { let dy = y - d.y; d.x = x; d.y = y; self.gmod_mueve(dy); } return; }
         if self.en_red.panel { if let Some(d) = self.dedos.iter_mut().find(|d| d.id == id) { self.en_red.scroll = (self.en_red.scroll - (y - d.y)).max(0.0); d.x = x; d.y = y; } return; }
+        // (la ventana de importar un prop: arrastrar la barra del tamaño; lo demás de atrás no se mueve)
+        if self.menu.is_some() && self.pri.ven.is_some() { if let Some(d) = self.dedos.iter_mut().find(|d| d.id == id) { d.x = x; d.y = y; } self.mo_pri_arrastre(x, y); return; }
         if let Some(m) = self.menu.as_mut() {
             // (en el menú, arrastrar baja la grilla)
             // (con el menú de la web: arrastrar en la columna baja las categorías; en la grilla, la grilla; hasta donde llegan)
@@ -646,6 +651,7 @@ impl Juego {
             Escribir::Pj => self.pj_escrito(&t),
             Escribir::SrvNombre => self.ini.pn.srv.n = limpio(&t, 24),
             Escribir::SrvClave | Escribir::Buscar => {}
+            Escribir::PriNombre => if let Some(v) = self.pri.ven.as_mut() { v.nombre = limpio(&t, 24); },
             Escribir::Actitud => { let a = npc::Actitud::de_texto(&t, Some(&serde_json::json!({ "de": "yo" }))); self.npc_aplicar(a, "Escrito"); }
         }
     }
@@ -1180,7 +1186,7 @@ impl Juego {
         self.gmod_tam(wf, hf); self.gmod_cuadro(m, dt);
         unsafe { self.mapas_cuadro(m, dt); }
         unsafe { self.jg_cuadro(m, dt); }
-        self.pjs.celu.pantalla = (wf, hf); unsafe { self.pjs_cuadro(m, dt); self.mjx_cuadro(m, dt); }
+        self.pjs.celu.pantalla = (wf, hf); unsafe { self.pjs_cuadro(m, dt); self.mjx_cuadro(m, dt); self.pri_cuadro(m, dt); }
         // manejando: el jugador va en el asiento y la cámara es la del vehículo (vehiculoCamara)
         let cam_veh = self.camara_vehiculo();
         let (ojos, _) = self.jug.ojos(dt); self.ojos_ult = ojos;
@@ -1501,12 +1507,17 @@ impl Juego {
         let Some(mm) = self.menu.as_ref() else { return };
         if mm.pestana == PESTANA_HER || (mm.atlas_de == Some((mm.pestana, mm.sub)) && mm.atlas_q == mm.q) { return; }
         // (los íconos de lo que se ve: la categoría elegida o lo buscado)
-        let items = self.mo_items(); let Some(paq) = self.paq.as_ref() else { return };
+        let items = self.mo_items();
+        // (los props importados: el ícono que se guardó al importarlos)
+        let ids: Vec<String> = items.iter().filter_map(|it| it.strip_prefix("pri:")).map(String::from).collect();
+        let pri_icos: HashMap<String, Vec<u8>> = ids.into_iter().filter_map(|id| self.pri_icono(&id).map(|v| (id, v))).collect();
+        let Some(paq) = self.paq.as_ref() else { return };
         let n = items.len() as u32; let filas = n.div_ceil(ICO_COLS).max(1); let (aw, ah) = (1024u32, (filas * ICO).next_power_of_two());
         let mut px = vec![0u8; (aw * ah * 4) as usize];
         for (k, it) in items.iter().enumerate() {
             // (los NPC: el ícono de su skin)
-            let Some(ic) = objetos::icono(paq, npc::skin_de_item(it).unwrap_or(it), ICO) else { continue };
+            let ic = match it.strip_prefix("pri:") { Some(id) => pri_icos.get(id).cloned(), None => objetos::icono(paq, npc::skin_de_item(it).unwrap_or(it), ICO) };
+            let Some(ic) = ic else { continue };
             let (cx, cy) = ((k as u32 % ICO_COLS) * ICO, (k as u32 / ICO_COLS) * ICO);
             for y in 0..ICO { let d = (((cy + y) * aw + cx) * 4) as usize; let s = ((y * ICO) * 4) as usize; px[d..d + (ICO * 4) as usize].copy_from_slice(&ic[s..s + (ICO * 4) as usize]); }
         }
@@ -1544,6 +1555,9 @@ impl Juego {
     /// crearObjeto: con su base en `p` (o, `exacto`, con la raíz del modelo en `p`), girado `q`, y congelado si se pide;
     /// devuelve dónde quedó en la lista
     pub fn crear(&mut self, m: &mut Motor3d, nombre: &str, p: [f32; 3], q: [f32; 4], exacto: bool, congelado: bool) -> Result<Option<usize>, String> {
+        if self.paq.is_none() { return Ok(None); }
+        // (un prop importado: su prefab y su física salen de su paquete —prop_importar.rs—, no de DATA.pf)
+        if nombre.starts_with("pri:") && (!self.prefabs.contains_key(nombre) || !self.cat_fis.as_ref().map_or(true, |c| c.tiene(nombre))) { unsafe { self.pri_armar(m, nombre)?; } }
         let Some(paq) = self.paq.as_mut() else { return Ok(None) };
         if !self.prefabs.contains_key(nombre) {
             let (pf, esc) = objetos::armar(paq, &self.nombres, nombre, 512, &mut self.cargados)?;
@@ -1568,7 +1582,7 @@ impl Juego {
             let pp = [p[0], p[1] - pf.caja[1] + 0.01, p[2]];
             self.objs.push(Obj { nombre: nombre.to_string(), pos: pp, q, c: [0.0; 3], cuerpo: None, cap_inv: [0.0, 0.0, 0.0, 1.0], ant: (pp, q), masa: 0.0, id: id_obj, logica: None, log_base: None, tipo: "prop", vida: 0.0, exploto: false });
         }
-        self.avisar(format!("Puesto: {nombre}"));
+        let vis = self.pri_nombre(nombre).unwrap_or_else(|| nombre.to_string()); self.avisar(format!("Puesto: {vis}"));
         let id_n = self.objs.last().map(|o| o.id).unwrap_or(0); self.pila.push((false, id_n));
         Ok(Some(self.objs.len() - 1))
     }

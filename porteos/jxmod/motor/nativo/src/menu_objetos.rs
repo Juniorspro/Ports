@@ -131,11 +131,14 @@ impl Juego {
                     let on = match mundo { Some(m) => self.mundo_activo(m.0), None => opc && self.jg.activo(it.trim_start_matches("opc:")) };
                     tarjeta(p, r, if on { rgba(0x173a66, 1.0) } else { PL }); if on { p.contorno(r[0], r[1], r[2], r[3], [4.0 * c; 4], 2.0 * c, AMA); }
                     let (iw, ih) = (70.0 * c, 50.0 * c); let (ix, iy) = (r[0] + (r[2] - iw) / 2.0, r[1] + 6.0 * c);
-                    if opc { p.icono(mundo.map_or(ico_opcion(it), |m| m.2), r[0] + (r[2] - ih) / 2.0, iy, ih, 2.0, [1.0; 4]);
+                    if it == "pri+" { p.icono("subir", r[0] + (r[2] - ih * 0.8) / 2.0, iy + ih * 0.1, ih * 0.8, 2.0, [1.0; 4]); }
+                    else if opc { p.icono(mundo.map_or(ico_opcion(it), |m| m.2), r[0] + (r[2] - ih) / 2.0, iy, ih, 2.0, [1.0; 4]);
                         let lc = [r[0] + r[2] - 10.0 * c, r[1] + 10.0 * c]; if on { p.disco(lc[0], lc[1], 7.0 * c, rgba(0x2f8ae8, 0.4)); } p.disco(lc[0], lc[1], 4.0 * c, if on { AMA } else { rgba(0x4a4b50, 1.0) }); }
                     else if atlas_ok { let (u0, v0) = ((k as u32 % ICO_COLS * ICO) as f32 / 1024.0, ((k as u32 / ICO_COLS) * ICO) as f32 / ah); let (u1, v1) = (u0 + ICO as f32 / 1024.0, v0 + ICO as f32 / ah);
                         let l = ih; let x0 = ix + (iw - l) / 2.0; p.quad(TEX_ICONOS, [[x0, iy], [x0 + l, iy], [x0 + l, iy + l], [x0, iy + l]], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [[1.0; 4]; 4]); }
                     let f = 11.0 * c; p.texto_max(Cara::S4, f, r[0] + 4.0 * c, iy + ih + 4.0 * c + f, T1, 0.0, &self.mo_nombre(it), r[2] - 8.0 * c);
+                    // (un prop importado: la cruz para borrarlo —roja fuerte después del primer toque—)
+                    if let Some(id) = it.strip_prefix("pri:") { let armada = self.pri.borrar.as_ref().map_or(false, |(b, h)| b == id && self.pri.t < *h); aero::boton_cerrar(p, cruz_pri(r, c), g.u, armada); }
                 }
                 alto_g = (items.len().div_ceil(g.cols)) as f32 * (g.tile[1] + g.gap) + 16.0 * c;
             });
@@ -180,6 +183,56 @@ impl Juego {
         let max_her = (filas as f32 * g.fila_h + 12.0 * c - lh[3]).max(0.0);
         if let Some(mm) = self.menu.as_mut() { mm.insp_x0 = g.panel_h[0]; mm.max_insp = (alto_insp - g.panel_h[3]).max(0.0); mm.scroll_insp = mm.scroll_insp.min(mm.max_insp); }
         if let Some(mm) = self.menu.as_mut() { mm.her_x0 = g.ven_h[0]; mm.max_her = max_her; mm.scroll_her = mm.scroll_her.min(max_her); mm.col_x1 = col[0] + col[2]; mm.max_cats = (alto_c - col[3]).max(0.0); mm.max_scroll = (alto_g - gr[3]).max(0.0); mm.scroll = mm.scroll.min(mm.max_scroll); mm.scroll_cats = mm.scroll_cats.min(mm.max_cats); }
+        // (la ventana de importar un prop, arriba de todo)
+        self.mo_pri_dibujar(p, w, h);
+    }
+    /// la ventana de importar un prop (priAbrir): la vista previa, los triángulos, el nombre, el tamaño, Cancelar y Guardar
+    fn mo_pri_dibujar(&mut self, p: &mut Pincel, w: f32, h: f32) {
+        let Some(v) = self.pri.ven.as_ref() else { return }; let u = aero::unidad(w, h); let c = u;
+        p.rect(0.0, 0.0, w, h, negro(0.45));
+        let (vw, vh) = ((500.0 * c).min(w - 24.0), (262.0 * c).min(h - 16.0)); let r = [(w - vw) / 2.0, (h - vh) / 2.0, vw, vh];
+        let ven = aero::ventana(p, r, u, &OpVentana { titulo: "Importar prop", ico: Some("subir"), atras: false, cerrar: true, blanco: false, apretado: 0 });
+        let cl = ven.cliente; p.rect(cl[0], cl[1], cl[2], cl[3], FONDO); p.borde(cl[0], cl[1], cl[2], cl[3], 1.0, negro(0.6));
+        // (la vista previa, con sus texturas, sobre la placa)
+        let lv = (cl[3] - 24.0 * c).min(cl[2] * 0.42); let (vx, vy) = (cl[0] + 12.0 * c, cl[1] + 12.0 * c);
+        p.rect(vx, vy, lv, lv, PL); p.borde(vx, vy, lv, lv, 1.0, LIN);
+        if v.vista_subida { p.quad(prop_importar::TEX_PRI_VISTA, [[vx, vy], [vx + lv, vy], [vx + lv, vy + lv], [vx, vy + lv]], [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], [[1.0; 4]; 4]); }
+        else if v.ocupado { let f = 12.0 * c; p.texto_c(Cara::S4, f, vx + lv / 2.0, vy + lv / 2.0 + f * 0.35, T2, 0.0, "Leyendo…"); }
+        // (a la derecha: los triángulos, el nombre, el tamaño y lo que pasa)
+        let x = vx + lv + 14.0 * c; let an = cl[0] + cl[2] - 12.0 * c - x; let mut y = cl[1] + 12.0 * c;
+        let dato = if v.tris > 0 { format!("{} triángulos", prop_importar::miles(v.tris)) } else if v.mal { String::new() } else { "Leyendo el archivo…".into() };
+        p.texto_max(Cara::S7, 13.0 * c, x, y + 13.0 * c, T1, 0.0, &dato, an); y += 24.0 * c;
+        p.texto_max(Cara::S4, 11.5 * c, x, y + 11.5 * c, T2, 0.0, "Nombre", an); y += 16.0 * c;
+        let rn = [x, y, an, 28.0 * c]; aero::campo(p, rn, u, &v.nombre, "Nombre del prop", false); y += 28.0 * c + 11.0 * c;
+        p.texto_max(Cara::S4, 11.5 * c, x, y + 11.5 * c, T2, 0.0, "Tamaño (el lado más largo)", an); y += 16.0 * c;
+        let tv = prop_importar::metros(v.tam); let aw = 64.0 * c; let rb = [x, y, an - aw - 8.0 * c, 24.0 * c];
+        let f = prop_importar::barra_de(v.tam); let (ty, kx) = (rb[1] + rb[3] / 2.0, rb[0] + rb[2] * f);
+        p.rect(rb[0], ty - 2.0 * c, rb[2], 4.0 * c, rgba(0x2a3546, 1.0)); p.rect(rb[0], ty - 2.0 * c, kx - rb[0], 4.0 * c, AMA);
+        p.disco(kx, ty, 9.0 * c, if v.leido.is_some() { NEG } else { T3 }); p.disco(kx, ty, 5.0 * c, AMA);
+        let fv = 12.5 * c; p.texto(Cara::S7, fv, rb[0] + rb[2] + 8.0 * c, p.at.base_centrada(Cara::S7, fv, fv, rb[1], rb[3]), T1, 0.0, &tv);
+        y += 24.0 * c + 8.0 * c;
+        if !v.estado.is_empty() && (v.tris > 0 || v.mal) { for (k, l) in p.at.renglones(Cara::S4, 11.0 * c, 0.0, &v.estado, an).iter().take(3).enumerate() { p.texto(Cara::S4, 11.0 * c, x, y + 11.0 * c + k as f32 * 14.0 * c, if v.mal { rgba(0xff7a6e, 1.0) } else { T2 }, 0.0, l); } }
+        // (los botones, abajo a la derecha)
+        let (bw, bh) = (104.0 * c, 28.0 * c); let rg = [cl[0] + cl[2] - 12.0 * c - bw, cl[1] + cl[3] - 12.0 * c - bh, bw, bh]; let rc = [rg[0] - 8.0 * c - bw, rg[1], bw, bh];
+        aero::boton(p, rc, u, "Cancelar", None, if v.guardando { aero::Est::Apagado } else { aero::Est::Normal });
+        aero::boton(p, rg, u, "Guardar", Some("si"), if v.leido.is_some() && !v.ocupado { aero::Est::Elegido } else { aero::Est::Apagado });
+        let cajas = [ven.r, ven.cerrar.unwrap_or([0.0; 4]), rn, rb, rc, rg];
+        if let Some(v) = self.pri.ven.as_mut() { v.cajas = cajas; }
+    }
+    /// un toque con la ventana de importar abierta: sólo cuenta lo de adentro
+    fn mo_pri_toque(&mut self, x: f32, y: f32) {
+        let Some(v) = self.pri.ven.as_ref() else { return }; let k = v.cajas; let con = v.leido.is_some();
+        if dentro(k[1], x, y) || dentro(k[4], x, y) { self.pri_cerrar(); return; }
+        if !dentro(k[0], x, y) { return; }
+        if dentro(k[2], x, y) && con { let n = v.nombre.clone(); self.pedir_texto(Escribir::PriNombre, "Nombre del prop", &n, 24, false); return; }
+        if dentro(aero::agrandar(k[3], 10.0, 12.0), x, y) { self.pri_barra((x - k[3][0]) / k[3][2].max(1.0)); return; }
+        if dentro(k[5], x, y) { self.pri_guardar(); }
+    }
+    /// arrastrar la barra del tamaño (true si el dedo está en ella)
+    pub(super) fn mo_pri_arrastre(&mut self, x: f32, y: f32) -> bool {
+        let Some(v) = self.pri.ven.as_ref() else { return false }; let b = v.cajas[3];
+        if !dentro(aero::agrandar(b, 30.0, 26.0), x, y) { return false; }
+        self.pri_barra((x - b[0]) / b[2].max(1.0)); true
     }
     /// el panel de la herramienta elegida (el de la derecha): su nombre, la ayuda y cada parámetro con sus valores para tocar
     fn mo_inspector(&self, p: &mut Pincel, g: &Geo) {
@@ -288,6 +341,7 @@ impl Juego {
     }
     /// un toque con el menú abierto (estilo nuevo)
     pub(super) fn mo_toque(&mut self, x: f32, y: f32, w: f32, h: f32) {
+        if self.pri.ven.is_some() { self.mo_pri_toque(x, y); return; }
         let Some(at) = self.ini.rec.atlas.as_ref() else { return }; let Some(mm) = self.menu.as_ref() else { return }; let g = geo(at, w, h, mm.pestana);
         // (la ventana de herramientas: elegir una —y tenerla en la mano— o tocar sus valores)
         if dentro(g.ven_h, x, y) {
@@ -318,7 +372,12 @@ impl Juego {
         let (cx, fy) = (((x - gr[0] - 8.0 * g.c) / (g.tile[0] + g.gap)).floor(), ((y - gr[1] - 8.0 * g.c + sc) / (g.tile[1] + g.gap)).floor());
         if cx < 0.0 || cx as usize >= g.cols || fy < 0.0 { return; }
         let i = fy as usize * g.cols + cx as usize;
-        if let Some(n) = self.mo_items().get(i).cloned() { self.pendientes.push(n); }
+        let Some(n) = self.mo_items().get(i).cloned() else { return };
+        // (Importados: «Importar prop» abre el selector; la cruz de uno, borrarlo)
+        if n == "pri+" { self.pri_elegir(false); return; }
+        if let Some(id) = n.strip_prefix("pri:") { let r = [gr[0] + 8.0 * g.c + cx * (g.tile[0] + g.gap), gr[1] + 8.0 * g.c + fy * (g.tile[1] + g.gap) - sc, g.tile[0], g.tile[1]];
+            if dentro(aero::agrandar(cruz_pri(r, g.c), 4.0 * g.c, 4.0 * g.c), x, y) { let id = id.to_string(); self.pri_cruz(&id); return; } }
+        self.pendientes.push(n);
     }
     fn mo_toque_inspector(&mut self, x: f32, y: f32, g: &Geo) {
         let Some(hh) = self.her.lista.get(self.her.sel) else { return }; let n = hh.n.clone(); let cajas = self.mo_cajas_param(g);
@@ -341,6 +400,8 @@ impl Juego {
 }
 
 /// una tarjeta de la grilla: redondeada, del color pedido, con el brillo del vidrio arriba
+/// la cruz de borrar de una tarjeta de un prop importado (arriba a la derecha)
+fn cruz_pri(r: [f32; 4], c: f32) -> [f32; 4] { let l = 18.0 * c; [r[0] + r[2] - l - 3.0 * c, r[1] + 3.0 * c, l, l] }
 fn tarjeta(p: &mut Pincel, r: [f32; 4], col: Col) {
     let ra = 4.0f32.min(r[3] * 0.1); let c = aero::camino(r[0], r[1], r[2], r[3], [ra; 4]);
     p.relleno(&c, col); p.degrade(&c, true, r[1], r[1] + r[3], &[(0.0, blanco(0.10)), (0.45, blanco(0.03)), (1.0, blanco(0.0))]);
