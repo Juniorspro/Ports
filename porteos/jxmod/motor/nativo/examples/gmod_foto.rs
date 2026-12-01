@@ -184,6 +184,20 @@ fn main() {
         println!("después: {:?}", j.her.opc_ctl); foto(&mut m, "9b_opciones_tocadas");
         j.menu = None; paso(&mut j, &mut m, 2);
     }
+    // (JXM_RAG=modelo,modelo…: muñecos de trapo de modelos cualquiera —gmod_rag.rs—: se ponen desde el menú y se mide que
+    // caigan, se queden quietos sin vibrar y no se desarmen: el tamaño del muñeco, la velocidad de sus piezas y lo hondo)
+    if let Ok(l) = std::env::var("JXM_RAG") {
+        for (k, r) in l.split(',').enumerate() {
+            let puede = j.gr_puede(r); let n0 = j.gmod.rags.len(); j.gmod_menu_poner(&format!("gmprop:{r}")); paso(&mut j, &mut m, 2);
+            println!("muñeco {r}: puede {puede} · muñecos {n0} → {} · piezas {}", j.gmod.rags.len(), j.gr_info().map(|x| x.0).unwrap_or(0));
+            if let Some((n, tam, _, piso)) = j.gr_info() { println!("  al ponerlo: {n} piezas · tamaño {tam:.2} m · lo más bajo {piso:.2}"); }
+            foto(&mut m, &format!("r{k}a"));
+            for t in [30, 90, 240] { paso(&mut j, &mut m, t - if t == 30 { 0 } else if t == 90 { 30 } else { 90 }); if let Some((n, tam, vmax, piso)) = j.gr_info() { println!("  cuadro {t}: {n} piezas · tamaño {tam:.2} m · vel. máx {vmax:.3} m/s · lo más bajo {piso:.2}"); } }
+            foto(&mut m, &format!("r{k}b"));
+            // (de cerca: el jugador a 1,2 m mirando hacia abajo al muñeco)
+            if let Some(c) = j.gr_centro() { j.jug.pos = [c[0], c[1] + 1.6, c[2] - 1.3]; j.jug.vel = [0.0; 3]; j.jug.yaw = 0.0; j.jug.pitch = -0.75; paso(&mut j, &mut m, 3); foto(&mut m, &format!("r{k}c")); }
+        }
+    }
     // (JXM_MENU=1: el menú de GMod: pestañas, listas, poner un prop de un spawnlist, un NPC y un vehículo)
     if std::env::var("JXM_MENU").is_ok() {
         j.gmod_abrir(); paso(&mut j, &mut m, 3);

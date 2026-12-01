@@ -6,8 +6,10 @@ use super::gmod_base::*;
 use super::*;
 
 /// las pestañas: nombre e ícono de 16 px de GMod (rb/jxp/ui/icon16)
-pub const TABS: [(&str, &str); 7] = [("Spawnlists", "application_view_tile"), ("Weapons", "gun"), ("Entities", "bricks"), ("NPCs", "monkey"), ("Vehicles", "car"), ("Pill Packs", "user"), ("Addons", "plugin")];
-pub const TAB_ADDONS: usize = 6;
+pub const TABS: [(&str, &str); 8] = [("Spawnlists", "application_view_tile"), ("Weapons", "gun"), ("Entities", "bricks"), ("NPCs", "monkey"), ("Vehicles", "car"), ("Pill Packs", "user"), ("Ragdolls", "male"), ("Addons", "plugin")];
+pub const TAB_ADDONS: usize = 7;
+/// la pestaña Ragdolls (gmod_rag.js: spawnRagdollsTab): los personajes y los modelos con .phy de varias piezas de cada addon
+pub const TAB_RAGS: usize = 6;
 /// la pestaña de los Pill Packs (gmod_pill.rs)
 pub const TAB_PILLS: usize = 5;
 /// (las armas de HL2 de la lista de GMod → las del juego: HL2_ARMAS de gmod_api.js)
@@ -99,7 +101,7 @@ impl Juego {
         let pms = self.gmp_lista();
         let nom = |r: &str| r.rsplit('/').next().unwrap_or(r).trim_end_matches(".mdl").to_string();
         if !pms.is_empty() { cats[3].push(CatM { n: "Personajes de los mods".into(), nivel: 0, ic: "jxp/ui/icon16/monkey.png".into(), items: pms.iter().map(|x| ItemM { id: format!("gmnpcm:{}", x.0), n: format!("{} (NPC)", nom(&x.0)), ic: None }).collect() }); }
-        let mut por_addon: Vec<CatM> = vec![];
+        let mut por_addon: Vec<CatM> = vec![]; let mut rags: Vec<CatM> = vec![];
         let infos: Vec<(String, Option<usize>, Vec<(String, String)>, Vec<(String, String)>)> = self.gmod.addons.iter().filter(|a| a.prendido).map(|a| (a.nombre.clone(), a.idx, a.sweps.clone(), a.sents.clone())).collect();
         let (npcs, vehs) = match self.gmod.gm.as_mut() { Some(g) => (g.lista("NPC"), g.lista("Vehicles")), None => (vec![], vec![]) };
         for (an, idx, sweps, sents) in infos {
@@ -124,6 +126,16 @@ impl Juego {
                 !(b.starts_with("v_") || b.starts_with("c_") || r.contains("/c_arms") || b.ends_with("_arms.mdl") || r.contains("/arms/") || fuera.contains(r) || b.starts_with("w_") || r.starts_with("models/weapons/") || b.ends_with("hand.mdl") || b.ends_with("hands.mdl") || r.contains("gib") || r.contains("debris") || r.contains("_chunk") || r.contains("shard"))
             }).cloned().collect();
             let con_fis: Vec<String> = sueltos.iter().filter(|r| arch.contains(&format!("{}.phy", &r[..r.len() - 4]))).cloned().collect();
+            // (la pestaña Ragdolls: sus personajes como muñeco y los modelos cuyo .phy trae dos o más piezas —gmrgDelAddon—, sin
+            // armas, manos ni pedazos de rotura)
+            {
+                let mut rg: Vec<ItemM> = mios.iter().map(|x| ItemM { id: format!("gmrag:{}", x.0), n: nom(&x.0), ic: None }).collect();
+                for r in &con_fis {
+                    let rl = r.to_lowercase(); if ["gib", "debris", "_chunk", "shard", "hands", "/weapons/"].iter().any(|x| rl.contains(x)) { continue; }
+                    if gm.archivo(&format!("{}.phy", &r[..r.len() - 4])).map_or(false, |b| gmod_rag::solidos(&b) >= 2) { rg.push(ItemM { id: format!("gmprop:{r}"), n: nom(r), ic: None }); }
+                }
+                if !rg.is_empty() { rags.push(CatM { n: an.clone(), nivel: 0, ic: "jxp/ui/icon16/folder_user.png".into(), items: rg }); }
+            }
             for r in if con_fis.is_empty() { sueltos } else { con_fis } { it.push(ItemM { id: format!("gmprop:{r}"), n: nom(&r), ic: None }); }
             if !it.is_empty() { por_addon.push(CatM { n: an.clone(), nivel: 1, ic: "jxp/ui/icon16/folder_brick.png".into(), items: it }); }
         }
@@ -142,6 +154,7 @@ impl Juego {
                 cats[TAB_PILLS].push(CatM { n: pk.trim_start_matches("gm:").into(), nivel: 0, ic: "jxp/ui/icon16/pill.png".into(), items: it });
             }
         }
+        cats[TAB_RAGS] = rags;
         if !por_addon.is_empty() { cats[0].push(CatM { n: "Addons".into(), nivel: 0, ic: "jxp/ui/icon16/plugin.png".into(), items: por_addon.iter().flat_map(|c| c.items.clone()).collect() }); cats[0].extend(por_addon); }
         self.gmod.menu.cats = cats; self.gmod.menu.hecho = true;
         let m = &mut self.gmod.menu; if m.cat >= m.cats[m.tab].len() { m.cat = 0; m.cat0 = 0; m.scroll = 0.0; }
@@ -156,12 +169,14 @@ impl Juego {
             Some(("arma", k)) => { if let Ok(k) = k.parse::<usize>() { self.gmod_guardar_arma(); self.armas.elegir(&mut self.fis, k); } self.gmod.panel = false; return; }
             // (un modelo con esqueleto de Valve y física de muñeco: como muñeco de trapo, gmEsMuneco)
             Some(("gmprop", r)) if self.gs_es_muneco(r) => { self.gmod.menu.pend.push(format!("gmrag:{r}")); self.gmod.panel = false; return; }
+            // (cualquier otro modelo con un .phy de varias piezas que nombran sus huesos: muñeco de trapo de verdad, gmod_rag.rs)
+            Some(("gmprop", r)) if self.gr_puede(r) => { self.gmod.menu.pend.push(format!("gmragg:{r}")); self.gmod.panel = false; return; }
             Some(("gmprop", m)) => lua(m, "local e = ents.Create(\"prop_physics\")\nif IsValid(e) then e:SetModel(k) e:SetPos(p) e:SetAngles(Angle(0, LocalPlayer():EyeAngles().y + 180, 0)) e:Spawn() e:Activate() end"),
             // (los NPC y los vehículos de las listas: su clase con su modelo y sus valores, como el spawnmenu de GMod)
             // (una clase del motor —npc_citizen, npc_combine_s, zombis…— es un NPC del juego, como gmnpcCrear; una clase del
             // addon —nextbots, SNPC— se crea con su Lua)
             // (lo de gmod_spawn.rs y gmod_pm.rs necesita el motor: queda pedido para el cuadro, gm_poner_juego)
-            Some(("gmnpc" | "gmveh" | "gmnpcm" | "gmrag" | "gmpm" | "pill" | "pillfin", _)) => { self.gmod.menu.pend.push(it.to_string()); self.gmod.panel = false; return; }
+            Some(("gmnpc" | "gmveh" | "gmnpcm" | "gmrag" | "gmragg" | "gmpm" | "pill" | "pillfin", _)) => { self.gmod.menu.pend.push(it.to_string()); self.gmod.panel = false; return; }
             _ => { self.gmod_poner(it); self.gmod.panel = false; return; }
         };
         if self.gmod.gm.is_none() { self.gmod_arrancar(); }
@@ -188,6 +203,7 @@ impl Juego {
             Some(("gmveh", k)) => { if !self.gs_veh_poner(m, k) { self.avisar(format!("No se pudo poner {k}: falta su modelo")); } }
             Some(("gmnpcm", r)) => self.gs_npc_modelo(m, r),
             Some(("gmrag", r)) => self.gs_rag_modelo(m, r),
+            Some(("gmragg", r)) => { self.gr_poner(m, r); }
             Some(("gmpm", r)) => self.gmp_elegir(m, &format!("gmpm:{r}")),
             Some(("pill", id)) => { self.pill_aplicar(m, id); self.gmod.menu.hecho = false; }
             Some(("pillfin", _)) => { self.pill_fin(m); self.gmod.menu.hecho = false; }

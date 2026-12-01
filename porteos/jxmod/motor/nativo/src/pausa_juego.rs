@@ -217,7 +217,7 @@ impl Juego {
     fn pz_borrar_todo(&mut self) {
         let Some(mp) = self.mapa.as_ref() else { return };
         for o in std::mem::take(&mut self.objs) { if let Some(id) = o.cuerpo { let _ = self.vehs.quitar(id, &self.fis, &mp.mundo); self.fis.quitar(id); self.aguas.olvidar(id); } }
-        self.npcs.todos(&mut self.fis); self.pila.clear(); self.proys.clear(); self.por_explotar.clear();
+        self.gr_quitar_todos(); self.npcs.todos(&mut self.fis); self.pila.clear(); self.proys.clear(); self.por_explotar.clear();
     }
 }
 impl super::inicio_juego::Inicio {

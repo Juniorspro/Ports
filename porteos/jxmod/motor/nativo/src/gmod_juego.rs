@@ -23,6 +23,8 @@ const TEX_GMOD: i64 = -3000;
 #[path = "gmod_emotes.rs"] pub mod gmod_emotes;
 // (los NPC y los vehículos de las listas de GMod: gmod_spawn.js)
 #[path = "gmod_spawn.rs"] mod gmod_spawn;
+// (muñecos de trapo de cualquier modelo: gmod_rag.js)
+#[path = "gmod_rag.rs"] pub(crate) mod gmod_rag;
 // (los Pill Packs: pillpacks.js y pill_gmod.js)
 #[path = "gmod_pill.rs"] pub mod gmod_pill;
 pub use gmod_base::{lector_carpetas, LectorRb, GM_LIB};
@@ -302,6 +304,8 @@ pub struct EnGmod {
     pub cuenta: BTreeMap<&'static str, u32>,
     /// los modelos de los addons (gmod_modelos.rs)
     pub mods: gmod_modelos::GmModelos,
+    /// los muñecos de trapo de modelos cualquiera (gmod_rag.rs) y el número del último
+    pub rags: Vec<gmod_rag::RagGm>, pub rag_sig: u32,
     /// lo que tardó en el último cuadro el dibujo 3D del Lua más armar y ubicar los modelos (ms)
     pub ms_3d: f32,
     /// lo que pidió el CalcView de los addons en este cuadro (la cámara del sable: tercera persona)
@@ -334,7 +338,7 @@ impl EnGmod {
     pub fn nueva(datos: Option<&Path>) -> EnGmod {
         let (tx, rx) = channel();
         EnGmod { gm: None, addons: vec![], pendientes: vec![], arma: None, base: 0, teclas: vec![], teclas_de: String::new(), carpeta_externa: None, datos: datos.map(|d| d.to_path_buf()), panel: false, scroll: 0.0, texs: vec![], hud_px: vec![], escala: 1.0,
-            http_bin: None, tienda: vec![], tx, rx, tienda_pedida: false, ms: 0.0, ms_prom: 0.0, pantalla: (1280.0, 720.0), buscado: false, cuenta: BTreeMap::new(), mods: Default::default(), ms_3d: 0.0, calc: None, usable: false, usar_ant: false, vgui_dedo: None, lector_rb: None, lib: None, jxp: None, menu: Default::default(), pm: Default::default(), veh_fis: HashMap::new(), modo_elegido: datos.and_then(|d| std::fs::read_to_string(d.join("gmod_modo.txt")).ok()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "auto".into()), modo_mapa: None, modo_fase: 0, modo_quiere: None, modo_barra: None, equipos_panel: false, muerto_t: 0.0, modo_t: 0, ws: Ws::default(), emo: Default::default(), bucles: HashMap::new(), t_snd: 0.0, pill: Default::default() }
+            http_bin: None, tienda: vec![], tx, rx, tienda_pedida: false, ms: 0.0, ms_prom: 0.0, pantalla: (1280.0, 720.0), buscado: false, cuenta: BTreeMap::new(), mods: Default::default(), rags: vec![], rag_sig: 0, ms_3d: 0.0, calc: None, usable: false, usar_ant: false, vgui_dedo: None, lector_rb: None, lib: None, jxp: None, menu: Default::default(), pm: Default::default(), veh_fis: HashMap::new(), modo_elegido: datos.and_then(|d| std::fs::read_to_string(d.join("gmod_modo.txt")).ok()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "auto".into()), modo_mapa: None, modo_fase: 0, modo_quiere: None, modo_barra: None, equipos_panel: false, muerto_t: 0.0, modo_t: 0, ws: Ws::default(), emo: Default::default(), bucles: HashMap::new(), t_snd: 0.0, pill: Default::default() }
     }
     fn apagados_ruta(&self) -> Option<PathBuf> { self.datos.as_ref().map(|d| d.join("gmod_apagados.txt")) }
     /// los addons de las carpetas (.gma y carpetas con lua/), en orden de nombre; los apagados quedan anotados
@@ -558,6 +562,7 @@ impl Juego {
         self.gmod_herramientas_sync();
         self.gmod_aplicar(m);
         self.gm_bucles_paso(dt, pausa);
+        self.gr_paso();
         let t3 = Instant::now(); self.gm_modelos_paso(m); self.gmp_paso(m); self.gmod.ms_3d += t3.elapsed().as_secs_f32() * 1000.0;
         self.gmod.ms = t0.elapsed().as_secs_f32() * 1000.0; self.gmod.ms_prom = self.gmod.ms_prom * 0.95 + self.gmod.ms * 0.05;
     }

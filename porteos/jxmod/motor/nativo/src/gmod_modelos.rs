@@ -448,6 +448,8 @@ impl Juego {
     pub fn gmod_vista_propia(&self) -> bool { self.gmod.arma.is_some() && self.gmod.mods.dib.vista.as_ref().map(|v| self.gmod.mods.modelos.get(&v.modelo).map(|x| x.as_ref().map(|y| y.piel.is_some()).unwrap_or(false)).unwrap_or(false)).unwrap_or(false) }
     /// ¿el personaje tiene en la mano el modelo de mundo del arma del addon (y no el del juego)?
     pub fn gmod_arma_mundo(&self) -> bool { self.gmod.arma.is_some() && self.gm_modelo_mundo().map(|r| self.gmod.mods.modelos.get(&r).map(|x| x.is_some()).unwrap_or(false)).unwrap_or(false) }
+    /// (gmod_rag.rs) un modelo con piel con estas matrices de piel
+    pub(crate) fn gm_items_modelo_pub(md: &ModeloGm, base: &M4, huesos: &[[f32; 12]], out: &mut Vec<ItemDin>) { Self::gm_items_modelo(md, base, Some(huesos), out) }
     fn gm_items_modelo(md: &ModeloGm, base: &M4, huesos: Option<&[[f32; 12]]>, out: &mut Vec<ItemDin>) {
         let esc = [0, 4, 8].iter().map(|&o| (base[o] * base[o] + base[o + 1] * base[o + 1] + base[o + 2] * base[o + 2]).sqrt()).fold(0.0f32, f32::max);
         match (huesos, &md.piel) {
@@ -484,6 +486,8 @@ impl Juego {
             match (x.vista, &vista_base) { (true, Some((vb, vinv))) => Self::gm_items_modelo(md, &m4::mul(vb, &m4::mul(vinv, &base)), x.huesos.as_deref(), items), _ => Self::gm_items_modelo(md, &base, x.huesos.as_deref(), items) }
             if x.vista { for it in &mut items[n0..] { it.fl |= FL_SIN_SOMBRA_GM | jxmotor::escena::FL_ARMA; it.esf[3] = -1.0; } }
         }
+        // (los muñecos de trapo de modelos cualquiera: gmod_rag.rs)
+        self.gr_items(items);
         for s in &d.sprites {
             let Some(Some(mat)) = self.gmod.mods.mats_spr.get(&clave_spr(&s.mat, s.color)) else { continue };
             if s.vista && vista_base.is_none() { continue; }

@@ -159,6 +159,7 @@ impl Juego {
             "Remove" => {
                 if let Some(i) = o { self.borrar_obj(i); }
                 else if let Some(n) = r.as_ref().and_then(|g| g.cuerpo).and_then(|c| self.npcs.de_cuerpo(c)) { self.npcs.quitar(n, &mut self.fis); }
+                else if let Some(c) = r.as_ref().and_then(|g| g.cuerpo) { self.gr_quitar_de(c); }
                 return;
             }
             "Duplicate" => {
