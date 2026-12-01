@@ -67,6 +67,8 @@ enum Pedido {
 /// `Gmod::anfitrion` + `como_any`
 struct Puente {
     t: f64, dt: f64, t0: Instant, pantalla: (f64, f64), escala: f32,
+    /// cuántas partículas de Lua pueden estar vivas (según la calidad)
+    tope_part: usize,
     jug: jxgmod::Jugador, cam: jxgmod::Camara, ent: jxgmod::Entrada, armas: jxgmod::Armas,
     /// los huesos del personaje del jugador (con nombres de GMod) y el arma en la mano (para los enganches del Lua)
     huesos_jug: Vec<(String, V3, [V3; 3])>, arma_mundo: Option<(V3, Quat)>,
@@ -132,6 +134,7 @@ pub(crate) fn wav_vuelve(b: &[u8]) -> Option<f32> {
 impl Anfitrion for Puente {
     fn tiempo(&self) -> f64 { self.t }
     fn dt(&self) -> f64 { self.dt }
+    fn tope_particulas(&self) -> usize { self.tope_part }
     fn reloj(&self) -> (f64, f64) {
         let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64() * 1000.0).unwrap_or(0.0);
         (ms, self.t0.elapsed().as_secs_f64())
@@ -439,7 +442,7 @@ impl Juego {
         let datos: BTreeMap<String, String> = self.datos.as_ref().and_then(|d| std::fs::read_to_string(d.join("gmod_datos.txt")).ok()).map(|s| s.lines().filter_map(|l| l.split_once('\t')).map(|(k, v)| (k.to_string(), v.replace("\\n", "\n"))).collect()).unwrap_or_default();
         let spawns = self.mapa.as_ref().map(|mp| mp.spawns.iter().map(|s| (v3(s.0), s.1.map(|y| y as f64))).collect()).unwrap_or_default();
         let p = Puente {
-            t: 0.0, dt: 1.0 / 60.0, t0: Instant::now(), pantalla: (1280.0, 720.0), escala: 1.0,
+            t: 0.0, dt: 1.0 / 60.0, t0: Instant::now(), pantalla: (1280.0, 720.0), escala: 1.0, tope_part: 3000,
             jug: jxgmod::Jugador::default(), cam: jxgmod::Camara::default(), ent: jxgmod::Entrada::default(), armas: jxgmod::Armas::default(), huesos_jug: Vec::new(), arma_mundo: None,
             cuerpos: BTreeMap::new(), sig: 0, pedidos: vec![], cmds: vec![], gm_armas: vec![], mapa: None, fis: None, letras: None,
             de_fis: HashMap::new(), a_fis: HashMap::new(), archivos: HashMap::new(), steam: self.gmod.datos.as_ref().map(|d| d.join("gbs")), mats: HashMap::new(), prefabs: nombres, caja, datos, datos_sucio: false,
@@ -630,10 +633,11 @@ impl Juego {
         let temblor = self.temblor;
         // (la cámara con que se dibujó el último cuadro: en tercera persona no son los ojos)
         let vista = if self.camara_ef() != 0 { Some(v3(self.jg.cam_ult)) } else { None };
+        let tope_part = [750, 1500, 2400][..].get(self.aj.calidad).copied().unwrap_or(3000);
         let Some(gm) = self.gmod.gm.as_ref() else { return };
         gm.anfitrion(|h| {
             let Some(p) = h.como_any().and_then(|a| a.downcast_mut::<Puente>()) else { return };
-            p.dt = dt as f64; p.t += dt as f64; p.pantalla = ((wf / escala) as f64, (hf / escala) as f64); p.escala = escala;
+            p.tope_part = tope_part; p.dt = dt as f64; p.t += dt as f64; p.pantalla = ((wf / escala) as f64, (hf / escala) as f64); p.escala = escala;
             p.cmds.clear();
             let j = &mut p.jug;
             j.pos = v3(jug.pos); j.vel = v3(jug.vel); j.vivo = vivo; j.vida = jug.vida as f64; j.yaw = jug.yaw as f64; j.pitch = -jug.pitch as f64;

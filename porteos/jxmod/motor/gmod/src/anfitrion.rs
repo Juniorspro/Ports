@@ -329,6 +329,8 @@ pub trait Anfitrion {
     fn sacudir(&mut self, fuerza: f64);
     /// un efecto de Lua de un addon (lua/effects): lo arma y lo dibuja el que dibuja (gmod_render.js en la web)
     fn efecto_lua(&mut self, _nombre: &str) {}
+    /// cuántas partículas de Lua puede haber vivas (según la calidad: 750 en Patata, 1500 en Bajo, 2400 en Medio, 3000)
+    fn tope_particulas(&self) -> usize { 3000 }
     /// ENT:DrawModel de una entidad
     fn dibujar_modelo(&mut self, _ent: f64) {}
     fn linterna(&mut self, _prender: bool) {}

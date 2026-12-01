@@ -502,7 +502,11 @@ fn montar_lua(e: &mut Estado, a: &Rc<RefCell<Addon>>) {
                         "entities" => crate::resto::registrar(e, false, &nombre, &Valor::Tabla(t2)),
                         _ => {
                             t2.borrow_mut().set_str("ClassName", cad(&nombre));
-                            if t2.borrow().meta().is_none() { if let Valor::Tabla(b) = gl.borrow().get_str("__EFFECT_BASE") { let m = Tabla::nueva_ref(); m.borrow_mut().set_str("__index", Valor::Tabla(b)); t2.borrow_mut().set_meta(Some(m)); } }
+                            if let Valor::Tabla(b) = gl.borrow().get_str("__EFFECT_BASE") {
+                                if t2.borrow().meta().is_none() { let m = Tabla::nueva_ref(); m.borrow_mut().set_str("__index", Valor::Tabla(b.clone())); t2.borrow_mut().set_meta(Some(m)); }
+                                // (para buscar_en_clase: lo que el efecto no define sale de la base)
+                                if t2.borrow().get_str("BaseClass").es_nil() { t2.borrow_mut().set_str("BaseClass", Valor::Tabla(b)); }
+                            }
                             g(|g| g.efectos.set(&nombre, t2));
                             a.borrow_mut().efectos.push(nombre.clone());
                         }
@@ -683,6 +687,7 @@ fn paso(e: &mut Estado, dt: f64, choques: &[Choque]) {
     // hooks de todos los cuadros
     hook(e, "Tick", SC, &[]);
     hook(e, "Think", SC, &[]);
+    crate::motor::efectos_paso(e);
     hook(e, "PlayerTick", S, &[jug.clone(), Valor::Nil]);
     hook(e, "PlayerPostThink", S, &[jug.clone()]);
     swep_paso(e);
@@ -733,18 +738,8 @@ fn paso(e: &mut Estado, dt: f64, choques: &[Choque]) {
         if solo_c || sep { metodo(e, &x, "Think", Lado::C, &[]); }
     }
     hijos_paso(e);
-    // partículas de ParticleEmitter
-    let q = g(|g| std::mem::take(&mut g.part_cola));
-    let ini = q.len().saturating_sub(200);
-    for p in &q[ini..] {
-        let Valor::Udata(u) = p else { continue };
-        let Some((pos, v, vida, t0, t1, a0, c, mat)) = u.con(|x: &crate::libs::Part| (x.p, x.v, x.vida, x.t0, x.t1, x.a0, x.c, x.mat.clone())) else { continue };
-        let tipo = if ["smoke", "dust", "fire", "flame"].iter().any(|k| mat.contains(k)) { "humo" } else { "chispa" };
-        let vida = jmax(0.05, jmin(8.0, if vida == 0.0 || vida.is_nan() { 1.0 } else { vida }));
-        let tam = jmax(0.01, t0 * GS / 2.0);
-        let crece = jmax(-1.0, jmin(10.0, t1 / jmax(0.01, t0) - 1.0));
-        h(|h| h.particula(pos, v, vida, tam, [c[0] / 255.0, c[1] / 255.0, c[2] / 255.0, jmax(0.0, jmin(1.0, a0 / 255.0))], tipo, Some(crece)));
-    }
+    // partículas de ParticleEmitter (gmrPartPaso)
+    crate::libs::part_paso(e, dt);
 }
 
 /// el CMoveData del cuadro y StartCommand, SetupMove, Move y FinishMove (gmaMovimientoLua)

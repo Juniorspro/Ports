@@ -326,8 +326,50 @@ fn de_json(s: &[u8]) -> Option<Valor> { let mut l = Lector { s, i: 0 }; let v = 
 pub(crate) struct EfData(pub TablaRef);
 fn efd(v: &Valor) -> Option<TablaRef> { match v { Valor::Udata(u) => u.con(|x: &EfData| x.0.clone()), _ => None } }
 /// una partícula de un ParticleEmitter
-pub(crate) struct Part { pub mat: String, pub p: V3, pub v: V3, pub vida: f64, pub t0: f64, pub t1: f64, pub a0: f64, pub a1: f64, pub c: [f64; 3], pub g: V3 }
-pub(crate) struct Emisor(pub Valor);
+/// (como en la web, gmrApiParticulas: material, tamaño, alfa y color que van del principio al fin, velocidad, gravedad,
+/// freno del aire, giro, choque con rebote y su función, su Think, el largo —estiradas a lo largo de la velocidad— y el
+/// ángulo en los emisores 3D)
+pub(crate) struct Part {
+    pub em: Valor, pub mat: String, pub p: V3, pub v: V3, pub g: V3, pub vida: f64, pub t: f64, pub s0: f64, pub s1: f64, pub a0: f64, pub a1: f64, pub c: [f64; 3],
+    pub roll: f64, pub droll: f64, pub aire: f64, pub choca: bool, pub rebote: f64, pub l0: f64, pub l1: f64, pub ang: Option<[f64; 3]>, pub dang: Option<[f64; 3]>,
+    pub think: Valor, pub prox: f64, pub cb: Valor, pub vivo: bool,
+    /// los campos que le pone el Lua (los fogonazos de la TFA Base le guardan FollowEnt y Att)
+    pub ex: Option<TablaRef>,
+}
+/// un CLuaEmitter: dónde está, si es 3D (cuadros con su ángulo en vez de carteles), si sigue y si se dibuja
+pub(crate) struct Emisor { pub p: [f64; 3], pub d3: bool, pub vivo: bool, pub nodraw: bool }
+/// gmrPartPaso: mueve las partículas vivas (gravedad, aire, giro, choque con rebote) y corre su Think
+pub(crate) fn part_paso(e: &mut Estado, dt: f64) {
+    let l = g(|g| std::mem::take(&mut g.part_cola));
+    if l.is_empty() { return; }
+    let ct = h(|h| h.tiempo());
+    let mut vivas = Vec::with_capacity(l.len());
+    for x in l {
+        let Valor::Udata(u) = &x else { continue };
+        let r = u.con_mut(|q: &mut Part| {
+            q.t += dt; if q.t >= q.vida || !q.vivo { return None; }
+            q.v = q.v.add(q.g.scale(dt)); if q.aire != 0.0 { q.v = q.v.scale((1.0 - q.aire * dt * 0.01).max(0.0)); }
+            let p0 = q.p; q.p = q.p.add(q.v.scale(dt)); q.roll += q.droll * dt;
+            if let (Some(d), Some(a)) = (q.dang, q.ang.as_mut()) { for i in 0..3 { a[i] += d[i] * dt; } }
+            let think = if matches!(q.think, Valor::Func(_)) && ct >= q.prox { q.prox = ct + 1e9; Some(q.think.clone()) } else { None };
+            Some((p0, q.p, q.choca, think))
+        }).flatten();
+        let Some((p0, p1, choca, think)) = r else { continue };
+        if choca {
+            let d = p1.sub(p0); let l = d.len();
+            if l > 1e-5 {
+                let dn = d.scale(1.0 / l);
+                if let Some(gp) = h(|h| h.raycast(p0, dn, l, &[])) {
+                    let cb = u.con_mut(|q: &mut Part| { q.p = gp.p.add(gp.n.scale(0.01)); let vn = q.v.dot(gp.n); q.v = q.v.sub(gp.n.scale(2.0 * vn)).scale(q.rebote); q.cb.clone() }).unwrap_or(Valor::Nil);
+                    if let Valor::Func(_) = cb { llamar(e, &cb, Lado::C, &[x.clone(), vv(gp.p), vvd(gp.n)]); }
+                }
+            }
+        }
+        if let Some(f) = think { llamar(e, &f, Lado::C, &[x.clone()]); }
+        vivas.push(x);
+    }
+    g(|g| { let nuevas = std::mem::take(&mut g.part_cola); g.part_cola = vivas; g.part_cola.extend(nuevas); });
+}
 /// un CSoundPatch
 pub(crate) struct Parche { pub id: u32, pub e: Valor, pub s: Valor, pub vol: Valor, pub tono: Valor, pub on: bool }
 
@@ -434,7 +476,7 @@ pub(crate) fn instalar(e: &mut Estado) {
     def(&gl, "GetConVarString", |_, a, o| { let nm = js_str(&ar(a, 0)); s(o, &if cv_hay(&nm) { g(|g| g.cvars.get(&nm).map(|c| c.borrow().v.clone())).unwrap_or_default() } else { String::new() }) });
     def(&gl, "ConVarExists", |_, a, o| b(o, cv_hay(&js_str(&ar(a, 0)))));
     def(&gl, "RunConsoleCommand", |e, a, _| { let v = unir(e, a, b" ")?; consola2(e, &String::from_utf8_lossy(&v)); Ok(()) });
-    def(&gl, "ParticleEmitter", |_, a, o| { let mt = g(|g| g.mt.emisor.clone()); ok1(o, Valor::Udata(Udata::nueva(Emisor(ar(a, 0)), mt))) });
+    def(&gl, "ParticleEmitter", |_, a, o| { let mt = g(|g| g.mt.emisor.clone()); ok1(o, Valor::Udata(Udata::nueva(Emisor { p: vec_de(&ar(a, 0)).unwrap_or([0.0; 3]), d3: ar(a, 1).es_verdad(), vivo: true, nodraw: false }, mt))) });
     def(&gl, "EffectData", |_, _, o| { let mt = g(|g| g.mt.efecto.clone()); ok1(o, Valor::Udata(Udata::nueva(EfData(Tabla::nueva_ref()), mt))) });
     def(&gl, "DamageInfo", |_, _, o| ok1(o, dmg_info(0.0, None, None, None)));
     def(&gl, "ClientsideModel", |_, a, o| {
@@ -957,36 +999,84 @@ pub(crate) fn instalar(e: &mut Estado) {
         let pem = Tabla::nueva_ref();
         let pei = Tabla::nueva_ref();
         pem.borrow_mut().set_str("__index", Valor::Tabla(pei.clone()));
+        fn qe<R>(a: &[Valor], f: impl FnOnce(&mut Emisor) -> R) -> Option<R> { match &ar(a, 0) { Valor::Udata(u) => u.con_mut(f), _ => None } }
         def(&pei, "Add", |_, a, o| {
-            let mat = { let v = ar(a, 1); if js_t(&v) { js_str(&v) } else { String::new() } };
-            let p = match vec_de(&ar(a, 2)) { Some(v) => a_juego(v), None => { let ep = match &ar(a, 0) { Valor::Udata(u) => u.con(|x: &Emisor| vec_de(&x.0)).flatten(), _ => None }; a_juego(ep.unwrap_or([0.0; 3])) } };
+            // (pasado el tope —según la calidad—, o con el emisor ya terminado, va una partícula fantasma que no se dibuja: casi
+            // ningún addon mira si Add devolvió nil)
+            let em = ar(a, 0);
+            let Some((ep, vivo)) = qe(a, |x| (x.p, x.vivo)) else { return ok1(o, Valor::Nil) };
+            let tope = h(|h| h.tope_particulas());
+            let fant = !vivo || g(|g| g.part_cola.len()) >= tope;
+            let mat = if fant { String::new() } else { crate::modelos::mat_nombre(&ar(a, 1)).trim_start_matches("materials/").to_string() };
+            let p = a_juego(vec_de(&ar(a, 2)).unwrap_or(ep));
             let mt = g(|g| g.mt.part.clone());
-            let q = Valor::Udata(Udata::nueva(Part { mat, p, v: V3::default(), vida: 1.0, t0: 10.0, t1: 0.0, a0: 255.0, a1: 0.0, c: [255.0; 3], g: V3::default() }, mt));
-            g(|g| g.part_cola.push(q.clone()));
+            let q = Valor::Udata(Udata::nueva(Part { em, mat, p, v: V3::default(), g: V3::default(), vida: 1.0, t: 0.0, s0: 10.0, s1: 0.0, a0: 255.0, a1: 255.0, c: [255.0; 3],
+                roll: 0.0, droll: 0.0, aire: 0.0, choca: false, rebote: 0.3, l0: 0.0, l1: 0.0, ang: None, dang: None, think: Valor::Nil, prox: 0.0, cb: Valor::Nil, vivo: !fant, ex: None }, mt));
+            if !fant { g(|g| g.part_cola.push(q.clone())); }
             ok1(o, q)
         });
-        for k in ["Finish", "SetNearClip", "SetNoDraw", "SetPos", "SetBBox", "Draw"] { def(&pei, k, nada); }
-        def(&pei, "GetNumActiveParticles", |_, _, o| n(o, 0.0));
-        def(&pei, "Is3D", |_, _, o| b(o, false));
-        def(&pei, "IsValid", |_, _, o| b(o, true));
+        def(&pei, "Finish", |_, a, _| { qe(a, |x| x.vivo = false); Ok(()) });
+        def(&pei, "SetPos", |_, a, _| { if let Some(p) = vec_de(&ar(a, 1)) { qe(a, |x| x.p = p); } Ok(()) });
+        def(&pei, "GetPos", |_, a, o| ok1(o, nva(qe(a, |x| x.p).unwrap_or([0.0; 3]))));
+        def(&pei, "SetNoDraw", |_, a, _| { let v = ar(a, 1).es_verdad(); qe(a, |x| x.nodraw = v); Ok(()) });
+        def(&pei, "Is3D", |_, a, o| b(o, qe(a, |x| x.d3).unwrap_or(false)));
+        def(&pei, "IsValid", |_, a, o| b(o, qe(a, |x| x.vivo).unwrap_or(false)));
+        def(&pei, "GetNumActiveParticles", |_, a, o| { let em = ar(a, 0); n(o, g(|g| g.part_cola.iter().filter(|q| match q { Valor::Udata(u) => u.con(|p: &Part| p.em.crudo_igual(&em)).unwrap_or(false), _ => false }).count()) as f64) });
+        for k in ["SetNearClip", "SetBBox", "Draw", "SetParticleCullRadius"] { def(&pei, k, nada); }
         g(|g| g.mt.emisor = Some(pem));
         let ptm = Tabla::nueva_ref();
         let pti = Tabla::nueva_ref();
-        ptm.borrow_mut().set_str("__index", Valor::Tabla(pti.clone()));
+        let pti2 = pti.clone();
+        def(&ptm, "__index", move |_, a, o| {
+            let k = ar(a, 1);
+            let f = pti2.borrow().get(&k);
+            if !f.es_nil() { return ok1(o, f); }
+            ok1(o, match &ar(a, 0) { Valor::Udata(u) => u.con(|q: &Part| q.ex.as_ref().map(|t| t.borrow().get(&k))).flatten().unwrap_or(Valor::Nil), _ => Valor::Nil })
+        });
+        def(&ptm, "__newindex", |_, a, _| {
+            let (k, v) = (ar(a, 1), ar(a, 2));
+            if let Valor::Udata(u) = &ar(a, 0) { u.con_mut(|q: &mut Part| q.ex.get_or_insert_with(Tabla::nueva_ref).borrow_mut().set(k, v)); }
+            Ok(())
+        });
+        ptm.borrow_mut().set_str("MetaName", cad("CLuaParticle"));
         fn pq(a: &[Valor], f: impl FnOnce(&mut Part)) { if let Valor::Udata(u) = &ar(a, 0) { u.con_mut(f); } }
-        def(&pti, "SetVelocity", |_, a, _| { let v = vgr(vec_de(&ar(a, 1)).unwrap_or([f64::NAN; 3])); pq(a, |q| q.v = v); Ok(()) });
-        def(&pti, "SetDieTime", |_, a, _| { let v = num(&ar(a, 1), 1.0); pq(a, |q| q.vida = v); Ok(()) });
-        def(&pti, "SetLifeTime", nada);
-        def(&pti, "SetStartSize", |_, a, _| { let v = num(&ar(a, 1), 10.0); pq(a, |q| q.t0 = v); Ok(()) });
-        def(&pti, "SetEndSize", |_, a, _| { let v = num(&ar(a, 1), 0.0); pq(a, |q| q.t1 = v); Ok(()) });
-        def(&pti, "SetStartAlpha", |_, a, _| { let v = num(&ar(a, 1), 255.0); pq(a, |q| q.a0 = v); Ok(()) });
-        def(&pti, "SetEndAlpha", |_, a, _| { let v = num(&ar(a, 1), 0.0); pq(a, |q| q.a1 = v); Ok(()) });
+        fn pl<R>(a: &[Valor], f: impl FnOnce(&Part) -> R) -> Option<R> { match &ar(a, 0) { Valor::Udata(u) => u.con(f), _ => None } }
+        macro_rules! num_campo { ($set:literal, $get:literal, $c:ident, $d:expr) => {
+            def(&pti, $set, |_, a, _| { let v = num(&ar(a, 1), $d); pq(a, |q| q.$c = v); Ok(()) });
+            def(&pti, $get, |_, a, o| n(o, pl(a, |q| q.$c).unwrap_or($d)));
+        } }
+        num_campo!("SetLifeTime", "GetLifeTime", t, 0.0);
+        num_campo!("SetStartSize", "GetStartSize", s0, 10.0);
+        num_campo!("SetEndSize", "GetEndSize", s1, 0.0);
+        num_campo!("SetStartAlpha", "GetStartAlpha", a0, 255.0);
+        num_campo!("SetEndAlpha", "GetEndAlpha", a1, 0.0);
+        num_campo!("SetStartLength", "GetStartLength", l0, 0.0);
+        num_campo!("SetEndLength", "GetEndLength", l1, 0.0);
+        num_campo!("SetAirResistance", "GetAirResistance", aire, 0.0);
+        num_campo!("SetRoll", "GetRoll", roll, 0.0);
+        num_campo!("SetRollDelta", "GetRollDelta", droll, 0.0);
+        num_campo!("SetBounce", "GetBounce", rebote, 0.3);
+        def(&pti, "SetDieTime", |_, a, _| { let v = num(&ar(a, 1), 1.0).max(0.01); pq(a, |q| q.vida = v); Ok(()) });
+        def(&pti, "GetDieTime", |_, a, o| n(o, pl(a, |q| q.vida).unwrap_or(1.0)));
         def(&pti, "SetColor", |_, a, _| { let c = [num(&ar(a, 1), 255.0), num(&ar(a, 2), 255.0), num(&ar(a, 3), 255.0)]; pq(a, |q| q.c = c); Ok(()) });
-        def(&pti, "SetGravity", |_, a, _| { let v = vgr(vec_de(&ar(a, 1)).unwrap_or([f64::NAN; 3])); pq(a, |q| q.g = v); Ok(()) });
-        def(&pti, "GetPos", |_, a, o| ok1(o, match &ar(a, 0) { Valor::Udata(u) => u.con(|q: &Part| q.p).map(vv).unwrap_or(Valor::Nil), _ => Valor::Nil }));
-        def(&pti, "SetPos", |_, a, _| { let p = a_juego(vec_de(&ar(a, 1)).unwrap_or([f64::NAN; 3])); pq(a, |q| q.p = p); Ok(()) });
-        def(&pti, "GetVelocity", |_, a, o| ok1(o, match &ar(a, 0) { Valor::Udata(u) => u.con(|q: &Part| q.v).map(vvr).unwrap_or(Valor::Nil), _ => Valor::Nil }));
-        for k in ["SetRoll", "SetRollDelta", "SetAirResistance", "SetCollide", "SetBounce", "SetLighting", "SetAngles", "SetAngleVelocity", "SetStartLength", "SetEndLength", "SetCollideCallback", "SetThinkFunction", "SetNextThink", "SetVelocityScale", "SetMaterial"] { def(&pti, k, nada); }
+        def(&pti, "GetColor", |_, a, o| { for x in pl(a, |q| q.c).unwrap_or([255.0; 3]) { o.push(Valor::Num(x)); } Ok(()) });
+        def(&pti, "SetVelocity", |_, a, _| { if let Some(v) = vec_de(&ar(a, 1)) { let v = vgr(v); pq(a, |q| q.v = v); } Ok(()) });
+        def(&pti, "GetVelocity", |_, a, o| ok1(o, pl(a, |q| q.v).map(vvr).unwrap_or(Valor::Nil)));
+        def(&pti, "SetGravity", |_, a, _| { if let Some(v) = vec_de(&ar(a, 1)) { let v = vgr(v); pq(a, |q| q.g = v); } Ok(()) });
+        def(&pti, "GetGravity", |_, a, o| ok1(o, pl(a, |q| q.g).map(vvr).unwrap_or(Valor::Nil)));
+        def(&pti, "SetPos", |_, a, _| { if let Some(v) = vec_de(&ar(a, 1)) { let p = a_juego(v); pq(a, |q| q.p = p); } Ok(()) });
+        def(&pti, "GetPos", |_, a, o| ok1(o, pl(a, |q| q.p).map(vv).unwrap_or(Valor::Nil)));
+        def(&pti, "SetAngles", |_, a, _| { if let Some(v) = ang_de(&ar(a, 1)) { pq(a, |q| q.ang = Some(v)); } Ok(()) });
+        def(&pti, "GetAngles", |_, a, o| ok1(o, naa(pl(a, |q| q.ang).flatten().unwrap_or([0.0; 3]))));
+        def(&pti, "SetAngleVelocity", |_, a, _| { if let Some(v) = ang_de(&ar(a, 1)) { pq(a, |q| q.dang = Some(v)); } Ok(()) });
+        def(&pti, "GetAngleVelocity", |_, a, o| ok1(o, naa(pl(a, |q| q.dang).flatten().unwrap_or([0.0; 3]))));
+        def(&pti, "SetCollide", |_, a, _| { let v = ar(a, 1).es_verdad(); pq(a, |q| q.choca = v); Ok(()) });
+        def(&pti, "SetCollideCallback", |_, a, _| { let f = ar(a, 1); pq(a, |q| q.cb = if matches!(f, Valor::Func(_)) { f } else { Valor::Nil }); Ok(()) });
+        def(&pti, "SetThinkFunction", |_, a, _| { let f = ar(a, 1); pq(a, |q| q.think = if matches!(f, Valor::Func(_)) { f } else { Valor::Nil }); Ok(()) });
+        def(&pti, "SetNextThink", |_, a, _| { let v = num(&ar(a, 1), 0.0); pq(a, |q| q.prox = v); Ok(()) });
+        def(&pti, "SetMaterial", |_, a, _| { let m = crate::modelos::mat_nombre(&ar(a, 1)).trim_start_matches("materials/").to_string(); pq(a, |q| q.mat = m); Ok(()) });
+        def(&pti, "GetMaterial", |_, a, o| { let m = pl(a, |q| q.mat.clone()).unwrap_or_default(); ok1(o, crate::resto::material(&m)) });
+        for k in ["SetLighting", "SetVelocityScale", "SetCollideCallbackFunction", "SetStartCollideWithWorld", "SetWorldCollide"] { def(&pti, k, nada); }
         g(|g| g.mt.part = Some(ptm));
         let vac = Tabla::nueva_ref();
         def(&vac, "__index", |_, a, o| {

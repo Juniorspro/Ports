@@ -626,7 +626,7 @@ pub(crate) fn efecto(e: &mut Estado, n: &str, d: Option<TablaRef>) {
     let o = vec_de(&gd("Origin")).map(a_juego).unwrap_or(cam);
     let nl = vec_de(&gd("Normal")).map(dg).unwrap_or(v3(0.0, 1.0, 0.0));
     let ln = n.to_lowercase();
-    if g(|g| g.efectos.has(&ln)) { h(|h| h.efecto_lua(&ln)); return; }
+    if g(|g| g.efectos.has(&ln)) { efecto_lua(e, &ln, d); return; }
     let ent = gd("Entity");
     let mia = es_ent(&ent) && (es_jug(&ent) || g(|g| g.swep.as_ref().map(|w| mismo(w, &ent)).unwrap_or(false)) || ce(&ent, |x| (x.tipo == TipoEnt::Arma && x.dueno.as_ref().map(es_jug).unwrap_or(false)) || x.tipo == TipoEnt::Vm).unwrap_or(false));
     if ln.contains("tracer") { if let Some(a) = vec_de(&gd("Start")).map(a_juego) { h(|h| h.efecto_traza(a, o)); } return; }
@@ -645,6 +645,42 @@ pub(crate) fn efecto(e: &mut Estado, n: &str, d: Option<TablaRef>) {
     else if ln.contains("impact") { h(|h| h.efecto_impacto(o, nl, false)); }
     else if ln.contains("splash") || ln.contains("water") { for _ in 0..10 { let v = v3(e.azar() * 2.0 - 1.0, 2.0 + e.azar() * 3.0, e.azar() * 2.0 - 1.0); h(|h| h.particula(o, v, 0.8, 0.06, [0.7, 0.8, 1.0, 0.8], "gota", None)); } }
     else if ln.contains("smoke") || ln.contains("dust") || ln.contains("thumper") { for _ in 0..6 { let v = v3(e.azar() - 0.5, 0.6, e.azar() - 0.5); h(|h| h.particula(o, v, 2.0, 0.5, [0.6, 0.6, 0.6, 0.5], "humo", None)); } }
+}
+
+/// gmrEfecto: un EFFECT de lua/effects es una entidad del cliente (no está en GMA.ents): Init(data) al crearse, Think cada
+/// cuadro (efectos_paso) y Render en la pasada (modelos::dibujar). A lo sumo 800 vivos
+fn efecto_lua(e: &mut Estado, ln: &str, d: Option<TablaRef>) {
+    if g(|g| g.ef_vivos.len()) >= 800 { return; }
+    h(|h| h.efecto_lua(ln));
+    let x = nueva_ent(ln, TipoEnt::Ent);
+    let id = ent_id(&x).unwrap_or(0);
+    g(|g| g.ent_delete(id));
+    let gd = |k: &str| d.as_ref().map(|t| tget(t, k)).unwrap_or(Valor::Nil);
+    let (o, an) = (vec_de(&gd("Origin")).map(a_juego), ang_de(&gd("Angles")));
+    ce(&x, |y| { y.creado = true; y.cs = true; y.solo_c = true; if let Some(o) = o { y.pos = o; } if let Some(a) = an { y.q = ang_quat(a); } });
+    let dv = match &d { Some(t) => { let mt = g(|g| g.mt.efecto.clone()); Valor::Udata(jxlua::Udata::nueva(crate::libs::EfData(t.clone()), mt)) } None => Valor::Nil };
+    metodo(e, &x, "Init", Lado::C, &[dv]);
+    if ce(&x, |y| y.vivo).unwrap_or(false) { let t = h(|h| h.tiempo()); g(|g| g.ef_vivos.push((x, t))); }
+}
+/// gmrEfectosPaso: Think de cada efecto vivo; se termina si devuelve false o nada (o a los 30 s), con su OnRemove
+pub(crate) fn efectos_paso(e: &mut Estado) {
+    let l = g(|g| std::mem::take(&mut g.ef_vivos));
+    if l.is_empty() { return; }
+    let t = h(|h| h.tiempo());
+    let mut vivos = Vec::with_capacity(l.len());
+    for (x, t0) in l {
+        if !ce(&x, |y| y.vivo).unwrap_or(false) { continue; }
+        if t - t0 > 30.0 { ce(&x, |y| y.vivo = false); continue; }
+        let r = metodo(e, &x, "Think", Lado::C, &[]);
+        if matches!(r.first(), None | Some(Valor::Nil) | Some(Valor::Bool(false))) {
+            ce(&x, |y| y.vivo = false);
+            let fr = ce(&x, |y| y.clase.clone()).and_then(|c| clase_tabla(&c, Lado::C)).map(|c| c.borrow().get_str("OnRemove")).unwrap_or(Valor::Nil);
+            if let Valor::Func(_) = fr { llamar(e, &fr, Lado::C, &[x.clone()]); }
+            continue;
+        }
+        vivos.push((x, t0));
+    }
+    g(|g| { let nuevos = std::mem::take(&mut g.ef_vivos); g.ef_vivos = vivos; g.ef_vivos.extend(nuevos); });
 }
 
 // ---------------- teclas ----------------

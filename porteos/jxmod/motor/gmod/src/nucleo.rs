@@ -177,6 +177,8 @@ pub(crate) struct Gma {
     pub clases: OrdenS<ClaseReg>,
     pub armas: OrdenS<ClaseReg>,
     pub efectos: OrdenS<TablaRef>,
+    /// los efectos de Lua vivos (gmrEfecto): su entidad del cliente y cuándo nació
+    pub ef_vivos: Vec<(Valor, f64)>,
     pub cvars: HashMap<String, Rc<RefCell<Cvar>>>,
     pub cmds: HashMap<String, (Valor, Lado)>,
     pub fuentes: HashMap<String, String>,
@@ -329,7 +331,7 @@ impl Gma {
     pub fn nuevo() -> Gma {
         Gma {
             ctx: Lado::S, oy: 0.0, hooks: OrdenS::default(), timers: Vec::new(), t_simples: Vec::new(), net_s: HashMap::new(), net_c: HashMap::new(), net_cola: Vec::new(),
-            ents: Vec::new(), ents_idx: HashMap::new(), nid: 1000, clases: OrdenS::default(), armas: OrdenS::default(), efectos: OrdenS::default(), cvars: HashMap::new(),
+            ents: Vec::new(), ents_idx: HashMap::new(), nid: 1000, clases: OrdenS::default(), armas: OrdenS::default(), efectos: OrdenS::default(), ef_vivos: Vec::new(), cvars: HashMap::new(),
             cmds: HashMap::new(), fuentes: HashMap::new(), err_cuenta: HashMap::new(), ult_err: false, jug: Valor::Nil, mundo: Valor::Nil, null: Valor::Nil, swep: None,
             armas_jug: Orden::default(), armas_juego: HashMap::new(), ent_por_obj: HashMap::new(), hijos: Vec::new(), hijos_orden: None,
             mt: Metas::default(), metas: Orden::default(), faltan: HashMap::new(), ov_s: None, ov_c: None, modo: None, cuadro: 0, iniciando: None, ini_c: None, cargando_clase: None,
@@ -664,7 +666,7 @@ pub(crate) fn en_lado<R>(e: &mut Estado, ctx: Lado, f: impl FnOnce(&mut Estado) 
 /// claseTabla: la tabla de la clase (ENT/SWEP) del lado pedido
 pub(crate) fn clase_tabla(nombre: &str, ctx: Lado) -> Option<TablaRef> {
     g(|g| {
-        let c = g.clases.get(nombre).or_else(|| g.armas.get(nombre))?;
+        let Some(c) = g.clases.get(nombre).or_else(|| g.armas.get(nombre)) else { return if ctx == Lado::C { g.efectos.get(nombre).cloned() } else { None } };
         if ctx == Lado::C && c.c.is_some() { c.c.clone() } else { c.s.clone().or_else(|| c.c.clone()) }
     })
 }

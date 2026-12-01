@@ -644,6 +644,13 @@ fn instalar_api(_e: &mut Estado) {
         if es_jug(&x) { if let Some(r) = eng_jug(i) { return ok1(o, r); } }
         let Some((md, w)) = mundo(&x) else { return Ok(()) };
         let Some(ad) = md.m.adjuntos.get(i.max(0) as usize).filter(|_| i >= 0) else { return Ok(()) };
+        // (la vista: con el hueso en el mundo donde está la vista —la boca del arma para las trazadoras y los chorros—; antes
+        // salía el punto en el espacio del modelo, cerca del origen del mapa)
+        if es_vm(&x) { if let Some(b) = vm_hueso(ad.hueso.max(0) as usize) {
+            let a = ad.m.map(|v| v as f64); let a4 = [a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], 0.0, 0.0, 0.0, 1.0];
+            let m = crate::matriz::mul(&b, &a4);
+            return ok1(o, tabla_kv(vec![("Pos", nv(m[3], m[7], m[11])), ("Ang", naa(mat_ang([m[0], m[4], m[8]], [m[1], m[5], m[9]], [m[2], m[6], m[10]]))), ("Bone", Valor::Num(ad.hueso as f64))]));
+        } }
         let m = if ad.hueso >= 0 && (ad.hueso as usize) < w.len() { gmf::mul34(&w[ad.hueso as usize], &ad.m) } else { ad.m };
         let (p, an_) = a_mundo(&x, m); ok1(o, tabla_kv(vec![("Pos", vv(p)), ("Ang", naa(an_)), ("Bone", Valor::Num(ad.hueso as f64))]))
     }));
@@ -816,7 +823,7 @@ fn vista_cuadro(e: &mut Estado, dt: f64) -> Option<VistaArma> {
     Some(VistaArma { modelo: r, fov, flip, huesos, piel, lugar, manos })
 }
 fn t_(v: &Valor) -> bool { v.es_verdad() }
-fn mat_nombre(v: &Valor) -> String { match v { Valor::Udata(u) => u.con(|m: &crate::resto::Mat| m.n.clone()).unwrap_or_default(), Valor::Cad(_) => js_str(v), _ => String::new() } }
+pub(crate) fn mat_nombre(v: &Valor) -> String { match v { Valor::Udata(u) => u.con(|m: &crate::resto::Mat| m.n.clone()).unwrap_or_default(), Valor::Cad(_) => js_str(v), _ => String::new() } }
 
 // ---------------- el dibujo de cada cuadro (gmrAntes) ----------------
 /// un modelo de un addon que se dibuja: el de un objeto (`obj`) o suelto (`pos`, `q`, en el juego); `huesos`: la pose
@@ -861,6 +868,44 @@ fn dib_nb(ent: &Valor) -> bool {
     ps(|p| { p.dib.modelos.push(d); p.dib.ocultos.push(o); }); true
 }
 /// un modelo sin cuerpo (ClientsideModel) o el de un objeto del addon con su tinte
+/// gmrParticulas: cada partícula de Lua viva con su material, tamaño, alfa y color del momento: un cartel de frente a la
+/// cámara (girado por su roll), un cuadro con su ángulo (emisores 3D) o, con largo, una tira a lo largo de su velocidad. Sin
+/// material no se dibuja (antes salía cada una como un cuadrado gris liso)
+fn dib_particulas() {
+    let l = g(|g| g.part_cola.clone());
+    if l.is_empty() { return; }
+    let (der, arr, cv) = h(|h| { let c = h.cam(); (c.der, c.arr, c.vista.unwrap_or(c.pos)) });
+    // (el color va en el material del que dibuja: se redondea para que una que se apaga no pida un material por cuadro)
+    let qz = |x: f64, k: f64| ((x.clamp(0.0, 1.0) * k).round() / k) as f32;
+    for x in l {
+        let Valor::Udata(u) = &x else { continue };
+        let Some(d) = u.con(|q: &crate::libs::Part| {
+            let (nd, d3) = match &q.em { Valor::Udata(e) => e.con(|m: &crate::libs::Emisor| (m.nodraw, m.d3)).unwrap_or((false, false)), _ => (false, false) };
+            if nd || q.mat.is_empty() || !q.vivo { return None; }
+            let k = (q.t / q.vida).min(1.0);
+            let s = (q.s0 + (q.s1 - q.s0) * k) * GS; let a = (q.a0 + (q.a1 - q.a0) * k) / 255.0;
+            if s <= 0.0 || a <= 0.002 { return None; }
+            let c = [qz(q.c[0] / 255.0, 8.0), qz(q.c[1] / 255.0, 8.0), qz(q.c[2] / 255.0, 8.0), qz(a.min(1.0), 16.0)];
+            let largo = (q.l0 + (q.l1 - q.l0) * k) * GS;
+            Some((q.mat.clone(), q.p, q.v, s, c, largo, if d3 { q.ang } else { None }, q.roll))
+        }).flatten() else { continue };
+        let (mat, p, v, s, c, largo, ang, roll) = d;
+        if c[3] <= 0.0 { continue; }
+        if largo > 0.0 && v.len() > 1e-4 {
+            let b = p.sub(v.norm().scale(largo)); let dd = b.sub(p);
+            let lado = dd.cross(p.add(b).scale(0.5).sub(cv)); let ll = lado.len(); if ll < 1e-9 { continue; }
+            let lado = lado.scale(s / ll);
+            ps(|z| if z.dib.sprites.len() < 4096 { z.dib.sprites.push(Sprite3 { mat, esq: [p.add(lado), p.sub(lado), b.sub(lado), b.add(lado)], color: c, vista: false }); });
+            continue;
+        }
+        let (xv, yv) = match ang {
+            Some(an) => { let m = ang_mat(an); (dg(m[1]).scale(s), dg(m[2]).scale(s)) }
+            None => { let (co, si) = (roll.cos(), roll.sin()); (der.scale(co * s).add(arr.scale(si * s)), arr.scale(co * s).add(der.scale(-si * s))) }
+        };
+        let esq = [p.sub(xv).add(yv), p.add(xv).add(yv), p.add(xv).sub(yv), p.sub(xv).sub(yv)];
+        ps(|z| if z.dib.sprites.len() < 4096 { z.dib.sprites.push(Sprite3 { mat, esq, color: c, vista: false }); });
+    }
+}
 fn dib_suelto(ent: &Valor) {
     let Some((m, o, cs)) = ce(ent, |x| (x.modelo.clone(), x.o, x.cs)) else { return };
     let r = ruta_mdl(&m); if r.is_empty() || modelo(&r).is_none() { return; }
@@ -988,7 +1033,18 @@ pub(crate) fn dibujar(e: &mut Estado, dt: f64) -> Dib {
     } }
     hook(e, "PostDrawOpaqueRenderables", C, &[Valor::Bool(false), Valor::Bool(false)]);
     hook(e, "PreDrawTranslucentRenderables", C, &[Valor::Bool(false), Valor::Bool(false)]);
+    // los efectos vivos (EFFECT:Render): lo que dibujan con render.* y su modelo si llaman a DrawModel
+    for x in g(|g| g.ef_vivos.iter().map(|v| v.0.clone()).collect::<Vec<_>>()) {
+        let Some((vivo, id)) = ce(&x, |y| (y.vivo, y.id)) else { continue };
+        if !vivo { continue; }
+        ps(|p| { p.act = Some(id); p.dm = false; p.mat.clear(); p.modc = [1.0; 3]; p.blend = 1.0; });
+        metodo(e, &x, "Render", Lado::C, &[]);
+        if ps(|p| p.dm).unwrap_or(false) { dib_suelto(&x); }
+    }
+    ps(|p| p.act = None);
     hook(e, "PostDrawTranslucentRenderables", C, &[Valor::Bool(false), Valor::Bool(false)]);
+    hook(e, "PostDrawEffects", C, &[]);
+    dib_particulas();
     let mut d = PS.with(|p| p.borrow_mut().take()).map(|p| p.dib).unwrap_or_default();
     // (los objetos que DrawModel dibujó desde otra entidad se ven aunque su Draw no lo haya hecho)
     let vistos: HashSet<ObjId> = e3(|s| { let l: Vec<i64> = s.anim.iter().filter(|(_, a)| a.dm).map(|(k, _)| *k).collect(); for k in &l { if let Some(a) = s.anim.get_mut(k) { a.dm = false; } } l }).into_iter().filter_map(|id| ce(&ent_por_id(id), |y| y.o).flatten()).collect();
