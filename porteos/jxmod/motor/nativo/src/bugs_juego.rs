@@ -14,6 +14,10 @@ pub trait ArchivoApp {
     /// «error|por qué» o "" (se canceló)
     fn elegir_modelo(&self, _dir: &str) {}
     fn modelo_estado(&self) -> String { String::new() }
+    /// elegir addons de GMod (.gma o .zip) y copiarlos en `dir` (Archivo.elegirAddon); su estado: «eligiendo», «copiando|MB»,
+    /// «addon|rutas separadas por renglón», «error|por qué» o ""
+    fn elegir_addon(&self, _dir: &str) {}
+    fn addon_estado(&self) -> String { String::new() }
     /// «eligiendo», «listo|nombre|tamaño|mime», «grande», «subiendo|%», «subido|id|ancho|alto|segundos», «error|por qué» o ""
     fn estado(&self) -> String;
     fn subir(&self, base: &str);

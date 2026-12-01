@@ -1022,6 +1022,7 @@ impl Juego {
         self.base_addons_paso();
         self.ws_deps_todos();
         self.ws_probar_paso();
+        self.ws_importar_paso();
         // (cómo van las bajadas por SteamPipe)
         for it in self.gmod.tienda.iter_mut() { if let Some(p) = &it.prog { let (h, t) = (p.hecho.load(std::sync::atomic::Ordering::Relaxed), p.total.load(std::sync::atomic::Ordering::Relaxed)); if it.estado.starts_with("Bajando") && t > 0 { it.estado = format!("Bajando {}%", h * 100 / t); } } }
         while let Ok((k, r)) = self.gmod.rx.try_recv() {
@@ -1081,6 +1082,47 @@ impl Juego {
             }
         }
     }
+}
+
+// ---------------- importar addons del celular ----------------
+/// el nombre de la carpeta o el .gma de un addon importado: el del archivo sin su extensión, sólo letras, números, - y _
+pub fn nombre_addon(archivo: &str) -> String {
+    let b = archivo.rsplit(['/', '\\']).next().unwrap_or(archivo);
+    let b = match b.rfind('.') { Some(i) if i > 0 => &b[..i], _ => b };
+    let s: String = b.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).take(60).collect();
+    let s = s.trim_matches('_').to_string(); if s.is_empty() { "addon_importado".into() } else { s }
+}
+/// las carpetas de arriba de un addon de GMod
+const CARPETAS_ADDON: [&str; 13] = ["lua", "materials", "models", "maps", "sound", "gamemodes", "resource", "particles", "scripts", "data", "settings", "backgrounds", "cfg"];
+/// un .zip importado: los .gma que traiga van a addons/; si no trae ninguno y es una carpeta de addon (aunque venga dentro de
+/// otra carpeta), se descomprime en addons/<stem>/ desde la carpeta que tiene lua/, materials/…
+pub fn instalar_zip(dir: &std::path::Path, stem: &str, b: &[u8]) -> Result<Vec<String>, String> {
+    let ent = crate::comun::personajes::accesorio::zip(b)?;
+    let gmas: Vec<&(String, Vec<u8>)> = ent.iter().filter(|(n, d)| n.to_lowercase().ends_with(".gma") && d.starts_with(b"GMAD")).collect();
+    if !gmas.is_empty() {
+        let mut v = vec![];
+        for (n, d) in gmas { let s = nombre_addon(n); std::fs::write(dir.join(format!("{s}.gma")), d).map_err(|e| e.to_string())?; v.push(s); }
+        return Ok(v);
+    }
+    // (la raíz del addon: lo que va antes de la primera carpeta conocida, la que más se repite)
+    let mut raices: std::collections::HashMap<String, usize> = Default::default();
+    for (n, _) in &ent {
+        let n = n.replace('\\', "/"); let partes: Vec<&str> = n.split('/').collect();
+        if let Some(i) = partes.iter().position(|p| CARPETAS_ADDON.contains(&p.to_lowercase().as_str()) || p.eq_ignore_ascii_case("addon.json") || p.eq_ignore_ascii_case("addon.txt")) {
+            *raices.entry(partes[..i].join("/")).or_default() += 1; }
+    }
+    let Some(raiz) = raices.into_iter().max_by_key(|x| x.1).map(|x| x.0) else { return Err("el .zip no es un addon (no trae lua/, materials/, models/…)".into()) };
+    let base = dir.join(stem); let mut n_ok = 0;
+    for (n, d) in &ent {
+        let n = n.replace('\\', "/");
+        let resto = if raiz.is_empty() { n.as_str() } else { match n.strip_prefix(&format!("{raiz}/")) { Some(r) => r, None => continue } };
+        if resto.is_empty() || resto.split('/').any(|p| p == "..") || resto.starts_with('/') { continue; }
+        let destino = base.join(resto.to_lowercase());
+        if let Some(pd) = destino.parent() { std::fs::create_dir_all(pd).map_err(|e| e.to_string())?; }
+        std::fs::write(&destino, d).map_err(|e| e.to_string())?; n_ok += 1;
+    }
+    if n_ok == 0 { return Err("el .zip está vacío".into()); }
+    Ok(vec![stem.to_string()])
 }
 
 // ---------------- LZMA (los .gma de Steam vienen comprimidos: GMF.lzma de gmod_formatos.js) ----------------
@@ -1351,6 +1393,8 @@ pub struct Ws {
     /// el addon que se tocó para quitar y cuándo (se confirma con un segundo toque); las bajadas directas canceladas (lo que
     /// llegue de ellas se tira); lo que hay que abrir del menú de GMod cuando esté (Probar: el nombre del addon)
     pub quitar_conf: Option<(String, f32)>, pub cancelados: std::collections::HashSet<String>, pub probar: Option<String>,
+    /// importando addons del celular (Archivo.elegirAddon) y cómo va
+    pub importando: bool, pub importar_msg: Option<String>,
 }
 /// el número de un addon en un texto: un link de steamcommunity (filedetails/?id=…, el de la app de Steam) o el número solo
 pub fn ws_id_de(q: &str) -> Option<String> {
@@ -1685,6 +1729,52 @@ impl Juego {
         if let Some(it) = self.gmod.tienda.iter_mut().find(|t| t.id == id) { it.estado = "Bajar".into(); it.prog = None; }
         self.gmod.buscar(); self.gmod_reiniciar(); self.avisar("Addon quitado".into());
     }
+    /// Importar: elegir addons del celular (.gma o el .zip de una carpeta de addon) e instalarlos en addons/ (como gmod_carpeta.js
+    /// de la web). Sin el selector de Android (la compu): los que se dejen en la carpeta importar_addons de los datos
+    pub fn ws_importar(&mut self) {
+        let Some(dir) = self.gmod.datos.as_ref().map(|d| d.join("importar_addons")) else { return };
+        let _ = std::fs::create_dir_all(&dir);
+        if let Some(app) = self.ini.pn.bf.app.as_ref() { app.elegir_addon(&dir.to_string_lossy()); self.gmod.ws.importando = true; self.gmod.ws.importar_msg = Some("Elegí el .gma o el .zip…".into()); return; }
+        let l: Vec<std::path::PathBuf> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.extension().map(|x| { let x = x.to_string_lossy().to_lowercase(); x == "gma" || x == "zip" || x == "bin" }).unwrap_or(false)).collect();
+        if l.is_empty() { self.avisar(format!("Dejá el .gma o el .zip en {}", dir.display())); return; }
+        self.ws_instalar_importados(l);
+    }
+    /// (cada cuadro) cómo va lo elegido para importar
+    pub(crate) fn ws_importar_paso(&mut self) {
+        if !self.gmod.ws.importando { return; }
+        let Some(e) = self.ini.pn.bf.app.as_ref().map(|a| a.addon_estado()) else { self.gmod.ws.importando = false; return };
+        if e == "eligiendo" { return; }
+        if let Some(mb) = e.strip_prefix("copiando|") { self.gmod.ws.importar_msg = Some(format!("Copiando… {mb} MB")); return; }
+        self.gmod.ws.importando = false; self.gmod.ws.importar_msg = None;
+        if let Some(l) = e.strip_prefix("addon|") { let v = l.lines().filter(|x| !x.is_empty()).map(std::path::PathBuf::from).collect(); self.ws_instalar_importados(v); }
+        else if let Some(m) = e.strip_prefix("error|") { self.avisar(format!("No se pudo importar: {m}")); }
+    }
+    /// instala lo importado: un .gma (o el .bin de Steam, que viene en LZMA) va tal cual a addons/; un .zip, los .gma que traiga
+    /// o, si es una carpeta de addon (lua/, materials/, models/, maps/, sound/…), descomprimida en addons/<nombre>/
+    fn ws_instalar_importados(&mut self, l: Vec<std::path::PathBuf>) {
+        let Some(dir) = self.gmod.datos.as_ref().map(|d| d.join("addons")) else { return };
+        let _ = std::fs::create_dir_all(&dir);
+        let mut hechos: Vec<String> = vec![]; let mut fallas: Vec<String> = vec![];
+        for p in l {
+            let nom = p.file_name().map(|x| x.to_string_lossy().into_owned()).unwrap_or_default();
+            let r = (|| -> Result<Vec<String>, String> {
+                let b = std::fs::read(&p).map_err(|e| e.to_string())?;
+                let stem = nombre_addon(&nom);
+                if nom.to_lowercase().ends_with(".zip") { return instalar_zip(&dir, &stem, &b); }
+                let b = if b.starts_with(b"GMAD") { b } else { lzma(&b).map_err(|_| "no es un .gma".to_string())? };
+                if !b.starts_with(b"GMAD") { return Err("no es un .gma".into()); }
+                std::fs::write(dir.join(format!("{stem}.gma")), &b).map_err(|e| e.to_string())?; Ok(vec![stem])
+            })();
+            let _ = std::fs::remove_file(&p);
+            match r { Ok(v) => hechos.extend(v), Err(e) => fallas.push(format!("{nom}: {e}")) }
+        }
+        if !hechos.is_empty() {
+            self.gmod.buscar(); self.gmod_reiniciar();
+            for id in &hechos { self.ws_deps_de(id); }
+            self.avisar(format!("Importado: {}", hechos.join(", ")));
+        }
+        if !fallas.is_empty() { self.avisar(format!("No se pudo importar {}", fallas.join(" · "))); }
+    }
     /// lo que se abre al toque de un addon instalado (gmFichaAbrir): sus mapas (Jugar), Probar si pone algo en el juego y sus
     /// personajes (Ponérmelo)
     pub fn ws_abrir_de(&self, id: &str) -> Vec<(String, &'static str, super::paneles_juego::Acc)> {
@@ -1726,4 +1816,41 @@ impl Juego {
         else { self.gmod.menu.tab = gmod_menu::TAB_ADDONS; }
     }
     pub fn ws_prendido(&self, id: &str) -> Option<bool> { self.gmod.addons.iter().find(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id).unwrap_or(false)).map(|a| a.prendido) }
+}
+
+#[cfg(test)]
+mod pruebas_importar {
+    /// un .zip guardado (sin comprimir) con estos archivos
+    fn zip(arch: &[(&str, &[u8])]) -> Vec<u8> {
+        let (mut b, mut cen) = (vec![], vec![]);
+        for (n, d) in arch {
+            let lo = b.len() as u32;
+            b.extend_from_slice(&[0x50, 0x4b, 0x03, 0x04, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); b.extend_from_slice(&(d.len() as u32).to_le_bytes()); b.extend_from_slice(&(d.len() as u32).to_le_bytes());
+            b.extend_from_slice(&(n.len() as u16).to_le_bytes()); b.extend_from_slice(&[0, 0]); b.extend_from_slice(n.as_bytes()); b.extend_from_slice(d);
+            cen.extend_from_slice(&[0x50, 0x4b, 0x01, 0x02, 20, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); cen.extend_from_slice(&(d.len() as u32).to_le_bytes()); cen.extend_from_slice(&(d.len() as u32).to_le_bytes());
+            cen.extend_from_slice(&(n.len() as u16).to_le_bytes()); cen.extend_from_slice(&[0; 12]); cen.extend_from_slice(&lo.to_le_bytes()); cen.extend_from_slice(n.as_bytes());
+        }
+        let co = b.len() as u32; let cl = cen.len() as u32; b.extend_from_slice(&cen);
+        b.extend_from_slice(&[0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0]); b.extend_from_slice(&(arch.len() as u16).to_le_bytes()); b.extend_from_slice(&(arch.len() as u16).to_le_bytes());
+        b.extend_from_slice(&cl.to_le_bytes()); b.extend_from_slice(&co.to_le_bytes()); b.extend_from_slice(&[0, 0]); b
+    }
+    #[test]
+    fn importar_zip_y_nombres() {
+        assert_eq!(super::nombre_addon("Mi Arma (v2).zip"), "Mi_Arma__v2");
+        assert_eq!(super::nombre_addon("/sdcard/Download/123456.gma"), "123456");
+        let dir = std::env::temp_dir().join("jxm_prueba_importar"); let _ = std::fs::remove_dir_all(&dir); std::fs::create_dir_all(&dir).unwrap();
+        // (una carpeta de addon dentro de otra carpeta, con basura al lado y un intento de salir con ..)
+        let z = zip(&[("mi_addon-master/lua/autorun/a.lua", b"print(1)"), ("mi_addon-master/Materials/x.vmt", b"\"x\" {}"), ("mi_addon-master/README.md", b"hola"), ("../afuera.txt", b"no")]);
+        assert_eq!(super::instalar_zip(&dir, "mi_addon", &z).unwrap(), vec!["mi_addon".to_string()]);
+        assert_eq!(std::fs::read(dir.join("mi_addon/lua/autorun/a.lua")).unwrap(), b"print(1)");
+        assert!(dir.join("mi_addon/materials/x.vmt").exists(), "en minúsculas");
+        assert!(dir.join("mi_addon/readme.md").exists() && !dir.join("afuera.txt").exists() && !std::env::temp_dir().join("afuera.txt").exists());
+        // (un .zip que trae un .gma: va el .gma)
+        let z = zip(&[("pack/123.gma", b"GMAD\x03resto")]);
+        assert_eq!(super::instalar_zip(&dir, "pack", &z).unwrap(), vec!["123".to_string()]);
+        assert!(dir.join("123.gma").exists());
+        // (un .zip que no es un addon)
+        assert!(super::instalar_zip(&dir, "nada", &zip(&[("fotos/a.jpg", b"x")])).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -28,6 +28,9 @@ public class Archivo {
     /** un modelo 3D (Tus props importados y los accesorios): hasta 120 MB entre todos los archivos elegidos */
     private static final int PEDIDO_MODELO = 4243; private static final long MAX_MODELO = 120L * 1048576;
     private static String estadoModelo = "", dirModelo = "";
+    /** un addon de GMod (.gma o .zip, varios a la vez): hasta 3 GB entre todos */
+    private static final int PEDIDO_ADDON = 4244; private static final long MAX_ADDON = 3L * 1073741824L;
+    private static String estadoAddon = "", dirAddon = "";
     private static String estado = "", mime = "", nombre = "";
     private static File copia;
     private static int ancho, alto; private static double dur;
@@ -134,9 +137,53 @@ public class Archivo {
         } }).start();
     }
 
+    public static synchronized String addonEstado() { return estadoAddon; }
+    private static synchronized void ponerAddon(String s) { estadoAddon = s; }
+    /** el selector de Android para addons de GMod (.gma o el .zip de una carpeta de addon; se pueden elegir varios): se copian en
+     * `dir` (vaciada antes) y Rust pregunta con addonEstado(): «eligiendo», «copiando|MB», «addon|ruta1\nruta2…», «error|por qué»
+     * o "" (se canceló) */
+    public static void elegirAddon(final Activity a, final String dir) {
+        synchronized (Archivo.class) { dirAddon = dir; estadoAddon = "eligiendo"; }
+        a.runOnUiThread(new Runnable() { @Override public void run() {
+            try {
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT); i.addCategory(Intent.CATEGORY_OPENABLE); i.setType("*/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                a.startActivityForResult(Intent.createChooser(i, "Elegí el addon (.gma o .zip)"), PEDIDO_ADDON);
+            } catch (Throwable t) { ponerAddon("error|no se pudo abrir el selector"); }
+        } });
+    }
+    private static void llegoAddon(final Activity a, int res, Intent data) {
+        final java.util.ArrayList<Uri> us = new java.util.ArrayList<Uri>();
+        if (res == Activity.RESULT_OK && data != null) {
+            android.content.ClipData cd = data.getClipData();
+            if (cd != null) { for (int k = 0; k < cd.getItemCount(); k++) { Uri x = cd.getItemAt(k).getUri(); if (x != null) us.add(x); } }
+            else if (data.getData() != null) us.add(data.getData());
+        }
+        if (us.isEmpty()) { ponerAddon(""); return; }
+        final String dir; synchronized (Archivo.class) { dir = dirAddon; estadoAddon = "copiando|0"; }
+        new Thread(new Runnable() { @Override public void run() {
+            try {
+                File d = new File(dir); d.mkdirs(); File[] viejos = d.listFiles(); if (viejos != null) for (File f : viejos) if (f.isFile()) f.delete();
+                long total = 0; StringBuilder hechos = new StringBuilder();
+                for (Uri u : us) {
+                    String n = nombreDe(a, u); String l = n.toLowerCase();
+                    if (!l.endsWith(".gma") && !l.endsWith(".zip") && !l.endsWith(".bin")) continue;
+                    File f = new File(d, n);
+                    InputStream in = a.getContentResolver().openInputStream(u); if (in == null) continue;
+                    OutputStream out = new FileOutputStream(f);
+                    try { byte[] b = new byte[262144]; int r; long ult = 0; while ((r = in.read(b)) > 0) { total += r; if (total > MAX_ADDON) break; out.write(b, 0, r); if (total - ult > 4194304) { ult = total; ponerAddon("copiando|" + (total / 1048576)); } } } finally { in.close(); out.close(); }
+                    if (total > MAX_ADDON) { f.delete(); ponerAddon("error|pesa demasiado (más de 3 GB)"); return; }
+                    if (hechos.length() > 0) hechos.append('\n'); hechos.append(f.getAbsolutePath());
+                }
+                if (hechos.length() == 0) { ponerAddon("error|elegí un .gma o un .zip de un addon"); return; }
+                ponerAddon("addon|" + hechos);
+            } catch (Throwable t) { ponerAddon("error|no se pudo leer el archivo"); }
+        } }).start();
+    }
     /** lo que eligió (Juego.onActivityResult): se copia en otro hilo */
     public static void llego(final Activity a, int pedido, int res, Intent data) {
         if (pedido == PEDIDO_MODELO) { llegoModelo(a, res, data); return; }
+        if (pedido == PEDIDO_ADDON) { llegoAddon(a, res, data); return; }
         if (pedido != PEDIDO) return;
         final Uri u = (res == Activity.RESULT_OK && data != null) ? data.getData() : null;
         if (u == null) { poner(""); return; }
