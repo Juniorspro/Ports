@@ -266,10 +266,10 @@ fn main() {
     }
     if hace("pantalla") {
         // (la pantalla de video de las Opciones: puesta delante, en 3,2 m y en 8 m)
-        j.aj.sin_ui = true; j.aj.res = 100; j.aj.dinamica = false; j.aj.turbo = false; j.aj.poner_calidad(3);
+        j.aj.sin_ui = true; j.aj.res = 100; j.aj.dinamica = false; j.aj.turbo = false; if std::env::var_os("JXM_SIN_CALIDAD").is_none() { j.aj.poner_calidad(3); }
         j.poner_mapa("RB_Flatgrass"); paso(&mut j, &mut m, 3); paso(&mut j, &mut m, 60); j.jug.pitch = 0.0;
         j.jg.ents.poner = Some("pantalla"); paso(&mut j, &mut m, 3);
-        j.jug.yaw += 0.0; let p0 = j.jug.pos; j.jug.pos = [p0[0] - j.jug.yaw.sin() * 3.0, p0[1], p0[2] - j.jug.yaw.cos() * 3.0]; paso(&mut j, &mut m, 10); foto(&mut m, "pantalla_32");
+        j.jug.yaw += 0.0; let p0 = j.jug.pos; j.jug.pos = [p0[0] - j.jug.yaw.sin() * 3.0, p0[1], p0[2] - j.jug.yaw.cos() * 3.0]; paso(&mut j, &mut m, 10); foto(&mut m, "pantalla_32"); println!("pantalla: dibujos {} · {}", m.dibujos(), m.resumen());
         // (con un video: JXM_TELE_PRUEBA pone la imagen de prueba —arriba azul, abajo rojo, franja blanca a la izquierda— en la
         // pantalla, dentro del mundo: de frente, de costado, girando la cámara y de cerca)
         if let Some((id, ep)) = j.jg.ents.lista.iter().find(|e| e.t == "pantalla").map(|e| (e.id, e.p)) {

@@ -92,7 +92,9 @@ public class Medios {
         a.runOnUiThread(new Runnable() { @Override public void run() {
             teleCerrar(id);
             try {
-                final boolean enTex = teleEnTextura(); WebView w = enTex ? new TeleVista(a) : new WebView(a); w.setBackgroundColor(Color.BLACK);
+                // (dentro del mundo sólo las que se ven —una tele, una pantalla de video—; las escondidas —Mi música, la radio de
+                // YouTube, la música de los emotes— siguen como antes, sin textura)
+                final boolean enTex = teleEnTextura() && (id & 0x40000000) == 0 && id < 0x7fff0000; WebView w = enTex ? new TeleVista(a) : new WebView(a); w.setBackgroundColor(Color.BLACK);
                 if (enTex) { synchronized (Medios.class) { ((TeleVista) w).sup = sups.get(id); } }
                 WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setDomStorageEnabled(true);
                 w.setWebChromeClient(new WebChromeClient());
