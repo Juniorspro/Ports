@@ -1,9 +1,9 @@
 {
- "codigo": 26112745,
- "version": "0.78",
+ "codigo": 26112746,
+ "version": "0.79",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 82446928,
- "sha256": "3382596d72910ebf5128ff8876a2fc1724bbfe274d79101174d18821b7a0f3ba",
- "notas_es": "Nuevo: tus manos con la cámara, con nuestro motor de manos en Rust (celulares de 64 bits). Prendelo en Ajustes → Controles y agarrá el arma Manos: las del juego copian las tuyas, y juntar pulgar e índice es usar.",
- "notas_en": "New: your hands with the camera, using our own Rust hand-tracking engine (64-bit phones). Turn it on in Settings → Controls and pick the Hands weapon: the in-game hands copy yours, and pinching thumb and index means use."
+ "tam": 82778704,
+ "sha256": "f508759a93bf7cded8e8c08e2bf41773b83bd7965490e20fc86d21da8fb1bd4b",
+ "notas_es": "Nuevo: VR con manos completo (caminar con las manos, trepar, agarrar), importar props en GLB, OBJ o ZIP, portales, la pantalla plana con video adentro del mundo, miniaturas y búsqueda en todo lo de YouTube, música en los emotes y JX Turbo sin parpadeos.",
+ "notas_en": "New: full VR with hands (walk with your hands, climb, grab), import props as GLB, OBJ or ZIP, portals, the flat screen playing video inside the world, thumbnails and search in everything YouTube, music on emotes and JX Turbo without flicker."
 }
