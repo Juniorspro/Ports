@@ -1124,10 +1124,13 @@ impl Juego {
           // resolución —self.drs, más abajo—)
           m.opciones(&op); } self.sonido.volumen = self.aj.volumen();
         if self.ajustes.is_some() { self.acum = 0.0; }
-        else if let Some(mp) = &self.mapa {
+        else if self.mapa.is_some() {
+            // (el VR con tus manos: pegarse, empujar, agarrar; si las manos movieron el cuerpo, ese cuadro no camina ni cae)
+            let vr_mueve = self.vr_manos_paso(dt);
+            let Some(mp) = &self.mapa else { unreachable!() };
             self.acum = (self.acum + dt).min(PASO * 12.0);
             if self.vehs.jugador.is_some() { self.acum = 0.0; self.jug.suelo = false; }
-            while self.acum >= PASO { if !self.jg.mueve_jugador() { self.jug.paso_con(&mp.mundo, Some(&mut self.fis), PASO, &ent); } self.golpe_max = self.golpe_max.max(self.jug.golpe); self.acum -= PASO; }
+            while self.acum >= PASO { if !self.jg.mueve_jugador() && !vr_mueve { self.jug.paso_con(&mp.mundo, Some(&mut self.fis), PASO, &ent); } self.golpe_max = self.golpe_max.max(self.jug.golpe); self.acum -= PASO; }
             marca(&mut self.perf, &mut self.perf_t, 0);
             // la física de los objetos a 60 por segundo (como mucho 3 pasos por cuadro, como la web)
             self.fis.sub = SUB_FIS[self.aj.calidad.min(4)];
@@ -1325,7 +1328,8 @@ impl Juego {
             if ver_cuerpo { if let Some(pj) = &self.pj { let jp = self.jug.pos; let b = pj.base_sentado().or_else(|| personajes::emotes_juego::base_escena(&self.pjs)).unwrap_or_else(|| personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw)); if !self.gmp_items_jugador(&b, &mut items, cam, dt) { pj.items(&b, &mut items); } } }
             // (en primera persona, el arma delante de la cámara; y el rayo de la Physics Gun, de la boca a lo agarrado)
             let aj = self.arma_aj_matriz();
-            let manos_jx = arma_vista && manos_cam::dibujar(&mut self.mjx, &mut self.arma_raiz, ojos, qcam(yaw, pitch), dt, &mut items);
+            let vr_m = if self.vr.on { self.vr_brazos_dibujo(ojos) } else { None };
+            let manos_jx = arma_vista && manos_cam::dibujar(&mut self.mjx, &mut self.arma_raiz, ojos, qcam(yaw, pitch), dt, &mut items, vr_m);
             if arma_vista && !manos_jx { if let Some(v) = self.vista.as_mut() {
                 if self.armas.ap_k > 0.002 && v.ads_tok != self.armas.ap_tok { v.calcular_ads(self.armas.ap_tok); }
                 v.ubicar_aj(ojos, qcam(yaw, pitch), self.sway, self.armas.ap_k, aj); v.items(&mut items); self.arma_raiz = Some(v.raiz);

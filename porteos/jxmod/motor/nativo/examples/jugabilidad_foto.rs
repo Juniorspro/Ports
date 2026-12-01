@@ -461,6 +461,64 @@ fn main() {
         }
         j.aj.manos_cam = false; paso(&mut j, &mut m, 2);
     }
+    if hace("vrmanos") {
+        // (el VR con tus manos, con manos de prueba de la cámara de atrás —x derecha, y abajo, z adelante—: tocar el piso y
+        // empujarlo para atrás lleva el cuerpo adelante, levantar la mano lo suelta con envión; cerrar la mano en un objeto lo
+        // agarra y lo lleva con la mano; abrirla lo suelta)
+        use jxjuego::vista::manos_vista::Seguida;
+        j.aj.sin_ui = false; j.aj.manos_cam = true; j.jug.noclip = false; j.jug.pitch = 0.0;
+        if !j.vr.on { j.vr_alternar(); }
+        paso(&mut j, &mut m, 40);
+        let base: [[f32; 3]; 21] = [[0.0, 0.0, 0.0], [0.025, -0.02, -0.01], [0.045, -0.04, -0.015], [0.06, -0.055, -0.015], [0.07, -0.07, -0.015],
+            [0.025, -0.085, 0.0], [0.027, -0.125, 0.0], [0.028, -0.15, 0.0], [0.029, -0.17, 0.0], [0.0, -0.09, 0.0], [0.0, -0.135, 0.0], [0.0, -0.163, 0.0], [0.0, -0.185, 0.0],
+            [-0.013, -0.085, 0.0], [-0.013, -0.125, 0.0], [-0.014, -0.15, 0.0], [-0.015, -0.168, 0.0], [-0.03, -0.075, 0.0], [-0.032, -0.105, 0.0], [-0.034, -0.123, 0.0], [-0.036, -0.138, 0.0]];
+        // (de la mano del juego —palma en el mundo— a lo que vería la cámara de atrás: la cuenta de vr_leer al revés)
+        let ver = |j: &jxmod::comun::Juego, palma: [f32; 3]| -> [f32; 3] {
+            let o = j.jug.pos; let ojo = [o[0], o[1] - 0.95 + j.jug.ojo_alto, o[2]]; let d = [palma[0] - ojo[0], palma[1] - ojo[1], palma[2] - ojo[2]];
+            let (s, c) = j.jug.yaw.sin_cos(); let (l0, l2) = (d[0] * c - d[2] * s, d[0] * s + d[2] * c); let k = 1.5;
+            [-(l0) / k, -(d[1] + 0.02) / k, (l2 - 0.08) / k]
+        };
+        let poner = |j: &mut jxmod::comun::Juego, manos: &[(bool, [f32; 3])], cierre: f32| {
+            if let Ok(mut s) = j.mjx.salida.lock() {
+                s.manos = manos.iter().map(|(d, p)| { let mut w = base; if !*d { for q in w.iter_mut() { q[0] = -q[0]; } } Seguida { derecha: *d, posicion: *p, mundo: w } }).collect();
+                s.cierres = manos.iter().map(|_| cierre).collect(); s.trasera = true; s.t = Some(std::time::Instant::now());
+            }
+        };
+        // 1) las dos manos al piso, adelante
+        let p0 = j.jug.pos; println!("vr: ojos a {:.2} m del piso", j.jug.ojo_alto);
+        for _ in 0..12 { poner(&mut j, &[(true, [0.18, 0.75, 0.2]), (false, [-0.18, 0.75, 0.2])], 0.1); paso(&mut j, &mut m, 1); }
+        let (n, _, _) = j.vr_estado(); println!("vr: manos pegadas al piso {n} (de 2)");
+        foto(&mut m, "vr_manos_piso");
+        // 2) empujar el piso para atrás (40 cm de la cámara, 60 cm con los brazos de gorila)
+        let mut minimo = 9usize;
+        for k in 0..30 { let z = 0.2 - 0.4 * (k as f32 + 1.0) / 30.0; poner(&mut j, &[(true, [0.18, 0.75, z]), (false, [-0.18, 0.75, z])], 0.1); paso(&mut j, &mut m, 1); minimo = minimo.min(j.vr_estado().0); }
+        println!("vr: durante el empujón quedaron pegadas al menos {minimo} manos");
+        let p1 = j.jug.pos; let (sy, cy) = j.jug.yaw.sin_cos(); let adel = (p1[0] - p0[0]) * sy + (p1[2] - p0[2]) * cy;
+        println!("vr: empujando el piso el cuerpo avanzó {:.2} m (la mano fue 0,4 m para atrás: ~0,6 con brazos de gorila) · al costado {:.2}", adel, ((p1[0] - p0[0]) * cy - (p1[2] - p0[2]) * sy).abs());
+        // 3) levantar las manos rápido: se sueltan con envión
+        for k in 0..4 { let y = 0.75 - 0.15 * (k as f32 + 1.0); poner(&mut j, &[(true, [0.18, y, -0.2]), (false, [-0.18, y, -0.2])], 0.1); paso(&mut j, &mut m, 1); }
+        let (n2, _, _) = j.vr_estado(); println!("vr: soltadas, pegadas {n2}, velocidad {:.2} m/s", (j.jug.vel[0].powi(2) + j.jug.vel[2].powi(2)).sqrt());
+        for _ in 0..30 { poner(&mut j, &[], 0.1); paso(&mut j, &mut m, 1); }
+        // 4) agarrar un objeto: la sandía delante, a la altura del pecho; la mano abierta en ella, se cierra, se levanta y se abre
+        let o = j.jug.pos; let ojo = [o[0], o[1] - 0.95 + j.jug.ojo_alto, o[2]]; let fw = [j.jug.yaw.sin(), 0.0, j.jug.yaw.cos()];
+        let _ = j.poner(&mut m, "Sandia", ojo, [fw[0], -0.3, fw[2]]); paso(&mut j, &mut m, 2);
+        let meta = [ojo[0] + fw[0] * 0.55, ojo[1] - 0.25, ojo[2] + fw[2] * 0.55];
+        let id = j.objs.last().and_then(|x| x.cuerpo);
+        if let Some(c) = id.and_then(|id| j.fis.cuerpo_mut(id)) { c.pos = [meta[0] as f64, meta[1] as f64, meta[2] as f64]; c.vel = [0.0; 3]; c.ang = [0.0; 3]; c.congelado = true; c.despertar(); }
+        for _ in 0..8 { let p = ver(&j, meta); poner(&mut j, &[(true, p)], 0.1); paso(&mut j, &mut m, 1); }
+        if let Some(c) = id.and_then(|id| j.fis.cuerpo_mut(id)) { c.congelado = false; c.despertar(); }
+        for _ in 0..6 { let p = ver(&j, meta); poner(&mut j, &[(true, p)], 0.95); paso(&mut j, &mut m, 1); }
+        let (_, ag, _) = j.vr_estado(); println!("vr: agarró la sandía: {}", ag[0]);
+        let mut peor = 0.0f32;
+        for k in 0..30 { let arriba = [meta[0], meta[1] + 0.35 * (k as f32 + 1.0) / 30.0, meta[2]]; let p = ver(&j, arriba); poner(&mut j, &[(true, p)], 0.95); paso(&mut j, &mut m, 1);
+            if k >= 10 { if let (Some(c), (_, _, [Some(pa), _])) = (id.and_then(|id| j.fis.cuerpo(id)), j.vr_estado()) { let d = ((c.pos[0] as f32 - pa[0]).powi(2) + (c.pos[1] as f32 - pa[1]).powi(2) + (c.pos[2] as f32 - pa[2]).powi(2)).sqrt(); peor = peor.max(d); } } }
+        foto(&mut m, "vr_manos_agarra");
+        let alto = id.and_then(|id| j.fis.cuerpo(id)).map(|c| c.pos[1] as f32 - meta[1]).unwrap_or(0.0);
+        println!("vr: la sandía subió {:.2} m con la mano (la mano subió 0,35) · lejos de la palma como mucho {:.2} m", alto, peor);
+        for _ in 0..6 { let p = ver(&j, [meta[0], meta[1] + 0.35, meta[2]]); poner(&mut j, &[(true, p)], 0.1); paso(&mut j, &mut m, 1); }
+        let (_, ag2, _) = j.vr_estado(); println!("vr: la soltó: {}", !ag2[0]);
+        j.vr_alternar(); j.aj.manos_cam = false; paso(&mut j, &mut m, 2);
+    }
     if hace("recarga") {
         // (la recarga cuadro a cuadro de tres armas y la misma arma con FOV 70 y 110: la parte de atrás de los brazos no se ve)
         j.aj.sin_ui = false; j.aj.res = 100; j.aj.dinamica = false; j.aj.turbo = false;

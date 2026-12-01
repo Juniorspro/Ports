@@ -16,6 +16,11 @@ pub const DEDOS: [(&str, [usize; 4]); 5] = [("Thumb", [1, 2, 3, 4]), ("Index", [
 #[derive(Clone, Debug)]
 pub struct Seguida { pub derecha: bool, pub posicion: V, pub mundo: [V; PUNTOS] }
 
+/// una mano ya en el mundo (el VR): la muñeca, hacia los dedos, hacia el índice y hacia dónde apunta cada hueso de cada
+/// dedo (de a 3 por dedo, en el orden de DEDOS)
+#[derive(Clone, Copy, Debug)]
+pub struct ManoMundo { pub w: V, pub f: V, pub i: V, pub dedos: [V; 15] }
+
 /// lo de cada lado, suavizado: la muñeca, hacia los dedos, hacia el índice, cada hueso de cada dedo y cuánto se ve
 #[derive(Clone, Default)]
 struct Lado { w: Option<V>, f: V, i: V, dedos: [Option<V>; 15], vis: f32 }
@@ -40,8 +45,12 @@ fn ejes(cq: Q) -> (V, V, V) {
     let mut r = ik::norm(ik::cruz(f, u)); if ik::dot(ik::qrot(cq, [-1.0, 0.0, 0.0]), r) < 0.0 { r = ik::esc(r, -1.0); }
     (f, u, r)
 }
-/// de los ejes de la cámara del celular (x derecha, y abajo, z hacia vos) al mundo del juego: el giro de 180°
-fn dir((f, u, r): (V, V, V), d: V) -> V { ik::add(ik::esc(r, -d[0]), ik::add(ik::esc(u, -d[1]), ik::esc(f, -d[2]))) }
+/// de los ejes de la cámara del celular (x derecha, y abajo, z lejos de la cámara) al mundo del juego. La de frente te mira:
+/// giro de 180° alrededor de la vertical. La de atrás (el VR: el celular en el casco) mira para adelante, como tus ojos
+fn dir((f, u, r): (V, V, V), d: V, atras: bool) -> V {
+    let s = if atras { 1.0 } else { -1.0 };
+    ik::add(ik::esc(r, s * d[0]), ik::add(ik::esc(u, -d[1]), ik::esc(f, s * d[2])))
+}
 fn mezcla(a: V, b: V, k: f32) -> V { ik::add(a, ik::esc(ik::sub(b, a), k)) }
 
 /// las manos de primera persona que copian las tuyas
@@ -73,35 +82,39 @@ impl ManosJx {
         self.v.raiz = m4::mul(&trs(pos, q, [1.0; 3]), &trs([0.0; 3], [0.0, 0.0, 0.0, 1.0], [e; 3])); self.v.actualizar();
     }
     /// dónde va la muñeca: x e y como frente a la cámara; la distancia: más cerca de la cámara = más lejos de los ojos
-    fn muneca(cam: V, e: (V, V, V), m: &Seguida) -> V {
+    /// (con la de atrás —el VR—, la mano va donde está de verdad: la cámara está en tus ojos)
+    fn muneca(cam: V, e: (V, V, V), m: &Seguida, atras: bool) -> V {
         let (f, u, r) = e; let p = m.posicion;
         let mut c = [0.0f32; 3]; for i in [0, 5, 9, 13, 17] { for k in 0..3 { c[k] += m.mundo[i][k] / 5.0; } }
-        let adelante = (0.34 + (0.42 - p[2]) * 0.9).clamp(0.18, 0.62);
-        let palma = ik::add(cam, ik::add(ik::esc(r, -p[0] * 1.15), ik::add(ik::esc(u, -p[1] * 1.15 - 0.06), ik::esc(f, adelante))));
-        ik::add(palma, dir(e, ik::sub(m.mundo[0], c)))
+        let palma = if atras { ik::add(cam, ik::add(ik::esc(r, p[0]), ik::add(ik::esc(u, -p[1]), ik::esc(f, p[2].clamp(0.12, 0.8))))) } else {
+            let adelante = (0.34 + (0.42 - p[2]) * 0.9).clamp(0.18, 0.62);
+            ik::add(cam, ik::add(ik::esc(r, -p[0] * 1.15), ik::add(ik::esc(u, -p[1] * 1.15 - 0.06), ik::esc(f, adelante))))
+        };
+        ik::add(palma, dir(e, ik::sub(m.mundo[0], c), atras))
     }
     /// cada cuadro: el modelo delante de la cámara y cada lado con su mano (None: se perdió y baja). Devuelve si se ve alguna
-    pub fn posar(&mut self, cam: V, cq: Q, manos: &[Seguida], dt: f32) -> bool {
+    /// `atras`: las manos vienen de la cámara de atrás (el VR)
+    pub fn posar(&mut self, cam: V, cq: Q, manos: &[Seguida], dt: f32, atras: bool) -> bool {
         self.modelo(cam, cq);
         let e = ejes(cq); let dt = dt.clamp(0.0, 0.05);
         let der = manos.iter().position(|m| m.derecha); let izq = manos.iter().enumerate().position(|(k, m)| !m.derecha && Some(k) != der);
         let mut alguna = false;
         for (lado, s, m) in [(0usize, "Right", der.map(|k| manos[k].clone())), (1, "Left", izq.map(|k| manos[k].clone()))] {
-            alguna |= self.posar_lado(lado, s, m.as_ref(), cam, e, dt);
+            alguna |= self.posar_lado(lado, s, m.as_ref(), cam, e, dt, atras);
         }
         alguna
     }
-    fn posar_lado(&mut self, lado: usize, s: &str, m: Option<&Seguida>, cam: V, e: (V, V, V), dt: f32) -> bool {
+    fn posar_lado(&mut self, lado: usize, s: &str, m: Option<&Seguida>, cam: V, e: (V, V, V), dt: f32, atras: bool) -> bool {
         let k = 1.0 - (-dt * 22.0).exp();
         {
             let l = &mut self.lados[lado];
             if let Some(m) = m {
                 // (los ejes de la palma salen directo de los puntos: muñeca → nudillo del medio y meñique → índice)
-                let w = Self::muneca(cam, e, m); let wm = &m.mundo;
-                let ft = ik::norm(dir(e, ik::sub(wm[9], wm[0]))); let it = ik::norm(dir(e, ik::sub(wm[5], wm[17])));
+                let w = Self::muneca(cam, e, m, atras); let wm = &m.mundo;
+                let ft = ik::norm(dir(e, ik::sub(wm[9], wm[0]), atras)); let it = ik::norm(dir(e, ik::sub(wm[5], wm[17]), atras));
                 match l.w { Some(lw) => { l.w = Some(mezcla(lw, w, k)); l.f = ik::norm(mezcla(l.f, ft, k)); l.i = ik::norm(mezcla(l.i, it, k)); } None => { l.w = Some(w); l.f = ft; l.i = it; } }
                 for (d, (_, ids)) in DEDOS.iter().enumerate() { for j in 0..3 {
-                    let t = ik::norm(dir(e, ik::sub(wm[ids[j + 1]], wm[ids[j]]))); let key = d * 3 + j;
+                    let t = ik::norm(dir(e, ik::sub(wm[ids[j + 1]], wm[ids[j]]), atras)); let key = d * 3 + j;
                     l.dedos[key] = Some(match l.dedos[key] { Some(x) => ik::norm(mezcla(x, t, k)), None => t });
                 } }
                 l.vis = (l.vis + dt * 4.0).min(1.0);
@@ -112,15 +125,43 @@ impl ManosJx {
             }
             if l.w.is_none() || l.vis <= 0.0 { return false; }
         }
-        let l = self.lados[lado].clone(); self.posar_brazo(s, &l, e); true
+        let l = self.lados[lado].clone(); self.posar_brazo(s, &l, e, 1.0, 1.0); true
+    }
+    /// el VR (vrBrazosDibujar): el modelo con la raíz en `pos` girada con `q` (la del cuerpo: sólo el rumbo), cada lado con
+    /// su mano ya en el mundo o, si no se ve, el brazo escondido (colgando, mirando abajo se veía el corte del hombro del
+    /// modelo, que es de primera persona). `kb`: cuánto más largos los brazos (de gorila) y `km` cuánto más grande la mano
+    pub fn posar_mundo(&mut self, pos: V, q: Q, manos: [Option<ManoMundo>; 2], kb: f32, km: f32) -> bool {
+        self.modelo(pos, q); let e = ejes(q); let mut alguna = false;
+        for (k, s) in ["Right", "Left"].iter().enumerate() {
+            match manos[k] {
+                Some(m) => { let l = Lado { w: Some(m.w), f: m.f, i: m.i, dedos: m.dedos.map(Some), vis: 1.0 }; self.posar_brazo(s, &l, e, kb, km); alguna = true; }
+                None => if let Some(sh) = self.idx(&format!("{s}Arm")) { self.v.s[sh] = [1e-4; 3]; self.v.actualizar(); },
+            }
+        }
+        alguna
+    }
+    /// dónde quedan los hombros respecto de la raíz (metros, en sus ejes) y el largo de cada brazo (hombro → muñeca), con el
+    /// modelo en reposo (mjxHombros): para que el VR no estire la mano más que el brazo
+    pub fn hombros(&mut self) -> Option<[(V, f32); 2]> {
+        self.modelo([0.0; 3], [0.0, 0.0, 0.0, 1.0]);
+        let mut r = [([0.0; 3], 0.0); 2];
+        for (k, s) in ["Right", "Left"].iter().enumerate() {
+            let (sh, el, hd) = (self.idx(&format!("{s}Arm"))?, self.idx(&format!("{s}ForeArm"))?, self.idx(&format!("{s}Hand"))?);
+            let p = |i: usize| [self.v.w[i][12], self.v.w[i][13], self.v.w[i][14]];
+            r[k] = (p(sh), ik::largo(ik::sub(p(el), p(sh))) + ik::largo(ik::sub(p(hd), p(el))));
+        }
+        Some(r)
     }
     /// el brazo y la mano del lado `s` hacia lo que dice `l` (todo en el mundo); el codo va hacia afuera y abajo, y la muñeca
     /// no pasa del largo del brazo (estirado del todo, la mano queda en la punta)
-    fn posar_brazo(&mut self, s: &str, l: &Lado, (f, u, r): (V, V, V)) {
+    fn posar_brazo(&mut self, s: &str, l: &Lado, (f, u, r): (V, V, V), kb: f32, km: f32) {
         let _ = f;
         let n = |x: &str| format!("{s}{x}");
         let (Some(hand), Some(sh), Some(el), Some(mid), Some(ind), Some(pin)) = (self.idx(&n("Hand")), self.idx(&n("Arm")), self.idx(&n("ForeArm")), self.idx(&n("HandMiddle1")), self.idx(&n("HandIndex1")), self.idx(&n("HandPinky1"))) else { return };
         let Some(wrist) = l.w else { return };
+        // (los brazos de gorila: el codo y la muñeca más lejos de su padre —la piel del brazo se estira entre los huesos— y la
+        // mano más grande)
+        if kb != 1.0 || km != 1.0 { for i in [el, hand] { self.v.p[i] = ik::esc(self.v.p[i], kb); } self.v.s[hand] = ik::esc(self.v.s[hand], km); self.v.actualizar(); }
         let dedos: Vec<(usize, usize, V)> = DEDOS.iter().enumerate().flat_map(|(d, (nd, _))| (1..=3).filter_map(move |j| Some((d, j, *nd)))).filter_map(|(d, j, nd)| {
             let (i1, i2) = (self.idx(&format!("{s}Hand{nd}{j}"))?, self.idx(&format!("{s}Hand{nd}{}", j + 1))?); Some((i1, i2, l.dedos[d * 3 + j - 1]?))
         }).collect();
