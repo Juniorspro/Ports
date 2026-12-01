@@ -21,6 +21,8 @@ pub struct Emu {
     pub de: String, pub nombre: String, pub probar: bool,
     /// lo que suena en la tele escondida («video@desde-hasta») y el último volumen mandado
     sonando: String, vol: i32,
+    /// qué tan fuerte (los botones de volumen del panel; 0: todavía no se tocó —0,9—)
+    pub fuerza: f32,
 }
 fn vid_ok(v: &str) -> bool { v.len() == 11 && v.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-') }
 /// emuValida: [video, desde, hasta] con hasta 60 s
@@ -70,7 +72,7 @@ impl Juego {
                 // (como mucho 60 s: si el fin se pasa, se corre el inicio)
                 if x.3 > x.2 + EMU_MAX { if b == "b+" { x.2 = x.3 - EMU_MAX; } else { x.3 = x.2 + EMU_MAX; } }
                 self.emu_guardar(); }
-            "vol" => {}
+            "vol" => { let d: f32 = b.parse().unwrap_or(0.0); let f = if self.emu.fuerza <= 0.0 { 0.9 } else { self.emu.fuerza }; self.emu.fuerza = (f + d).clamp(0.05, 1.0); self.emu.vol = -1; }
             _ => return false,
         }
         true
@@ -121,7 +123,7 @@ impl Juego {
             Some((v, a, b, f)) => {
                 let k = format!("{v}@{a}-{b}");
                 if k != self.emu.sonando { app.tele_poner(EMU_TELE as i32, &k); app.tele_lugar(EMU_TELE as i32, [-4000, -4000, 256, 256], true); self.emu.sonando = k; self.emu.vol = -1; }
-                let vol = (f.clamp(0.0, 1.0) * self.sonido.volumen * 90.0) as i32; if (vol - self.emu.vol).abs() >= 3 { app.tele_vol(EMU_TELE as i32, vol); self.emu.vol = vol; }
+                let fz = if self.emu.fuerza <= 0.0 { 0.9 } else { self.emu.fuerza }; let vol = (f.clamp(0.0, 1.0) * fz * self.sonido.volumen * 100.0) as i32; if (vol - self.emu.vol).abs() >= 3 { app.tele_vol(EMU_TELE as i32, vol); self.emu.vol = vol; }
             }
             None => if !self.emu.sonando.is_empty() { app.tele_parar(EMU_TELE as i32); self.emu.sonando.clear(); },
         }
