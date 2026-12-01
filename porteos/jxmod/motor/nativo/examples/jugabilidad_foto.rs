@@ -517,6 +517,24 @@ fn main() {
         println!("emu: en la sala haciendo el emote: {} · sin emote: «{}»", j.emu_prueba_red(Some("c:99_01")), j.emu_prueba_red(None));
         j.emu_prueba_accion("emu|quitar"); println!("emu: quitada: {}", !j.emu.m.contains_key("c:99_01"));
     }
+    if hace("portal") {
+        // (dos puertas portal en el mapa: A delante del jugador mirándolo; B a 25 m al costado, girada, con una mesa importada
+        // —o lo que haya— delante. Por A se tiene que ver lo de delante de B: la mesa, no el campo de atrás de A)
+        use jxjuego::bsp::PortalBsp;
+        j.aj.sin_ui = true; j.jug.noclip = false; j.jug.pitch = 0.0; paso(&mut j, &mut m, 5);
+        let b0 = j.jug.pos; let fw = [j.jug.yaw.sin(), 0.0, j.jug.yaw.cos()]; let pie = b0[1] - 0.95; let der = [-fw[2], 0.0, fw[0]];
+        let ao = [b0[0] + fw[0] * 3.0, pie + 1.1, b0[2] + fw[2] * 3.0];
+        let a = PortalBsp { n: "a".into(), par: "b".into(), o: ao, f: [-fw[0], 0.0, -fw[2]], r: [fw[2], 0.0, -fw[0]], u: [0.0, 1.0, 0.0], w: 0.6, h: 1.1 };
+        let bo = [b0[0] + der[0] * 25.0, pie + 1.1, b0[2] + der[2] * 25.0];
+        let b = PortalBsp { n: "b".into(), par: "a".into(), o: bo, f: der, r: [-der[2], 0.0, der[0]], u: [0.0, 1.0, 0.0], w: 0.6, h: 1.1 };
+        j.mj.por = jxjuego::portales::Portales::nuevo(&[a, b]);
+        // (delante de B, a 3 m: unas cajas apiladas que se reconozcan)
+        for (k, alto) in [0.0f32, 0.6, 1.2].iter().enumerate() { let _ = j.crear(&mut m, "Crate", [bo[0] + der[0] * 3.0 + (k as f32 - 1.0) * 0.1, pie + alto, bo[2] + der[2] * 3.0], [0.0, 0.0, 0.0, 1.0], true, true); }
+        paso(&mut j, &mut m, 10); foto(&mut m, "portal_frente");
+        j.mj.por = jxjuego::portales::Portales::nuevo(&[]); paso(&mut j, &mut m, 3); foto(&mut m, "portal_sin");
+        // (lo que hay delante de B visto desde B: para comparar)
+        mirar(&mut j, [bo[0] - der[0] * 0.5, pie + 1.6, bo[2] - der[2] * 0.5], [bo[0] + der[0] * 3.0, pie + 1.0, bo[2] + der[2] * 3.0]); paso(&mut j, &mut m, 3); foto(&mut m, "portal_desde_b");
+    }
     if hace("vrmanos") {
         // (el VR con tus manos, con manos de prueba de la cámara de atrás —x derecha, y abajo, z adelante—: tocar el piso y
         // empujarlo para atrás lleva el cuerpo adelante, levantar la mano lo suelta con envión; cerrar la mano en un objeto lo

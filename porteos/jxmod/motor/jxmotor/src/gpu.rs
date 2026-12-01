@@ -1142,6 +1142,8 @@ pub struct Motor {
     flu_rt: [Option<Destino>; 3],
     sombra: Option<(glow::Framebuffer, glow::Texture, i32)>,
     reflejo: Option<Destino>,
+    /// la puerta portal a la vista, su vista dibujada y el programa que la pone en el hueco (programa, VAO, buffer, VP, tamaño)
+    portal: Option<crate::escena::PortalVista>, portal_rt: Option<Destino>, p_portal: Option<(glow::Program, glow::VertexArray, glow::Buffer, Option<glow::UniformLocation>, Option<glow::UniformLocation>)>,
     escena_rt: Option<Destino>,
     /// los rayos del sol: el programa y su destino (un cuarto del lado)
     p_rayos: Prog, p_rayos2: Prog, p_vol: Prog, p_vol_aaa: Prog, rayos_rt: Option<(Destino, Destino)>,
@@ -1262,7 +1264,7 @@ impl Motor {
         let blanca = textura(&gl, 1, 1, &[255, 255, 255, 255], true, false);
         let reloj = crate::reloj::Reloj::nuevo(&gl);
         Ok(Motor { vx: 0, gi_tex: None, gi_ver: -1.0, refl_agua: false, refl_piso: None, refl_piso_ult: (mat::id(), f32::NAN), p_adapta, adapta: None, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], rayos_rt: None, hongos: crate::hongo::Hongos::nuevo(true), gl, op, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), agua: None, agua_n: None, agua_p: None, agua_na: None, cielo: None, cubo: None, blanca,
-            p_luz, p_luz_piel, p_luz_c, p_luz_piel_c, p_luz_inst_c, p_pre, p_pre_piel, p_pre_inst, p_sombra, p_sombra_piel, p_agua, p_cielo, p_ao, p_ao_poner, p_final, p_part, p_flu, p_flu_g, p_flu_bl, p_flu_c, flu_rt: [None, None, None], p_lin, p_ui, ui, p_luz_inst, p_sombra_inst, inst_buf, part, flu, marcas, ao_rt: None, refr_rt: None, olas_t: None, sombra: None, reflejo: None, escena_rt: None, svp: mat::id(), sesgo: [0.0, 0.0], svp2: mat::id(), sesgo2: [0.0, 0.0], c: None, items: vec![], cuadro: 0, dibujos: 0,
+            p_luz, p_luz_piel, p_luz_c, p_luz_piel_c, p_luz_inst_c, p_pre, p_pre_piel, p_pre_inst, p_sombra, p_sombra_piel, p_agua, p_cielo, p_ao, p_ao_poner, p_final, p_part, p_flu, p_flu_g, p_flu_bl, p_flu_c, flu_rt: [None, None, None], p_lin, p_ui, ui, p_luz_inst, p_sombra_inst, inst_buf, part, flu, marcas, ao_rt: None, refr_rt: None, olas_t: None, sombra: None, reflejo: None, portal: None, portal_rt: None, p_portal: None, escena_rt: None, svp: mat::id(), sesgo: [0.0, 0.0], svp2: mat::id(), sesgo2: [0.0, 0.0], c: None, items: vec![], cuadro: 0, dibujos: 0,
             opacos: vec![], transp: vec![], aguas: vec![], memoria: 0, mapa: String::new(), ranuras: Vec::new(), instancias: std::env::var("JXM_SIN_INST").is_err(),
             ao_luz: false, esc_wh: (1.0, 1.0), oclu: HashMap::new(), sombra_huella: [0; 2], cubo_oclu, tapados: vec![], luces_puestas: std::cell::Cell::new((0, u32::MAX)), vp_ult: None, corte_ult: 0.0, final_rt: None, p_repro, p_copia, luz_s: None, taa_rt: [None, None], taa_i: 0, taa_vp: None, taa_vp0: None, taa_n: 0, taa_jit: [0.0; 2], p_taa, reloj, puesto: std::cell::RefCell::new(None), llamadas: std::cell::Cell::new([0; 2]), dbg: std::env::var("JXM_DBG").is_ok(), sin_agua: std::env::var("JXM_SIN_AGUA").is_ok(), fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), fases_b: vec![], luz_b, perfil: std::env::var_os("JXM_PERFIL").map(|_| std::cell::RefCell::new(vec![])) })
     }
@@ -1807,6 +1809,52 @@ impl Motor {
     }
     /// el reflejo del agua: la escena espejada en el plano del agua, a una fracción de la resolución
     unsafe fn pasada_reflejo(&mut self, w: i32, h: i32, ay: f32) { self.pasada_reflejo_de(w, h, ay, false) }
+    /// la puerta portal (portales.js): `None` la saca
+    pub fn poner_portal(&mut self, p: Option<crate::escena::PortalVista>) { self.portal = p; }
+    /// lo de delante de la compañera, desde la cámara llevada allá (el plano cercano ya está en la compañera): sólo en el
+    /// rectángulo de la pantalla que ocupa la puerta y sólo lo que se ve por ahí
+    unsafe fn pasada_portal(&mut self, ew: i32, eh: i32) {
+        let Some(pv) = self.portal.clone() else { return }; let vm = self.c.as_ref().unwrap().vp;
+        let (mut r0, mut r1) = ([1.0f32, 1.0], [-1.0f32, -1.0]);
+        for e in pv.esq { let c = mat::por(&vm, [e[0], e[1], e[2], 1.0]); if c[3] <= 0.01 { r0 = [-1.0, -1.0]; r1 = [1.0, 1.0]; break; } let (x, y) = (c[0] / c[3], c[1] / c[3]); r0 = [r0[0].min(x), r0[1].min(y)]; r1 = [r1[0].max(x), r1[1].max(y)]; }
+        let (r0, r1) = ([r0[0].max(-1.0), r0[1].max(-1.0)], [r1[0].min(1.0), r1[1].min(1.0)]);
+        if r0[0] >= r1[0] || r0[1] >= r1[1] { self.portal = None; return; }
+        if self.portal_rt.as_ref().map(|d| d.w != ew || d.h != eh).unwrap_or(true) { if let Some(d) = self.portal_rt.take() { borrar_destino(&self.gl, d); } self.portal_rt = Some(destino(&self.gl, ew, eh)); }
+        let vp = pv.vp; let pl = planos_rect(&vp, r0, r1);
+        let lista: Vec<usize> = self.recortar(&vp, false).into_iter().filter(|&i| self.items[i].fl & FL_ARMA == 0 && mat::esfera_dentro(&pl, &self.items[i].esf)).collect();
+        { let gl = &self.gl; let d = self.portal_rt.as_ref().unwrap(); gl.bind_framebuffer(glow::FRAMEBUFFER, Some(d.fb)); gl.viewport(0, 0, d.w, d.h);
+          let (sx0, sy0) = (((r0[0] * 0.5 + 0.5) * d.w as f32).floor() as i32, ((r0[1] * 0.5 + 0.5) * d.h as f32).floor() as i32);
+          let (sx1, sy1) = (((r1[0] * 0.5 + 0.5) * d.w as f32).ceil() as i32, ((r1[1] * 0.5 + 0.5) * d.h as f32).ceil() as i32);
+          gl.enable(glow::SCISSOR_TEST); gl.scissor(sx0.max(0), sy0.max(0), (sx1 - sx0).max(1), (sy1 - sy0).max(1));
+          gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT); }
+        self.dibujos += self.dibujar_lista(&lista, &vp, -1e9, false);
+        self.cielo(&vp);
+        self.gl.disable(glow::SCISSOR_TEST);
+        self.gl.invalidate_framebuffer(glow::FRAMEBUFFER, &[glow::DEPTH_ATTACHMENT]);
+    }
+    /// el hueco de la puerta con la vista de la compañera (por la posición en la pantalla), escribiendo su profundidad: tapa
+    /// el pasillo cerrado que hay detrás
+    unsafe fn dibujar_portal(&mut self, vp: &M4, ew: i32, eh: i32) {
+        let (Some(pv), Some(col)) = (self.portal.clone(), self.portal_rt.as_ref().map(|d| d.color)) else { return };
+        if self.p_portal.is_none() {
+            const VS: &str = "#version 300 es\nlayout(location=0) in vec3 aP; uniform mat4 uVP; void main(){ gl_Position = uVP * vec4(aP, 1.0); }";
+            const FS: &str = "#version 300 es\nprecision highp float; uniform sampler2D uT; uniform vec2 uTam; out vec4 o; void main(){ o = vec4(texture(uT, gl_FragCoord.xy / uTam).rgb, 1.0); }";
+            let gl = &self.gl; let Ok(p) = gl.create_program() else { return };
+            for (t, src) in [(glow::VERTEX_SHADER, VS), (glow::FRAGMENT_SHADER, FS)] { let Ok(s) = gl.create_shader(t) else { return }; gl.shader_source(s, src); gl.compile_shader(s); if !gl.get_shader_compile_status(s) { self.portal = None; return; } gl.attach_shader(p, s); }
+            gl.link_program(p); if !gl.get_program_link_status(p) { self.portal = None; return; }
+            let (Ok(vao), Ok(b)) = (gl.create_vertex_array(), gl.create_buffer()) else { return };
+            gl.bind_vertex_array(Some(vao)); gl.bind_buffer(glow::ARRAY_BUFFER, Some(b)); gl.enable_vertex_attrib_array(0); gl.vertex_attrib_pointer_f32(0, 3, glow::FLOAT, false, 12, 0); gl.bind_vertex_array(None);
+            let (u_vp, u_tam) = (gl.get_uniform_location(p, "uVP"), gl.get_uniform_location(p, "uTam")); gl.use_program(Some(p)); if let Some(l) = gl.get_uniform_location(p, "uT") { gl.uniform_1_i32(Some(&l), 0); }
+            self.p_portal = Some((p, vao, b, u_vp, u_tam));
+        }
+        let Some((p, vao, b, u_vp, u_tam)) = self.p_portal.as_ref() else { return }; let gl = &self.gl; let e = pv.esq;
+        let v: Vec<f32> = [0usize, 1, 2, 0, 2, 3].iter().flat_map(|&k| e[k]).collect();
+        let by: Vec<u8> = v.iter().flat_map(|f| f.to_le_bytes()).collect();
+        gl.use_program(Some(*p)); gl.uniform_matrix_4_f32_slice(u_vp.as_ref(), false, vp); gl.uniform_2_f32(u_tam.as_ref(), ew as f32, eh as f32);
+        gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(col));
+        gl.bind_vertex_array(Some(*vao)); gl.bind_buffer(glow::ARRAY_BUFFER, Some(*b)); gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, &by, glow::STREAM_DRAW);
+        gl.draw_arrays(glow::TRIANGLES, 0, 6); gl.bind_vertex_array(None); self.dibujos += 1;
+    }
     /// el piso de abajo de la cámara para su reflejo (Definitivo): el que da el juego (`suelo_y`), no muy lejos, si a la vista y
     /// cerca hay algo opaco que lo cruza (cualquier material: el áspero refleja borroso; antes sólo con algo liso a la vista, y
     /// el reflejo se apagaba al mirar para otro lado)
@@ -2094,6 +2142,8 @@ impl Motor {
         self.marca("reflejo");
         // la escena, a la resolución elegida
         let (ew, eh) = (((w as f32) * self.op.escala).round().max(16.0) as i32, ((h as f32) * self.op.escala).round().max(16.0) as i32);
+        // (la puerta portal a la vista: lo de delante de su compañera, a la misma resolución)
+        if self.portal.is_some() { self.pasada_portal(ew, eh); self.marca("portal"); }
         // (la reconstrucción temporal: con la escena a menos píxeles, cada cuadro corrido una fracción de píxel distinta —Halton 2 y 3,
         // de a 32—; la cámara sin correr queda guardada para buscar lo de antes y para JX Turbo)
         let taa = self.op.taa && self.vx == 0 && (ew < w - 1 || eh < h - 1);
@@ -2160,6 +2210,7 @@ impl Motor {
         if prueba("sin_corte") { vis.retain(|&i| self.mats.get(&self.items[i].mat).map_or(false, |mt| mt.cut == 0)); }
         if prueba("sin_piel") { vis.retain(|&i| self.items[i].h.is_empty()); }
         self.dibujos += self.dibujar_lista(&vis, &vp, -1e9, false);
+        if self.portal.is_some() { self.dibujar_portal(&vp, ew, eh); }
         self.marca("luz");
         if con_ao && !self.ao_luz { self.pasada_ao(ew, eh, &vp); self.marca("oclusion"); }
         self.ao_luz = false;

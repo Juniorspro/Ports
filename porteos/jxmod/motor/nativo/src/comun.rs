@@ -1401,6 +1401,9 @@ impl Juego {
             let c = Cuadro { vp: m4::mul(&p, &vista), pos: cam, luz, agua_y: mp.agua_y, suelo_y, tiempo: self.t0.elapsed().as_secs_f32(),
                 luces, esp: self.jg_esp(cam, mira), items, efectos };
             marca(&mut self.perf, &mut self.perf_t, 3);
+            // (la puerta portal de frente: lo de delante de su compañera en el hueco —portales.js—; en VR no)
+            let pv = if self.vr.on { None } else { self.mj.por.vista(&p, &vista, cam).map(|(vp, esq, plano)| jxmotor::escena::PortalVista { vp, esq, plano }) };
+            m.poner_portal(pv);
             m.poner_cuadro(c);
         } }
         let mut u = self.hud(w, h, placa_txt);

@@ -17,7 +17,7 @@ Cada archivo de la web y dónde quedó en la nativa (lo de jugabilidad.rs, una v
 | vhs.js, vivo.js | — | (el VHS del evento de los 300 y los eventos en vivo, que son JavaScript firmado) |
 | linterna.js | ✔ | nativo/jugabilidad.rs (la propia y la de los demás de la sala —bandera 128—; sin el Lua de GMod; en OpenGL 2 también el cono de luz, como en OpenGL 3, y los focos de los mapas con su cono) |
 | puertas.js, mapaio.js | ✔ (sin avisarle a la sala) | juego/puertas.rs, nativo/mapas_juego.rs |
-| portales.js | ◐ (se cruza; falta ver a través de la puerta) | juego/portales.rs |
+| portales.js | ✔ (se cruza y se ve a través: la cámara llevada a la compañera con el plano cercano oblicuo en ella —OpenGL 2 con su plano de corte—, sólo en el rectángulo de la puerta, y el hueco con esa vista escribiendo su profundidad: tapa el pasillo cerrado de atrás; OpenGL 3 y 2, en VR no) | juego/portales.rs, jxmotor gpu.rs y gl2.rs |
 | entidades.js (piano, radio, mega rampa… de los mapas de la comunidad y los mods) | ✔ | nativo/ent_juego.rs + medios_juego.rs; en la sala, el piano y la radio de las Opciones de cada uno («ent», «entb», «radio» y ROOM/w), con su emisora; falta «musica» (la música de fondo de un mapa) |
 | gmod_bsp.js (mapas del Workshop) | ✔ (sin el contenido de HL2 que la web trae de Steam —gmod_steam.js— ni la luz por lugar de las manos) | juego/bsp.rs, nativo/mapas_juego.rs; prueba: examples/mapas_foto.rs |
 

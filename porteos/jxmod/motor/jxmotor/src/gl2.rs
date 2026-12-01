@@ -928,6 +928,8 @@ pub struct Motor {
     p_som: Prog2, p_som_c: Prog2, p_prof_ao: Prog2, som_ao: bool,
     /// el reflejo del agua: su destino (cuadro, textura, profundidad, ancho, alto), si se dibujó en este cuadro y los programas
     /// de la luz con el plano que corta lo de abajo del agua
+    /// la puerta portal a la vista, su vista dibujada y el programa que la pone en el hueco (programa, buffer, VP, 1/tamaño)
+    portal: Option<crate::escena::PortalVista>, portal_rt: Option<(glow::Framebuffer, glow::Texture, glow::Renderbuffer, i32, i32)>, p_portal: Option<(glow::Program, glow::Buffer, Option<glow::UniformLocation>, Option<glow::UniformLocation>)>,
     refl: Option<(glow::Framebuffer, glow::Texture, glow::Renderbuffer, i32, i32)>, refl_on: bool, refl_activo: bool, p_luz_r: Prog2, p_luz_rc: Prog2,
     /// el gráfico Simple: los cuatro programas de luz con SIMPLE (se arman la primera vez) y si están puestos
     luz_s: Option<Box<[Prog2; 4]>>, simple_on: bool,
@@ -982,7 +984,7 @@ impl Motor {
             Some((HashMap::new(), pc, vb, ib))
         } else { None };
         let reloj = crate::reloj::Reloj::nuevo(&gl);
-        Ok(Motor { luz_s: None, simple_on: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
+        Ok(Motor { luz_s: None, simple_on: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, portal: None, portal_rt: None, p_portal: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
             c: None, items: vec![], opacos: vec![], opacos_todos: vec![], transp: vec![], uint32, npot, escena_rt: None, dibujos: 0, memoria: 0, mapa: String::new(), puesto: Puesto::default(), llamadas: [0; 2] })
     }
 
@@ -1165,6 +1167,7 @@ impl Motor {
             self.sombras_pasada();
             let (rw, rh) = if escalada { (ew, eh) } else { (w, h) };
             self.refl_on = self.reflejo_pasada(rw, rh);
+            if self.portal.is_some() { self.portal_pasada(rw, rh); }
             self.marca("sombra_reflejo");
             // (Definitivo: la oclusión ambiental —su profundidad y la oclusión, a media resolución—; se pone en la copia final)
             self.ao_ahora = false;
@@ -1197,6 +1200,7 @@ impl Motor {
             self.puesto.olvidar(); for i in self.de_cerca(&op_r) { self.dibujar_item(i); }
         } else { self.puesto.olvidar(); for i in self.de_cerca(&opacos) { self.dibujar_item(i); } self.cielo_dibujar(&vp); }
         self.oclu_probar(&vp);
+        if self.portal.is_some() { self.portal_dibujar(&vp, rw, rh); self.puesto.olvidar(); }
         self.marca("opaco_cielo");
 
         // (lo que se mezcla encima no toca el alfa: es la distancia de lo opaco)
@@ -1842,6 +1846,67 @@ impl Motor {
     }
     /// el reflejo del agua (como gpu.rs): la escena espejada en el plano del agua a 1/`reflejo_div` del lado, sin lo
     /// transparente ni lo de abajo del agua; devuelve si se dibujó
+    /// la puerta portal (portales.js): `None` la saca
+    pub fn poner_portal(&mut self, p: Option<crate::escena::PortalVista>) { self.portal = p; }
+    /// lo de delante de la compañera desde la cámara llevada allá, cortado en su plano (los programas del reflejo, con su
+    /// plano de corte), sólo en el rectángulo de la pantalla que ocupa la puerta
+    unsafe fn portal_pasada(&mut self, rw: i32, rh: i32) {
+        let Some(pv) = self.portal.clone() else { return }; let vm = self.c.as_ref().unwrap().vp;
+        let (mut r0, mut r1) = ([1.0f32, 1.0], [-1.0f32, -1.0]);
+        for e in pv.esq { let c = mat::por(&vm, [e[0], e[1], e[2], 1.0]); if c[3] <= 0.01 { r0 = [-1.0, -1.0]; r1 = [1.0, 1.0]; break; } let (x, y) = (c[0] / c[3], c[1] / c[3]); r0 = [r0[0].min(x), r0[1].min(y)]; r1 = [r1[0].max(x), r1[1].max(y)]; }
+        let (r0, r1) = ([r0[0].max(-1.0), r0[1].max(-1.0)], [r1[0].min(1.0), r1[1].min(1.0)]);
+        if r0[0] >= r1[0] || r0[1] >= r1[1] { self.portal = None; return; }
+        if self.portal_rt.as_ref().map_or(true, |r| r.3 != rw || r.4 != rh) {
+            let gl = &self.gl;
+            if let Some((f, t, r, _, _)) = self.portal_rt.take() { gl.delete_framebuffer(f); gl.delete_texture(t); gl.delete_renderbuffer(r); }
+            let (Ok(t), Ok(r), Ok(f)) = (gl.create_texture(), gl.create_renderbuffer(), gl.create_framebuffer()) else { self.portal = None; return };
+            gl.bind_texture(glow::TEXTURE_2D, Some(t));
+            gl.tex_image_2d(glow::TEXTURE_2D, 0, glow::RGBA as i32, rw, rh, 0, glow::RGBA, glow::UNSIGNED_BYTE, glow::PixelUnpackData::Slice(None));
+            for (k, v) in [(glow::TEXTURE_MIN_FILTER, glow::LINEAR), (glow::TEXTURE_MAG_FILTER, glow::LINEAR), (glow::TEXTURE_WRAP_S, glow::CLAMP_TO_EDGE), (glow::TEXTURE_WRAP_T, glow::CLAMP_TO_EDGE)] { gl.tex_parameter_i32(glow::TEXTURE_2D, k, v as i32); }
+            gl.bind_renderbuffer(glow::RENDERBUFFER, Some(r)); gl.renderbuffer_storage(glow::RENDERBUFFER, glow::DEPTH_COMPONENT16, rw, rh);
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(f));
+            gl.framebuffer_texture_2d(glow::FRAMEBUFFER, glow::COLOR_ATTACHMENT0, glow::TEXTURE_2D, Some(t), 0);
+            gl.framebuffer_renderbuffer(glow::FRAMEBUFFER, glow::DEPTH_ATTACHMENT, glow::RENDERBUFFER, Some(r));
+            if gl.check_framebuffer_status(glow::FRAMEBUFFER) != glow::FRAMEBUFFER_COMPLETE { gl.delete_framebuffer(f); gl.delete_texture(t); gl.delete_renderbuffer(r); self.portal = None; return; }
+            self.portal_rt = Some((f, t, r, rw, rh));
+        }
+        let vp = pv.vp; let (f, ..) = *self.portal_rt.as_ref().unwrap();
+        { let gl = &self.gl; gl.bind_framebuffer(glow::FRAMEBUFFER, Some(f)); gl.viewport(0, 0, rw, rh);
+          let (sx0, sy0) = (((r0[0] * 0.5 + 0.5) * rw as f32).floor() as i32, ((r0[1] * 0.5 + 0.5) * rh as f32).floor() as i32);
+          let (sx1, sy1) = (((r1[0] * 0.5 + 0.5) * rw as f32).ceil() as i32, ((r1[1] * 0.5 + 0.5) * rh as f32).ceil() as i32);
+          gl.enable(glow::SCISSOR_TEST); gl.scissor(sx0.max(0), sy0.max(0), (sx1 - sx0).max(1), (sy1 - sy0).max(1));
+          gl.clear_color(0.0, 0.0, 0.0, 1.0); gl.clear_depth_f32(1.0); gl.depth_mask(true); gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
+          gl.enable(glow::DEPTH_TEST); gl.depth_func(glow::LEQUAL); gl.disable(glow::BLEND);
+          gl.active_texture(glow::TEXTURE7); gl.bind_texture(glow::TEXTURE_2D, Some(self.blanca)); gl.active_texture(glow::TEXTURE0);
+          let ret = if self.op.retoque { 1.0 } else { 0.0 };
+          for p in [&self.p_cielo, &self.p_luz_r, &self.p_luz_rc] { gl.use_program(Some(p.p)); gl.uniform_3_f32(p.u("uRet"), 1.0 / rw as f32, 1.0 / rh as f32, ret); } }
+        self.cielo_dibujar(&vp);
+        self.refl_activo = true;
+        let pc = pv.plano; for p in [&self.p_luz_r, &self.p_luz_rc] { self.luces_en(p, &vp); self.gl.uniform_4_f32(p.u("uClip"), pc[0], pc[1], pc[2], pc[3]); }
+        let pl = crate::gpu::planos_rect(&vp, r0, r1);
+        let lista: Vec<usize> = self.opacos_todos.iter().copied().filter(|&i| { let it = &self.items[i]; it.fl & (FL_CIELO | FL_ARMA) == 0 && mat::esfera_dentro(&pl, &it.esf) }).collect();
+        self.puesto.olvidar(); for i in self.de_cerca(&lista) { self.dibujar_item(i); }
+        self.refl_activo = false; self.puesto.olvidar();
+        self.gl.disable(glow::SCISSOR_TEST);
+    }
+    /// el hueco de la puerta con la vista de la compañera (por la posición en la pantalla), escribiendo su profundidad
+    unsafe fn portal_dibujar(&mut self, vp: &M4, rw: i32, rh: i32) {
+        let (Some(pv), Some(t)) = (self.portal.clone(), self.portal_rt.as_ref().map(|r| r.1)) else { return };
+        if self.p_portal.is_none() {
+            const VS: &str = "attribute vec3 aP; uniform mat4 uVP; void main(){ gl_Position = uVP * vec4(aP, 1.0); }";
+            const FS: &str = "precision mediump float; uniform sampler2D uT; uniform vec2 uTam; void main(){ gl_FragColor = vec4(texture2D(uT, gl_FragCoord.xy * uTam).rgb, 1.0); }";
+            let gl = &self.gl; let Ok(p) = programa(gl, VS, FS, &["aP"]) else { self.portal = None; return }; let Ok(b) = gl.create_buffer() else { return };
+            let (u_vp, u_tam) = (gl.get_uniform_location(p.p, "uVP"), gl.get_uniform_location(p.p, "uTam")); gl.use_program(Some(p.p)); if let Some(l) = gl.get_uniform_location(p.p, "uT") { gl.uniform_1_i32(Some(&l), 0); }
+            self.p_portal = Some((p.p, b, u_vp, u_tam));
+        }
+        let Some((p, b, u_vp, u_tam)) = self.p_portal.as_ref() else { return }; let gl = &self.gl; let e = pv.esq;
+        let by: Vec<u8> = [0usize, 1, 2, 0, 2, 3].iter().flat_map(|&k| e[k]).flat_map(|f| f.to_le_bytes()).collect();
+        gl.use_program(Some(*p)); gl.uniform_matrix_4_f32_slice(u_vp.as_ref(), false, vp); gl.uniform_2_f32(u_tam.as_ref(), 1.0 / rw as f32, 1.0 / rh as f32);
+        gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(t));
+        gl.bind_buffer(glow::ARRAY_BUFFER, Some(*b)); gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, &by, glow::STREAM_DRAW);
+        gl.enable_vertex_attrib_array(0); gl.vertex_attrib_pointer_f32(0, 3, glow::FLOAT, false, 12, 0);
+        gl.draw_arrays(glow::TRIANGLES, 0, 6);
+    }
     unsafe fn reflejo_pasada(&mut self, rw: i32, rh: i32) -> bool {
         if std::env::var_os("JXM_GL2_VER_REFLEJO").is_some() && self.n_cuadro < 3 { eprintln!("gl2: {} aguas, reflejo {}", self.aguas.len(), self.op.reflejo); }
         self.refl_piso = None;

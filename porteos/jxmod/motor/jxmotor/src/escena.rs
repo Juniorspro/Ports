@@ -120,6 +120,10 @@ pub const FLU_POR: usize = 8;
 pub const CAB_CUADRO: usize = 47;
 pub const POR_ITEM: usize = 26;
 
+/// una puerta portal a la vista (portales.js): la cámara llevada a su compañera —con el plano cercano en la compañera— y las 4
+/// esquinas de la puerta en el mundo; el motor dibuja esa vista y la pone en el hueco de la puerta
+#[derive(Clone, Debug)]
+pub struct PortalVista { pub vp: [f32; 16], pub esq: [[f32; 3]; 4], /** el plano de la compañera (lo de adelante: n·p + d > 0) */ pub plano: [f32; 4] }
 impl Cuadro {
     /// el cuadro del juego (floats en little endian): 'JXC1' (sus bits), n, vp(16), pos(3), sol(3), solC(3), ambS(3), ambG(3),
     /// nieC(3), nieA, nieB, expo, aguaY (NaN = sin agua), tiempo, luces puntuales, luces especiales, cuánto tapa la niebla

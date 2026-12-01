@@ -25,6 +25,46 @@ impl Portales {
         let d = &self.l[a].d; let (x, y, z) = (v[0] * d.f[0] + v[1] * d.f[1] + v[2] * d.f[2], v[0] * d.r[0] + v[1] * d.r[1] + v[2] * d.r[2], v[0] * d.u[0] + v[1] * d.u[1] + v[2] * d.u[2]);
         let b = &self.l[self.l[a].b.unwrap()].d; [0, 1, 2].map(|k| -b.f[k] * x - b.r[k] * y + b.u[k] * z)
     }
+    /// la vista por la puerta de frente más cercana (portalesVista): la proyección `p` con el plano cercano oblicuo puesto en
+    /// la compañera × la vista `v` llevada allá; las 4 esquinas de la puerta y el plano de la compañera (n·x + d > 0: lo de
+    /// adelante). None si no hay ninguna de frente, cerca (40 m) y en la pantalla
+    pub fn vista(&self, p: &[f32; 16], v: &[f32; 16], cam: V) -> Option<([f32; 16], [V; 4], [f32; 4])> {
+        use jxmotor::mat;
+        let vp = mat::mul(p, v); let mut mejor: Option<(f32, usize)> = None;
+        for (i, e) in self.l.iter().enumerate() {
+            if e.b.is_none() { continue; } let d = &e.d; let l = Self::local(d, cam);
+            let dist = (l[0] * l[0] + l[1] * l[1] + l[2] * l[2]).sqrt(); if l[0] < 0.02 || dist > 40.0 { continue; }
+            // (alguna esquina —o el centro— en la pantalla)
+            let mut ve = false;
+            for (sx, sy) in [(0.0, 0.0), (-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] { let q = [0, 1, 2].map(|k| d.o[k] + d.r[k] * d.w * sx + d.u[k] * d.h * sy);
+                let c = mat::por(&vp, [q[0], q[1], q[2], 1.0]); if c[3] > 0.01 && c[0].abs() <= c[3] * 1.05 && c[1].abs() <= c[3] * 1.05 { ve = true; break; } }
+            if ve && mejor.map_or(true, |m| dist < m.0) { mejor = Some((dist, i)); }
+        }
+        let (_, i) = mejor?; let a = &self.l[i].d; let b = &self.l[self.l[i].b?].d;
+        // (lo de B, llevado a A: x = A.o + Qᵀ(x' − B.o), con Q = [−B.f, −B.r, B.u]·[A.f, A.r, A.u]ᵀ)
+        let cols = [[-b.f[0], -b.f[1], -b.f[2]], [-b.r[0], -b.r[1], -b.r[2]], b.u];
+        let ej = [a.f, a.r, a.u];
+        let mut q = [[0f32; 3]; 3]; for r in 0..3 { for c in 0..3 { q[r][c] = (0..3).map(|k| cols[k][r] * ej[k][c]).sum(); } }
+        // (Qᵀ en columnas: la columna c de Qᵀ es la fila c de Q)
+        let mut minv = mat::id(); for c in 0..3 { for r in 0..3 { minv[c * 4 + r] = q[c][r]; } }
+        for r in 0..3 { minv[12 + r] = a.o[r] - (0..3).map(|k| q[k][r] * b.o[k]).sum::<f32>(); }
+        let v2 = mat::mul(v, &minv);
+        // (el plano de la compañera en la cámara llevada allá, un poco hacia atrás para no cortar el marco)
+        let n = b.f; let dw = -(n[0] * b.o[0] + n[1] * b.o[1] + n[2] * b.o[2]) + 0.02;
+        let nc = [0, 1, 2].map(|r| v2[r] * n[0] + v2[4 + r] * n[1] + v2[8 + r] * n[2]);
+        let po = mat::por(&v2, [b.o[0] - n[0] * 0.02, b.o[1] - n[1] * 0.02, b.o[2] - n[2] * 0.02, 1.0]);
+        let cc = [nc[0], nc[1], nc[2], -(nc[0] * po[0] + nc[1] * po[1] + nc[2] * po[2])];
+        // (Lengyel: el plano cercano de la proyección pasa a ser ese)
+        let mut pp = *p;
+        if cc[3] < 0.0 {
+            let sg = |x: f32| if x > 0.0 { 1.0 } else if x < 0.0 { -1.0 } else { 0.0 };
+            let qv = [(sg(cc[0]) + pp[8]) / pp[0], (sg(cc[1]) + pp[9]) / pp[5], -1.0, (1.0 + pp[10]) / pp[14]];
+            let k = 2.0 / (cc[0] * qv[0] + cc[1] * qv[1] + cc[2] * qv[2] + cc[3] * qv[3]);
+            pp[2] = cc[0] * k; pp[6] = cc[1] * k; pp[10] = cc[2] * k + 1.0; pp[14] = cc[3] * k;
+        }
+        let esq = [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].map(|(sx, sy)| [0, 1, 2].map(|k| a.o[k] + a.r[k] * a.w * sx + a.u[k] * a.h * sy));
+        Some((mat::mul(&pp, &v2), esq, [n[0], n[1], n[2], dw]))
+    }
     /// portalesPaso: si el jugador cruzó, dónde sale, con qué velocidad y mirando hacia dónde (`quieto`: en un vehículo o muerto)
     pub fn paso(&mut self, pos: V, vel: V, yaw: f32, quieto: bool) -> Option<(V, V, f32)> {
         if self.l.is_empty() { return None; }

@@ -16,6 +16,8 @@ pub enum Motor3d {
 impl Motor3d {
     pub unsafe fn cargar(&mut self, e: &Escena) -> Result<(), String> { match self { Motor3d::Gl(m, _) => m.cargar(e), #[cfg(not(target_os = "android"))] Motor3d::Vk(m) => m.cargar(e), Motor3d::Gl2(m, _) => m.cargar(e) } }
     pub unsafe fn vaciar(&mut self) { match self { Motor3d::Gl(m, _) => m.vaciar(), #[cfg(not(target_os = "android"))] Motor3d::Vk(m) => m.vaciar(), Motor3d::Gl2(m, _) => m.vaciar() } }
+    /// la puerta portal a la vista (OpenGL 3 y 2; Vulkan no la dibuja)
+    pub fn poner_portal(&mut self, p: Option<jxmotor::escena::PortalVista>) { match self { Motor3d::Gl(m, _) => m.poner_portal(p), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = p; } Motor3d::Gl2(m, _) => m.poner_portal(p) } }
     pub fn poner_cuadro(&mut self, c: Cuadro) { match self { Motor3d::Gl(m, _) => m.poner_cuadro(c), #[cfg(not(target_os = "android"))] Motor3d::Vk(m) => m.poner_cuadro(c), Motor3d::Gl2(m, _) => m.poner_cuadro(c) } }
     /// JX Turbo: el cuadro intermedio —el último dibujado, corrido a la cámara `vp`— y la interfaz encima; false si este motor
     /// no lo tiene o todavía no hay cuadro guardado (OpenGL 3 y 2)
