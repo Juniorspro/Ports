@@ -25,10 +25,9 @@ pub struct FondoVid {
 pub fn video_de(k: &str) -> Option<String> { k.strip_prefix("a:navidad/").and_then(|r| r.strip_suffix(".webp")).map(|n| format!("navidad/{n}.mp4")) }
 
 impl Juego {
-    /// un sonido del menú: con el navideño, el suyo (dibujo.rs, sintetizado la primera vez); `comun`: el de siempre (o nada)
-    pub(crate) fn son_nav(&mut self, nombre: &str, comun: Option<&str>) {
-        if self.aj.navidad { if let Some(v) = aero::dibujo::sonido(nombre) { self.sonido.sintetico(nombre, || v, 44100); self.sonido.tocar(nombre, 0.7, 1.0, None); } }
-        else if let Some(c) = comun { self.sonido.tocar(c, 0.5, 1.0, None); }
+    /// un sonido del menú: el de siempre (`comun`: el clic) o nada; tranquilo, sin los sintetizados del navideño
+    pub(crate) fn son_nav(&mut self, _nombre: &str, comun: Option<&str>) {
+        if let Some(c) = comun { self.sonido.tocar(c, 0.5, 1.0, None); }
     }
     /// (cada cuadro) las piezas del menú navideño: pide las que faltan y le pasa al kit (dibujo.rs) las ya subidas
     pub(crate) fn nav_piezas(&mut self) {

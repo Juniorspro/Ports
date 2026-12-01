@@ -2,7 +2,7 @@
  {
   "v": "0.82",
   "f": "2026-12-01",
-  "es": "Más GMod y Workshop en Rust: los efectos de los addons (EFFECT con Init, Think y Render) y sus partículas completas (gravedad, aire, giro, rebote, estiradas y con su material); lo que dibujan en 3D (cajas, esferas, líneas, mallas, carteles y pantallas sobre un plano con cam.Start3D2D, estelas) en OpenGL 3 y 2; el chorro del extintor sale de la boca del arma. Al instalar un addon se bajan solas las bases que usa (TFA, ArcCW, ARC9, CW2, M9K, FA:S, WAC, simfphys) y lo que piden sus requeridos. Ficha de la Workshop: Cancelar mientras baja, Quitar, Jugar sus mapas, Probar y Ponérmelo. Sale la tele chica: queda la Pantalla de video. Las Novedades y la versión ahora son las del nativo."
+  "es": "Más GMod y Workshop en Rust: los efectos de los addons (EFFECT con Init, Think y Render) y sus partículas completas (gravedad, aire, giro, rebote, estiradas y con su material); lo que dibujan en 3D (cajas, esferas, líneas, mallas, carteles y pantallas sobre un plano con cam.Start3D2D, estelas) en OpenGL 3 y 2; el chorro del extintor sale de la boca del arma. Al instalar un addon se bajan solas las bases que usa (TFA, ArcCW, ARC9, CW2, M9K, FA:S, WAC, simfphys) y lo que piden sus requeridos. Ficha de la Workshop: Cancelar mientras baja, Quitar, Jugar sus mapas, Probar y Ponérmelo. Sale la tele chica: queda la Pantalla de video. El menú navideño es el único estilo, los clics vuelven al sonido de siempre y los fondos en video tienen mucha más calidad (1248 × 704, casi sin compresión, y el bucle sin salto). Las Novedades y la versión ahora son las del nativo."
  },
  {
   "v": "0.81",
