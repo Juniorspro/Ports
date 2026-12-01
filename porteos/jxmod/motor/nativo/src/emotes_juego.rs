@@ -312,6 +312,10 @@ impl Juego {
         for (id, r) in cartas {
             if !dentro(x, y, r) { continue; }
             // (la estrella de favorito, arriba a la derecha de la tarjeta)
+            // (la nota, arriba a la izquierda: la música de ese emote —emo_musica.rs—)
+            if !id.starts_with("jnt:") && x < r[0] + 22.0 * css && y < r[1] + 22.0 * css {
+                let todos: HashMap<String, Item> = self.emo_items().into_iter().map(|e| (e.id.clone(), e)).collect(); let n = self.emo_nombre(&id, &todos);
+                self.sonido.tocar("Click", 0.5, 1.0, None); self.pjs.emo.panel = None; self.emu_abrir(&id, &n); return; }
             if !id.starts_with("jnt:") && x > r[0] + r[2] - 22.0 * css && y < r[1] + 22.0 * css { let f = &mut self.pjs.prefs.emo_fav; if let Some(i) = f.iter().position(|x| *x == id) { f.remove(i); } else { f.push(id.clone()); } self.pjs_guardar(); return; }
             self.sonido.tocar("Click", 0.5, 1.0, None);
             if let Some(i) = self.pjs.emo.rul.asignar.filter(|_| !id.starts_with("jnt:")) { self.rul_asignar(&id, i); return; }
@@ -355,6 +359,11 @@ impl Juego {
         }
         let tf = 10.5 * css; texto_cabe(l, u, r[0] + 3.0 * css, r[1] + r[2] - 2.0 * css, tf, r[2] - 6.0 * css, [0.93, 0.93, 0.93, 1.0], &n, true);
         if !sub.is_empty() { texto_cabe(l, u, r[0] + 3.0 * css, r[1] + r[2] + tf * 1.1, tf * 0.9, r[2] - 6.0 * css, [0.6, 0.6, 0.67, 1.0], &sub, true); }
+        if !id.starts_with("jnt:") { let con = self.emu.m.contains_key(id); let (nx, ny) = (r[0] + 11.0 * css, r[1] + 11.0 * css);
+            l.caja(encima, r[0] + 2.0 * css, r[1] + 2.0 * css, 18.0 * css, 18.0 * css, 9.0 * css, if con { [0.18, 0.54, 0.91, 0.95] } else { [0.0, 0.0, 0.0, 0.45] });
+            // (una corchea: la cabeza, la plica y el banderín)
+            let cn = if con { [1.0; 4] } else { [0.85, 0.85, 0.85, 1.0] }; l.disco(encima, nx - 2.0 * css, ny + 3.5 * css, 2.6 * css, cn);
+            l.caja(encima, nx + 0.2 * css, ny - 5.0 * css, 1.3 * css, 8.6 * css, 0.0, cn); l.caja(encima, nx + 0.2 * css, ny - 5.0 * css, 3.8 * css, 1.6 * css, 0.6 * css, cn); }
         if !id.starts_with("jnt:") { let fav = self.pjs.prefs.emo_fav.iter().any(|x| x == id); l.caja(encima, r[0] + r[2] - 20.0 * css, r[1] + 2.0 * css, 18.0 * css, 18.0 * css, 9.0 * css, [0.0, 0.0, 0.0, 0.45]); estrella(l, encima, r[0] + r[2] - 11.0 * css, r[1] + 11.0 * css, 6.5 * css, if fav { [1.0, 0.83, 0.29, 1.0] } else { [1.0, 1.0, 1.0, 0.85] }); }
     }
     pub(crate) fn emo_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32, _t: f32, otras: &mut Vec<(i64, Vec<f32>)>) {

@@ -507,6 +507,16 @@ fn main() {
         j.pri_prueba_olvidar(&nombre); let i2 = j.crear(&mut m, &nombre, [pp[0] + fw[2] * 1.6, pp[1], pp[2] - fw[0] * 1.6], [0.0, 0.0, 0.0, 1.0], false, false);
         println!("props: rearmado después de olvidarlo: {}", matches!(i2, Ok(Some(_))));
     }
+    if hace("emumusica") {
+        // (la música de un emote: el panel con un resultado de prueba, elegirla, correr el tramo y lo que va en la sala)
+        let res = vec![serde_json::json!({ "id": "dQw4w9WgXcQ", "t": "Canción de prueba para el baile", "c": "Canal", "d": "3:32" })];
+        j.emu_prueba("c:99_01", "Baile de prueba", res); paso(&mut j, &mut m, 8); foto(&mut m, "emu_vacio");
+        j.emu_prueba_accion("poner|0"); for k in ["b+", "b+", "a+", "b+", "b+", "b+", "b+", "b+", "b+", "b+", "b+"] { j.emu_prueba_accion(&format!("emu|{k}")); }
+        let x = j.emu.m.get("c:99_01").cloned(); println!("emu: {:?} (tramo {} s)", x, x.as_ref().map_or(0, |x| x.3 - x.2));
+        paso(&mut j, &mut m, 8); foto(&mut m, "emu_editor");
+        println!("emu: en la sala haciendo el emote: {} · sin emote: «{}»", j.emu_prueba_red(Some("c:99_01")), j.emu_prueba_red(None));
+        j.emu_prueba_accion("emu|quitar"); println!("emu: quitada: {}", !j.emu.m.contains_key("c:99_01"));
+    }
     if hace("vrmanos") {
         // (el VR con tus manos, con manos de prueba de la cámara de atrás —x derecha, y abajo, z adelante—: tocar el piso y
         // empujarlo para atrás lleva el cuerpo adelante, levantar la mano lo suelta con envión; cerrar la mano en un objeto lo

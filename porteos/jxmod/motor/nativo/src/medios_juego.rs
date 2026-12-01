@@ -10,6 +10,7 @@
 use super::*;
 use serde_json::Value;
 use std::collections::HashMap;
+#[path = "emo_musica.rs"] pub mod emo_musica;
 type V = [f32; 3];
 fn add(a: V, b: V) -> V { [a[0] + b[0], a[1] + b[1], a[2] + b[2]] }
 /// un vector girado por un cuaternión (x, y, z, w)
@@ -92,7 +93,7 @@ impl Juego {
         self.ini.desde_juego = true; self.pn_abrir(PanelIni::Medios { scroll: 0.0 });
         if self.med.res.is_empty() { if tele { self.med.q = "música para jugar".into(); } self.med_buscar(); }
     }
-    fn med_buscar(&mut self) {
+    pub(crate) fn med_buscar(&mut self) {
         let Some(h) = self.gmod.http_bin.clone() else { self.med.error = Some("Sin conexión".into()); return };
         let m = &mut self.med; m.cargando = true; m.error = None;
         let enc = |s: &str| s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect::<String>();
@@ -148,6 +149,8 @@ impl Juego {
     }
     pub(super) fn med_accion(&mut self, s: &str) {
         let (a, b) = s.split_once('|').unwrap_or((s, ""));
+        // (la música de un emote: emo_musica.rs)
+        if self.med.modo == 3 && self.emu_accion(a, b) { return; }
         if self.med.modo == 2 { match a {
             "poner" => { if let Some(it) = self.med.res.get(b.parse::<usize>().unwrap_or(usize::MAX)).cloned() { let (id, t) = (it["id"].as_str().unwrap_or("").to_string(), it["t"].as_str().unwrap_or("").to_string());
                 let l = self.med.lista.get_or_insert_with(Vec::new); if id.len() == 11 && !l.iter().any(|x| x.0 == id) { l.push((id, t)); } self.med.musica_on = true; self.med_lista_guardar_y_sonar(); } return; }
@@ -268,6 +271,7 @@ impl Juego {
         let radios: Vec<u32> = self.med.radios.keys().copied().collect();
         if let Some(a) = &self.med.app { for id in teles { a.tele_parar(id as i32); } }
         for id in radios { self.med_quitar_radio(id); }
+        self.emu_parar();
     }
     /// en los menús, las teles se esconden (el video sigue)
     pub(crate) fn med_esconder(&mut self) { if let Some(a) = &self.med.app { for id in self.med.teles.keys() { a.tele_lugar(*id as i32, [0; 4], false); } } }
@@ -277,7 +281,7 @@ impl Juego {
         let tele = self.med.modo >= 1; let mia = self.med.modo == 2; let cual = self.med.cual;
         let est = if tele { if self.med.teles.contains_key(&cual) { yt_estado(self.med.app.as_ref().map(|a| a.tele_estado(cual as i32)).unwrap_or_default(), "En la tele") } else { String::new() } } else if self.med.radios.get(&cual).is_some_and(|r| r.0.starts_with("yt:")) { yt_estado(self.med.app.as_ref().map(|a| a.tele_estado((RADIO_YT | cual) as i32)).unwrap_or_default(), "De YouTube") } else { self.med.app.as_ref().map(|a| a.radio_estado(cual as i32)).unwrap_or_default() };
         let (alto, cont) = self.pn_marco(p, m, t, |p, c| {
-            let (_, hc) = self.pn_cabecera(p, m, c, "", Some((if mia { "musica" } else if tele { "video" } else { "radio" }, AMA)), if mia { "Mi música" } else if tele && cual & PANT_BIT != 0 { "Pantalla de video" } else if tele { "Tele" } else { "Radio" }, t);
+            let (_, hc) = self.pn_cabecera(p, m, c, "", Some((if mia || self.med.modo == 3 { "musica" } else if tele { "video" } else { "radio" }, AMA)), if mia { "Mi música" } else if self.med.modo == 3 { "Música del emote" } else if tele && cual & PANT_BIT != 0 { "Pantalla de video" } else if tele { "Tele" } else { "Radio" }, t);
             let pie_h = m.ph + 2.0 + m.u * 1.5 + 1.0; let pie = self.pn_pie(p, m, c, pie_h, t, z);
             let pby = pie[1] + 1.0 + (pie_h - 1.0 - m.ph) / 2.0; let mut xd = pie[0] + pie[2] - m.u * 1.5;
             for (s, ic, a) in [("Buscar", "buscar", Acc::Med("buscar".into())), (if mia { if self.med.musica_on { "Parar" } else { "Escuchar" } } else { "Apagar" }, if mia && !self.med.musica_on { "musica" } else { "parar" }, Acc::Med("apagar".into()))] { let w = self.pn_principal_ancho(p, m, s); xd -= w; self.pn_principal(p, m, [xd, pby - 1.0, w, m.ph + 2.0], s, ic, a, z); xd -= m.u; }
@@ -285,6 +289,8 @@ impl Juego {
             let cu = [c[0], c[1] + hc, c[2], pie[1] - c[1] - hc]; let u = m.u; let mut alto = 0.0;
             p.con_recorte(cu, |p| {
                 let x0 = cu[0] + u * 1.4; let w = cu[2] - u * 2.8; let mut y = cu[1] + u - scroll;
+                // (la música de un emote: su canción, el tramo y los botones)
+                if self.med.modo == 3 { self.emu_editor(p, m, x0, w, &mut y, z); }
                 // (Mi música: la lista —se agrega tocando un resultado; suena de fondo sin pantalla, también jugando—)
                 if mia { let l = self.med.lista.clone().unwrap_or_default();
                     p.texto_max(Cara::S7, m.ft, x0, y + m.ft, TX, 0.02, &format!("Tu lista · {} canciones{}", l.len(), if self.med.musica_on { " · sonando de fondo" } else { "" }), w); y += m.ft * 1.6;
@@ -299,7 +305,7 @@ impl Juego {
                     p.rect(x0, y, w, m.ph, rgba(0x13314f, 0.9)); p.borde(x0, y, w, m.ph, 1.0, con_a(AMA, 0.6));
                     p.texto_max(Cara::S7, m.ft, x0 + u, y + m.ph / 2.0 + m.ft * 0.35, TX, 0.02, &n, w * 0.6); p.texto_d(Cara::S4, m.fs, x0 + w - u, y + m.ph / 2.0 + m.fs * 0.35, PN_T2, 0.0, &format!("{est} · volumen {:.0} %", v * 100.0)); y += m.ph + u; }
                 // (la pantalla de video: el ancho de la imagen, de tele a pantalla de cine —pantalla.js—)
-                if tele && cual & PANT_BIT != 0 { let wa = self.ent_pantalla_ancho(cual & !PANT_BIT).unwrap_or(3.2); let bh = m.ph * 0.85;
+                if self.med.modo == 1 && cual & PANT_BIT != 0 { let wa = self.ent_pantalla_ancho(cual & !PANT_BIT).unwrap_or(3.2); let bh = m.ph * 0.85;
                     p.texto(Cara::S4, m.ft, x0, y + bh / 2.0 + m.ft * 0.35, PN_T2, 0.0, "Tamaño"); let mut x = x0 + m.ft * 4.5;
                     for (k, tw) in crate::comun::jugabilidad::ent_juego::PANT_TAM.iter().enumerate() { let s = format!("{tw} m").replace('.', ","); let sel = (wa - tw).abs() < 0.05;
                         let bw = self.pn_boton_ancho(p, m, &s, false, sel); if x + bw > x0 + w { x = x0 + m.ft * 4.5; y += bh + u * 0.4; } self.pn_boton(p, m, [x, y, bw, bh], &s, None, sel, Acc::Med(format!("tam|{k}")), z); x += bw + u * 0.4; }
