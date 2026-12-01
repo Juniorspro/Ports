@@ -98,6 +98,33 @@ fn indice_gma_tam(b: &[u8]) -> Option<(Vec<(String, u64)>, usize)> {
     }
     Some((v, p))
 }
+/// los archivos de Lua de un addon (una carpeta, o un .gma leyendo sólo su índice y esos pedazos): para ver qué bases usa
+pub(crate) fn lua_de_addon(ruta: &Path) -> Vec<(String, Vec<u8>)> {
+    let mut out = vec![];
+    if ruta.is_dir() {
+        let mut pila = vec![ruta.join("lua")];
+        while let Some(d) = pila.pop() { for e in std::fs::read_dir(&d).into_iter().flatten().flatten() { let p = e.path();
+            if p.is_dir() { pila.push(p); } else if p.extension().map(|x| x == "lua").unwrap_or(false) && out.len() < 4000 { if let (Ok(r), Ok(b)) = (p.strip_prefix(ruta), std::fs::read(&p)) { out.push((r.to_string_lossy().replace('\\', "/").to_lowercase(), b)); } } } }
+        return out;
+    }
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut f) = std::fs::File::open(ruta) else { return out };
+    for tope in [1usize << 20, 16 << 20] {
+        let mut b = vec![]; if f.seek(SeekFrom::Start(0)).is_err() || (&mut f).take(tope as u64).read_to_end(&mut b).is_err() { return out; }
+        if let Some((v, ini)) = indice_gma_tam(&b) {
+            let (mut o, mut total) = (ini as u64, 0u64);
+            for (n, t) in v {
+                if n.starts_with("lua/") && n.ends_with(".lua") && t <= 2 << 20 && total < 64 << 20 {
+                    let mut d = vec![0u8; t as usize]; if f.seek(SeekFrom::Start(o)).is_ok() && f.read_exact(&mut d).is_ok() { total += t; out.push((n, d)); }
+                }
+                o += t;
+            }
+            return out;
+        }
+        if b.len() < tope { break; }
+    }
+    out
+}
 /// un archivo de un addon (una carpeta, o un .gma leyendo sólo su índice y ese pedazo)
 fn archivo_addon(ruta: &Path, nombre: &str) -> Option<Vec<u8>> {
     if ruta.is_dir() { return std::fs::read(ruta.join(nombre)).ok(); }
@@ -562,5 +589,19 @@ mod prueba {
         g.extend_from_slice(&[0; 4]);
         assert_eq!(indice_gma(&g).unwrap(), vec!["maps/gm_x.bsp".to_string(), "materials/a.vmt".to_string()]);
         assert!(indice_gma(&g[..g.len() - 6]).is_none());
+    }
+    /// los .lua de un .gma (sin leer lo demás) y lo que usan sin traerlo: un arma TFA sin la TFA Base pide la base
+    #[test]
+    fn lua_de_un_gma() {
+        let arch: [(&str, &[u8]); 3] = [("materials/a.vmt", b"\"VertexLitGeneric\" {}"), ("lua/weapons/tfa_x.lua", b"SWEP.Base = \"tfa_gun_base\""), ("lua/autorun/a.lua", b"if simfphys then end")];
+        let mut g = b"GMAD\x03".to_vec(); g.extend_from_slice(&[0; 16]); g.extend_from_slice(b"\0nombre\0desc\0autor\0"); g.extend_from_slice(&[1, 0, 0, 0]);
+        for (i, (n, d)) in arch.iter().enumerate() { g.extend_from_slice(&(i as u32 + 1).to_le_bytes()); g.extend_from_slice(n.as_bytes()); g.push(0); g.extend_from_slice(&(d.len() as u64).to_le_bytes()); g.extend_from_slice(&[0; 4]); }
+        g.extend_from_slice(&[0; 4]);
+        for (_, d) in arch.iter() { g.extend_from_slice(d); }
+        let ruta = std::env::temp_dir().join("jxm_prueba_deps.gma"); std::fs::write(&ruta, &g).unwrap();
+        let l = lua_de_addon(&ruta); let _ = std::fs::remove_file(&ruta);
+        assert_eq!(l.iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), vec!["lua/weapons/tfa_x.lua", "lua/autorun/a.lua"]);
+        assert_eq!(l[1].1, b"if simfphys then end");
+        assert_eq!(jxgmod::deps::dependencias(&l), vec!["771487490".to_string(), "2840031720".to_string()]);
     }
 }

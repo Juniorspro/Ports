@@ -1014,12 +1014,14 @@ impl Juego {
         self.cu_paso();
         if self.ini.abierto && !self.med.teles.is_empty() { self.med_esconder(); }
         self.base_addons_paso();
+        self.ws_deps_todos();
         // (cómo van las bajadas por SteamPipe)
         for it in self.gmod.tienda.iter_mut() { if let Some(p) = &it.prog { let (h, t) = (p.hecho.load(std::sync::atomic::Ordering::Relaxed), p.total.load(std::sync::atomic::Ordering::Relaxed)); if it.estado.starts_with("Bajando") && t > 0 { it.estado = format!("Bajando {}%", h * 100 / t); } } }
         while let Ok((k, r)) = self.gmod.rx.try_recv() {
             if let Some(g) = k.strip_prefix("ws:") { self.ws_respuesta(g, r); continue; }
             if k.starts_with("req:") { self.ws_requeridos(r); continue; }
             if k == "reqdet" { self.ws_requeridos_bajar(r, "También hace falta"); continue; }
+            if k == "deps" { if let Ok(b) = r { let ids: Vec<String> = String::from_utf8_lossy(&b).split(',').filter(|x| !x.is_empty()).map(String::from).collect(); self.ws_pedir_faltan(ids); } continue; }
             if k == "actmod" { self.ws_requeridos_bajar(r, "Bajando (se instala solo)"); continue; }
             if let Some(id) = k.strip_prefix("wsgif:") { if let Ok(b) = r { self.ws_hoja(id, &b); } continue; }
             if let Some(id) = k.strip_prefix("wsimg:") { if let Ok(b) = r { if b.len() > 8 { let w = u32::from_le_bytes(b[0..4].try_into().unwrap()); let h = u32::from_le_bytes(b[4..8].try_into().unwrap()); if (w * h * 4) as usize == b.len() - 8 { self.ws_guardar_foto(&format!("ws:{id}"), w, h, b[8..].to_vec()); } } } continue; }
@@ -1051,7 +1053,7 @@ impl Juego {
                 // (la foto del mapa de inicio todavía sin bajar, para Partida nueva)
                 if let Some(rg) = r.ok().and_then(|b| ws_foto_rgba(&b, 512)) { let u = |i: usize| u32::from_le_bytes([rg[i], rg[i + 1], rg[i + 2], rg[i + 3]]); let k = format!("wsm:{c}"); self.ini_poner_foto(&k, u(0), u(4), rg[8..].to_vec()); }
             } else if let Some(id) = k.strip_prefix("pipe:") {
-                let id = id.to_string(); let est = match r { Ok(_) => { self.gmod.buscar(); "Instalado".to_string() } Err(e) => e };
+                let id = id.to_string(); let est = match r { Ok(_) => { self.gmod.buscar(); self.ws_deps_de(&id); "Instalado".to_string() } Err(e) => e };
                 if let Some(it) = self.gmod.tienda.iter_mut().find(|x| x.id == id) { it.estado = est; it.prog = None; }
             } else if let Some(id) = k.strip_prefix("gma:") {
                 let id = id.to_string();
@@ -1060,7 +1062,7 @@ impl Juego {
                 let est = match r {
                     Ok(b) if b.starts_with(b"GMAD") => {
                         match self.gmod.datos.as_ref().map(|d| d.join("addons")) {
-                            Some(dir) => { let _ = std::fs::create_dir_all(&dir); let ruta = dir.join(format!("{}.gma", id)); if std::fs::write(&ruta, &b).is_ok() { self.gmod.buscar(); "Instalado".to_string() } else { "No se guardó".into() } }
+                            Some(dir) => { let _ = std::fs::create_dir_all(&dir); let ruta = dir.join(format!("{}.gma", id)); if std::fs::write(&ruta, &b).is_ok() { self.gmod.buscar(); self.ws_deps_de(&id); "Instalado".to_string() } else { "No se guardó".into() } }
                             None => "Sin carpeta".into(),
                         }
                     }
@@ -1336,6 +1338,8 @@ pub struct Ws {
     pub scroll_cats: f32, pub r_cats: [f32; 4], pub alto_cats: f32,
     /// las fotos pedidas y la fila de las que faltan bajar (la atienden tres hilos)
     fotos: std::collections::HashSet<String>, cola: Option<Sender<(String, String)>>,
+    /// si ya se miró qué les falta a los addons instalados (ws_deps_todos)
+    pub deps_rev: bool,
 }
 /// el número de un addon en un texto: un link de steamcommunity (filedetails/?id=…, el de la app de Steam) o el número solo
 pub fn ws_id_de(q: &str) -> Option<String> {
@@ -1589,10 +1593,49 @@ impl Juego {
     fn ws_requeridos(&mut self, r: Result<Vec<u8>, String>) {
         let Some(v) = r.ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) else { return };
         let ids: Vec<String> = v["ids"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-        let faltan: Vec<String> = ids.into_iter().filter(|id| !self.gmod.addons.iter().any(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id.as_str()).unwrap_or(false)) && !self.gmod.tienda.iter().any(|t| &t.id == id && t.estado != "Bajar")).take(10).collect();
+        self.ws_pedir_faltan(ids);
+    }
+    /// si un addon está instalado (un .gma o una carpeta con su número)
+    fn ws_instalado(&self, id: &str) -> bool { self.gmod.addons.iter().any(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id).unwrap_or(false)) }
+    /// los addons que hacen falta (los «Required items» de la tienda o lo que su Lua usa sin traerlo, deps.rs): los que ya no
+    /// existen, por su reemplazo; los que trae otro ya instalado, no; los que faltan, a la tienda con su información y a bajar
+    fn ws_pedir_faltan(&mut self, ids: Vec<String>) {
+        let mut faltan: Vec<String> = vec![];
+        for id in ids {
+            let id = jxgmod::deps::reemplazo(&id).to_string();
+            if id.is_empty() || faltan.contains(&id) || self.ws_instalado(&id) || jxgmod::deps::equivalente(&id).map(|e| self.ws_instalado(e)).unwrap_or(false) { continue; }
+            if self.gmod.tienda.iter().any(|t| t.id == id && t.estado != "Bajar") { continue; }
+            faltan.push(id);
+        }
+        faltan.truncate(10);
         if faltan.is_empty() { return; }
         let Some(h) = self.gmod_http_bin() else { return }; let tx = self.gmod.tx.clone();
         std::thread::spawn(move || { let r = h(&format!("{}gmod/detalles?ids={}", TIENDA_URL, faltan.join(","))).and_then(|(c, b)| if c == 200 { Ok(b) } else { Err(format!("HTTP {c}")) }); let _ = tx.send(("reqdet".into(), r)); });
+    }
+    /// recién instalado un addon: lo que su Lua usa sin traerlo (en un hilo: lee sólo los .lua del .gma) y sus «Required items»
+    /// de la tienda; así baja también lo que piden los que se bajaron por ser requeridos (gmDependencias de la web)
+    pub(crate) fn ws_deps_de(&mut self, id: &str) {
+        let rutas: Vec<std::path::PathBuf> = self.gmod.addons.iter().filter(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id).unwrap_or(false)).map(|a| a.ruta.clone()).collect();
+        self.ws_deps_hilo(rutas);
+        if let Some(h) = self.gmod_http_bin() { let (tx, id) = (self.gmod.tx.clone(), id.to_string());
+            std::thread::spawn(move || { let r = h(&format!("{}gmod/requiere/{}", TIENDA_URL, id)).and_then(|(c, b)| if c == 200 { Ok(b) } else { Err(format!("HTTP {c}")) }); let _ = tx.send((format!("req:{id}"), r)); }); }
+    }
+    /// las dependencias de Lua de estos addons, en un hilo (llegan como «deps»)
+    fn ws_deps_hilo(&mut self, rutas: Vec<std::path::PathBuf>) {
+        if rutas.is_empty() || self.gmod.http_bin.is_none() { return; }
+        let tx = self.gmod.tx.clone();
+        std::thread::spawn(move || {
+            let mut ids: Vec<String> = vec![];
+            for r in rutas { for d in jxgmod::deps::dependencias(&crate::comun::mapas_juego::lua_de_addon(&r)) { if !ids.contains(&d) { ids.push(d); } } }
+            if !ids.is_empty() { let _ = tx.send(("deps".into(), Ok(ids.join(",").into_bytes()))); }
+        });
+    }
+    /// (una vez por sesión, con la red ya puesta) lo que les falta a los addons que ya estaban instalados
+    pub(crate) fn ws_deps_todos(&mut self) {
+        if self.gmod.ws.deps_rev || self.gmod.http_bin.is_none() || self.gmod.addons.is_empty() { return; }
+        self.gmod.ws.deps_rev = true;
+        let rutas = self.gmod.addons.iter().filter(|a| a.prendido).map(|a| a.ruta.clone()).collect();
+        self.ws_deps_hilo(rutas);
     }
     fn ws_requeridos_bajar(&mut self, r: Result<Vec<u8>, String>, aviso: &str) {
         let Some(v) = r.ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok()) else { return };
