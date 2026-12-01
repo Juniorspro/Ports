@@ -1372,8 +1372,10 @@ impl Juego {
             }
             let t_fis = (self.acum_fis / PASO_FIS).clamp(0.0, 1.0);
             for o in &self.objs { if self.gmod_oculto(o) { continue; } if let Some(pf) = self.prefabs.get(&o.nombre) {
-                // (los vehículos con sus ruedas y rotores girando)
-                match o.cuerpo.and_then(|id| self.vehs.de(id)) { Some(v) => v.items(pf, &matriz_obj(o, t_fis), &mut items), None => pf.items(&matriz_obj(o, t_fis), &mut items) }
+                // (los vehículos con sus ruedas y rotores girando; y el brillo de halo.Add si un addon lo resalta)
+                let (mo, desde) = (matriz_obj(o, t_fis), items.len());
+                match o.cuerpo.and_then(|id| self.vehs.de(id)) { Some(v) => v.items(pf, &mo, &mut items), None => pf.items(&mo, &mut items) }
+                if let Some(mh) = self.gm_halo_de(o) { gmod_juego::gmod_dibujo3d::halo_items(&mut items, desde, mh, [mo[12], mo[13], mo[14]]); }
             } }
             // los NPC: su animación (sólo los que se ven) y lo que se dibuja
             let vpm = m4::mul(&p, &vista); self.vp_ult = vpm; self.med.pantalla = (wf, hf);

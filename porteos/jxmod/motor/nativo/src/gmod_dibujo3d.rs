@@ -27,6 +27,20 @@ fn tex_proc(tipo: u8) -> Vec<u8> {
     } }
     px
 }
+/// (el color de un halo, en 8 bits: la llave de su material)
+fn halo_k(c: [f32; 4]) -> [u8; 3] { [0, 1, 2].map(|i| (c[i] * c[3].max(0.25)).clamp(0.0, 1.0).mul_add(255.0, 0.5) as u8) }
+/// halo.Add: copias sumadas de las piezas del objeto, apenas más grandes alrededor de su centro (un brillo de su color en el borde)
+pub(crate) fn halo_items(items: &mut Vec<jxmotor::escena::ItemDin>, desde: usize, mat: i64, c: [f32; 3]) {
+    let n = items.len(); if n <= desde { return; }
+    let r = items[desde..n].iter().map(|i| i.esf[3]).fold(0.05f32, f32::max);
+    let k = 1.0 + (0.035 / r).clamp(0.012, 0.12);
+    for i in desde..n {
+        let mut it = items[i].clone(); it.mat = mat; it.fl |= jxmotor::escena::FL_SIN_SOMBRA;
+        for col in 0..3 { for f in 0..3 { it.mm[col * 4 + f] *= k; } }
+        for f in 0..3 { it.mm[12 + f] = it.mm[12 + f] * k + (1.0 - k) * c[f]; }
+        it.esf[3] *= k; items.push(it);
+    }
+}
 /// (el nombre dice qué es cuando el material no está en ningún lado: brillos, rayos o blanco)
 fn por_nombre(k: &str) -> (i64, u8) {
     let hay = |l: &[&str]| l.iter().any(|w| k.contains(w));
@@ -73,12 +87,25 @@ impl Juego {
             None => { let (t, md) = por_nombre(&kb); let modo = v.as_ref().map(|v| modo_vmt(v, md)).unwrap_or(md); fz((t, modo, col)) }
         }
     }
-    /// (antes del cuadro) los materiales de las tandas que faltan
+    /// (antes del cuadro) los materiales de las tandas que faltan y los de los halos
     pub(crate) fn gm_mats_tri(&mut self, m: &mut Motor3d) {
+        let cols: Vec<[u8; 3]> = self.gmod.mods.dib.halos.iter().map(|h| halo_k(h.1)).filter(|k| !self.gmod.mods.mats_halo.contains_key(k)).collect();
+        for k in cols {
+            if self.gmod.mods.mats_halo.len() >= 64 || self.gmod.mods.mats_halo.contains_key(&k) { continue; }
+            let id = self.gm_id_pub(); let c = [k[0] as f32 / 255.0 * 0.55, k[1] as f32 / 255.0 * 0.55, k[2] as f32 / 255.0 * 0.55, 1.0];
+            let mat = jxmotor::escena::Mat { ti: [0.0; 12], pbr: [0.9, 0.0, 0.04], fol: 0, id, t2: -1, terr: None, c, st: [1.0, 1.0, 0.0, 0.0], t: -1, blend: 0, cut: 0, unlit: 1, add: 1, agua: 0, em: [0.0; 3] };
+            let cab = Cabecera { mapa: String::new(), w: 0, h: 0, cam: None, luz: None, mallas: vec![], mats: vec![mat], texs: vec![], lms: vec![], items: vec![], agua: None, cielo: None };
+            if unsafe { m.cargar(&Escena { c: cab, datos: vec![] }) }.is_ok() { self.gmod.mods.mats_halo.insert(k, id); }
+        }
         if self.gmod.mods.dib.tris.is_empty() { return; }
         self.gm_tex_proc(m);
         let nombres: Vec<String> = self.gmod.mods.dib.tris.iter().map(|t| t.mat.clone()).filter(|k| !self.gmod.mods.mats_tri.contains_key(k)).collect();
         for k in nombres { if self.gmod.mods.mats_tri.len() >= 600 { break; } if self.gmod.mods.mats_tri.contains_key(&k) { continue; } let x = self.gm_mat_tri(m, &k); self.gmod.mods.mats_tri.insert(k, x); }
+    }
+    /// halo.Add: el material del color con que se resalta este objeto (si lo resaltaron en este cuadro)
+    pub(crate) fn gm_halo_de(&self, o: &Obj) -> Option<i64> {
+        let d = &self.gmod.mods.dib; if d.halos.is_empty() { return None; }
+        GM_OBJ.with(|x| { let x = x.borrow(); d.halos.iter().find(|h| x.get(&h.0) == Some(&o.id)).and_then(|h| self.gmod.mods.mats_halo.get(&halo_k(h.1)).copied()) })
     }
     /// los bloques EF_LUA del cuadro: las tandas del Lua y el 2D de sus planos
     pub(crate) fn gmod_bloques(&self, l: Option<&Letras>, ef: &mut Vec<(u32, Vec<f32>)>, cam: [f32; 3]) {
@@ -120,5 +147,15 @@ mod pruebas {
         assert_eq!(super::por_nombre("effects/laser1"), (super::TEX_RAYO_GM, 1));
         assert_eq!(super::por_nombre("particle/smokesprites_0001"), (super::TEX_BRILLO_GM, 0));
         assert_eq!(super::por_nombre("models/debug/x"), (super::TEX_BLANCA, 0));
+    }
+    #[test]
+    fn halo_alrededor_del_centro() {
+        let mut mm = jxmotor::mat::id(); mm[12] = 2.0; mm[13] = 1.0;
+        let mut v = vec![jxmotor::escena::ItemDin { m: 1, s0: 0, sn: 3, mat: 7, mm, esf: [2.0, 1.0, 0.0, 0.5], fl: 0, h: vec![] }];
+        super::halo_items(&mut v, 0, 99, [2.0, 1.0, 0.0]);
+        assert_eq!(v.len(), 2); let h = &v[1];
+        assert_eq!(h.mat, 99); assert!((h.mm[0] - 1.07).abs() < 1e-4, "{}", h.mm[0]);
+        assert!((h.mm[12] - 2.0).abs() < 1e-5 && (h.mm[13] - 1.0).abs() < 1e-5, "el centro no se mueve");
+        assert_eq!(super::halo_k([1.0, 0.0, 0.0, 1.0]), [255, 0, 0]);
     }
 }

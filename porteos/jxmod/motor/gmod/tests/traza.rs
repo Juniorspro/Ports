@@ -149,3 +149,16 @@ fn dibujo_3d_lua() {
     let est = d.tris.iter().find(|t| t.mat.starts_with("trails/laser")).expect("la estela");
     assert!(est.mat.ends_with("#suma") && est.v.len() >= 6 * 3, "{} {}", est.mat, est.v.len());
 }
+
+#[test]
+fn halos_lua() {
+    use jxgmod::prueba::AnfitrionPrueba;
+    let mut gm = jxgmod::Gmod::nuevo(Box::new(AnfitrionPrueba::nuevo()));
+    gm.correr(r#"
+        jx_p = ents.Create("prop_physics") jx_p:SetModel("models/props_c17/oildrum001.mdl") jx_p:SetPos(Vector(0, 0, 0)) jx_p:Spawn()
+        hook.Add("PreDrawHalos", "jx", function() halo.Add({ jx_p }, Color(255, 0, 0), 2, 2, 1) end)
+    "#, "p", true).unwrap();
+    let d = gm.dibujar3d(1.0 / 60.0);
+    assert_eq!(d.halos.len(), 1, "el prop resaltado");
+    assert!((d.halos[0].1[0] - 1.0).abs() < 1e-3 && d.halos[0].1[1] < 1e-3, "{:?}", d.halos[0].1);
+}

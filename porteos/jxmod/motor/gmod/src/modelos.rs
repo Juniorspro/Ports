@@ -838,7 +838,8 @@ pub struct Sprite3 { pub mat: String, /** las esquinas (en el juego): la de la U
 #[derive(Default, Clone, Debug)]
 pub struct Dib { pub modelos: Vec<DibModelo>, pub sprites: Vec<Sprite3>, pub ocultos: Vec<ObjId>, pub vista: Option<std::rc::Rc<VistaArma2>>,
     /** lo que va en triángulos (render3d.rs y las partículas): tandas por material */ pub tris: Vec<TramoLua>,
-    /** el 2D sobre un plano (cam.Start3D2D) */ pub planos: Vec<Plano2D> }
+    /** el 2D sobre un plano (cam.Start3D2D) */ pub planos: Vec<Plano2D>,
+    /** halo.Add (en PreDrawHalos): los objetos resaltados y su color (0..1) */ pub halos: Vec<(ObjId, [f32; 4])> }
 /// una tanda de triángulos con un material: por vértice x, y, z (en el juego), r, g, b, a, u, v (de Source). El material
 /// «__color» es blanco liso, «__disco» un círculo; con «#suma» al final, sumado
 #[derive(Clone, Debug)]
@@ -1059,6 +1060,7 @@ pub(crate) fn dibujar(e: &mut Estado, dt: f64) -> Dib {
     }
     ps(|p| p.act = None);
     hook(e, "PostDrawTranslucentRenderables", C, &[Valor::Bool(false), Valor::Bool(false)]);
+    hook(e, "PreDrawHalos", C, &[]);
     hook(e, "PostDrawEffects", C, &[]);
     crate::render3d::estelas();
     dib_particulas();

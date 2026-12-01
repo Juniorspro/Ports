@@ -35,6 +35,8 @@ pub struct GmModelos {
     mats_spr: HashMap<String, Option<i64>>,
     /// los materiales de las tandas de triángulos del Lua (gmod_dibujo3d.rs) y si ya están las texturas hechas acá
     pub mats_tri: HashMap<String, Option<super::gmod_dibujo3d::MatTri>>, pub procs: bool,
+    /// los materiales de halo.Add (sumados, sin luz) por color
+    pub mats_halo: HashMap<[u8; 3], i64>,
     /// los objetos que esperan su modelo (uno se arma por cuadro si tarda)
     pub crear: Vec<(ObjId, String)>,
     quad: bool,

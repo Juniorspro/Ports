@@ -613,7 +613,15 @@ pub(crate) fn instalar(e: &mut Estado) {
     def(&rd, "SupportsHDR", |_, _, o| b(o, true));
     def(&rd, "GetViewSetup", |_, _, o| { let c = h(|h| h.cam().clone()); ok1(o, tabla_kv(vec![("origin", vv(c.pos)), ("angles", naa(dir_ang(ds(c.fwd)))), ("fov", Valor::Num(if c.fov == 0.0 { 75.0 } else { c.fov }))])) });
     let halo = l("halo");
-    def(&halo, "Add", nada);
+    // halo.Add(ents, color, ...): lo resaltado en este cuadro (el nativo le pone un brillo de ese color alrededor)
+    def(&halo, "Add", |_, a, o| {
+        let c = match ar(a, 1) { Valor::Tabla(t) => { let k = |n: &str| { let v = tget(&t, n); if v.es_nil() { 1.0 } else { (mas(&v) / 255.0).clamp(0.0, 1.0) as f32 } }; [k("r"), k("g"), k("b"), k("a")] } _ => [1.0; 4] };
+        if let Valor::Tabla(t) = ar(a, 0) {
+            let l: Vec<Valor> = t.borrow().pares().into_iter().map(|(_, v)| v).collect();
+            for x in l { if let Some(Some(oid)) = ce(&x, |z| z.o) { crate::modelos::ps(|p| if p.dib.halos.len() < 256 { p.dib.halos.push((oid, c)); }); } }
+        }
+        ok1(o, null())
+    });
     def(&halo, "RenderedEntity", |_, _, o| ok1(o, null()));
     def(&l("undo"), "Create", nada);
     let cons = l("constraint");
