@@ -67,13 +67,13 @@ Cada archivo de la web y dónde quedó en la nativa (lo de jugabilidad.rs, una v
 | gmod_api.js, gmod_prelude.js, gmod.js, gmod_cargar.js | ✔ | gmod/ (jxgmod) |
 | gmod_carpeta.js, gmod_tienda.js, gmod_panel.js | ◐ | nativo/gmod_juego.rs |
 | gmod_formatos.js, gmod_vista.js, gmod_anim.js, gmod_nextbot.js, gmod_sonidos.js | ◐ (las manos del modelo de jugador con su piel y sus cuerpos, sus huesos procedurales y sin las de las vistas que traen brazos; las piezas del SWEP Construction Kit en primera persona —VMatrix, EnableMatrix, GetBoneMatrix y ManipulateBone* de la vista, ViewModelDrawn—, con el campo visual de la vista como en GMod: la web las dibuja sin él y le salen 1/kf más chicas, 0,65 con la granada santa—; los bucles de sonido —.wav con «cue»/«smpl», CSoundPatch con volumen, tono y FadeOut, StopSound y canales—. Faltan las piezas en tercera persona —WElements: los huesos del jugador para el Lua—, .pcf) | gmod/formatos.rs, modelos.rs, sonidos.rs, nativo/gmod_modelos.rs |
-| gmod_render.js, gmod_rt.js, gmod_dx9.js | ✘ | |
+| gmod_render.js, gmod_rt.js, gmod_dx9.js | ◐ (render/cam/mesh en 3D, cam.Start3D2D, util.SpriteTrail, partículas del Lua, efectos EFFECT, halo.Add; faltan render targets y DX9) | gmod/render3d.rs, nativo/gmod_dibujo3d.rs |
 | gmod_lib.js | ✔ (la biblioteca va en la APK: se lee por rangos, sin bajar) | nativo/gmod_base.rs |
 | gmod_spawn.js | ✔ (NPC del juego con el modelo de Source —también los SNPC y los de VJ Base—, un modelo como NPC o muñeco y los vehículos partidos en carrocería y ruedas, manejables: el árbol igual al de la web nodo por nodo; sin la cabina medida para sentarse) | nativo/gmod_spawn.rs, gmod_menu.rs |
 | gmod_pipe.js, gmod_steam.js | ✔ | nativo/steampipe.rs (los addons por SteamPipe), steambase.rs y base_juego.rs (HL2, sus episodios y CS:S desde el depósito 4021) |
 | gmod_rag.js | ✔ (muñecos de trapo de cualquier modelo con .phy de varias piezas: un cuerpo por sólido con su casco, las uniones del .phy —ragdollconstraint— o la jerarquía, la piel dibujada desde los cuerpos; pestaña Ragdolls del menú de GMod; se agarra, se borra con Remove y con Borrar todo) | nativo/gmod_rag.rs; prueba: JXM_RAG en examples/gmod_foto.rs |
-| gmod_modos.js | ◐ (la lógica de los modos: derivar, heredar, GM:*; falta la interfaz: elegir el modo, los equipos y la barra) | gmod/modos.rs |
-| gmod_server.js, gmod_cola.js | ✘ | |
+| gmod_modos.js | ✔ (derivar, heredar, GM:*; elegir el modo o el del mapa, los equipos y la barra) | gmod/modos.rs, nativo/gmod_juego.rs |
+| gmod_server.js, gmod_cola.js | ◐ (la cola: de a 2, «En cola», 2 reintentos solos, se guarda y se retoma al abrir; falta el server) | nativo/gmod_juego.rs |
 | gmod_personal.js (el menú de GMod de la personal) | ◐ (pestañas, spawnlists, íconos, listas del Lua de GMod; faltan emotes, packs del Workshop, búsqueda) | nativo/gmod_menu.rs, gmod_base.rs |
 | pillpacks.js, pill_gmod.js | ◐ (los propios y los de los Pill Packs del Workshop —pk_pills—: el cuerpo, la vida, la velocidad, el salto, la cámara y las habilidades con la barra de poder; sin niveles, red ni ajustes) | nativo/gmod_pill.rs, gmod/pills.rs |
 | nativos.js | ◐ | nativo/nat_juego.rs; en la sala, que otro te agarre el muñeco («jalar»); falta agarrar el de otro desde acá |

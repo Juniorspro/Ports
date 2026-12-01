@@ -1002,8 +1002,11 @@ impl Juego {
     }
     /// bajar uno de la tienda (va a datos/addons/<id>.gma y se monta)
     pub fn gmod_bajar(&mut self, k: usize) {
+        // (de a 2 por vez, como gmod_cola.js: las demás esperan «En cola» y arrancan solas)
+        let activos = self.gmod.tienda.iter().filter(|t| t.estado.starts_with("Bajando")).count();
         let Some(it) = self.gmod.tienda.get_mut(k) else { return };
-        if it.estado != "Bajar" { return; }
+        if it.estado != "Bajar" && it.estado != "En cola" { return; }
+        if activos >= WS_A_LA_VEZ { it.estado = "En cola".into(); return; }
         let Some(h) = self.gmod.http_bin.clone() else { it.estado = "Sin HTTP".into(); return };
         it.estado = "Bajando…".into();
         let (tx, id) = (self.gmod.tx.clone(), it.id.clone());
@@ -1023,6 +1026,7 @@ impl Juego {
         self.ws_deps_todos();
         self.ws_probar_paso();
         self.ws_importar_paso();
+        self.ws_cola_paso();
         // (cómo van las bajadas por SteamPipe)
         for it in self.gmod.tienda.iter_mut() { if let Some(p) = &it.prog { let (h, t) = (p.hecho.load(std::sync::atomic::Ordering::Relaxed), p.total.load(std::sync::atomic::Ordering::Relaxed)); if it.estado.starts_with("Bajando") && t > 0 { it.estado = format!("Bajando {}%", h * 100 / t); } } }
         while let Ok((k, r)) = self.gmod.rx.try_recv() {
@@ -1062,6 +1066,7 @@ impl Juego {
                 if let Some(rg) = r.ok().and_then(|b| ws_foto_rgba(&b, 512)) { let u = |i: usize| u32::from_le_bytes([rg[i], rg[i + 1], rg[i + 2], rg[i + 3]]); let k = format!("wsm:{c}"); self.ini_poner_foto(&k, u(0), u(4), rg[8..].to_vec()); }
             } else if let Some(id) = k.strip_prefix("pipe:") {
                 let id = id.to_string(); let est = match r { Ok(_) => { self.gmod.buscar(); self.ws_deps_de(&id); "Instalado".to_string() } Err(e) if e == "cancelado" => "Bajar".to_string(), Err(e) => e };
+                let est = self.ws_reintento(&id, est);
                 if let Some(it) = self.gmod.tienda.iter_mut().find(|x| x.id == id) { it.estado = est; it.prog = None; }
             } else if let Some(id) = k.strip_prefix("gma:") {
                 let id = id.to_string();
@@ -1078,6 +1083,7 @@ impl Juego {
                     Ok(_) => "No es un .gma".into(),
                     Err(e) => e,
                 };
+                let est = self.ws_reintento(&id, est);
                 if let Some(it) = self.gmod.tienda.iter_mut().find(|x| x.id == id) { it.estado = est; }
             }
         }
@@ -1374,6 +1380,8 @@ pub const WS_CATS: [(&str, &str, &str); 21] = [("Todo", "", "Explorar"), ("Insta
     ("Diversión", "Fun", "Etiquetas"), ("Roleplay", "Roleplay", "Etiquetas"), ("Paisajes", "Scenic", "Etiquetas"), ("Películas", "Movie", "Etiquetas"), ("Realismo", "Realism", "Etiquetas"),
     ("Caricatura", "Cartoon", "Etiquetas"), ("Agua", "Water", "Etiquetas"), ("Cómic", "Comic", "Etiquetas"), ("Construcción", "Build", "Etiquetas")];
 /// los órdenes (el de la tienda y su nombre)
+/// cuántos addons se bajan a la vez (los demás esperan en la cola)
+const WS_A_LA_VEZ: usize = 2;
 pub const WS_ORDENES: [(&str, &str); 5] = [("subs", "Más suscriptos"), ("pop", "Tendencia"), ("votos", "Mejor votados"), ("nuevo", "Más nuevos"), ("act", "Actualizados")];
 #[derive(Default)]
 pub struct Ws {
@@ -1390,6 +1398,8 @@ pub struct Ws {
     fotos: std::collections::HashSet<String>, cola: Option<Sender<(String, String)>>,
     /// si ya se miró qué les falta a los addons instalados (ws_deps_todos)
     pub deps_rev: bool,
+    /// la cola de bajadas (gmod_cola.js): los intentos solos de cada una, si ya se retomó la guardada y lo último guardado
+    intentos: std::collections::HashMap<String, u8>, cola_rev: bool, cola_sig: String,
     /// el addon que se tocó para quitar y cuándo (se confirma con un segundo toque); las bajadas directas canceladas (lo que
     /// llegue de ellas se tira); lo que hay que abrir del menú de GMod cuando esté (Probar: el nombre del addon)
     pub quitar_conf: Option<(String, f32)>, pub cancelados: std::collections::HashSet<String>, pub probar: Option<String>,
@@ -1627,12 +1637,34 @@ impl Juego {
         let inst = self.gmod.addons.iter().any(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id).unwrap_or(false));
         if let Some(t) = self.gmod.tienda.iter().find(|t| t.id == id) {
             let p = t.prog.as_ref().map(|p| { let (hh, tt) = (p.hecho.load(std::sync::atomic::Ordering::Relaxed), p.total.load(std::sync::atomic::Ordering::Relaxed)); if tt > 0 { hh as f32 / tt as f32 } else { 0.0 } });
-            if t.estado.starts_with("Bajando") { return (t.estado.clone(), p.or(Some(0.0)), false); }
+            if t.estado.starts_with("Bajando") || t.estado == "En cola" { return (t.estado.clone(), p.or(Some(0.0)), false); }
             if t.estado != "Bajar" && !inst && t.estado != "Instalado" { return (t.estado.clone(), None, false); }
         }
         if inst { ("Instalado".into(), None, true) } else { ("Bajar".into(), None, false) }
     }
     /// bajar un resultado (directo o por SteamPipe, como la tienda de siempre)
+    /// una bajada que falló se vuelve a intentar sola hasta 2 veces (vuelve a la cola); después queda con «Reintentar»
+    fn ws_reintento(&mut self, id: &str, est: String) -> String {
+        if est == "Instalado" || est == "Bajar" { self.gmod.ws.intentos.remove(id); return est; }
+        let n = self.gmod.ws.intentos.entry(id.to_string()).or_insert(0); *n += 1;
+        if *n <= 2 { "En cola".into() } else { self.gmod.ws.intentos.remove(id); est }
+    }
+    /// la cola: arranca las que esperan si hay lugar, retoma la guardada (una vez, con la red) y guarda la que queda
+    fn ws_cola_paso(&mut self) {
+        let Some(dir) = self.gmod.datos.clone() else { return }; let ruta = dir.join("cola_ws.json");
+        if !self.gmod.ws.cola_rev && self.gmod.http_bin.is_some() {
+            self.gmod.ws.cola_rev = true;
+            let v: Vec<serde_json::Value> = std::fs::read(&ruta).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+            for x in v { let Some(id) = x["id"].as_str().map(String::from) else { continue };
+                if self.ws_instalado(&id) || self.gmod.tienda.iter().any(|t| t.id == id) { continue; }
+                self.gmod.tienda.push(ItemTienda { id, titulo: x["t"].as_str().unwrap_or("").into(), estado: "En cola".into(), mb: x["mb"].as_f64().unwrap_or(0.0) as f32, pipe: x["pipe"].as_bool().unwrap_or(false), prog: None }); }
+        }
+        let activos = self.gmod.tienda.iter().filter(|t| t.estado.starts_with("Bajando")).count();
+        if activos < WS_A_LA_VEZ { if let Some(k) = self.gmod.tienda.iter().position(|t| t.estado == "En cola") { self.gmod_bajar(k); } }
+        let pend: Vec<serde_json::Value> = self.gmod.tienda.iter().filter(|t| t.estado == "En cola" || t.estado.starts_with("Bajando")).map(|t| serde_json::json!({ "id": t.id, "t": t.titulo, "mb": t.mb, "pipe": t.pipe })).collect();
+        let sig = pend.iter().map(|x| x["id"].as_str().unwrap_or("")).collect::<Vec<_>>().join(",");
+        if sig != self.gmod.ws.cola_sig { self.gmod.ws.cola_sig = sig; let _ = std::fs::write(&ruta, serde_json::to_vec(&pend).unwrap_or_default()); }
+    }
     pub fn ws_bajar(&mut self, id: &str) {
         let Some(it) = self.gmod.ws.items.iter().find(|x| x.id == id).cloned() else { return };
         if self.ws_estado(id).2 { return; }
@@ -1712,7 +1744,9 @@ impl Juego {
     /// cancelar una bajada: la de SteamPipe se corta (borra lo bajado); la directa se olvida (lo que llegue se tira)
     pub fn ws_cancelar(&mut self, id: &str) {
         let Some(it) = self.gmod.tienda.iter_mut().find(|t| t.id == id) else { return };
-        match it.prog.take() { Some(p) => p.cancelar.store(true, std::sync::atomic::Ordering::Relaxed), None => { self.gmod.ws.cancelados.insert(id.to_string()); } }
+        // (la que esperaba en la cola sólo sale de la cola)
+        match it.prog.take() { Some(p) => p.cancelar.store(true, std::sync::atomic::Ordering::Relaxed), None => if it.estado.starts_with("Bajando") { self.gmod.ws.cancelados.insert(id.to_string()); } }
+        self.gmod.ws.intentos.remove(id);
         it.estado = "Bajar".into(); self.avisar("Bajada cancelada".into());
     }
     /// quitar un addon instalado (con un segundo toque para confirmar): se borra su .gma o su carpeta de addons/ y se rearma el Lua

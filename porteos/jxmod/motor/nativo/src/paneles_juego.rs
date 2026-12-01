@@ -895,7 +895,7 @@ impl Juego {
             p.icono(ico, bx + m.ft * 0.6, by + (m.ph - m.ft * 1.15) / 2.0, m.ft * 1.15, 2.4, letra); p.texto(Cara::S7, m.ft, bx + m.ft * 2.2, p.at.base_centrada(Cara::S7, m.ft, m.ft, by, m.ph), letra, 0.03, &txt); zona(p, z, [bx, by, w, m.ph], accion);
         }
         let (txt, ico, accion, fondo, letra) = if inst { (if prendido == Some(false) { "Prender" } else { "Apagar" }.to_string(), "power", Acc::WsAlternar(it.id.clone()), pn_pl3(), TX) }
-            else if let Some(pr) = prog { (format!("Bajando {:.0} %", pr * 100.0), "bajar", Acc::Nada, pn_pl3(), TX) }
+            else if let Some(pr) = prog { (if est == "En cola" { "En cola".to_string() } else { format!("Bajando {:.0} %", pr * 100.0) }, "bajar", Acc::Nada, pn_pl3(), TX) }
             else if est != "Bajar" { (format!("Reintentar ({est})"), "bajar", Acc::WsBajar(it.id.clone()), ama(), NEGRO) }
             else { (format!("Bajar · {}", fmt_mb(it.mb)), "bajar", Acc::WsBajar(it.id.clone()), ama(), NEGRO) };
         let wbt = p.at.ancho(Cara::S7, m.ft, 0.03, &txt) + m.ft * 3.2; bx -= wbt + m.u; placa(p, bx, by, wbt, m.ph, 4, 10.0, fondo, None);
