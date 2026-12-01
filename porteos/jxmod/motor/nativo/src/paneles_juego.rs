@@ -52,7 +52,7 @@ pub enum Acc { Volver, Cerrar, Cat(usize), Mapa(String), Empezar, Hora, Mods, Vr
     SrvNombre, SrvClave, SrvModo(bool), SrvTg(u8), SrvPaso(u8, i32), SrvCrear,
     /// la Workshop: una categoría, buscar, pegar un link o número, cambiar el orden, abrir la ficha de un resultado, bajar,
     /// prender o apagar un instalado, cerrar la ficha y la página siguiente
-    WsCat(usize), WsBuscar, WsLink, WsOrden, WsFicha(usize), WsBajar(String), WsAlternar(String), WsCerrar, WsMas,
+    WsCat(usize), WsBuscar, WsLink, WsOrden, WsFicha(usize), WsBajar(String), WsAlternar(String), WsCerrar, WsMas, WsCancelar(String), WsQuitar(String), WsJugar(String), WsProbar(String), WsPonerme(String),
     /// la cuenta y lo social (social_juego.rs): «orden|a|b»
     Soc(String),
     /// la radio y la tele (medios_juego.rs): «orden|a»
@@ -76,13 +76,11 @@ pub fn pm(w: f32, h: f32) -> Pm {
     Pm { au: aero::unidad(w, h), vh, u: c(6.0, 1.6 * vh, 14.0), ph: c(44.0, 9.5 * vh, 54.0), hb: if h <= 500.0 { 40.0 * d } else { c(44.0, 9.5 * vh, 54.0) }, ft: c(15.0, 3.5 * vh, 19.0), fs: c(14.0, 3.0 * vh, 16.0), fg: c(21.0, 5.4 * vh, 34.0), x: m, y: my, w: w - 2.0 * m, h: h - 2.0 * my }
 }
 
-/// una nota de novedades.js (el registro de actualizaciones)
+/// una nota de las Novedades (el registro de actualizaciones del nativo en Rust)
 pub struct Nota { pub v: String, pub f: String, pub es: String }
-/// las notas de novedades.js, la más nueva primero
+/// las notas del nativo (motor/nativo/novedades.json: las versiones de la app en Rust, no las de la web), la más nueva primero
 pub fn novedades() -> Vec<Nota> {
-    let s = include_str!("../../../juego/novedades.js");
-    let Some(i) = s.find("const NOVEDADES = ").map(|i| i + "const NOVEDADES = ".len()) else { return vec![] };
-    let v: Option<serde_json::Value> = serde_json::Deserializer::from_str(&s[i..]).into_iter::<serde_json::Value>().next().and_then(|r| r.ok());
+    let v: Option<serde_json::Value> = serde_json::from_str(include_str!("../novedades.json")).ok();
     v.and_then(|v| v.as_array().map(|a| a.iter().map(|n| Nota { v: n["v"].as_str().unwrap_or("").into(), f: n["f"].as_str().unwrap_or("").into(), es: n["es"].as_str().unwrap_or("").into() }).collect())).unwrap_or_default()
 }
 
@@ -203,6 +201,11 @@ impl Juego {
             (_, Acc::WsCerrar) => self.gmod.ws.ficha = None,
             (_, Acc::WsBajar(id)) => self.ws_bajar(&id),
             (_, Acc::WsAlternar(id)) => self.ws_alternar(&id),
+            (_, Acc::WsCancelar(id)) => self.ws_cancelar(&id),
+            (_, Acc::WsQuitar(id)) => self.ws_quitar(&id),
+            (_, Acc::WsJugar(c)) => { self.gmod.ws.ficha = None; self.mapas_registrar(); self.ini_empezar(&c); }
+            (_, Acc::WsProbar(id)) => self.ws_probar(&id),
+            (_, Acc::WsPonerme(k)) => self.ws_ponerme(&k),
             (_, Acc::WsMas) => self.ws_buscar(false),
             (Some(PanelIni::Tienda { tab, .. }), Acc::Cat(k)) => self.ini.panel = Some(PanelIni::Tienda { tab, cat: k }),
             (Some(PanelIni::Personajes { .. }), Acc::Tab(k)) => self.ini.panel = Some(PanelIni::Personajes { tab: k, scroll: 0.0 }),
@@ -876,13 +879,26 @@ impl Juego {
         // (abajo a la derecha: Bajar / Bajando / Instalado y Prender o Apagar, y Cerrar)
         let by = f[1] + f[3] - pad - m.ph; let mut bx = f[0] + f[2] - pad;
         let wcer = p.at.ancho(Cara::S4, m.ft, 0.03, "Cerrar") + m.ft * 2.0; bx -= wcer; placa(p, bx, by, wcer, m.ph, 4, 10.0, pn_pl3(), None); p.texto(Cara::S4, m.ft, bx + m.ft * 0.9, p.at.base_centrada(Cara::S4, m.ft, m.ft, by, m.ph), TX, 0.03, "Cerrar"); zona(p, z, [bx, by, wcer, m.ph], Acc::WsCerrar);
+        // (instalado: Quitar —con un segundo toque para confirmar—; bajando: Cancelar)
+        let extra_bt: Option<(String, &str, Acc, [f32; 4], [f32; 4])> = if inst { let conf = self.gmod.ws.quitar_conf.as_ref().map_or(false, |(q, t)| q == &it.id && self.ini.reloj - *t < 4.0);
+                Some((if conf { "¿Seguro? Tocá de nuevo".to_string() } else { "Quitar".to_string() }, "basura", Acc::WsQuitar(it.id.clone()), rgba(0xb8322a, 1.0), [1.0; 4])) }
+            else if prog.is_some() || est.starts_with("Bajando") { Some(("Cancelar".to_string(), "x", Acc::WsCancelar(it.id.clone()), pn_pl3(), TX)) } else { None };
+        if let Some((txt, ico, accion, fondo, letra)) = extra_bt {
+            let w = p.at.ancho(Cara::S7, m.ft, 0.03, &txt) + m.ft * 3.2; bx -= w + m.u; placa(p, bx, by, w, m.ph, 4, 10.0, fondo, None);
+            p.icono(ico, bx + m.ft * 0.6, by + (m.ph - m.ft * 1.15) / 2.0, m.ft * 1.15, 2.4, letra); p.texto(Cara::S7, m.ft, bx + m.ft * 2.2, p.at.base_centrada(Cara::S7, m.ft, m.ft, by, m.ph), letra, 0.03, &txt); zona(p, z, [bx, by, w, m.ph], accion);
+        }
         let (txt, ico, accion, fondo, letra) = if inst { (if prendido == Some(false) { "Prender" } else { "Apagar" }.to_string(), "power", Acc::WsAlternar(it.id.clone()), pn_pl3(), TX) }
             else if let Some(pr) = prog { (format!("Bajando {:.0} %", pr * 100.0), "bajar", Acc::Nada, pn_pl3(), TX) }
             else if est != "Bajar" { (format!("Reintentar ({est})"), "bajar", Acc::WsBajar(it.id.clone()), ama(), NEGRO) }
             else { (format!("Bajar · {}", fmt_mb(it.mb)), "bajar", Acc::WsBajar(it.id.clone()), ama(), NEGRO) };
         let wbt = p.at.ancho(Cara::S7, m.ft, 0.03, &txt) + m.ft * 3.2; bx -= wbt + m.u; placa(p, bx, by, wbt, m.ph, 4, 10.0, fondo, None);
         p.icono(ico, bx + m.ft * 0.6, by + (m.ph - m.ft * 1.15) / 2.0, m.ft * 1.15, 2.4, letra); p.texto(Cara::S7, m.ft, bx + m.ft * 2.2, p.at.base_centrada(Cara::S7, m.ft, m.ft, by, m.ph), letra, 0.03, &txt); zona(p, z, [bx, by, wbt, m.ph], accion);
-        if inst { let w2 = p.at.ancho(Cara::S7, m.ft, 0.03, "Instalado") + m.ft * 3.0; bx -= w2 + m.u; placa(p, bx, by, w2, m.ph, 4, 10.0, rgba(0x2f9e54, 1.0), None);
+        // (instalado: lo que se abre al toque —Jugar sus mapas, Probar lo que pone en el juego, Ponérmelo sus personajes—, como gmFichaAbrir)
+        if inst && prendido != Some(false) { for (txt, ico, accion) in self.ws_abrir_de(&it.id).into_iter().rev() {
+            let w = p.at.ancho(Cara::S7, m.ft, 0.03, &txt) + m.ft * 3.2; if bx - w - m.u < dx { break; } bx -= w + m.u; placa(p, bx, by, w, m.ph, 4, 10.0, ama(), None);
+            p.icono(ico, bx + m.ft * 0.6, by + (m.ph - m.ft * 1.15) / 2.0, m.ft * 1.15, 2.4, NEGRO); p.texto(Cara::S7, m.ft, bx + m.ft * 2.2, p.at.base_centrada(Cara::S7, m.ft, m.ft, by, m.ph), NEGRO, 0.03, &txt); zona(p, z, [bx, by, w, m.ph], accion);
+        } }
+        if inst && bx - p.at.ancho(Cara::S7, m.ft, 0.03, "Instalado") - m.ft * 3.0 - m.u >= dx { let w2 = p.at.ancho(Cara::S7, m.ft, 0.03, "Instalado") + m.ft * 3.0; bx -= w2 + m.u; placa(p, bx, by, w2, m.ph, 4, 10.0, rgba(0x2f9e54, 1.0), None);
             p.icono("si", bx + m.ft * 0.6, by + (m.ph - m.ft * 1.15) / 2.0, m.ft * 1.15, 2.6, [1.0; 4]); p.texto(Cara::S7, m.ft, bx + m.ft * 2.1, p.at.base_centrada(Cara::S7, m.ft, m.ft, by, m.ph), [1.0; 4], 0.03, "Instalado"); }
     }
     /// una pestaña chica de la tienda (con ícono)
@@ -1047,7 +1063,7 @@ impl Juego {
         let k = k.min(2); self.ini.pn.bugs_pidiendo[k] = false;
         match r.and_then(|b| posts_de(&b)) { Ok(l) => self.ini.pn.bugs[k] = Some(l), Err(e) => self.ini.pn.bugs_error = Some(e) }
     }
-    /// Bugs y sugerencias (panel_juego.js): las pestañas Bugs, Sugerencias y Novedades (el registro de novedades.js); los
+    /// Bugs y sugerencias (panel_juego.js): las pestañas Bugs, Sugerencias y Novedades (el registro del nativo, novedades.json); los
     /// publicados necesitan la tienda en línea
     fn pn_bugs(&mut self, p: &mut Pincel, m: &Pm, tab: usize, scroll: f32, t: f32, z: &mut Vec<([f32; 4], Acc)>) {
         let notas = novedades();

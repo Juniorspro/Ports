@@ -1021,6 +1021,7 @@ impl Juego {
         if self.ini.abierto && !self.med.teles.is_empty() { self.med_esconder(); }
         self.base_addons_paso();
         self.ws_deps_todos();
+        self.ws_probar_paso();
         // (cómo van las bajadas por SteamPipe)
         for it in self.gmod.tienda.iter_mut() { if let Some(p) = &it.prog { let (h, t) = (p.hecho.load(std::sync::atomic::Ordering::Relaxed), p.total.load(std::sync::atomic::Ordering::Relaxed)); if it.estado.starts_with("Bajando") && t > 0 { it.estado = format!("Bajando {}%", h * 100 / t); } } }
         while let Ok((k, r)) = self.gmod.rx.try_recv() {
@@ -1059,10 +1060,11 @@ impl Juego {
                 // (la foto del mapa de inicio todavía sin bajar, para Partida nueva)
                 if let Some(rg) = r.ok().and_then(|b| ws_foto_rgba(&b, 512)) { let u = |i: usize| u32::from_le_bytes([rg[i], rg[i + 1], rg[i + 2], rg[i + 3]]); let k = format!("wsm:{c}"); self.ini_poner_foto(&k, u(0), u(4), rg[8..].to_vec()); }
             } else if let Some(id) = k.strip_prefix("pipe:") {
-                let id = id.to_string(); let est = match r { Ok(_) => { self.gmod.buscar(); self.ws_deps_de(&id); "Instalado".to_string() } Err(e) => e };
+                let id = id.to_string(); let est = match r { Ok(_) => { self.gmod.buscar(); self.ws_deps_de(&id); "Instalado".to_string() } Err(e) if e == "cancelado" => "Bajar".to_string(), Err(e) => e };
                 if let Some(it) = self.gmod.tienda.iter_mut().find(|x| x.id == id) { it.estado = est; it.prog = None; }
             } else if let Some(id) = k.strip_prefix("gma:") {
                 let id = id.to_string();
+                if self.gmod.ws.cancelados.remove(&id) { continue; }
                 // (lo de Steam viene en LZMA)
                 let r = r.and_then(|b| if b.starts_with(b"GMAD") { Ok(b) } else { lzma(&b) });
                 let est = match r {
@@ -1346,6 +1348,9 @@ pub struct Ws {
     fotos: std::collections::HashSet<String>, cola: Option<Sender<(String, String)>>,
     /// si ya se miró qué les falta a los addons instalados (ws_deps_todos)
     pub deps_rev: bool,
+    /// el addon que se tocó para quitar y cuándo (se confirma con un segundo toque); las bajadas directas canceladas (lo que
+    /// llegue de ellas se tira); lo que hay que abrir del menú de GMod cuando esté (Probar: el nombre del addon)
+    pub quitar_conf: Option<(String, f32)>, pub cancelados: std::collections::HashSet<String>, pub probar: Option<String>,
 }
 /// el número de un addon en un texto: un link de steamcommunity (filedetails/?id=…, el de la app de Steam) o el número solo
 pub fn ws_id_de(q: &str) -> Option<String> {
@@ -1659,6 +1664,66 @@ impl Juego {
             let a = &mut self.gmod.addons[i]; a.prendido = !a.prendido; let on = a.prendido; self.gmod.guardar_apagados(); self.gmod_reiniciar();
             self.avisar(if on { "Addon prendido".into() } else { "Addon apagado".into() });
         }
+    }
+    /// cancelar una bajada: la de SteamPipe se corta (borra lo bajado); la directa se olvida (lo que llegue se tira)
+    pub fn ws_cancelar(&mut self, id: &str) {
+        let Some(it) = self.gmod.tienda.iter_mut().find(|t| t.id == id) else { return };
+        match it.prog.take() { Some(p) => p.cancelar.store(true, std::sync::atomic::Ordering::Relaxed), None => { self.gmod.ws.cancelados.insert(id.to_string()); } }
+        it.estado = "Bajar".into(); self.avisar("Bajada cancelada".into());
+    }
+    /// quitar un addon instalado (con un segundo toque para confirmar): se borra su .gma o su carpeta de addons/ y se rearma el Lua
+    pub fn ws_quitar(&mut self, id: &str) {
+        let ahora = self.ini.reloj;
+        if !self.gmod.ws.quitar_conf.as_ref().map_or(false, |(q, t)| q == id && ahora - *t < 4.0) { self.gmod.ws.quitar_conf = Some((id.to_string(), ahora)); return; }
+        self.gmod.ws.quitar_conf = None;
+        let Some(dir) = self.gmod.datos.as_ref().map(|d| d.join("addons")) else { return };
+        let Some(ruta) = self.gmod.addons.iter().find(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id).unwrap_or(false)).map(|a| a.ruta.clone()) else { return };
+        // (sólo lo que está en la carpeta de addons de la app: lo importado de otra carpeta no se toca)
+        if !ruta.starts_with(&dir) { self.avisar("Ese addon es de una carpeta tuya: borralo desde ahí".into()); return; }
+        let ok = if ruta.is_dir() { std::fs::remove_dir_all(&ruta).is_ok() } else { std::fs::remove_file(&ruta).is_ok() };
+        if !ok { self.avisar("No se pudo quitar".into()); return; }
+        if let Some(it) = self.gmod.tienda.iter_mut().find(|t| t.id == id) { it.estado = "Bajar".into(); it.prog = None; }
+        self.gmod.buscar(); self.gmod_reiniciar(); self.avisar("Addon quitado".into());
+    }
+    /// lo que se abre al toque de un addon instalado (gmFichaAbrir): sus mapas (Jugar), Probar si pone algo en el juego y sus
+    /// personajes (Ponérmelo)
+    pub fn ws_abrir_de(&self, id: &str) -> Vec<(String, &'static str, super::paneles_juego::Acc)> {
+        use super::paneles_juego::Acc;
+        let mut v = vec![];
+        let Some(a) = self.gmod.addons.iter().find(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id).unwrap_or(false)) else { return v };
+        let mapas: Vec<String> = self.mj.ws.iter().filter(|w| w.addon == a.ruta).map(|w| w.clave.clone()).take(2).collect();
+        let n = mapas.len();
+        for c in mapas { v.push((if n > 1 { format!("Jugar · {}", c.trim_start_matches("WS_")) } else { "Jugar".to_string() }, "jugar", Acc::WsJugar(c))); }
+        let cats: Vec<&gmod_menu::CatM> = self.gmod.menu.cats.iter().flatten().filter(|c| c.n == a.nombre).collect();
+        let pms: Vec<(String, String)> = cats.iter().flat_map(|c| c.items.iter()).filter(|i| i.id.starts_with("gmpm:")).map(|i| (i.id.clone(), i.n.clone())).take(1).collect();
+        if !a.sweps.is_empty() || !a.sents.is_empty() || cats.iter().any(|c| !c.items.is_empty()) { v.push(("Probar".to_string(), "jugar", Acc::WsProbar(id.to_string()))); }
+        for (k, _) in pms { v.push(("Ponérmelo".to_string(), "persona", Acc::WsPonerme(k))); }
+        v
+    }
+    /// Probar: a jugar (con la partida de ahora o arrancando una) con el menú de GMod abierto en ese addon
+    pub fn ws_probar(&mut self, id: &str) {
+        let Some(nom) = self.gmod.addons.iter().find(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id).unwrap_or(false)).map(|a| a.nombre.clone()) else { return };
+        self.gmod.ws.ficha = None; self.gmod.ws.probar = Some(nom);
+        if self.mapa.is_none() { let m = self.mapas.get(self.mapa_i).cloned().unwrap_or_default(); self.ini_empezar(&m); }
+        else { self.ini.abierto = false; self.ini.panel = None; }
+    }
+    /// Ponérmelo: el personaje del addon como modelo del jugador
+    pub fn ws_ponerme(&mut self, k: &str) {
+        self.gmod.ws.ficha = None; self.gmod.menu.pend.push(k.to_string());
+        if self.mapa.is_none() { let m = self.mapas.get(self.mapa_i).cloned().unwrap_or_default(); self.ini_empezar(&m); } else { self.ini.abierto = false; self.ini.panel = None; }
+        self.avisar("Listo: ese personaje sos vos".into());
+    }
+    /// (cada cuadro, jugando) si quedó pedido Probar: el menú de GMod abierto en la lista de ese addon
+    pub(crate) fn ws_probar_paso(&mut self) {
+        let Some(nom) = self.gmod.ws.probar.clone() else { return };
+        if self.mapa.is_none() || self.ini.abierto || self.gmod.gm.is_none() { return; }
+        if !self.gmod.menu.hecho { self.gmod_menu_armar(); }
+        self.gmod.ws.probar = None;
+        self.gmod.panel = true;
+        let mut ir = None;
+        for (t, cs) in self.gmod.menu.cats.iter().enumerate() { if let Some(c) = cs.iter().position(|c| c.n == nom && !c.items.is_empty()) { ir = Some((t, c)); break; } }
+        if let Some((t, c)) = ir { self.gmod.menu.tab = t; self.gmod.menu.cat = c; self.gmod.menu.scroll = 0.0; }
+        else { self.gmod.menu.tab = gmod_menu::TAB_ADDONS; }
     }
     pub fn ws_prendido(&self, id: &str) -> Option<bool> { self.gmod.addons.iter().find(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id).unwrap_or(false)).map(|a| a.prendido) }
 }

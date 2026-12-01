@@ -14,7 +14,7 @@ const GRUPO: [usize; 7] = [0, 0, 1, 1, 1, 2, 3];
 /// los íconos de cada opción (en el menú navideño van en una burbuja a la izquierda)
 const ICO: [&str; 7] = ["jugar", "mundo", "gente", "mods", "persona", "ajustes", "salir"];
 
-/// la nota más nueva de novedades.js (versión, fecha y texto), leída una vez
+/// la nota más nueva de las Novedades del nativo (novedades.json: versión, fecha y texto), leída una vez
 fn ultima_nota() -> &'static (String, String, String) {
     static N: OnceLock<(String, String, String)> = OnceLock::new();
     N.get_or_init(|| super::paneles_juego::novedades().into_iter().next().map(|n| (n.v, n.f, n.es)).unwrap_or_default())

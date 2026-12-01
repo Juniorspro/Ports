@@ -218,9 +218,8 @@ impl Juego {
         let _ = m.cargar(&Escena { c: cab, datos });
         // (las Opciones de JXMod, primeras en Props: ui.js, spawnSubs; las de los mods nativos de esta parte)
         if !self.catalogo.iter().any(|c| c.0 == "Opciones") { self.catalogo.insert(0, ("Opciones".into(), ["opc:construir", "opc:volar", "opc:ragdoll", "opc:scp", "opc:ciclope", "opc:piano", "opc:radio", "opc:pantalla"].iter().map(|s| s.to_string()).collect())); }
-        // (la tele —el prop «TV» del menú— también en Opciones, al lado de la radio: se encuentra sin buscarla entre los props)
-        if let Some(tv) = self.catalogo.iter().flat_map(|c| c.1.iter()).find(|x| *x == "TV" || x.starts_with("TV#")).cloned() {
-            if let Some(o) = self.catalogo.iter_mut().find(|c| c.0 == "Opciones") { if !o.1.contains(&tv) { o.1.push(tv); } } }
+        // (la tele chica —el prop «TV»— ya no está: la tele es la Pantalla de video, la plana de Opciones)
+        for c in self.catalogo.iter_mut() { c.1.retain(|x| x != "TV" && !x.starts_with("TV#")); }
         // (el agua de partículas: un balde, un montón, una canilla, la manguera y secar)
         // (la categoría Agua de los props ya existe —cubeta, tina, bañeras—: las opciones del agua van primero, y la categoría,
         // al lado de Opciones)
@@ -343,11 +342,8 @@ impl Juego {
             if self.jg.ents.lista.iter().any(|e| e.id == id && e.dueno.is_some()) { self.avisar("Es la radio de otro: la maneja él".into()); return true; }
             self.med_abrir(false, id); return true; } }
         let Some(i) = self.mirado() else { return false };
-        if self.es_tele(&self.objs[i].nombre) { let id = self.objs[i].id; self.med_abrir(true, id); return true; }
         self.nuk_usar(i) || self.art_usar(i)
     }
-    /// ¿es la tele del menú de props? (el objeto «TV»: TV#… en el paquete)
-    pub(crate) fn es_tele(&self, nombre: &str) -> bool { nombre == "TV" || nombre.starts_with("TV#") || self.nombres.get(nombre).map_or(false, |k| k.starts_with("TV#")) }
     /// la entidad que se mira de cerca (la radio): su número y su tipo
     pub(super) fn ent_mirada(&mut self) -> Option<(u32, String)> {
         let mp = self.mapa.as_ref()?; let (o, f) = (self.ojos_ult, self.mira());
@@ -364,7 +360,6 @@ impl Juego {
         if self.vehs.jugador.is_some() { return None; }
         match self.ent_mirada().map(|(_, t)| t) { Some(t) if t == "radio" => return Some("Radio"), Some(t) if t == "pantalla" => return Some("Pantalla de video"), _ => {} }
         let i = self.mirado()?; let o = &self.objs[i];
-        if self.es_tele(&o.nombre) { return Some("Tele"); }
         if self.nuk_bomba(&o.nombre).is_some() { return if self.jg.nuk.armadas.iter().any(|a| a.id == o.id) { None } else { Some("Armar") }; }
         match self.art_tipo(&o.nombre) { Some("catapulta") => Some("Disparar"), Some("omega") => Some("Elegir"), _ => None }
     }

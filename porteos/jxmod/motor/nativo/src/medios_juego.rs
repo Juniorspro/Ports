@@ -12,10 +12,6 @@ use serde_json::Value;
 use std::collections::HashMap;
 #[path = "emo_musica.rs"] pub mod emo_musica;
 type V = [f32; 3];
-fn add(a: V, b: V) -> V { [a[0] + b[0], a[1] + b[1], a[2] + b[2]] }
-/// un vector girado por un cuaternión (x, y, z, w)
-fn qrot(q: [f32; 4], v: V) -> V { let u = [q[0], q[1], q[2]]; let c = |a: V, b: V| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    let t = c(u, v); let t = [2.0 * t[0], 2.0 * t[1], 2.0 * t[2]]; let ut = c(u, t); [v[0] + q[3] * t[0] + ut[0], v[1] + q[3] * t[1] + ut[1], v[2] + q[3] * t[2] + ut[2]] }
 
 /// lo que la app de Android hace por la radio y la tele (Medios.java)
 pub trait MediosApp {
@@ -114,7 +110,7 @@ pub struct Medios {
     minis: HashMap<String, Option<(u32, u32, Vec<u8>)>>, minis_ped: std::collections::HashSet<String>, pub minis_atlas: Vec<String>, minis_sucio: bool,
     /// la radio: si se eligió a mano emisoras o canciones (si no, abre con las canciones de YouTube)
     radio_elegida: bool,
-    pub esq_mundo: HashMap<u32, ([V; 4], bool)>, cajas: HashMap<String, [f32; 6]>, texs: HashMap<u32, u32>, en_tex: Option<bool>, tex_prueba: u32,
+    pub esq_mundo: HashMap<u32, ([V; 4], bool)>, texs: HashMap<u32, u32>, en_tex: Option<bool>, tex_prueba: u32,
 }
 
 impl Juego {
@@ -305,23 +301,11 @@ impl Juego {
         let vp = self.vp_ult;
         let ids: Vec<u32> = self.med.teles.keys().copied().collect();
         for id in ids {
-            // (la pantalla de video: las esquinas de su imagen; el objeto TV: el frente de su caja)
+            // (la pantalla de video: las esquinas de su imagen; la tele chica —el objeto TV— ya no existe: lo que quedara se para)
             let cam = o.0;
-            let pant = if id & PANT_BIT != 0 { match self.ent_pantalla_imagen(id & !PANT_BIT) { Some(x) => Some(x), None => { self.med.teles.remove(&id); if let Some(a) = &self.med.app { a.tele_parar(id as i32); } continue } } } else { None };
-            let (esq, centro): (Vec<V>, V) = if let Some((e4, c)) = pant { (e4.to_vec(), c) } else {
-            let Some(ob) = self.objs.iter().find(|x| x.id == id) else { self.med.teles.remove(&id); if let Some(a) = &self.med.app { a.tele_parar(id as i32); } continue };
-            // (la caja del cuerpo de choque, centrada en el cuerpo —como ob.pos—: la del dibujo trae la antena y está corrida)
-            let (nom, oc, q, pos) = (ob.nombre.clone(), ob.c, ob.q, ob.pos);
-            let caja = self.med_caja_tele(&nom, oc).unwrap_or([-0.5, 0.0, -0.1, 0.5, 0.7, 0.1]);
-            let mundo = |l: V| add(pos, qrot(q, l));
-            // (el frente: el lado más angosto de la caja, el que mira a la cámara)
-            let (dx, dz) = (caja[3] - caja[0], caja[5] - caja[2]); let c = [(caja[0] + caja[3]) / 2.0, (caja[1] + caja[4]) / 2.0, (caja[2] + caja[5]) / 2.0];
-            let (eje_x, fr) = if dz <= dx { (true, [c[0], c[1], caja[5]]) } else { (false, [caja[3], c[1], c[2]]) };
-            let mut lados = vec![fr]; if eje_x { lados.push([c[0], c[1], caja[2]]); } else { lados.push([caja[0], c[1], c[2]]); }
-            let mejor = lados.iter().copied().min_by(|a, b| { let (pa, pb) = (mundo(*a), mundo(*b)); let d = |p: V| (p[0] - cam[0]).powi(2) + (p[1] - cam[1]).powi(2) + (p[2] - cam[2]).powi(2); d(pa).partial_cmp(&d(pb)).unwrap_or(std::cmp::Ordering::Equal) }).unwrap();
-            let (ax, ay) = (if eje_x { (caja[3] - caja[0]) * 0.42 } else { (caja[5] - caja[2]) * 0.42 }, (caja[4] - caja[1]) * 0.38);
-            let esq: Vec<V> = [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)].iter().map(|(sx, sy)| if eje_x { mundo([mejor[0] + sx * ax, c[1] + 0.06 * (caja[4] - caja[1]) + sy * ay, mejor[2]]) } else { mundo([mejor[0], c[1] + 0.06 * (caja[4] - caja[1]) + sy * ay, mejor[2] + sx * ax]) }).collect();
-            (esq, mundo(mejor)) };
+            if id & PANT_BIT == 0 { self.med.teles.remove(&id); if let Some(a) = &self.med.app { a.tele_parar(id as i32); } continue; }
+            let Some((e4, centro)) = self.ent_pantalla_imagen(id & !PANT_BIT) else { self.med.teles.remove(&id); if let Some(a) = &self.med.app { a.tele_parar(id as i32); } continue };
+            let (esq, pant): (Vec<V>, Option<()>) = (e4.to_vec(), Some(()));
             let dist = ((centro[0] - cam[0]).powi(2) + (centro[1] - cam[1]).powi(2) + (centro[2] - cam[2]).powi(2)).sqrt();
             // (la tele dentro del mundo: sus 4 esquinas con la imagen derecha para el que mira; la pantalla de video, de atrás no)
             if esq.len() >= 4 { let r = |a: V, b: V| [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; let (u, w) = (r(esq[1], esq[0]), r(esq[3], esq[0]));
@@ -346,17 +330,6 @@ impl Juego {
                 if let Some(t) = self.med.teles.get_mut(&id) { if (t.3 - vv).abs() >= 3 { t.3 = vv; a.tele_vol(id as i32, vv); } } }
         }
         if self.med.t_oclu > 0.4 { self.med.t_oclu = 0.0; }
-    }
-    /// la caja de la tele en el marco de su cuerpo (centrada en él): la de su casco de choque; si no tiene, la del dibujo corrida
-    /// al centro del cuerpo
-    fn med_caja_tele(&mut self, nombre: &str, c: V) -> Option<[f32; 6]> {
-        if let Some(k) = self.med.cajas.get(nombre) { return Some(*k); }
-        let fis = match (self.paq.as_ref(), self.cat_fis.as_mut()) { (Some(paq), Some(cf)) => cf.prefab(paq, nombre), _ => None };
-        let k = match fis.as_deref().map(|p| &*p.forma) {
-            Some(jxjuego::fisica::Forma::Casco(h)) if !h.v.is_empty() => { let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]); for v in &h.v { for e in 0..3 { lo[e] = lo[e].min(v[e] as f32); hi[e] = hi[e].max(v[e] as f32); } } [lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]] }
-            _ => { let p = self.prefabs.get(nombre)?.caja; [p[0] - c[0], p[1] - c[1], p[2] - c[2], p[3] - c[0], p[4] - c[1], p[5] - c[2]] }
-        };
-        self.med.cajas.insert(nombre.to_string(), k); Some(k)
     }
     /// (hilo de GL, antes de mandar el cuadro) las teles dentro del mundo: su textura —el WebView dibujado ahí—, el último cuadro
     /// del video y el rectángulo en la pantalla de cada una
@@ -406,7 +379,7 @@ impl Juego {
         let tele = self.med.modo >= 1; let mia = self.med.modo == 2; let cual = self.med.cual;
         let est = if tele { if self.med.teles.contains_key(&cual) { yt_estado(self.med.app.as_ref().map(|a| a.tele_estado(cual as i32)).unwrap_or_default(), "En la tele") } else { String::new() } } else if self.med.radios.get(&cual).is_some_and(|r| r.0.starts_with("yt:")) { yt_estado(self.med.app.as_ref().map(|a| a.tele_estado((RADIO_YT | cual) as i32)).unwrap_or_default(), "De YouTube") } else { self.med.app.as_ref().map(|a| a.radio_estado(cual as i32)).unwrap_or_default() };
         let (alto, cont) = self.pn_marco(p, m, t, |p, c| {
-            let (_, hc) = self.pn_cabecera(p, m, c, "", Some((if mia || self.med.modo == 3 { "musica" } else if tele { "video" } else { "radio" }, ama())), if mia { "Mi música" } else if self.med.modo == 3 { "Música del emote" } else if tele && cual & PANT_BIT != 0 { "Pantalla de video" } else if tele { "Tele" } else { "Radio" }, t);
+            let (_, hc) = self.pn_cabecera(p, m, c, "", Some((if mia || self.med.modo == 3 { "musica" } else if tele { "video" } else { "radio" }, ama())), if mia { "Mi música" } else if self.med.modo == 3 { "Música del emote" } else if tele && cual & PANT_BIT != 0 { "Pantalla de video" } else if tele { "Pantalla de video" } else { "Radio" }, t);
             let pie_h = m.ph + 2.0 + m.u * 1.5 + 1.0; let pie = self.pn_pie(p, m, c, pie_h, t, z);
             let pby = pie[1] + 1.0 + (pie_h - 1.0 - m.ph) / 2.0; let mut xd = pie[0] + pie[2] - m.u * 1.5;
             for (s, ic, a) in [("Buscar", "buscar", Acc::Med("buscar".into())), (if mia { if self.med.musica_on { "Parar" } else { "Escuchar" } } else { "Apagar" }, if mia && !self.med.musica_on { "musica" } else { "parar" }, Acc::Med("apagar".into()))] { let w = self.pn_principal_ancho(p, m, s); xd -= w; self.pn_principal(p, m, [xd, pby - 1.0, w, m.ph + 2.0], s, ic, a, z); xd -= m.u; }

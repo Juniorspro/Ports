@@ -1,0 +1,82 @@
+[
+ {
+  "v": "0.82",
+  "f": "2026-12-01",
+  "es": "Más GMod y Workshop en Rust: los efectos de los addons (EFFECT con Init, Think y Render) y sus partículas completas (gravedad, aire, giro, rebote, estiradas y con su material); lo que dibujan en 3D (cajas, esferas, líneas, mallas, carteles y pantallas sobre un plano con cam.Start3D2D, estelas) en OpenGL 3 y 2; el chorro del extintor sale de la boca del arma. Al instalar un addon se bajan solas las bases que usa (TFA, ArcCW, ARC9, CW2, M9K, FA:S, WAC, simfphys) y lo que piden sus requeridos. Ficha de la Workshop: Cancelar mientras baja, Quitar, Jugar sus mapas, Probar y Ponérmelo. Sale la tele chica: queda la Pantalla de video. Las Novedades y la versión ahora son las del nativo."
+ },
+ {
+  "v": "0.81",
+  "f": "2026-12-01",
+  "es": "Menú navideño todo de vidrio: ventanas esmeriladas, filas, pestañas, botones y avisos. Sale «Crear un mapa»."
+ },
+ {
+  "v": "0.80",
+  "f": "2026-12-01",
+  "es": "Menú navideño Frutiger Aero (Ajustes → Controles → Menú navideño): piezas de vidrio, fondos en video mejorados con IA, logo JXM nuevo, nieve, brillos y sonidos propios. También: luces de los addons, DrawColorModify, el FOV del Lua y la sensibilidad de las miras; muñecos de trapo de modelos de varias piezas (pestaña Ragdolls)."
+ },
+ {
+  "v": "0.79",
+  "f": "2026-12-01",
+  "es": "VR con tus manos como la web: brazos de gorila, caminar con las manos, agarrar, trepar y empujar."
+ },
+ {
+  "v": "0.78",
+  "f": "2026-12-01",
+  "es": "Tus manos con la cámara con nuestro motor de manos en Rust."
+ },
+ {
+  "v": "0.77",
+  "f": "2026-11-28",
+  "es": "La tele sobre la pantalla y el sonido que se apaga cuando tiene que apagarse."
+ },
+ {
+  "v": "0.76",
+  "f": "2026-11-28",
+  "es": "La tele y la radio por fin se abren; el arma vuelve después de recargar y no se mete en el piso."
+ },
+ {
+  "v": "0.75",
+  "f": "2026-11-28",
+  "es": "YouTube como la web, tele en perspectiva y linterna con cono en OpenGL 2."
+ },
+ {
+  "v": "0.68",
+  "f": "2026-11-28",
+  "es": "Holograma del modo construcción como copia transparente del prop."
+ },
+ {
+  "v": "0.66",
+  "f": "2026-11-28",
+  "es": "Mods de la tienda (Props → Mods de la tienda, con sus efectos)."
+ },
+ {
+  "v": "0.65",
+  "f": "2026-11-28",
+  "es": "Acceso directo con tu logo en la pantalla de inicio."
+ },
+ {
+  "v": "0.64",
+  "f": "2026-11-28",
+  "es": "Tu logo: elegí una imagen del celular como logo del menú."
+ },
+ {
+  "v": "0.63",
+  "f": "2026-11-28",
+  "es": "Límite de fps (Pantalla: de 30 a 240 o sin límite) y JX Turbo sin sincronizar."
+ },
+ {
+  "v": "0.62",
+  "f": "2026-11-28",
+  "es": "Radios por http, tele y música de YouTube, 25 canciones Frutiger Aero y JX Turbo que no baja los fps."
+ },
+ {
+  "v": "0.61",
+  "f": "2026-11-28",
+  "es": "La linterna de los demás de la sala y Post-procesado en Ajustes."
+ },
+ {
+  "v": "0.60",
+  "f": "2026-11-28",
+  "es": "Munición: cajas en Props → Munición y Munición limitada como en GMod."
+ }
+]

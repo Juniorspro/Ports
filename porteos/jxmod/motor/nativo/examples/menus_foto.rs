@@ -222,7 +222,7 @@ fn main() {
             }
             for (k, n) in [(Pieza::Avisos, "avisos"), (Pieza::Bugs, "bugs"), (Pieza::Grieta, "grieta")] {
                 let Some(r) = j.ini_zona(k) else { continue }; let (x, y) = centro(r); tocar(&mut j, &mut m, x, y); paso(&mut j, &mut m, 60); foto(&mut m, n);
-                if n == "bugs" { if let Some((r, _)) = j.ini.pn.zonas.iter().find(|z| z.1 == jxmod::comun::paneles_juego::Acc::Tab(2)).cloned() { let (x, y) = centro(r); tocar(&mut j, &mut m, x, y); paso(&mut j, &mut m, 50); foto(&mut m, "novedades"); } }
+                if n == "bugs" { if let Some((r, _)) = j.ini.pn.zonas.iter().find(|z| z.1 == jxmod::comun::paneles_juego::Acc::Tab(3)).cloned() { let (x, y) = centro(r); tocar(&mut j, &mut m, x, y); paso(&mut j, &mut m, 50); foto(&mut m, "novedades"); } }
                 if let Some((r, _)) = j.ini.pn.zonas.iter().find(|z| z.1 == jxmod::comun::paneles_juego::Acc::Volver).cloned() { let (x, y) = centro(r); tocar(&mut j, &mut m, x, y); }
                 paso(&mut j, &mut m, 30);
             }

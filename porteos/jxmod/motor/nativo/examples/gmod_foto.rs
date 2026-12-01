@@ -82,6 +82,8 @@ fn main() {
     let t = Instant::now(); paso(&mut j, &mut m, 2);
     let mut n = 0; while j.gmod.addons.iter().any(|a| a.prendido && a.idx.is_none()) && n < 200 { paso(&mut j, &mut m, 1); n += 1; }
     println!("addons montados: {} en {:.0} ms ({} cuadros)", j.gmod.addons.len(), t.elapsed().as_secs_f64() * 1000.0, n);
+    // (JXM_WS_ABRIR=id: lo que ofrece la ficha de la Workshop de ese addon instalado —Jugar, Probar, Ponérmelo—)
+    if let Ok(id) = std::env::var("JXM_WS_ABRIR") { j.gmod_menu_armar(); println!("ficha {id}: {:?}", j.ws_abrir_de(&id).iter().map(|x| (x.0.clone(), format!("{:?}", x.2))).collect::<Vec<_>>()); }
     for a in &j.gmod.addons { println!("  {} · armas {:?} · entidades {:?} · errores {}", a.nombre, a.sweps.iter().map(|x| &x.0).collect::<Vec<_>>(), a.sents.iter().map(|x| &x.0).collect::<Vec<_>>(), a.errores); if let (true, Some(g), Some(i)) = (a.errores > 0, j.gmod.gm.as_ref(), a.idx) { for e in g.errores(i).iter().take(4) { println!("    error: {}", e.chars().take(240).collect::<String>()); } } }
     paso(&mut j, &mut m, 30); foto(&mut m, "1_montados");
     j.gmod_abrir(); paso(&mut j, &mut m, 2); foto(&mut m, "2_panel"); j.gmod_abrir();

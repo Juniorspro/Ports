@@ -70,7 +70,7 @@ pub struct Inicio {
     pub rec: Recursos, perdidas: Cell<bool>, letras_ok: Cell<bool>,
     /// de dónde leer lo de la APK (en la compu, de carpetas): ui/menus.*, fondos/N.webp, carga/x.webp
     pub lector: Option<Box<dyn Fn(&str) -> Option<Vec<u8>>>>,
-    /// la versión (la de nucleo.js) y el día del armado (dd/mm/aaaa)
+    /// la versión (la del nativo, latido_juego::VERSION) y el día del armado (dd/mm/aaaa)
     pub version: String, pub armado: String,
     /// lo que se toca del inicio en el último cuadro (para tocar y las pruebas: lo último dibujado va encima)
     pub zonas: Vec<([f32; 4], Pieza)>,
@@ -90,9 +90,8 @@ pub struct Inicio {
 
 impl Default for Inicio {
     fn default() -> Self {
-        // (la versión de la web: JX_VERSION de nucleo.js; el día, el de la última nota de novedades.js o el del armado)
-        let nucleo = include_str!("../../../juego/nucleo.js");
-        let version = nucleo.split("const JX_VERSION = '").nth(1).and_then(|r| r.split('\'').next()).unwrap_or("?").to_string();
+        // (la versión del nativo en Rust —latido_juego::VERSION, la que se publica—; el día, el de su última nota o el del armado)
+        let version = super::latido_juego::VERSION.to_string();
         let armado = option_env!("JXM_ARMADO").map(|s| s.to_string()).unwrap_or_else(|| super::paneles_juego::novedades().first().map(|n| { let p: Vec<&str> = n.f.split('-').collect(); if p.len() == 3 { format!("{}/{}/{}", p[2], p[1], p[0]) } else { n.f.clone() } }).unwrap_or_default());
         Inicio { logo_elige: false, abierto: false, panel: None, act: None, act_estado: None, act_pedir: None, act_t: 0.0, reloj: 0.0, entrada: -10.0, sel: None, sel_t: -10.0, golpe: None, dedo: None, apretado: None,
             fondos: vec![], fondo: 0, fondo_t: 0.0, fundido: -10.0, ken_t: 0.0, fondos_nav: false, fv: Default::default(), glitch: -10.0, glitch_prox: 14.0, azar: 0x51ed270b, nivel: Nivel::Pleno,
