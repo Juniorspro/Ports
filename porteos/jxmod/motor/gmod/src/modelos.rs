@@ -780,6 +780,13 @@ pub(crate) fn vista_act(e: &mut Estado, act: i32) -> bool {
 }
 /// lo que hace falta para dibujar la vista del arma del addon
 pub struct VistaArma { pub modelo: String, pub fov: f64, pub flip: bool, pub huesos: Vec<[f32; 12]>, pub piel: i32, pub lugar: Option<(V3, Quat)>, pub manos: Option<(String, Vec<[f32; 12]>, i32, String)> }
+/// SWEP:AdjustMouseSensitivity del arma en la mano (gmaSensLua): cuánto se multiplica la sensibilidad (las miras la bajan);
+/// None si no la define o no da un número
+pub(crate) fn sens_arma(e: &mut Estado) -> Option<f64> {
+    let w = g(|g| g.swep.clone())?; let clase = ce(&w, |x| x.clase.clone())?; let t = clase_tabla(&clase, Lado::C).or_else(|| clase_tabla(&clase, Lado::S))?;
+    if !matches!(buscar_en_clase(&t, "AdjustMouseSensitivity"), Valor::Func(_)) { return None; }
+    match metodo(e, &w, "AdjustMouseSensitivity", Lado::C, &[]).first() { Some(Valor::Num(n)) if *n > 0.0 && n.is_finite() => Some(n.min(4.0)), _ => None }
+}
 fn vista_cuadro(e: &mut Estado, dt: f64) -> Option<VistaArma> {
     let r = vista_modelo()?; let id = vista_id()?; let md = modelo(&r)?;
     let w = g(|g| g.swep.clone())?; let clase = ce(&w, |x| x.clase.clone())?; let t = clase_tabla(&clase, Lado::C).or_else(|| clase_tabla(&clase, Lado::S))?;

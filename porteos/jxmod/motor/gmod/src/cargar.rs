@@ -75,6 +75,8 @@ impl Gmod {
     pub fn lua_corridos(&self, addon: usize) -> usize { self.activar(); g(|g| g.addons.get(addon).map(|a| a.borrow().lua_corridos).unwrap_or(0)) }
     /// el zoom que pidió el Lua (Player:SetFOV; 0: ninguno) y el DrawColorModify del cuadro
     pub fn fov_lua(&self) -> f64 { self.activar(); g(|g| g.fov_lua) }
+    /// SWEP:AdjustMouseSensitivity del arma en la mano (1: sin cambio)
+    pub fn sens_arma(&mut self) -> f64 { self.activar(); if !g(|g| g.activo) { return 1.0; } crate::modelos::sens_arma(&mut self.lua).unwrap_or(1.0) }
     pub fn color_modify(&self) -> Option<[f64; 9]> { self.activar(); g(|g| g.pp) }
     /// envuelve cada función nativa de la API (las globales con mayúscula, las bibliotecas que no son las de Lua y los
     /// métodos de las metatablas) para anotar cada llamada con sus argumentos (para comparar con la web)
