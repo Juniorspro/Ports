@@ -1,9 +1,9 @@
 {
- "codigo": 26112744,
- "version": "0.77",
+ "codigo": 26112745,
+ "version": "0.78",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 77539920,
- "sha256": "bed88cb4946ef0059f858b3a0c205c59bdc058664711311b7b0312e00c2c859f",
- "notas_es": "La tele y la Pantalla de video: el video queda sobre la pantalla (y no se ve de atrás). Salir de la partida apaga las teles y radios, con la app en el fondo dejan de sonar y las teclas de volumen del celular manejan el sonido.",
- "notas_en": "TV and video screen: the video stays on the screen (and is hidden from behind). Leaving the match stops TVs and radios, they stop when the app goes to the background, and the phone volume keys control the sound."
+ "tam": 82446928,
+ "sha256": "3382596d72910ebf5128ff8876a2fc1724bbfe274d79101174d18821b7a0f3ba",
+ "notas_es": "Nuevo: tus manos con la cámara, con nuestro motor de manos en Rust (celulares de 64 bits). Prendelo en Ajustes → Controles y agarrá el arma Manos: las del juego copian las tuyas, y juntar pulgar e índice es usar.",
+ "notas_en": "New: your hands with the camera, using our own Rust hand-tracking engine (64-bit phones). Turn it on in Settings → Controls and pick the Hands weapon: the in-game hands copy yours, and pinching thumb and index means use."
 }
