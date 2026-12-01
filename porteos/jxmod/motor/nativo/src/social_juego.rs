@@ -332,7 +332,7 @@ impl Juego {
     }
     /// un renglón de persona: avatar, nombre, estado; devuelve dónde empiezan los botones (a la derecha)
     fn soc_fila(&self, p: &mut Pincel, m: &Pm, r: [f32; 4], per: &Value, sel: bool) {
-        p.rect(r[0], r[1], r[2], r[3], if sel { rgba(0x1d2733, 0.95) } else { PN_PL2 }); p.borde(r[0], r[1], r[2], r[3], 1.0, if sel { con_a(AMA, 0.5) } else { PN_LIN });
+        p.rect(r[0], r[1], r[2], r[3], if sel { rgba(0x1d2733, 0.95) } else { pn_pl2() }); p.borde(r[0], r[1], r[2], r[3], 1.0, if sel { con_a(ama(), 0.5) } else { PN_LIN });
         let rr = r[3] * 0.32; let n = txt(per, "nombre"); self.soc_avatar(p, m, r[0] + m.u + rr, r[1] + r[3] / 2.0, rr, &n, per["online"].as_bool());
         let x = r[0] + m.u * 2.0 + rr * 2.0; p.texto_max(Cara::S7, m.ft, x, r[1] + r[3] / 2.0 - m.ft * 0.15, TX, 0.02, &n, r[2] * 0.42);
         let on = per["online"].as_bool().unwrap_or(false); p.texto_max(Cara::S4, m.fs * 0.9, x, r[1] + r[3] / 2.0 + m.fs * 1.05, if on { COL_ON } else { PN_T3 }, 0.0, &estado_de(per), r[2] * 0.42);
@@ -348,7 +348,7 @@ impl Juego {
         self.soc_pedir_tab(tab);
         let dentro = !self.soc.token.is_empty();
         let (alto, cont) = self.pn_marco(p, m, t, |p, c| {
-            let (xt, hc) = self.pn_cabecera(p, m, c, "03", Some(("gente", AMA)), "Social", t);
+            let (xt, hc) = self.pn_cabecera(p, m, c, "03", Some(("gente", ama())), "Social", t);
             if dentro {
                 let nl: i64 = self.soc.chats.as_ref().map(|l| l.iter().map(|c| c["noLeidos"].as_i64().unwrap_or(0)).sum()).unwrap_or(self.soc.badge - self.soc.sol).max(0);
                 let tabs = [("Chats", "chat", nl), ("Amigos", "gente", self.soc.sol), ("Buscar jugador", "buscar", 0), ("Perfil", "persona", 0)];
@@ -395,7 +395,7 @@ impl Juego {
                 boton(p, z, &mut y, "Reenviar el código", Some("girar"), false, Acc::Soc("reenviar".into())); }
             else { par(p, &mut y, "Escribí tu dirección de Gmail: te mandamos un código de 6 números para entrar.", TX);
                 let d = if mm.dir.is_empty() { "tunombre@gmail.com".to_string() } else { mm.dir.clone() };
-                p.rect(x, y, ww, bh, PN_POZO); p.borde(x, y, ww, bh, 1.0, PN_LIN2); p.texto_max(Cara::S4, m.ft, x + m.u, y + bh / 2.0 + m.ft * 0.35, if mm.dir.is_empty() { PN_T3 } else { TX }, 0.0, &d, ww - m.u * 2.0); zona(p, z, [x, y, ww, bh], Acc::Soc("mail".into())); y += bh + m.u;
+                p.rect(x, y, ww, bh, pn_pozo()); p.borde(x, y, ww, bh, 1.0, PN_LIN2); p.texto_max(Cara::S4, m.ft, x + m.u, y + bh / 2.0 + m.ft * 0.35, if mm.dir.is_empty() { PN_T3 } else { TX }, 0.0, &d, ww - m.u * 2.0); zona(p, z, [x, y, ww, bh], Acc::Soc("mail".into())); y += bh + m.u;
                 boton(p, z, &mut y, if mm.avisos { "Recibir novedades por correo: sí" } else { "Recibir novedades por correo: no" }, Some(if mm.avisos { "si" } else { "no" }), false, Acc::Soc("novedades".into()));
                 boton(p, z, &mut y, if mm.ocupado { "Mandando…" } else { "Mandar el código" }, Some("enviar"), true, Acc::Soc("mandar".into())); }
             if !mm.err.is_empty() { par(p, &mut y, &mm.err, rgba(0xff9b9b, 1.0)); }
@@ -417,16 +417,16 @@ impl Juego {
             for (i, c) in l.iter().enumerate() {
                 let r = [x0, y, w, rh]; let id = txt(c, "id"); let grupo = txt(c, "tipo") == "grupo";
                 if y + rh > cu[1] && y < cu[1] + cu[3] { { let _ = i;
-                    p.rect(r[0], r[1], r[2], r[3], PN_PL2); p.borde(r[0], r[1], r[2], r[3], 1.0, PN_LIN);
+                    p.rect(r[0], r[1], r[2], r[3], pn_pl2()); p.borde(r[0], r[1], r[2], r[3], 1.0, PN_LIN);
                     let rr = rh * 0.32; let n = txt(c, "nombre");
-                    if grupo { p.disco(r[0] + u + rr, y + rh / 2.0, rr, PN_PL3); p.icono("gente", r[0] + u + rr * 0.4, y + rh / 2.0 - rr * 0.6, rr * 1.2, 2.0, TX); } else { self.soc_avatar(p, m, r[0] + u + rr, y + rh / 2.0, rr, &n, c["otro"]["online"].as_bool()); }
+                    if grupo { p.disco(r[0] + u + rr, y + rh / 2.0, rr, pn_pl3()); p.icono("gente", r[0] + u + rr * 0.4, y + rh / 2.0 - rr * 0.6, rr * 1.2, 2.0, TX); } else { self.soc_avatar(p, m, r[0] + u + rr, y + rh / 2.0, rr, &n, c["otro"]["online"].as_bool()); }
                     let x = r[0] + u * 2.0 + rr * 2.0; let ult = &c["ultimo"];
                     let ut = if ult.is_null() { "Sin mensajes".to_string() } else if txt(ult, "tipo") == "inv" { "Invitación a partida".into() } else if txt(ult, "tipo") == "sis" { sistema(&txt(ult, "k"), &txt(ult, "texto")) } else { txt(ult, "texto") };
                     p.texto_max(Cara::S7, m.ft, x, y + rh / 2.0 - m.ft * 0.15, TX, 0.02, &n, w * 0.55);
                     p.texto_max(Cara::S4, m.fs * 0.9, x, y + rh / 2.0 + m.fs * 1.05, PN_T3, 0.0, &ut, w - (x - r[0]) - u * 5.0);
                     let nl = c["noLeidos"].as_i64().unwrap_or(0);
                     if let Some(f) = ult["fecha"].as_f64() { p.texto_d(Cara::S4, m.fs * 0.85, r[0] + w - u, y + rh / 2.0 - m.fs * 0.2, PN_T3, 0.0, &hace(f).replace("hace ", "")); }
-                    if nl > 0 { let s = nl.to_string(); let bw = p.at.ancho(Cara::S7, m.fs * 0.85, 0.0, &s) + m.fs; p.caja(r[0] + w - u - bw, y + rh / 2.0 + m.fs * 0.2, bw, m.fs * 1.2, m.fs * 0.6, AMA); p.texto_c(Cara::S7, m.fs * 0.85, r[0] + w - u - bw / 2.0, y + rh / 2.0 + m.fs * 1.08, TX, 0.0, &s); }
+                    if nl > 0 { let s = nl.to_string(); let bw = p.at.ancho(Cara::S7, m.fs * 0.85, 0.0, &s) + m.fs; p.caja(r[0] + w - u - bw, y + rh / 2.0 + m.fs * 0.2, bw, m.fs * 1.2, m.fs * 0.6, ama()); p.texto_c(Cara::S7, m.fs * 0.85, r[0] + w - u - bw / 2.0, y + rh / 2.0 + m.fs * 1.08, TX, 0.0, &s); }
                 } zona(p, z, r, Acc::Soc(format!("abrir|{id}"))); }
                 y += rh + u * 0.5;
             }
@@ -457,7 +457,7 @@ impl Juego {
             let bw = if inv { mw } else { anch.min(mw) }; let bh = u * 0.8 + if cab { m.fs * 1.2 } else { 0.0 } + rs.len() as f32 * lh + m.fs * 1.1 + if inv && !mio { m.ph * 0.85 + u * 0.5 } else { 0.0 };
             let bx = if mio { x0 + w - bw } else { x0 };
             if y + bh > cu[1] && y < cu[1] + cu[3] {
-                p.caja(bx, y, bw, bh, u * 0.8, if mio { COL_MIO } else { COL_OTRO }); if inv { p.borde(bx, y, bw, bh, 1.0, con_a(AMA, 0.7)); }
+                p.caja(bx, y, bw, bh, u * 0.8, if mio { COL_MIO } else { COL_OTRO }); if inv { p.borde(bx, y, bw, bh, 1.0, con_a(ama(), 0.7)); }
                 let mut yy = y + u * 0.4;
                 if cab { p.texto_max(Cara::S7, m.fs * 0.85, bx + u, yy + m.fs, rgba(0x9fd0ff, 1.0), 0.0, &de, bw - u * 2.0); yy += m.fs * 1.2; }
                 for (k, r) in rs.iter().enumerate() { p.texto(if inv && k == 0 { Cara::S7 } else { Cara::S4 }, m.fs, bx + u, yy + m.fs, TX, 0.0, r); yy += lh; }
@@ -499,7 +499,7 @@ impl Juego {
             }
             1 => {
                 if rec.is_empty() && env.is_empty() { p.texto(Cara::S4, m.ft, x0, y + m.ft, PN_T2, 0.0, "No hay solicitudes."); y += m.ft * 2.0; }
-                if !rec.is_empty() { seccion(p, &mut y, "TE PIDIERON", AMA); }
+                if !rec.is_empty() { seccion(p, &mut y, "TE PIDIERON", ama()); }
                 for per in &rec { let pid = txt(per, "pid"); let r = [x0, y, w, rh]; self.soc_fila(p, m, r, per, false);
                     self.soc_botones(p, m, r, &[("Rechazar", Some("no"), false, Acc::Soc(format!("amigo|rechazar|{pid}"))), ("Aceptar", Some("si"), true, Acc::Soc(format!("amigo|aceptar|{pid}")))], z); y += rh + u * 0.4; }
                 if !env.is_empty() { seccion(p, &mut y, "ENVIADAS", PN_T3); }
@@ -516,7 +516,7 @@ impl Juego {
     fn soc_buscar_tab(&self, p: &mut Pincel, m: &Pm, x0: f32, w: f32, mut y: f32, z: &mut Vec<([f32; 4], Acc)>) -> f32 {
         let u = m.u; let rh = m.ph * 1.25; let bh = m.ph;
         let q = if self.soc.q.is_empty() { "Escribí el ID (8 números)".to_string() } else { self.soc.q.clone() };
-        p.rect(x0, y, w, bh, PN_POZO); p.borde(x0, y, w, bh, 1.0, PN_LIN2); p.icono("buscar", x0 + u, y + (bh - m.ft * 1.1) / 2.0, m.ft * 1.1, 2.2, PN_T3);
+        p.rect(x0, y, w, bh, pn_pozo()); p.borde(x0, y, w, bh, 1.0, PN_LIN2); p.icono("buscar", x0 + u, y + (bh - m.ft * 1.1) / 2.0, m.ft * 1.1, 2.2, PN_T3);
         p.texto_max(Cara::S4, m.ft, x0 + u * 2.0 + m.ft * 1.1, y + bh / 2.0 + m.ft * 0.35, if self.soc.q.is_empty() { PN_T3 } else { TX }, 0.04, &q, w - u * 4.0); zona(p, z, [x0, y, w, bh], Acc::Soc("buscar".into())); y += bh + u;
         match &self.soc.busc {
             Some(None) => { p.texto(Cara::S4, m.ft, x0, y + m.ft, PN_T2, 0.0, "No hay nadie con ese ID."); y += m.ft * 2.0; }
@@ -532,7 +532,7 @@ impl Juego {
         }
         if !self.soc.rec.is_empty() { p.texto(Cara::S7, m.fs * 0.9, x0, y + m.fs, PN_T3, 0.06, "RECIENTES"); y += m.fs * 1.6;
             for per in &self.soc.rec { let pid = txt(per, "pid"); let r = [x0, y, w, rh * 0.85]; zona(p, z, r, Acc::Soc(format!("buscarId|{pid}")));
-                p.rect(r[0], r[1], r[2], r[3], PN_PL2); p.borde(r[0], r[1], r[2], r[3], 1.0, PN_LIN); let rr = r[3] * 0.32; self.soc_avatar(p, m, x0 + u + rr, y + r[3] / 2.0, rr, &txt(per, "nombre"), None);
+                p.rect(r[0], r[1], r[2], r[3], pn_pl2()); p.borde(r[0], r[1], r[2], r[3], 1.0, PN_LIN); let rr = r[3] * 0.32; self.soc_avatar(p, m, x0 + u + rr, y + r[3] / 2.0, rr, &txt(per, "nombre"), None);
                 p.texto_max(Cara::S7, m.ft, x0 + u * 2.0 + rr * 2.0, y + r[3] / 2.0 + m.ft * 0.35, TX, 0.02, &txt(per, "nombre"), w * 0.5); p.texto_d(Cara::S4, m.fs * 0.9, x0 + w - u, y + r[3] / 2.0 + m.fs * 0.35, PN_T3, 0.04, &format!("ID {pid}"));
                 y += r[3] + u * 0.4; } }
         y
@@ -541,7 +541,7 @@ impl Juego {
     fn soc_perfil(&self, p: &mut Pincel, m: &Pm, x0: f32, w: f32, mut y: f32, z: &mut Vec<([f32; 4], Acc)>) -> f32 {
         let u = m.u; let ww = w.min(620.0); let x = x0 + (w - ww) / 2.0; let yo = self.soc.yo.clone().unwrap_or(Value::Null);
         let nombre = { let n = txt(&yo, "nombre"); if n.is_empty() { txt(&self.soc.u, "nombre") } else { n } };
-        let ch = m.ph * 2.6; p.rect(x, y, ww, ch, PN_PL2); p.borde(x, y, ww, ch, 1.0, PN_LIN); let rr = ch * 0.3; let on = self.soc.estado != "off";
+        let ch = m.ph * 2.6; p.rect(x, y, ww, ch, pn_pl2()); p.borde(x, y, ww, ch, 1.0, PN_LIN); let rr = ch * 0.3; let on = self.soc.estado != "off";
         self.soc_avatar(p, m, x + u * 1.5 + rr, y + ch / 2.0, rr, &nombre, Some(on));
         let tx = x + u * 3.0 + rr * 2.0; p.texto_max(Cara::S7, m.fg * 0.8, tx, y + ch * 0.38, TX, 0.02, &nombre, ww - (tx - x) - u);
         p.texto(Cara::S4, m.fs, tx, y + ch * 0.38 + m.fs * 1.5, if on { COL_ON } else { PN_T3 }, 0.0, if on { "En línea" } else { "Desconectado" });

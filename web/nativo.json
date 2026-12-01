@@ -1,9 +1,9 @@
 {
- "codigo": 26112747,
- "version": "0.80",
+ "codigo": 26112748,
+ "version": "0.81",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 88730724,
- "sha256": "beaa16dba44b31e8d80129fdf2a1421334687cfd3c4861dd6a90323dc9297c77",
- "notas_es": "Nuevo: menú navideño (Ajustes → Controles → Menú navideño): botones de vidrio Frutiger Aero con escarcha y acebo, fondos en video mejorados con IA, nieve, burbujas, brillos animados, sonidos nuevos y el logo nuevo de JXM.",
- "notas_en": "New: Christmas menu (Settings → Controls → Christmas menu): Frutiger Aero glass buttons with frost and holly, AI-enhanced video backgrounds, snow, bubbles, animated shine, new sounds and the new JXM logo."
+ "tam": 88755300,
+ "sha256": "fa51cdae18306e7238970cb9b57896a4d3ddf2ddf1c9d69324bc75e8722de012",
+ "notas_es": "Menú navideño: ahora todo es vidrio (las ventanas esmeriladas con el fondo desenfocado detrás, las filas, las pestañas, los botones y los avisos). El menú ya no tiene «Crear un mapa».",
+ "notas_en": "Christmas menu: now everything is glass (frosted windows with the blurred background behind, rows, tabs, buttons and notices). The menu no longer has «Create a map»."
 }

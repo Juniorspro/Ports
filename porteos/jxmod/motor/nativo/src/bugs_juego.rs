@@ -157,7 +157,7 @@ impl Juego {
             let rs = p.at.renglones(Cara::S4, m.fs, 0.0, val, w - u * 2.0); let nr = rs.len().clamp(1, *lineas);
             let h = u * 0.6 + m.fs * 1.3 + nr as f32 * m.fs * 1.35 + u * 0.6;
             let vacio = match k { 0 => !nombre_ok(&self.en_red.red.nombre), 1 => f.titulo.is_empty(), 2 => f.texto.trim().is_empty(), _ => f.archivo.is_none() };
-            p.rect(x0, y, w, h, PN_PL2); p.borde(x0, y, w, h, 1.0, if vacio && k < 2 { con_a(AMA, 0.55) } else { PN_LIN });
+            p.rect(x0, y, w, h, pn_pl2()); p.borde(x0, y, w, h, 1.0, if vacio && k < 2 { con_a(ama(), 0.55) } else { PN_LIN });
             p.texto(Cara::S7, m.fs * 0.9, x0 + u, y + u * 0.6 + m.fs * 0.9, PN_T3, 0.04, et);
             let mut yy = y + u * 0.6 + m.fs * 1.3;
             for (i, r) in rs.iter().take(nr).enumerate() { let r = if i + 1 == nr && rs.len() > nr { format!("{r}…") } else { r.clone() }; p.texto(Cara::S4, m.fs, x0 + u, yy + m.fs, if vacio { PN_T3 } else { TX }, 0.0, &r); yy += m.fs * 1.35; }
@@ -166,7 +166,7 @@ impl Juego {
                 p.rect(r[0], r[1], r[2], r[3], rgba(0x3a1c1c, 0.9)); p.texto_c(Cara::S7, m.fs, r[0] + r[2] / 2.0, r[1] + m.fs * 1.25, rgba(0xff8a8a, 1.0), 0.03, "Sacar"); zona(p, z, r, Acc::Bug("sacar".into())); }
             y += h + u * 0.5;
         }
-        if !f.estado.is_empty() { let pulso = if f.enviando { 0.7 + 0.3 * (t * 6.0).sin() } else { 1.0 }; p.texto_max(Cara::S4, m.ft, x0, y + m.ft * 1.1, con_a(AMA, pulso), 0.0, &f.estado, w); y += m.ft * 1.8; }
+        if !f.estado.is_empty() { let pulso = if f.enviando { 0.7 + 0.3 * (t * 6.0).sin() } else { 1.0 }; p.texto_max(Cara::S4, m.ft, x0, y + m.ft * 1.1, con_a(ama(), pulso), 0.0, &f.estado, w); y += m.ft * 1.8; }
         y - cu[1]
     }
 }

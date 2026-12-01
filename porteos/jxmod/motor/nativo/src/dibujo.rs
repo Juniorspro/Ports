@@ -156,6 +156,8 @@ pub fn ventana(p: &mut Pincel, r: [f32; 4], u: f32, o: &super::OpVentana) -> sup
     if let Some(pz) = pieza("panel") {
         // (el panel de vidrio de la maqueta, con su acebo; el título blanco con tinta arriba)
         p.relleno(&camino(x + 3.0 * u, y + 5.0 * u, w - 6.0 * u, h - 6.0 * u, rr), hexa(0x0a1f44, 0.35));
+        // (esmerilado de verdad: lo de atrás desenfocado debajo del vidrio)
+        p.vidrio(&camino(x + 2.0 * u, y + 2.0 * u, w - 4.0 * u, h * 0.86, rr), hexa(0x0a3a58, 0.0));
         panel_pz(p, pz, r, u, [1.0; 4]);
         let cli = [x + b, y + t, w - 2.0 * b, h - t - b];
         if o.blanco { p.relleno(&camino(cli[0] - g, cli[1] - g, cli[2] + 2.0 * g, cli[3] + 2.0 * g, [6.0 * u; 4]), hexa(0x0d2b5c, 0.85)); p.relleno(&camino(cli[0], cli[1], cli[2], cli[3], [5.0 * u; 4]), hex(0xffffff)); }
@@ -308,7 +310,8 @@ pub fn barra_tareas(p: &mut Pincel, r: [f32; 4], u: f32) {
 }
 /// un panel de la derecha del inicio (Novedades, el evento): azul hondo de dibujo animado, para la letra blanca
 pub fn tarjeta(p: &mut Pincel, r: [f32; 4], u: f32, apretada: bool) {
-    if let Some(pz) = pieza("panel") { p.relleno(&camino(r[0] + 3.0 * u, r[1] + 4.0 * u, r[2] - 6.0 * u, r[3] - 5.0 * u, [10.0 * u; 4]), hexa(0x0a1f44, 0.3)); return panel_pz(p, pz, r, u, tinte(apretada)); }
+    if let Some(pz) = pieza("panel") { p.relleno(&camino(r[0] + 3.0 * u, r[1] + 4.0 * u, r[2] - 6.0 * u, r[3] - 5.0 * u, [10.0 * u; 4]), hexa(0x0a1f44, 0.3));
+        p.vidrio(&camino(r[0] + 2.0 * u, r[1] + 2.0 * u, r[2] - 4.0 * u, r[3] * 0.86, [10.0 * u; 4]), hexa(0x0a3a58, 0.0)); return panel_pz(p, pz, r, u, tinte(apretada)); }
     bulto(p, r, [10.0 * u; 4], u, &MAR, apretada);
     // (la ramita de acebo en la esquina de arriba a la izquierda, como un adorno)
     acebo(p, r[0] + 3.0 * u, r[1] + r[3] - 3.0 * u, 11.0 * u, u, -0.9);

@@ -10,9 +10,9 @@ use crate::pincel::{Cara, Col, Pincel};
 use std::sync::OnceLock;
 
 /// los grupos de la lista (como los del menú de GMod: jugar, lo demás, las opciones y salir)
-const GRUPO: [usize; 8] = [0, 0, 1, 1, 1, 1, 2, 3];
+const GRUPO: [usize; 7] = [0, 0, 1, 1, 1, 2, 3];
 /// los íconos de cada opción (en el menú navideño van en una burbuja a la izquierda)
-const ICO: [&str; 8] = ["jugar", "mundo", "gente", "mods", "martillo", "persona", "ajustes", "salir"];
+const ICO: [&str; 7] = ["jugar", "mundo", "gente", "mods", "persona", "ajustes", "salir"];
 
 /// la nota más nueva de novedades.js (versión, fecha y texto), leída una vez
 fn ultima_nota() -> &'static (String, String, String) {
@@ -45,7 +45,7 @@ impl Juego {
 
         // —— la lista ——
         let y_lista = y_top + alto_logo + 14.0 * u;
-        let ops: Vec<Op> = (0..8).map(|i| Op { txt: CL_TXT[i], grupo: GRUPO[i], col: BLANCO, apretada: apr(Pieza::Op(i)), ico: ICO[i] }).collect();
+        let ops: Vec<Op> = (0..CL_TXT.len()).map(|i| Op { txt: CL_TXT[i], grupo: GRUPO[i], col: BLANCO, apretada: apr(Pieza::Op(i)), ico: ICO[i] }).collect();
         let (rs, ancho_lista) = lista_gmod(p, u, x0, y_lista, y_tb - 8.0 * u - y_lista, &ops, &ent);
         for (i, r) in rs.into_iter().enumerate() { z.push((r, Pieza::Op(i))); }
 

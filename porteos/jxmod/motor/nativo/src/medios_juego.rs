@@ -406,7 +406,7 @@ impl Juego {
         let tele = self.med.modo >= 1; let mia = self.med.modo == 2; let cual = self.med.cual;
         let est = if tele { if self.med.teles.contains_key(&cual) { yt_estado(self.med.app.as_ref().map(|a| a.tele_estado(cual as i32)).unwrap_or_default(), "En la tele") } else { String::new() } } else if self.med.radios.get(&cual).is_some_and(|r| r.0.starts_with("yt:")) { yt_estado(self.med.app.as_ref().map(|a| a.tele_estado((RADIO_YT | cual) as i32)).unwrap_or_default(), "De YouTube") } else { self.med.app.as_ref().map(|a| a.radio_estado(cual as i32)).unwrap_or_default() };
         let (alto, cont) = self.pn_marco(p, m, t, |p, c| {
-            let (_, hc) = self.pn_cabecera(p, m, c, "", Some((if mia || self.med.modo == 3 { "musica" } else if tele { "video" } else { "radio" }, AMA)), if mia { "Mi música" } else if self.med.modo == 3 { "Música del emote" } else if tele && cual & PANT_BIT != 0 { "Pantalla de video" } else if tele { "Tele" } else { "Radio" }, t);
+            let (_, hc) = self.pn_cabecera(p, m, c, "", Some((if mia || self.med.modo == 3 { "musica" } else if tele { "video" } else { "radio" }, ama())), if mia { "Mi música" } else if self.med.modo == 3 { "Música del emote" } else if tele && cual & PANT_BIT != 0 { "Pantalla de video" } else if tele { "Tele" } else { "Radio" }, t);
             let pie_h = m.ph + 2.0 + m.u * 1.5 + 1.0; let pie = self.pn_pie(p, m, c, pie_h, t, z);
             let pby = pie[1] + 1.0 + (pie_h - 1.0 - m.ph) / 2.0; let mut xd = pie[0] + pie[2] - m.u * 1.5;
             for (s, ic, a) in [("Buscar", "buscar", Acc::Med("buscar".into())), (if mia { if self.med.musica_on { "Parar" } else { "Escuchar" } } else { "Apagar" }, if mia && !self.med.musica_on { "musica" } else { "parar" }, Acc::Med("apagar".into()))] { let w = self.pn_principal_ancho(p, m, s); xd -= w; self.pn_principal(p, m, [xd, pby - 1.0, w, m.ph + 2.0], s, ic, a, z); xd -= m.u; }
@@ -420,7 +420,7 @@ impl Juego {
                 if mia { let l = self.med.lista.clone().unwrap_or_default();
                     p.texto_max(Cara::S7, m.ft, x0, y + m.ft, TX, 0.02, &format!("Tu lista · {} canciones{}", l.len(), if self.med.musica_on { " · sonando de fondo" } else { "" }), w); y += m.ft * 1.6;
                     if l.is_empty() { p.texto_max(Cara::S4, m.fs, x0, y + m.fs, PN_T3, 0.0, "Buscá y tocá una canción para agregarla. Suena en el menú y en tus partidas, solo o en un server.", w); y += m.fs * 1.8; }
-                    for (k, (vid, tt)) in l.iter().enumerate() { let rh = m.ph * 1.2; if y + rh > cu[1] && y < cu[1] + cu[3] { p.rect(x0, y, w, rh, PN_PL2); p.borde(x0, y, w, rh, 1.0, PN_LIN);
+                    for (k, (vid, tt)) in l.iter().enumerate() { let rh = m.ph * 1.2; if y + rh > cu[1] && y < cu[1] + cu[3] { p.rect(x0, y, w, rh, pn_pl2()); p.borde(x0, y, w, rh, 1.0, PN_LIN);
                         let mw = mini(p, &self.med.minis_atlas, vid, x0 + u * 0.25, y + u * 0.25, rh - u * 0.5);
                         p.texto_max(Cara::S4, m.fs, x0 + u * 0.75 + mw, y + rh / 2.0 + m.fs * 0.35, TX, 0.0, &format!("{}. {tt}", k + 1), w - u * 6.0 - mw); p.texto_d(Cara::S7, m.fs, x0 + w - u, y + rh / 2.0 + m.fs * 0.35, rgba(0xff8a8a, 1.0), 0.03, "Quitar");
                         zona(p, z, [x0 + w - u * 5.0, y, u * 5.0, rh], Acc::Med(format!("quitar|{k}"))); } y += rh + u * 0.3; }
@@ -430,7 +430,7 @@ impl Juego {
                 let vid_ahora = if tele { self.med.teles.get(&cual).map(|x| x.0.split('@').next().unwrap_or("").to_string()) } else { self.med.radios.get(&cual).and_then(|x| x.0.strip_prefix("yt:").map(String::from)) };
                 if let Some((n, v)) = ahora { let est = match est.as_str() { "cargando" => "Sintonizando…", "sonando" => "Sonando", "error" => "No anda: probá otra", s => s };
                     let ah = if vid_ahora.is_some() { m.ph * 1.5 } else { m.ph };
-                    p.rect(x0, y, w, ah, rgba(0x13314f, 0.9)); p.borde(x0, y, w, ah, 1.0, con_a(AMA, 0.6));
+                    p.rect(x0, y, w, ah, rgba(0x13314f, 0.9)); p.borde(x0, y, w, ah, 1.0, con_a(ama(), 0.6));
                     let mw = vid_ahora.as_deref().map_or(0.0, |vd| mini(p, &self.med.minis_atlas, vd, x0 + u * 0.25, y + u * 0.25, ah - u * 0.5));
                     p.texto_max(Cara::S7, m.ft, x0 + u + mw, y + ah / 2.0 + m.ft * 0.35, TX, 0.02, &n, w * 0.6 - mw); p.texto_d(Cara::S4, m.fs, x0 + w - u, y + ah / 2.0 + m.fs * 0.35, PN_T2, 0.0, &format!("{est} · volumen {:.0} %", v * 100.0)); y += ah + u; }
                 // (la pantalla de video: el ancho de la imagen, de tele a pantalla de cine —pantalla.js—)
@@ -451,10 +451,10 @@ impl Juego {
                 for (i, it) in self.med.res.iter().enumerate() {
                     let r = [x0, y, w, rh]; let sel = elegido.as_deref() == it["id"].as_str();
                     if y + rh > cu[1] && y < cu[1] + cu[3] {
-                        p.rect(r[0], r[1], r[2], r[3], if sel { rgba(0x1d2733, 0.95) } else { PN_PL2 }); p.borde(r[0], r[1], r[2], r[3], 1.0, if sel { con_a(AMA, 0.6) } else { PN_LIN });
+                        p.rect(r[0], r[1], r[2], r[3], if sel { rgba(0x1d2733, 0.95) } else { pn_pl2() }); p.borde(r[0], r[1], r[2], r[3], 1.0, if sel { con_a(ama(), 0.6) } else { PN_LIN });
                         // (la miniatura de YouTube, como en la web; mientras llega, el ícono)
                         let (mx, my) = (x0 + u * 0.3, y + u * 0.3);
-                        let mw = if yt { mini(p, &self.med.minis_atlas, it["id"].as_str().unwrap_or(""), mx, my, rh - u * 0.6) } else { p.icono("radio", x0 + u, y + (rh - m.ft * 1.3) / 2.0, m.ft * 1.3, 2.0, if sel { AMA } else { PN_T2 }); 0.0 };
+                        let mw = if yt { mini(p, &self.med.minis_atlas, it["id"].as_str().unwrap_or(""), mx, my, rh - u * 0.6) } else { p.icono("radio", x0 + u, y + (rh - m.ft * 1.3) / 2.0, m.ft * 1.3, 2.0, if sel { ama() } else { PN_T2 }); 0.0 };
                         let tx = if yt { mx + mw + u } else { x0 + u * 2.0 + m.ft * 1.3 }; p.texto_max(Cara::S7, m.ft, tx, y + rh / 2.0 - m.ft * 0.1, TX, 0.02, it["t"].as_str().unwrap_or(""), w - (tx - x0) - u);
                         let sub = if tele || self.med.radio_yt { format!("{} · {}", it["c"].as_str().unwrap_or(""), it["d"].as_str().unwrap_or("")) } else { [it["c"].as_str().unwrap_or("").to_string(), it["g"].as_str().unwrap_or("").to_string(), match it["b"].as_i64().unwrap_or(0) { 0 => String::new(), b => format!("{b} kbps") }].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(" · ") };
                         p.texto_max(Cara::S4, m.fs * 0.85, tx, y + rh / 2.0 + m.fs * 1.0, PN_T3, 0.0, &sub, w - (tx - x0) - u);
