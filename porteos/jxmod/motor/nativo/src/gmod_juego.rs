@@ -1790,6 +1790,13 @@ impl Juego {
         for (k, _) in pms { v.push(("Ponérmelo".to_string(), "persona", Acc::WsPonerme(k))); }
         v
     }
+    /// Habilitar o deshabilitar todos los addons de GMod (se rearma el Lua una vez)
+    pub fn ws_todos(&mut self, on: bool) {
+        if self.gmod.addons.iter().all(|a| a.prendido == on) { return; }
+        for a in self.gmod.addons.iter_mut() { a.prendido = on; }
+        self.gmod.guardar_apagados(); self.gmod_reiniciar();
+        self.avisar(if on { "Addons prendidos".into() } else { "Addons apagados".into() });
+    }
     /// Probar: a jugar (con la partida de ahora o arrancando una) con el menú de GMod abierto en ese addon
     pub fn ws_probar(&mut self, id: &str) {
         let Some(nom) = self.gmod.addons.iter().find(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id).unwrap_or(false)).map(|a| a.nombre.clone()) else { return };

@@ -52,7 +52,7 @@ pub enum Acc { Volver, Cerrar, Cat(usize), Mapa(String), Empezar, Hora, Mods, Vr
     SrvNombre, SrvClave, SrvModo(bool), SrvTg(u8), SrvPaso(u8, i32), SrvCrear,
     /// la Workshop: una categoría, buscar, pegar un link o número, cambiar el orden, abrir la ficha de un resultado, bajar,
     /// prender o apagar un instalado, cerrar la ficha y la página siguiente
-    WsCat(usize), WsBuscar, WsLink, WsOrden, WsFicha(usize), WsBajar(String), WsAlternar(String), WsCerrar, WsMas, WsCancelar(String), WsQuitar(String), WsJugar(String), WsProbar(String), WsPonerme(String), WsImportar,
+    WsCat(usize), WsBuscar, WsLink, WsOrden, WsFicha(usize), WsBajar(String), WsAlternar(String), WsCerrar, WsMas, WsCancelar(String), WsQuitar(String), WsJugar(String), WsProbar(String), WsPonerme(String), WsImportar, WsTodos(bool),
     /// la cuenta y lo social (social_juego.rs): «orden|a|b»
     Soc(String),
     /// la radio y la tele (medios_juego.rs): «orden|a»
@@ -207,6 +207,7 @@ impl Juego {
             (_, Acc::WsProbar(id)) => self.ws_probar(&id),
             (_, Acc::WsPonerme(k)) => self.ws_ponerme(&k),
             (_, Acc::WsImportar) => self.ws_importar(),
+            (_, Acc::WsTodos(on)) => self.ws_todos(on),
             (_, Acc::WsMas) => self.ws_buscar(false),
             (Some(PanelIni::Tienda { tab, .. }), Acc::Cat(k)) => self.ini.panel = Some(PanelIni::Tienda { tab, cat: k }),
             (Some(PanelIni::Personajes { .. }), Acc::Tab(k)) => self.ini.panel = Some(PanelIni::Personajes { tab: k, scroll: 0.0 }),
@@ -717,12 +718,15 @@ impl Juego {
             // (el pie de la tienda: los botones con la letra chica —Volver, Deshabilitar todo (apagado: no hay mods) y Habilitar todo—)
             let wtxt = |p: &Pincel, t: &str| fs * 0.5 * 2.0 + 7.0 + fs * 1.15 + fs * 0.35 + p.at.ancho(Cara::S4, fs, 0.02, &t);
             let wpn = fs * 1.1 * 2.0 + 12.0 + p.at.ancho(Cara::S7, m.ft, 0.05, "Empezar partida nueva") + m.ft * 1.5;
-            let corto = wtxt(p, "Volver") + wtxt(p, "Deshabilitar todo") + wtxt(p, "Habilitar todo") + m.u * 3.0 + wpn > pie[2] - m.u * 3.0;
-            // (en la Workshop: Volver e Importar —un .gma o el .zip de un addon del celular—; prender y apagar va en la ficha)
             let imp = self.gmod.ws.importar_msg.clone().unwrap_or_else(|| "Importar .gma o .zip".to_string());
-            for (txt, ico, col, a, apagado) in [("Volver", "atras", TX, Acc::Volver, false), (imp.as_str(), "carpeta", ama(), Acc::WsImportar, self.gmod.ws.importando), ("Deshabilitar todo", "prohibido", rgba(0xff7a6e, 1.0), Acc::Nada, true), ("Habilitar todo", "si", rgba(0x6fd68f, 1.0), Acc::Mods, false)] {
-                if tab == 3 && a != Acc::Volver && a != Acc::WsImportar { continue; }
-                if tab != 3 && a == Acc::WsImportar { continue; }
+            let corto = wtxt(p, "Volver") + wtxt(p, "Deshabilitar todo") + wtxt(p, "Habilitar todo") + if tab == 3 { wtxt(p, &imp) } else { 0.0 } + m.u * 3.0 + wpn > pie[2] - m.u * 3.0;
+            // (en la Workshop: Volver e Importar —un .gma o el .zip de un addon del celular—; prender y apagar va en la ficha)
+            let (hay_on, hay_off) = (self.gmod.addons.iter().any(|a| a.prendido), self.gmod.addons.iter().any(|a| !a.prendido));
+            for (txt, ico, col, a, apagado) in [("Volver", "atras", TX, Acc::Volver, false), (imp.as_str(), "carpeta", ama(), Acc::WsImportar, self.gmod.ws.importando), ("Deshabilitar todo", "prohibido", rgba(0xff7a6e, 1.0), Acc::WsTodos(false), !hay_on), ("Habilitar todo", "si", rgba(0x6fd68f, 1.0), Acc::WsTodos(true), !hay_off), ("Deshabilitar todo", "prohibido", rgba(0xff7a6e, 1.0), Acc::Nada, true), ("Habilitar todo", "si", rgba(0x6fd68f, 1.0), Acc::Mods, false)] {
+                // (en la Workshop: Volver, Importar y prender o apagar todos los addons de GMod; en lo demás, lo de siempre)
+                let de_ws = matches!(a, Acc::WsImportar | Acc::WsTodos(_));
+                if tab == 3 && a != Acc::Volver && !de_ws { continue; }
+                if tab != 3 && de_ws { continue; }
                 let txt = if corto && a != Acc::Volver { "" } else { txt };
                 let wb = if txt.is_empty() { fs * 0.5 * 2.0 + 7.0 + fs * 1.15 } else { wtxt(p, txt) }; let rb = [xb, pby, wb.max(44.0), m.ph]; let wb = rb[2];
                 p.con_alfa(if apagado { 0.42 } else { 1.0 }, |p| { placa(p, rb[0], rb[1], rb[2], rb[3], 4, 12.0, pn_pl3(), None); p.borde(rb[0], rb[1], rb[2] - 11.0, rb[3], 1.0, PN_LIN2);
