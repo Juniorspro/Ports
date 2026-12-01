@@ -39,6 +39,8 @@ use herramientas::{Herramientas, Logica, Valor};
 // (el inicio con el menú clásico, sus paneles y la pausa: inicio.js, clasico.js, paneles.js, rbmenus.js, ui.js)
 #[path = "inicio_juego.rs"] pub mod inicio_juego;
 #[path = "paneles_juego.rs"] pub mod paneles_juego;
+// (tus manos con la cámara: el motor de manos en Rust y las manos de primera persona que copian las tuyas)
+#[path = "manos_cam.rs"] pub mod manos_cam;
 #[path = "pausa_juego.rs"] pub mod pausa_juego;
 /// el HUD como el de la web: dónde va cada botón y sus íconos
 #[path = "hud_web.rs"] pub mod hud_web;
@@ -356,6 +358,8 @@ pub struct Juego {
     pub soc: paneles_juego::social::Social,
     /// la radio y la tele (medios_juego.rs)
     pub med: paneles_juego::medios::Medios,
+    /// tus manos con la cámara (manos_cam.rs)
+    pub mjx: manos_cam::Mjx,
     /// el nombre de la placa de video (para Celulares en Bugs y sugerencias)
     pub placa_nombre: String,
     /// el latido al panel con el celular y sus fps (latido_juego.rs)
@@ -412,7 +416,7 @@ impl Juego {
             fis: Fisica::nueva(), cat_fis: None, acum_fis: 0.0, armas: Armas::default(), ojos_ult: [0.0; 3], acu_d: [crate::acustica::LEJOS; 14], acu_i: 0, acu_t: 0.0,
             pj: None, pj_cargados: personaje::Cargados::default(), camara: 0, nado: None, skin: "Hero".into(),
             npcs: Npcs::nuevo(&serde_json::Value::Null, 1), npc_skins: Skins::nuevo(1, 512), vehs: Vehiculos::nuevo(), ondas: Vec::new(), onda_t: 0.0, gi: Default::default(), aguas: Aguas::de_cajas(&[]), usar_ve: false, pila: vec![], vp_ult: m4::id(), ef: Efectos::nuevo(0x0ef), ef_atlas: false,
-            her: Herramientas::default(), soc: Default::default(), med: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), gr: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
+            her: Herramientas::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), gr: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
             armas_ico: false, armas_ico_h: 256, hud_ico: false, aero: None, aero_tiro: 9.0, aero_abre: 0.0, vista: None, vista_cargados: vista::Cargados::default(), clips: vista::Clips::default(), rec_vuelve: false, clip_ya: "", sway: [0.0; 5], bob_arma: 0.0, mdx: 0.0, tubo_ok: false,
             aj, ajustes: None, sonido: crate::sonido::Sonido::mudo(), amb_t: 3.0, paso_d: 0.0, aire_t: 0.0, vy_aire: 0.0, golpe_max: 0.0, saltos_vistos: 0, ahogos_vistos: 0, nadaba: false, brazada_t: 0.0, azar: 0x9e3779b9 };
         // los mapas: todos los de la web (DATA.esc), primero los RB (los de la versión personal); empieza en el último elegido
@@ -1173,7 +1177,7 @@ impl Juego {
         self.gmod_tam(wf, hf); self.gmod_cuadro(m, dt);
         unsafe { self.mapas_cuadro(m, dt); }
         unsafe { self.jg_cuadro(m, dt); }
-        self.pjs.celu.pantalla = (wf, hf); unsafe { self.pjs_cuadro(m, dt); }
+        self.pjs.celu.pantalla = (wf, hf); unsafe { self.pjs_cuadro(m, dt); self.mjx_cuadro(m, dt); }
         // manejando: el jugador va en el asiento y la cámara es la del vehículo (vehiculoCamara)
         let cam_veh = self.camara_vehiculo();
         let (ojos, _) = self.jug.ojos(dt); self.ojos_ult = ojos;
@@ -1321,7 +1325,8 @@ impl Juego {
             if ver_cuerpo { if let Some(pj) = &self.pj { let jp = self.jug.pos; let b = pj.base_sentado().or_else(|| personajes::emotes_juego::base_escena(&self.pjs)).unwrap_or_else(|| personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw)); if !self.gmp_items_jugador(&b, &mut items, cam, dt) { pj.items(&b, &mut items); } } }
             // (en primera persona, el arma delante de la cámara; y el rayo de la Physics Gun, de la boca a lo agarrado)
             let aj = self.arma_aj_matriz();
-            if arma_vista { if let Some(v) = self.vista.as_mut() {
+            let manos_jx = arma_vista && manos_cam::dibujar(&mut self.mjx, &mut self.arma_raiz, ojos, qcam(yaw, pitch), dt, &mut items);
+            if arma_vista && !manos_jx { if let Some(v) = self.vista.as_mut() {
                 if self.armas.ap_k > 0.002 && v.ads_tok != self.armas.ap_tok { v.calcular_ads(self.armas.ap_tok); }
                 v.ubicar_aj(ojos, qcam(yaw, pitch), self.sway, self.armas.ap_k, aj); v.items(&mut items); self.arma_raiz = Some(v.raiz);
                 // (las de diseño nuevo, pegadas a los huesos del arma; el eje de arriba de la base se elige una vez por arma: el
@@ -1783,6 +1788,7 @@ impl Juego {
             }
             if !renglon.is_empty() { l.texto(&mut u, wf * 0.1, y, tt, bl, &renglon); }
         }
+        if self.mapa.is_some() { self.mjx_hud(l, &mut u, wf, hf, t); }
         let jg_tex = self.jg_hud(l, &mut u, wf, hf, t);
         let pj_tex = self.pjs_hud(l, &mut u, wf, hf, t);
         let mut r = vec![(hud_web::TEX_HUD, ih), (TEX_LETRAS, u), (TEX_ICONOS, ic), (TEX_ARMAS, ia)]; r.extend(gm_tex); r.extend(jg_tex); r.extend(pj_tex); r

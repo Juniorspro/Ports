@@ -33,3 +33,8 @@ jxmotor = { path = "../jxmotor", features = ["vk"] }
 android-activity = { version = "0.6", features = ["native-activity"] }
 # (el multijugador: TLS y HTTPS de Java por JNI, src/red_android.rs; ya estaba en Cargo.lock por android-activity)
 jni = "0.22"
+
+[target.'cfg(all(target_os = "android", target_arch = "aarch64"))'.dependencies]
+# (tus manos con la cámara: el motor de manos en Rust —porteos/jxhand, JX Hand Engine—, sólo en los celulares de 64 bits,
+# como en la web; comun/manos_cam.rs)
+jxhand = { path = "../../../jxhand/motor" }

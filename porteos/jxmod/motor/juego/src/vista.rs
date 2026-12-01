@@ -56,6 +56,8 @@ struct Rigida { i: usize, m: i64, s0: u32, sn: u32, mat: i64, c: V, r: f32, arma
 
 // (el celular en la mano en primera persona —y el arma a gusto—: celu_vista.rs)
 #[path = "celu_vista.rs"] pub mod celu_vista;
+// (tus manos con la cámara en primera persona: manos_vista.rs)
+#[path = "manos_vista.rs"] pub mod manos_vista;
 
 /// el arma en la mano: el modelo, su pose y el clip que suena
 pub struct Vista {

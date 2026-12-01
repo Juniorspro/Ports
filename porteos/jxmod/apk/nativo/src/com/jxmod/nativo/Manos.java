@@ -35,7 +35,7 @@ public class Manos {
     private static Activity act;
     private static HandlerThread hilo; private static Handler h;
     private static CameraDevice dev; private static CameraCaptureSession ses; private static ImageReader lector;
-    private static volatile boolean quiere, trasera, adelante = true, ocupado, nuevo;
+    private static volatile boolean quiere, trasera, adelante = true, ocupado, nuevo, pedido;
     private static volatile String estado = "apagado";
     private static int rotSensor = 270; private static boolean abiertaAtras;
     // el último cuadro: los planos y lo que hace falta para leerlos (ancho, alto, filas de Y y de UV, paso de UV, giro, de atrás)
@@ -54,14 +54,15 @@ public class Manos {
         final boolean cambia = deAtras != trasera || dev == null;
         quiere = true; trasera = deAtras;
         if (!permiso(a)) {
+            // (el cartel del permiso, una vez por cada vez que se prende; el juego vuelve a llamar hasta que se dé)
             estado = "permiso";
-            a.runOnUiThread(new Runnable() { @Override public void run() { try { act.requestPermissions(new String[]{ Manifest.permission.CAMERA }, PEDIR_CAMARA); } catch (Throwable t) { estado = "sin permiso"; } } });
+            if (!pedido) { pedido = true; a.runOnUiThread(new Runnable() { @Override public void run() { try { act.requestPermissions(new String[]{ Manifest.permission.CAMERA }, PEDIR_CAMARA); } catch (Throwable t) { estado = "sin permiso"; } } }); }
             return estado;
         }
         if (cambia) hilo().post(new Runnable() { @Override public void run() { cerrarCamara(); abrirCamara(); } });
         return "ok";
     }
-    public static void apagar() { quiere = false; estado = "apagado"; if (h != null) h.post(new Runnable() { @Override public void run() { cerrarCamara(); } }); }
+    public static void apagar() { quiere = false; pedido = false; estado = "apagado"; if (h != null) h.post(new Runnable() { @Override public void run() { cerrarCamara(); } }); }
     public static String estado() { return estado; }
     public static void alPausar() { adelante = false; if (h != null) h.post(new Runnable() { @Override public void run() { cerrarCamara(); } }); }
     public static void alVolver() { adelante = true; if (quiere && act != null && permiso(act)) hilo().post(new Runnable() { @Override public void run() { abrirCamara(); } }); }

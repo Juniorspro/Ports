@@ -252,7 +252,7 @@ pub unsafe extern "system" fn Java_com_jxapps_jxhand_Motor_config(_env: Env, _c:
 /// pasa el cuadro YUV a RGBA derecho: `rot` = cuántos grados girar en sentido horario (0, 90, 180, 270), `espejo` = dar
 /// vuelta izquierda/derecha después. Colores BT.601 de rango completo (los de Camera2), en enteros.
 #[allow(clippy::too_many_arguments)]
-fn yuv_a_rgba(y: &[u8], u: &[u8], v: &[u8], w: usize, h: usize, fila_y: usize, fila_uv: usize, paso_uv: usize, rot: u32, espejo: bool, out: &mut [u8]) -> (usize, usize) {
+pub fn yuv_a_rgba(y: &[u8], u: &[u8], v: &[u8], w: usize, h: usize, fila_y: usize, fila_uv: usize, paso_uv: usize, rot: u32, espejo: bool, out: &mut [u8]) -> (usize, usize) {
     let (ow, oh) = if rot == 90 || rot == 270 { (h, w) } else { (w, h) };
     let po = OutPtr(out.as_mut_ptr());
     let filas_por = oh.div_ceil(hilos::cuantos() * 4).max(8);

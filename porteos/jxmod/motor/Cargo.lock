@@ -511,6 +511,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "jxhand"
+version = "0.1.0"
+
+[[package]]
 name = "jxjuego"
 version = "0.1.0"
 dependencies = [
@@ -548,6 +552,7 @@ dependencies = [
  "image-webp",
  "jni",
  "jxgmod",
+ "jxhand",
  "jxjuego",
  "jxmotor",
  "khronos-egl",

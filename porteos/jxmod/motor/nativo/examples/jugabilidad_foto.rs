@@ -434,6 +434,33 @@ fn main() {
         for (k, pit) in [(0, -1.35f32), (1, -0.9)] { j.jug.pitch = pit; paso(&mut j, &mut m, 20); foto(&mut m, &format!("suelo_{k}")); }
         j.jug.pitch = 0.0;
     }
+    if hace("manos") {
+        // (tus manos con la cámara: manos de prueba armadas a mano —abiertas, puño, pinza y una sola— como las daría el motor
+        // de manos: ejes de la cámara del celular, x derecha, y abajo, z lejos; la palma mirando a la cámara)
+        use jxjuego::vista::manos_vista::Seguida;
+        j.aj.sin_ui = false; j.aj.manos_cam = true; j.aj.res = 100; j.aj.dinamica = false; j.aj.turbo = false;
+        if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == "Hands") { j.armas.elegir(&mut j.fis, i); }
+        j.jug.pitch = 0.0; paso(&mut j, &mut m, 30);
+        let mano = |der: bool, puno: bool, pinza: bool, px: f32| -> Seguida {
+            let mut w: [[f32; 3]; 21] = [[0.0, 0.0, 0.0], [0.025, -0.02, -0.01], [0.045, -0.04, -0.015], [0.06, -0.055, -0.015], [0.07, -0.07, -0.015],
+                [0.025, -0.085, 0.0], [0.027, -0.125, 0.0], [0.028, -0.15, 0.0], [0.029, -0.17, 0.0],
+                [0.0, -0.09, 0.0], [0.0, -0.135, 0.0], [0.0, -0.163, 0.0], [0.0, -0.185, 0.0],
+                [-0.013, -0.085, 0.0], [-0.013, -0.125, 0.0], [-0.014, -0.15, 0.0], [-0.015, -0.168, 0.0],
+                [-0.03, -0.075, 0.0], [-0.032, -0.105, 0.0], [-0.034, -0.123, 0.0], [-0.036, -0.138, 0.0]];
+            if puno { for (f, b) in [(5usize, 0.025f32), (9, 0.0), (13, -0.013), (17, -0.03)] { let y0 = w[f][1];
+                w[f + 1] = [b, y0 - 0.02, -0.03]; w[f + 2] = [b, y0 + 0.005, -0.045]; w[f + 3] = [b, y0 + 0.025, -0.03]; }
+                w[2] = [0.03, -0.05, -0.03]; w[3] = [0.015, -0.07, -0.045]; w[4] = [0.0, -0.08, -0.05]; }
+            if pinza { w[6] = [0.035, -0.115, -0.02]; w[7] = [0.045, -0.12, -0.04]; w[8] = [0.055, -0.11, -0.05]; w[3] = [0.06, -0.08, -0.04]; w[4] = [0.056, -0.105, -0.05]; }
+            if !der { for p in w.iter_mut() { p[0] = -p[0]; } }
+            Seguida { derecha: der, posicion: [if der { -px } else { px }, 0.02, 0.4], mundo: w }
+        };
+        for (nombre, manos) in [("abiertas", vec![mano(true, false, false, 0.13), mano(false, false, false, 0.13)]), ("puno", vec![mano(true, true, false, 0.12), mano(false, true, false, 0.12)]),
+            ("pinza", vec![mano(true, false, true, 0.1)]), ("cerca", vec![mano(true, false, false, 0.05)])] {
+            for _ in 0..25 { if let Ok(mut s) = j.mjx.salida.lock() { s.manos = manos.clone(); s.t = Some(std::time::Instant::now()); } paso(&mut j, &mut m, 1); }
+            foto(&mut m, &format!("manos_{nombre}")); println!("manos {nombre}: dibujadas {}", j.mjx.dibujadas);
+        }
+        j.aj.manos_cam = false; paso(&mut j, &mut m, 2);
+    }
     if hace("recarga") {
         // (la recarga cuadro a cuadro de tres armas y la misma arma con FOV 70 y 110: la parte de atrás de los brazos no se ve)
         j.aj.sin_ui = false; j.aj.res = 100; j.aj.dinamica = false; j.aj.turbo = false;

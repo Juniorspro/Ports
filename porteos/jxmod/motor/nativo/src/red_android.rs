@@ -341,6 +341,40 @@ impl crate::comun::paneles_juego::medios::MediosApp for Teclado {
     fn hay_red(&self) -> bool { self.medios(|env, c, a| env.call_static_method(c, jni_str!("hayRed"), jni_sig!("(Landroid/app/Activity;)Z"), &[JValue::Object(a)])?.z()).unwrap_or(false) }
     fn tele_parar(&self, id: i32) { self.medios(|env, c, a| { env.call_static_method(c, jni_str!("teleParar"), jni_sig!("(Landroid/app/Activity;I)V"), &[JValue::Object(a), JValue::Int(id)])?; Ok(()) }); }
 }
+/// la cámara de tus manos (Manos.java): el motor de manos toma cada cuadro nuevo desde su hilo
+impl crate::comun::manos_cam::CamApp for Teclado {
+    fn prender(&self, trasera: bool) -> String {
+        let a = self.act.clone();
+        con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Manos")?; let r = env.call_static_method(&c, jni_str!("prender"), jni_sig!("(Landroid/app/Activity;Z)Ljava/lang/String;"), &[JValue::Object(a.as_obj()), JValue::Bool(trasera)])?.l()?; if r.is_null() { return Ok(String::new()); } env.cast_local::<JString>(r)?.try_to_string(env) }).unwrap_or_else(|e| format!("error: {e}"))
+    }
+    fn apagar(&self) { let _ = con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Manos")?; env.call_static_method(&c, jni_str!("apagar"), jni_sig!("()V"), &[])?; Ok(()) }); }
+    fn estado(&self) -> String { con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Manos")?; let r = env.call_static_method(&c, jni_str!("estado"), jni_sig!("()Ljava/lang/String;"), &[])?.l()?; if r.is_null() { return Ok(String::new()); } env.cast_local::<JString>(r)?.try_to_string(env) }).unwrap_or_default() }
+    fn tomar(&self, f: &mut dyn FnMut(&[u8], &[u8], &[u8], [i32; 8])) -> bool {
+        con_java(&self.vm, |env| {
+            let c = clase(env, "com.jxmod.nativo.Manos")?;
+            let r = env.call_static_method(&c, jni_str!("tomar"), jni_sig!("()[I"), &[])?.l()?;
+            if r.is_null() { return Ok(false); }
+            // (tomado: pase lo que pase, se suelta al final; si no, Java no copiaría más cuadros)
+            let res = (|| -> Result<(), JErr> {
+                let arr = env.cast_local::<jni::objects::JIntArray>(r)?; let mut inf = [0i32; 8]; arr.get_region(env, 0, &mut inf)?;
+                let by = env.call_static_method(&c, jni_str!("y"), jni_sig!("()Ljava/nio/ByteBuffer;"), &[])?.l()?;
+                let bu = env.call_static_method(&c, jni_str!("u"), jni_sig!("()Ljava/nio/ByteBuffer;"), &[])?.l()?;
+                let bv = env.call_static_method(&c, jni_str!("v"), jni_sig!("()Ljava/nio/ByteBuffer;"), &[])?.l()?;
+                if by.is_null() || bu.is_null() || bv.is_null() { return Ok(()); }
+                let mut plano = |o: JObject| -> Result<&[u8], JErr> {
+                    let b = env.cast_local::<jni::objects::JByteBuffer>(o)?; let (p, n) = (env.get_direct_buffer_address(&b)?, env.get_direct_buffer_capacity(&b)?);
+                    // SAFETY: búferes directos de Java que no se tocan mientras están tomados (Manos.tomar/soltar)
+                    Ok(if p.is_null() || n == 0 { &[] } else { unsafe { std::slice::from_raw_parts(p as *const u8, n) } })
+                };
+                let (y, u, v) = (plano(by)?, plano(bu)?, plano(bv)?);
+                if !y.is_empty() && !u.is_empty() && !v.is_empty() { f(y, u, v, inf); }
+                Ok(())
+            })();
+            env.call_static_method(&c, jni_str!("soltar"), jni_sig!("()V"), &[])?;
+            res?; Ok(true)
+        }).unwrap_or(false)
+    }
+}
 /// el micrófono de la voz por cercanía (Voz.java)
 impl crate::comun::vozcerca::Micro for Teclado {
     fn prender(&self) -> i32 {

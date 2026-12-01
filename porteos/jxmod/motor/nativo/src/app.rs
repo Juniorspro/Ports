@@ -92,6 +92,8 @@ fn android_main(app: AndroidApp) {
         { let t7 = t.clone(); j.soc.abrir = Some(Box::new(move |u: &str| t7.abrir_url(u))); }
         // (la radio y la tele: Medios.java)
         j.med.app = Some(Box::new(t.clone()));
+        // (tus manos con la cámara: Manos.java)
+        j.mjx.app = Some(std::sync::Arc::new(t.clone()));
         // (el micrófono de la voz por cercanía: Voz.java)
         j.vz.micro = Some(Box::new(t.clone()));
         // (el video para Bugs y sugerencias: Archivo.java)
