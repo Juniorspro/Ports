@@ -33,6 +33,8 @@ pub struct GmModelos {
     mats: HashMap<String, (i64, bool)>,
     /// los materiales de los sprites (con su modo): número del material del motor
     mats_spr: HashMap<String, Option<i64>>,
+    /// los materiales de las tandas de triángulos del Lua (gmod_dibujo3d.rs) y si ya están las texturas hechas acá
+    pub mats_tri: HashMap<String, Option<super::gmod_dibujo3d::MatTri>>, pub procs: bool,
     /// los objetos que esperan su modelo (uno se arma por cuadro si tarda)
     pub crear: Vec<(ObjId, String)>,
     quad: bool,
@@ -379,6 +381,7 @@ impl Juego {
         // (cada material con cada color —el del sable, el de un láser—: el color va en el material)
         let mats: Vec<(String, [f32; 4])> = self.gmod.mods.dib.sprites.iter().map(|s| (clave_spr(&s.mat, s.color), s.color)).collect();
         for (k, c) in mats { if !self.gmod.mods.mats_spr.contains_key(&k) && self.gmod.mods.mats_spr.len() < 400 { let x = self.gm_mat_sprite(m, &k, c); self.gmod.mods.mats_spr.insert(k, x); } }
+        self.gm_mats_tri(m);
         // (los objetos que esperaban su modelo)
         let pend = std::mem::take(&mut self.gmod.mods.crear);
         for (oid, nombre) in pend {

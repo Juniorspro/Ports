@@ -53,12 +53,12 @@ function EFFECT:OnRemove() _G.jx_fin = (_G.jx_fin or 0) + 1 end
     let num = |gm: &mut jxgmod::Gmod, k: &str| match r(gm, &format!("return {k}"))[0] { jxlua::Valor::Num(n) => n, _ => -1.0 };
     assert_eq!(num(&mut gm, "jx_init"), 2.0);
     let d = gm.dibujar3d(1.0 / 60.0);
-    assert_eq!(d.sprites.len(), 2, "un sprite por efecto");
+    assert_eq!(d.tris.iter().filter(|t| t.mat.contains("light_glow02")).map(|t| t.v.len()).sum::<usize>(), 12, "un sprite (2 triángulos) por efecto");
     assert!(matches!(r(&mut gm, "return jx_tracer")[0], jxlua::Valor::Bool(true)), "hereda de __EFFECT_BASE");
     for k in 1..=10 { gm.anfitrion(|h| { let p = h.como_any().unwrap().downcast_mut::<AnfitrionPrueba>().unwrap(); p.t = k as f64 / 60.0; }); gm.paso(1.0 / 60.0, &[]); }
     assert_eq!(num(&mut gm, "jx_fin"), 2.0, "se terminan cuando Think da false");
     assert!(num(&mut gm, "jx_think") >= 4.0);
-    assert_eq!(gm.dibujar3d(1.0 / 60.0).sprites.len(), 0);
+    assert!(gm.dibujar3d(1.0 / 60.0).tris.is_empty());
 }
 
 /// las partículas de Lua (ParticleEmitter/CLuaParticle, gmrApiParticulas): se mueven con su velocidad y gravedad, cambian de
@@ -79,7 +79,9 @@ fn particulas_lua() {
         em:Finish() jx_fant = em:Add("x", Vector()) ~= nil
     "#);
     let d = gm.dibujar3d(1.0 / 60.0);
-    assert_eq!(d.sprites.len(), 2, "humo y chispa (la sin material no se dibuja): {:?}", d.sprites);
+    let mats: Vec<&str> = d.tris.iter().map(|t| t.mat.as_str()).collect();
+    assert_eq!(mats, vec!["particle/smokesprites_0001", "effects/spark"], "humo y chispa (la sin material no se dibuja)");
+    assert!(d.tris.iter().all(|t| t.v.len() == 6));
     assert!(matches!(r(&mut gm, "return jx_p.Mio")[0], jxlua::Valor::Num(n) if n == 7.0), "campos del Lua");
     assert!(matches!(r(&mut gm, "return jx_fant")[0], jxlua::Valor::Bool(true)), "con el emisor terminado devuelve una fantasma");
     let z0 = match r(&mut gm, "return jx_p:GetPos().z")[0] { jxlua::Valor::Num(n) => n, _ => f64::NAN };
@@ -89,11 +91,61 @@ fn particulas_lua() {
     assert!(z1 < z0 - 5.0, "la gravedad la baja: {z0} → {z1}");
     assert!(matches!(r(&mut gm, "return jx_pthink")[0], jxlua::Valor::Num(n) if n >= 10.0), "su Think corre cada cuadro");
     let d = gm.dibujar3d(1.0 / 60.0);
-    let humo = d.sprites.iter().find(|s| s.mat.contains("smoke")).expect("el humo sigue");
-    let ancho = humo.esq[0].sub(humo.esq[1]).len() / 0.0254 / 2.0;
-    assert!(ancho > 13.0 && ancho < 15.0 && humo.color[3] < 0.7, "a los 0,2 s de 0,5: tamaño ~14 y alfa ~0,6: {ancho} {:?}", humo.color);
+    let humo = d.tris.iter().find(|s| s.mat.contains("smoke")).expect("el humo sigue");
+    let (a, b) = (humo.v[0], humo.v[1]); let ancho = ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt() / 0.0254 / 2.0;
+    assert!(ancho > 13.0 && ancho < 15.0 && humo.v[0][6] < 0.7, "a los 0,2 s de 0,5: tamaño ~14 y alfa ~0,6: {ancho} {:?}", humo.v[0]);
     for k in 13..=40 { gm.anfitrion(|h| { let p = h.como_any().unwrap().downcast_mut::<AnfitrionPrueba>().unwrap(); p.t = k as f64 / 60.0; }); gm.paso(1.0 / 60.0, &[]); }
     let d = gm.dibujar3d(1.0 / 60.0);
-    assert!(d.sprites.iter().all(|s| !s.mat.contains("smoke")), "el humo murió a los 0,5 s");
-    assert_eq!(d.sprites.iter().filter(|s| s.mat.contains("spark")).count(), 1);
+    assert!(d.tris.iter().all(|s| !s.mat.contains("smoke")), "el humo murió a los 0,5 s");
+    assert_eq!(d.tris.iter().filter(|s| s.mat.contains("spark")).map(|t| t.v.len()).sum::<usize>(), 6);
+}
+
+/// lo que el Lua dibuja en triángulos (render3d.rs): caja, líneas, malla, matriz de modelo, IgnoreZ, el 2D sobre un plano y
+/// las estelas
+#[test]
+fn dibujo_3d_lua() {
+    use jxgmod::prueba::AnfitrionPrueba;
+    let mut gm = jxgmod::Gmod::nuevo(Box::new(AnfitrionPrueba::nuevo()));
+    let r = |gm: &mut jxgmod::Gmod, s: &str| gm.correr(s, "p", true).unwrap();
+    r(&mut gm, r#"
+        jx_p = ents.Create("prop_physics") jx_p:SetPos(Vector(0, 0, 0)) jx_p:Spawn()
+        util.SpriteTrail(jx_p, 0, Color(255, 0, 0), true, 10, 0, 1, 0.1, "trails/laser")
+        hook.Add("PostDrawTranslucentRenderables", "jx", function()
+            render.SetColorMaterial()
+            render.DrawBox(Vector(0, 0, 0), Angle(0, 0, 0), Vector(-10, -10, -10), Vector(10, 10, 10), Color(255, 0, 0, 128))
+            render.DrawLine(Vector(0, 0, 0), Vector(0, 0, 100), Color(0, 255, 0), false)
+            local m = Matrix() m:Translate(Vector(100, 0, 0)) cam.PushModelMatrix(m)
+            render.SetMaterial(Material("models/wireframe"))
+            mesh.Begin(MATERIAL_QUADS, 1) mesh.Position(Vector(0, 0, 0)) mesh.Color(255, 255, 255, 255) mesh.TexCoord(0, 0, 0) mesh.AdvanceVertex()
+            mesh.Position(Vector(0, 10, 0)) mesh.TexCoord(0, 1, 0) mesh.AdvanceVertex() mesh.Position(Vector(0, 10, 10)) mesh.TexCoord(0, 1, 1) mesh.AdvanceVertex()
+            mesh.Position(Vector(0, 0, 10)) mesh.TexCoord(0, 0, 1) mesh.AdvanceVertex() mesh.End()
+            cam.PopModelMatrix()
+            cam.Start3D2D(Vector(0, 0, 50), Angle(0, 90, 90), 0.1)
+                draw.RoundedBox(4, 0, 0, 100, 20, Color(0, 0, 0, 200)) draw.SimpleText("Hola", "DermaDefault", 4, 2, Color(255, 255, 255))
+            cam.End3D2D()
+        end)
+    "#);
+    let d = gm.dibujar3d(1.0 / 60.0);
+    let caja = d.tris.iter().find(|t| t.mat == "__color" && !t.sin_z).expect("la caja");
+    assert_eq!(caja.v.len(), 36, "6 caras de 2 triángulos");
+    assert!((caja.v[0][6] - 128.0 / 255.0).abs() < 1e-3);
+    let linea = d.tris.iter().find(|t| t.mat == "__color" && t.sin_z).expect("la línea sin profundidad (writez false)");
+    assert_eq!(linea.v.len(), 6);
+    let malla = d.tris.iter().find(|t| t.mat.contains("wireframe")).expect("la malla");
+    assert_eq!(malla.v.len(), 6);
+    // (con la matriz: x de Source + 100 → z del juego + 2,54 m)
+    assert!(malla.v.iter().all(|v| (v[2] - 2.54).abs() < 1e-3), "{:?}", malla.v);
+    assert_eq!(d.planos.len(), 1, "un plano 3D2D");
+    let pl = &d.planos[0];
+    assert!(pl.cmds.iter().any(|c| matches!(c, jxgmod::Cmd2D::Texto { s, .. } if s == "Hola")), "{:?}", pl.cmds);
+    assert!((pl.ex.len() - 0.1 * 0.0254).abs() < 1e-6 && (pl.ey.len() - 0.1 * 0.0254).abs() < 1e-6);
+    // (la estela: al moverse lo que sigue deja puntos)
+    for k in 1..=5 {
+        r(&mut gm, &format!("jx_p:SetPos(Vector({}, 0, 0))", k * 20));
+        gm.anfitrion(|h| { let p = h.como_any().unwrap().downcast_mut::<AnfitrionPrueba>().unwrap(); p.t = k as f64 / 60.0; });
+        gm.dibujar3d(1.0 / 60.0);
+    }
+    let d = gm.dibujar3d(1.0 / 60.0);
+    let est = d.tris.iter().find(|t| t.mat.starts_with("trails/laser")).expect("la estela");
+    assert!(est.mat.ends_with("#suma") && est.v.len() >= 6 * 3, "{} {}", est.mat, est.v.len());
 }

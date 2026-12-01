@@ -112,6 +112,12 @@ pub const EF_GI: u32 = 6; pub const EF_GI_DATOS: u32 = 7;
 pub const EF_FLUIDO: u32 = 8;
 /// las olas simuladas del agua (jxjuego::olas): [x0, z0, lado, N, y, 0, 0, 0] y por celda la pendiente en x y en z (N × N)
 pub const EF_OLAS: u32 = 9;
+/// lo que dibuja el Lua de los addons de GMod (render.*, mesh.*, cam.Start3D2D, sus partículas): una tanda por textura y
+/// modo: [textura (su número), modo (0 alfa, 1 suma, 2 recorte), sin profundidad (0/1), 0] y por vértice [x, y, z, r, g, b,
+/// a, u, v] (triángulos sueltos), después de las partículas
+pub const EF_LUA: u32 = 10;
+/// (los números por vértice de EF_LUA y los de su cabecera)
+pub const LUA_V: usize = 9; pub const LUA_CAB: usize = 4;
 /// (los números de la cabecera del bloque de agua de partículas)
 pub const FLU_CAB: usize = 24;
 /// (los números de cada partícula)

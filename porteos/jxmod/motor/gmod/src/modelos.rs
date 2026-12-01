@@ -836,11 +836,22 @@ pub struct DibModelo { pub obj: Option<ObjId>, pub pos: V3, pub q: Quat, pub esc
 #[derive(Clone, Debug)]
 pub struct Sprite3 { pub mat: String, /** las esquinas (en el juego): la de la UV (0,0), (1,0), (1,1) y (0,1) */ pub esq: [V3; 4], pub color: [f32; 4] , /** de la pasada de la vista */ pub vista: bool }
 #[derive(Default, Clone, Debug)]
-pub struct Dib { pub modelos: Vec<DibModelo>, pub sprites: Vec<Sprite3>, pub ocultos: Vec<ObjId>, pub vista: Option<std::rc::Rc<VistaArma2>> }
+pub struct Dib { pub modelos: Vec<DibModelo>, pub sprites: Vec<Sprite3>, pub ocultos: Vec<ObjId>, pub vista: Option<std::rc::Rc<VistaArma2>>,
+    /** lo que va en triángulos (render3d.rs y las partículas): tandas por material */ pub tris: Vec<TramoLua>,
+    /** el 2D sobre un plano (cam.Start3D2D) */ pub planos: Vec<Plano2D> }
+/// una tanda de triángulos con un material: por vértice x, y, z (en el juego), r, g, b, a, u, v (de Source). El material
+/// «__color» es blanco liso, «__disco» un círculo; con «#suma» al final, sumado
+#[derive(Clone, Debug)]
+pub struct TramoLua { pub mat: String, pub sin_z: bool, pub v: Vec<[f32; 9]> }
+/// las órdenes 2D de un cam.Start3D2D: su origen y sus ejes x e y (en el juego, por unidad 2D: x a lo ancho, y hacia abajo)
+#[derive(Clone, Debug)]
+pub struct Plano2D { pub o: V3, pub ex: V3, pub ey: V3, pub cmds: Vec<Cmd2D>, pub sin_z: bool }
 /// (la vista, para el que dibuja)
 #[derive(Clone, Debug)]
 pub struct VistaArma2 { pub modelo: String, pub fov: f64, pub flip: bool, pub huesos: Vec<[f32; 12]>, pub piel: i32, /** de GetViewModelPosition (en el juego) */ pub lugar: Option<(V3, Quat)>, /** las manos (UseHands): su modelo, su pose, su piel y sus cuerpos (AddValidHands: «0100000») */ pub manos: Option<(String, Vec<[f32; 12]>, i32, String)> }
-struct Pasada { act: Option<i64>, dm: bool, mat: String, modc: [f32; 3], blend: f32, dib: Dib, vista: bool }
+pub(crate) struct Pasada { pub act: Option<i64>, pub dm: bool, pub mat: String, pub modc: [f32; 3], pub blend: f32, pub dib: Dib, pub vista: bool,
+    /// cam.IgnoreZ, la matriz de modelo (cam.PushModelMatrix, en Source) y su pila
+    pub ignz: bool, pub mm: Option<[f64; 16]>, pub pila: Vec<Option<[f64; 16]>> }
 thread_local! { static PS: RefCell<Option<Pasada>> = const { RefCell::new(None) }; }
 thread_local! {
     /// la vista del arma en este cuadro: dónde está (en el juego) y sus huesos en el espacio del modelo
@@ -856,7 +867,7 @@ fn vm_hueso(i: usize) -> Option<[f64; 16]> {
         Some(crate::matriz::mul(&vm, &bm))
     })
 }
-fn ps<X>(f: impl FnOnce(&mut Pasada) -> X) -> Option<X> { PS.with(|p| p.borrow_mut().as_mut().map(f)) }
+pub(crate) fn ps<X>(f: impl FnOnce(&mut Pasada) -> X) -> Option<X> { PS.with(|p| p.borrow_mut().as_mut().map(f)) }
 fn tinte(e: &Valor) -> [f32; 4] { let c = ce(e, |x| x.color).unwrap_or([255.0; 4]); let (m, bl) = ps(|p| (p.modc, p.blend)).unwrap_or(([1.0; 3], 1.0)); [c[0] as f32 / 255.0 * m[0], c[1] as f32 / 255.0 * m[1], c[2] as f32 / 255.0 * m[2], c[3] as f32 / 255.0 * bl] }
 /// el modelo animado de un nextbot (gmnbDibujar)
 fn dib_nb(ent: &Valor) -> bool {
@@ -875,8 +886,6 @@ fn dib_particulas() {
     let l = g(|g| g.part_cola.clone());
     if l.is_empty() { return; }
     let (der, arr, cv) = h(|h| { let c = h.cam(); (c.der, c.arr, c.vista.unwrap_or(c.pos)) });
-    // (el color va en el material del que dibuja: se redondea para que una que se apaga no pida un material por cuadro)
-    let qz = |x: f64, k: f64| ((x.clamp(0.0, 1.0) * k).round() / k) as f32;
     for x in l {
         let Valor::Udata(u) = &x else { continue };
         let Some(d) = u.con(|q: &crate::libs::Part| {
@@ -885,7 +894,7 @@ fn dib_particulas() {
             let k = (q.t / q.vida).min(1.0);
             let s = (q.s0 + (q.s1 - q.s0) * k) * GS; let a = (q.a0 + (q.a1 - q.a0) * k) / 255.0;
             if s <= 0.0 || a <= 0.002 { return None; }
-            let c = [qz(q.c[0] / 255.0, 8.0), qz(q.c[1] / 255.0, 8.0), qz(q.c[2] / 255.0, 8.0), qz(a.min(1.0), 16.0)];
+            let c = [(q.c[0] / 255.0).clamp(0.0, 1.0) as f32, (q.c[1] / 255.0).clamp(0.0, 1.0) as f32, (q.c[2] / 255.0).clamp(0.0, 1.0) as f32, a.clamp(0.0, 1.0) as f32];
             let largo = (q.l0 + (q.l1 - q.l0) * k) * GS;
             Some((q.mat.clone(), q.p, q.v, s, c, largo, if d3 { q.ang } else { None }, q.roll))
         }).flatten() else { continue };
@@ -895,7 +904,7 @@ fn dib_particulas() {
             let b = p.sub(v.norm().scale(largo)); let dd = b.sub(p);
             let lado = dd.cross(p.add(b).scale(0.5).sub(cv)); let ll = lado.len(); if ll < 1e-9 { continue; }
             let lado = lado.scale(s / ll);
-            ps(|z| if z.dib.sprites.len() < 4096 { z.dib.sprites.push(Sprite3 { mat, esq: [p.add(lado), p.sub(lado), b.sub(lado), b.add(lado)], color: c, vista: false }); });
+            crate::render3d::quad(Some(&mat), [p.add(lado), p.sub(lado), b.sub(lado), b.add(lado)], c, [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]);
             continue;
         }
         let (xv, yv) = match ang {
@@ -903,7 +912,7 @@ fn dib_particulas() {
             None => { let (co, si) = (roll.cos(), roll.sin()); (der.scale(co * s).add(arr.scale(si * s)), arr.scale(co * s).add(der.scale(-si * s))) }
         };
         let esq = [p.sub(xv).add(yv), p.add(xv).add(yv), p.add(xv).sub(yv), p.sub(xv).sub(yv)];
-        ps(|z| if z.dib.sprites.len() < 4096 { z.dib.sprites.push(Sprite3 { mat, esq, color: c, vista: false }); });
+        crate::render3d::quad(Some(&mat), esq, c, [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]);
     }
 }
 fn dib_suelto(ent: &Valor) {
@@ -913,6 +922,13 @@ fn dib_suelto(ent: &Valor) {
     let (pos, q) = match ce(ent, |x| (x.r_origen, x.r_ang)) { Some((Some(p), a)) => (a_juego(p), a.map(ang_quat).unwrap_or_else(|| ent_q(ent))), Some((None, Some(a))) => (ent_pos(ent), ang_quat(a)), _ => (ent_pos(ent), ent_q(ent)) };
     let d = DibModelo { obj: None, pos, q, escala: escala(ent), modelo: r, piel: ce(ent, |x| num(&x.skin, 0.0) as i32).unwrap_or(0), color: tinte(ent), huesos: None, matriz: ce(ent, |x| x.matriz).flatten().map(|m| m.map(|v| v as f32)), vista: ps(|p| p.vista).unwrap_or(false) };
     ps(|p| p.dib.modelos.push(d));
+}
+/// un cuadro de render.* (DrawSprite, DrawQuad, DrawQuadEasy, rayos): en la pasada de la vista del arma va como sprite (se
+/// mueve con la vista); en el mundo, en las tandas de triángulos (con su color por vértice y el brillo de reemplazo si el
+/// material no está)
+fn spr(esq: [V3; 4], c: [f32; 4]) {
+    if ps(|z| z.vista).unwrap_or(false) { ps(|z| { let m = z.mat.clone(); if z.dib.sprites.len() < 512 { z.dib.sprites.push(Sprite3 { mat: m, esq, color: c, vista: true }); } }); }
+    else { crate::render3d::quad(None, esq, c, [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]); }
 }
 fn instalar_render(e: &mut Estado) {
     let rd = lib(e, "render");
@@ -924,23 +940,23 @@ fn instalar_render(e: &mut Estado) {
     let col = |v: &Valor| -> [f32; 4] { match v { Valor::Tabla(t) => { let t = t.borrow(); let c = |k: &str| (num(&t.get_str(k), 255.0) / 255.0) as f32; [c("r"), c("g"), c("b"), c("a")] } _ => [1.0; 4] } };
     def(&rd, "DrawSprite", move |_, a, _| { let Some(p) = vec_de(&ar(a, 0)) else { return Ok(()) }; let (w, hh) = (num(&ar(a, 1), 8.0) * GS / 2.0, num(&ar(a, 2), 8.0) * GS / 2.0); let c = col(&ar(a, 3));
         let cam = h(|h| h.cam().clone()); let (x, y, p) = (cam.der.scale(w), cam.arr.scale(hh), a_juego(p));
-        ps(|z| { let m = z.mat.clone(); if z.dib.sprites.len() < 512 { z.dib.sprites.push(Sprite3 { mat: m, esq: [p.sub(x).add(y), p.add(x).add(y), p.add(x).sub(y), p.sub(x).sub(y)], color: c, vista: z.vista }); } }); Ok(()) });
+        spr([p.sub(x).add(y), p.add(x).add(y), p.add(x).sub(y), p.sub(x).sub(y)], c); Ok(()) });
     def(&rd, "DrawQuadEasy", move |_, a, _| { let (Some(p), Some(nn)) = (vec_de(&ar(a, 0)), vec_de(&ar(a, 1))) else { return Ok(()) }; let (w, hh) = (num(&ar(a, 2), 8.0) * GS / 2.0, num(&ar(a, 3), 8.0) * GS / 2.0); let c = col(&ar(a, 4));
         let mut an_ = dir_ang(nn); an_[2] = 180.0 - num(&ar(a, 5), 0.0); let m = ang_mat(an_); let rt = dg([-m[1][0], -m[1][1], -m[1][2]]).scale(w); let u = dg(m[2]).scale(hh); let p = a_juego(p);
-        ps(|z| { let mt = z.mat.clone(); if z.dib.sprites.len() < 512 { z.dib.sprites.push(Sprite3 { mat: mt, esq: [p.add(rt).add(u), p.sub(rt).add(u), p.sub(rt).sub(u), p.add(rt).sub(u)], color: c, vista: z.vista }); } }); Ok(()) });
+        spr([p.add(rt).add(u), p.sub(rt).add(u), p.sub(rt).sub(u), p.add(rt).sub(u)], c); Ok(()) });
     // (render.DrawBeam: una tira de frente a la cámara de un punto a otro —la hoja del sable, los láseres—; el ancho va de
     // un borde de la textura al otro y el largo a lo largo; StartBeam/AddBeam/EndBeam: varios tramos seguidos)
     fn tira(a: V3, b: V3, w: f64, c: [f32; 4]) {
         let cam = h(|h| h.cam().clone()); let d = b.sub(a); let s = d.cross(a.add(b).scale(0.5).sub(cam.vista.unwrap_or(cam.pos))); let l = s.len(); if l < 1e-9 || w <= 0.0 { return; }
         let s = s.scale(w * GS / 2.0 / l);
-        ps(|z| { let m = z.mat.clone(); if z.dib.sprites.len() < 512 { z.dib.sprites.push(Sprite3 { mat: m, esq: [a.add(s), a.sub(s), b.sub(s), b.add(s)], color: c, vista: z.vista }); } });
+        spr([a.add(s), a.sub(s), b.sub(s), b.add(s)], c);
     }
     def(&rd, "DrawBeam", move |_, a, _| { let (Some(p0), Some(p1)) = (vec_de(&ar(a, 0)), vec_de(&ar(a, 1))) else { return Ok(()) }; tira(a_juego(p0), a_juego(p1), num(&ar(a, 2), 1.0), col(&ar(a, 5))); Ok(()) });
     def(&rd, "StartBeam", |_, _, _| { TIRA.with(|t| t.borrow_mut().clear()); Ok(()) });
     def(&rd, "AddBeam", move |_, a, _| { if let Some(p) = vec_de(&ar(a, 0)) { let c = col(&ar(a, 3)); TIRA.with(|t| { let mut t = t.borrow_mut(); if t.len() < 64 { t.push((a_juego(p), num(&ar(a, 1), 1.0), c)); } }); } Ok(()) });
     def(&rd, "EndBeam", |_, _, _| { let l = TIRA.with(|t| std::mem::take(&mut *t.borrow_mut())); for w in l.windows(2) { tira(w[0].0, w[1].0, (w[0].1 + w[1].1) / 2.0, w[1].2); } Ok(()) });
     def(&rd, "DrawQuad", move |_, a, _| { let mut q = [V3::default(); 4]; for (i, x) in q.iter_mut().enumerate() { let Some(p) = vec_de(&ar(a, i)) else { return Ok(()) }; *x = a_juego(p); } let c = col(&ar(a, 4));
-        ps(|z| { let m = z.mat.clone(); if z.dib.sprites.len() < 512 { z.dib.sprites.push(Sprite3 { mat: m, esq: q, color: c, vista: z.vista }); } }); Ok(()) });
+        spr(q, c); Ok(()) });
     let em = g(|g| g.mt.ent_m.clone());
     if let Some(em) = em {
         let o0 = em.borrow().get_str("DrawModel");
@@ -995,7 +1011,7 @@ pub(crate) fn calc_vista(e: &mut Estado) -> Option<CalcVista> {
 }
 /// gmrAntes: lo que dibuja el Lua en 3D y qué modelos se ven
 pub(crate) fn dibujar(e: &mut Estado, dt: f64) -> Dib {
-    PS.with(|p| *p.borrow_mut() = Some(Pasada { act: None, dm: false, mat: String::new(), modc: [1.0; 3], blend: 1.0, dib: Dib::default(), vista: false }));
+    PS.with(|p| *p.borrow_mut() = Some(Pasada { act: None, dm: false, mat: String::new(), modc: [1.0; 3], blend: 1.0, dib: Dib::default(), vista: false, ignz: false, mm: None, pila: vec![] }));
     hook(e, "PreDrawOpaqueRenderables", C, &[Valor::Bool(false), Valor::Bool(false)]);
     let base = g(|g| g.clases.get("base_anim").or_else(|| g.clases.get("base_entity")).and_then(|c| c.c.clone().or_else(|| c.s.clone())));
     let (d0, d1) = base.map(|t| (buscar_en_clase(&t, "Draw"), buscar_en_clase(&t, "DrawTranslucent"))).unwrap_or((Valor::Nil, Valor::Nil));
@@ -1044,6 +1060,7 @@ pub(crate) fn dibujar(e: &mut Estado, dt: f64) -> Dib {
     ps(|p| p.act = None);
     hook(e, "PostDrawTranslucentRenderables", C, &[Valor::Bool(false), Valor::Bool(false)]);
     hook(e, "PostDrawEffects", C, &[]);
+    crate::render3d::estelas();
     dib_particulas();
     let mut d = PS.with(|p| p.borrow_mut().take()).map(|p| p.dib).unwrap_or_default();
     // (los objetos que DrawModel dibujó desde otra entidad se ven aunque su Draw no lo haya hecho)
@@ -1054,7 +1071,7 @@ pub(crate) fn dibujar(e: &mut Estado, dt: f64) -> Dib {
     // PostDrawViewModel), lo que dibujan va con la vista (las piezas del SWEP Construction Kit)
     if d.vista.is_some() {
         if let (Some(w), vm, jug) = (g(|g| g.swep.clone()), g(|g| g.vm_ent.clone()).unwrap_or(Valor::Nil), g(|g| g.jug.clone())) {
-            PS.with(|p| *p.borrow_mut() = Some(Pasada { act: None, dm: false, mat: String::new(), modc: [1.0; 3], blend: 1.0, dib: Dib::default(), vista: true }));
+            PS.with(|p| *p.borrow_mut() = Some(Pasada { act: None, dm: false, mat: String::new(), modc: [1.0; 3], blend: 1.0, dib: Dib::default(), vista: true, ignz: false, mm: None, pila: vec![] }));
             metodo(e, &w, "PreDrawViewModel", Lado::C, &[vm.clone(), w.clone(), jug.clone()]);
             hook(e, "PreDrawViewModel", C, &[vm.clone(), jug.clone(), w.clone()]);
             metodo(e, &w, "ViewModelDrawn", Lado::C, &[vm.clone()]);
@@ -1068,5 +1085,5 @@ pub(crate) fn dibujar(e: &mut Estado, dt: f64) -> Dib {
 
 pub(crate) fn instalar(e: &mut Estado) {
     olvidar(); MTS.with(|m| m.borrow_mut().clear());
-    instalar_loco(); instalar_camino(e); instalar_nav(e); instalar_api(e); instalar_render(e);
+    instalar_loco(); instalar_camino(e); instalar_nav(e); instalar_api(e); instalar_render(e); crate::render3d::instalar(e);
 }

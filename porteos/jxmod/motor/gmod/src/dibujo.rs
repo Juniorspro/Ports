@@ -44,7 +44,7 @@ pub(crate) fn ancho(css: &str, s: &str) -> f64 {
 }
 /// el lienzo de la HUD (cuenta lo que se dibuja en este cuadro)
 fn lienzo() { g(|g| if g.dibujo_hud { g.hud_n += 1; }); }
-fn d2(c: Cmd2D) { h(|h| h.dibujar_2d(c)); }
+fn d2(c: Cmd2D) { if let Some(c) = crate::render3d::al_plano(c) { h(|h| h.dibujar_2d(c)); } }
 /// rgba(): r, g, b enteros y el alfa de 0 a 1
 fn rgba(c: [f64; 4]) -> Rgba { [i32_de(c[0]) as f64, i32_de(c[1]) as f64, i32_de(c[2]) as f64, c[3] / 255.0] }
 /// col(): un Color o r, g, b, a

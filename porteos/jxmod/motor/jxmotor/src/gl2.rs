@@ -15,7 +15,7 @@
 //! Lo que tiene huesos (personajes, NPC, el arma en la mano) se deforma en la CPU: una placa de ES 2 suele tener 128
 //! vectores de uniformes para el vértice y los 56 huesos piden 168. Cada malla con su pose una vez por cuadro (todas
 //! sus partes la reusan), con las mismas cuentas que VS_LUZ de gpu.rs, y va a un búfer que se reusa de un cuadro a otro.
-use crate::escena::{FL_ARMA, Cielo, Cuadro, Escena, ItemDin, Mat, FL_CIELO, EF_MARCAS, EF_PART_ALFA, EF_PART_SUMA, EF_FLUIDO, FLU_CAB, FLU_POR, EF_OLAS};
+use crate::escena::{FL_ARMA, Cielo, Cuadro, Escena, ItemDin, Mat, FL_CIELO, EF_MARCAS, EF_PART_ALFA, EF_PART_SUMA, EF_FLUIDO, FLU_CAB, FLU_POR, EF_OLAS, EF_LUA, LUA_CAB, LUA_V};
 use crate::mat::{self, M4};
 use glow::HasContext;
 use std::collections::HashMap;
@@ -1256,6 +1256,7 @@ impl Motor {
         self.marca("transp_agua");
         self.fluido(&vp, rw, rh);
         self.particulas(&vp, rw, rh);
+        self.tris_lua(&vp, rw, rh);
         self.marca("particulas");
         // (los hongos de las nucleares —sólo con precisión alta en los sombreadores—)
         if self.op.hongo > 0 && self.alta { if let Some(c) = self.c.as_ref() { if self.hongos.dibujar(&self.gl, c, self.op.hongo, destino, rw, rh) > 0 { self.marca("hongos"); } } }
@@ -1492,6 +1493,36 @@ impl Motor {
         gl.draw_elements(glow::TRIANGLES, (n * 6) as i32, glow::UNSIGNED_SHORT, 0);
         gl.disable(glow::BLEND); gl.depth_mask(true); gl.disable_vertex_attrib_array(2);
         self.dibujos += 1; self.flu_v = v;
+    }
+    /// lo que dibuja el Lua de los addons (EF_LUA), con el programa de las partículas (color × textura y el retoque): cada
+    /// tanda con su textura y su modo; el recorte se dibuja como alfa escribiendo la profundidad
+    unsafe fn tris_lua(&mut self, vp: &M4, rw: i32, rh: i32) {
+        let Some(c) = self.c.as_ref() else { return };
+        let mut v = std::mem::take(&mut self.part_v); v.clear();
+        let mut tandas: Vec<(i64, i32, bool, usize, usize)> = vec![];
+        for (_, d) in c.efectos.iter().filter(|e| e.0 == EF_LUA && e.1.len() >= LUA_CAB + LUA_V * 3) {
+            let desde = v.len() / PART_V2; let n = (d.len() - LUA_CAB) / LUA_V;
+            for q in d[LUA_CAB..].chunks_exact(LUA_V) { v.extend_from_slice(&[q[0], q[1], q[2], q[7], q[8], q[3], q[4], q[5], q[6], 1.0, 0.001]); }
+            tandas.push((d[0] as i64, d[1] as i32, d[2] > 0.5, desde, n));
+        }
+        if tandas.is_empty() { self.part_v = v; return; }
+        let gl = &self.gl;
+        let p = &self.p_part; gl.use_program(Some(p.p)); gl.uniform_matrix_4_f32_slice(p.u("uVP"), false, vp);
+        gl.uniform_3_f32(p.u("uRet"), 1.0 / rw as f32, 1.0 / rh as f32, if self.op.retoque { 1.0 } else { 0.0 });
+        gl.active_texture(glow::TEXTURE0); gl.uniform_1_i32(p.u("uT"), 0);
+        gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.part_vb)); gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, f32b(&v), glow::STREAM_DRAW);
+        let paso = (PART_V2 * 4) as i32;
+        for (k, (n, o)) in [(3, 0), (2, 12), (4, 20), (2, 36)].into_iter().enumerate() { gl.enable_vertex_attrib_array(k as u32); gl.vertex_attrib_pointer_f32(k as u32, n, glow::FLOAT, false, paso, o); }
+        gl.enable(glow::BLEND);
+        for &(tex, modo, sin_z, desde, n) in &tandas {
+            gl.bind_texture(glow::TEXTURE_2D, Some(self.tex(tex)));
+            gl.blend_func(glow::SRC_ALPHA, if modo == 1 { glow::ONE } else { glow::ONE_MINUS_SRC_ALPHA }); gl.uniform_1_f32(p.u("uSuma"), if modo == 1 { 1.0 } else { 0.0 });
+            gl.depth_mask(modo == 2 && !sin_z); if sin_z { gl.disable(glow::DEPTH_TEST); }
+            gl.draw_arrays(glow::TRIANGLES, desde as i32, n as i32);
+            if sin_z { gl.enable(glow::DEPTH_TEST); }
+        }
+        gl.depth_mask(true); gl.disable(glow::BLEND);
+        self.dibujos += tandas.len() as u32; self.part_v = v;
     }
     unsafe fn particulas(&mut self, vp: &M4, rw: i32, rh: i32) {
         let Some(c) = self.c.as_ref() else { return };

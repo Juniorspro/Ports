@@ -29,6 +29,7 @@ mod motor;
 mod modos;
 pub use modos::ModoInfo;
 mod nucleo;
+mod render3d;
 mod resto;
 mod valores;
 

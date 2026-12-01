@@ -25,6 +25,7 @@ const TEX_GMOD: i64 = -3000;
 #[path = "gmod_spawn.rs"] mod gmod_spawn;
 // (muñecos de trapo de cualquier modelo: gmod_rag.js)
 #[path = "gmod_rag.rs"] pub(crate) mod gmod_rag;
+#[path = "gmod_dibujo3d.rs"] pub(crate) mod gmod_dibujo3d;
 // (los Pill Packs: pillpacks.js y pill_gmod.js)
 #[path = "gmod_pill.rs"] pub mod gmod_pill;
 pub use gmod_base::{lector_carpetas, LectorRb, GM_LIB};
@@ -366,7 +367,7 @@ impl EnGmod {
     }
     /// (para las pruebas) cuántos objetos de los addons hay y dónde está el primer nextbot
     pub fn objs_gm(&self) -> usize { GM_OBJ.with(|x| x.borrow().len()) }
-    pub fn nb_pos(&self) -> Option<[f32; 3]> { self.mods.dib.modelos.iter().map(|d| [d.pos.x as f32, d.pos.y as f32, d.pos.z as f32]).next().or_else(|| self.mods.dib.sprites.first().map(|s| [s.esq[0].x as f32, s.esq[0].y as f32, s.esq[0].z as f32])) }
+    pub fn nb_pos(&self) -> Option<[f32; 3]> { self.mods.dib.modelos.iter().map(|d| [d.pos.x as f32, d.pos.y as f32, d.pos.z as f32]).next().or_else(|| self.mods.dib.sprites.first().map(|s| [s.esq[0].x as f32, s.esq[0].y as f32, s.esq[0].z as f32])).or_else(|| self.mods.dib.tris.first().and_then(|t| t.v.first()).map(|v| [v[0], v[1], v[2]])) }
     fn guardar_apagados(&self) {
         if let Some(r) = self.apagados_ruta() { let s: Vec<&str> = self.addons.iter().filter(|a| !a.prendido).map(|a| a.nombre.as_str()).collect(); let _ = std::fs::write(r, s.join("\n")); }
     }
@@ -800,6 +801,21 @@ impl Juego {
     pub fn gmod_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32, t: f32) -> Vec<(i64, Vec<f32>)> {
         let mut extra: Vec<(i64, Vec<f32>)> = vec![];
         let k = self.gmod.escala.max(1e-3);
+        self.gm_pintar_2d(l, &self.gmod.hud_px, k, u, &mut extra);
+        if self.gmod.panel { self.gmod_menu_iconos(wf, hf, &mut extra); }
+        // (el arma de un addon en la mano: su nombre arriba de la barra)
+        if let Some(n) = self.gmod.arma.and_then(|kk| self.con_puente(|p| p.gm_armas.get(kk).map(|a| a.2.clone())).flatten()) {
+            let tt = t * 0.75; let an = l.ancho(tt, &n);
+            l.caja(u, (wf - an) / 2.0 - tt * 0.6, hf - tt * 2.6, an + tt * 1.2, tt * 1.6, tt * 0.4, [0.0, 0.0, 0.0, 0.45]);
+            l.texto(u, (wf - an) / 2.0, hf - tt * 2.35, tt, [1.0, 0.85, 0.3, 1.0], &n);
+        }
+        // (transformado: la barra de poder y las habilidades: gmod_pill.rs)
+        self.pill_hud(l, u, wf, hf);
+        extra
+    }
+    /// las órdenes 2D del Lua (las de la HUD o las de un cam.Start3D2D) en vértices de la interfaz [x, y, u, v, r, g, b, a]:
+    /// en `u` lo que va con las letras (TEX_LETRAS) y en `extra` las imágenes de los materiales (su textura). `k`: la escala
+    pub(crate) fn gm_pintar_2d(&self, l: &Letras, cmds: &[Cmd2D], k: f32, u: &mut Vec<f32>, extra: &mut Vec<(i64, Vec<f32>)>) {
         let blanco = { let mut v = vec![]; l.rect(&mut v, 0.0, 0.0, 1.0, 1.0, [1.0; 4]); (v[2], v[3]) };
         let tri = |u: &mut Vec<f32>, p: [(f32, f32); 3], c: [f32; 4]| for (x, y) in p { u.extend_from_slice(&[x, y, blanco.0, blanco.1, c[0], c[1], c[2], c[3]]); };
         let col = |c: &jxgmod::Rgba| [c[0] as f32 / 255.0, c[1] as f32 / 255.0, c[2] as f32 / 255.0, (c[3] as f32).clamp(0.0, 1.0)];
@@ -817,7 +833,7 @@ impl Juego {
             let (p0, p1, p2, p3) = ((a.0 + nx, a.1 + ny), (b.0 + nx, b.1 + ny), (b.0 - nx, b.1 - ny), (a.0 - nx, a.1 - ny));
             tri(u, [p0, p1, p2], c); tri(u, [p0, p2, p3], c);
         };
-        for c in &self.gmod.hud_px {
+        for c in cmds {
             let u0 = u.len(); let e0: Vec<usize> = extra.iter().map(|e| e.1.len()).collect();
             match c {
                 Cmd2D::Guardar => pila.push((m, recorte)),
@@ -863,16 +879,6 @@ impl Juego {
                 for (i, e) in extra.iter_mut().enumerate() { let d = e0.get(i).copied().unwrap_or(0); if e.1.len() > d { recortar_tris(&mut e.1, d, r); } }
             }
         }
-        if self.gmod.panel { self.gmod_menu_iconos(wf, hf, &mut extra); }
-        // (el arma de un addon en la mano: su nombre arriba de la barra)
-        if let Some(n) = self.gmod.arma.and_then(|kk| self.con_puente(|p| p.gm_armas.get(kk).map(|a| a.2.clone())).flatten()) {
-            let tt = t * 0.75; let an = l.ancho(tt, &n);
-            l.caja(u, (wf - an) / 2.0 - tt * 0.6, hf - tt * 2.6, an + tt * 1.2, tt * 1.6, tt * 0.4, [0.0, 0.0, 0.0, 0.45]);
-            l.texto(u, (wf - an) / 2.0, hf - tt * 2.35, tt, [1.0, 0.85, 0.3, 1.0], &n);
-        }
-        // (transformado: la barra de poder y las habilidades: gmod_pill.rs)
-        self.pill_hud(l, u, wf, hf);
-        extra
     }
     /// el panel «Mods» (encima de todo, como el de salas)
     pub fn gmod_panel(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32, t: f32) { if self.gmod.panel { self.gmod_dibujar_panel(l, u, wf, hf, t); } }

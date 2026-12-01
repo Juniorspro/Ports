@@ -8,7 +8,7 @@
 //!  - recorte por lo que ve la cámara (y por lo que ve el sol para la sombra) con la esfera de cada cosa;
 //!  - resolución dinámica: la escena a una fracción del tamaño de la pantalla y estirada al final (lo que más pesa en una
 //!    placa floja son los píxeles), y la sombra y el reflejo rehechos cada tantos cuadros.
-use crate::escena::{FL_ARMA, Agua, Cielo, Cuadro, Escena, ItemDin, Mat, FL_CIELO, FL_SIN_SOMBRA, EF_GI, EF_GI_DATOS, EF_MARCAS, EF_ONDAS, EF_PART_ALFA, EF_PART_SUMA, EF_FLUIDO, FLU_CAB, FLU_POR, EF_OLAS};
+use crate::escena::{FL_ARMA, Agua, Cielo, Cuadro, Escena, ItemDin, Mat, FL_CIELO, FL_SIN_SOMBRA, EF_GI, EF_GI_DATOS, EF_MARCAS, EF_ONDAS, EF_PART_ALFA, EF_PART_SUMA, EF_FLUIDO, FLU_CAB, FLU_POR, EF_OLAS, EF_LUA, LUA_CAB, LUA_V};
 use crate::mat::{self, M4};
 use glow::HasContext;
 use std::collections::HashMap;
@@ -900,6 +900,13 @@ void main(){
   vec3 col = mix(refr, refl, fr * uS.a) + sp;
   col = mix(col, uS.rgb * 0.55 + 0.45, clamp(F * 0.9, 0.0, 0.55));
   o = vec4(col, smoothstep(0.004, 0.06, g.r)); gl_FragDepth = z; }"#;
+// lo que dibuja el Lua de los addons (EF_LUA): triángulos con color, textura y UV por vértice
+const VS_TRI: &str = r#"#version 300 es
+layout(location=0) in vec3 aP; layout(location=1) in vec4 aC; layout(location=2) in vec2 aU; uniform mat4 uVP; out vec4 vC; out vec2 vU;
+void main(){ vC = aC; vU = aU; gl_Position = uVP * vec4(aP, 1.0); }"#;
+const FS_TRI: &str = r#"#version 300 es
+precision highp float; in vec4 vC; in vec2 vU; uniform sampler2D uT; uniform float uCorte; out vec4 o;
+void main(){ o = vC * texture(uT, vU); if (uCorte > 0.5 && o.a < 0.5) discard; }"#;
 const VS_LIN: &str = r#"#version 300 es
 layout(location=0) in vec3 aP; layout(location=1) in vec4 aC; uniform mat4 uVP; out vec4 vC; void main(){ vC = aC; gl_Position = uVP * vec4(aP, 1.0); }"#;
 const FS_LIN: &str = r#"#version 300 es
@@ -1133,7 +1140,7 @@ pub struct Motor {
     agua: Option<Agua>, agua_n: Option<glow::Texture>, agua_p: Option<glow::Texture>, /** la animación del agua (capas) y cuántos cuadros */ agua_na: Option<(glow::Texture, u32)>,
     cielo: Option<Cielo>, cubo: Option<glow::Texture>,
     blanca: glow::Texture,
-    p_luz: Prog, p_luz_piel: Prog, p_luz_c: Prog, p_luz_piel_c: Prog, p_luz_inst_c: Prog, p_pre: Prog, p_pre_piel: Prog, p_pre_inst: Prog, p_sombra: Prog, p_sombra_piel: Prog, p_agua: Prog, p_cielo: Prog, p_ao: Prog, p_ao_poner: Prog, p_final: Prog, p_part: Prog, p_flu: Prog, p_flu_g: Prog, p_flu_bl: Prog, p_flu_c: Prog, p_lin: Prog, p_luz_inst: Prog, p_sombra_inst: Prog, inst_buf: glow::Buffer,
+    p_luz: Prog, p_luz_piel: Prog, p_luz_c: Prog, p_luz_piel_c: Prog, p_luz_inst_c: Prog, p_pre: Prog, p_pre_piel: Prog, p_pre_inst: Prog, p_sombra: Prog, p_sombra_piel: Prog, p_agua: Prog, p_cielo: Prog, p_ao: Prog, p_ao_poner: Prog, p_final: Prog, p_part: Prog, p_flu: Prog, p_flu_g: Prog, p_flu_bl: Prog, p_flu_c: Prog, p_lin: Prog, p_tri: Prog, tri_lua: (glow::VertexArray, glow::Buffer), p_luz_inst: Prog, p_sombra_inst: Prog, inst_buf: glow::Buffer,
     part: (glow::VertexArray, glow::Buffer), flu: (glow::VertexArray, glow::Buffer), marcas: (glow::VertexArray, glow::Buffer, i32),
     p_ui: Prog, ui: (glow::VertexArray, glow::Buffer),
     ao_rt: Option<Destino>,
@@ -1258,7 +1265,7 @@ impl Motor {
         let p_part = programa(&gl, VS_PART, FS_PART, "")?;
         let p_flu = programa(&gl, VS_FLU, FS_FLU_Z, "")?; let p_flu_g = programa(&gl, VS_FLU, FS_FLU_G, "")?;
         let p_flu_bl = programa(&gl, VS_CIELO, FS_FLU_BL, "")?; let p_flu_c = programa(&gl, VS_CIELO, FS_FLU_C, "")?;
-        let p_lin = programa(&gl, VS_LIN, FS_LIN, "")?;
+        let p_lin = programa(&gl, VS_LIN, FS_LIN, "")?; let p_tri = programa(&gl, VS_TRI, FS_TRI, "")?;
         let p_ui = programa(&gl, VS_UI, FS_UI, "")?;
         let vbo = |atr: &[(u32, i32, i32)], paso: i32| -> Result<(glow::VertexArray, glow::Buffer), String> {
             let v = gl.create_vertex_array()?; gl.bind_vertex_array(Some(v)); let b = gl.create_buffer()?; gl.bind_buffer(glow::ARRAY_BUFFER, Some(b));
@@ -1270,10 +1277,11 @@ impl Motor {
         let flu = vbo(&[(0, 4, 0)], (FLU_POR * 4) as i32)?; gl.bind_vertex_array(Some(flu.0)); gl.vertex_attrib_divisor(0, 1); gl.bind_vertex_array(None);
         let mv = vbo(&[(0, 3, 0), (1, 4, 12)], 28)?; let marcas = (mv.0, mv.1, 0);
         let ui = vbo(&[(0, 2, 0), (1, 2, 8), (2, 4, 16)], 32)?;
+        let tri_lua = vbo(&[(0, 3, 0), (1, 4, 12), (2, 2, 28)], 36)?;
         let blanca = textura(&gl, 1, 1, &[255, 255, 255, 255], true, false);
         let reloj = crate::reloj::Reloj::nuevo(&gl);
         Ok(Motor { vx: 0, gi_tex: None, gi_ver: -1.0, refl_agua: false, refl_piso: None, refl_piso_ult: (mat::id(), f32::NAN), p_adapta, adapta: None, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], rayos_rt: None, hongos: crate::hongo::Hongos::nuevo(true), gl, op, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), agua: None, agua_n: None, agua_p: None, agua_na: None, cielo: None, cubo: None, blanca,
-            p_luz, p_luz_piel, p_luz_c, p_luz_piel_c, p_luz_inst_c, p_pre, p_pre_piel, p_pre_inst, p_sombra, p_sombra_piel, p_agua, p_cielo, p_ao, p_ao_poner, p_final, p_part, p_flu, p_flu_g, p_flu_bl, p_flu_c, flu_rt: [None, None, None], p_lin, p_ui, ui, p_luz_inst, p_sombra_inst, inst_buf, part, flu, marcas, ao_rt: None, refr_rt: None, olas_t: None, sombra: None, reflejo: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, escena_rt: None, svp: mat::id(), sesgo: [0.0, 0.0], svp2: mat::id(), sesgo2: [0.0, 0.0], c: None, items: vec![], cuadro: 0, dibujos: 0,
+            p_luz, p_luz_piel, p_luz_c, p_luz_piel_c, p_luz_inst_c, p_pre, p_pre_piel, p_pre_inst, p_sombra, p_sombra_piel, p_agua, p_cielo, p_ao, p_ao_poner, p_final, p_part, p_flu, p_flu_g, p_flu_bl, p_flu_c, flu_rt: [None, None, None], p_lin, p_tri, tri_lua, p_ui, ui, p_luz_inst, p_sombra_inst, inst_buf, part, flu, marcas, ao_rt: None, refr_rt: None, olas_t: None, sombra: None, reflejo: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, escena_rt: None, svp: mat::id(), sesgo: [0.0, 0.0], svp2: mat::id(), sesgo2: [0.0, 0.0], c: None, items: vec![], cuadro: 0, dibujos: 0,
             opacos: vec![], transp: vec![], aguas: vec![], memoria: 0, mapa: String::new(), ranuras: Vec::new(), instancias: std::env::var("JXM_SIN_INST").is_err(),
             ao_luz: false, esc_wh: (1.0, 1.0), oclu: HashMap::new(), sombra_huella: [0; 2], cubo_oclu, tapados: vec![], luces_puestas: std::cell::Cell::new((0, u32::MAX)), vp_ult: None, corte_ult: 0.0, final_rt: None, p_repro, p_copia, luz_s: None, taa_rt: [None, None], taa_i: 0, taa_vp: None, taa_vp0: None, taa_n: 0, taa_jit: [0.0; 2], p_taa, reloj, puesto: std::cell::RefCell::new(None), llamadas: std::cell::Cell::new([0; 2]), dbg: std::env::var("JXM_DBG").is_ok(), sin_agua: std::env::var("JXM_SIN_AGUA").is_ok(), fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), fases_b: vec![], luz_b, perfil: std::env::var_os("JXM_PERFIL").map(|_| std::cell::RefCell::new(vec![])) })
     }
@@ -2091,6 +2099,31 @@ impl Motor {
         self.dibujos += n;
     }
 
+    /// lo que dibuja el Lua de los addons (EF_LUA): cada tanda con su textura y su modo (alfa, suma o recorte), con o sin
+    /// profundidad
+    unsafe fn tris_lua(&mut self, vp: &M4) {
+        let Some(c) = self.c.as_ref() else { return };
+        let bloques: Vec<&(u32, Vec<f32>)> = c.efectos.iter().filter(|e| e.0 == EF_LUA && e.1.len() >= LUA_CAB + LUA_V * 3).collect();
+        if bloques.is_empty() { return; }
+        let gl = &self.gl; let p = &self.p_tri;
+        gl.use_program(Some(p.p)); gl.uniform_matrix_4_f32_slice(p.u(U::VP), false, vp);
+        gl.bind_vertex_array(Some(self.tri_lua.0)); gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.tri_lua.1));
+        gl.active_texture(glow::TEXTURE0); gl.enable(glow::BLEND);
+        let mut n = 0;
+        for (_, d) in bloques {
+            let (tex, modo, sin_z) = (d[0] as i64, d[1] as i32, d[2] > 0.5);
+            gl.bind_texture(glow::TEXTURE_2D, Some(self.texs.get(&tex).map(|t| t.t).unwrap_or(self.blanca)));
+            gl.blend_func(glow::SRC_ALPHA, if modo == 1 { glow::ONE } else { glow::ONE_MINUS_SRC_ALPHA });
+            gl.uniform_1_f32(p.u(U::Corte), if modo == 2 { 1.0 } else { 0.0 });
+            gl.depth_mask(modo == 2 && !sin_z); if sin_z { gl.disable(glow::DEPTH_TEST); }
+            gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, f32_bytes(&d[LUA_CAB..]), glow::STREAM_DRAW);
+            gl.draw_arrays(glow::TRIANGLES, 0, ((d.len() - LUA_CAB) / LUA_V) as i32); n += 1;
+            if sin_z { gl.enable(glow::DEPTH_TEST); }
+        }
+        gl.depth_mask(true); gl.disable(glow::BLEND); gl.bind_vertex_array(None);
+        self.dibujos += n;
+    }
+
     /// la oclusión ambiental: a media resolución desde la profundidad de lo opaco, y multiplicada sobre la escena
     unsafe fn pasada_ao(&mut self, ew: i32, eh: i32, vp: &M4) { if self.pasada_ao_calc(ew, eh, vp) { self.pasada_ao_poner(ew, eh); } }
     /// calcula la oclusión (a media resolución, desde la profundidad de la escena); false si no se pudo
@@ -2338,6 +2371,7 @@ impl Motor {
         }
         self.fluido(&vp, ew, eh);
         self.particulas(&vp);
+        self.tris_lua(&vp);
         self.marca("transparente_agua");
         // (los hongos de las nucleares, con la profundidad de la escena)
         if self.op.hongo > 0 { if let Some(c) = self.c.as_ref() { let n = self.hongos.dibujar(&self.gl, c, self.op.hongo, Some(fb), ew, eh); if n > 0 { self.marca("hongos"); } } }
