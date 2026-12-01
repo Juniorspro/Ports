@@ -2357,7 +2357,9 @@ impl Motor {
             gl.bind_vertex_array(None); gl.draw_arrays(glow::TRIANGLES, 0, 3);
             gl.bind_texture(glow::TEXTURE_2D, None); gl.active_texture(glow::TEXTURE0);
             gl.invalidate_framebuffer(glow::FRAMEBUFFER, &todo[1..]); gl.enable(glow::DEPTH_TEST); gl.depth_mask(true);
-            if let Some(c) = self.c.as_ref() { self.vp_ult = Some(c.vp); self.corte_ult = FRANJA_ARMA; }
+            // (la cámara sin el corrimiento de la reconstrucción temporal: la imagen guardada ya está juntada en la cámara limpia; con la
+            // corrida, cada intermedio salía movido una fracción de píxel y todo titilaba)
+            if let Some(c) = self.c.as_ref() { self.vp_ult = Some(self.taa_vp0.unwrap_or(c.vp)); self.corte_ult = FRANJA_ARMA; }
         } else {
             if let Some(d) = self.final_rt.take() { borrar_destino(&self.gl, d); } self.vp_ult = None;
             self.pasada_final(salida, w, h, ew, eh, col, rayos, brillo, adapta);

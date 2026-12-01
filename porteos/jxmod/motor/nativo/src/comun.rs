@@ -1292,7 +1292,12 @@ impl Juego {
             let tc = self.turbo_cam; let salto = (cam[0] - tc[0]).powi(2) + (cam[1] - tc[1]).powi(2) + (cam[2] - tc[2]).powi(2) > 0.5625
                 || (mira[0] * tc[3] + mira[1] * tc[4] + mira[2] * tc[5]) / (mira[0] * mira[0] + mira[1] * mira[1] + mira[2] * mira[2]).sqrt().max(1e-6) < 0.906;
             let arma_vista = self.camara_ef() == 0 && !self.armas.zoom && self.vehs.jugador.is_none() && !self.jg.sin_hud() && !self.gmod_vista_propia();
-            if turbo && !salto {
+            // (con la cámara quieta —menos de 3 mm y de un cuarto de grado desde el último real— no hay intermedio: no se gana nada
+            // y lo que se mueve solo —el fuego, las partículas, los NPC, el agua, el video— se congelaba en uno y saltaba en el
+            // otro: titilaba)
+            let quieta = (cam[0] - tc[0]).powi(2) + (cam[1] - tc[1]).powi(2) + (cam[2] - tc[2]).powi(2) < 9e-6
+                && (mira[0] * tc[3] + mira[1] * tc[4] + mira[2] * tc[5]) / (mira[0] * mira[0] + mira[1] * mira[1] + mira[2] * mira[2]).sqrt().max(1e-6) > 0.99999;
+            if turbo && !salto && !quieta {
                 let vpm = m4::mul(&p, &vista); self.vp_ult = vpm; self.turbo_vp = Some(vpm); self.turbo_dt += dt;
                 // (el arma se mueve distinto que el mundo —el vaivén, apuntar—: el intermedio la corre con su propio movimiento,
                 // de la raíz del último cuadro de verdad a la de ahora; si no, quedaba quieta y en el real saltaba: un fantasma)

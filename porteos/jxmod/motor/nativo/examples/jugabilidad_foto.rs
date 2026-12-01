@@ -562,6 +562,17 @@ fn main() {
             mirar(&mut j, o, [c[0], c[1] + 0.15, c[2]]); paso(&mut j, &mut m, 3); foto(&mut m, &format!("tele_{n}")); }
         println!("tele: pantallas en el mundo {} · caja {:?} · c {:?} · pos {:?} · esquinas {:?}", j.med.esq_mundo.len(), j.pri_prueba_caja("TV"), j.objs[k].c, j.objs[k].pos, j.med.esq_mundo.get(&id).map(|x| x.0));
     }
+    if hace("turbo_quieto") {
+        // (JX Turbo con la cámara quieta: el intermedio tiene que salir igual al real de antes —si no, todo titila—)
+        j.aj.sin_ui = true; j.aj.turbo = true; j.aj.fps_max = 120; j.refresco = 120.0; j.dt_fijo = Some(1.0 / 120.0); j.aj.res = std::env::var("JXM_RES").ok().and_then(|x| x.parse().ok()).unwrap_or(70); j.aj.dinamica = false; j.aj.poner_calidad(4);
+        j.poner_mapa("RB_Flatgrass"); paso(&mut j, &mut m, 60); j.jug.pitch = -0.1;
+        let _ = j.crear(&mut m, "Crate", [j.jug.pos[0] + j.jug.yaw.sin() * 3.0, j.jug.pos[1] - 0.9, j.jug.pos[2] + j.jug.yaw.cos() * 3.0], [0.0, 0.0, 0.0, 1.0], false, true);
+        for _ in 0..90 { paso(&mut j, &mut m, 1); j.medir(30.0); } let (mut real, mut inter) = (false, false);
+        for _ in 0..60 { paso(&mut j, &mut m, 1); j.medir(30.0);
+            if j.fue_inter { foto(&mut m, "turbo_inter"); inter = true; let dt0 = j.dt_fijo; j.dt_fijo = Some(1e-5); j.turbo_n = 250; paso(&mut j, &mut m, 1); j.dt_fijo = dt0; foto(&mut m, "turbo_real"); real = true; break; } }
+        let mut n = 0; for _ in 0..40 { j.arrastre_prueba(12.0, h as f32); paso(&mut j, &mut m, 1); j.medir(30.0); if j.fue_inter { n += 1; } }
+        println!("turbo_quieto: quieta → intermedio {inter} · girando → {n} intermedios de 40 · turbo activo {}", j.turbo_activo());
+    }
     if hace("vrmanos") {
         // (el VR con tus manos, con manos de prueba de la cámara de atrás —x derecha, y abajo, z adelante—: tocar el piso y
         // empujarlo para atrás lleva el cuerpo adelante, levantar la mano lo suelta con envión; cerrar la mano en un objeto lo
