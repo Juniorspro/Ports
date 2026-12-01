@@ -158,7 +158,11 @@ impl Juego {
         if let Some(o) = self.jg.ents.lista[i].prm.as_object_mut() { o.insert("w".into(), json!(w.clamp(0.6, 12.0))); }
         let (c, h, r) = pant_caja(&self.jg.ents.lista[i]); let q = self.jg.ents.lista[i].q;
         let cu = self.ent_caja_fija(c, h, q); let e = &mut self.jg.ents.lista[i]; e.cuerpos.push(cu); e.rad = r;
+        // (en la sala, los demás la ven del tamaño nuevo)
+        if e.dueno.is_none() { self.ent_contar("ent", id); }
     }
+    /// (pruebas) lo que llega de la sala sobre las entidades
+    #[doc(hidden)] pub unsafe fn ent_prueba_red(&mut self, m: &mut Motor3d, de: &str, k: Option<&str>, d: &serde_json::Value) { self.ent_red(m, de, k, d) }
     /// el ancho de la imagen de una pantalla
     pub(crate) fn ent_pantalla_ancho(&self, id: u32) -> Option<f32> { self.jg.ents.lista.iter().find(|e| e.id == id && e.t == "pantalla").map(pant_w) }
     /// las cuatro esquinas de la imagen de una pantalla en el mundo (abajo izq., abajo der., arriba der., arriba izq.) y su centro
@@ -308,27 +312,36 @@ impl Juego {
     }
     /// entidadDatos: lo de una entidad para la sala ({t, p, yaw, prm})
     fn ent_datos(e: &Ent) -> Value { let r = |x: f32| (x as f64 * 1000.0).round() / 1000.0; json!({ "t": e.t, "p": [r(e.p[0]), r(e.p[1]), r(e.p[2])], "yaw": r(e.yaw), "prm": e.prm }) }
+    /// lo que suena o se ve en una entidad mía, para la sala: la emisora («rb:» + la de Radio Browser), la canción o el video de
+    /// YouTube («yt:» + el video) de la radio o de la pantalla de video, y su título
+    fn ent_medio(&self, e: &Ent) -> (String, String) {
+        let tt = |t: &str| t.chars().take(100).collect::<String>();
+        match e.t.as_str() {
+            "pantalla" => self.med.teles.get(&(crate::comun::paneles_juego::medios::PANT_BIT | e.id)).map(|x| (format!("yt:{}", x.0.split('@').next().unwrap_or("")), tt(&x.1))).unwrap_or_default(),
+            _ => self.med.radios.get(&e.id).map(|r| (if r.0.starts_with("yt:") { r.0.clone() } else { format!("rb:{}", r.0) }, tt(&r.1))).unwrap_or_default(),
+        }
+    }
     /// entidadRed: las mías que puso una Opción, a la sala («ent» la entidad, «entb» se fue, «radio» su emisora)
     pub(crate) fn ent_contar(&mut self, k: &str, id: u32) {
         if !self.en_red.en_sala() { return; }
         let d = match k {
             "entb" => json!({ "k": "entb", "n": id }),
-            "ent" => { let Some(e) = self.jg.ents.lista.iter().find(|e| e.id == id && e.de_mod && e.dueno.is_none()) else { return }; json!({ "k": "ent", "n": id, "d": Self::ent_datos(e) }) }
-            _ => { let (v, t) = self.med.radios.get(&id).map(|r| (format!("rb:{}", r.0), r.1.chars().take(100).collect::<String>())).unwrap_or_default(); json!({ "k": "radio", "n": id, "v": v, "s": 0, "t": t }) }
+            "ent" => { let Some(e) = self.jg.ents.lista.iter().find(|e| e.id == id && e.de_mod && e.dueno.is_none()) else { return }; let (v, tt) = self.ent_medio(e); json!({ "k": "ent", "n": id, "d": Self::ent_datos(e), "v": v, "tt": tt }) }
+            _ => { let Some(e) = self.jg.ents.lista.iter().find(|e| e.id == id && e.dueno.is_none()) else { return }; let (v, t) = self.ent_medio(e); json!({ "k": "radio", "n": id, "v": v, "s": 0, "t": t }) }
         };
         self.en_red.red.publicar("a", &d.to_string(), false); self.en_red.red.mundo_sucio();
     }
     /// entidadesMias: las mías de las Opciones para ROOM/w/ID (el que entra las recibe)
     pub(crate) fn ent_mias_json(&self) -> String {
         let l: Vec<Value> = self.jg.ents.lista.iter().filter(|e| e.de_mod && e.dueno.is_none()).map(|e| {
-            let (v, tt) = self.med.radios.get(&e.id).map(|r| (format!("rb:{}", r.0), r.1.chars().take(100).collect::<String>())).unwrap_or_default();
+            let (v, tt) = self.ent_medio(e);
             json!({ "n": e.id, "d": Self::ent_datos(e), "v": v, "s": 0, "tt": tt }) }).collect();
         if l.is_empty() { String::new() } else { Value::Array(l).to_string() }
     }
     /// entidadRemota: una entidad de otro de la sala (el piano y la radio de sus Opciones): crearla o moverla, y su emisora
     pub(crate) unsafe fn ent_remota(&mut self, m: &mut Motor3d, de: &str, x: &Value) -> Option<u32> {
         let n = x.get("n").and_then(|v| v.as_u64()).filter(|n| *n < 1 << 31)? as u32; let d = x.get("d")?;
-        let t = d.get("t").and_then(|v| v.as_str())?; if !matches!(t, "piano" | "radio") { return None; }
+        let t = d.get("t").and_then(|v| v.as_str())?; if !matches!(t, "piano" | "radio" | "pantalla") { return None; }
         let p = pv3(d.get("p")?)?; if p.iter().any(|c| !c.is_finite() || c.abs() > 1e4) { return None; }
         let yaw = d.get("yaw").and_then(|v| v.as_f64()).filter(|y| y.is_finite()).unwrap_or(0.0) as f32;
         let ya = self.jg.ents.lista.iter().position(|e| e.dueno.as_ref().map_or(false, |(o, k)| o == de && *k == n));
@@ -350,9 +363,22 @@ impl Juego {
     }
     /// la emisora que puso otro en su radio («rb:» + la de Radio Browser; los videos de YouTube en la radio, todavía no)
     fn ent_radio_remota(&mut self, id: u32, v: &str, t: &str) {
+        // (YouTube: la canción en la radio o el video en la pantalla de video, como lo puso el otro)
+        let es_pant = self.jg.ents.lista.iter().any(|e| e.id == id && e.t == "pantalla");
+        let yt = v.strip_prefix("yt:").filter(|x| x.len() == 11 && x.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-'));
+        let t = crate::comun::paneles_juego::medios::limpio(t).chars().take(100).collect::<String>();
+        if es_pant {
+            let tid = crate::comun::paneles_juego::medios::PANT_BIT | id;
+            match yt {
+                Some(x) => if self.med.teles.get(&tid).map_or(true, |e| e.0 != x) { if let Some(a) = &self.med.app { a.tele_poner(tid as i32, x); } self.med.teles.insert(tid, (x.to_string(), t, 0.8, -1)); },
+                None => if v.is_empty() { self.med.teles.remove(&tid); if let Some(a) = &self.med.app { a.tele_parar(tid as i32); } },
+            }
+            return;
+        }
+        if let Some(x) = yt { if self.med.radios.get(&id).map_or(true, |r| r.0 != v) { self.med_poner_radio_yt(id, x.to_string(), t); } return; }
         let uuid = v.strip_prefix("rb:").filter(|u| u.len() == 36 && u.chars().all(|c| c.is_ascii_hexdigit() || c == '-'));
         match uuid {
-            Some(u) => { if self.med.radios.get(&id).map_or(true, |r| r.0 != u) { let t = crate::comun::paneles_juego::medios::limpio(t); self.med_poner_radio(id, u.to_string(), t.chars().take(100).collect()); } }
+            Some(u) => { if self.med.radios.get(&id).map_or(true, |r| r.0 != u) { let t = crate::comun::paneles_juego::medios::limpio(&t); self.med_poner_radio(id, u.to_string(), t.chars().take(100).collect()); } }
             None => { if v.is_empty() { self.med_quitar_radio(id); } }
         }
     }

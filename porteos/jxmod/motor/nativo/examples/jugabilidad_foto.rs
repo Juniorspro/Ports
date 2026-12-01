@@ -280,6 +280,14 @@ fn main() {
                 ("cerca", [ep[0] - f[0] * 1.0 - r[0] * 0.6, ep[1] + 1.2, ep[2] - f[2] * 1.0 - r[2] * 0.6], [ep[0], ep[1] + 1.4, ep[2]])] {
                 mirar(&mut j, o, mira); paso(&mut j, &mut m, 3); foto(&mut m, &format!("pantalla_video_{n}")); }
             println!("pantalla: esquinas {:?}", j.med.esq_mundo.get(&(jxmod::comun::paneles_juego::medios::PANT_BIT | id)));
+            // (la de otro de la sala: llega por la red con su video y se ve igual, a 4 m al costado)
+            let f2 = [j.jug.yaw.sin(), 0.0, j.jug.yaw.cos()]; let otra = [ep[0] - f2[2] * 4.5, ep[1], ep[2] + f2[0] * 4.5];
+            let x = serde_json::json!({ "n": 7, "d": { "t": "pantalla", "p": otra, "yaw": j.jug.yaw + std::f32::consts::PI, "prm": { "w": 2.0 } }, "v": "yt:9bZkp7q19f0", "tt": "de otro" });
+            unsafe { j.ent_prueba_red(&mut m, "otro123", None, &serde_json::json!([x])); }
+            let rid = j.jg.ents.lista.iter().find(|e| e.dueno.is_some() && e.t == "pantalla").map(|e| e.id);
+            let tele = rid.and_then(|r| j.med.teles.get(&(jxmod::comun::paneles_juego::medios::PANT_BIT | r)).map(|t| t.0.clone()));
+            println!("pantalla: la de otro {:?} · su video {:?}", rid, tele);
+            mirar(&mut j, [ep[0] - f[0] * 6.0 - r[0] * 2.0, ep[1] + 1.6, ep[2] - f[2] * 6.0 - r[2] * 2.0], [otra[0] * 0.5 + ep[0] * 0.5, ep[1] + 1.3, otra[2] * 0.5 + ep[2] * 0.5]); paso(&mut j, &mut m, 5); foto(&mut m, "pantalla_dos");
         }
         if let Some(id) = j.jg.ents.lista.iter().find(|e| e.t == "pantalla").map(|e| e.id) { j.ent_pantalla_tam(id, 8.0); }
         j.jug.pos = [p0[0] - j.jug.yaw.sin() * 9.0, p0[1], p0[2] - j.jug.yaw.cos() * 9.0]; j.jug.pitch = 0.12; paso(&mut j, &mut m, 10); foto(&mut m, "pantalla_8");

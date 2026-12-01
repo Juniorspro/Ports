@@ -239,10 +239,10 @@ impl Juego {
             "gen" => { self.med.radio_yt = false; self.med.tag = if self.med.tag == b { String::new() } else { b.to_string() }; self.med.q.clear(); self.med_buscar(); }
             "poner" => { let Some(it) = self.med.res.get(b.parse::<usize>().unwrap_or(usize::MAX)).cloned() else { return };
                 let (id, t) = (it["id"].as_str().unwrap_or("").to_string(), it["t"].as_str().unwrap_or("").to_string()); let cual = self.med.cual;
-                if self.med.modo == 1 { if let Some(a) = &self.med.app { a.tele_poner(cual as i32, &id); } self.med.teles.insert(cual, (id, t, 0.8, -1)); }
+                if self.med.modo == 1 { if let Some(a) = &self.med.app { a.tele_poner(cual as i32, &id); } self.med.teles.insert(cual, (id, t, 0.8, -1)); if cual & PANT_BIT != 0 { self.ent_contar("radio", cual & !PANT_BIT); } }
                 else if self.med.radio_yt && id.len() == 11 { self.med_poner_radio_yt(cual, id, t); self.ent_contar("radio", cual); }
                 else { self.med_poner_radio(cual, id, t); self.ent_contar("radio", cual); } }
-            "apagar" => { let c = self.med.cual; if self.med.modo == 1 { self.med.teles.remove(&c); if let Some(a) = &self.med.app { a.tele_parar(c as i32); } } else { self.med_quitar_radio(c); self.ent_contar("radio", c); } }
+            "apagar" => { let c = self.med.cual; if self.med.modo == 1 { self.med.teles.remove(&c); if let Some(a) = &self.med.app { a.tele_parar(c as i32); } if c & PANT_BIT != 0 { self.ent_contar("radio", c & !PANT_BIT); } } else { self.med_quitar_radio(c); self.ent_contar("radio", c); } }
             "vol" => { let d: f32 = b.parse().unwrap_or(0.0); let c = self.med.cual;
                 if self.med.modo == 1 { if let Some(t) = self.med.teles.get_mut(&c) { t.2 = (t.2 + d).clamp(0.0, 1.0); t.3 = -1; } } else if let Some(r) = self.med.radios.get_mut(&c) { r.2 = (r.2 + d).clamp(0.0, 1.0); } }
             _ => {}
