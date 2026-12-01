@@ -127,7 +127,8 @@ impl Juego {
         }
     }
     /// (pruebas) abrir el panel con resultados dados, tocar algo y lo que mandaría en la sala
-    #[doc(hidden)] pub fn emu_prueba(&mut self, id: &str, n: &str, res: Vec<Value>) { self.emu_abrir(id, n); self.med.res = res; self.med.cargando = false; self.med.error = None; }
+    #[doc(hidden)] pub fn emu_prueba(&mut self, id: &str, n: &str, res: Vec<Value>) { self.emu_abrir(id, n); self.med.res = res; self.med.cargando = false; self.med.error = None; self.med_pedir_minis(); }
+    #[doc(hidden)] pub fn emu_prueba_mini(&mut self, id: &str, jpg: Vec<u8>) { self.med_llego(&format!("mini:{id}"), Ok(jpg)); }
     #[doc(hidden)] pub fn emu_prueba_accion(&mut self, s: &str) { self.med_accion(s); }
     #[doc(hidden)] pub fn emu_prueba_red(&mut self, emote: Option<&str>) -> String { self.emote = emote.map(String::from); self.emu_red() }
     /// al salir de la partida: callada

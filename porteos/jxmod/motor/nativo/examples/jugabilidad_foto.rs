@@ -520,8 +520,11 @@ fn main() {
     }
     if hace("emumusica") {
         // (la música de un emote: el panel con un resultado de prueba, elegirla, correr el tramo y lo que va en la sala)
-        let res = vec![serde_json::json!({ "id": "dQw4w9WgXcQ", "t": "Canción de prueba para el baile", "c": "Canal", "d": "3:32" })];
-        j.emu_prueba("c:99_01", "Baile de prueba", res); paso(&mut j, &mut m, 8); foto(&mut m, "emu_vacio");
+        let res = vec![serde_json::json!({ "id": "dQw4w9WgXcQ", "t": "Canción de prueba para el baile", "c": "Canal", "d": "3:32" }), serde_json::json!({ "id": "9bZkp7q19f0", "t": "Otra canción", "c": "Otro canal", "d": "4:12" })];
+        j.emu_prueba("c:99_01", "Baile de prueba", res);
+        if let Ok(b) = std::fs::read("/home/user/Ports/porteos/jxmod/herramientas/fotos_mapas_hs/carga/Desert.jpg") { j.emu_prueba_mini("dQw4w9WgXcQ", b); }
+        for _ in 0..40 { paso(&mut j, &mut m, 1); std::thread::sleep(std::time::Duration::from_millis(50)); } foto(&mut m, "emu_vacio");
+        println!("emu: miniaturas en el atlas {}", j.med.minis_atlas.len());
         j.emu_prueba_accion("poner|0"); for k in ["b+", "b+", "a+", "b+", "b+", "b+", "b+", "b+", "b+", "b+", "b+"] { j.emu_prueba_accion(&format!("emu|{k}")); }
         let x = j.emu.m.get("c:99_01").cloned(); println!("emu: {:?} (tramo {} s)", x, x.as_ref().map_or(0, |x| x.3 - x.2));
         paso(&mut j, &mut m, 8); foto(&mut m, "emu_editor");

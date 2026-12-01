@@ -1188,7 +1188,7 @@ impl Juego {
         self.gmod_tam(wf, hf); self.gmod_cuadro(m, dt);
         unsafe { self.mapas_cuadro(m, dt); }
         unsafe { self.jg_cuadro(m, dt); }
-        self.pjs.celu.pantalla = (wf, hf); unsafe { self.pjs_cuadro(m, dt); self.mjx_cuadro(m, dt); self.pri_cuadro(m, dt); }
+        self.pjs.celu.pantalla = (wf, hf); unsafe { self.pjs_cuadro(m, dt); self.mjx_cuadro(m, dt); self.pri_cuadro(m, dt); self.med_minis_subir(m); }
         // manejando: el jugador va en el asiento y la cámara es la del vehículo (vehiculoCamara)
         let cam_veh = self.camara_vehiculo();
         let (ojos, _) = self.jug.ojos(dt); self.ojos_ult = ojos;
