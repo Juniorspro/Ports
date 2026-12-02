@@ -45,8 +45,12 @@ impl Juego {
         let (y, p) = (self.jug.yaw, self.jug.pitch);
         let (dy, dp) = match self.jg.vm_ant { Some((y0, p0)) => { let mut d = y - y0; while d > std::f32::consts::PI { d -= std::f32::consts::TAU; } while d < -std::f32::consts::PI { d += std::f32::consts::TAU; } (d, p - p0) } None => (0.0, 0.0) };
         self.jg.vm_ant = Some((y, p)); self.jg.vm_t = (self.jg.vm_t + dt) % 1000.0;
-        let obj = [(-dy / dt.max(1e-3) * 0.02).clamp(-0.1, 0.1), (-dp / dt.max(1e-3) * 0.02).clamp(-0.07, 0.07)];
-        for i in 0..2 { self.jg.vm_lag[i] += (obj[i] - self.jg.vm_lag[i]) * (dt * 9.0).min(1.0); }
+        // (la velocidad de giro, suavizada antes de usarla: con el dedo llega a saltos y el arma temblaba; y poco —como mucho
+        // 2°—: antes se corría hasta 6° y se iba del costado derecho al girar)
+        let v = [-dy / dt.max(1e-3), -dp / dt.max(1e-3)];
+        for i in 0..2 { self.jg.vm_vel[i] += (v[i].clamp(-12.0, 12.0) - self.jg.vm_vel[i]) * (dt * 7.0).min(1.0); }
+        let obj = [(self.jg.vm_vel[0] * 0.008).clamp(-0.035, 0.035), (self.jg.vm_vel[1] * 0.008).clamp(-0.025, 0.025)];
+        for i in 0..2 { self.jg.vm_lag[i] += (obj[i] - self.jg.vm_lag[i]) * (dt * 8.0).min(1.0); }
         let hv = (self.jug.vel[0].powi(2) + self.jug.vel[2].powi(2)).sqrt();
         if self.jug.suelo { self.jg.vm_bob = (self.jg.vm_bob + dt * hv.min(12.0) * 1.2) % (std::f32::consts::TAU * 64.0); }
         let bo = if self.jug.suelo && self.jug.desliz <= 0.0 { (hv / 6.0).min(1.5) } else { 0.0 };

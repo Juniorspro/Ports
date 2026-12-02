@@ -147,6 +147,8 @@ pub struct Jugabilidad {
     pub cruz_k: f32, pub cruz_bloom: f32,
     pub ads_k: f32, /** lo que baja además la boca para que la mira óptica —la de la MP7— quede en el centro */ pub ads_extra: f32,
     /// el arma en primera persona como Warzone: lo que se queda atrás al girar (yaw, pitch), la mirada anterior y el meneo al caminar (fase y cuánto)
+    /// (la velocidad de giro de la cámara, suavizada: el dedo llega a saltos —un cuadro con movimiento, otro sin—)
+    pub vm_vel: [f32; 2],
     pub vm_lag: [f32; 2], pub vm_ant: Option<(f32, f32)>, pub vm_bob: f32, pub vm_bob_k: f32, pub vm_t: f32,
     /// lo que se le mandó al Lua el cuadro anterior: corriendo (para apuntar corriendo sin que el mod lo ignore)
     pub gm_corria: bool,
