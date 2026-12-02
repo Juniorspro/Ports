@@ -144,6 +144,8 @@ pub struct Jugabilidad {
     /// apuntando con un arma de un addon en el modo «Tocando» y si el 2 estaba apretado el cuadro anterior
     pub gm_mira: bool, pub gm_d2_ant: bool,
     /// cuánto se centra la mira del arma propia al apuntar (0 a 1, suave)
+    /// la cruz de cadera: lo que se abre (suave) y lo que creció tirando
+    pub cruz_k: f32, pub cruz_bloom: f32,
     pub ads_k: f32, /** lo que baja además la boca para que la mira óptica —la de la MP7— quede en el centro */ pub ads_extra: f32,
     /// las cámaras puestas (la herramienta de cámara de GMod: dónde y hacia dónde) y por cuál se mira (None: tus ojos)
     pub camaras: Vec<([f32; 3], [f32; 3])>, pub cam_sel: Option<usize>,
@@ -311,7 +313,7 @@ impl Juego {
             Bj::Linterna | Bj::CamLibre => self.mapa.is_some(),
             Bj::CamL | Bj::CamR => self.jg.clib.menu,
             Bj::Patada => pie && self.mapa.is_some(),
-            Bj::Deslizar | Bj::Tumbar | Bj::Placa => pie && self.mapa.is_some() && (self.en_red.red.sala.as_ref().map(|s| s.pvp).unwrap_or(false) || matches!(self.armas.def().tipo, "bala" | "perdigones")),
+            Bj::Deslizar | Bj::Tumbar | Bj::Placa => pie && self.mapa.is_some() && (self.en_red.red.sala.as_ref().map(|s| s.pvp).unwrap_or(false) || self.hud_combate()),
             Bj::Ciclope => self.jg.activo("ciclope") && pie,
             Bj::Eje(_) => self.cons.fuente.is_some(),
             Bj::Tecla(i) => pie && self.gmod_arma_activa() && (i as usize) < self.gmod.teclas.len(),

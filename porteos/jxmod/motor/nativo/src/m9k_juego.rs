@@ -29,6 +29,7 @@ impl Juego {
         let apunta = self.gmod_clase_arma().map(|c| c.trim_start_matches("gm:").starts_with("m9k_")).unwrap_or(false)
             && (self.jg.gm_mira || (self.aj.apuntar_mantener && self.apretado(super::Boton::Disparo2))) && !self.jg.ent.correr && self.camara_ef() == 0;
         self.jg.ads_k += ((apunta as u8 as f32) - self.jg.ads_k) * (dt * 9.0).min(1.0);
+        self.cruz_paso(dt);
         // (las de mira óptica: el centro de la óptica va más arriba que el caño)
         if apunta { self.jg.ads_extra = match self.gmod_clase_arma().as_deref().map(|c| c.trim_start_matches("gm:")) { Some("m9k_mp7") => -0.105, _ => 0.0 }; }
         if self.mapa.is_none() || !self.aj.m9k || self.vehs.jugador.is_some() || self.gmod_arma_activa() || self.muerto { return; }
@@ -39,5 +40,92 @@ impl Juego {
         if !self.gmod.addons.iter().any(|a| a.sweps.iter().any(|(c, _)| c == x.clase)) || self.jg.m9k_fallo == Some(self.armas.i) { return; }
         let i = self.armas.i; self.gmod_poner(&format!("gmswep:{}", x.clase));
         if !self.gmod_arma_activa() { self.jg.m9k_fallo = Some(i); }
+    }
+}
+
+/// las de mira óptica, como Warzone: el aumento se ve sólo dentro del lente (una segunda vista) y alrededor el arma y el
+/// mundo sin aumento. (aumento, radio del lente en la pantalla —fracción del alto—, retícula de francotirador)
+pub fn mira_optica(clase: &str) -> Option<(f32, f32, bool)> {
+    match clase { "m9k_intervention" => Some((7.0, 0.36, true)), "m9k_mp7" => Some((2.4, 0.2, false)), _ => None }
+}
+/// lo que abre la cruz de cadera cada tipo de arma (la pistola poco, la escopeta mucho) y lo que crece al tirar
+fn cruz_base(clase: &str) -> (f32, f32) {
+    match clase {
+        "m9k_m92beretta" | "m9k_coltpython" => (0.7, 0.55), "m9k_mp7" => (0.85, 0.35), "m9k_ak47" => (1.0, 0.45),
+        "m9k_remington870" => (2.0, 0.6), "m9k_intervention" => (1.6, 0.9), "m9k_rpg7" => (1.3, 0.5), _ => (1.0, 0.45),
+    }
+}
+
+impl Juego {
+    fn m9k_clase(&self) -> Option<String> { self.gmod_clase_arma().map(|c| c.trim_start_matches("gm:").to_string()).filter(|c| c.starts_with("m9k_")) }
+    /// la mira óptica de ahora (aumento, radio, retícula de francotirador, cuánto está apuntando)
+    pub(crate) fn mira_activa(&self) -> Option<(f32, f32, bool, f32)> {
+        if self.jg.ads_k < 0.3 || self.camara_ef() != 0 { return None; }
+        let (z, r, f) = mira_optica(&self.m9k_clase()?)?; Some((z, r, f, self.jg.ads_k))
+    }
+    /// la segunda vista para el lente (con el mismo campo visual dividido por el aumento); true si la puso
+    pub(crate) fn mira_rt(&mut self, m: &mut Motor3d, ojos: [f32; 3], yaw: f32, pitch: f32, lejos: f32) -> bool {
+        let Some((z, _, _, _)) = self.mira_activa() else { return false };
+        let id = self.gm_rt_id("__mira");
+        let fovy = 2.0 * ((self.fov_b.max(20.0).to_radians() / 2.0).tan() / z).atan();
+        let p = crate::comun::persp(fovy, 1.0, 0.05, lejos.max(50.0));
+        let f = [yaw.sin() * pitch.cos(), pitch.sin(), yaw.cos() * pitch.cos()];
+        let vista = jxmotor::mat::mirar(ojos, [ojos[0] + f[0], ojos[1] + f[1], ojos[2] + f[2]], [0.0, 1.0, 0.0]);
+        m.poner_vista_rt(Some(jxmotor::escena::VistaRt { vp: jxmotor::mat::mul(&p, &vista), tex: id, w: 512, h: 512 }));
+        true
+    }
+    /// el lente (la vista aumentada en un círculo, con el borde oscuro) y su retícula: en `extra` (con textura) y `u`
+    pub(crate) fn mira_hud(&self, l: &Letras, extra: &mut Vec<(i64, Vec<f32>)>, wf: f32, hf: f32) {
+        let Some((_, rr, franco, k)) = self.mira_activa() else { return };
+        let Some(&id) = self.gmod.mods.rt_ids.get("__mira") else { return };
+        let (cx, cy, r) = (wf / 2.0, hf / 2.0, hf * rr * (0.75 + 0.25 * k)); let a = ((k - 0.3) / 0.5).clamp(0.0, 1.0);
+        let n = 48; let mut v = Vec::with_capacity(n * 24);
+        for i in 0..n {
+            let (a0, a1) = (i as f32 / n as f32 * std::f32::consts::TAU, (i + 1) as f32 / n as f32 * std::f32::consts::TAU);
+            for (x, y) in [(0.0f32, 0.0f32), (a0.cos(), a0.sin()), (a1.cos(), a1.sin())] { v.extend_from_slice(&[cx + x * r, cy + y * r, 0.5 + x * 0.5, 0.5 - y * 0.5, 1.0, 1.0, 1.0, a]); }
+        }
+        extra.push((id, v));
+        // (encima del lente: el borde y la retícula, con las letras —donde está el blanco—)
+        let mut uu: Vec<f32> = vec![]; let u = &mut uu;
+        // (el borde del lente: anillos oscuros hacia afuera, como el tubo de la mira)
+        for (dr, al) in [(0.0, 0.85), (0.03, 0.6), (0.07, 0.35)] { l.anillo(u, cx, cy, r * (1.0 + dr), [0.02, 0.02, 0.03, al * a]); }
+        let neg = [0.02, 0.02, 0.02, 0.9 * a]; let fino = (hf * 0.0022).max(1.0);
+        if franco {
+            // (francotirador: postes gruesos desde el borde y la cruz fina en el centro, con el punto)
+            let g = (hf * 0.009).max(2.0); let hueco = r * 0.18;
+            l.caja(u, cx - r, cy - g / 2.0, r - hueco, g, 0.0, neg); l.caja(u, cx + hueco, cy - g / 2.0, r - hueco, g, 0.0, neg); l.caja(u, cx - g / 2.0, cy + hueco, g, r - hueco, 0.0, neg);
+            l.caja(u, cx - hueco, cy - fino / 2.0, hueco * 2.0, fino, 0.0, neg); l.caja(u, cx - fino / 2.0, cy - r, fino, r + hueco, 0.0, neg);
+            l.disco(u, cx, cy, fino * 1.6, [0.9, 0.1, 0.1, 0.95 * a]);
+        } else {
+            // (óptica: el punto rojo con un aro fino)
+            l.anillo(u, cx, cy, r * 0.12, [0.95, 0.15, 0.12, 0.8 * a]); l.disco(u, cx, cy, fino * 2.0, [1.0, 0.15, 0.12, 0.95 * a]);
+        }
+        extra.push((TEX_LETRAS, uu));
+    }
+    /// la cruz de la cadera, como CoD: cuatro rayitas que se abren según el arma, moverse, saltar y tirar seguido; se va
+    /// al apuntar. Devuelve false si no es un arma propia (queda la cruz de siempre)
+    /// (cada cuadro, en m9k_paso) lo que se abre la cruz
+    fn cruz_paso(&mut self, dt: f32) {
+        let Some(c) = self.m9k_clase() else { self.jg.cruz_bloom = 0.0; return };
+        let (base, crece) = cruz_base(&c);
+        let tirando = self.apretado(super::Boton::Disparo);
+        self.jg.cruz_bloom = if tirando { (self.jg.cruz_bloom + dt * crece * 4.0).min(1.6) } else { (self.jg.cruz_bloom - dt * 2.5).max(0.0) };
+        let mov = ((self.jug.vel[0].powi(2) + self.jug.vel[2].powi(2)).sqrt() / 6.0).min(1.3);
+        let aire = if self.jug.suelo { 0.0 } else { 1.2 }; let agach = if self.jug.agachado || self.jug.tumbado { -0.25 } else { 0.0 };
+        let objetivo = (base * (1.0 + 0.6 * mov + aire + agach) + self.jg.cruz_bloom * 1.4).max(0.3);
+        self.jg.cruz_k += (objetivo - self.jg.cruz_k) * (dt * 14.0).min(1.0);
+    }
+    pub(crate) fn cruz_dinamica(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) -> bool {
+        if self.m9k_clase().is_none() { return false; }
+        let a = (1.0 - self.jg.ads_k * 1.6).clamp(0.0, 1.0) * if self.jug.tac_k > 0.5 { 0.0 } else { 1.0 };
+        if a <= 0.01 { return true; }
+        let cs = hud_web::css(wf, hf); let (cx, cy) = (wf / 2.0, hf / 2.0);
+        let (gap, la, gr) = (cs * (5.0 + 9.0 * self.jg.cruz_k), 7.0 * cs, (1.6 * cs).max(1.0));
+        for (e, col) in [(cs * 0.8, [0.0, 0.0, 0.0, 0.4 * a]), (0.0, [1.0, 1.0, 1.0, 0.92 * a])] {
+            l.caja(u, cx - gap - la - e, cy - gr / 2.0 - e, la + 2.0 * e, gr + 2.0 * e, 0.0, col); l.caja(u, cx + gap - e, cy - gr / 2.0 - e, la + 2.0 * e, gr + 2.0 * e, 0.0, col);
+            l.caja(u, cx - gr / 2.0 - e, cy - gap - la - e, gr + 2.0 * e, la + 2.0 * e, 0.0, col); l.caja(u, cx - gr / 2.0 - e, cy + gap - e, gr + 2.0 * e, la + 2.0 * e, 0.0, col);
+        }
+        l.disco(u, cx, cy, gr * 0.7, [1.0, 1.0, 1.0, 0.8 * a]);
+        true
     }
 }

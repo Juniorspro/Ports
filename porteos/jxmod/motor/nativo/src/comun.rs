@@ -911,12 +911,20 @@ impl Juego {
     /// qué maneja el jugador (al volante), si maneja
     fn tipo_manejo(&self) -> Option<veh::Tipo> { self.vehs.jugador.filter(|j| j.1 == 0).and_then(|j| self.vehs.de(j.0)).map(|v| v.tipo) }
     /// qué botones se ven: los de la Physics Gun sólo con algo agarrado; la barra de armas, abierta
+    /// el HUD de combate (arma de fuego en la mano, a pie, en un mapa): sin los botones del sandbox
+    pub(crate) fn hud_combate(&self) -> bool {
+        self.mapa.is_some() && self.vehs.jugador.is_none() && (matches!(self.armas.def().tipo, "bala" | "perdigones" | "cohete" | "flecha") || self.gmod_clase_arma().map(|c| c.trim_start_matches("gm:").starts_with("m9k_")).unwrap_or(false))
+    }
     fn boton_visible(&self, b: Boton) -> bool {
         // (en el editor: todos los que se mueven en ese modo, aunque el arma o la situación los escondan)
         if self.ed.activo { return b != Boton::Girar && hud_web::clave(b).is_some_and(|c| hud_web::editable(c, self.ed.veh)); }
         if self.jg.sin_hud() || self.aj.sin_ui { return false; }
         // (con la barra de armas abierta, como la web —#arribaDe escondido—: el arma, la cámara y los emotes, que quedan debajo)
         if self.armas.barra_t > 0.0 && matches!(b, Boton::Arma | Boton::Camara | Boton::Emotes) { return false; }
+        // (el HUD de combate: con un arma de fuego en la mano —del juego o de un mod— se van los botones del sandbox: objetos,
+        // borrar, volar, emotes, el panel de mods, la cámara libre, los ejes del holograma y el celular)
+        if self.hud_combate() && matches!(b, Boton::Objetos | Boton::Deshacer | Boton::Volar | Boton::Emotes | Boton::Jg(jugabilidad::Bj::Mod) | Boton::Jg(jugabilidad::Bj::CamLibre)
+            | Boton::Jg(jugabilidad::Bj::CamL) | Boton::Jg(jugabilidad::Bj::CamR) | Boton::Jg(jugabilidad::Bj::Eje(_)) | Boton::Pj(personajes::Bp::Celular)) { return false; }
         match b {
             // (Ajustes y Salas, desde la pausa y el menú principal, como la web)
             Boton::Ajustes | Boton::Salas => false,
@@ -1451,7 +1459,7 @@ impl Juego {
             let pv = if self.vr.on { None } else { self.mj.por.vista(&p, &vista, cam).map(|(vp, esq, plano)| jxmotor::escena::PortalVista { vp, esq, plano }) };
             m.poner_portal(pv);
             // (los render targets de los addons de GMod: una vista por cuadro a su textura —cámaras, miras, pantallas—; en VR no)
-            if self.vr.on { m.poner_vista_rt(None); } else { self.gm_vistas_rt(m, self.fov_b, mp.lejos); }
+            if self.vr.on { m.poner_vista_rt(None); } else { let lj = mp.lejos; self.gm_vistas_rt(m, self.fov_b, lj); self.mira_rt(m, ojos, yaw, pitch, lj); }
             // (las teles dentro del mundo: el video en su pantalla)
             unsafe { self.med_pantallas(m); }
             m.poner_cuadro(c);
@@ -1652,7 +1660,7 @@ impl Juego {
         let mut ic: Vec<f32> = vec![]; let mut ia: Vec<f32> = vec![];
         let mut u = vec![]; let t = hf * 0.032; let bl = [1.0, 1.0, 1.0, 1.0];
         let usa = self.en_uso;
-        let gm_tex = self.gmod_hud(l, &mut u, wf, hf, t);
+        let mut gm_tex = self.gmod_hud(l, &mut u, wf, hf, t); self.mira_hud(l, &mut gm_tex, wf, hf);
         self.jg_hud_fondo(l, &mut u, wf, hf);
         if self.aj.fps && !self.ed.activo && self.menu.is_none() && self.ajustes.is_none() && !self.ini.pz.abierta && self.ini.panel.is_none() {
             // (debajo de los botones de arriba a la izquierda; en el editor no, que ahí va su ayuda)
@@ -1708,7 +1716,7 @@ impl Juego {
         }
         if self.golpe_t > 0.0 { l.caja(&mut u, 0.0, 0.0, wf, hf, 0.0, [0.7, 0.0, 0.0, (self.golpe_t / 0.4 * 0.35).min(0.35)]); }
         // (la mira de la web —#mira—: una cruz blanca de 14 px con su sombrita)
-        if !abierto && self.mapa.is_some() && !self.jg.sin_hud() {
+        if !abierto && self.mapa.is_some() && !self.jg.sin_hud() && self.mira_activa().is_none() && !self.cruz_dinamica(l, &mut u, wf, hf) {
             let c = hud_web::css(wf, hf); let (cx, cy) = (wf / 2.0, hf / 2.0); let (la, gr) = (14.0 * c, 2.0 * c);
             for (e, col) in [(1.0 * c, [0.0, 0.0, 0.0, 0.35]), (0.0, [1.0, 1.0, 1.0, 0.9])] {
                 l.caja(&mut u, cx - la / 2.0 - e, cy - gr / 2.0 - e, la + 2.0 * e, gr + 2.0 * e, 0.0, col); l.caja(&mut u, cx - gr / 2.0 - e, cy - la / 2.0 - e, gr + 2.0 * e, la + 2.0 * e, 0.0, col);

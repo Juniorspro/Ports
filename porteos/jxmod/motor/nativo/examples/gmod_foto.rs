@@ -350,6 +350,7 @@ fn main() {
         }
         j.gmod_guardar_arma(); if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == "Akm") { j.armas.elegir(&mut j.fis, i); } paso(&mut j, &mut m, 60);
         let (wf, hf) = (w as f32, h as f32);
+        foto(&mut m, "m9k_cadera"); { let (fx, fy) = pos_boton(wf, hf, Boton::Disparo); j.dedo_abajo(33, fx, fy, wf, hf); paso(&mut j, &mut m, 14); foto(&mut m, "m9k_cadera_tiro"); j.dedo_arriba(33); paso(&mut j, &mut m, 40); }
         let (bx, by) = pos_boton(wf, hf, Boton::Disparo2); j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 40); foto(&mut m, "m9k_apuntando"); let bc = j.gmod_boca_camara(); println!("apuntando: boca en la cámara {:?} → en pantalla x {:.3} y {:.3} (del centro, en fracción del ancho visible)", bc, bc.map(|b| b[0] / b[2]).unwrap_or(9.0), bc.map(|b| b[1] / b[2]).unwrap_or(9.0));
         let (fx, fy) = pos_boton(wf, hf, Boton::Disparo); j.dedo_abajo(32, fx, fy, wf, hf); paso(&mut j, &mut m, 3); foto(&mut m, "m9k_apuntando_tiro"); paso(&mut j, &mut m, 10); j.dedo_arriba(32);
         j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 30);

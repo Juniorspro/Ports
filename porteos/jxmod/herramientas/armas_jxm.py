@@ -45,6 +45,11 @@ def txt(b): return b.decode('latin1')
 lua_armas = {}
 for k, v in todo.items():
     m = re.match(r'lua/weapons/([^/.]+)(?:\.lua|/.*)$', k)
+    if m and m.group(1) == 'bobs_scoped_base' and k.endswith('shared.lua'):
+        # (las miras como Warzone: el juego dibuja el aumento dentro del lente —una segunda vista— y el arma se sigue viendo;
+        # acá se saca el acercamiento de toda la pantalla, que no se esconda el arma y el dibujo negro de la mira de M9K)
+        t = txt(v).replace('self.Owner:SetFOV( 75/self.Secondary.ScopeZoom, 0.15 )', 'self.Owner:SetFOV( 0, 0.15 )').replace('self.Owner:DrawViewModel(false)', 'self.Owner:DrawViewModel(true)')
+        t = t.replace('function SWEP:DrawHUD()', 'function SWEP:DrawHUD() do return end', 1); v = t.encode('latin1')
     if m and (m.group(1) in ARMAS or m.group(1) in BASES):
         if m.group(1) in ARMAS:
             t = txt(v); t = re.sub(r'(SWEP\.Category\s*=\s*)"[^"]*"', r'\1"JXMod"', t); v = t.encode('latin1'); lua_armas[m.group(1)] = lua_armas.get(m.group(1), '') + t
