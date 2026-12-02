@@ -484,6 +484,7 @@ impl Juego {
         if self.ini_dedo_abajo(id, x, y, w, h) { return; }
         // (la tarjeta de la votación de un addon para el server)
         if self.mapa.is_some() && self.gms_toque(x, y, w, h) { return; }
+        if self.chat_rapido_toque(x, y, w, h) { return; }
         // (un menú de un addon abierto —Derma con MakePopup—: el toque es suyo si cae en uno de sus paneles)
         if self.gmod.vgui_dedo.is_none() && self.mapa.is_some() {
             let k = self.gmod.escala_lua().max(1e-3);
@@ -502,7 +503,8 @@ impl Juego {
             match b {
                 Boton::Ajustes => { self.menu = None; self.ajustes = Some(0); }
                 Boton::Salas => self.abrir_salas(),
-                Boton::Chat => self.pedir_texto(Escribir::Chat, "Decir en la sala", "", 120, false),
+                // (el chat: primero las frases de un toque; «Escribir…» abre el teclado)
+                Boton::Chat => self.en_red.rapido = !self.en_red.rapido,
                 Boton::Micro => self.vz_boton(),
                 Boton::Emotes => self.emo_apretar(id, x, y),
                 // (manejando, la cámara del vehículo: adentro o afuera; en primera mira adelante, como la web)

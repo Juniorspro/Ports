@@ -849,6 +849,8 @@ impl Juego {
         self.pill_hud(l, u, wf, hf);
         // (la votación de un addon para el server de la sala)
         self.gms_dibujar(l, u, wf, hf);
+        // (el chat rápido: frases de un toque)
+        self.chat_rapido_dibujar(l, u, wf, hf);
         extra
     }
     /// las órdenes 2D del Lua (las de la HUD o las de un cam.Start3D2D) en vértices de la interfaz [x, y, u, v, r, g, b, a]:

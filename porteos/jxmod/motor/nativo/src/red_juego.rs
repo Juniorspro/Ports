@@ -22,6 +22,8 @@ pub struct EnRed {
     cosas: HashMap<String, u32>, de_otros: HashSet<u32>,
     /// el panel de salas abierto (y cuánto se bajó la lista)
     pub panel: bool, pub scroll: f32,
+    /// el chat rápido abierto (frases de un toque, sin teclado)
+    pub rapido: bool,
     /// conectarse a la sala cuando termine de cargar su mapa
     empezar: bool, habia_mapa: bool,
     /// el reloj de la física del jugador (J.reloj) y si ya se le dieron los mapas y los prefabs del juego
@@ -66,7 +68,7 @@ impl EnRed {
         let mut red = Red::nueva(leer("red_id.txt").as_deref(), &nombre);
         if let Some(d) = datos { let _ = std::fs::write(d.join("red_id.txt"), &red.id); }
         if let Some(s) = leer("salas.json") { red.poner_mias_json(&s); }
-        EnRed { red, puente: None, local: Local::default(), cuerpos: HashMap::new(), emotes: HashMap::new(), cosas: HashMap::new(), de_otros: HashSet::new(), panel: false, scroll: 0.0,
+        EnRed { red, rapido: false, puente: None, local: Local::default(), cuerpos: HashMap::new(), emotes: HashMap::new(), cosas: HashMap::new(), de_otros: HashSet::new(), panel: false, scroll: 0.0,
             empezar: false, habia_mapa: false, reloj: 0.0, listo: false, firma: (0, 0), desde_red: false, datos: datos.map(|d| d.to_path_buf()), chat: vec![], bocinas: HashMap::new(), boc_mia: false, turbo_env: false }
     }
     /// ¿estoy en una sala?
@@ -482,4 +484,36 @@ fn rayo_capsula(o: [f32; 3], d: [f32; 3], a: [f32; 3], b: [f32; 3], r: f32) -> O
     let (ox, oz) = (o[0] - a[0], o[2] - a[2]); let (qa, qb, qc) = (d[0] * d[0] + d[2] * d[2], ox * d[0] + oz * d[2], ox * ox + oz * oz - r * r);
     if qa > 1e-9 { let disc = qb * qb - qa * qc; if disc >= 0.0 { let t = (-qb - disc.sqrt()) / qa; let y = o[1] + d[1] * t; if t >= 0.0 && y >= a[1] && y <= b[1] { mejor = mejor.min(t); } } }
     if mejor < f32::MAX { Some(mejor) } else { None }
+}
+
+/// las frases del chat rápido (sin teclado)
+pub const FRASES: [&str; 12] = ["¡Hola!", "¡Vení!", "Seguime", "¡Ayuda!", "Jajaja", "GG", "¡Bien ahí!", "Esperá", "¿Jugamos?", "Cuidado", "¡Gracias!", "Me voy, chau"];
+impl Juego {
+    /// el chat rápido: las frases en dos columnas, «Escribir…» y «Cerrar» (rectángulos y qué hace cada uno: la frase, 100 escribir, 101 cerrar)
+    fn chat_rapido_geo(&self, w: f32, h: f32) -> Vec<([f32; 4], usize)> {
+        let (bw, bh) = ((w * 0.17).max(130.0), (h * 0.075).max(34.0)); let x0 = (w - bw * 2.0 - 8.0) / 2.0; let y0 = h * 0.16;
+        let mut v: Vec<([f32; 4], usize)> = FRASES.iter().enumerate().map(|(i, _)| ([x0 + (i % 2) as f32 * (bw + 8.0), y0 + (i / 2) as f32 * (bh + 6.0), bw, bh], i)).collect();
+        let yf = y0 + (FRASES.len() / 2) as f32 * (bh + 6.0);
+        v.push(([x0, yf, bw, bh], 100)); v.push(([x0 + bw + 8.0, yf, bw, bh], 101)); v
+    }
+    pub(crate) fn chat_rapido_dibujar(&self, l: &Letras, u: &mut Vec<f32>, w: f32, h: f32) {
+        if !self.en_red.rapido { return; }
+        for (r, k) in self.chat_rapido_geo(w, h) {
+            let (txt, c) = match k { 100 => ("Escribir…", [0.16, 0.68, 0.9, 0.92]), 101 => ("Cerrar", [0.55, 0.18, 0.16, 0.9]), _ => (FRASES[k], [0.07, 0.24, 0.38, 0.88]) };
+            l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.3, c);
+            let ts = r[3] * 0.42; let tw = l.ancho(ts, txt); l.texto(u, r[0] + (r[2] - tw) / 2.0, r[1] + (r[3] - ts) / 2.0, ts, [1.0; 4], txt);
+        }
+    }
+    /// un toque con el chat rápido abierto: manda la frase (o abre el teclado, o cierra); true si lo tomó
+    pub(crate) fn chat_rapido_toque(&mut self, x: f32, y: f32, w: f32, h: f32) -> bool {
+        if !self.en_red.rapido { return false; }
+        let Some((_, k)) = self.chat_rapido_geo(w, h).into_iter().find(|(r, _)| x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]) else { return false };
+        self.en_red.rapido = false;
+        match k {
+            100 => self.pedir_texto(Escribir::Chat, "Decir en la sala", "", 120, false),
+            101 => {}
+            _ => { let t = FRASES[k].to_string(); if self.en_red.en_sala() { self.en_red.red.chat(&t, None); let n = self.en_red.red.nombre.clone(); self.en_red.al_chat(format!("{n}: {t}")); } }
+        }
+        true
+    }
 }
