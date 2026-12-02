@@ -65,6 +65,8 @@ use herramientas::{Herramientas, Logica, Valor};
 #[path = "teclas_mod.rs"] pub mod teclas_mod;
 // (los mapas propios con las texturas de GMod: JX_Plaza)
 #[path = "mapas_jx.rs"] pub mod mapas_jx;
+/// el lobby navideño (Frutiger Aero): el mapa armado en código y lo que pasa en él
+#[path = "lobby_mapa.rs"] pub mod lobby_mapa;
 // (el pad de memes: memes.js)
 #[path = "memes_juego.rs"] pub mod memes_juego;
 // (la partida en el Wi-Fi: lan.js)
@@ -450,6 +452,11 @@ impl Juego {
     /// elegir el mapa por su nombre (se arma en el cuadro siguiente)
     /// (pruebas) el catálogo de una categoría del menú de objetos (Props, Vehicles…)
     #[doc(hidden)] pub fn prueba_catalogo(&self, cat: &str) -> Vec<(String, Vec<String>)> { self.paq.as_ref().map(|p| objetos::menu(&p.d, cat)).unwrap_or_default() }
+    /// al lobby (no está en la lista de mapas: se agrega al final, así no corre los números de los demás)
+    pub fn ir_al_lobby(&mut self) -> bool {
+        if !self.mapas.iter().any(|m| m == lobby_mapa::LOBBY) { self.mapas.push(lobby_mapa::LOBBY.to_string()); }
+        self.poner_mapa(lobby_mapa::LOBBY)
+    }
     pub fn poner_mapa(&mut self, nombre: &str) -> bool {
         match self.mapas.iter().position(|m| m == nombre) { Some(i) => { self.mapa_i = i; self.recargar = true; true } None => false }
     }
@@ -1060,7 +1067,7 @@ impl Juego {
         self.aero = None; self.tubo_ok = false;
         self.mapas_vaciado();
         let Some(paq) = self.paq.as_mut() else { return };
-        match if nombre.starts_with("WS_") { self.mapa_ws(m, nombre) } else if nombre.starts_with("JX_") { self.mapa_jx(m, nombre) } else { mapa::armar(paq, nombre, 1024, 750.0) } {
+        match if nombre.starts_with("WS_") { self.mapa_ws(m, nombre) } else if nombre.starts_with("JX_") { self.mapa_jx(m, nombre) } else if nombre == lobby_mapa::LOBBY { self.mapa_lobby(m, nombre) } else { mapa::armar(paq, nombre, 1024, 750.0) } {
             Ok(mp) => {
                 if let Err(e) = unsafe { m.cargar(&mp.esc) } { self.aviso = Some((format!("mapa {nombre}: {e}"), Instant::now())); }
                 let sp = mp.spawns.first().map(|s| s.0).unwrap_or([0.0, 1.0, 0.0]);

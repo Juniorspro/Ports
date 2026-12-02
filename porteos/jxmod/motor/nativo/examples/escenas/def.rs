@@ -50,6 +50,20 @@ pub fn correr(j: &mut Juego, m: &mut Motor3d, modo: &str, quiero: &dyn Fn(&str) 
                 sin_camara(j);
             }
         }
+        "lobby" => {
+            if !j.ir_al_lobby() { println!("no hay lobby"); return; }
+            for _ in 0..1200 { paso(j, m, 1); if j.mapa.as_ref().map(|mp| mp.nombre == "LB_Navidad").unwrap_or(false) { break; } }
+            j.aj.sin_ui = true; j.aj.fps = false; j.aj.ciclo = false; j.pjs.prueba_sin_hud = true; j.aj.hora = 15.5;
+            let sp = j.mapa.as_ref().map(|mp| mp.spawns.clone()).unwrap_or_default(); println!("spawns {}", sp.len());
+            if let Some((p, y)) = sp.first() { j.poner_ojos([p[0], p[1] + 0.72, p[2]], y.unwrap_or(0.0), 0.0); j.jug.noclip = false; }
+            paso(j, m, 30);
+            let vistas: [(&str, [f32; 3], [f32; 3]); 10] = [
+                ("v1_spawn", [0.0, 2.2, 31.0], [0.0, 12.0, 0.0]), ("v2_alto", [60.0, 40.0, 60.0], [0.0, 8.0, 0.0]), ("v3_portal", [0.0, 3.0, 80.0], [0.0, 6.0, 112.0]),
+                ("v4_aire", [150.0, 180.0, 150.0], [0.0, 0.0, 0.0]), ("v5_servers", [0.0, 25.0, 200.0], [0.0, 22.0, 240.0]), ("v6_deportes", [150.0, 30.0, 120.0], [190.0, 0.0, 60.0]),
+                ("v7_social", [150.0, 40.0, -150.0], [170.0, 0.0, -250.0]), ("v8_pvp", [-100.0, 25.0, -110.0], [-130.0, 0.0, -170.0]), ("v9_trofeos", [-140.0, 3.0, 50.0], [-170.0, 3.0, 55.0]), ("v10_plaza", [18.0, 1.8, 18.0], [-10.0, 3.0, -10.0])];
+            for (n, o, mira) in vistas { if !quiero(n) { continue; } camara(j, o, [mira[0] - o[0], mira[1] - o[1], mira[2] - o[2]]); paso(j, m, 4); foto(m, n); }
+            sin_camara(j);
+        }
         _ => println!("modo {modo}: nada"),
     }
     let _ = sal;
