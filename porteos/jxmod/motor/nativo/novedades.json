@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.89",
+  "f": "2026-12-02",
+  "es": "Al morir (o ahogarte), tu cuerpo cae como muñeco con la velocidad que llevabas y la cámara lo sigue desde afuera unos segundos; después reaparecés con la vida llena.",
+  "en": "When you die (or drown), your body falls as a ragdoll with the speed you had and the camera follows it from outside for a few seconds; then you respawn with full health."
+ },
+ {
   "v": "0.88",
   "f": "2026-12-02",
   "es": "Chat rápido: el botón de chat ahora abre frases de un toque (¡Hola!, ¡Vení!, Seguime, ¡Ayuda!, Jajaja, GG, ¡Bien ahí!, Esperá, ¿Jugamos?, Cuidado, ¡Gracias!, Me voy, chau) para hablar sin teclado; «Escribir…» abre el teclado como antes.",

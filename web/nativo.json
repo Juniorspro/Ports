@@ -1,9 +1,9 @@
 {
- "codigo": 26112755,
- "version": "0.88",
+ "codigo": 26112756,
+ "version": "0.89",
  "apk": "jxmod/JXModNativo.apk",
  "tam": 100368484,
- "sha256": "b05443d37038bb5105a885a3cb4b9387e3622fde1e2082cf107faf9f2138339b",
- "notas_es": "Chat rápido: el botón de chat abre frases de un toque (¡Hola!, Seguime, ¡Ayuda!, GG…) sin teclado; Escribir… abre el teclado.",
- "notas_en": "Quick chat: the chat button opens one-tap phrases (Hi!, Follow me, Help!, GG…) without a keyboard; Write… opens the keyboard."
+ "sha256": "198144ae46089bd411a851c4d5f8936bc7a263ae2212a572ee7df4e437d2b9af",
+ "notas_es": "Al morir, tu cuerpo cae como muñeco y la cámara lo sigue desde afuera antes de reaparecer.",
+ "notas_en": "When you die, your body falls as a ragdoll and the camera follows it from outside before respawning."
 }
