@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.90",
+  "f": "2026-12-02",
+  "es": "Herramienta de cámara (como la de GMod): en Props → Opciones, «Poner cámara» deja una cámara donde estás mirando (hasta 9), «Ver cámaras» pasa de una a otra y vuelve a tus ojos, y «Borrar cámaras» las saca.",
+  "en": "Camera tool (like GMod's): in Props → Options, «Place camera» leaves a camera where you are looking (up to 9), «View cameras» switches between them and back to your eyes, and «Delete cameras» removes them."
+ },
+ {
   "v": "0.89",
   "f": "2026-12-02",
   "es": "Al morir (o ahogarte), tu cuerpo cae como muñeco con la velocidad que llevabas y la cámara lo sigue desde afuera unos segundos; después reaparecés con la vida llena.",
