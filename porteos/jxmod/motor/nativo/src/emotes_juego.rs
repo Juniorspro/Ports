@@ -59,6 +59,8 @@ pub struct Emo {
     pub clips: HashMap<String, Arc<Captura>>, faltan: HashSet<String>, bajada: Option<(Sender<(String, Option<Vec<u8>>)>, Receiver<(String, Option<Vec<u8>>)>)>,
     /// los de la gente que llegaron por la red (EMO.remotos) y los pedidos (cuándo se puede volver a pedir)
     remotos: HashMap<String, Value>, pedidos: HashMap<String, f32>,
+    /// la tienda de emotes (emoTienda): los instalados se leyeron, la lista se pidió y lo que llega del hilo
+    tienda_leida: bool, tienda_pedida: bool, tienda: Option<std::sync::Arc<std::sync::Mutex<Option<Vec<(String, Value)>>>>>,
     pub panel: Option<PanelEmo>, pub rul: Rul,
     /// el emote propio que espera su clip (se bajaba) y el de cada uno de los demás que espera el suyo
     quiero: Option<String>, rem_pend: HashMap<String, String>,
@@ -598,3 +600,44 @@ pub fn estrella(l: &Letras, u: &mut Vec<f32>, cx: f32, cy: f32, r: f32, col: [f3
     let p = |k: usize, rr: f32| { let a = -std::f32::consts::FRAC_PI_2 + k as f32 * std::f32::consts::PI / 5.0; [cx + a.cos() * rr, cy + a.sin() * rr] };
     for k in 0..5 { let (a, b, c) = (p(k * 2, r), p(k * 2 + 1, r * 0.45), p((k * 2 + 9) % 10, r * 0.45)); tri(l, u, [cx, cy], c, a, col); tri(l, u, [cx, cy], a, b, col); }
 }
+
+/// emoTiendaCargar + emoInstalar: las animaciones más populares de la tienda (lista?tipo=anim), cada una validada (formato
+/// rezobox-anim, con su clip), como (id, {nombre, cat, clip})
+fn tienda_bajar(h: &jxjuego::red::Http) -> Vec<(String, Value)> {
+    let base = super::gmod_juego::TIENDA_URL; let mut v = vec![];
+    let Ok((200, t)) = h("GET", &format!("{base}lista?tipo=anim&q=&orden=pop&p=0"), &[], None) else { return v };
+    let Ok(d) = serde_json::from_str::<Value>(&t) else { return v };
+    for it in d["items"].as_array().into_iter().flatten().take(40) {
+        let Some(id) = it["id"].as_str().filter(|s| s.len() == 8 && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())) else { continue };
+        let Ok((200, t2)) = h("GET", &format!("{base}item/{id}"), &[], None) else { continue };
+        let Ok(m) = serde_json::from_str::<Value>(&t2) else { continue };
+        if m["formato"].as_str() != Some("rezobox-anim") || !m["clip"].is_object() || t2.len() > 400_000 { continue; }
+        let nombre: String = m["nombre"].as_str().unwrap_or(id).chars().filter(|c| !c.is_control()).take(32).collect();
+        v.push((id.to_string(), serde_json::json!({ "nombre": nombre, "cat": m["cat"].as_str().unwrap_or("baile"), "clip": m["clip"], "tienda": true })));
+    }
+    v
+}
+impl Juego {
+    fn emo_tienda_archivo(&self) -> Option<std::path::PathBuf> { self.datos.as_ref().map(|d| d.join("emotes_tienda.json")) }
+    /// cada cuadro: los emotes de la tienda instalados (guardados) y, una vez por sesión, los más populares que falten
+    pub(crate) fn emo_tienda_paso(&mut self) {
+        if !self.pjs.emo.tienda_leida {
+            self.pjs.emo.tienda_leida = true;
+            if let Some(v) = self.emo_tienda_archivo().and_then(|f| std::fs::read_to_string(f).ok()).and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
+                for (k, x) in v.as_object().into_iter().flatten() { self.pjs.emo.remotos.entry(k.clone()).or_insert_with(|| x.clone()); }
+            }
+        }
+        if !self.pjs.emo.tienda_pedida { if let Some(h) = self.soc.http.clone() {
+            self.pjs.emo.tienda_pedida = true; let r = std::sync::Arc::new(std::sync::Mutex::new(None)); self.pjs.emo.tienda = Some(r.clone());
+            std::thread::spawn(move || { let l = tienda_bajar(&h); if let Ok(mut g) = r.lock() { *g = Some(l); } });
+        } }
+        let llego = self.pjs.emo.tienda.as_ref().and_then(|r| r.lock().ok().and_then(|mut g| g.take()));
+        if let Some(l) = llego {
+            self.pjs.emo.tienda = None; if l.is_empty() { return; }
+            for (k, x) in l { self.pjs.emo.remotos.insert(k, x); }
+            let guardar: serde_json::Map<String, Value> = self.pjs.emo.remotos.iter().filter(|(_, x)| x["tienda"].as_bool().unwrap_or(false)).map(|(k, x)| (k.clone(), x.clone())).collect();
+            if let Some(f) = self.emo_tienda_archivo() { let _ = std::fs::write(f, Value::Object(guardar).to_string()); }
+        }
+    }
+}
+

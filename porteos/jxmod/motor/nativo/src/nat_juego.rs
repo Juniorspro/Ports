@@ -18,6 +18,8 @@ pub struct Nat {
     pub volando: bool, pub scp: bool,
     /// tirado como muñeco: el NPC muñeco con el cuerpo (o pedido, esperando el cuadro: None con `pedir_rag`)
     pub rag: Option<u32>, pedir_rag: bool,
+    /// el muñeco de otro de la sala que tiro yo con la Physics Gun (natRed «jalar»): su ID, a qué distancia y cuándo mandé
+    pub jalo: Option<(String, f32, f32)>,
     /// muerto: hace cuánto (el cuerpo cae como muñeco y la cámara lo sigue unos segundos antes de reaparecer)
     pub muerte: Option<f32>, pub fin_muerte: bool,
     /// otro de la sala me tira del muñeco (natRed «jalar»): el cuerpo, adónde y cuándo llegó
@@ -67,6 +69,27 @@ impl Juego {
         if jxjuego::red::verdad(d.get("fin")) { self.jg.nat.jalado = None; if let (Some(v), Some(b)) = (v3("v", 80.0), self.fis.cuerpo_mut(c)) { b.vel = v; b.despertar(); } return; }
         if let Some(p) = v3("p", 1e4) { self.jg.nat.jalado = Some((c, [p[0] as f32, p[1] as f32, p[2] as f32], self.jg.t)); }
     }
+    /// la Physics Gun sobre el muñeco de otro de la sala: agarrarlo (se lo tira hacia donde miro) o soltarlo con envión
+    pub(crate) fn nat_jalar_toque(&mut self, primario: bool) -> bool {
+        if self.armas.def().n != "PhysicsGun" || !self.en_red.en_sala() { return false; }
+        if self.jg.nat.jalo.is_some() { self.nat_soltar_jalo(); return true; }
+        if !primario || self.armas.agarre.is_some() { return false; }
+        let (o, f) = (self.ojos_ult, self.mira()); let mut mejor: Option<(String, f32)> = None;
+        for r in self.en_red.red.remotos() {
+            if !r.rag || !r.visible { continue; }
+            let c = [r.pos[0] as f32 - o[0], r.pos[1] as f32 - 0.6 - o[1], r.pos[2] as f32 - o[2]]; let t = c[0] * f[0] + c[1] * f[1] + c[2] * f[2];
+            if !(0.5..50.0).contains(&t) { continue; }
+            let d2 = (c[0] * c[0] + c[1] * c[1] + c[2] * c[2]) - t * t; if d2 > 0.75 * 0.75 { continue; }
+            if mejor.as_ref().map(|m| t < m.1).unwrap_or(true) { mejor = Some((r.id.clone(), t)); }
+        }
+        let Some((id, d)) = mejor else { return false };
+        self.jg.nat.jalo = Some((id, d, -1.0)); self.sonido.tocar("PG_fire", 0.5, 1.0, None); true
+    }
+    fn nat_soltar_jalo(&mut self) {
+        let Some((id, _, _)) = self.jg.nat.jalo.take() else { return };
+        let f = self.mira(); self.en_red.red.publicar("a", &serde_json::json!({ "k": "jalar", "to": id, "fin": true, "v": [f[0] * 4.0, f[1] * 4.0 + 1.0, f[2] * 4.0] }).to_string(), false);
+        self.sonido.tocar("PG_Off", 0.5, 1.0, None);
+    }
     /// natRag: tirarse como muñeco (en el cuadro se arma el muñeco con tu cuerpo) o levantarse donde quedó la cadera
     pub(super) fn nat_rag(&mut self, si: bool) {
         if si {
@@ -96,6 +119,12 @@ impl Juego {
     }
     /// natPaso y natMover: cada cuadro, lo que mueve al jugador el mod (a pasos de 1/120 s, como el jugador)
     pub(super) unsafe fn nat_paso(&mut self, m: &mut Motor3d, dt: f32) {
+        // (el muñeco de otro que tiro: adónde, diez veces por segundo)
+        if let Some((id, d, t)) = self.jg.nat.jalo.clone() {
+            if self.armas.def().n != "PhysicsGun" || !self.en_red.red.remotos().iter().any(|r| r.id == id && r.rag) { self.nat_soltar_jalo(); }
+            else if self.jg.t - t > 0.1 { let (o, f) = (self.ojos_ult, self.mira()); let p = [o[0] + f[0] * d, o[1] + f[1] * d, o[2] + f[2] * d];
+                self.en_red.red.publicar("a", &serde_json::json!({ "k": "jalar", "to": id, "h": 0, "p": p }).to_string(), false); if let Some(j) = self.jg.nat.jalo.as_mut() { j.2 = self.jg.t; } }
+        }
         if self.jg.nat.volando && (self.jug.vida <= 0.0 || self.vehs.jugador.is_some()) { self.nat_volar(false); }
         if (self.jg.nat.rag.is_some() || self.jg.nat.pedir_rag) && self.jug.vida <= 0.0 && self.jg.nat.muerte.is_none() { self.nat_rag(false); }
         if let Some(t) = self.jg.nat.muerte.as_mut() { *t += dt; }

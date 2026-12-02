@@ -235,7 +235,7 @@ impl Juego {
         self.pjs.t += dt;
         // (la skin elegida en otro lado —el panel de Personajes del inicio— queda guardada también acá, salvo una prestada)
         if self.pjs.cargado && self.jg.skin_pedido.is_none() && self.skin != self.pjs.prefs.skin { self.pjs.prefs.skin = self.skin.clone(); self.pjs_guardar(); }
-        self.pji_recibir();
+        self.pji_recibir(); self.emo_tienda_paso();
         if self.mapa.is_none() { return; }
         self.pjs_iconos(m);
         self.pji_paso(m);
@@ -742,6 +742,7 @@ impl Juego {
             "cic" => self.cic_red(de, d),
             "catap" | "omega" | "omegab" => self.art_red(k, d),
             "jalar" => self.nat_red(d),
+            "grc" => self.grieta_red(d),
             _ => {}
         }
     }

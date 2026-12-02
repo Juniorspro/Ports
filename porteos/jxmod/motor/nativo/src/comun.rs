@@ -290,7 +290,7 @@ pub struct Juego {
     /// la física de los objetos (fisica.rs), las formas de choque de los prefabs y el tiempo que sobra para su paso fijo
     pub fis: Fisica, cat_fis: Option<Catalogo>, acum_fis: f32,
     /// las armas (la Physics Gun y la Gravity Gun) y dónde estaban los ojos en el último cuadro (para apuntar)
-    pub armas: Armas, ojos_ult: [f32; 3],
+    pub armas: Armas, pub(crate) ojos_ult: [f32; 3],
     /// el sonido espacial: lo que midió cada uno de los 14 rayos, cuál toca y hace cuánto se revisaron los bucles
     acu_d: [f32; 14], acu_i: usize, acu_t: f32,
     /// el cuerpo del jugador (personaje.rs: se ve en tercera persona y de frente), la cámara (0 primera, 1 tercera, 2 de
@@ -513,7 +513,7 @@ impl Juego {
                 Boton::Volar => { self.jug.noclip = !self.jug.noclip; self.avisar(if self.jug.noclip { "Volar: prendido".into() } else { "Volar: apagado".into() }); }
                 Boton::Objetos => { if !self.catalogo.is_empty() { self.menu = Some(Menu::nuevo()); } }
                 Boton::Disparo | Boton::Disparo2 | Boton::Recargar if self.gmod_arma_activa() || self.pill_on() => {}
-                Boton::Disparo | Boton::Disparo2 if self.ent_con_physgun(b == Boton::Disparo) => {}
+                Boton::Disparo | Boton::Disparo2 if self.ent_con_physgun(b == Boton::Disparo) || self.nat_jalar_toque(b == Boton::Disparo) => {}
                 Boton::Disparo | Boton::Disparo2 => {
                     self.armas_con_npc(b == Boton::Disparo);
                     // (lanzar con la Gravity Gun: el gesto de tiro en el cuerpo; la Physics Gun no tiene)
@@ -902,7 +902,7 @@ impl Juego {
     /// el catálogo de una pestaña del menú (0 Props, 1 NPCs, 2 Vehículos)
     fn cat(&self, pestana: usize) -> &Vec<(String, Vec<String>)> { match pestana { 1 => &self.cat_npc, 2 => &self.cat_veh, _ => &self.catalogo } }
     /// hacia dónde mira (miraDir)
-    fn mira(&self) -> [f32; 3] { let (y, p) = (self.jug.yaw, self.jug.pitch); [y.sin() * p.cos(), p.sin(), y.cos() * p.cos()] }
+    pub(crate) fn mira(&self) -> [f32; 3] { let (y, p) = (self.jug.yaw, self.jug.pitch); [y.sin() * p.cos(), p.sin(), y.cos() * p.cos()] }
     /// qué maneja el jugador (al volante), si maneja
     fn tipo_manejo(&self) -> Option<veh::Tipo> { self.vehs.jugador.filter(|j| j.1 == 0).and_then(|j| self.vehs.de(j.0)).map(|v| v.tipo) }
     /// qué botones se ven: los de la Physics Gun sólo con algo agarrado; la barra de armas, abierta
@@ -1267,7 +1267,7 @@ impl Juego {
                 pj.sentar(paq, asiento);
                 let jp = self.jug.pos; let piso = [jp[0], jp[1] - 0.95, jp[2]];
                 let agua = if self.jug.nada { self.jug.aguas.iter().find(|v| jp[0] >= v[0] && jp[0] <= v[3] && jp[2] >= v[2] && jp[2] <= v[5] && piso[1] < v[4]).map(|v| v[4]) } else { None };
-                let e = personaje::Estado { piso, vel: self.jug.vel, yaw: self.jug.yaw, mira: -self.jug.pitch, en_suelo: self.jug.suelo || self.jug.noclip, agachado: self.jug.agachado, agua };
+                let e = personaje::Estado { piso, vel: self.jug.vel, yaw: self.jug.yaw, mira: -self.jug.pitch, en_suelo: self.jug.suelo || self.jug.noclip, agachado: self.jug.agachado && self.jug.tumb_k < 0.5, agua };
                 let e = jugabilidad::estado(&self.jg, e); pj.animar(dt, &e);
                 jugabilidad::pose_jugador(&mut self.jg, pj, &self.jug, self.mapa.as_ref().map(|m| &m.mundo), cam_ef, dt);
                 personajes::pose_jugador(&mut self.pjs, pj, self.armas.def().tipo == "celu", self.emote.is_some(), en_veh.is_some());

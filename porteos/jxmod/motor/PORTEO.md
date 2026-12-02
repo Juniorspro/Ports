@@ -95,7 +95,7 @@ Cada archivo de la web y dónde quedó en la nativa (lo de jugabilidad.rs, una v
 | iconos.js, novedades.js | ✔ | nativo/iconos.rs, paneles_juego.rs |
 | musica.js | ◐ | nativo/musica_juego.rs: la estación Casual (los 35 de Kevin MacLeod del paquete a_musica, que se baja una vez y suena sin internet), mezclada y en bucle en el menú, con fundido al jugar, sigue donde iba y la placa de lo que suena con su crédito; se apaga en Opciones → Sonido → Música del menú (las otras estaciones son de YouTube y Mi música pide elegir archivos: no están) |
 | milogo.js | ◐ (Ajustes → Controles → Tu logo: elegir una imagen —Android la pasa a PNG de 512 px— y El de JXMod; y el acceso directo con tu logo en la pantalla de inicio) | nativo/inicio_juego.rs, Archivo.java |
-| fondovideo.js, iconoapp.js | ✘ | (el fondo del inicio usa las fotos de las escenas, no el video) |
+| fondovideo.js, iconoapp.js | ✔ | nativo/fondo_video.rs + FondoVideo.java (los fondos en video del menú navideño) |
 | camlibre.js | ✔ | nativo/jugabilidad.rs |
 | cajanegra.js | ✔ | nativo/caja_negra.rs: el latido de cada cuadro y los pasos riesgosos (abrir un motor, armar un mapa, montar un addon); si pasan 10 s sin cuadros con la app a la vista queda escrito trabado.txt y la próxima vez que abre se muestra, como los errores (que ahora también llevan lo último que hacía) |
 | banco.js | ✔ | nativo/banco_juego.rs (Opciones → Motor → Comparar los motores): cada motor —Vulkan, OpenGL 3, OpenGL 2— se abre en la misma ventana, 3 s para asentarse y 12 s midiendo con la cámara dando una vuelta, con la calidad elegida (Alto si es Automático) y sin la resolución dinámica; vuelve al de antes y muestra la tabla con «Usar» el más rápido |

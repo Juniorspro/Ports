@@ -322,6 +322,18 @@ fn main() {
             println!("toolgun remove: pantallas mías {}", j.jg.ents.lista.iter().filter(|e| e.t == "pantalla" && e.dueno.is_none()).count());
         }
     }
+    if hace("deslizar") {
+        // (correr y deslizarse; cuerpo a tierra: la velocidad, el alto de los ojos y el cuerpo acostado en tercera persona)
+        j.jug.noclip = false; j.jug.pitch = 0.0; paso(&mut j, &mut m, 30);
+        caminar(&mut j, true); paso(&mut j, &mut m, 50); let v0 = j.jug.vel; let hv0 = (v0[0] * v0[0] + v0[2] * v0[2]).sqrt();
+        j.jg.desliz_pedido = true; paso(&mut j, &mut m, 2); let v1 = j.jug.vel; let hv1 = (v1[0] * v1[0] + v1[2] * v1[2]).sqrt(); let d1 = j.jug.desliz;
+        paso(&mut j, &mut m, 30); let v2 = j.jug.vel; let hv2 = (v2[0] * v2[0] + v2[2] * v2[2]).sqrt(); caminar(&mut j, false); paso(&mut j, &mut m, 60);
+        println!("deslizar: corriendo {hv0:.2} m/s → al deslizar {hv1:.2} (quedan {d1:.2} s) → medio segundo después {hv2:.2} · agachado {}", j.jug.agachado);
+        let o0 = j.jug.ojos(0.0).0[1]; j.jg.tumbado = true; paso(&mut j, &mut m, 60); let o1 = j.jug.ojos(0.0).0[1];
+        caminar(&mut j, true); paso(&mut j, &mut m, 40); let v3 = j.jug.vel; caminar(&mut j, false);
+        println!("cuerpo a tierra: ojos de {o0:.2} a {o1:.2} (bajan {:.2} m) · arrastrándose a {:.2} m/s · tumb_k {:.2}", o0 - o1, (v3[0] * v3[0] + v3[2] * v3[2]).sqrt(), j.jug.tumb_k);
+        j.camara = 2; paso(&mut j, &mut m, 20); foto(&mut m, "tumbado_3p"); j.jg.tumbado = false; paso(&mut j, &mut m, 40); foto(&mut m, "parado_3p"); j.camara = 0;
+    }
     if hace("actmod") {
         // (los emotes de los packs de GMod en el Hero: una secuencia de un .mdl con esqueleto de Valve pasada al Hero; se mide,
         // hueso por hueso, que la dirección del Hero sea la del esqueleto de Valve —girado como el Hero—, y se ve de afuera)

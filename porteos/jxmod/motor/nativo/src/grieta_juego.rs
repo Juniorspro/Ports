@@ -245,7 +245,11 @@ impl Juego {
         // (de 1 a 6: casi siempre pocas, a veces muchas; cada 100 a 260 s; en una sala, no)
         if self.gr.caidas && t >= self.gr.prox {
             self.gr.prox = t + 100.0 + 160.0 * self.azar();
-            if !self.en_red.en_sala() { let r = self.azar(); let n = if r < 0.34 { 1 } else if r < 0.58 { 2 } else if r < 0.74 { 3 } else if r < 0.85 { 4 } else if r < 0.93 { 5 } else { 6 }; self.grieta_lanzar(n); }
+            // (en una sala las reparte uno solo —el de ID más chico— con una semilla: todos ven caer lo mismo en el mismo lugar)
+            let reparto = !self.en_red.en_sala() || self.en_red.red.remotos().iter().all(|r| r.id.as_str() > self.en_red.red.id.as_str());
+            if reparto { let r = self.azar(); let n = if r < 0.34 { 1 } else if r < 0.58 { 2 } else if r < 0.74 { 3 } else if r < 0.85 { 4 } else if r < 0.93 { 5 } else { 6 };
+                let sem = 1 + (self.azar() * 4.0e9) as u64; if self.en_red.en_sala() { self.en_red.red.publicar("a", &serde_json::json!({ "k": "grc", "n": n, "s": sem }).to_string(), false); }
+                self.grieta_lanzar_con(n, sem); }
         }
         if self.gr.cola.is_empty() { return; }
         let cam = self.ojos_ult; let mut cola = std::mem::take(&mut self.gr.cola);
@@ -285,6 +289,10 @@ impl Juego {
         cola.retain(|c| c.estado != 3); cola.extend(std::mem::take(&mut self.gr.cola)); self.gr.cola = cola;
     }
     /// una caída nueva: n cosas, cerca del jugador, desde la grieta (pero más desde arriba: que llueva). Devuelve cuántas
+    /// (la sala) lo que cae, repartido por otro: la misma cantidad y la misma semilla
+    pub(crate) fn grieta_red(&mut self, d: &serde_json::Value) { if !self.gr.caidas { return; } let n = d["n"].as_u64().unwrap_or(1).clamp(1, 6) as usize; let s = d["s"].as_u64().unwrap_or(1).max(1); self.gr.prox = self.gr.t + 100.0; self.grieta_lanzar_con(n, s); }
+    /// grieta_lanzar con el azar desde una semilla (después sigue el de antes)
+    pub(crate) fn grieta_lanzar_con(&mut self, n: usize, sem: u64) -> usize { let antes = self.azar; self.azar = (sem as u32).max(1); let k = self.grieta_lanzar(n); self.azar = (antes ^ sem as u32).max(1); k }
     pub fn grieta_lanzar(&mut self, n: usize) -> usize {
         if !self.gr.caidas { return 0; }
         let desde_dir = norm(mas(self.gr.dir, [0.0, 1.3, 0.0], 1.0)); let jug = self.jug.pos; let t = self.gr.t; let mut nuevas = vec![];
@@ -371,7 +379,11 @@ impl Juego {
         let mm = [g.e1[0] * s, g.e1[1] * s, g.e1[2] * s, 0.0, g.e2[0] * s, g.e2[1] * s, g.e2[2] * s, 0.0, -g.dir[0], -g.dir[1], -g.dir[2], 0.0, c[0], c[1], c[2], 1.0];
         let it = |mat: i64| ItemDin { m: MALLA, s0: 0, sn: 12, mat, mm, esf: [c[0], c[1], c[2], s * 1.5], fl: FL_CIELO | FL_SIN_SOMBRA, h: vec![] };
         items.push(it(MAT_FONDO)); items.push(it(MAT_BRILLO));
-        if g.pulso > 0.02 { items.push(it(MAT_PULSO[((g.pulso * 4.0).ceil() as usize).clamp(1, 4) - 1])); }
+        // (el latido que corre por las vetas —lento, cada ~3 s— y el titileo de las líneas —destellos cortos al azar—, más el
+        // pulso de cuando cae algo)
+        let t = g.t; let lat = (0.5 + 0.5 * (t * 2.1).sin()).powf(3.0) * 0.32; let tit = if h11((t * 14.0).floor()) > 0.9 { 0.28 } else { 0.0 };
+        let p = g.pulso.max(lat + tit);
+        if p > 0.02 { items.push(it(MAT_PULSO[((p * 4.0).ceil() as usize).clamp(1, 4) - 1])); }
     }
     /// (para las pruebas: dónde va cada cosa que cae, si ya pegó y si quedó la de verdad)
     pub fn grieta_cayendo(&self) -> Vec<(String, [f32; 3], u8, bool)> { self.gr.cola.iter().map(|c| (c.nombre.clone(), if c.estado == 0 { c.suelo } else { c.p }, c.estado, c.obj.is_some())).collect() }

@@ -537,7 +537,7 @@ mod pruebas {
     /// la mezcla de un golpe en `donde` (o sin lugar, del mundo) con la sala `sala`: n cuadros estéreo
     fn mezclar(sala: Sala, donde: Option<[f32; 3]>, n: usize) -> Vec<f32> {
         let mut m = Mezcla::nueva(48000); m.rev = Some(Reverb::nueva(48000)); let r = m.rev.as_mut().unwrap(); r.meta = sala; r.ahora = sala;
-        let esp = donde.map(|d| { let (g, c, itd, env) = espacio(([0.0; 3], 0.0), d, 1.0, 0.0, sala.mezcla); Esp { donde: d, g, g_t: g, a: [coef(c[0], 48000), coef(c[1], 48000)], z: [0.0; 2], itd: [itd[0] * 48000.0, itd[1] * 48000.0], envio: env, envio_t: env, oclu: 0.0, revisada: true } });
+        let esp = donde.map(|d| { let (g, c, itd, env) = espacio(([0.0; 3], 0.0), d, 1.0, 0.0, sala.mezcla); Esp { donde: d, g, g_t: g, a: [coef(c[0], 48000), coef(c[1], 48000)], z: [0.0; 2], itd: [itd[0] * 48000.0, itd[1] * 48000.0], envio: env, envio_t: env, oclu: 0.0, revisada: true, enc: 1.0 } });
         m.voces.push(Voz { pcm: golpe(), pos: 0.0, paso: 1.0, vi: 1.0, vd: 1.0, lazo: 0, ini: 0.0, id: 1, mundo: true, envio: 0.35, esp });
         let mut out = vec![0.0f32; n * 2]; for b in out.chunks_mut(512) { let k = b.len() / 2; m.llenar(b, k); } out
     }
@@ -577,7 +577,7 @@ mod pruebas {
         // (48 voces con lugar y la sala más larga: un segundo de sonido tiene que mezclarse en mucho menos de un segundo)
         let mut m = Mezcla::nueva(48000); let mut r = Reverb::nueva(48000); r.meta = AMBIENTES[22].1; m.rev = Some(r); let p = golpe();
         for i in 0..48 { let d = [i as f32 - 24.0, 0.0, 5.0]; let (g, c, itd, env) = espacio(([0.0; 3], 0.0), d, 0.5, 0.3, 0.4);
-            m.voces.push(Voz { pcm: p.clone(), pos: 0.0, paso: 1.0, vi: 0.5, vd: 0.5, lazo: i + 1, ini: 0.0, id: i + 1, mundo: true, envio: 0.35, esp: Some(Esp { donde: d, g, g_t: g, a: [coef(c[0], 48000), coef(c[1], 48000)], z: [0.0; 2], itd: [itd[0] * 48000.0, itd[1] * 48000.0], envio: env, envio_t: env, oclu: 0.3, revisada: true }) }); }
+            m.voces.push(Voz { pcm: p.clone(), pos: 0.0, paso: 1.0, vi: 0.5, vd: 0.5, lazo: i + 1, ini: 0.0, id: i + 1, mundo: true, envio: 0.35, esp: Some(Esp { donde: d, g, g_t: g, a: [coef(c[0], 48000), coef(c[1], 48000)], z: [0.0; 2], itd: [itd[0] * 48000.0, itd[1] * 48000.0], envio: env, envio_t: env, oclu: 0.3, revisada: true, enc: 1.0 }) }); }
         let t = std::time::Instant::now(); let mut out = vec![0.0f32; 1024]; for _ in 0..(48000 / 512) { m.llenar(&mut out, 512); }
         let ms = t.elapsed().as_secs_f32() * 1000.0; println!("48 voces espaciales + sala: {ms:.1} ms por segundo de sonido");
         let mut m2 = Mezcla::nueva(48000); let mut r2 = Reverb::nueva(48000); r2.meta = AMBIENTES[22].1; m2.rev = Some(r2); let t2 = std::time::Instant::now(); for _ in 0..(48000 / 512) { m2.llenar(&mut out, 512); }
