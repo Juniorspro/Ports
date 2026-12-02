@@ -49,6 +49,7 @@ use herramientas::{Herramientas, Logica, Valor};
 #[path = "tutorial_juego.rs"] pub mod tutorial_juego;
 /// la grieta del cielo y lo que cae de ella (evento.js)
 #[path = "grieta_juego.rs"] pub mod grieta_juego;
+#[path = "wz_juego.rs"] pub mod wz_juego;
 /// el menú de objetos como el de la web
 #[path = "menu_objetos.rs"] pub mod menu_objetos;
 #[path = "aero.rs"] pub mod aero;
@@ -763,6 +764,9 @@ impl Juego {
         self.bob_arma += dt * sp * 1.6; let k = 1.0 - (-dt * 10.0).exp(); let s = &mut self.sway; let a = (sp / 6.0).min(1.0);
         s[0] += (self.bob_arma.sin() * 0.012 * a + (-self.mdx * 0.0004).clamp(-0.02, 0.02) - s[0]) * k;
         s[1] += (self.bob_arma.cos().abs() * 0.01 * a - s[0] * 0.1 - s[1]) * k;
+        // (sprint táctico de Warzone: el arma levantada y girada hacia adentro; trepando, abajo)
+        let (tk, tr) = (self.jug.tac_k, self.jug.trepa.is_some() as u8 as f32);
+        s[2] += (-0.04 * tk + 0.02 * tr - s[2]) * k; s[3] += (-0.16 * tk + 0.25 * tr - s[3]) * k; s[4] += (0.12 * tk - s[4]) * k;
         self.mdx = 0.0;
     }
     /// los valores para tocar de un parámetro de la herramienta elegida (inspectorHerramienta)
@@ -992,8 +996,9 @@ impl Juego {
         if let Some(d) = self.dedos.iter().find(|d| d.palanca) {
             let r = hud_web::palanca(w, h).2 * 0.42; let (mut dx, mut dy) = ((d.x - d.x0) / r, (d.y - d.y0) / r); let l = (dx * dx + dy * dy).sqrt();
             if l > 1.0 { dx /= l; dy /= l; }
-            e.x = dx; e.y = -dy; e.correr = l > 1.6;
+            e.x = dx; e.y = -dy; e.correr = l > 1.6; e.tactico = l > 2.5;
         }
+        e.apunta = self.armas.ap_k > 0.5 || self.armas.zoom;
         e
     }
     /// para las pruebas: los ojos en un lugar fijo (volando, para que no caiga)
@@ -1237,7 +1242,7 @@ impl Juego {
         if let Some(alt) = self.armas.herr.take() { self.herramienta_usar(m, alt); }
         if self.ajustes.is_none() && self.mapa.is_some() { self.herramientas_paso(m, dt); }
         self.tut_paso(dt);
-        if self.ajustes.is_none() && !self.ini.pz.abierta { self.grieta_paso(m, dt); }
+        if self.ajustes.is_none() && !self.ini.pz.abierta { self.grieta_paso(m, dt); self.wz_paso(dt); }
         let pend = std::mem::take(&mut self.pendientes);
         for n in pend { if let Err(e) = self.poner(m, &n, ojos, fw) { self.avisar(format!("{n}: {e}")); } }
         // (Cargar: lo guardado de este mapa, en su lugar exacto)
@@ -1690,6 +1695,7 @@ impl Juego {
             for i in 0..4 { let f = i as f32 / 4.0; let a = r * 2.0 * (1.0 - f); l.caja(&mut u, cx - a, cy + r * 0.1 + f * r * 1.6, a * 2.0, r * 0.45, 0.0, bl); }
             let v = format!("{:.0}", self.jug.vida.max(0.0)); let tv = bh * 0.62; let an = l.ancho(tv, &v);
             l.texto(&mut u, x + bw - an - bh * 0.45, y + (bh - tv) / 2.0 - hf * 0.003, tv, bl, &v);
+            self.wz_hud(l, &mut u, x, y, bw, bh);
         }
         // (la mira del francotirador: todo negro menos un círculo, con la cruz; y el rojo cuando a uno le pegan)
         if self.armas.zoom && self.camara == 0 {

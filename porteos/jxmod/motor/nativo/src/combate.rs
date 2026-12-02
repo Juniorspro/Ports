@@ -34,7 +34,11 @@ impl Juego {
             "bala" | "perdigones" => {
                 if let Some(b) = self.armas.balas.get_mut(i) { *b = b.saturating_sub(1); }
                 let k = if d.tipo == "perdigones" { 8 } else { 1 };
-                let disp = if d.tipo == "perdigones" { 0.06 } else { (if d.disp > 0.0 { d.disp } else { 0.004 }) * if self.armas.zoom { 0.2 } else { 1.0 } * (1.0 - 0.6 * self.armas.ap_k) };
+                // (como Warzone: tirando seguido o moviéndose la dispersión crece si no apunta; apuntando casi no)
+                let mov = ((self.jug.vel[0] * self.jug.vel[0] + self.jug.vel[2] * self.jug.vel[2]).sqrt() / 6.0).min(1.0) * if self.jug.suelo { 1.0 } else { 2.0 };
+                let suelto = (1.0 - self.armas.ap_k) * (1.0 + 1.6 * self.armas.bloom + 0.8 * mov);
+                let disp = if d.tipo == "perdigones" { 0.06 * (1.0 - 0.35 * self.armas.ap_k) } else { (if d.disp > 0.0 { d.disp } else { 0.004 }) * if self.armas.zoom { 0.2 } else { 1.0 } * (0.4 * self.armas.ap_k + suelto) };
+                self.armas.bloom = (self.armas.bloom + if d.semi { 0.35 } else { 0.18 }).min(1.0);
                 for _ in 0..k {
                     let mut r = dir; for e in 0..3 { r[e] += (self.armas.azar01() - 0.5) * disp * 2.0; } let r = norm(r);
                     self.impacto_bala(o, r, d.dan);
@@ -43,7 +47,10 @@ impl Juego {
                 // (el fogonazo en la boca del arma, con su luz)
                 let boca = self.vista.as_ref().filter(|_| self.camara == 0).and_then(|v| v.punta()).unwrap_or([o[0] + dir[0] * 0.5, o[1] - 0.2, o[2] + dir[2] * 0.5]); self.ef.fogonazo(boca);
                 // (el arma sube la mira)
-                self.jug.pitch = (self.jug.pitch + if d.tipo == "perdigones" { 0.04 } else if d.dan > 50.0 { 0.03 } else { 0.008 }).min(1.55); self.armas.retro = 1.0;
+                // (y de costado al azar, menos apuntando o cuerpo a tierra; lo que sube se recupera solo al dejar de tirar: wz_paso)
+                let sube = (if d.tipo == "perdigones" { 0.04 } else if d.dan > 50.0 { 0.03 } else { 0.011 }) * (1.0 - 0.35 * self.armas.ap_k) * if self.jug.tumbado { 0.5 } else { 1.0 };
+                self.jug.pitch = (self.jug.pitch + sube).min(1.55); self.armas.retro = 1.0; self.armas.retro_acum += sube; self.armas.retro_t = 0.0;
+                self.jug.yaw += (self.armas.azar01() - 0.45) * sube * 0.6;
             }
             "cohete" | "flecha" => {
                 if let Some(b) = self.armas.balas.get_mut(i) { *b = b.saturating_sub(1); }
@@ -232,7 +239,7 @@ impl Juego {
     /// danarJugador: la vida (a 0, vuelve a aparecer)
     pub(super) fn danar_jugador(&mut self, dan: f32) {
         if dan <= 0.0 { return; }
-        self.jug.vida -= dan; self.golpe_t = 0.4;
+        let dan = self.wz_absorber(dan); self.jug.vida -= dan; self.golpe_t = 0.4;
         if let Some(pj) = self.pj.as_mut() { pj.accion(personaje::Gesto::Golpe); }
         if self.jug.vida <= 0.0 { self.jug.vida = 0.0; self.muerto = true; }
     }

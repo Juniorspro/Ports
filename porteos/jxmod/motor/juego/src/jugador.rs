@@ -12,7 +12,7 @@ const GRAV: f32 = 9.81;
 
 /// lo que pide el jugador este paso: moverse (x: a la derecha, y: adelante, de -1 a 1), saltar, agacharse, correr
 #[derive(Clone, Copy, Default, Debug)]
-pub struct Entrada { pub x: f32, pub y: f32, pub saltar: bool, pub agachar: bool, pub correr: bool, /** deslizarse (corriendo en el piso) */ pub deslizar: bool, /** cuerpo a tierra */ pub tumbado: bool }
+pub struct Entrada { pub x: f32, pub y: f32, pub saltar: bool, pub agachar: bool, pub correr: bool, /** deslizarse (corriendo en el piso) */ pub deslizar: bool, /** cuerpo a tierra */ pub tumbado: bool, /** sprint táctico (la palanca bien al fondo) */ pub tactico: bool, /** apuntando: camina más despacio */ pub apunta: bool }
 
 pub struct Jugador {
     pub pos: V, pub vel: V, pub yaw: f32, pub pitch: f32,
@@ -26,6 +26,10 @@ pub struct Jugador {
     ag_col: bool, pub agachado: bool,
     /// deslizándose (lo que le queda, en segundos) y cuerpo a tierra (y cuánto: 0 a 1, suave)
     pub desliz: f32, pub tumbado: bool, pub tumb_k: f32,
+    /// el sprint táctico (como Warzone): cuánto queda (segundos; se recarga solo o al cancelar un deslizamiento) y si va
+    /// ahora (0 a 1, suave: el arma va levantada), los deslizamientos cancelados con un salto y el trepar a un borde
+    /// (desde, hasta, de 0 a 1) con cuándo fue el último
+    pub tac_carga: f32, pub tac_k: f32, pub cancelados: u32, pub trepa: Option<(V, V, f32)>, trepa_t: f32, pub trepados: u32, /** los pies la última vez en el piso */ suelo_y: f32,
     pub noclip: bool,
     // la cámara
     ojo_esc: f32, caida_v: f32, caida_p: f32, bob: f32, bob_k: f32, ag_k: f32,
@@ -38,7 +42,14 @@ pub struct Jugador {
     pub aguas: Vec<[f32; 6]>, pub nada: bool, pub hondo: f32, pub vadeo: f32, pub aire: f32, ahogo_t: f32, tiempo_salida: f32, pub vida: f32,
     /// cuántas veces saltó y cuántas se ahogó un poco (para los sonidos)
     pub saltos: u32, pub ahogos: u32,
+    /// el blindaje (como Warzone: hasta 3 placas de 50), las placas de repuesto y desde cuándo no recibe daño (la vida se
+    /// regenera sola a los 5 s)
+    pub blindaje: f32, pub placas: u32, pub sin_dano: f32,
 }
+
+/// lo que dura el sprint táctico entero (segundos) y lo que tarda en recargarse del todo
+pub const TAC_MAX: f32 = 4.0;
+const TAC_RECARGA: f32 = 3.0;
 
 impl Default for Jugador { fn default() -> Self { Jugador::nuevo() } }
 
@@ -46,9 +57,9 @@ impl Jugador {
     pub fn nuevo() -> Jugador {
         let mut j = Jugador { pos: [0.0, 5.0, 0.0], vel: [0.0; 3], yaw: 0.0, pitch: 0.0, suelo: false, suelo_n: [0.0, 1.0, 0.0], radio: 0.45, medio: 0.5,
             vel_max: 6.0, acel: 18.0, salto: 1.1, esf: vec![(-0.5, true), (0.0, false), (0.5, false)], esf_ag: vec![], ojo_alto: 1.67, ojo_ag: 0.0, tam: 1.0,
-            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, noclip: false,
+            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, tac_carga: TAC_MAX, tac_k: 0.0, cancelados: 0, trepa: None, trepa_t: -9.0, trepados: 0, suelo_y: 0.0, noclip: false,
             ojo_esc: 0.0, caida_v: 0.0, caida_p: 0.0, bob: 0.0, bob_k: 0.0, ag_k: 0.0, grav: 1.0, golpe: 0.0,
-            aguas: vec![], nada: false, hondo: 0.0, vadeo: 1.0, aire: 12.0, ahogo_t: 0.0, tiempo_salida: 0.0, vida: 100.0, saltos: 0, ahogos: 0 };
+            aguas: vec![], nada: false, hondo: 0.0, vadeo: 1.0, aire: 12.0, ahogo_t: 0.0, tiempo_salida: 0.0, vida: 100.0, saltos: 0, ahogos: 0, blindaje: 150.0, placas: 5, sin_dano: 99.0 };
         j.ag_esf(); j
     }
     /// agachado (como GMod: el cuerpo mide la mitad y los ojos van bien abajo): jugadorAgEsf
@@ -61,7 +72,7 @@ impl Jugador {
 
     /// aparecer en un punto (sobre el piso, como jugadorAparecer)
     pub fn aparecer(&mut self, m: &Mundo, p: V, yaw: Option<f32>) {
-        self.pos = [p[0], p[1] + 1.2, p[2]]; self.vel = [0.0; 3];
+        self.pos = [p[0], p[1] + 1.2, p[2]]; self.vel = [0.0; 3]; self.blindaje = 150.0; self.placas = self.placas.max(5); self.sin_dano = 99.0; self.trepa = None;
         if let Some(y) = yaw { self.yaw = y; }
         self.pitch = 0.0;
         if let Some(h) = m.rayo([self.pos[0], self.pos[1] - self.medio, self.pos[2]], [0.0, -1.0, 0.0], 2.5) {
@@ -169,6 +180,31 @@ impl Jugador {
         self.suelo = suelo; self.suelo_n = sn; ok
     }
 
+    /// ¿cabe el cuerpo parado con el centro en p? (todas las esferas, un poco más chicas)
+    fn cabe_en(&mut self, m: &Mundo, f: &mut Option<&mut Fisica>, p: V) -> bool {
+        let (mut ts, mut cs) = (vec![], vec![]); let (suelo, sn) = (self.suelo, self.suelo_n); let esf = self.esf.clone(); let mut ok = true;
+        for (dy, _) in esf { let mut c = [p[0], p[1] + dy, p[2]]; let mut corr = [0.0; 3]; self.esfera_fuera(m, f, &[], &mut c, self.radio * 0.9, &mut corr, false, &mut ts, &mut cs); if largo(corr) > 0.02 { ok = false; break; } }
+        self.suelo = suelo; self.suelo_n = sn; ok
+    }
+    /// el borde al que se puede trepar delante (como Warzone): una pared a menos de 0,9 m a la altura del pecho, con el
+    /// piso de arriba entre 0,6 y 2,05 m sobre los pies, casi plano, sin techo encima y con lugar para pararse. Devuelve
+    /// dónde queda el centro del cuerpo arriba
+    fn borde(&mut self, m: &Mundo, f: &mut Option<&mut Fisica>, fw: V) -> Option<V> {
+        let pies = self.pos[1] - 0.95;
+        let h = m.rayo([self.pos[0], pies + 1.0, self.pos[2]], fw, self.radio + 0.5)?;
+        if h.n[1].abs() > 0.5 { return None; }
+        let d = h.t + 0.4; let alto = pies + 2.3; let q = [self.pos[0] + fw[0] * d, alto, self.pos[2] + fw[2] * d];
+        let arriba = m.rayo(q, [0.0, -1.0, 0.0], 2.3 - 0.45)?;
+        if arriba.n[1] < 0.7 { return None; }
+        let tope = alto - arriba.t; let sube = tope - pies;
+        // (saltando se llega un poco más alto, pero no más de 2,3 m sobre el piso de donde saltó)
+        if !(0.6..=2.05).contains(&sube) || (!self.suelo && tope - self.suelo_y > 2.3) { return None; }
+        // (sin techo sobre la cabeza al subir)
+        if m.rayo([self.pos[0], self.pos[1] + 0.9, self.pos[2]], [0.0, 1.0, 0.0], sube + 0.1).is_some() { return None; }
+        let b = [q[0], tope + 0.97, q[2]];
+        if !self.cabe_en(m, f, b) { return None; }
+        Some(b)
+    }
     /// el agua en (x, y, z): la caja que la tiene (aguaEn)
     fn agua_en(&self, x: f32, y: f32, z: f32) -> Option<[f32; 6]> {
         self.aguas.iter().copied().find(|v| v[4] > v[1] + 0.002 && y >= v[1] - 0.02 && y <= v[4] && x >= v[0] && x <= v[3] && z >= v[2] && z <= v[5])
@@ -222,6 +258,20 @@ impl Jugador {
         let (sy, cy) = (self.yaw.sin(), self.yaw.cos());
         // (adelante +Z girado; la derecha es -X girado, como en el juego)
         let fw = [sy, 0.0, cy]; let rgt = [-cy, 0.0, sy];
+        // (trepando a un borde, como Warzone: primero sube y después pasa por encima, en 0,45 s; sin física mientras)
+        if let Some((a, b, t)) = self.trepa {
+            let t = t + dt / 0.45; let s = |k: f32| k * k * (3.0 - 2.0 * k);
+            if t >= 1.0 { self.pos = b; self.trepa = None; self.vel = esc(fw, 2.5); self.suelo = true; self.tiempo_suelo = 0.1; self.t_aire = 0.0; }
+            else { let (ku, kf) = ((t / 0.62).min(1.0), ((t - 0.4) / 0.6).clamp(0.0, 1.0)); self.pos = [a[0] + (b[0] - a[0]) * s(kf), a[1] + (b[1] - a[1]) * s(ku), a[2] + (b[2] - a[2]) * s(kf)]; self.vel = [0.0; 3]; self.trepa = Some((a, b, t)); }
+            self.ag_col = false; self.desliz = 0.0; self.tumbado = false; return;
+        }
+        if ent.saltar && ent.y > 0.3 && !self.tumbado && self.reloj - self.trepa_t > 0.6 && (self.suelo || self.t_aire < 0.7) {
+            if let Some(b) = self.borde(m, f, fw) { self.trepa = Some((self.pos, b, 0.0)); self.trepa_t = self.reloj; self.trepados += 1; return; }
+        }
+        // (el sprint táctico: con la palanca al fondo yendo para adelante, mientras quede; se recarga despacio sin usarlo)
+        let tac = ent.tactico && ent.correr && ent.y > 0.5 && self.tac_carga > 0.0 && !ent.apunta && !self.agachado && (self.suelo || self.t_aire < 0.3);
+        if tac { self.tac_carga = (self.tac_carga - dt).max(0.0); } else { self.tac_carga = (self.tac_carga + dt * TAC_MAX / TAC_RECARGA).min(TAC_MAX); }
+        self.tac_k += ((tac as u8 as f32) - self.tac_k) * (dt * 9.0).min(1.0);
         let mut wish = [fw[0] * ent.y + rgt[0] * ent.x, 0.0, fw[2] * ent.y + rgt[2] * ent.x];
         let wl = largo(wish).min(1.0); if wl > 1e-3 { wish = esc(wish, 1.0 / largo(wish)); }
         // (deslizarse: corriendo en el piso, un envión para adelante que se frena solo, agachado; cuerpo a tierra: chocando como
@@ -231,11 +281,14 @@ impl Jugador {
             let k = (hv * 1.3).max(9.5) / hv; self.vel[0] *= k; self.vel[2] *= k; self.desliz = 0.9; self.tumbado = false;
         }
         if self.desliz > 0.0 { self.desliz -= dt; if hv < 2.4 || !self.suelo && self.t_aire > 0.3 { self.desliz = 0.0; } }
+        // (cancelar el deslizamiento saltando, como Warzone: sigue con el envión, se para y recarga el sprint táctico)
+        if self.desliz > 0.0 && ent.saltar && self.suelo { self.desliz = 0.0; self.ag_col = false; self.tac_carga = TAC_MAX; self.cancelados += 1; }
         self.tumbado = ent.tumbado && !self.noclip && self.desliz <= 0.0;
         if self.tumbado || self.desliz > 0.0 { self.ag_col = true; }
         else if ent.agachar || self.noclip { self.ag_col = !self.noclip && ent.agachar; } else if self.ag_col && self.cabe_parado(m, f) { self.ag_col = false; }
         let agachado = ent.agachar || self.ag_col; self.agachado = agachado;
-        let vmax = self.vel_max * if ent.correr && !self.tumbado { 1.35 } else { 1.0 } * if self.tumbado { 0.22 } else if agachado { 0.5 } else { 1.0 } * self.vadeo;
+        let vmax = self.vel_max * if tac { 1.62 } else if ent.correr && !self.tumbado && !ent.apunta { 1.35 } else { 1.0 } * if self.tumbado { 0.22 } else if agachado { 0.5 } else { 1.0 }
+            * if ent.apunta && !self.tumbado { 0.62 } else { 1.0 } * self.vadeo;
         if self.noclip {
             let fv = [self.yaw.sin() * self.pitch.cos(), self.pitch.sin(), self.yaw.cos() * self.pitch.cos()];
             let sube = if ent.saltar { 1.0 } else { 0.0 } - if ent.agachar { 1.0 } else { 0.0 };
@@ -267,6 +320,7 @@ impl Jugador {
                 if h.n[1] > 0.6 { self.pos[1] -= h.t - self.radio; self.suelo = true; self.vel[1] = -0.5; self.mover_chocar(m, f, 0.0, 0.25); self.suelo = true; }
             }
         }
+        if self.suelo { self.suelo_y = self.pos[1] - 0.95; }
         if self.suelo { self.tiempo_suelo += dt; if wl < 0.01 && self.desliz <= 0.0 { let k = (-dt * 12.0).exp(); self.vel[0] *= k; self.vel[2] *= k; } } else { self.tiempo_suelo = 0.0; }
         // la cámara: golpe al caer y balanceo al caminar
         if !era_suelo && self.suelo && vy_antes < -3.0 { self.caida_v = self.caida_v.max((-vy_antes * 0.36).min(3.0)); self.golpe = -vy_antes; }
@@ -315,4 +369,55 @@ impl Jugador {
 impl Jugador {
     /// jugadorMoverChocar desde afuera (volar, de nativos.js: el mod mueve y esto saca la cápsula de lo que toca)
     pub fn mover_chocar_ext(&mut self, m: &Mundo, mut fis: Option<&mut Fisica>, dt: f32) { let f = &mut fis; self.mover_chocar(m, f, dt, 0.25); }
+}
+
+#[cfg(test)]
+mod pruebas_warzone {
+    use super::*;
+    use crate::mundo::{cruz, sub};
+    /// un piso grande y una caja de alto `h` delante (de z 2 a 3), con las caras para afuera
+    fn mundo(h: f32) -> Mundo {
+        let mut t: Vec<f32> = vec![];
+        let mut tri = |a: V, b: V, c: V, n: V| { let k = cruz(sub(b, a), sub(c, a)); if dot(k, n) >= 0.0 { t.extend_from_slice(&[a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]]); } else { t.extend_from_slice(&[a[0], a[1], a[2], c[0], c[1], c[2], b[0], b[1], b[2]]); } };
+        let mut quad = |a: V, b: V, c: V, d: V, n: V| { tri(a, b, c, n); tri(a, c, d, n); };
+        quad([-30.0, 0.0, -30.0], [30.0, 0.0, -30.0], [30.0, 0.0, 30.0], [-30.0, 0.0, 30.0], [0.0, 1.0, 0.0]);
+        let (x0, x1, z0, z1) = (-3.0, 3.0, 2.0, 3.0);
+        quad([x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1], [0.0, 1.0, 0.0]);
+        quad([x0, 0.0, z0], [x1, 0.0, z0], [x1, h, z0], [x0, h, z0], [0.0, 0.0, -1.0]);
+        quad([x0, 0.0, z1], [x1, 0.0, z1], [x1, h, z1], [x0, h, z1], [0.0, 0.0, 1.0]);
+        quad([x0, 0.0, z0], [x0, 0.0, z1], [x0, h, z1], [x0, h, z0], [-1.0, 0.0, 0.0]);
+        quad([x1, 0.0, z0], [x1, 0.0, z1], [x1, h, z1], [x1, h, z0], [1.0, 0.0, 0.0]);
+        Mundo::nuevo(t, vec![], 1.0)
+    }
+    fn correr_hasta(j: &mut Jugador, m: &Mundo, seg: f32, ent: Entrada) { let n = (seg * 60.0) as usize; for _ in 0..n { j.paso(m, 1.0 / 60.0, &ent); } }
+    #[test]
+    fn trepa_bordes_y_no_paredes() {
+        for (h, debe) in [(1.2f32, true), (1.9, true), (2.6, false)] {
+            let m = mundo(h); let mut j = Jugador::nuevo(); j.aparecer(&m, [0.0, 0.0, 0.0], Some(0.0)); correr_hasta(&mut j, &m, 0.5, Entrada::default());
+            correr_hasta(&mut j, &m, 0.6, Entrada { y: 1.0, ..Default::default() });
+            for _ in 0..54 { j.paso(&m, 1.0 / 60.0, &Entrada { y: 1.0, saltar: true, ..Default::default() }); if j.trepados > 0 { break; } }
+            for _ in 0..40 { if j.trepa.is_none() { break; } j.paso(&m, 1.0 / 60.0, &Entrada::default()); }
+            correr_hasta(&mut j, &m, 0.3, Entrada::default());
+            let pies = j.pos[1] - 0.95;
+            println!("caja de {h} m: trepó {} veces, pies a {pies:.2} m, z {:.2}", j.trepados, j.pos[2]);
+            if debe { assert!(j.trepados == 1 && (pies - h).abs() < 0.12 && j.pos[2] > 2.0 && j.pos[2] < 3.6, "tenía que subir a {h}"); } else { assert!(j.trepados == 0 && pies < 1.5, "no tenía que subir a {h}"); }
+        }
+    }
+    #[test]
+    fn sprint_tactico_y_cancelar() {
+        let m = mundo(0.01); let mut j = Jugador::nuevo(); j.aparecer(&m, [0.0, 0.0, -25.0], Some(0.0)); correr_hasta(&mut j, &m, 0.5, Entrada::default());
+        let hv = |j: &Jugador| (j.vel[0] * j.vel[0] + j.vel[2] * j.vel[2]).sqrt();
+        correr_hasta(&mut j, &m, 1.0, Entrada { y: 1.0, correr: true, ..Default::default() }); let corre = hv(&j);
+        correr_hasta(&mut j, &m, 1.0, Entrada { y: 1.0, correr: true, tactico: true, ..Default::default() }); let tac = hv(&j); let carga = j.tac_carga;
+        correr_hasta(&mut j, &m, 0.5, Entrada { y: 1.0, correr: true, apunta: true, ..Default::default() }); let apunta = hv(&j);
+        println!("corre {corre:.2} m/s · táctico {tac:.2} (queda {carga:.2} s) · apuntando {apunta:.2}");
+        assert!(tac > corre * 1.15 && carga < TAC_MAX - 0.9 && apunta < corre * 0.75);
+        // (deslizarse y cancelar saltando: sigue rápido, recarga el táctico y queda parado)
+        correr_hasta(&mut j, &m, 0.6, Entrada { y: 1.0, correr: true, ..Default::default() });
+        j.paso(&m, 1.0 / 60.0, &Entrada { y: 1.0, correr: true, deslizar: true, ..Default::default() }); let d = j.desliz;
+        correr_hasta(&mut j, &m, 0.2, Entrada { y: 1.0, correr: true, ..Default::default() });
+        j.tac_carga = 0.5; j.paso(&m, 1.0 / 60.0, &Entrada { y: 1.0, correr: true, saltar: true, ..Default::default() });
+        println!("deslizando {d:.2} s → cancelado {} · {:.2} m/s · táctico {:.2} · agachado {}", j.cancelados, hv(&j), j.tac_carga, j.ag_col);
+        assert!(d > 0.5 && j.cancelados == 1 && j.desliz <= 0.0 && j.tac_carga > TAC_MAX - 0.1 && hv(&j) > corre * 0.95 && !j.ag_col);
+    }
 }

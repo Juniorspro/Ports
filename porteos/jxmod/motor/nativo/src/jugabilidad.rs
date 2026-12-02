@@ -121,7 +121,7 @@ pub fn dir_al_mundo(base: &M4, d: V) -> V { [base[0] * d[0] + base[4] * d[1] + b
 // ---------------- los botones del HUD ----------------
 /// los botones propios (Boton::Jg): el menú MOD, la linterna, la cámara libre con sus dos modos, la patada y el Cíclope
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Bj { Mod, Linterna, CamLibre, CamL, CamR, Patada, Ciclope, /** deslizarse y cuerpo a tierra (con un arma de fuego o en PvP) */ Deslizar, Tumbar, /** los ejes del holograma del modo construcción: Z, X, Y y ZXY */ Eje(u8), /** las teclas del arma de un mod (teclas_mod.rs) */ Tecla(u8) }
+pub enum Bj { Mod, Linterna, CamLibre, CamL, CamR, Patada, Ciclope, /** deslizarse y cuerpo a tierra (con un arma de fuego o en PvP) */ Deslizar, Tumbar, /** poner una placa de blindaje (Warzone) */ Placa, /** los ejes del holograma del modo construcción: Z, X, Y y ZXY */ Eje(u8), /** las teclas del arma de un mod (teclas_mod.rs) */ Tecla(u8) }
 
 /// la patada (PAT de patadas.js): desde cuándo se puede de nuevo y si ya pegó
 #[derive(Default)]
@@ -137,6 +137,8 @@ pub struct Jugabilidad {
     pub pat: Pat, pub clib: Clib,
     /// cuerpo a tierra (el botón lo prende y apaga) y el deslizarse pedido para el próximo paso
     pub tumbado: bool, pub desliz_pedido: bool,
+    /// poniendo una placa de blindaje (lo que falta, en segundos) y cuánto falta para la próxima de repuesto
+    pub placa_t: Option<f32>, pub placa_rep: f32,
     /// las cámaras puestas (la herramienta de cámara de GMod: dónde y hacia dónde) y por cuál se mira (None: tus ojos)
     pub camaras: Vec<([f32; 3], [f32; 3])>, pub cam_sel: Option<usize>,
     /// las entidades del mapa y de los mods (entidades.js: piano, mega rampa, botón de autos, teletransporte…)
@@ -303,7 +305,7 @@ impl Juego {
             Bj::Linterna | Bj::CamLibre => self.mapa.is_some(),
             Bj::CamL | Bj::CamR => self.jg.clib.menu,
             Bj::Patada => pie && self.mapa.is_some(),
-            Bj::Deslizar | Bj::Tumbar => pie && self.mapa.is_some() && (self.en_red.red.sala.as_ref().map(|s| s.pvp).unwrap_or(false) || matches!(self.armas.def().tipo, "bala" | "perdigones")),
+            Bj::Deslizar | Bj::Tumbar | Bj::Placa => pie && self.mapa.is_some() && (self.en_red.red.sala.as_ref().map(|s| s.pvp).unwrap_or(false) || matches!(self.armas.def().tipo, "bala" | "perdigones")),
             Bj::Ciclope => self.jg.activo("ciclope") && pie,
             Bj::Eje(_) => self.cons.fuente.is_some(),
             Bj::Tecla(i) => pie && self.gmod_arma_activa() && (i as usize) < self.gmod.teclas.len(),
@@ -317,7 +319,7 @@ impl Juego {
             Bj::CamL => ("L", self.jg.clib.modo == Some('L')),
             Bj::CamR => ("R", self.jg.clib.modo == Some('R')),
             Bj::Patada => ("Patada", self.jg.pat.activa),
-            Bj::Deslizar => ("Deslizar", self.jug.desliz > 0.0), Bj::Tumbar => ("Cuerpo a tierra", self.jg.tumbado),
+            Bj::Deslizar => ("Deslizar", self.jug.desliz > 0.0), Bj::Tumbar => ("Cuerpo a tierra", self.jg.tumbado), Bj::Placa => ("Placa", self.jg.placa_t.is_some()),
             Bj::Eje(k) => (["Z", "X", "Y", "ZXY", "Repetir"][(k as usize).min(4)], if k == 4 { self.cons.repetir } else { self.cons.eje == k }),
             Bj::Ciclope => ("Cíclope", self.jg.cic.apretado || self.jg.cic.mia()),
             Bj::Tecla(i) => ("", self.apretado(super::Boton::Jg(Bj::Tecla(i)))),
@@ -334,6 +336,7 @@ impl Juego {
             Bj::Patada => self.patear(),
             Bj::Deslizar => self.jg.desliz_pedido = true,
             Bj::Tumbar => self.jg.tumbado = !self.jg.tumbado,
+            Bj::Placa => self.wz_placa(),
             Bj::Ciclope => self.cic_apretar(true),
             // (se aprietan mientras se tocan: teclas_mod_apretadas)
             Bj::Tecla(_) => {}

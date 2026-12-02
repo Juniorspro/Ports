@@ -59,7 +59,7 @@ pub struct Armas {
     pub herr: Option<bool>,
     /// las balas en el cargador de cada una, lo que falta para el próximo tiro (ARM.t), ocupada (sacando o recargando),
     /// recargando, el retroceso, apuntando (y cuánto: 0 a 1), la mira del francotirador y el golpe que va a pegar
-    pub balas: Vec<u32>, pub t: f32, pub ocup: f32, pub recargando: f32, /** lo que dura la recarga en curso */ pub rec_total: f32, pub retro: f32, pub apunta: bool, pub ap_k: f32, pub zoom: bool, pub golpe_t: f32,
+    pub balas: Vec<u32>, pub t: f32, pub ocup: f32, pub recargando: f32, /** lo que dura la recarga en curso */ pub rec_total: f32, pub retro: f32, /** la dispersión que crece al tirar seguido (0 a 1) y lo que subió la mira el retroceso (se recupera) */ pub bloom: f32, pub retro_acum: f32, pub retro_t: f32, pub apunta: bool, pub ap_k: f32, pub zoom: bool, pub golpe_t: f32,
     /// cada vez que se empieza a apuntar (el arma calcula dónde va con la pose de ese momento: ARM.apTok)
     pub ap_tok: u32,
     azar: u32,

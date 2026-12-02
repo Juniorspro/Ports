@@ -334,6 +334,17 @@ fn main() {
         println!("cuerpo a tierra: ojos de {o0:.2} a {o1:.2} (bajan {:.2} m) · arrastrándose a {:.2} m/s · tumb_k {:.2}", o0 - o1, (v3[0] * v3[0] + v3[2] * v3[2]).sqrt(), j.jug.tumb_k);
         j.camara = 2; paso(&mut j, &mut m, 20); foto(&mut m, "tumbado_3p"); j.jg.tumbado = false; paso(&mut j, &mut m, 40); foto(&mut m, "parado_3p"); j.camara = 0;
     }
+    if hace("warzone") {
+        // (Warzone: la placa con el botón, la vida que vuelve sola, el arma levantada en el sprint táctico y el HUD del blindaje)
+        use jxmod::comun::{jugabilidad::Bj, Boton};
+        j.jug.noclip = false; j.jug.pitch = 0.0; if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == "Akm") { j.armas.elegir(&mut j.fis, i); } paso(&mut j, &mut m, 40);
+        j.jug.blindaje = 60.0; j.jug.vida = 40.0; j.jug.sin_dano = 0.0; let p0 = j.jug.placas;
+        let (x, y) = jxmod::comun::pos_boton(wf, hf, Boton::Jg(Bj::Placa)); j.dedo_abajo(92, x, y, wf, hf); j.dedo_arriba(92); paso(&mut j, &mut m, 30); foto(&mut m, "wz_placa_poniendo");
+        paso(&mut j, &mut m, 50); println!("placa: blindaje 60 → {:.0} · placas {p0} → {} · vida {:.0} a los 1,3 s", j.jug.blindaje, j.jug.placas, j.jug.vida);
+        paso(&mut j, &mut m, 300); println!("regeneración: vida {:.0} a los 6,3 s sin daño", j.jug.vida); foto(&mut m, "wz_hud");
+        j.dedo_abajo(1, wf * 0.15, hf * 0.75, wf, hf); j.dedo_mueve(1, wf * 0.15, hf * 0.75 - hf * 0.4, hf); paso(&mut j, &mut m, 30);
+        println!("táctico: suelo {} nada {} y {:.2} · {:.2} m/s · tac_k {:.2} · queda {:.2} s", j.jug.suelo, j.jug.nada, j.jug.pos[1], (j.jug.vel[0].powi(2) + j.jug.vel[2].powi(2)).sqrt(), j.jug.tac_k, j.jug.tac_carga); foto(&mut m, "wz_tactico"); j.dedo_arriba(1); paso(&mut j, &mut m, 30);
+    }
     if hace("actmod") {
         // (los emotes de los packs de GMod en el Hero: una secuencia de un .mdl con esqueleto de Valve pasada al Hero; se mide,
         // hueso por hueso, que la dirección del Hero sea la del esqueleto de Valve —girado como el Hero—, y se ve de afuera)

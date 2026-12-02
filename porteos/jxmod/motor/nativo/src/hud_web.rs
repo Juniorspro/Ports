@@ -30,8 +30,8 @@ const AD: [(Boton, [f32; 4]); 14] = [
 ];
 /// abajo a la derecha: [x desde el borde derecho, y desde abajo, tamaño, mínimo en px] (HUD_V2.ab: volar va donde #bcorrer,
 /// girar donde #brotar y el Cíclope donde #bvolver)
-const AB: [(Boton, [f32; 4]); 17] = [
-    (Boton::Jg(Bj::Deslizar), [-344.0, 196.0, 90.0, 40.0]), (Boton::Jg(Bj::Tumbar), [-566.0, 84.0, 90.0, 40.0]),
+const AB: [(Boton, [f32; 4]); 18] = [
+    (Boton::Jg(Bj::Deslizar), [-344.0, 196.0, 90.0, 40.0]), (Boton::Jg(Bj::Tumbar), [-566.0, 84.0, 90.0, 40.0]), (Boton::Jg(Bj::Placa), [-566.0, 172.0, 90.0, 40.0]),
     (Boton::Saltar, [-90.0, 90.0, 136.0, 54.0]), (Boton::Agachar, [-228.0, 74.0, 104.0, 48.0]), (Boton::Disparo, [-235.0, 262.0, 176.0, 64.0]),
     (Boton::Disparo2, [-74.0, 300.0, 104.0, 48.0]), (Boton::Jg(Bj::Patada), [-344.0, 100.0, 92.0, 42.0]), (Boton::Volar, [-462.0, 72.0, 86.0, 38.0]),
     (Boton::Recargar, [-410.0, 282.0, 96.0, 44.0]), (Boton::Girar, [-410.0, 282.0, 96.0, 44.0]), (Boton::Lejos, [-170.0, 402.0, 84.0, 38.0]), (Boton::Cerca, [-302.0, 404.0, 84.0, 38.0]),
@@ -134,7 +134,9 @@ pub fn palanca(w: f32, h: f32) -> (f32, f32, f32) {
 
 // ---- los íconos ----
 /// los de HUD_SVG (hud.js, viewBox 0 0 24 24), con «volar» propio (las alas y la flecha para arriba)
-pub const ICONOS: [(&str, &str); 35] = [
+pub const ICONOS: [(&str, &str); 36] = [
+    // (la placa de blindaje: un escudo con tres franjas)
+    ("placa", r##"<path d="M12 2.6l7.6 2.9v6.1c0 4.6-3.2 8.2-7.6 9.8-4.4-1.6-7.6-5.2-7.6-9.8V5.5z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 12.3h8M9.2 15.6h5.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>"##),
     ("micro", r##"<rect x="8.6" y="2.8" width="6.8" height="11.4" rx="3.4" fill="none" stroke="#fff" stroke-width="2"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 17.8v3.4M8.6 21.2h6.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M10.6 6.6h2.8M10.6 9.4h2.8" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>"##),
     ("pausa", r##"<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="#fff"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="#fff"/>"##),
     ("props", r##"<path d="M12 2.8l8 4.2v9.8l-8 4.4-8-4.4V7z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M4.3 7.2L12 11.4l7.7-4.2M12 11.4v9.4" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/>"##),
@@ -396,6 +398,7 @@ impl super::Juego {
                 Boton::Jg(Bj::Patada) => (Some("patada"), "", self.jg_etiqueta(Bj::Patada).1),
                 Boton::Jg(Bj::Deslizar) => (Some("deslizar"), "", self.jg_etiqueta(Bj::Deslizar).1),
                 Boton::Jg(Bj::Tumbar) => (Some("tumbar"), "", self.jg_etiqueta(Bj::Tumbar).1),
+                Boton::Jg(Bj::Placa) => (Some("placa"), "", self.jg_etiqueta(Bj::Placa).1),
                 Boton::Jg(Bj::Ciclope) => (Some("ojo"), "", self.jg_etiqueta(Bj::Ciclope).1),
                 // (las teclas de los mods: el ícono de lo que hace o, si no se sabe, su nombre o la letra)
                 Boton::Jg(Bj::Tecla(i)) => { let on = self.jg_etiqueta(Bj::Tecla(i)).1; match self.gmod.teclas.get(i as usize) {
@@ -471,7 +474,7 @@ impl super::Juego {
 /// editor abierto, los del borrador
 static PROPIOS: RwLock<Vec<(&'static str, [f32; 5])>> = RwLock::new(Vec::new());
 /// las claves de los botones que se pueden mover (las de ajustes.txt)
-pub const CLAVES: [&str; 29] = ["deslizar", "tumbar", "pausa", "chat", "celular", "objetos", "mod", "arma", "camara", "emotes", "borrar", "bajar", "camlibre", "linterna", "caml", "camr",
+pub const CLAVES: [&str; 30] = ["deslizar", "tumbar", "placa", "pausa", "chat", "celular", "objetos", "mod", "arma", "camara", "emotes", "borrar", "bajar", "camlibre", "linterna", "caml", "camr",
     "saltar", "agachar", "disparo", "disparo2", "patada", "volar", "recargar", "lejos", "cerca", "ciclope", "usar", "bocina", "turbo"];
 pub fn clave(b: Boton) -> Option<&'static str> {
     Some(match b {
@@ -481,7 +484,7 @@ pub fn clave(b: Boton) -> Option<&'static str> {
         Boton::Disparo2 => "disparo2", Boton::Jg(Bj::Patada) => "patada", Boton::Volar => "volar", Boton::Recargar | Boton::Girar => "recargar", Boton::Lejos => "lejos",
         Boton::Cerca => "cerca", Boton::Jg(Bj::Ciclope) => "ciclope", Boton::Usar => "usar", Boton::Bocina => "bocina", Boton::Turbo => "turbo",
         Boton::Jg(Bj::Tecla(i)) => ["mod0", "mod1", "mod2", "mod3"][(i as usize).min(3)],
-        Boton::Jg(Bj::Deslizar) => "deslizar", Boton::Jg(Bj::Tumbar) => "tumbar",
+        Boton::Jg(Bj::Deslizar) => "deslizar", Boton::Jg(Bj::Tumbar) => "tumbar", Boton::Jg(Bj::Placa) => "placa",
         _ => return None,
     })
 }
