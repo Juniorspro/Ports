@@ -19,6 +19,7 @@ impl Motor3d {
     /// las pantallas con video (la tele dentro del mundo; Vulkan no las dibuja)
     /// (el fondo del menú con video) la tanda de la interfaz con el número `.0` va con la textura externa `.1`
     /// DrawColorModify de los addons
+    pub fn post_gmod(&mut self, v: Option<[f32; 10]>) { match self { Motor3d::Gl(m, _) => m.post_gmod(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.post_gmod(v) } }
     pub fn color_modify(&mut self, v: Option<[f32; 9]>) { match self { Motor3d::Gl(m, _) => m.color_modify(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.color_modify(v) } }
     pub fn ui_externa(&mut self, v: Option<(i64, u32)>) { match self { Motor3d::Gl(m, _) => m.ui_externa(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.ui_externa(v) } }
     pub fn poner_pantallas(&mut self, v: Vec<jxmotor::escena::Pantalla>) { match self { Motor3d::Gl(m, _) => m.poner_pantallas(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.poner_pantallas(v) } }

@@ -509,7 +509,15 @@ pub(crate) fn instalar(e: &mut Estado) {
         def(&gl, &format!("GetGlobal2{}", tp), |_, a, o| ok1(o, g(|g| g.glob.get(&ar(a, 0)).cloned()).filter(|v| !v.es_nil()).unwrap_or_else(|| ar(a, 1))));
     }
     for k in ["GetRenderTarget", "GetRenderTargetEx"] { def(&gl, k, |_, _, o| ok1(o, crate::resto::material("rt"))); }
-    for k in ["DrawBloom", "DrawBokehDOF", "DOFModeHack", "DOF_Start", "DOF_Kill", "RenderDoF", "RenderSuperDoF", "RenderStereoscopy", "DrawTexturize", "DrawMotionBlur", "DrawSharpen", "DrawSobel", "DrawToyTown", "DrawSunbeams"] { def(&gl, k, nada); }
+    for k in ["DrawBloom", "DrawBokehDOF", "DOFModeHack", "DOF_Start", "DOF_Kill", "RenderDoF", "RenderSuperDoF", "RenderStereoscopy", "DrawTexturize", "DrawMotionBlur", "DrawSunbeams"] { def(&gl, k, nada); }
+    // (los efectos de pantalla que hace la pasada final del motor: nitidez, bordes Sobel, ToyTown y Bloom)
+    def(&gl, "DrawSharpen", |_, a, _| { let (c, d) = (num(&ar(a, 0), 1.0), num(&ar(a, 1), 1.0)); g(|g| { g.pp2[0] = c.clamp(0.0, 10.0); g.pp2[1] = d.clamp(0.0, 8.0); }); Ok(()) });
+    def(&gl, "DrawSobel", |_, a, _| { let t = num(&ar(a, 0), 0.5); g(|g| g.pp2[2] = t.clamp(0.01, 4.0)); Ok(()) });
+    def(&gl, "DrawToyTown", |_, a, _| { let hh = num(&ar(a, 1), 0.0); let sh = h(|h| h.pantalla().1).max(1.0); g(|g| g.pp2[3] = (hh / sh).clamp(0.0, 1.0)); Ok(()) });
+    def(&gl, "DrawBloom", |_, a, _| {
+        let (osc, mul, cm) = (num(&ar(a, 0), 0.65), num(&ar(a, 1), 1.0), num(&ar(a, 5), 1.0)); let (r, gg, b) = (num(&ar(a, 6), 1.0), num(&ar(a, 7), 1.0), num(&ar(a, 8), 1.0));
+        g(|g| { g.pp2[4] = osc.clamp(0.0, 1.0); g.pp2[5] = (mul * cm).clamp(0.0, 10.0); g.pp2[6] = r; g.pp2[7] = gg; g.pp2[8] = b; g.pp2[9] = 1.0; }); Ok(())
+    });
     def(&gl, "DrawColorModify", |_, a, _| {
         let Valor::Tabla(tb) = ar(a, 0) else { return Ok(()) };
         let gk = |k: &str, d: f64| num(&tget(&tb, &format!("$pp_colour_{}", k)), d);

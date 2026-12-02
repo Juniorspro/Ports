@@ -629,7 +629,7 @@ const FS_PASAR: &str = r#"
 precision mediump float; uniform sampler2D uT; varying vec2 vU;
 void main() { gl_FragColor = texture2D(uT, vU); }"#;
 const FS_COPIA: &str = r#"
-precision mediump float; uniform vec3 uCMa, uCMm; uniform vec4 uCMb; uniform sampler2D uT, uRay, uBlo, uAd, uAO; uniform float uRayK, uBloomK, uNit, uBorde; uniform vec4 uAdapta, uAOk; varying vec2 vU;
+precision mediump float; uniform vec3 uCMa, uCMm; uniform vec4 uCMb, uPP1, uPP2, uPP3; uniform vec2 uPPinv; uniform sampler2D uT, uRay, uBlo, uAd, uAO; uniform float uRayK, uBloomK, uNit, uBorde; uniform vec4 uAdapta, uAOk; varying vec2 vU;
 float dec16(vec4 t) { return (floor(t.r * 255.0 + 0.5) + floor(t.g * 255.0 + 0.5) / 256.0) * (4.0 / 255.0); }
 // el reescalado (la escena a menos píxeles que la pantalla: la resolución de Ajustes —hasta 10 %— o la dinámica): Catmull-Rom en
 // 5 lecturas bilineales, recortado entre lo que leyó (sin halos), con la cuenta en highp (en mediump los píxeles de una escena
@@ -675,6 +675,19 @@ void main() {
   if (uAdapta.x > 0.0) { vec3 l = c * c * dec16(texture2D(uAd, vec2(0.5))); vec3 e = max(l - 0.7, 0.0); c = sqrt(min(l, 0.7) + e / (1.0 + e / 0.3)); }
   // (DrawColorModify de los addons: lo de gmod_rt.js —sumar, gris por «colour», brillo y contraste, multiplicar por la luminancia—)
   if (uCMb.w > 0.5) { c += uCMa; float lcm = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(lcm), c, uCMb.z); c = (c + uCMb.x) * uCMb.y; c += uCMm * lcm; c = clamp(c, 0.0, 1.0); }
+  // (los efectos de pantalla de los addons: DrawSharpen —nitidez—, DrawToyTown —arriba y abajo borroso—, DrawSobel —los
+  // bordes en negro— y DrawBloom —lo claro brilla del color pedido—)
+  if (uPP1.x > 0.0 || uPP1.z > 0.0 || uPP1.w > 0.0 || uPP2.z > 0.5) {
+    vec2 dd = uPPinv * max(uPP1.y, 1.0);
+    vec3 n1 = sqrt(max(texture2D(uT, uv + vec2(dd.x, 0.0)).rgb, 0.0)), n2 = sqrt(max(texture2D(uT, uv - vec2(dd.x, 0.0)).rgb, 0.0)), n3 = sqrt(max(texture2D(uT, uv + vec2(0.0, dd.y)).rgb, 0.0)), n4 = sqrt(max(texture2D(uT, uv - vec2(0.0, dd.y)).rgb, 0.0));
+    vec3 av = (n1 + n2 + n3 + n4) * 0.25;
+    if (uPP1.x > 0.0) c = clamp(c + (c - av) * uPP1.x, 0.0, 1.0);
+    if (uPP1.w > 0.0) { vec2 db = uPPinv * 3.0; vec3 bl = (av * 4.0 + sqrt(max(texture2D(uT, uv + db).rgb, 0.0)) + sqrt(max(texture2D(uT, uv - db).rgb, 0.0)) + sqrt(max(texture2D(uT, uv + vec2(db.x, -db.y)).rgb, 0.0)) + sqrt(max(texture2D(uT, uv + vec2(-db.x, db.y)).rgb, 0.0))) / 8.0;
+      c = mix(c, bl, smoothstep(1.0 - uPP1.w, 1.0, abs(uv.y - 0.5) * 2.0)); }
+    if (uPP1.z > 0.0) { vec3 L = vec3(0.299, 0.587, 0.114); float gx = dot(n1 - n2, L), gy = dot(n3 - n4, L); if (sqrt(gx * gx + gy * gy) > uPP1.z * 0.25) c = vec3(0.0); }
+    if (uPP2.z > 0.5) c = clamp(c + max(c - uPP2.x, 0.0) * uPP2.y * uPP3.rgb, 0.0, 1.0);
+  }
+
   gl_FragColor = vec4(c, 1.0);
 }"#;
 // el resplandor de Definitivo (como gpu.rs y post.js): lo brillante a media resolución, bajado en cadena y subido sumando
@@ -936,6 +949,7 @@ pub struct Motor {
     /// (el fondo del menú con video) la tanda de la interfaz `.0` se dibuja con la textura externa `.1` (GL_TEXTURE_EXTERNAL_OES)
     ui_ext: Option<(i64, u32)>, p_ui_ext: Option<Prog2>,
     /// DrawColorModify de los addons: suma (3), multiplica (3), brillo, contraste y color
+    post_pp: Option<[f32; 10]>,
     color_mod: Option<[f32; 9]>,
     pantallas: Vec<crate::escena::Pantalla>, p_pant: [Option<(glow::Program, glow::Buffer, Option<glow::UniformLocation>)>; 2],
     /// la vista a textura de este cuadro (render targets de GMod) y sus cuadros (framebuffer, profundidad, tamaño) por textura
@@ -995,7 +1009,7 @@ impl Motor {
             Some((HashMap::new(), pc, vb, ib))
         } else { None };
         let reloj = crate::reloj::Reloj::nuevo(&gl);
-        Ok(Motor { rt_vista: None, rt_dest: HashMap::new(), luz_s: None, simple_on: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
+        Ok(Motor { post_pp: None, rt_vista: None, rt_dest: HashMap::new(), luz_s: None, simple_on: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
             c: None, items: vec![], opacos: vec![], opacos_todos: vec![], transp: vec![], uint32, npot, escena_rt: None, dibujos: 0, memoria: 0, mapa: String::new(), puesto: Puesto::default(), llamadas: [0; 2] })
     }
 
@@ -1278,6 +1292,7 @@ impl Motor {
             gl.bind_framebuffer(glow::FRAMEBUFFER, fin.map(|f| f.0).or(salida)); gl.viewport(if fin.is_some() { 0 } else { self.vx }, 0, w, h); gl.disable(glow::DEPTH_TEST); gl.disable(glow::BLEND);
             gl.use_program(Some(self.p_copia.p)); gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(t));
             gl.uniform_1_i32(self.p_copia.u("uT"), 0); gl.uniform_1_i32(self.p_copia.u("uRay"), 1);
+            { let pp = self.post_pp.unwrap_or([0.0; 10]); gl.uniform_4_f32(self.p_copia.u("uPP1"), pp[0], pp[1], pp[2], pp[3]); gl.uniform_4_f32(self.p_copia.u("uPP2"), pp[4], pp[5], pp[9], 0.0); gl.uniform_4_f32(self.p_copia.u("uPP3"), pp[6], pp[7], pp[8], 0.0); gl.uniform_2_f32(self.p_copia.u("uPPinv"), 1.0 / w.max(1) as f32, 1.0 / h.max(1) as f32); }
             { let cm = self.color_mod.unwrap_or([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0]);
               gl.uniform_3_f32(self.p_copia.u("uCMa"), cm[0], cm[1], cm[2]); gl.uniform_3_f32(self.p_copia.u("uCMm"), cm[3], cm[4], cm[5]); gl.uniform_4_f32(self.p_copia.u("uCMb"), cm[6], cm[7], cm[8], if self.color_mod.is_some() { 1.0 } else { 0.0 }); }
             gl.active_texture(glow::TEXTURE1); gl.bind_texture(glow::TEXTURE_2D, Some(rayos.map_or(self.blanca, |r| r.0))); gl.active_texture(glow::TEXTURE0);
@@ -1898,6 +1913,7 @@ impl Motor {
     pub fn ui_externa(&mut self, v: Option<(i64, u32)>) { self.ui_ext = v; }
     /// DrawColorModify de los addons para la pasada final (None: nada)
     pub fn color_modify(&mut self, v: Option<[f32; 9]>) { self.color_mod = v; }
+    pub fn post_gmod(&mut self, v: Option<[f32; 10]>) { self.post_pp = v; }
     /// una textura para un SurfaceTexture de Android (GL_TEXTURE_EXTERNAL_OES): su número de GL
     pub unsafe fn textura_externa(&mut self) -> u32 {
         let gl = &self.gl; let Ok(t) = gl.create_texture() else { return 0 }; gl.bind_texture(0x8D65, Some(t));

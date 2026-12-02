@@ -691,7 +691,7 @@ void main() {
 }"#;
 // la pasada final: la escena a la pantalla con los rayos, el resplandor, la exposición y el retoque
 const FS_FINAL: &str = r#"#version 300 es
-precision highp float; uniform vec3 uCMa, uCMm; uniform vec4 uCMb; uniform highp sampler2D uEsc; uniform sampler2D uRay, uBlo; uniform highp sampler2D uAd; uniform float uRetoque, uFuerza, uRayK, uBloomK; uniform vec4 uAdapta; uniform vec2 uInv; in vec2 vP; out vec4 o;
+precision highp float; uniform vec3 uCMa, uCMm; uniform vec4 uCMb, uPP1, uPP2, uPP3; uniform highp sampler2D uEsc; uniform sampler2D uRay, uBlo; uniform highp sampler2D uAd; uniform float uRetoque, uFuerza, uRayK, uBloomK; uniform vec4 uAdapta; uniform vec2 uInv; in vec2 vP; out vec4 o;
 float dec16(vec4 t) { return (floor(t.r * 255.0 + 0.5) + floor(t.g * 255.0 + 0.5) / 256.0) * (4.0 / 255.0); }
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 // el reescalado (la escena a menos píxeles que la pantalla —la resolución de Ajustes, hasta 10 %, o la dinámica—): Catmull-Rom
@@ -743,6 +743,18 @@ void main() {
   }
   // (DrawColorModify de los addons: lo de gmod_rt.js —sumar, gris por «colour», brillo y contraste, multiplicar por la luminancia—)
   if (uCMb.w > 0.5) { c += uCMa; float lcm = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(lcm), c, uCMb.z); c = (c + uCMb.x) * uCMb.y; c += uCMm * lcm; c = clamp(c, 0.0, 1.0); }
+  // (los efectos de pantalla de los addons: DrawSharpen —nitidez—, DrawToyTown —arriba y abajo borroso—, DrawSobel —los
+  // bordes en negro— y DrawBloom —lo claro brilla del color pedido—)
+  if (uPP1.x > 0.0 || uPP1.z > 0.0 || uPP1.w > 0.0 || uPP2.z > 0.5) {
+    vec2 dd = uInv * max(uPP1.y, 1.0);
+    vec3 n1 = sqrt(max(texture(uEsc, uv + vec2(dd.x, 0.0)).rgb, 0.0)), n2 = sqrt(max(texture(uEsc, uv - vec2(dd.x, 0.0)).rgb, 0.0)), n3 = sqrt(max(texture(uEsc, uv + vec2(0.0, dd.y)).rgb, 0.0)), n4 = sqrt(max(texture(uEsc, uv - vec2(0.0, dd.y)).rgb, 0.0));
+    vec3 av = (n1 + n2 + n3 + n4) * 0.25;
+    if (uPP1.x > 0.0) c = clamp(c + (c - av) * uPP1.x, 0.0, 1.0);
+    if (uPP1.w > 0.0) { vec2 db = uInv * 3.0; vec3 bl = (av * 4.0 + sqrt(max(texture(uEsc, uv + db).rgb, 0.0)) + sqrt(max(texture(uEsc, uv - db).rgb, 0.0)) + sqrt(max(texture(uEsc, uv + vec2(db.x, -db.y)).rgb, 0.0)) + sqrt(max(texture(uEsc, uv + vec2(-db.x, db.y)).rgb, 0.0))) / 8.0;
+      c = mix(c, bl, smoothstep(1.0 - uPP1.w, 1.0, abs(uv.y - 0.5) * 2.0)); }
+    if (uPP1.z > 0.0) { vec3 L = vec3(0.299, 0.587, 0.114); float gx = dot(n1 - n2, L), gy = dot(n3 - n4, L); if (sqrt(gx * gx + gy * gy) > uPP1.z * 0.25) c = vec3(0.0); }
+    if (uPP2.z > 0.5) c = clamp(c + max(c - uPP2.x, 0.0) * uPP2.y * uPP3.rgb, 0.0, 1.0);
+  }
   o = vec4(c, 1.0);
 }"#;
 // el resplandor de Definitivo (como post.js): lo brillante de la escena a media resolución, bajado en cadena (un cuarto, un
@@ -1158,6 +1170,8 @@ pub struct Motor {
     ui_ext: Option<(i64, u32)>, p_ui_ext: Option<Prog>,
     /// DrawColorModify de los addons: suma (3), multiplica (3), brillo, contraste y color
     color_mod: Option<[f32; 9]>,
+    /// DrawSharpen, DrawSobel, DrawToyTown y DrawBloom de los addons (gmod: post_efectos)
+    post_pp: Option<[f32; 10]>,
     pantallas: Vec<crate::escena::Pantalla>, p_pant: [Option<(glow::Program, glow::VertexArray, glow::Buffer, Option<glow::UniformLocation>)>; 2],
     /// la vista a textura de este cuadro (render targets de GMod) y los cuadros donde quedan, por textura
     rt_vista: Option<crate::escena::VistaRt>, rt_dest: HashMap<i64, Destino>,
@@ -1282,7 +1296,7 @@ impl Motor {
         let tri_lua = vbo(&[(0, 3, 0), (1, 4, 12), (2, 2, 28)], 36)?;
         let blanca = textura(&gl, 1, 1, &[255, 255, 255, 255], true, false);
         let reloj = crate::reloj::Reloj::nuevo(&gl);
-        Ok(Motor { rt_vista: None, rt_dest: HashMap::new(), vx: 0, gi_tex: None, gi_ver: -1.0, refl_agua: false, refl_piso: None, refl_piso_ult: (mat::id(), f32::NAN), p_adapta, adapta: None, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], rayos_rt: None, hongos: crate::hongo::Hongos::nuevo(true), gl, op, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), agua: None, agua_n: None, agua_p: None, agua_na: None, cielo: None, cubo: None, blanca,
+        Ok(Motor { post_pp: None, rt_vista: None, rt_dest: HashMap::new(), vx: 0, gi_tex: None, gi_ver: -1.0, refl_agua: false, refl_piso: None, refl_piso_ult: (mat::id(), f32::NAN), p_adapta, adapta: None, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], rayos_rt: None, hongos: crate::hongo::Hongos::nuevo(true), gl, op, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), agua: None, agua_n: None, agua_p: None, agua_na: None, cielo: None, cubo: None, blanca,
             p_luz, p_luz_piel, p_luz_c, p_luz_piel_c, p_luz_inst_c, p_pre, p_pre_piel, p_pre_inst, p_sombra, p_sombra_piel, p_agua, p_cielo, p_ao, p_ao_poner, p_final, p_part, p_flu, p_flu_g, p_flu_bl, p_flu_c, flu_rt: [None, None, None], p_lin, p_tri, tri_lua, p_ui, ui, p_luz_inst, p_sombra_inst, inst_buf, part, flu, marcas, ao_rt: None, refr_rt: None, olas_t: None, sombra: None, reflejo: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, escena_rt: None, svp: mat::id(), sesgo: [0.0, 0.0], svp2: mat::id(), sesgo2: [0.0, 0.0], c: None, items: vec![], cuadro: 0, dibujos: 0,
             opacos: vec![], transp: vec![], aguas: vec![], memoria: 0, mapa: String::new(), ranuras: Vec::new(), instancias: std::env::var("JXM_SIN_INST").is_err(),
             ao_luz: false, esc_wh: (1.0, 1.0), oclu: HashMap::new(), sombra_huella: [0; 2], cubo_oclu, tapados: vec![], luces_puestas: std::cell::Cell::new((0, u32::MAX)), vp_ult: None, corte_ult: 0.0, final_rt: None, p_repro, p_copia, luz_s: None, taa_rt: [None, None], taa_i: 0, taa_vp: None, taa_vp0: None, taa_n: 0, taa_jit: [0.0; 2], p_taa, reloj, puesto: std::cell::RefCell::new(None), llamadas: std::cell::Cell::new([0; 2]), dbg: std::env::var("JXM_DBG").is_ok(), sin_agua: std::env::var("JXM_SIN_AGUA").is_ok(), fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), fases_b: vec![], luz_b, perfil: std::env::var_os("JXM_PERFIL").map(|_| std::cell::RefCell::new(vec![])) })
@@ -1834,6 +1848,7 @@ impl Motor {
     pub fn ui_externa(&mut self, v: Option<(i64, u32)>) { self.ui_ext = v; }
     /// DrawColorModify de los addons para la pasada final (None: nada)
     pub fn color_modify(&mut self, v: Option<[f32; 9]>) { self.color_mod = v; }
+    pub fn post_gmod(&mut self, v: Option<[f32; 10]>) { self.post_pp = v; }
     /// una textura para un SurfaceTexture de Android (GL_TEXTURE_EXTERNAL_OES): su número de GL
     pub unsafe fn textura_externa(&mut self) -> u32 {
         let gl = &self.gl; let Ok(t) = gl.create_texture() else { return 0 }; gl.bind_texture(0x8D65, Some(t));
@@ -2445,6 +2460,7 @@ impl Motor {
         if self.vx == 0 { gl.invalidate_framebuffer(glow::FRAMEBUFFER, todo); }
         gl.disable(glow::DEPTH_TEST); gl.depth_mask(false);
         let p = &self.p_final; gl.use_program(Some(p.p)); gl.uniform_1_f32(p.u(U::Retoque), if self.op.retoque { 1.0 } else { 0.0 });
+        { let pp = self.post_pp.unwrap_or([0.0; 10]); let u = |n: &str| gl.get_uniform_location(p.p, n); gl.uniform_4_f32(u("uPP1").as_ref(), pp[0], pp[1], pp[2], pp[3]); gl.uniform_4_f32(u("uPP2").as_ref(), pp[4], pp[5], pp[9], 0.0); gl.uniform_4_f32(u("uPP3").as_ref(), pp[6], pp[7], pp[8], 0.0); }
         { let cm = self.color_mod.unwrap_or([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0]); let u = |n: &str| gl.get_uniform_location(p.p, n);
           gl.uniform_3_f32(u("uCMa").as_ref(), cm[0], cm[1], cm[2]); gl.uniform_3_f32(u("uCMm").as_ref(), cm[3], cm[4], cm[5]); gl.uniform_4_f32(u("uCMb").as_ref(), cm[6], cm[7], cm[8], if self.color_mod.is_some() { 1.0 } else { 0.0 }); }
         // (con la escena a menos píxeles: el reescalado —subir()— y un poco de nitidez encima, más cuanto más chica)

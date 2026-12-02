@@ -218,7 +218,11 @@ pub(crate) fn instalar(e: &mut Estado) {
     def(&surface, "GetHUDTexture", |_, _, o| { o.push(Valor::Nil); Ok(()) });
     for k in ["DisableClipping", "DrawTexturedRectRotatedPoint"] { def(&surface, k, nada); }
     let gl = e.globales();
-    def(&gl, "DrawMaterialOverlay", |_, _, _| Ok(()));
+    // (DrawMaterialOverlay: el material sobre toda la pantalla —máscaras de gas, visión nocturna, suciedad—)
+    def(&gl, "DrawMaterialOverlay", |_, a, _| {
+        let m = ar(a, 0); let nombre = match &m { Valor::Cad(_) => js_str(&m), _ => crate::modelos::mat_nombre(&m) }; if nombre.is_empty() { return Ok(()); }
+        let (w, hh) = h(|h| h.pantalla()); d2(Cmd2D::Imagen { material: nombre, x: 0.0, y: 0.0, w, h: hh, recorte: [0.0, 0.0, 1.0, 1.0], alfa: 1.0 }); Ok(())
+    });
     def(&draw, "SimpleText", |_, a, o| {
         let f = ar(a, 1);
         let f = if js_t(&f) { f } else { cad("DermaDefault") };

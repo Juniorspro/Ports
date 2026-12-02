@@ -1404,6 +1404,7 @@ impl Juego {
             if let Some(gm) = self.gmod.gm.as_ref() {
                 for l in gm.luces(false).into_iter().chain(gm.luces(true)) { let (dd, c) = l.cono.map(|(d, c)| ([d.x as f32, d.y as f32, d.z as f32], c as f32)).unwrap_or(([0.0, -1.0, 0.0], -2.0)); luces.push([l.pos.x as f32, l.pos.y as f32, l.pos.z as f32, l.radio as f32, l.color[0] as f32, l.color[1] as f32, l.color[2] as f32, 0.0, dd[0], dd[1], dd[2], c]); }
             }
+            m.post_gmod(self.gmod.gm.as_ref().and_then(|g| g.post_efectos()).map(|p| p.map(|x| x as f32)));
             m.color_modify(self.gmod.gm.as_ref().and_then(|g| g.color_modify()).map(|p| [p[0] as f32, p[1] as f32, p[2] as f32, p[6] as f32, p[7] as f32, p[8] as f32, p[3] as f32, p[4] as f32, p[5] as f32]));
             self.herramientas_items(&mut items, &mut luces); self.cons_items(&mut items); {
                 // (como las «pixel lights» de los niveles de Hyper Sandbox —0 a 4—: sólo las luces más cercanas, según la calidad)

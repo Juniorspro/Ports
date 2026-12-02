@@ -244,6 +244,9 @@ pub(crate) struct Gma {
     pub pts: Vec<Valor>,
     pub dls: Orden<String, TablaRef>,
     pub pp: Option<[f64; 9]>,
+    /// los otros efectos de pantalla de este cuadro: nitidez (cantidad, distancia), Sobel (umbral), ToyTown (alto 0..1), Bloom
+    /// (oscurecer, multiplicar, r, g, b, prendido)
+    pub pp2: [f64; 10],
     pub dib: Dib,
     pub dibujo_hud: bool,
     pub en_hud_paint: bool,
@@ -339,7 +342,7 @@ impl Gma {
             requeridos: HashMap::new(), bases: Orden::default(), ph_bases: Vec::new(), guiones: HashMap::new(), mats: HashMap::new(), glob: OrdenV::default(), globales: HashMap::new(),
             tec_ant: 0, teclas_ant: 0, bot_ant: None, bot_nuevos: Vec::new(), jug_vivo: None, armor: 0.0, lag_mov: None, walk: None, run: None, jump: None, escalon: None,
             agachado: None, fov_lua: 0.0, fov_arma: None, n_bala: 0, balas_prof: 0, danando: false, prof_base: 0, pedir_recarga: false, vm_ent: None, manos_ent: None, apar: None,
-            part_cola: Vec::new(), umsg_h: HashMap::new(), pts: Vec::new(), dls: Orden::default(), pp: None,
+            part_cola: Vec::new(), umsg_h: HashMap::new(), pts: Vec::new(), dls: Orden::default(), pp: None, pp2: [0.0; 10],
             dib: Dib { col: [255.0; 4], tcol: [255.0; 4], mat: Valor::Nil, fuente: "13px Tahoma, sans-serif".into(), tx: 0.0, ty: 0.0, alfa: None },
             dibujo_hud: false, en_hud_paint: false, hud_n: 0, mov_lua: 0.0, activo: false, cb_n: 0, snd_n: 0, saliente: None, lectura: None, um: None,
             ancho_cache: HashMap::new(), tools_addon: Vec::new(), opciones_menu: Vec::new(), cargado_prelude: false, herencias: Vec::new(), luz_pedida: HashMap::new(), obj_prefab: HashMap::new(), muerte_muda: false, hud_sucio: false, mov_n: 0, modelos_faltan: Default::default(), fantasmas: HashMap::new(), dos_lados: HashMap::new(), listas_addon: HashMap::new(), pmodels: Vec::new(), pmanos: Vec::new(), pm_v: 0, modelo_jug: String::new(),

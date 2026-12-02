@@ -79,6 +79,8 @@ impl Gmod {
     /// SWEP:AdjustMouseSensitivity del arma en la mano (1: sin cambio)
     pub fn sens_arma(&mut self) -> f64 { self.activar(); if !g(|g| g.activo) { return 1.0; } crate::modelos::sens_arma(&mut self.lua).unwrap_or(1.0) }
     pub fn color_modify(&self) -> Option<[f64; 9]> { self.activar(); g(|g| g.pp) }
+    /// DrawSharpen, DrawSobel, DrawToyTown y DrawBloom de este cuadro (None: ninguno)
+    pub fn post_efectos(&self) -> Option<[f64; 10]> { self.activar(); g(|g| if g.pp2.iter().any(|x| *x != 0.0) { Some(g.pp2) } else { None }) }
     /// envuelve cada función nativa de la API (las globales con mayúscula, las bibliotecas que no son las de Lua y los
     /// métodos de las metatablas) para anotar cada llamada con sus argumentos (para comparar con la web)
     #[doc(hidden)]
@@ -824,7 +826,7 @@ fn hud(e: &mut Estado) {
     let hay_ef = hay("RenderScreenspaceEffects");
     let hay_vgui = llamar_global(e, "__VGUI_Hay", &[]).first().map(|x| x.es_verdad()).unwrap_or(false);
     let hay_hooks = hay_ef || hay("HUDPaint") || hay("HUDPaintBackground") || hay("PostDrawHUD") || hay("DrawOverlay") || crate::herramientas::hay_activa() || hay_vgui;
-    g(|g| g.pp = None);
+    g(|g| { g.pp = None; g.pp2 = [0.0; 10]; });
     if !hay_hooks && !hay_arma && !g(|g| g.hud_sucio) { return; }
     g(|g| g.hud_sucio = false);
     if !hay_hooks && !hay_arma { return; }
