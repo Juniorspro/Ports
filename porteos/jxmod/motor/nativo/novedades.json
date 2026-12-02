@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.92",
+  "f": "2026-12-02",
+  "es": "Efectos de pantalla de los addons de GMod en OpenGL 3 y 2: DrawSharpen (nitidez), DrawSobel (bordes), DrawToyTown (arriba y abajo borroso), DrawBloom (lo claro brilla) y DrawMaterialOverlay (máscaras a pantalla completa: visión nocturna, máscaras de gas, suciedad).",
+  "en": "GMod addon screen effects on OpenGL 3 and 2: DrawSharpen, DrawSobel (edges), DrawToyTown (blurred top and bottom), DrawBloom (bright parts glow) and DrawMaterialOverlay (full-screen overlays: night vision, gas masks, dirt)."
+ },
+ {
   "v": "0.91",
   "f": "2026-12-02",
   "es": "Pill Packs en las salas: los demás ven la nube cuando te transformás o volvés, escuchan tus golpes y habilidades, ven las chispas cuando subís de nivel y, si los asustás de cerca, les tiembla la pantalla. Compatible con la web.",

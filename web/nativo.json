@@ -1,9 +1,9 @@
 {
- "codigo": 26112758,
- "version": "0.91",
+ "codigo": 26112759,
+ "version": "0.92",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 100393060,
- "sha256": "6c7ad531f2b6a984dd86d1e99b2b4521b1b671ba82ff0f23d0f0f071c4f6973b",
- "notas_es": "Pill Packs en las salas: los demás ven y escuchan tu transformación, tus golpes, tus sustos y cuando subís de nivel.",
- "notas_en": "Pill Packs in rooms: others see and hear your transformation, hits, scares and level ups."
+ "tam": 100405348,
+ "sha256": "6f35cf4af7143b774d5b83aad79424e403d743b77ffa541a3c25fd9783093c61",
+ "notas_es": "Efectos de pantalla de los addons de GMod: nitidez, bordes, ToyTown, Bloom y las máscaras a pantalla completa (visión nocturna, máscaras de gas).",
+ "notas_en": "GMod addon screen effects: sharpen, edges, ToyTown, Bloom and full-screen overlays (night vision, gas masks)."
 }
