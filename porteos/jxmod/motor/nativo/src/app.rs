@@ -62,6 +62,17 @@ fn android_main(app: AndroidApp) {
     log(&format!("paquete: {:.0} ms ({})", t0.elapsed().as_secs_f64() * 1000.0, if paq.is_ok() { "bien" } else { "mal" }));
     let letras = activo(&app, "ui/letras.json").and_then(|b| String::from_utf8(b).ok());
     let rangos = paq.as_ref().map(|p| p.rangos("a:")).unwrap_or_default();
+    // (las armas de fuego propias —«JXM Armas»: las de M9K con nuestra pintura— vienen en la APK: se copian a los addons
+    // la primera vez y con cada versión nueva)
+    if let Some(d) = datos.as_ref() {
+        let (dir, ver) = (d.join("addons"), crate::comun::latido_juego::VERSION); let marca = dir.join("jxm_armas.ver");
+        if std::fs::read_to_string(&marca).ok().as_deref() != Some(ver) || !dir.join("jxm_armas.gma").exists() {
+            if let Some(b) = activo(&app, "armas/jxm_armas.gma") {
+                let _ = std::fs::create_dir_all(&dir); let tmp = dir.join("jxm_armas.gma.tmp");
+                if std::fs::write(&tmp, &b).is_ok() && std::fs::rename(&tmp, dir.join("jxm_armas.gma")).is_ok() { let _ = std::fs::write(&marca, ver); }
+            }
+        }
+    }
     let mut j = Juego::nuevo(paq, letras, activo(&app, "ui/letras.png"), datos);
     // (el idioma del celular, si no se eligió otro en Idioma)
     j.idioma_del_sistema(app.config().language().as_deref());

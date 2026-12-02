@@ -36,7 +36,7 @@ MANIFIESTO = """<?xml version="1.0" encoding="utf-8"?>
   <!-- (grabar la partida con el sonido de YouTube y la radio: la captura de lo que suena en la app, Grabar.java y Proyeccion.java) -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
-  <application android:label="%s" android:icon="@mipmap/ic_launcher" android:hasCode="true" android:usesCleartextTraffic="true" android:extractNativeLibs="false"
+  <application android:label="%s" android:icon="@mipmap/ic_launcher" android:hasCode="true" android:usesCleartextTraffic="true" android:extractNativeLibs="true"
       android:isGame="true" android:appCategory="game" android:allowBackup="false" android:hardwareAccelerated="true">
     <activity android:name="%s" android:exported="true" android:screenOrientation="sensorLandscape" android:launchMode="singleTask"
         android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density"
@@ -89,6 +89,7 @@ def main():
     ap.add_argument('--so-arm64', default=os.path.join(TARGET, 'aarch64-linux-android', 'release', 'libjxmod.so'))
     ap.add_argument('--so-armv7', default=os.path.join(TARGET, 'armv7-linux-androideabi', 'release', 'libjxmod.so'))
     ap.add_argument('--mapas', default='todo')
+    ap.add_argument('--armas', default=os.path.join(AQUI, '..', 'ripped', 'jxm_armas.gma'), help='el pack de las armas de fuego propias (herramientas/armas_jxm.py)')
     ap.add_argument('--rb-extra', default='/tmp/claude-0/jxp_pub/rb', help='otra carpeta donde buscar los paquetes aparte que no estén en WWW/rb')
     ap.add_argument('--gmod', default='todo', choices=['todo', 'menu', 'sin-iconos', 'nada'], help='la biblioteca de GMod (rb/gm_lib, 86 MB) y rb/jxp (el menú de GMod: 11 MB, más 37 MB de spawnicons con «todo»)')
     ap.add_argument('--png', dest='iconos_webp', action='store_false', help='dejar los íconos del menú de GMod en PNG (por defecto van en WebP: pesan la cuarta parte)')
@@ -203,8 +204,14 @@ def main():
             for zi in zin.infolist(): zout.writestr(zi, zin.read(zi.filename))
             zout.write(dex, 'classes.dex', compress_type=zipfile.ZIP_DEFLATED)
             for k in sorted(nativas):
-                zi = zipfile.ZipInfo(k, date_time=(2008, 1, 1, 0, 0, 0)); zi.compress_type, zi.external_attr = zipfile.ZIP_STORED, 0o644 << 16
-                zout.writestr(zi, nativas[k])
+                # (comprimidas: Android las saca al instalar —extractNativeLibs—; así entran las armas propias sin pasar los 100 MB)
+                zi = zipfile.ZipInfo(k, date_time=(2008, 1, 1, 0, 0, 0)); zi.compress_type, zi.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+                zout.writestr(zi, nativas[k], compresslevel=9)
+            # (las armas de fuego propias: «JXM Armas» —herramientas/armas_jxm.py—, comprimidas)
+            if a.armas:
+                if not os.path.isfile(a.armas): A.fallar('no está el pack de armas', a.armas)
+                zi = zipfile.ZipInfo('assets/armas/jxm_armas.gma', date_time=(2008, 1, 1, 0, 0, 0)); zi.compress_type, zi.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+                zout.writestr(zi, open(a.armas, 'rb').read(), compresslevel=9)
         alineado = os.path.join(tmp, 'alineado.apk')
         A.correr([h['zipalign'], '-P', '16', '-f', '4', crudo, alineado], 'zipalign', h['entorno'])
         A.correr([h['zipalign'], '-c', '-P', '16', '4', alineado], 'zipalign -c', h['entorno'])
@@ -224,7 +231,7 @@ def main():
         with zipfile.ZipFile(final) as z:
             for k in nativas:
                 zi = z.getinfo(k)
-                if zi.compress_type != zipfile.ZIP_STORED: A.fallar(k, 'quedó comprimida')
+                if zi.compress_type != zipfile.ZIP_DEFLATED: A.fallar(k, 'no quedó comprimida')
         os.makedirs(os.path.dirname(os.path.abspath(a.salida)), exist_ok=True)
         shutil.copyfile(final, a.salida)
         print('APK:', os.path.abspath(a.salida))

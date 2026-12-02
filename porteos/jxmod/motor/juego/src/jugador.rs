@@ -25,7 +25,7 @@ pub struct Jugador {
     tiempo_suelo: f32, t_aire: f32, reloj: f32, salto_t: f32,
     ag_col: bool, pub agachado: bool,
     /// deslizándose (lo que le queda, en segundos) y cuerpo a tierra (y cuánto: 0 a 1, suave)
-    pub desliz: f32, pub tumbado: bool, pub tumb_k: f32,
+    pub desliz: f32, pub tumbado: bool, pub tumb_k: f32, /** deslizándose, suave (0 a 1): el cuerpo echado atrás */ pub desl_k: f32,
     /// el sprint táctico (como Warzone): cuánto queda (segundos; se recarga solo o al cancelar un deslizamiento) y si va
     /// ahora (0 a 1, suave: el arma va levantada), los deslizamientos cancelados con un salto y el trepar a un borde
     /// (desde, hasta, de 0 a 1) con cuándo fue el último
@@ -57,7 +57,7 @@ impl Jugador {
     pub fn nuevo() -> Jugador {
         let mut j = Jugador { pos: [0.0, 5.0, 0.0], vel: [0.0; 3], yaw: 0.0, pitch: 0.0, suelo: false, suelo_n: [0.0, 1.0, 0.0], radio: 0.45, medio: 0.5,
             vel_max: 6.0, acel: 18.0, salto: 1.1, esf: vec![(-0.5, true), (0.0, false), (0.5, false)], esf_ag: vec![], ojo_alto: 1.67, ojo_ag: 0.0, tam: 1.0,
-            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, tac_carga: TAC_MAX, tac_k: 0.0, cancelados: 0, trepa: None, trepa_t: -9.0, trepados: 0, suelo_y: 0.0, noclip: false,
+            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, desl_k: 0.0, tac_carga: TAC_MAX, tac_k: 0.0, cancelados: 0, trepa: None, trepa_t: -9.0, trepados: 0, suelo_y: 0.0, noclip: false,
             ojo_esc: 0.0, caida_v: 0.0, caida_p: 0.0, bob: 0.0, bob_k: 0.0, ag_k: 0.0, grav: 1.0, golpe: 0.0,
             aguas: vec![], nada: false, hondo: 0.0, vadeo: 1.0, aire: 12.0, ahogo_t: 0.0, tiempo_salida: 0.0, vida: 100.0, saltos: 0, ahogos: 0, blindaje: 150.0, placas: 5, sin_dano: 99.0 };
         j.ag_esf(); j
@@ -328,6 +328,8 @@ impl Jugador {
         if self.suelo { self.bob += vh * dt * 1.75; }
         self.bob_k += ((if self.suelo { (vh / 6.0).min(1.0) } else { 0.0 }) - self.bob_k) * (dt * 8.0).min(1.0);
         self.ag_k += ((if agachado { 1.0 } else { 0.0 }) - self.ag_k) * (dt * 12.0).min(1.0);
+        // (el cuerpo echado atrás al deslizarse: en el paso, así anda también en tercera persona)
+        self.desl_k += (((self.desliz > 0.0) as u8 as f32) - self.desl_k) * (dt * 10.0).min(1.0);
     }
 
     /// subir un escalón (como Source: StepSize de 0,45 m): si el paso avanzó menos del 92 % de lo que quería, se prueba

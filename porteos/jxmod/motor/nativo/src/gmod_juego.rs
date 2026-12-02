@@ -497,6 +497,8 @@ impl Juego {
     /// ¿hay un arma de un addon en la mano? (el juego no dispara la suya)
     pub fn gmod_arma_activa(&self) -> bool { self.gmod.arma.is_some() }
     /// la clase del arma del addon en la mano (para sus teclas: teclas_mod.rs)
+    /// (para las pruebas) la clase del arma del addon en la mano
+    pub fn gmod_clase_arma_pub(&self) -> Option<String> { self.gmod_clase_arma() }
     pub(super) fn gmod_clase_arma(&self) -> Option<String> { let k = self.gmod.arma?; self.con_puente(|p| p.gm_armas.get(k).map(|a| a.0.clone())).flatten() }
     /// montar un addon de los pendientes
     fn gmod_montar_uno(&mut self) {

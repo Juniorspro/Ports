@@ -546,7 +546,7 @@ impl Juego {
         Some(m4::mul(&self.gm_base_pj(pj), &m4::mul(&fm, &gg)))
     }
     /// el lugar del personaje del jugador en el mundo (parado o sentado)
-    pub(crate) fn gm_base_pj(&self, pj: &Personaje) -> M4 { let jp = self.jug.pos; pj.base_sentado().unwrap_or_else(|| personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw)) }
+    pub(crate) fn gm_base_pj(&self, pj: &Personaje) -> M4 { let jp = self.jug.pos; pj.base_sentado().unwrap_or_else(|| crate::comun::cuerpo_base(&personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw), self.jug.tumb_k, self.jug.desl_k)) }
     /// los huesos del personaje del jugador con los nombres de GMod (el Lua los pide: LookupBone, GetBonePosition...) y el
     /// arma en la mano (sus enganches: la hoja del sable). Los ejes de Source: adelante a lo largo del hueso —el Y de
     /// Mixamo—, izquierda y arriba
@@ -595,7 +595,11 @@ impl Juego {
         let fx = if v.flip { -1.0 } else { 1.0 };
         let (p0, q0) = match v.lugar { Some((p, q)) => ([p.x as f32, p.y as f32, p.z as f32], [q.x as f32, q.y as f32, q.z as f32, q.w as f32]), None => (ojos, qcam(yaw, pitch)) };
         let lugar = mapa::trs(p0, q0, [1.0; 3]);
-        Some((m4::mul(&lugar, &mapa::trs([0.0; 3], [0.0, 0.0, 0.0, 1.0], [kf * fx, kf, 1.0])), m4::inv(&lugar)))
+        let mut base = m4::mul(&lugar, &mapa::trs([0.0; 3], [0.0, 0.0, 0.0, 1.0], [kf, kf, 1.0]));
+        // (ViewModelFlip —los modelos de Counter-Strike, como las de M9K—: el espejo va en los ejes de la cámara, como en GMod;
+        // así lo que corre el arma el Lua —la mira de hierro— también se espeja y al apuntar queda en el centro)
+        if fx < 0.0 { let c = mapa::trs(ojos, qcam(yaw, pitch), [1.0; 3]); let e = m4::mul(&c, &m4::mul(&mapa::trs([0.0; 3], [0.0, 0.0, 0.0, 1.0], [-1.0, 1.0, 1.0]), &m4::inv(&c))); base = m4::mul(&e, &base); }
+        Some((base, m4::inv(&lugar)))
     }
 }
 /// (los sprites y la vista no hacen sombra)

@@ -89,7 +89,7 @@ pub struct Ajustes {
     pub turbo: bool,
     /// apuntar con el arma: manteniendo apretado el «2» (si no, tocándolo prende y apaga)
     pub apuntar_mantener: bool,
-    /// las armas de fuego con los modelos y sonidos de M9K (se bajan de la Workshop la primera vez)
+    /// las armas de fuego propias (las de M9K con su modelo, sus brazos y sus sonidos; vienen en la APK)
     pub m9k: bool,
     /// el idioma elegido (su código: «en», «ja»…; si no se eligió, el del celular —o inglés, como la web—)
     pub idioma: Option<String>,
@@ -127,7 +127,7 @@ pub fn claves(pestana: usize) -> &'static [Clave] {
 }
 pub fn nombre(c: Clave) -> &'static str {
     match c {
-        Clave::Calidad => "Calidad", Clave::Res => "Resolución", Clave::Dinamica => "Resolución dinámica", Clave::Turbo => "JX Turbo (más fps)", Clave::Apuntar => "Apuntar con el arma", Clave::M9k => "Armas M9K", Clave::Sombras => "Sombras", Clave::Ao => "Oclusión ambiental", Clave::Reflejo => "Reflejos del agua",
+        Clave::Calidad => "Calidad", Clave::Res => "Resolución", Clave::Dinamica => "Resolución dinámica", Clave::Turbo => "JX Turbo (más fps)", Clave::Apuntar => "Apuntar con el arma", Clave::M9k => "Armas propias (M9K)", Clave::Sombras => "Sombras", Clave::Ao => "Oclusión ambiental", Clave::Reflejo => "Reflejos del agua",
         Clave::Retoque => "Post-procesado (retoque de color)", Clave::Sens => "Sensibilidad", Clave::Fov => "Campo de visión", Clave::Fps => "Mostrar fps", Clave::Vol => "Volumen",
         Clave::Ambiente => "Sonido del ambiente", Clave::Espacial => "Sonido espacial (eco y paredes)", Clave::Voces => "Escuchar la voz de los demás", Clave::NpcMax => "Límite de NPC", Clave::Quien => "Mostrar quién habla", Clave::FpsMax => "Límite de fps", Clave::Taa => "Reconstrucción temporal (resolución baja nítida)", Clave::Cielo => "Cielo", Clave::ManosCam => "Manos con la cámara (arma Manos)", Clave::VrBrazos => "Largo de los brazos en VR", Clave::Logo => "Tu logo", Clave::Ruleta => "El botón de emotes abre la ruleta", Clave::Dist => "Distancia de dibujo", Clave::SinUi => "Ocultar la interfaz (queda la pausa)", Clave::MiMusica => "Mi música (tu lista de YouTube)", Clave::Musica => "Música del menú", Clave::Motor => "Motor", Clave::Comparar => "Comparar los motores", Clave::Mapa => "Mapa", Clave::Hora => "Hora", Clave::Ciclo => "Ciclo (2 horas por minuto)",
         Clave::TamMenus => "Tamaño de los menús", Clave::TamBotones => "Tamaño de los botones", Clave::TamPalanca => "Tamaño de la palanca", Clave::Botones => "Botones de la pantalla",

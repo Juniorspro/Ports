@@ -335,15 +335,30 @@ fn main() {
     println!("Lua por cuadro: mediana {:.3} ms, p95 {:.3} ms, máx {:.3} ms · cuadro entero {:.1} ms", ms[60], ms[114], ms[119], j.ms);
     { let mut g3 = vec![]; for _ in 0..60 { let t = Instant::now(); paso(&mut j, &mut m, 1); let _ = t; g3.push(j.gmod.ms_3d); } g3.sort_by(|a, b| a.partial_cmp(b).unwrap()); println!("dibujo 3D del Lua + modelos por cuadro: mediana {:.3} ms, p95 {:.3} ms", g3[30], g3[57]); }
     foto(&mut m, "8_final");
-    // (JXM_M9K: las armas del juego son las de M9K —m9k_juego.rs—: al sacar cada una se pone la del mod, con sus brazos)
+    // (JXM_M9K: las armas del juego son las propias —JXM Armas, de M9K—: al sacar cada una se pone la del mod, con sus
+    // brazos; y con la AK: apuntar, tirar, cuerpo a tierra, deslizarse y el sprint táctico)
     if std::env::var("JXM_M9K").is_ok() {
-        j.jug.yaw = 0.0; j.jug.pitch = 0.0;
-        for n in ["Pistol", "Smg", "Akm", "Shotgun", "Sniper", "RPG"] {
+        j.jug.yaw = 0.0; j.jug.pitch = 0.0; j.jug.noclip = false;
+        for n in ["Pistol", "Revolver", "Smg", "Akm", "Shotgun", "Sniper", "RPG"] {
             j.gmod_guardar_arma(); if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == n) { j.armas.elegir(&mut j.fis, i); }
-            j.camara = 0; paso(&mut j, &mut m, 60); println!("m9k {n}: arma del addon {} · vista {:?}", j.gmod_arma_activa(), j.gmod.mods.dib.vista.as_ref().map(|v| v.modelo.clone())); foto(&mut m, &format!("m9k_{n}_1p"));
+            j.camara = 0; paso(&mut j, &mut m, 60); println!("m9k {n}: arma {:?} · vista {:?}", j.gmod_clase_arma_pub(), j.gmod.mods.dib.vista.as_ref().map(|v| v.modelo.clone())); foto(&mut m, &format!("m9k_{n}_1p"));
             j.camara = 1; paso(&mut j, &mut m, 8); foto(&mut m, &format!("m9k_{n}_3p")); j.camara = 0;
         }
+        j.gmod_guardar_arma(); if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == "Akm") { j.armas.elegir(&mut j.fis, i); } paso(&mut j, &mut m, 60);
+        let (wf, hf) = (w as f32, h as f32);
+        let (bx, by) = pos_boton(wf, hf, Boton::Disparo2); j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 40); foto(&mut m, "m9k_apuntando");
+        let (fx, fy) = pos_boton(wf, hf, Boton::Disparo); j.dedo_abajo(32, fx, fy, wf, hf); paso(&mut j, &mut m, 3); foto(&mut m, "m9k_apuntando_tiro"); paso(&mut j, &mut m, 10); j.dedo_arriba(32);
+        j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 30);
+        let o0 = j.jug.ojos(0.0).0[1]; j.jg.tumbado = true; paso(&mut j, &mut m, 60); let o1 = j.jug.ojos(0.0).0[1];
+        println!("cuerpo a tierra: los ojos bajan {:.2} m · tumb_k {:.2}", o0 - o1, j.jug.tumb_k); foto(&mut m, "m9k_tumbado_1p"); j.camara = 1; paso(&mut j, &mut m, 8); foto(&mut m, "m9k_tumbado_3p"); j.camara = 0;
+        j.jg.tumbado = false; paso(&mut j, &mut m, 40);
+        let px = wf * 0.15; let py = hf * 0.75; j.dedo_abajo(1, px, py, wf, hf); j.dedo_mueve(1, px, py - hf * 0.12, hf); paso(&mut j, &mut m, 50);
+        let hv = |j: &Juego| (j.jug.vel[0].powi(2) + j.jug.vel[2].powi(2)).sqrt(); let v0 = hv(&j);
+        j.jg.desliz_pedido = true; paso(&mut j, &mut m, 6); let v1 = hv(&j); println!("deslizando: desliz {:.2} desl_k {:.2}", j.jug.desliz, j.jug.desl_k); foto(&mut m, "m9k_deslizando_1p"); j.camara = 2; paso(&mut j, &mut m, 2); foto(&mut m, "m9k_deslizando_3p"); j.camara = 0;
+        paso(&mut j, &mut m, 30); j.dedo_mueve(1, px, py - hf * 0.4, hf); paso(&mut j, &mut m, 30);
+        println!("deslizar: corriendo {v0:.2} m/s → deslizando {v1:.2} · sprint táctico {:.2} m/s (tac_k {:.2})", hv(&j), j.jug.tac_k); foto(&mut m, "m9k_tactico"); j.dedo_arriba(1); paso(&mut j, &mut m, 20);
     }
+
 
     println!("pedidos del Lua: {:?}", j.gmod.cuenta);
 }

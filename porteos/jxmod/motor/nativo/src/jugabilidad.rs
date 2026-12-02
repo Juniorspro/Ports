@@ -139,7 +139,7 @@ pub struct Jugabilidad {
     pub tumbado: bool, pub desliz_pedido: bool,
     /// poniendo una placa de blindaje (lo que falta, en segundos) y cuánto falta para la próxima de repuesto
     pub placa_t: Option<f32>, pub placa_rep: f32,
-    /// los packs de M9K ya pedidos a la Workshop y si ya se arrancó el motor de los addons por ellas
+    /// (las armas propias) los packs pedidos —ya no se usa—, si ya se arrancó el motor de los addons por ellas y en qué arma falló
     pub m9k_pedidos: Vec<String>, pub m9k_arranco: bool, pub m9k_fallo: Option<usize>,
     /// apuntando con un arma de un addon en el modo «Tocando» y si el 2 estaba apretado el cuadro anterior
     pub gm_mira: bool, pub gm_d2_ant: bool,
