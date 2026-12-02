@@ -373,7 +373,7 @@ impl Jugador {
         let ag = if self.noclip { 0.0 } else { self.ag_k };
         let dy = -self.caida_p * 0.45 + self.bob.sin().abs() * 0.035 * self.bob_k - 0.015 * self.bob_k;
         self.ojo_esc *= (-dt * 10.0).exp();
-        self.tumb_k += ((self.tumbado as u8 as f32) - self.tumb_k) * (dt * 7.0).min(1.0);
+        self.tumb_k += ((self.tumbado as u8 as f32) - self.tumb_k) * (dt * 14.0).min(1.0);
         let tumb = (self.ojo_ag - 0.34).max(0.0) * self.tumb_k;
         let oy = self.pos[1] - 0.95 + self.ojo_alto + (self.ojo_ag - self.ojo_alto) * ag + dy - self.ojo_esc - tumb;
         ([self.pos[0], oy, self.pos[2]], self.bob.sin() * 0.006 * self.bob_k)

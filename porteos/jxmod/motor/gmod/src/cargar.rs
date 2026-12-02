@@ -218,6 +218,8 @@ impl Gmod {
         out
     }
     /// el WorldModel de un arma de los addons (por su clase)
+    /// (las armas de mundo van pegadas a la mano —bonemerge—) pose→hueso de su ValveBiped.Bip01_R_Hand
+    pub fn p2b_mano(&self, ruta: &str) -> Option<[f32; 12]> { self.activar(); crate::modelos::p2b_hueso(ruta, "ValveBiped.Bip01_R_Hand") }
     pub fn mundo_arma(&self, clase: &str) -> Option<String> { self.activar(); let clase = clase.trim_start_matches("gm:"); let t = clase_tabla(clase, Lado::S).or_else(|| clase_tabla(clase, Lado::C))?; let v = buscar_en_clase(&t, "WorldModel"); if v.es_nil() { None } else { Some(js_str(&v)) } }
     /// dónde está una entidad del Lua (para los sonidos que suenan atados a ella); None si ya no está
     pub fn pos_ent(&self, id: f64) -> Option<V3> { self.activar(); let e = g(|g| g.ent_get(id as i64))?; if !ce(&e, |x| x.vivo).unwrap_or(false) { return None; } Some(ent_pos(&e)) }

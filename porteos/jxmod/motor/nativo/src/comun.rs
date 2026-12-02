@@ -1008,6 +1008,8 @@ impl Juego {
             e.x = dx; e.y = -dy; e.correr = l > 1.6; e.tactico = l > 2.5;
         }
         e.apunta = self.armas.ap_k > 0.5 || self.armas.zoom;
+        // (apuntar corta el sprint, como Warzone: corriendo también se puede apuntar)
+        if self.jg.gm_mira || self.jg.ads_k > 0.05 || self.armas.ap_k > 0.3 || (self.aj.apuntar_mantener && self.gmod_arma_activa() && self.apretado(Boton::Disparo2)) { e.correr = false; e.tactico = false; }
         e
     }
     /// para las pruebas: los ojos en un lugar fijo (volando, para que no caiga)
@@ -1267,7 +1269,7 @@ impl Juego {
         let gm_mano = self.gmod_arma_mundo();
         if let (Some(pj), Some(paq)) = (self.pj.as_mut(), self.paq.as_mut()) {
             if ver_cuerpo {
-                let arma = if en_veh.is_some() || gm_mano { None } else { Some(self.armas.def().n) };
+                let arma = if en_veh.is_some() { None } else { Some(self.armas.def().n) }; pj.arma_oculta = gm_mano;
                 if let Some(e) = pj.poner_arma(paq, arma, &mut self.pj_cargados) { if let Err(e) = unsafe { m.cargar(&e) } { self.aviso = Some((format!("arma: {e}"), Instant::now())); } }
                 let asiento = en_veh.and_then(|(id, a)| {
                     let o = self.objs.iter().find(|o| o.cuerpo == Some(id))?;

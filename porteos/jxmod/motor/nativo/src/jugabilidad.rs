@@ -147,6 +147,12 @@ pub struct Jugabilidad {
     /// la cruz de cadera: lo que se abre (suave) y lo que creció tirando
     pub cruz_k: f32, pub cruz_bloom: f32,
     pub ads_k: f32, /** lo que baja además la boca para que la mira óptica —la de la MP7— quede en el centro */ pub ads_extra: f32,
+    /// el arma en primera persona como Warzone: lo que se queda atrás al girar (yaw, pitch), la mirada anterior y el meneo al caminar (fase y cuánto)
+    pub vm_lag: [f32; 2], pub vm_ant: Option<(f32, f32)>, pub vm_bob: f32, pub vm_bob_k: f32, pub vm_t: f32,
+    /// lo que se le mandó al Lua el cuadro anterior: corriendo (para apuntar corriendo sin que el mod lo ignore)
+    pub gm_corria: bool,
+    /// (las de M9K) la mira del mod puesta desde el juego y cuándo se volvió a mirar
+    pub m9k_iron: bool, pub m9k_iron_t: f32,
     /// las cámaras puestas (la herramienta de cámara de GMod: dónde y hacia dónde) y por cuál se mira (None: tus ojos)
     pub camaras: Vec<([f32; 3], [f32; 3])>, pub cam_sel: Option<usize>,
     /// las entidades del mapa y de los mods (entidades.js: piano, mega rampa, botón de autos, teletransporte…)

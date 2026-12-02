@@ -37,6 +37,8 @@ pub fn ruta_mdl(m: &str) -> String {
     let mut r = m.to_lowercase().replace('\\', "/"); while r.starts_with('/') { r.remove(0); }
     if !r.is_empty() && !r.starts_with("models/") { r = format!("models/{r}"); } r
 }
+/// pose→hueso (3×4 por filas, pulgadas) de un hueso de un modelo: el de la mano de las armas de mundo (bonemerge)
+pub fn p2b_hueso(r: &str, n: &str) -> Option<[f32; 12]> { let m = leer(r, 0)?; m.huesos.iter().find(|h| h.n.eq_ignore_ascii_case(n)).map(|h| h.p2b) }
 fn leer(r: &str, prof: u32) -> Option<Mdl> {
     let b = archivo(r)?; let base = &r[..r.len().saturating_sub(4)];
     let vvd = archivo(&format!("{base}.vvd"));

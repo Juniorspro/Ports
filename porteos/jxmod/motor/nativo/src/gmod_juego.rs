@@ -657,6 +657,10 @@ impl Juego {
         // (apuntar «Tocando» —Ajustes—: con las armas de los addons —las de M9K apuntan mientras se mantiene el 2— un toque
         // prende la mira y otro la apaga; «Manteniendo», mientras se mantiene)
         let d2 = if self.aj.apuntar_mantener || self.gmod.arma.is_none() { self.jg.gm_mira = false; d2 } else { if d2 && !self.jg.gm_d2_ant { self.jg.gm_mira = !self.jg.gm_mira; } self.jg.gm_d2_ant = d2; self.jg.gm_mira };
+        // (apuntar corriendo, como Warzone: primero se deja de correr —M9K no apunta con IN_SPEED apretado— y al cuadro
+        // siguiente se aprieta el 2, así el mod ve las dos cosas por separado)
+        let en = if d2 { Entrada { correr: false, tactico: false, ..en } } else { en };
+        let d2 = d2 && !self.jg.gm_corria; self.jg.gm_corria = en.correr;
         self.teclas_mod_paso();
         let (teclas_mod, in_mod) = self.teclas_mod_apretadas();
         let teclas: Vec<String> = [(Boton::Recargar, "KeyR"), (Boton::Usar, "KeyE"), (Boton::Saltar, "Space"), (Boton::Agachar, "ControlLeft")].iter().filter(|(b, _)| self.apretado(*b)).map(|(_, k)| k.to_string()).collect();
@@ -801,7 +805,7 @@ impl Juego {
             Pedido::Aviso(s) => self.avisar(s),
             Pedido::Arma(n) => {
                 if let Some(k) = self.con_puente(|p| p.gm_armas.iter().position(|a| a.0 == n)).flatten() {
-                    let base = self.con_puente(|p| p.gm_armas[k].1.clone()).flatten();
+                    let base = self.con_puente(|p| p.gm_armas[k].1.clone()).flatten().or_else(|| crate::comun::m9k_juego::m9k_juego_de(&n).map(String::from));
                     let bi = base.and_then(|b| ARMAS.iter().position(|a| a.n == b)).or_else(|| ARMAS.iter().position(|a| a.n == "Pistol")).unwrap_or(0);
                     if self.armas.i != bi { self.armas.elegir(&mut self.fis, bi); self.armas.anim = Some(ARMAS[bi].sacar); }
                     self.gmod.arma = Some(k); self.gmod.base = bi;

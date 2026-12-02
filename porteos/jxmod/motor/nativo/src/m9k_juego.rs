@@ -20,6 +20,8 @@ pub const M9K: [M9k; 7] = [
     M9k { n: "RPG", clase: "m9k_rpg7" },
 ];
 pub fn m9k_de(n: &str) -> Option<&'static M9k> { M9K.iter().find(|x| x.n == n) }
+/// el arma del juego que corresponde a una de estas (la pose del cuerpo al tenerla: el AK como el Akm, no como pistola)
+pub fn m9k_juego_de(clase: &str) -> Option<&'static str> { let c = clase.trim_start_matches("gm:"); M9K.iter().find(|x| x.clase == c).map(|x| x.n) }
 
 impl Juego {
     /// cada cuadro, con el arma del juego en la mano (sin un arma de un addon): si le toca una de M9K y su pack está, se
@@ -27,11 +29,28 @@ impl Juego {
     pub(super) fn m9k_paso(&mut self, dt: f32) {
         // (apuntando con una de estas —no corriendo, que M9K baja el arma—: lo que se centra la mira, de a poco)
         let apunta = self.gmod_clase_arma().map(|c| c.trim_start_matches("gm:").starts_with("m9k_")).unwrap_or(false)
-            && (self.jg.gm_mira || (self.aj.apuntar_mantener && self.apretado(super::Boton::Disparo2))) && !self.jg.ent.correr && self.camara_ef() == 0;
+            && (self.jg.gm_mira || (self.aj.apuntar_mantener && self.apretado(super::Boton::Disparo2))) && self.camara_ef() == 0;
         self.jg.ads_k += ((apunta as u8 as f32) - self.jg.ads_k) * (dt * 9.0).min(1.0);
+        // (la mira del mod —IronSightsPos y el NWBool Ironsights—: M9K la prende sólo en el cuadro en que se aprieta el 2 y sin
+        // correr, y viniendo de correr a veces se perdía; se pone desde acá al empezar a apuntar y se repasa cada tanto)
+        self.jg.m9k_iron_t -= dt;
+        if apunta != self.jg.m9k_iron || (apunta && self.jg.m9k_iron_t <= 0.0) {
+            self.jg.m9k_iron = apunta; self.jg.m9k_iron_t = 0.3;
+            let src = if apunta { "local w = LocalPlayer():GetActiveWeapon() if IsValid(w) and w.SetIronsights and w.GetIronsights and w.SightsPos and not w:GetIronsights() and not w:GetNWBool('Reloading') then w.IronSightsPos = w.SightsPos w.IronSightsAng = w.SightsAng w:SetIronsights(true, LocalPlayer()) end" }
+                else { "local w = LocalPlayer():GetActiveWeapon() if IsValid(w) and w.GetIronsights and w:GetIronsights() and not LocalPlayer():KeyDown(IN_SPEED) then w:SetIronsights(false, LocalPlayer()) end" };
+            if apunta || self.gmod_arma_activa() { let _ = self.gmod_lua_texto(src); }
+        }
         self.cruz_paso(dt);
-        // (las de mira óptica: el centro de la óptica va más arriba que el caño)
-        if apunta { self.jg.ads_extra = match self.gmod_clase_arma().as_deref().map(|c| c.trim_start_matches("gm:")) { Some("m9k_mp7") => -0.105, _ => 0.0 }; }
+        // (el arma se queda atrás al girar la cámara y vuelve, y se mece al caminar —más corriendo—, como Warzone)
+        let (y, p) = (self.jug.yaw, self.jug.pitch);
+        let (dy, dp) = match self.jg.vm_ant { Some((y0, p0)) => { let mut d = y - y0; while d > std::f32::consts::PI { d -= std::f32::consts::TAU; } while d < -std::f32::consts::PI { d += std::f32::consts::TAU; } (d, p - p0) } None => (0.0, 0.0) };
+        self.jg.vm_ant = Some((y, p)); self.jg.vm_t = (self.jg.vm_t + dt) % 1000.0;
+        let obj = [(-dy / dt.max(1e-3) * 0.02).clamp(-0.1, 0.1), (-dp / dt.max(1e-3) * 0.02).clamp(-0.07, 0.07)];
+        for i in 0..2 { self.jg.vm_lag[i] += (obj[i] - self.jg.vm_lag[i]) * (dt * 9.0).min(1.0); }
+        let hv = (self.jug.vel[0].powi(2) + self.jug.vel[2].powi(2)).sqrt();
+        if self.jug.suelo { self.jg.vm_bob = (self.jg.vm_bob + dt * hv.min(12.0) * 1.2) % (std::f32::consts::TAU * 64.0); }
+        let bo = if self.jug.suelo && self.jug.desliz <= 0.0 { (hv / 6.0).min(1.5) } else { 0.0 };
+        self.jg.vm_bob_k += (bo - self.jg.vm_bob_k) * (dt * 6.0).min(1.0);
         if self.mapa.is_none() || !self.aj.m9k || self.vehs.jugador.is_some() || self.gmod_arma_activa() || self.muerto { return; }
         let Some(x) = m9k_de(self.armas.def().n) else { return };
         if !self.ws_instalado(PACK) { return; }

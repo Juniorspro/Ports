@@ -529,9 +529,9 @@ impl Juego {
         }
         // el modelo de mundo en la mano (tercera persona): con el agarre del arma del juego que presta su lugar
         if self.camara_ef() != 0 && self.gmod_arma_mundo() {
-            if let (Some(r), Some(base)) = (self.gm_modelo_mundo(), self.gm_base_mano()) {
-                if let Some(Some(md)) = mods.get(&r) { Self::gm_items_modelo(md, &base, None, items); }
-            }
+            if let Some(r) = self.gm_modelo_mundo() { if let Some(Some(md)) = mods.get(&r) {
+                if let Some(base) = self.gm_base_bonemerge(&r, md).or_else(|| self.gm_base_mano()) { Self::gm_items_modelo(md, &self.gmp_arma_jugador(&base), None, items); }
+            } }
         }
     }
     /// dónde va el modelo de mundo del arma del addon en la mano (en el juego): la mano del personaje con el agarre del
@@ -544,6 +544,37 @@ impl Juego {
         let k = (l / ml).clamp(0.3, 2.6) as f32; for i in 0..12 { if i % 4 != 3 { fm[i] *= k; } }
         let mut gg = [0.0f32; 16]; for (i, e) in gg.iter_mut().enumerate() { *e = g[i].as_f64().unwrap_or(0.0) as f32; }
         Some(m4::mul(&self.gm_base_pj(pj), &m4::mul(&fm, &gg)))
+    }
+    /// el arma de mundo en la mano, por su hueso ValveBiped.Bip01_R_Hand (como el bonemerge de GMod). En los modelos de Valve
+    /// ese hueso tiene −Z para arriba y el cañón por +X (rifles, escopetas) o +Y (pistolas, subfusiles, francotirador, RPG):
+    /// la mano gira distinto según cómo se agarra. El cuerpo del juego agarra todas igual, así que el cañón (el eje largo
+    /// del arma, para el lado +X/+Y del hueso) va para donde apunta la mano y lo de arriba del arma, arriba. None sin ese hueso
+    fn gm_base_bonemerge(&self, r: &str, md: &ModeloGm) -> Option<M4> {
+        thread_local! { static P2B: std::cell::RefCell<HashMap<String, Option<[f32; 12]>>> = std::cell::RefCell::new(HashMap::new()); }
+        let p = P2B.with(|c| c.borrow().get(r).copied()).unwrap_or_else(|| { let p = self.gmod.gm.as_ref().and_then(|g| g.p2b_mano(r)); P2B.with(|c| c.borrow_mut().insert(r.to_string(), p)); p })?;
+        let pj = self.pj.as_ref()?; let w = m4::mul(&self.gm_base_pj(pj), &pj.hueso("RightHand")?);
+        let nrm = |v: [f32; 3]| { let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-6); [v[0] / l, v[1] / l, v[2] / l] };
+        let cruz = |a: [f32; 3], b: [f32; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        let punto = |a: [f32; 3], b: [f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        let quitar = |a: [f32; 3], b: [f32; 3]| { let d = punto(a, b); nrm([a[0] - b[0] * d, a[1] - b[1] * d, a[2] - b[2] * d]) };
+        // (el cañón en el modelo: el eje largo de Source x o y —en la caja del juego, z o x—; en el hueso)
+        let c = md.caja; let (ex, ey) = (c[5] - c[2], c[3] - c[0]);
+        let col = |k: usize| [p[k], p[4 + k], p[8 + k]];
+        let mut b = if ex >= ey { col(0) } else { col(1) }; if b[0] + b[1] < 0.0 { b = [-b[0], -b[1], -b[2]]; }
+        let b = nrm(b); let u = quitar(col(2), b);   // (lo de arriba del modelo —+Z de Source—, en el hueso: su −Z)
+        let sb = cruz(b, u);
+        // (el cañón para donde mira el jugador —la mano a veces queda algo caída—, sin dar vuelta para atrás de la mano)
+        let fm = nrm([w[4], w[5], w[6]]); let cq = mapa::trs([0.0; 3], qcam(self.jug.yaw, self.jug.pitch), [1.0; 3]); let fa = nrm([cq[8], cq[9], cq[10]]);
+        let f = if punto(fm, fa) > 0.3 { fa } else { fm };
+        let up = quitar([0.0, 1.0, 0.0], f); let ws = cruz(f, up);
+        // (hueso → mundo: el cañón adelante, lo de arriba arriba)
+        let colw = |j: usize| [f[0] * b[j] + up[0] * u[j] + ws[0] * sb[j], f[1] * b[j] + up[1] * u[j] + ws[1] * sb[j], f[2] * b[j] + up[2] * u[j] + ws[2] * sb[j]];
+        let (h0, h1, h2) = (colw(0), colw(1), colw(2));
+        let h = [h0[0], h0[1], h0[2], 0.0, h1[0], h1[1], h1[2], 0.0, h2[0], h2[1], h2[2], 0.0, w[12], w[13], w[14], 1.0];
+        let pb = [p[0], p[4], p[8], 0.0, p[1], p[5], p[9], 0.0, p[2], p[6], p[10], 0.0, p[3] * GS, p[7] * GS, p[11] * GS, 1.0];
+        // (de los ejes del juego —[y, z, x]— a los de Source)
+        let perm = [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+        Some(m4::mul(&h, &m4::mul(&pb, &perm)))
     }
     /// el lugar del personaje del jugador en el mundo (parado o sentado)
     pub(crate) fn gm_base_pj(&self, pj: &Personaje) -> M4 { let jp = self.jug.pos; pj.base_sentado().unwrap_or_else(|| crate::comun::cuerpo_base(&personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw), self.jug.tumb_k, self.jug.desl_k)) }
@@ -604,23 +635,26 @@ impl Juego {
         let fx = if v.flip { -1.0 } else { 1.0 };
         let (p0, q0) = match v.lugar { Some((p, q)) => ([p.x as f32, p.y as f32, p.z as f32], [q.x as f32, q.y as f32, q.z as f32, q.w as f32]), None => (ojos, qcam(yaw, pitch)) };
         let lugar = mapa::trs(p0, q0, [1.0; 3]);
-        let mut base = m4::mul(&lugar, &mapa::trs([0.0; 3], [0.0, 0.0, 0.0, 1.0], [kf, kf, 1.0]));
-        // (ViewModelFlip —los modelos de Counter-Strike, como las de M9K—: el espejo va en los ejes de la cámara, como en GMod;
-        // así lo que corre el arma el Lua —la mira de hierro— también se espeja y al apuntar queda en el centro)
-        if fx < 0.0 { let c = mapa::trs(ojos, qcam(yaw, pitch), [1.0; 3]); let e = m4::mul(&c, &m4::mul(&mapa::trs([0.0; 3], [0.0, 0.0, 0.0, 1.0], [-1.0, 1.0, 1.0]), &m4::inv(&c))); base = m4::mul(&e, &base); }
+        // (GMod dibuja el arma con su propio campo de visión —ViewModelFOV—: es lo mismo que estirar a lo ancho y a lo alto,
+        // en los ejes de la cámara y desde los ojos, el arma y lo que la corre el Lua —la mira de hierro—; así se ve igual con
+        // cualquier campo de visión. ViewModelFlip —los modelos de Counter-Strike, como las de M9K—: el espejo, también ahí)
+        let c = mapa::trs(ojos, qcam(yaw, pitch), [1.0; 3]);
+        let e = m4::mul(&c, &m4::mul(&mapa::trs([0.0; 3], [0.0, 0.0, 0.0, 1.0], [kf * fx, kf, 1.0]), &m4::inv(&c)));
+        let mut base = m4::mul(&e, &lugar);
         // (apuntando con un arma propia —las de M9K—, como CoD: la boca del arma va al centro de la pantalla, apenas abajo de la
         // línea de la mira; se mide dónde quedó y se corre todo el arma lo que falta, de a poco con `ads_k`)
         let k = self.jg.ads_k;
-        if k > 0.001 { if let Some(b) = v.boca {
-            let bl = [b[1] * GS, b[2] * GS, b[0] * GS];
-            let bw = [base[0] * bl[0] + base[4] * bl[1] + base[8] * bl[2] + base[12], base[1] * bl[0] + base[5] * bl[1] + base[9] * bl[2] + base[13], base[2] * bl[0] + base[6] * bl[1] + base[10] * bl[2] + base[14]];
-            let c = mapa::trs(ojos, qcam(yaw, pitch), [1.0; 3]); let (r, u) = ([-c[0], -c[1], -c[2]], [c[4], c[5], c[6]]);
-            let d = [bw[0] - ojos[0], bw[1] - ojos[1], bw[2] - ojos[2]];
-            let (x, y, z) = (d[0] * r[0] + d[1] * r[1] + d[2] * r[2], d[0] * u[0] + d[1] * u[1] + d[2] * u[2], d[0] * c[8] + d[1] * c[9] + d[2] * c[10]);
-            // (la boca 2° abajo del centro, a la distancia que esté: así el alza y el guion quedan en la mira)
-            let (dx, dy) = (-x * k, ((-0.035 + self.jg.ads_extra) * z.max(0.05) - y) * k);
-            for i in 0..3 { base[12 + i] += r[i] * dx + u[i] * dy; }
-        } }
+        // (como Warzone: las de M9K vienen pegadas a la cara; van más lejos —al apuntar, un poco menos—)
+        let c0 = mapa::trs(ojos, qcam(yaw, pitch), [1.0; 3]); let (r0, u0, f0) = ([-c0[0], -c0[1], -c0[2]], [c0[4], c0[5], c0[6]], [c0[8], c0[9], c0[10]]);
+        let es_m9k = self.gmod_clase_arma().map(|c| c.trim_start_matches("gm:").starts_with("m9k_")).unwrap_or(false);
+        if es_m9k { let (lejos, dx, dy) = vista_lejos(self.gmod_clase_arma().as_deref().unwrap_or("")); let (lj, x, y) = (lejos.0 * (1.0 - k) + lejos.1 * k, dx * (1.0 - k), dy * (1.0 - k)); for i in 0..3 { base[12 + i] += f0[i] * lj + r0[i] * x + u0[i] * y; } }
+        // (apuntando, la mira de hierro la pone el Lua del mod —IronSightsPos—: con el arma dibujada como en GMod queda en el centro)
+        // (se queda atrás al girar y se mece al caminar; apuntando casi nada, así la mira no se va del centro)
+        let sk = 1.0 - 0.92 * k; let (lx, ly) = (self.jg.vm_lag[0] * sk, self.jg.vm_lag[1] * sk);
+        if lx.abs() + ly.abs() > 1e-5 { let c1 = mapa::trs(ojos, qcam(yaw + lx, pitch + ly), [1.0; 3]); base = m4::mul(&m4::mul(&c1, &m4::inv(&c0)), &base); }
+        let (t, bk) = (self.jg.vm_bob, self.jg.vm_bob_k * sk);
+        let (ox, oy) = (t.sin() * 0.011 * bk, ((2.0 * t).cos() - 1.0) * 0.006 * bk + (self.jg.vm_t * 1.6).sin() * 0.0012 * sk);
+        for i in 0..3 { base[12 + i] += r0[i] * ox + u0[i] * oy; }
         Some((base, m4::inv(&lugar)))
     }
 }
@@ -628,3 +662,9 @@ impl Juego {
 const FL_SIN_SOMBRA_GM: u32 = jxmotor::escena::FL_SIN_SOMBRA;
 #[allow(dead_code)]
 fn _usar(_s: &Sprite3) {}
+
+/// (las de M9K, como Warzone) cuánto más lejos va el arma en primera persona (sin apuntar, apuntando) y el corrimiento
+/// a la derecha y abajo sin apuntar, en metros
+fn vista_lejos(clase: &str) -> ((f32, f32), f32, f32) {
+    match clase.trim_start_matches("gm:") { "m9k_intervention" => ((0.09, 0.04), 0.0, -0.005), "m9k_mp7" => ((0.09, 0.06), 0.0, -0.005), _ => ((0.09, 0.02), 0.005, -0.008) }
+}

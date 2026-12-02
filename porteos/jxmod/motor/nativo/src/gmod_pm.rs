@@ -492,6 +492,11 @@ impl Juego {
         };
         items(&def, &w, out);
     }
+    /// el arma del jugador (en el mundo) en la mano de su modelo de GMod, si tiene uno puesto: corrida de la mano del Hero
+    pub(crate) fn gmp_arma_jugador(&self, m: &M4) -> M4 {
+        if Self::gmp_ruta(&self.skin).is_none() { return *m; }
+        self.gmod.pm.prep.borrow().get(&CLAVE_JUG).map(|g| arma_gmp(g, m)).unwrap_or(*m)
+    }
     /// el cuerpo del jugador con su modelo de GMod (si tiene uno puesto y ya está armado)
     pub fn gmp_items_jugador(&self, base: &M4, items: &mut Vec<ItemDin>, cam: V, dt: f32) -> bool {
         let Some(r) = Self::gmp_ruta(&self.skin) else { return false }; let Some(pj) = self.pj.as_ref() else { return false };

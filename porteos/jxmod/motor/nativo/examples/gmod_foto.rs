@@ -343,7 +343,7 @@ fn main() {
             let apuntar_todas = std::env::var("JXM_M9K").as_deref() == Ok("ads");
             j.gmod_guardar_arma(); if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == n) { j.armas.elegir(&mut j.fis, i); }
             j.camara = 0; paso(&mut j, &mut m, 60); println!("m9k {n}: arma {:?} · vista {:?}", j.gmod_clase_arma_pub(), j.gmod.mods.dib.vista.as_ref().map(|v| v.modelo.clone())); foto(&mut m, &format!("m9k_{n}_1p"));
-            j.camara = 1; paso(&mut j, &mut m, 8); foto(&mut m, &format!("m9k_{n}_3p")); j.camara = 0;
+            j.camara = 1; paso(&mut j, &mut m, 8); println!("  3p: volando {} · arma {:?} · oculta {} · tac_k {:.2} · ap_k {:.2}", j.jg.nat.volando, j.pj.as_ref().and_then(|p| p.arma().map(|x| x.to_string())), j.pj.as_ref().map(|p| p.arma_oculta).unwrap_or(false), j.jug.tac_k, j.armas.ap_k); foto(&mut m, &format!("m9k_{n}_3p")); { let o = j.jug.pos; j.jg.camaras = vec![([o[0] + 1.8, o[1] + 0.2, o[2] + 0.3], [-1.0, -0.08, 0.0])]; j.jg.cam_sel = Some(0); paso(&mut j, &mut m, 6); foto(&mut m, &format!("m9k_{n}_fr")); j.jg.cam_sel = None; j.jg.camaras.clear(); } j.camara = 0;
             if apuntar_todas { let (wf, hf) = (w as f32, h as f32); let (bx, by) = pos_boton(wf, hf, Boton::Disparo2); j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 40);
                 let bc = j.gmod_boca_camara(); println!("  {n} apuntando: boca x {:.3} y {:.3}", bc.map(|b| b[0] / b[2]).unwrap_or(9.0), bc.map(|b| b[1] / b[2]).unwrap_or(9.0)); foto(&mut m, &format!("m9k_{n}_ads"));
                 j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 20); }
@@ -361,7 +361,14 @@ fn main() {
         let hv = |j: &Juego| (j.jug.vel[0].powi(2) + j.jug.vel[2].powi(2)).sqrt(); let v0 = hv(&j);
         j.jg.desliz_pedido = true; paso(&mut j, &mut m, 6); let v1 = hv(&j); println!("deslizando: desliz {:.2} desl_k {:.2}", j.jug.desliz, j.jug.desl_k); foto(&mut m, "m9k_deslizando_1p"); j.camara = 2; paso(&mut j, &mut m, 2); foto(&mut m, "m9k_deslizando_3p"); j.camara = 0;
         paso(&mut j, &mut m, 30); j.dedo_mueve(1, px, py - hf * 0.4, hf); paso(&mut j, &mut m, 30);
-        println!("deslizar: corriendo {v0:.2} m/s → deslizando {v1:.2} · sprint táctico {:.2} m/s (tac_k {:.2})", hv(&j), j.jug.tac_k); foto(&mut m, "m9k_tactico"); j.dedo_arriba(1); paso(&mut j, &mut m, 20);
+        println!("deslizar: corriendo {v0:.2} m/s → deslizando {v1:.2} · sprint táctico {:.2} m/s (tac_k {:.2})", hv(&j), j.jug.tac_k); foto(&mut m, "m9k_tactico");
+        // (corriendo a fondo: apuntar corta el sprint; y deslizarse corriendo)
+        j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 30);
+        println!("corriendo y apuntando: ads_k {:.2} · correr {} · táctico {} · {:.2} m/s", j.jg.ads_k, j.jg.ent.correr, j.jg.ent.tactico, hv(&j)); foto(&mut m, "m9k_corre_apunta"); println!("  lua: {}", j.gmod_lua_texto("local w = LocalPlayer():GetActiveWeapon() return tostring(w:GetIronsights())..' iron '..tostring(w.IronSightsPos)..' run '..tostring(w.RunSightsPos)..' vel '..math.floor(LocalPlayer():GetVelocity():Length())..' speed '..tostring(LocalPlayer():KeyDown(IN_SPEED))..' spr '..tostring(LocalPlayer():IsSprinting())..' walk '..LocalPlayer():GetWalkSpeed()"));
+        j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 40);
+        let d0 = j.jug.deslizados; j.jg.desliz_pedido = true; paso(&mut j, &mut m, 4); println!("corriendo y deslizar: deslizados {} → {} · {:.2} m/s", d0, j.jug.deslizados, hv(&j));
+        paso(&mut j, &mut m, 60); j.camara = 1; paso(&mut j, &mut m, 10); foto(&mut m, "m9k_corre_3p"); j.camara = 0;
+        j.dedo_arriba(1); paso(&mut j, &mut m, 20);
     }
 
 
