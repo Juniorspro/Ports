@@ -1,9 +1,9 @@
 {
- "codigo": 26112752,
- "version": "0.85",
+ "codigo": 26112753,
+ "version": "0.86",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 100245604,
- "sha256": "e9134a284394090097251650835bf2dfefff220b48c3be68d5425b6fd3bdade2",
- "notas_es": "Addons del server: en una sala, pedí un addon de la Workshop, todos votan y, si gana el sí, queda activo para todos.",
- "notas_en": "Server addons: in a room, request a Workshop addon, everyone votes and, if yes wins, it stays active for everyone."
+ "tam": 100311140,
+ "sha256": "2a0c4888cf280e4cb683118e63ffac053b398cb86d52162e4474616845495fbc",
+ "notas_es": "Menú de GMod con Buscar; los addons que usan internet (http.Fetch) y las radios y parlantes de los addons (sound.PlayURL y PlayFile) ahora andan.",
+ "notas_en": "GMod menu with Search; addons that use the internet (http.Fetch) and addon radios and speakers (sound.PlayURL and PlayFile) now work."
 }

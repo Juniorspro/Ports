@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.86",
+  "f": "2026-12-02",
+  "es": "Menú de GMod: botón Buscar (busca en todas las pestañas: props, armas, entidades, NPC y vehículos). Los addons que usan internet (http.Fetch, http.Post, HTTP) ahora se conectan de verdad, y las radios y parlantes de los addons suenan (sound.PlayURL con archivos mp3/ogg y sound.PlayFile), con Play, Pausa, Parar, volumen y bucle.",
+  "en": "GMod menu: Search button (searches every tab: props, weapons, entities, NPCs and vehicles). Addons that use the internet (http.Fetch, http.Post, HTTP) now really connect, and addon radios and speakers play (sound.PlayURL with mp3/ogg files and sound.PlayFile), with Play, Pause, Stop, volume and loop."
+ },
+ {
   "v": "0.85",
   "f": "2026-12-02",
   "es": "Addons de GMod del server: en una sala, «Pedir al server» en la ficha de la Workshop; todos votan Sí o No en una tarjeta arriba de la pantalla y, si gana el sí, el addon queda activo en ese server para siempre y se baja solo para todos (también para los que entran después). Compatible con la web.",
