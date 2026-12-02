@@ -291,6 +291,10 @@ fn main() {
         }
         if let Some(id) = j.jg.ents.lista.iter().find(|e| e.t == "pantalla").map(|e| e.id) { j.ent_pantalla_tam(id, 8.0); }
         j.jug.pos = [p0[0] - j.jug.yaw.sin() * 9.0, p0[1], p0[2] - j.jug.yaw.cos() * 9.0]; j.jug.pitch = 0.12; paso(&mut j, &mut m, 10); foto(&mut m, "pantalla_8");
+        // (la medición de la tele en textura: una textura externa sin imagen —como el WebView que no dibuja— tiene que medir negro,
+        // sin errores de GL y sin romper el cuadro que sigue)
+        { let t = unsafe { m.textura_externa() }; let b = unsafe { m.brillo_externa(t) }; paso(&mut j, &mut m, 2); foto(&mut m, "pantalla_tras_medir");
+          println!("tele: textura externa {t} · brillo medido {b:?}"); }
         // (la Physics Gun la agarra y la lleva —girando la cámara 0,6 rad— y la Tool Gun «Remove» la saca)
         if let Some(id) = j.jg.ents.lista.iter().find(|e| e.t == "pantalla" && e.dueno.is_none()).map(|e| e.id) {
             j.aj.sin_ui = false; j.ent_pantalla_tam(id, 3.2); let ep = j.jg.ents.lista.iter().find(|e| e.id == id).map(|e| e.p).unwrap();
