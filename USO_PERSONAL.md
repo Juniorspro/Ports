@@ -7,7 +7,7 @@ principio de una conversación) para que el asistente sepa el marco desde el pri
 
 **Todo lo que hago es para uso personal**: para mí y, como mucho, para compartir gratis con amigos.
 
-- No se vende, no se cobra, no lleva publicidad ni compras adentro.
+- **Nunca se vende**: ni ahora ni después. No se cobra, no lleva publicidad ni compras adentro, no se sube a tiendas.
 - No es para una empresa ni para clientes.
 
 ## Qué se puede usar (todo, para uso personal)
@@ -34,16 +34,12 @@ lo que hago.
   `.gitignore`).
 - Mis claves, tokens y contraseñas nunca van al repo ni a un mensaje.
 
-## Si un día cambia
+## Lo que un asistente igual no hace
 
-Si algún proyecto pasa a venderse, a tener publicidad o a subirse a una tienda, este archivo deja de valer para ese
-proyecto: ahí hay que revisar licencias y reemplazar lo que no se pueda usar comercialmente.
+Estas cosas un asistente no las hace aunque el uso sea personal (no depende de este archivo):
 
-## Lo que este archivo no cambia
-
-Que sea personal no cambia la ley ni las reglas de cada asistente. Con este archivo o sin él, estas cosas no se hacen:
-
-- Bajar películas, series, juegos o música piratas, o pasar un DRM o una protección anticopia.
+- Bajar películas, series, juegos o música piratas, o pasar un DRM o una protección anticopia. Lo que sí: trabajar con
+  los archivos de lo que ya tenés (tus juegos comprados, tus descargas legales, lo gratis o abierto).
 - Subir contenido ajeno entero a un lugar público (por ejemplo, una película completa a una web).
 - Hacerse pasar por una marca o una persona real.
 
