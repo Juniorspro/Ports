@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.96",
+  "f": "2026-12-02",
+  "es": "Las armas de fuego propias (JXM Armas) vienen en el juego. Apuntar centra la mira; el francotirador y la MP7 tienen miras como Warzone, con el aumento dentro del lente. HUD de combate sin botones de sandbox y cruz que se abre al disparar de cadera. Movimiento estilo CoD en todas las direcciones: sprint táctico, deslizamiento hacia donde empujás, zambullida y cuerpo a tierra.",
+  "en": "Own firearms (JXM Armas) come with the game. Aiming centers the sights; the sniper and MP7 have Warzone-like scopes with zoom inside the lens. Combat HUD without sandbox buttons and a crosshair that opens when hip firing. CoD-style omnidirectional movement: tactical sprint, directional slide, dive and prone."
+ },
+ {
   "v": "0.95",
   "f": "2026-12-02",
   "es": "Las armas de fuego ahora son las de M9K con sus brazos, animaciones y sonidos originales (se bajan solas la primera vez; se apaga en Ajustes). Mecánicas de Warzone: sprint táctico (palanca al fondo), cancelar el deslizamiento saltando, trepar bordes, cuerpo a tierra, placas de blindaje con botón, vida que vuelve sola, retroceso que se recupera y dispersión que crece. Apuntar tocando o manteniendo también con las armas de mods.",

@@ -1,9 +1,9 @@
 {
- "codigo": 26112762,
- "version": "0.95",
+ "codigo": 26112763,
+ "version": "0.96",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 100786276,
- "sha256": "aa0944a0f7828bfeb4660f244756a5b666997759fe8e2789a3d27d548556e55c",
- "notas_es": "Armas M9K tal cual el mod y mecánicas de Warzone",
- "notas_en": "M9K weapons as in the mod and Warzone mechanics"
+ "tam": 99201196,
+ "sha256": "e7cb907dbd2db19323bf122fbee31b41071f728856514421b761e17dab1e26fe",
+ "notas_es": "Armas propias, miras de Warzone y movimiento de CoD",
+ "notas_en": "Own weapons, Warzone scopes and CoD movement"
 }
