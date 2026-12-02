@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.87",
+  "f": "2026-12-02",
+  "es": "Pill Packs: cada pack tiene su propio HUD, distinto por completo: FNAF como el monitor de la oficina de seguridad (energía, uso, reloj de la noche y botones de cámara), Terror como una cinta VHS (REC, contador, latido y miedo), Acción con la barra de energía y las habilidades en círculos, Más de dibujo animado (corazones y monedas) y los del Workshop estilo GMod con el color de su pack. Niveles del 1 al 10 por personaje: más daño, poder y vida. Fuego en los efectos de partículas de los addons.",
+  "en": "Pill Packs: each pack has its own completely different HUD: FNAF like the security office monitor (power, usage, night clock and camera buttons), Terror like a VHS tape (REC, counter, heartbeat and fear), Action with the energy bar and abilities in circles, More cartoon style (hearts and coins) and Workshop ones GMod style with their pack color. Levels 1 to 10 per character: more damage, power and health. Fire in addon particle effects."
+ },
+ {
   "v": "0.86",
   "f": "2026-12-02",
   "es": "Menú de GMod: botón Buscar (busca en todas las pestañas: props, armas, entidades, NPC y vehículos). Los addons que usan internet (http.Fetch, http.Post, HTTP) ahora se conectan de verdad, y las radios y parlantes de los addons suenan (sound.PlayURL con archivos mp3/ogg y sound.PlayFile), con Play, Pausa, Parar, volumen y bucle.",
