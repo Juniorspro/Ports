@@ -1,9 +1,9 @@
 {
- "codigo": 26112761,
- "version": "0.94",
+ "codigo": 26112762,
+ "version": "0.95",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 100757604,
- "sha256": "58e90579f3b7519834af4af5235c74aae905646992c4c70adae8d26db073891e",
- "notas_es": "mirar con los botones apretados, deslizarse, cuerpo a tierra, apuntar manteniendo, sonido por zonas en tiempo real, YouTube en las grabaciones, tienda de emotes",
- "notas_en": "look while holding buttons, slide, prone, hold to aim, real-time zone audio, YouTube audio in recordings, emote store"
+ "tam": 100786276,
+ "sha256": "aa0944a0f7828bfeb4660f244756a5b666997759fe8e2789a3d27d548556e55c",
+ "notas_es": "Armas M9K tal cual el mod y mecánicas de Warzone",
+ "notas_en": "M9K weapons as in the mod and Warzone mechanics"
 }

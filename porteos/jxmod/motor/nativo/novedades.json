@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.95",
+  "f": "2026-12-02",
+  "es": "Las armas de fuego ahora son las de M9K con sus brazos, animaciones y sonidos originales (se bajan solas la primera vez; se apaga en Ajustes). Mecánicas de Warzone: sprint táctico (palanca al fondo), cancelar el deslizamiento saltando, trepar bordes, cuerpo a tierra, placas de blindaje con botón, vida que vuelve sola, retroceso que se recupera y dispersión que crece. Apuntar tocando o manteniendo también con las armas de mods.",
+  "en": "Firearms are now the M9K ones with their original arms, animations and sounds (downloaded the first time; can be turned off in Settings). Warzone mechanics: tactical sprint, slide cancel, mantling, prone, armor plates with a button, health regen, recoil recovery and bloom. Tap or hold to aim also works with mod weapons."
+ },
+ {
   "v": "0.94",
   "f": "2026-12-02",
   "es": "Ahora podés mirar arrastrando el dedo mientras mantenés disparar, apuntar, saltar o agacharte. Botones nuevos con armas de fuego o en PvP: Deslizar y Cuerpo a tierra; en Ajustes → Controles elegís apuntar tocando o manteniendo. El sonido cambia al momento según el lugar (adentro, afuera, semicerrado) y cada sonido suena según dónde nace. Al grabar se graba también YouTube y la radio. Emotes de la tienda instalados solos, agarrar el muñeco de otro con la Physics Gun y la grieta del cielo que late.",
