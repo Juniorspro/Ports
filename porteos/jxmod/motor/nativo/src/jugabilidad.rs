@@ -164,7 +164,7 @@ impl Jugabilidad {
     /// con el panel abierto, arrastrar baja la lista
     pub fn mover(&mut self, dy: f32) { self.scroll = (self.scroll - dy).max(0.0); }
     /// el jugador lo mueve un mod (volar, muñeco, SCP): no corre el paso de jugador.rs
-    pub fn mueve_jugador(&self) -> bool { self.nat.volando || self.nat.rag.is_some() || self.nat.scp }
+    pub fn mueve_jugador(&self) -> bool { self.nat.volando || self.nat.rag.is_some() || self.nat.scp || self.nat.muerte.is_some() }
     /// no se dibuja el cuerpo del jugador (tirado como muñeco: se ve el muñeco)
     pub fn sin_cuerpo(&self) -> bool { self.nat.rag.is_some() }
     /// se ve el cuerpo aunque esté en primera persona (pateando: la pierna)

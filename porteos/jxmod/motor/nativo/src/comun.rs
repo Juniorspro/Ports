@@ -1182,8 +1182,11 @@ impl Juego {
             // (la munición limitada: al prenderse, cada tipo arranca con lo del principio)
             if self.armas.limitada != self.aj.mun_lim { self.armas.limitada = self.aj.mun_lim; if self.armas.limitada { self.armas.mun_reiniciar(); } }
             // (se cayó del mapa o se ahogó: vuelve a aparecer)
-            if self.jug.pos[1] < mp.mundo.lo[1] - 60.0 || (self.jug.vida <= 0.0 && !self.gmod_retiene_muerte()) {
-                if self.jug.vida <= 0.0 { self.aviso = Some((if self.muerto { "Te moriste".into() } else { "Te ahogaste".into() }, Instant::now())); }
+            // (muerto: primero el cuerpo cae como muñeco y la cámara lo sigue —nat_muerte—; después reaparece)
+            let cayendo = self.jug.vida <= 0.0 && !self.gmod_retiene_muerte() && self.jug.pos[1] >= mp.mundo.lo[1] - 60.0 && self.pj.is_some() && self.vehs.jugador.is_none() && self.jg.nat.muerte.map_or(true, |t| t < jugabilidad::nat_juego::MUERTE_DURA);
+            if !cayendo && (self.jug.pos[1] < mp.mundo.lo[1] - 60.0 || (self.jug.vida <= 0.0 && !self.gmod_retiene_muerte())) {
+                if self.jg.nat.muerte.take().is_some() { self.jg.nat.fin_muerte = true; }
+                if self.jug.vida <= 0.0 && self.jg.nat.muerte.is_none() && self.aviso.is_none() { self.aviso = Some((if self.muerto { "Te moriste".into() } else { "Te ahogaste".into() }, Instant::now())); }
                 self.muerto = false;
                 let sp = self.her.spawn.map(|p| [p[0], p[1] + 0.2, p[2]]).or(mp.spawns.first().map(|s| s.0)).unwrap_or([0.0, 1.0, 0.0]); self.jug.aparecer(&mp.mundo, sp, None); self.jug.vida = 100.0; self.jug.aire = 12.0; self.armas.mun_reiniciar();
             }

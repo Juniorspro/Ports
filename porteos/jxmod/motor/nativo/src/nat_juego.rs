@@ -18,6 +18,8 @@ pub struct Nat {
     pub volando: bool, pub scp: bool,
     /// tirado como muñeco: el NPC muñeco con el cuerpo (o pedido, esperando el cuadro: None con `pedir_rag`)
     pub rag: Option<u32>, pedir_rag: bool,
+    /// muerto: hace cuánto (el cuerpo cae como muñeco y la cámara lo sigue unos segundos antes de reaparecer)
+    pub muerte: Option<f32>, pub fin_muerte: bool,
     /// otro de la sala me tira del muñeco (natRed «jalar»): el cuerpo, adónde y cuándo llegó
     jalado: Option<(u32, V, f32)>,
     /// la cámara antes del mod (natTercera), el reloj de los pasos del mod
@@ -26,6 +28,8 @@ pub struct Nat {
     up: V, fw: V, pegado: bool, suelta: f32,
     vuelo: Vuelo, patas: Vec<Pata>,
 }
+/// cuánto se ve el muñeco al morir antes de reaparecer (s)
+pub const MUERTE_DURA: f32 = 3.2;
 const SCP_ALTO: f32 = 0.55; const SCP_R: f32 = 0.42;
 
 impl Juego {
@@ -81,10 +85,23 @@ impl Juego {
             self.nat_tercera(false);
         }
     }
+    /// morirse: el cuerpo cae como muñeco con la velocidad que llevaba y la cámara lo sigue desde afuera (MUERTE_DURA s);
+    /// después comun.rs hace reaparecer y acá se saca el muñeco (fin_muerte)
+    fn nat_muerte(&mut self) {
+        if self.pj.is_none() || self.vehs.jugador.is_some() { return; }
+        if self.jg.nat.volando { self.nat_volar(false); } if self.jg.nat.scp { self.nat_scp(false); }
+        if self.jg.nat.rag.is_none() { self.armas.soltar(&mut self.fis, false); self.jg.nat.pedir_rag = true; }
+        self.jg.nat.muerte = Some(0.0); self.nat_tercera(true);
+        self.aviso = Some((if self.muerto { "Te moriste".into() } else { "Te ahogaste".into() }, std::time::Instant::now()));
+    }
     /// natPaso y natMover: cada cuadro, lo que mueve al jugador el mod (a pasos de 1/120 s, como el jugador)
     pub(super) unsafe fn nat_paso(&mut self, m: &mut Motor3d, dt: f32) {
         if self.jg.nat.volando && (self.jug.vida <= 0.0 || self.vehs.jugador.is_some()) { self.nat_volar(false); }
-        if (self.jg.nat.rag.is_some() || self.jg.nat.pedir_rag) && self.jug.vida <= 0.0 { self.nat_rag(false); }
+        if (self.jg.nat.rag.is_some() || self.jg.nat.pedir_rag) && self.jug.vida <= 0.0 && self.jg.nat.muerte.is_none() { self.nat_rag(false); }
+        if let Some(t) = self.jg.nat.muerte.as_mut() { *t += dt; }
+        // (morirse: el muñeco y la cámara de afuera; al reaparecer, se saca el muñeco sin llevar al jugador hasta él)
+        if self.jug.vida <= 0.0 && self.jg.nat.muerte.is_none() && !self.jg.nat.fin_muerte && !self.gmod_retiene_muerte() { self.nat_muerte(); }
+        if self.jg.nat.fin_muerte { self.jg.nat.fin_muerte = false; self.jg.nat.pedir_rag = false; if let Some(id) = self.jg.nat.rag.take() { self.npcs.quitar(id, &mut self.fis); } self.nat_tercera(false); }
         if self.jg.nat.scp && self.vehs.jugador.is_some() { self.nat_scp(false); }
         // (el muñeco: tu cuerpo, tirado con la velocidad que llevabas)
         if self.jg.nat.pedir_rag {
