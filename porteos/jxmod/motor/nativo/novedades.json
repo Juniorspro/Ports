@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.83",
+  "f": "2026-12-02",
+  "es": "Menú de GMod renovado: todo tiene foto (los personajes, muñecos, props, NPC y entidades que no traen ícono ahora tienen una hecha por el juego), cada personaje aparece una sola vez, el nombre va debajo de la foto y el menú es de vidrio como el resto. Workshop: habilitar o deshabilitar todos los addons de un toque y cola de bajadas (de a 2, reintenta sola y sigue al volver a abrir). GMod: halo.Add (los contornos de color de los addons) y las fuentes TTF que traen los addons.",
+  "en": "Renewed GMod menu: everything has a picture (characters, ragdolls, props, NPCs and entities without an icon now get one made by the game), each character shows up only once, the name goes under the picture and the menu is glass like the rest. Workshop: enable or disable all addons in one tap and a download queue (2 at a time, retries by itself and resumes when reopened). GMod: halo.Add (the addons' color outlines) and the TTF fonts that addons ship."
+ },
+ {
   "v": "0.82",
   "f": "2026-12-01",
   "es": "Más GMod y Workshop en Rust: los efectos de los addons (EFFECT con Init, Think y Render) y sus partículas completas (gravedad, aire, giro, rebote, estiradas y con su material); lo que dibujan en 3D (cajas, esferas, líneas, mallas, carteles y pantallas sobre un plano con cam.Start3D2D, estelas) en OpenGL 3 y 2; el chorro del extintor sale de la boca del arma. Al instalar un addon se bajan solas las bases que usa (TFA, ArcCW, ARC9, CW2, M9K, FA:S, WAC, simfphys) y lo que piden sus requeridos. Ficha de la Workshop: Cancelar mientras baja, Quitar, Jugar sus mapas, Probar y Ponérmelo; y el botón Importar para instalar un .gma o el .zip de un addon desde el celular. Sale la tele chica: queda la Pantalla de video. El menú navideño es el único estilo, los clics vuelven al sonido de siempre y los fondos en video tienen mucha más calidad (1248 × 704, casi sin compresión, y el bucle sin salto). Las Novedades y la versión ahora son las del nativo."

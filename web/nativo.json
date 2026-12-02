@@ -1,9 +1,9 @@
 {
- "codigo": 26112749,
- "version": "0.82",
+ "codigo": 26112750,
+ "version": "0.83",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99958884,
- "sha256": "0795b2a26477d7d3a7f3bc660df83a9b15bb3106deedfbda5f15a21bbd610299",
- "notas_es": "Más GMod y Workshop en Rust: efectos y partículas de los addons, dibujo 3D del Lua (cajas, carteles, pantallas, estelas), bases que se bajan solas, importar .gma o .zip, y en la ficha Cancelar, Quitar, Jugar, Probar y Ponérmelo. El menú navideño es el único estilo, los clics suenan como siempre y los fondos en video tienen mucha más calidad. Sale la tele chica (queda la Pantalla de video). Novedades y versión del nativo.",
- "notas_en": "More GMod and Workshop in Rust: addon effects and particles, Lua 3D drawing (boxes, signs, screens, trails), required bases downloaded automatically, import .gma or .zip, and Cancel, Remove, Play, Try and Wear it on the item page. The Christmas menu is the only style, clicks sound as before and the video backgrounds are much higher quality. The small TV is gone (the Video screen stays). Native changelog and version."
+ "tam": 100126820,
+ "sha256": "ec18f054cff4c55cc4e051ddd661585df5394e6bc692bd761c0ed76d59410ce0",
+ "notas_es": "Menú de GMod renovado: todo con foto, cada personaje una sola vez, nombres debajo y de vidrio como el resto. Workshop: habilitar o deshabilitar todos los addons y cola de bajadas que reintenta y sigue al volver. GMod: halo.Add y las fuentes TTF de los addons.",
+ "notas_en": "Renewed GMod menu: everything has a picture, each character only once, names below and glass like the rest. Workshop: enable or disable all addons and a download queue that retries and resumes. GMod: halo.Add and the addons' TTF fonts."
 }
