@@ -22,7 +22,7 @@ pub struct CatM { pub n: String, pub nivel: u8, pub ic: String, pub items: Vec<I
 #[derive(Default)]
 pub struct MenuGm { /** lo que se pide poner y necesita el motor (NPC y vehículos del juego) */ pub pend: Vec<String>, pub tab: usize, pub cat: usize, pub scroll: f32, pub cat0: usize, pub cats: Vec<Vec<CatM>>, pub hecho: bool, pub iconos: HashMap<String, Option<(i64, u32, u32)>> }
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum BtnMenu { Tab(usize), Cat(usize), Item(usize), Cerrar, Arriba, Abajo }
+pub enum BtnMenu { Tab(usize), Cat(usize), Item(usize), Cerrar, Arriba, Abajo, Buscar }
 
 /// la geometría del menú: el panel, las pestañas, la columna de listas (12 a la vista) y la grilla de la lista elegida
 pub fn menu_geo(w: f32, h: f32, mg: &MenuGm) -> ([f32; 4], Vec<(BtnMenu, [f32; 4])>) {
@@ -32,7 +32,9 @@ pub fn menu_geo(w: f32, h: f32, mg: &MenuGm) -> ([f32; 4], Vec<(BtnMenu, [f32; 4
     for i in 0..TABS.len() { v.push((BtnMenu::Tab(i), [x0 + fila * 0.2 + i as f32 * tw, y0 + fila * 0.1, tw - fila * 0.15, fila * 0.8])); }
     if mg.tab == TAB_ADDONS { return ([x0, y0, pw, ph], v); }
     let (cx, cw) = (x0 + fila * 0.2, pw * 0.26); let cy = y0 + fila * 1.1; let ch = (ph - fila * 1.3) / 13.0;
-    v.push((BtnMenu::Arriba, [cx, cy, cw / 2.0 - 2.0, ch * 0.9])); v.push((BtnMenu::Abajo, [cx + cw / 2.0, cy, cw / 2.0 - 2.0, ch * 0.9]));
+    // (Buscar, Subir y Bajar: un tercio cada uno)
+    let t3 = cw / 3.0;
+    v.push((BtnMenu::Buscar, [cx, cy, t3 - 2.0, ch * 0.9])); v.push((BtnMenu::Arriba, [cx + t3, cy, t3 - 2.0, ch * 0.9])); v.push((BtnMenu::Abajo, [cx + t3 * 2.0, cy, t3 - 2.0, ch * 0.9]));
     let cats = mg.cats.get(mg.tab).map(|c| c.len()).unwrap_or(0);
     for (k, i) in (mg.cat0..cats).take(12).enumerate() { v.push((BtnMenu::Cat(i), [cx, cy + ch * (k + 1) as f32, cw, ch * 0.92])); }
     let (gx, gy) = (cx + cw + fila * 0.3, cy); let (gw, gh) = (x0 + pw - gx - fila * 0.2, y0 + ph - gy - fila * 0.2);
@@ -244,6 +246,21 @@ impl Juego {
             self.gmod.menu.iconos.insert(k, tex);
         }
     }
+    /// buscar en todo el menú (gmod_personal.js): lo que contiene el texto —en el nombre o el modelo— de todas las pestañas,
+    /// como una lista «Buscar: …» arriba de Spawnlists (sin repetir, hasta 300)
+    pub(crate) fn gmod_menu_buscar(&mut self, q: &str) {
+        let q = q.trim().to_lowercase(); if q.is_empty() { return; }
+        if !self.gmod.menu.hecho { self.gmod_menu_armar(); }
+        let mg = &mut self.gmod.menu; let mut vistos = std::collections::HashSet::new(); let mut items = vec![];
+        for t in mg.cats.iter() { for c in t.iter().filter(|c| !c.n.starts_with("Buscar: ")) { for it in &c.items {
+            if items.len() >= 300 { break; }
+            if (it.n.to_lowercase().contains(&q) || it.id.to_lowercase().contains(&q)) && vistos.insert(it.id.clone()) { items.push(it.clone()); }
+        } } }
+        let n = items.len();
+        if let Some(t0) = mg.cats.get_mut(0) { t0.retain(|c| !c.n.starts_with("Buscar: ")); t0.insert(0, CatM { n: format!("Buscar: {q}"), nivel: 0, ic: "jxp/ui/icon16/magnifier.png".into(), items }); }
+        mg.tab = 0; mg.cat = 0; mg.cat0 = 0; mg.scroll = 0.0;
+        self.avisar(if n == 0 { format!("Nada con «{q}»") } else { format!("{n} resultados con «{q}»") });
+    }
     pub fn gmod_menu_toque(&mut self, x: f32, y: f32, w: f32, h: f32) -> bool {
         let (_, bs) = menu_geo(w, h, &self.gmod.menu);
         let Some(b) = bs.into_iter().find(|(_, r)| x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]).map(|x| x.0) else { return true };
@@ -252,6 +269,7 @@ impl Juego {
             BtnMenu::Cerrar => self.gmod.panel = false,
             BtnMenu::Tab(i) => { mg.tab = i; mg.cat = 0; mg.cat0 = 0; mg.scroll = 0.0; if i == TAB_ADDONS { self.gmod.scroll = 0.0; } }
             BtnMenu::Cat(i) => { mg.cat = i; mg.scroll = 0.0; }
+            BtnMenu::Buscar => { self.pedir_texto(crate::comun::Escribir::GmBuscar, "Buscar en el menú (props, armas, entidades, NPC…)", "", 60, false); return true; }
             BtnMenu::Arriba => mg.cat0 = mg.cat0.saturating_sub(6),
             BtnMenu::Abajo => { let n = mg.cats.get(mg.tab).map(|c| c.len()).unwrap_or(0); mg.cat0 = (mg.cat0 + 6).min(n.saturating_sub(1)); }
             BtnMenu::Item(i) => { if let Some(id) = mg.cats.get(mg.tab).and_then(|c| c.get(mg.cat)).and_then(|c| c.items.get(i)).map(|it| it.id.clone()) { self.gmod_menu_poner(&id); } }
@@ -268,7 +286,7 @@ impl Juego {
             match b {
                 BtnMenu::Cerrar => { l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.2, [0.75, 0.2, 0.2, 0.95]); txt(l, u, "×", r[0] + r[2] * 0.35, bl, r[2]); }
                 BtnMenu::Tab(i) => { let sel = *i == mg.tab; l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.2, if sel { [0.16, 0.68, 0.9, 0.92] } else { [0.12, 0.38, 0.56, 0.75] }); txt(l, u, TABS[*i].0, r[0] + r[3] * 0.9, osc, r[2] - r[3]); }
-                BtnMenu::Arriba | BtnMenu::Abajo => { l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.2, [0.12, 0.38, 0.56, 0.75]); txt(l, u, if *b == BtnMenu::Arriba { "Subir" } else { "Bajar" }, r[0] + r[2] * 0.3, osc, r[2] * 0.7); }
+                BtnMenu::Arriba | BtnMenu::Abajo | BtnMenu::Buscar => { let (c, s) = match b { BtnMenu::Buscar => ([0.16, 0.68, 0.9, 0.85], "Buscar"), BtnMenu::Arriba => ([0.12, 0.38, 0.56, 0.75], "Subir"), _ => ([0.12, 0.38, 0.56, 0.75], "Bajar") }; l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.2, c); txt(l, u, s, r[0] + r[2] * 0.15, osc, r[2] * 0.8); }
                 BtnMenu::Cat(i) => { let Some(ct) = cats.and_then(|c| c.get(*i)) else { continue }; let sel = *i == mg.cat; if sel { l.caja(u, r[0], r[1], r[2], r[3], 3.0, [0.16, 0.68, 0.9, 0.85]); } let ind = r[3] * (1.05 + ct.nivel as f32 * 0.6); txt(l, u, &format!("{} ({})", ct.n, ct.items.len()), r[0] + ind, if sel { bl } else { osc }, r[2] - ind - 4.0); }
                 BtnMenu::Item(i) => {
                     let Some(it) = cats.and_then(|c| c.get(mg.cat)).and_then(|c| c.items.get(*i)) else { continue };

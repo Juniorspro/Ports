@@ -97,7 +97,7 @@ pub struct PanelNpc { pub npc: Option<u32>, pub est: String }
 pub enum BtnNpc { Rapida(usize), Arma(Option<npc::Arma>), SkinAnt, SkinSig, Escribir, Borrar, BorrarTodos, Cerrar }
 /// para qué se pidió escribir (el cuadro de texto de Android)
 #[derive(Clone, Debug)]
-pub enum Escribir { /** lo buscado en la radio o la tele */ Med, /** Bugs y sugerencias (bugs_juego.rs): 0 nombre, 1 título, 2 descripción */ Bug(u8), /** la cuenta y lo social (social_juego.rs): 0 Gmail, 1 código, 2 nombre, 3 ID, 4 mensaje, 5 grupo */ Soc(u8), Chat, Clave(jxjuego::red::Sala), Nombre, Actitud, Pj, SrvNombre, SrvClave, Buscar, /** un cuadro de texto de un menú de un addon (DTextEntry) */ Vgui, /** un cuadro de texto de las opciones de un mod (la opción y el control) */ OpcMod(usize, usize), /** la Workshop: lo buscado y un link o número */ WsBuscar, WsLink, /** el nombre de un prop importado */ PriNombre }
+pub enum Escribir { /** lo buscado en la radio o la tele */ Med, /** lo buscado en el menú de GMod */ GmBuscar, /** Bugs y sugerencias (bugs_juego.rs): 0 nombre, 1 título, 2 descripción */ Bug(u8), /** la cuenta y lo social (social_juego.rs): 0 Gmail, 1 código, 2 nombre, 3 ID, 4 mensaje, 5 grupo */ Soc(u8), Chat, Clave(jxjuego::red::Sala), Nombre, Actitud, Pj, SrvNombre, SrvClave, Buscar, /** un cuadro de texto de un menú de un addon (DTextEntry) */ Vgui, /** un cuadro de texto de las opciones de un mod (la opción y el control) */ OpcMod(usize, usize), /** la Workshop: lo buscado y un link o número */ WsBuscar, WsLink, /** el nombre de un prop importado */ PriNombre }
 /// pedir texto (título, lo que ya hay, hasta cuántas letras, si es contraseña; con un número) y levantar lo escrito
 /// (número y texto, o None si se canceló): en Android, el cuadro de Juego.java (red_android::Teclado)
 pub struct Teclado { pub pedir: Box<dyn Fn(i32, &str, &str, i32, bool)>, pub tomar: Box<dyn Fn() -> Option<(i32, Option<String>)>> }
@@ -640,11 +640,12 @@ impl Juego {
         if let (Escribir::Vgui, Some(t)) = (&que, &txt) { if let Some(g) = self.gmod.gm.as_mut() { g.vgui_texto(t, true); } return; }
         if let (Escribir::OpcMod(i, k), Some(t)) = (&que, &txt) { let (i, k) = (*i, *k); if let Some(g) = self.gmod.gm.as_mut() { g.opcion_tocar_t(i, k, t); self.her.opc_ctl = g.opcion_leer(i); } self.opc_guardar(); return; }
         // (la Workshop: lo buscado —vacío: todo— y un link o número de un addon)
+        if let (Escribir::GmBuscar, Some(t)) = (&que, &txt) { let t = t.clone(); self.gmod_menu_buscar(&t); return; }
         if let (Escribir::WsBuscar, Some(t)) = (&que, &txt) { self.gmod.ws.q = limpio(t, 80); self.ws_buscar(true); return; }
         if let (Escribir::WsLink, Some(t)) = (&que, &txt) { match gmod_juego::ws_id_de(t) { Some(id) => { self.gmod.ws.q = id; self.gmod.ws.cat = 0; self.ws_buscar(true); } None => if !t.trim().is_empty() { self.avisar("Eso no es un link ni un número de la Workshop".into()); } } return; }
         let Some(t) = txt.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) else { return };
         match que {
-            Escribir::WsBuscar | Escribir::WsLink => {}
+            Escribir::WsBuscar | Escribir::WsLink | Escribir::GmBuscar => {}
             Escribir::Soc(k) => self.soc_escrito(k, t),
             Escribir::Bug(k) => self.bug_escrito(k, t),
             Escribir::Med => self.med_escrito(t),
