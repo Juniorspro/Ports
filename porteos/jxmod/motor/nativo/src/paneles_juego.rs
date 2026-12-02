@@ -52,7 +52,7 @@ pub enum Acc { Volver, Cerrar, Cat(usize), Mapa(String), Empezar, Hora, Mods, Vr
     SrvNombre, SrvClave, SrvModo(bool), SrvTg(u8), SrvPaso(u8, i32), SrvCrear,
     /// la Workshop: una categoría, buscar, pegar un link o número, cambiar el orden, abrir la ficha de un resultado, bajar,
     /// prender o apagar un instalado, cerrar la ficha y la página siguiente
-    WsCat(usize), WsBuscar, WsLink, WsOrden, WsFicha(usize), WsBajar(String), WsAlternar(String), WsCerrar, WsMas, WsCancelar(String), WsQuitar(String), WsJugar(String), WsProbar(String), WsPonerme(String), WsImportar, WsTodos(bool),
+    WsCat(usize), WsBuscar, WsLink, WsOrden, WsFicha(usize), WsBajar(String), WsAlternar(String), WsCerrar, WsMas, WsCancelar(String), WsQuitar(String), WsJugar(String), WsProbar(String), WsPonerme(String), WsPedirServer(String), WsImportar, WsTodos(bool),
     /// la cuenta y lo social (social_juego.rs): «orden|a|b»
     Soc(String),
     /// la radio y la tele (medios_juego.rs): «orden|a»
@@ -202,6 +202,7 @@ impl Juego {
             (_, Acc::WsBajar(id)) => self.ws_bajar(&id),
             (_, Acc::WsAlternar(id)) => self.ws_alternar(&id),
             (_, Acc::WsCancelar(id)) => self.ws_cancelar(&id),
+            (_, Acc::WsPedirServer(id)) => self.gms_pedir(&id),
             (_, Acc::WsQuitar(id)) => self.ws_quitar(&id),
             (_, Acc::WsJugar(c)) => { self.gmod.ws.ficha = None; self.mapas_registrar(); self.ini_empezar(&c); }
             (_, Acc::WsProbar(id)) => self.ws_probar(&id),
@@ -889,7 +890,9 @@ impl Juego {
         // (instalado: Quitar —con un segundo toque para confirmar—; bajando: Cancelar)
         let extra_bt: Option<(String, &str, Acc, [f32; 4], [f32; 4])> = if inst { let conf = self.gmod.ws.quitar_conf.as_ref().map_or(false, |(q, t)| q == &it.id && self.ini.reloj - *t < 4.0);
                 Some((if conf { "¿Seguro? Tocá de nuevo".to_string() } else { "Quitar".to_string() }, "basura", Acc::WsQuitar(it.id.clone()), rgba(0xb8322a, 1.0), [1.0; 4])) }
-            else if prog.is_some() || est.starts_with("Bajando") { Some(("Cancelar".to_string(), "x", Acc::WsCancelar(it.id.clone()), pn_pl3(), TX)) } else { None };
+            else if prog.is_some() || est.starts_with("Bajando") { Some(("Cancelar".to_string(), "x", Acc::WsCancelar(it.id.clone()), pn_pl3(), TX)) }
+            // (en una sala: pedirlo para el server —todos votan—)
+            else if self.en_red.en_sala() && !self.gms_en_lista(&it.id) { Some(("Pedir al server".to_string(), "mas", Acc::WsPedirServer(it.id.clone()), ama(), NEGRO)) } else { None };
         if let Some((txt, ico, accion, fondo, letra)) = extra_bt {
             let w = p.at.ancho(Cara::S7, m.ft, 0.03, &txt) + m.ft * 3.2; bx -= w + m.u; placa(p, bx, by, w, m.ph, 4, 10.0, fondo, None);
             p.icono(ico, bx + m.ft * 0.6, by + (m.ph - m.ft * 1.15) / 2.0, m.ft * 1.15, 2.4, letra); p.texto(Cara::S7, m.ft, bx + m.ft * 2.2, p.at.base_centrada(Cara::S7, m.ft, m.ft, by, m.ph), letra, 0.03, &txt); zona(p, z, [bx, by, w, m.ph], accion);

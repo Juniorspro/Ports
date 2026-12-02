@@ -28,6 +28,7 @@ const TEX_GMOD: i64 = -3000;
 #[path = "gmod_dibujo3d.rs"] pub(crate) mod gmod_dibujo3d;
 #[path = "gmod_ttf.rs"] pub(crate) mod gmod_ttf;
 #[path = "gmod_foto_mdl.rs"] pub(crate) mod gmod_foto_mdl;
+#[path = "gmod_server.rs"] pub(crate) mod gmod_server;
 // (los Pill Packs: pillpacks.js y pill_gmod.js)
 #[path = "gmod_pill.rs"] pub mod gmod_pill;
 pub use gmod_base::{lector_carpetas, LectorRb, GM_LIB};
@@ -343,6 +344,8 @@ pub struct EnGmod {
     pub modo_elegido: String, modo_mapa: Option<usize>, modo_fase: u8, modo_quiere: Option<String>, pub modo_barra: Option<String>, pub equipos_panel: bool, pub muerto_t: f32, modo_t: u32,
     /// la Workshop de «Mods y mapas» (como el navegador de GMod): lo buscado, la categoría, el orden, las páginas y las fotos
     pub ws: Ws,
+    /// los addons de GMod del server de la sala (gmod_server.rs)
+    pub srv: gmod_server::GmServer,
     /// los emotes de los addons de animaciones (ActMod y los packs del Workshop)
     pub emo: gmod_emotes::GmEmo,
 }
@@ -351,7 +354,7 @@ impl EnGmod {
     pub fn nueva(datos: Option<&Path>) -> EnGmod {
         let (tx, rx) = channel();
         EnGmod { gm: None, addons: vec![], pendientes: vec![], arma: None, base: 0, teclas: vec![], teclas_de: String::new(), carpeta_externa: None, datos: datos.map(|d| d.to_path_buf()), panel: false, scroll: 0.0, texs: vec![], hud_px: vec![], escala: 1.0,
-            http_bin: None, tienda: vec![], tx, rx, tienda_pedida: false, ms: 0.0, ms_prom: 0.0, pantalla: (1280.0, 720.0), buscado: false, cuenta: BTreeMap::new(), mods: Default::default(), rags: vec![], rag_sig: 0, sens: 1.0, ms_3d: 0.0, calc: None, usable: false, usar_ant: false, vgui_dedo: None, lector_rb: None, lib: None, jxp: None, menu: Default::default(), pm: Default::default(), veh_fis: HashMap::new(), modo_elegido: datos.and_then(|d| std::fs::read_to_string(d.join("gmod_modo.txt")).ok()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "auto".into()), modo_mapa: None, modo_fase: 0, modo_quiere: None, modo_barra: None, equipos_panel: false, muerto_t: 0.0, modo_t: 0, ws: Ws::default(), emo: Default::default(), bucles: HashMap::new(), t_snd: 0.0, pill: Default::default() }
+            http_bin: None, tienda: vec![], tx, rx, tienda_pedida: false, ms: 0.0, ms_prom: 0.0, pantalla: (1280.0, 720.0), buscado: false, cuenta: BTreeMap::new(), mods: Default::default(), rags: vec![], rag_sig: 0, sens: 1.0, ms_3d: 0.0, calc: None, usable: false, usar_ant: false, vgui_dedo: None, lector_rb: None, lib: None, jxp: None, menu: Default::default(), pm: Default::default(), veh_fis: HashMap::new(), modo_elegido: datos.and_then(|d| std::fs::read_to_string(d.join("gmod_modo.txt")).ok()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "auto".into()), modo_mapa: None, modo_fase: 0, modo_quiere: None, modo_barra: None, equipos_panel: false, muerto_t: 0.0, modo_t: 0, ws: Ws::default(), srv: Default::default(), emo: Default::default(), bucles: HashMap::new(), t_snd: 0.0, pill: Default::default() }
     }
     fn apagados_ruta(&self) -> Option<PathBuf> { self.datos.as_ref().map(|d| d.join("gmod_apagados.txt")) }
     /// los addons de las carpetas (.gma y carpetas con lua/), en orden de nombre; los apagados quedan anotados
@@ -825,6 +828,8 @@ impl Juego {
         }
         // (transformado: la barra de poder y las habilidades: gmod_pill.rs)
         self.pill_hud(l, u, wf, hf);
+        // (la votación de un addon para el server de la sala)
+        self.gms_dibujar(l, u, wf, hf);
         extra
     }
     /// las órdenes 2D del Lua (las de la HUD o las de un cam.Start3D2D) en vértices de la interfaz [x, y, u, v, r, g, b, a]:
@@ -1052,10 +1057,12 @@ impl Juego {
         self.ws_probar_paso();
         self.ws_importar_paso();
         self.ws_cola_paso();
+        self.gms_paso();
         // (cómo van las bajadas por SteamPipe)
         for it in self.gmod.tienda.iter_mut() { if let Some(p) = &it.prog { let (h, t) = (p.hecho.load(std::sync::atomic::Ordering::Relaxed), p.total.load(std::sync::atomic::Ordering::Relaxed)); if it.estado.starts_with("Bajando") && t > 0 { it.estado = format!("Bajando {}%", h * 100 / t); } } }
         while let Ok((k, r)) = self.gmod.rx.try_recv() {
             if let Some(g) = k.strip_prefix("ws:") { self.ws_respuesta(g, r); continue; }
+            if k == "gms:" { self.gms_de_tienda(r); continue; }
             if k.starts_with("req:") { self.ws_requeridos(r); continue; }
             if k == "reqdet" { self.ws_requeridos_bajar(r, "También hace falta"); continue; }
             if k == "deps" { if let Ok(b) = r { let ids: Vec<String> = String::from_utf8_lossy(&b).split(',').filter(|x| !x.is_empty()).map(String::from).collect(); self.ws_pedir_faltan(ids); } continue; }

@@ -312,6 +312,7 @@ impl Juego {
             Evento::NpcFin { clave } => { self.en_red.cuerpos.remove(&format!("npc:{clave}")); }
             Evento::Hecho { de, k, d } if matches!(k.as_str(), "ent" | "entb" | "radio") => self.ent_red(m, &de, Some(&k), &d),
             Evento::Hecho { de, k, d } => self.pjs_hecho(&de, &k, &d),
+            Evento::Gmod { sub, de, d } => self.gms_mensaje(&sub, &de, &d),
             Evento::Entidades { de, e } => self.ent_red(m, &de, None, &e),
             Evento::Voz { de, datos } => self.vz_llego(&de, &datos),
             Evento::SalaCreada { sala } => { let s = sala.clone(); if self.ini.pn.srv.mundo { self.ini.pn.srv.pend = true; }

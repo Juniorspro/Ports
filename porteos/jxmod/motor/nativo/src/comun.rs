@@ -482,6 +482,8 @@ impl Juego {
         if self.tut.on { self.tut_toque(x, y, w, h); return; }
         self.dedos.retain(|d| d.id != id);
         if self.ini_dedo_abajo(id, x, y, w, h) { return; }
+        // (la tarjeta de la votación de un addon para el server)
+        if self.mapa.is_some() && self.gms_toque(x, y, w, h) { return; }
         // (un menú de un addon abierto —Derma con MakePopup—: el toque es suyo si cae en uno de sus paneles)
         if self.gmod.vgui_dedo.is_none() && self.mapa.is_some() {
             let k = self.gmod.escala_lua().max(1e-3);
