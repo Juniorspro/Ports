@@ -232,23 +232,26 @@ void main() {
   if (Tr < 0.03) { col /= (1.0 - Tr); Tr = 0.0; }
   if (tHit < 0.0 || Tr > 0.998) discard;
   // (en 8 bits: el color ya en la pantalla —la misma curva que el pegado— y la distancia en 2 canales: hasta 16 km, de a 25 cm)
-  vec3 u = col / max(1.0 - Tr, 1e-4);
+  vec3 u = max(col / max(1.0 - Tr, 1e-4), vec3(0.0));
+  // (un número inválido —NaN o infinito, que en algunas placas sale de un rayo casi paralelo al piso— no se pega: en 8 bits
+  // quedaba como negro opaco y tapaba el cielo)
+  if (MALO(u) || !(Tr >= 0.0 && Tr <= 1.0) || !(tHit >= 0.0 && tHit < 1e7)) discard;
   SALIDA_COLOR(vec4(pow(1.0 - exp(-u * uExpo), vec3(0.4545)) * (1.0 - Tr), 1.0 - Tr));
   float dn = clamp(tHit * uEsc / 16384.0, 0.0, 1.0) * 255.0;
   SALIDA_DIST(vec4(floor(dn) / 255.0, fract(dn), 0.0, 1.0));
 }"#;
 const UNIFORMES: &str = "uniform vec3 uCam, uO, uSol, uSolC, uAmbS, uAmbG, uNieC, uAlbH, uAlbT, uAlbF;\nuniform float uNieA, uNieB, uNieK, uSem, uEsc, uExpo;\nuniform vec4 uCap, uTallo, uFalda, uFuego, uDens;\nuniform vec2 uCaja;\n";
-const VS3: &str = "#version 300 es\nuniform mat4 uIVP; out vec3 vD;\nvoid main(){ vec2 aP = vec2(float((gl_VertexID & 1) << 2) - 1.0, float((gl_VertexID & 2) << 1) - 1.0); vec4 a = uIVP * vec4(aP, 1.0, 1.0); vD = a.xyz / a.w; gl_Position = vec4(aP, 0.5, 1.0); }";
-const VS2: &str = "attribute vec2 aP; uniform mat4 uIVP; varying vec3 vD;\nvoid main(){ vec4 a = uIVP * vec4(aP, 1.0, 1.0); vD = a.xyz / a.w; gl_Position = vec4(aP, 0.5, 1.0); }";
+const VS3: &str = "#version 300 es\nuniform mat4 uIVP; out vec3 vD;\nvoid main(){ vec2 aP = vec2(float((gl_VertexID & 1) << 2) - 1.0, float((gl_VertexID & 2) << 1) - 1.0); vec4 a = uIVP * vec4(aP, 0.0, 1.0); vD = a.xyz / a.w; gl_Position = vec4(aP, 0.5, 1.0); }";
+const VS2: &str = "attribute vec2 aP; uniform mat4 uIVP; varying vec3 vD;\nvoid main(){ vec4 a = uIVP * vec4(aP, 0.0, 1.0); vD = a.xyz / a.w; gl_Position = vec4(aP, 0.5, 1.0); }";
 fn fs3(q: &Cal) -> String {
-    format!("#version 300 es\n{}precision highp float; precision highp sampler3D;\nin vec3 vD;\n{UNIFORMES}uniform sampler3D uRu;\nlayout(location = 0) out vec4 o;\nlayout(location = 1) out vec4 oD;\n#define TEX3(q) texture(uRu, q)\n#define SALIDA_COLOR(x) o = x\n#define SALIDA_DIST(x) oD = x\n{CUERPO}", defines(q))
+    format!("#version 300 es\n{}precision highp float; precision highp sampler3D;\nin vec3 vD;\n{UNIFORMES}uniform sampler3D uRu;\n#define MALO(x) (any(isnan(x)) || any(isinf(x)) || !(dot(x, x) < 1e30))\nlayout(location = 0) out vec4 o;\nlayout(location = 1) out vec4 oD;\n#define TEX3(q) texture(uRu, q)\n#define SALIDA_COLOR(x) o = x\n#define SALIDA_DIST(x) oD = x\n{CUERPO}", defines(q))
 }
 fn fs2(q: &Cal) -> String {
     // (el ruido del mosaico: dos lecturas —las dos capas de alrededor— mezcladas; adentro de cada capa, lineal)
-    format!("{}precision highp float;\nvarying vec3 vD;\n{UNIFORMES}uniform sampler2D uRu;\nvec4 tex3(vec3 q) {{\n  q = fract(q); float z = q.z * 64.0 - 0.5, z0 = floor(z), f = z - z0;\n  float s0 = mod(z0 + 64.0, 64.0), s1 = mod(z0 + 1.0, 64.0); vec2 uv = clamp(q.xy, 0.5 / 64.0, 63.5 / 64.0);\n  return mix(texture2D(uRu, (vec2(mod(s0, 8.0), floor(s0 / 8.0)) + uv) * 0.125), texture2D(uRu, (vec2(mod(s1, 8.0), floor(s1 / 8.0)) + uv) * 0.125), f);\n}}\n#define TEX3(q) tex3(q)\n#define SALIDA_COLOR(x) gl_FragColor = x\n#define SALIDA_DIST(x)\n{CUERPO}", defines(q))
+    format!("{}precision highp float;\nvarying vec3 vD;\n{UNIFORMES}uniform sampler2D uRu;\n#define MALO(x) (!(dot(x, x) < 1e30))\nvec4 tex3(vec3 q) {{\n  q = fract(q); float z = q.z * 64.0 - 0.5, z0 = floor(z), f = z - z0;\n  float s0 = mod(z0 + 64.0, 64.0), s1 = mod(z0 + 1.0, 64.0); vec2 uv = clamp(q.xy, 0.5 / 64.0, 63.5 / 64.0);\n  return mix(texture2D(uRu, (vec2(mod(s0, 8.0), floor(s0 / 8.0)) + uv) * 0.125), texture2D(uRu, (vec2(mod(s1, 8.0), floor(s1 / 8.0)) + uv) * 0.125), f);\n}}\n#define TEX3(q) tex3(q)\n#define SALIDA_COLOR(x) gl_FragColor = x\n#define SALIDA_DIST(x)\n{CUERPO}", defines(q))
 }
 /// el pegado sobre la escena (FS_NVC en 8 bits): OpenGL 3 con la profundidad de donde entra el rayo
-const FS_PEGAR3: &str = "#version 300 es\nprecision highp float; in vec3 vD;\nuniform sampler2D uCol, uDist; uniform mat4 uVP; uniform vec3 uCam; uniform vec2 uInv;\nout vec4 o;\nvoid main(){\n  vec2 uv = gl_FragCoord.xy * uInv; vec4 c = texture(uCol, uv);\n  if (c.a < 0.004) discard;\n  vec2 dd = texture(uDist, uv).rg; float d = (dd.x + dd.y / 255.0) * 16384.0;\n  vec4 cl = uVP * vec4(uCam + normalize(vD - uCam) * d, 1.0);\n  gl_FragDepth = clamp(cl.z / cl.w * 0.5 + 0.5, 0.0, 0.99998);\n  o = c;\n}";
+const FS_PEGAR3: &str = "#version 300 es\nprecision highp float; in vec3 vD;\nuniform sampler2D uCol, uDist; uniform mat4 uVP; uniform vec3 uCam; uniform vec2 uInv;\nout vec4 o;\nvoid main(){\n  vec2 uv = gl_FragCoord.xy * uInv; vec4 c = texture(uCol, uv);\n  if (!(c.a >= 0.004)) discard;\n  vec2 dd = texture(uDist, uv).rg; float d = (dd.x + dd.y / 255.0) * 16384.0;\n  vec4 cl = uVP * vec4(uCam + normalize(vD - uCam) * d, 1.0);\n  gl_FragDepth = clamp(cl.z / cl.w * 0.5 + 0.5, 0.0, 0.99998);\n  o = c;\n}";
 /// OpenGL 2: a la profundidad del frente del hongo (uZ)
 const VS_PEGAR2: &str = "attribute vec2 aP; uniform float uZ; void main(){ gl_Position = vec4(aP, uZ, 1.0); }";
 const FS_PEGAR2: &str = "precision mediump float; uniform sampler2D uCol; uniform vec2 uInv;\nvoid main(){ vec4 c = texture2D(uCol, gl_FragCoord.xy * uInv); if (c.a < 0.004) discard; gl_FragColor = c; }";

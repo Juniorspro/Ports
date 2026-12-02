@@ -82,6 +82,12 @@ const FRUTIGER_IDS: &str = "psuRGfAaju4,E9s1ltPGQOo,04mfKJWDSzI,yyjUmv1gJEg,eimg
 pub const RADIO_YT: u32 = 0x4000_0000;
 /// la tele que es una pantalla de video (entidad, con este bit) y no el objeto TV
 pub const PANT_BIT: u32 = 0x2000_0000;
+/// (la tele) en este celular el WebView no dibuja el video en la textura (va por otra capa de Android: la textura queda negra):
+/// las pantallas de video usan el reproductor encima del juego, llevado a donde se ve la pantalla. Lo lee la parte de
+/// Android (red_android.rs) para pedirle a Java ese modo
+pub static TELE_CAPA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// el número que va a Java de una tele: con TELE_CAPA, las pantallas de video llevan el bit del modo «encima»
+pub fn tele_java(id: i32) -> i32 { let u = id as u32; if TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed) && u & PANT_BIT != 0 && u & RADIO_YT == 0 { (u | RADIO_YT) as i32 } else { id } }
 /// el estado de la radio y la tele
 #[derive(Default)]
 pub struct Medios {
@@ -111,6 +117,8 @@ pub struct Medios {
     /// la radio: si se eligió a mano emisoras o canciones (si no, abre con las canciones de YouTube)
     radio_elegida: bool,
     pub esq_mundo: HashMap<u32, ([V; 4], bool)>, texs: HashMap<u32, u32>, en_tex: Option<bool>, tex_prueba: u32,
+    /// (la tele en textura) por pantalla: cuántas veces seguidas se midió negra mientras reproduce y si alguna vez no lo estuvo
+    negro: HashMap<u32, (u32, bool)>,
 }
 
 impl Juego {
@@ -339,7 +347,9 @@ impl Juego {
         for id in ids { if !self.med.teles.contains_key(&id) { self.med.esq_mundo.remove(&id); } }
         match self.med.app.as_ref() {
             Some(app) => {
-                let en = *self.med.en_tex.get_or_insert_with(|| app.tele_en_textura());
+                if self.med.en_tex.is_none() && self.datos.as_ref().is_some_and(|d| d.join("tele_capa").exists()) { TELE_CAPA.store(true, std::sync::atomic::Ordering::Relaxed); }
+                let en = *self.med.en_tex.get_or_insert_with(|| !TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed) && app.tele_en_textura());
+                let mut cambiar = false;
                 let fuera: Vec<u32> = self.med.texs.keys().copied().filter(|id| !self.med.teles.contains_key(id)).collect();
                 for id in fuera { app.tele_tex_soltar(id as i32); self.med.texs.remove(&id); }
                 if en { for (id, (esq, ve)) in self.med.esq_mundo.clone() {
@@ -347,7 +357,23 @@ impl Juego {
                     // (si la textura dejó de andar —se perdió el contexto—, se arma otra el cuadro que viene)
                     if !app.tele_cuadro(id as i32) { self.med.texs.remove(&id); continue; }
                     if ve { v.push(jxmotor::escena::Pantalla { esq, tex, externa: true }); }
+                    // (¿el video llega a la textura? mientras reproduce, el centro de la imagen se mide cada medio segundo; negro
+                    // durante 8 s seguidos sin haberse visto nunca nada: en este celular va por otra capa)
+                    if self.med.cuadro % 30 == 0 && app.tele_estado(id as i32) == "estado 1" {
+                        let k = self.med.negro.entry(id).or_insert((0, false));
+                        match m.brillo_externa(tex) { Some(b) if b < 0.012 => k.0 += 1, Some(_) => { k.0 = 0; k.1 = true; } None => {} }
+                        if !k.1 && k.0 >= 16 { cambiar = true; }
+                    }
                 } }
+                if cambiar {
+                    // (se apagan las de la textura y se vuelven a poner encima del juego; queda anotado para la próxima)
+                    let teles: Vec<(u32, String)> = self.med.teles.iter().map(|(k, v)| (*k, v.0.clone())).collect();
+                    for (id, _) in &teles { app.tele_parar(*id as i32); app.tele_tex_soltar(*id as i32); }
+                    self.med.texs.clear(); self.med.negro.clear(); self.med.esq_mundo.clear();
+                    TELE_CAPA.store(true, std::sync::atomic::Ordering::Relaxed); self.med.en_tex = Some(false);
+                    if let Some(d) = &self.datos { let _ = std::fs::write(d.join("tele_capa"), "1"); }
+                    for (id, vid) in &teles { app.tele_poner(*id as i32, vid); if let Some(t) = self.med.teles.get_mut(id) { t.3 = -1; } }
+                }
             }
             // (pruebas en la compu: JXM_TELE_PRUEBA pone una imagen de prueba —arriba azul, abajo rojo, a la izquierda una franja
             // blanca— para ver que quede pegada y derecha)

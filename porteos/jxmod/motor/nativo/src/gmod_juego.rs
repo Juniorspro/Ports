@@ -20,6 +20,8 @@ const TEX_GMOD: i64 = -3000;
 #[path = "gmod_menu.rs"] mod gmod_menu;
 // (los modelos de jugador de GMod como personaje: gmod_pm.js)
 #[path = "gmod_pm.rs"] pub mod gmod_pm;
+// (los personajes importados de un GLB, GLTF, VRM u OBJ: pjimportar.js)
+#[path = "pj_importar.rs"] pub mod pj_importar;
 #[path = "gmod_emotes.rs"] pub mod gmod_emotes;
 // (los NPC y los vehículos de las listas de GMod: gmod_spawn.js)
 #[path = "gmod_spawn.rs"] mod gmod_spawn;

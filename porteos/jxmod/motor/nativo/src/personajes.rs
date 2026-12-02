@@ -155,7 +155,7 @@ pub struct Pjs {
     /// la tabla de las texturas a teñir (identidad: puesta en el paquete) y la plaza de este mapa
     tinte_puesto: bool, pub plaza: Option<PlazaViva>, plaza_pedida: bool,
     /// los atlas ya en el motor: retratos (y qué skin en cada celda), gorros, íconos
-    retratos: Option<Vec<String>>, gorros_ico: Option<Vec<String>>, ico_ok: bool,
+    pub(crate) retratos: Option<Vec<String>>, gorros_ico: Option<Vec<String>>, ico_ok: bool,
     pub panel: Option<PanelPj>, pub panel_aa: Option<PanelAa>,
     pub celu: celu_juego::Celu, pub emo: emotes_juego::Emo, pub acc: accesorio::Accs,
     /// los gorros de los demás (por su número: qué gorro y su ajuste)
@@ -235,11 +235,14 @@ impl Juego {
         self.pjs.t += dt;
         // (la skin elegida en otro lado —el panel de Personajes del inicio— queda guardada también acá, salvo una prestada)
         if self.pjs.cargado && self.jg.skin_pedido.is_none() && self.skin != self.pjs.prefs.skin { self.pjs.prefs.skin = self.skin.clone(); self.pjs_guardar(); }
+        self.pji_recibir();
         if self.mapa.is_none() { return; }
         self.pjs_iconos(m);
+        self.pji_paso(m);
         // (otro personaje elegido: el cuerpo nuevo, como jg_skin)
         if std::mem::take(&mut self.pjs.rearmar) { if let Some(paq) = self.paq.as_mut() {
-            if let Ok((mut pj, e)) = personaje::Personaje::cargar(paq, &self.skin, 0, 512, &mut self.pj_cargados) { if let Some((a, b)) = &self.nado { let _ = pj.nado(a, b); } if m.cargar(&e).is_ok() { self.pj = Some(pj); self.emote = None; } }
+            let sk = if Self::gmp_ruta(&self.skin).is_some() { "Hero".to_string() } else { self.skin.clone() };
+            if let Ok((mut pj, e)) = personaje::Personaje::cargar(paq, &sk, 0, 512, &mut self.pj_cargados) { if let Some((a, b)) = &self.nado { let _ = pj.nado(a, b); } if m.cargar(&e).is_ok() { self.pj = Some(pj); self.emote = None; } }
         } }
         // el gorro propio (y su color)
         let g = self.pjs.prefs.gorro.clone();
@@ -330,8 +333,10 @@ impl Juego {
     /// la lista de la pestaña con el buscador aplicado (por el nombre que se ve)
     fn panel_lista(&self, tab: Tab, q: &str) -> Vec<String> {
         let Some(paq) = &self.paq else { return vec![] }; let q = q.to_lowercase();
-        let l: Vec<String> = match tab { Tab::Skin => paq.d["chars"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default(), Tab::Gorro => Gorros::lista(&paq.d) };
-        l.into_iter().filter(|s| q.is_empty() || match tab { Tab::Skin => identidad::skin_nom(s), Tab::Gorro => gorros::nombre(s) }.to_lowercase().contains(&q)).collect()
+        let mut l: Vec<String> = match tab { Tab::Skin => paq.d["chars"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default(), Tab::Gorro => Gorros::lista(&paq.d) };
+        // (los importados, al principio: pj_importar.rs)
+        if tab == Tab::Skin { let mut im: Vec<String> = self.gmod.pm.pji.iter().rev().map(|m| Self::pji_skin(&m.id)).collect(); im.extend(l); l = im; }
+        l.into_iter().filter(|s| q.is_empty() || match tab { Tab::Skin => self.pji_nom(s).unwrap_or_else(|| identidad::skin_nom(s)), Tab::Gorro => gorros::nombre(s).to_string() }.to_lowercase().contains(&q)).collect()
     }
     /// el skin del jugador (pjElegirSkin): se guarda y el cuerpo se rearma (si el Cíclope tiene puesto el suyo, cuando termine)
     pub fn pj_poner_skin(&mut self, s: &str) {
@@ -360,9 +365,12 @@ impl Juego {
         // (los retratos y los gorros sólo cuando hace falta verlos: con el panel o el celular abierto)
         let quiere = self.pjs.panel.is_some() || self.pjs.celu.abierto();
         if quiere && self.pjs.retratos.is_none() {
-            let chars: Vec<String> = paq.d["chars"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+            let mut chars: Vec<String> = paq.d["chars"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+            // (y los importados, con el retrato que se les sacó al importarlos)
+            let im: Vec<String> = self.gmod.pm.pji.iter().map(|m| Self::pji_skin(&m.id)).collect(); let dir = self.pji_dir(); let n0 = chars.len(); chars.extend(im);
             let (aw, ah) = (ICO_COLS * ICO, ((chars.len() as u32).div_ceil(ICO_COLS).max(1) * ICO).next_power_of_two()); let mut px = vec![0u8; (aw * ah * 4) as usize];
             for (k, s) in chars.iter().enumerate() {
+                if k >= n0 { if let Some(r) = dir.as_ref().and_then(|d| std::fs::read(d.join(format!("{}.ret", s.trim_start_matches("gmpm:jxpj/").trim_end_matches(".mdl")))).ok()).filter(|r| r.len() == (ICO * ICO * 4) as usize) { atlas_celda(&mut px, aw, k as u32, &r, ICO); } continue; }
                 let clave = retrato_clave(s);
                 let Some((w, h, mut rgba)) = [clave.clone(), s.clone(), s.to_lowercase()].iter().find_map(|c| icono_crudo(paq, c)) else { continue };
                 identidad::tenir_retrato(s, w, h, &mut rgba);
@@ -387,7 +395,7 @@ impl Juego {
 // ---------------- el panel de Personaje: dónde va cada cosa ----------------
 /// lo que se toca en el panel
 #[derive(Clone, Debug, PartialEq)]
-pub enum Tp { Tab(Tab), Buscar, Volver, Carta(usize), Barra(u8), Color(usize), Hex, Reset, AccImportar, AccArchivo(usize), AccPoner(usize), AccBorrar(usize), AccBarra(u8), AccSacar, ArmaAj, Escena }
+pub enum Tp { Tab(Tab), Buscar, Volver, Carta(usize), Barra(u8), Color(usize), Hex, Reset, AccImportar, AccArchivo(usize), AccPoner(usize), AccBorrar(usize), AccBarra(u8), AccSacar, ArmaAj, PjImportar, PjBorrar, Escena }
 /// la geometría del panel con la pantalla de w × h: el panel (izquierda), el escenario (derecha) y cada cosa
 pub struct GeoPj { pub css: f32, pub izq: [f32; 4], pub esc: [f32; 4], pub lista: [f32; 4], pub caja: Option<[f32; 4]>, pub celda: f32, pub cols: usize, pub cosas: Vec<(Tp, [f32; 4])> }
 pub fn geo_panel_pj(w: f32, h: f32, p: &PanelPj, n: usize, acc_n: usize, acc_arch: usize, con_acc: bool) -> GeoPj {
@@ -403,6 +411,7 @@ pub fn geo_panel_pj(w: f32, h: f32, p: &PanelPj, n: usize, acc_n: usize, acc_arc
     // el pie: Volver (y Arma en la mano)
     cosas.push((Tp::Volver, [8.0 * css, h - pie + 6.0 * css, 104.0 * css, pie - 12.0 * css]));
     cosas.push((Tp::ArmaAj, [8.0 * css + 112.0 * css, h - pie + 6.0 * css, 130.0 * css, pie - 12.0 * css]));
+    cosas.push((Tp::PjImportar, [8.0 * css + 250.0 * css, h - pie + 6.0 * css, 150.0 * css, pie - 12.0 * css])); cosas.push((Tp::PjBorrar, [8.0 * css + 408.0 * css, h - pie + 6.0 * css, 104.0 * css, pie - 12.0 * css]));
     let mut lista = [0.0, cab, iw, h - cab - pie];
     // (gorros: la personalización a la derecha de la grilla)
     let mut caja = None;
@@ -484,6 +493,8 @@ impl Juego {
             // (abierto desde la pausa, Volver vuelve a ella: pjjVolverPausa)
             Tp::Volver => { self.pjs.panel = None; if p.desde_pausa { self.pz_abrir(); } }
             Tp::ArmaAj => self.arma_aj_abrir(),
+            Tp::PjImportar => self.pji_elegir(),
+            Tp::PjBorrar => { if self.pji_nom(&self.skin).is_some() { let s = self.skin.clone(); self.pji_borrar(&s); } }
             Tp::Carta(k) => { if let Some(s) = lista.get(k).cloned() { match p.tab { Tab::Skin => self.pj_poner_skin(&s), Tab::Gorro => self.pj_poner_gorro(&s) } } }
             Tp::Color(k) => { let mut g = self.pjs.prefs.gorro_aj.clone().unwrap_or_default(); g.c = gorros::COLORES[k].to_string(); self.pjs.prefs.gorro_aj = Ajuste::limpio(&g.json()); self.pjs_guardar(); }
             Tp::Hex => { let c = self.pjs.prefs.gorro_aj.as_ref().map(|g| g.c.trim_start_matches('#').to_string()).unwrap_or_default(); self.pedir_texto(Escribir::Pj, "Color del gorro (rrggbb)", &c, 6, false); self.pjs.celu.escribe = Some(celu_juego::Escribe::HexGorro); }
@@ -539,6 +550,8 @@ impl Juego {
                     let txt = if q.is_empty() { if p.tab == Tab::Gorro { "Buscar gorro…" } else { "Buscar personaje…" } } else { q.as_str() };
                     texto_cabe(l, u, r[0] + 10.0 * css, r[1] + (r[3] - tf) / 2.0 - 1.0, tf, r[2] - 20.0 * css, if q.is_empty() { [1.0, 1.0, 1.0, 0.45] } else { bl }, txt, false); }
                 Tp::Volver | Tp::ArmaAj => { l.caja(u, r[0], r[1], r[2], r[3], 4.0 * css, [1.0, 1.0, 1.0, 0.1]); texto_cabe(l, u, r[0], r[1] + (r[3] - tf) / 2.0 - 1.0, tf, r[2], bl, if *t == Tp::Volver { "Volver" } else { "Arma en la mano" }, true); }
+                Tp::PjImportar => { l.caja(u, r[0], r[1], r[2], r[3], 4.0 * css, [242.0 / 255.0, 179.0 / 255.0, 27.0 / 255.0, 0.22]); texto_cabe(l, u, r[0], r[1] + (r[3] - tf) / 2.0 - 1.0, tf, r[2], bl, if self.gmod.pm.pji_trabajo.is_some() { "Importando…" } else { "Importar personaje" }, true); }
+                Tp::PjBorrar => if self.pji_nom(&sel_skin).is_some() { l.caja(u, r[0], r[1], r[2], r[3], 4.0 * css, [0.85, 0.2, 0.2, 0.35]); texto_cabe(l, u, r[0], r[1] + (r[3] - tf) / 2.0 - 1.0, tf, r[2], bl, "Borrar", true); },
                 Tp::Carta(k) => {
                     let Some(s) = lista.get(*k) else { continue };
                     // (la grilla baja dentro de su caja, como overflow:auto: lo que sale arriba o abajo no se ve)
@@ -562,7 +575,7 @@ impl Juego {
                                 else if let Some(i) = self.pjs.gorros_ico.as_ref().and_then(|v| v.iter().position(|x| x == s)) { rect_uv(&mut gor, fc[0], fc[1], fc[2], fc[3], uvc(uv_celda(i as u32, ICO, (ICO_COLS * ICO) as f32, self.atlas_alto(self.pjs.gorros_ico.as_ref().map(|v| v.len()).unwrap_or(1)))), [1.0; 4]); },
                         }
                     }
-                    let nom = match p.tab { Tab::Skin => identidad::skin_nom(s), Tab::Gorro => gorros::nombre(s) };
+                    let nom = match p.tab { Tab::Skin => self.pji_nom(s).unwrap_or_else(|| identidad::skin_nom(s)), Tab::Gorro => gorros::nombre(s).to_string() };
                     let ty = r[1] + r[2] - 2.0 * css; if ty >= y0 && ty + tf * 1.2 <= y1 { texto_cabe(l, u, r[0] + 4.0 * css, ty, tf, r[2] - 8.0 * css, bl, &nom, true); }
                     if sel && r[1] + 3.0 * css >= y0 && r[1] + 21.0 * css <= y1 { tilde(l, u, r[0] + r[2] - 12.0 * css, r[1] + 12.0 * css, 9.0 * css); }
                 }
@@ -570,7 +583,7 @@ impl Juego {
             }
         }
         if lista.is_empty() { l.texto(u, g.lista[0] + 12.0 * css, g.lista[1] + 12.0 * css, tf, t2, "Sin resultados"); }
-        if p.tab == Tab::Skin { let c = format!("{} personajes", lista.len()); let an = l.ancho(tf * 0.9, &c); l.texto(u, g.izq[2] - an - 12.0 * css, hf - 40.0 * css + (40.0 * css - tf) / 2.0, tf * 0.9, t2, &c); }
+        if p.tab == Tab::Skin && self.pji_nom(&sel_skin).is_none() { let c = format!("{} personajes", lista.len()); let an = l.ancho(tf * 0.9, &c); l.texto(u, g.izq[2] - an - 12.0 * css, hf - 40.0 * css + (40.0 * css - tf) / 2.0, tf * 0.9, t2, &c); }
         // (la personalización del gorro y el accesorio, a la derecha de la grilla)
         if let Some(c) = g.caja {
             l.rect(u, c[0], c[1], 1.0, c[3], [1.0, 1.0, 1.0, 0.1]); l.rect(u, c[0] + 1.0, c[1], c[2] - 1.0, c[3], [0.0, 0.0, 0.0, 0.18]);

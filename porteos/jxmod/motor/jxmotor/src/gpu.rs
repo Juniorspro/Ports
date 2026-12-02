@@ -2608,3 +2608,41 @@ pub fn cascada(c: &crate::escena::Cuadro, s: [f32; 3], op: &Opciones, k: usize) 
     let arriba = if s[1].abs() > 0.95 { [0.0, 0.0, 1.0] } else { [0.0, 1.0, 0.0] };
     (mat::mul(&mat::orto(-r, r, -r, r, 0.5, rango), &mat::mirar(ojo, cen, arriba)), [0.04 / rango, 1.5 * paso])
 }
+
+/// (la tele) el brillo promedio del centro de una textura externa de Android (SurfaceTexture): se dibuja en 8 × 8 y se lee.
+/// Sirve para saber si el WebView de verdad dibuja el video en la textura (en algunos Android el video va por otra capa y la
+/// textura queda negra). Sombreadores de ES 1.0: andan en OpenGL 3 y en OpenGL 2
+pub unsafe fn brillo_externa(gl: &glow::Context, tex: u32, es3: bool) -> Option<f32> {
+    let t = std::num::NonZeroU32::new(tex).map(glow::NativeTexture)?;
+    const VS: &str = "attribute vec2 aP; varying vec2 vU; void main(){ vU = 0.25 + (aP * 0.5 + 0.5) * 0.5; gl_Position = vec4(aP, 0.0, 1.0); }";
+    const FS: &str = "#extension GL_OES_EGL_image_external : require\nprecision mediump float; uniform samplerExternalOES uT; varying vec2 vU; void main(){ gl_FragColor = vec4(texture2D(uT, vU).rgb, 1.0); }";
+    let mut vpv = [0i32; 4]; gl.get_parameter_i32_slice(glow::VIEWPORT, &mut vpv);
+    let fb0 = gl.get_parameter_framebuffer(glow::FRAMEBUFFER_BINDING);
+    let p = gl.create_program().ok()?; let mut sh = vec![];
+    for (k, src) in [(glow::VERTEX_SHADER, VS), (glow::FRAGMENT_SHADER, FS)] { let Ok(x) = gl.create_shader(k) else { gl.delete_program(p); return None }; gl.shader_source(x, src); gl.compile_shader(x); gl.attach_shader(p, x); sh.push(x); }
+    gl.bind_attrib_location(p, 0, "aP"); gl.link_program(p);
+    let ok = gl.get_program_link_status(p);
+    let limpiar_p = |gl: &glow::Context| { for x in &sh { gl.detach_shader(p, *x); gl.delete_shader(*x); } gl.delete_program(p); };
+    if !ok { limpiar_p(gl); return None; }
+    let (Ok(ct), Ok(f), Ok(b)) = (gl.create_texture(), gl.create_framebuffer(), gl.create_buffer()) else { limpiar_p(gl); return None };
+    gl.bind_texture(glow::TEXTURE_2D, Some(ct)); gl.tex_image_2d(glow::TEXTURE_2D, 0, glow::RGBA as i32, 8, 8, 0, glow::RGBA, glow::UNSIGNED_BYTE, glow::PixelUnpackData::Slice(None));
+    gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MIN_FILTER, glow::NEAREST as i32); gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, glow::NEAREST as i32); gl.bind_texture(glow::TEXTURE_2D, None);
+    gl.bind_framebuffer(glow::FRAMEBUFFER, Some(f)); gl.framebuffer_texture_2d(glow::FRAMEBUFFER, glow::COLOR_ATTACHMENT0, glow::TEXTURE_2D, Some(ct), 0);
+    let mut px = [0u8; 8 * 8 * 4]; let mut bien = gl.check_framebuffer_status(glow::FRAMEBUFFER) == glow::FRAMEBUFFER_COMPLETE;
+    if bien {
+        if es3 { gl.bind_vertex_array(None); }
+        gl.viewport(0, 0, 8, 8); gl.disable(glow::DEPTH_TEST); gl.disable(glow::BLEND); gl.disable(glow::SCISSOR_TEST); gl.disable(glow::CULL_FACE); gl.color_mask(true, true, true, true);
+        gl.use_program(Some(p)); gl.active_texture(glow::TEXTURE0); gl.bind_texture(0x8D65, Some(t)); if let Some(u) = gl.get_uniform_location(p, "uT") { gl.uniform_1_i32(Some(&u), 0); }
+        let v: [f32; 6] = [-1.0, -1.0, 3.0, -1.0, -1.0, 3.0]; let by: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
+        gl.bind_buffer(glow::ARRAY_BUFFER, Some(b)); gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, &by, glow::STREAM_DRAW);
+        gl.enable_vertex_attrib_array(0); gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, 8, 0);
+        gl.draw_arrays(glow::TRIANGLES, 0, 3);
+        gl.read_pixels(0, 0, 8, 8, glow::RGBA, glow::UNSIGNED_BYTE, glow::PixelPackData::Slice(Some(&mut px)));
+        gl.disable_vertex_attrib_array(0); gl.bind_buffer(glow::ARRAY_BUFFER, None); gl.bind_texture(0x8D65, None);
+        bien = gl.get_error() == glow::NO_ERROR;
+    }
+    gl.bind_framebuffer(glow::FRAMEBUFFER, fb0); gl.viewport(vpv[0], vpv[1], vpv[2], vpv[3]);
+    gl.delete_framebuffer(f); gl.delete_texture(ct); gl.delete_buffer(b); limpiar_p(gl);
+    if !bien { return None; }
+    Some(px.chunks_exact(4).map(|c| (c[0] as f32 + c[1] as f32 + c[2] as f32) / (3.0 * 255.0)).sum::<f32>() / 64.0)
+}

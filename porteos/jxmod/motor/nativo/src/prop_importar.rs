@@ -39,6 +39,8 @@ pub struct Pri {
     pub ven: Option<VentanaPri>, trabajo: Option<Arc<Mutex<Option<Hecho>>>>,
     /// esperando lo que se elige en el selector de Android (para un prop o, `para_acc`, para un accesorio)
     pub eligiendo: bool, para_acc: bool,
+    /// (o para un personaje: pj_importar.rs)
+    pub para_pj: bool,
     /// borrar uno: el primer toque en su cruz pide el segundo (cuál y hasta cuándo)
     pub borrar: Option<(String, f32)>,
     /// la red (como los accesorios): los que pedí (cuándo y cuántas veces), los pedazos que llegan, lo que mando, y los
@@ -180,6 +182,7 @@ impl Juego {
         match v.pop() { Some((_, p)) => self.pri_llego(p, para_acc), None => self.avisar(format!("Dejá el .glb, .gltf, .obj o el .zip en {}", dir.display())) }
     }
     fn pri_llego(&mut self, ruta: std::path::PathBuf, para_acc: bool) {
+        if std::mem::take(&mut self.pri.para_pj) { self.pji_importar(ruta); return; }
         if para_acc { let n = ruta.file_name().map(|x| x.to_string_lossy().to_string()).unwrap_or_default(); self.acc_importar_ruta(&n, &ruta); return; }
         self.pri_leer(ruta);
     }
@@ -236,7 +239,7 @@ impl Juego {
             let para_acc = self.pri.para_acc;
             if let Some(r) = e.strip_prefix("modelo|") { self.pri.eligiendo = false; self.pri_llego(r.into(), para_acc); }
             else if let Some(r) = e.strip_prefix("error|") { self.pri.eligiendo = false; let r = r.to_string(); if para_acc { self.pjs.acc.estado = r; } else { self.avisar(r); } }
-            else if e.is_empty() { self.pri.eligiendo = false; if para_acc { self.pjs.acc.estado.clear(); } }
+            else if e.is_empty() { self.pri.eligiendo = false; self.pri.para_pj = false; if para_acc { self.pjs.acc.estado.clear(); } }
         } }
         let listo = self.pri.trabajo.as_ref().and_then(|r| r.lock().ok().and_then(|mut g| g.take()));
         if let Some(h) = listo { self.pri.trabajo = None; match h {

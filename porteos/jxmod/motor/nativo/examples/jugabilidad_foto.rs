@@ -291,6 +291,24 @@ fn main() {
         }
         if let Some(id) = j.jg.ents.lista.iter().find(|e| e.t == "pantalla").map(|e| e.id) { j.ent_pantalla_tam(id, 8.0); }
         j.jug.pos = [p0[0] - j.jug.yaw.sin() * 9.0, p0[1], p0[2] - j.jug.yaw.cos() * 9.0]; j.jug.pitch = 0.12; paso(&mut j, &mut m, 10); foto(&mut m, "pantalla_8");
+        // (la Physics Gun la agarra y la lleva —girando la cámara 0,6 rad— y la Tool Gun «Remove» la saca)
+        if let Some(id) = j.jg.ents.lista.iter().find(|e| e.t == "pantalla" && e.dueno.is_none()).map(|e| e.id) {
+            j.aj.sin_ui = false; j.ent_pantalla_tam(id, 3.2); let ep = j.jg.ents.lista.iter().find(|e| e.id == id).map(|e| e.p).unwrap();
+            if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == "PhysicsGun") { j.armas.elegir(&mut j.fis, i); } paso(&mut j, &mut m, 40);
+            let yw = j.jug.yaw; mirar(&mut j, [ep[0] - yw.sin() * 5.0, ep[1] + 1.7, ep[2] - yw.cos() * 5.0], [ep[0], ep[1] + 1.5, ep[2]]); paso(&mut j, &mut m, 3);
+            let (x, y) = jxmod::comun::pos_boton(wf, hf, jxmod::comun::Boton::Disparo); j.dedo_abajo(91, x, y, wf, hf); j.dedo_arriba(91); paso(&mut j, &mut m, 2);
+            println!("physgun: llevando {:?}", j.jg.ents.llevar);
+            for _ in 0..30 { j.jug.yaw += 0.02; paso(&mut j, &mut m, 1); } foto(&mut m, "pantalla_llevada");
+            j.dedo_abajo(91, x, y, wf, hf); j.dedo_arriba(91); paso(&mut j, &mut m, 2);
+            let ep2 = j.jg.ents.lista.iter().find(|e| e.id == id).map(|e| e.p).unwrap(); println!("physgun: de {:?} a {:?} · suelta {:?}", ep, ep2, j.jg.ents.llevar);
+            // (la Tool Gun con «Remove»)
+            if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == "ToolBaton") { j.armas.elegir(&mut j.fis, i); } if let Some(k) = j.her.lista.iter().position(|h| h.n == "Remove") { j.her.sel = k; } paso(&mut j, &mut m, 40);
+            let e2 = j.jg.ents.lista.iter().find(|e| e.id == id).map(|e| (e.p, e.q)).unwrap(); let c = jxmod::comun::jugabilidad::qrot(e2.1, [0.0, 1.6, 0.0]);
+            let objetivo = [e2.0[0] + c[0], e2.0[1] + c[1], e2.0[2] + c[2]]; let f = jxmod::comun::jugabilidad::qrot(e2.1, [0.0, 0.0, -4.0]);
+            mirar(&mut j, [objetivo[0] + f[0], objetivo[1] + 0.2, objetivo[2] + f[2]], objetivo); paso(&mut j, &mut m, 3);
+            j.dedo_abajo(91, x, y, wf, hf); j.dedo_arriba(91); paso(&mut j, &mut m, 10);
+            println!("toolgun remove: pantallas mías {}", j.jg.ents.lista.iter().filter(|e| e.t == "pantalla" && e.dueno.is_none()).count());
+        }
     }
     if hace("actmod") {
         // (los emotes de los packs de GMod en el Hero: una secuencia de un .mdl con esqueleto de Valve pasada al Hero; se mide,
@@ -777,6 +795,9 @@ fn main() {
     }
     if hace("nuclear2") {
         // (una chica —Little Boy, 15 kt— vista entera desde 250 m: la bola, el polvo de la onda y el hongo)
+        if let Some(c) = std::env::var("JXM_CAL").ok().and_then(|x| x.parse().ok()) { j.aj.poner_calidad(c); j.aj.res = 50; paso(&mut j, &mut m, 10); }
+        let (base, delante) = if let Ok(mp) = std::env::var("JXM_MAPA_NUK") { j.poner_mapa(&mp); paso(&mut j, &mut m, 3); paso(&mut j, &mut m, 90); let b = j.jug.pos; let f = [j.jug.yaw.sin(), 0.0, j.jug.yaw.cos()]; println!("mapa {mp}: jugador {b:?}"); (b, Box::new(move |k: f32| [b[0] + f[0] * k, b[1] - 0.95, b[2] + f[2] * k]) as Box<dyn Fn(f32) -> [f32; 3]>) } else { (base, Box::new(delante) as Box<dyn Fn(f32) -> [f32; 3]>) };
+        if std::env::var("JXM_TURBO").is_ok() { j.aj.turbo = true; j.aj.fps_max = 120; j.refresco = 120.0; j.dt_fijo = Some(1.0 / 120.0); paso(&mut j, &mut m, 10); }
         j.camara = 0; let pn = delante(250.0); let piso = j.mapa.as_ref().and_then(|mp| mp.mundo.rayo([pn[0], pn[1] + 60.0, pn[2]], [0.0, -1.0, 0.0], 200.0)).map(|g| pn[1] + 60.0 - g.t).unwrap_or(pn[1]);
         let pn = [pn[0], piso + 0.5, pn[2]]; let ojo = [base[0], base[1] + 1.5, base[2]];
         j.jg_prueba("explotar", pn, "NK_littleboy"); let r = jxjuego::nucleares::radio(15.0); println!("nuclear (Little Boy, 15 kt) a 250 m: radio {r:.1} m · alcance del daño {:.0} m · del viento {:.0} m", r * 2.3, r * 6.9);

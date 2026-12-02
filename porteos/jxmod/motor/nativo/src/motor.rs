@@ -24,6 +24,8 @@ impl Motor3d {
     pub fn ui_externa(&mut self, v: Option<(i64, u32)>) { match self { Motor3d::Gl(m, _) => m.ui_externa(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.ui_externa(v) } }
     pub fn poner_pantallas(&mut self, v: Vec<jxmotor::escena::Pantalla>) { match self { Motor3d::Gl(m, _) => m.poner_pantallas(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.poner_pantallas(v) } }
     /// una textura para un SurfaceTexture de Android (0 si no se puede)
+    /// (la tele) el brillo del centro de una textura externa (None: no se pudo medir)
+    pub unsafe fn brillo_externa(&mut self, tex: u32) -> Option<f32> { match self { Motor3d::Gl(m, _) => jxmotor::gpu::brillo_externa(&m.gl, tex, true), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = tex; None }, Motor3d::Gl2(m, _) => jxmotor::gpu::brillo_externa(&m.gl, tex, false) } }
     pub unsafe fn textura_externa(&mut self) -> u32 { match self { Motor3d::Gl(m, _) => m.textura_externa(), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => 0, Motor3d::Gl2(m, _) => m.textura_externa() } }
     /// (pruebas) una textura común con la primera fila arriba
     pub unsafe fn textura_comun(&mut self, w: u32, h: u32, px: &[u8]) -> u32 { match self { Motor3d::Gl(m, _) => m.textura_comun(w, h, px), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => 0, Motor3d::Gl2(m, _) => m.textura_comun(w, h, px) } }

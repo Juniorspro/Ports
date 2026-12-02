@@ -212,10 +212,16 @@ pub fn b64(b: &[u8]) -> String {
 #[derive(Clone, Debug)]
 pub struct MatI { pub c: [f32; 4], pub img: i32, pub alfa: String, pub dos: bool }
 /// lo crudo de un modelo: posiciones, normales, UV (con el origen arriba), grupos (material, triángulos), materiales e imágenes
-pub struct Crudo { pub pos: Vec<f32>, pub nor: Vec<f32>, pub uv: Vec<f32>, pub grupos: Vec<(usize, Vec<u32>)>, pub mats: Vec<MatI>, pub imgs: Vec<Option<(u32, u32, Vec<u8>)>>, pub img_bytes: Vec<Option<(String, Vec<u8>)>>, pub nombre: String }
+pub struct Crudo { pub pos: Vec<f32>, pub nor: Vec<f32>, pub uv: Vec<f32>, pub grupos: Vec<(usize, Vec<u32>)>, pub mats: Vec<MatI>, pub imgs: Vec<Option<(u32, u32, Vec<u8>)>>, pub img_bytes: Vec<Option<(String, Vec<u8>)>>, pub nombre: String, pub esq: Option<EsqI> }
+/// el esqueleto que trae un glTF con piel (pjimportar.js): los huesos (nombre, padre, matriz en la pose por defecto, en los
+/// ejes y unidades del archivo), los cuatro huesos y pesos de cada vértice (u16::MAX: ninguno) y los huesos humanoides del VRM
+pub struct EsqI { pub n: Vec<String>, pub pa: Vec<i32>, pub w: Vec<[f64; 16]>, pub hb: Vec<[u16; 4]>, pub hw: Vec<[f32; 4]>, pub vrm: Vec<(String, usize)> }
 fn al(x: usize) -> usize { (x + 3) & !3 }
 /// pjiEmpacar (un solo «hueso»: la cabeza de un accesorio, «Prop» un prop importado; `alto`, su lado) y gzip (JXPZ)
-pub fn empacar(c: &Crudo, alto: f32, hueso: &str) -> Vec<u8> {
+pub fn empacar(c: &Crudo, alto: f32, hueso: &str) -> Vec<u8> { empacar_rig(c, alto, json!([{ "n": hueso, "pa": -1, "p": [0, 0, 0], "q": [0, 0, 0, 1], "mix": null }]), None) }
+/// pjiEmpacar con su esqueleto (huesos en el mundo, en los ejes del juego) y los 3 huesos (hb) y 2 pesos (hw, el tercero es
+/// lo que falta para 255) de cada vértice; sin, un solo hueso
+pub fn empacar_rig(c: &Crudo, alto: f32, huesos: Value, rig: Option<(&[u8], &[u8])>) -> Vec<u8> {
     let n = c.pos.len() / 3; let (mut mn, mut mx) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
     for i in 0..n { for k in 0..3 { let v = c.pos[i * 3 + k]; mn[k] = mn[k].min(v); mx[k] = mx[k].max(v); } }
     let sc = [0, 1, 2].map(|k| (mx[k] - mn[k]).max(1e-6)); let ni: usize = c.grupos.iter().map(|g| g.1.len()).sum(); let i32_ = n > 65535;
@@ -223,7 +229,7 @@ pub fn empacar(c: &Crudo, alto: f32, hueso: &str) -> Vec<u8> {
     let r4 = |x: f32| (x as f64 * 10000.0).round() / 10000.0;
     let j = json!({ "v": 1, "n": c.nombre.chars().take(24).collect::<String>(), "alto": alto, "nv": n, "mn": mn, "sc": sc, "i32": i32_, "grupos": c.grupos.iter().map(|g| json!({ "mat": g.0, "n": g.1.len() })).collect::<Vec<_>>(),
         "mats": c.mats.iter().map(|m| json!({ "c": m.c.iter().map(|x| r4(*x)).collect::<Vec<_>>(), "img": if m.img >= 0 && c.img_bytes.get(m.img as usize).map(|x| x.is_some()).unwrap_or(false) { m.img } else { -1 }, "alfa": m.alfa, "dos": m.dos })).collect::<Vec<_>>(),
-        "imgs": imgs, "huesos": [{ "n": hueso, "pa": -1, "p": [0, 0, 0], "q": [0, 0, 0, 1], "mix": null }], "puntas": {}, "propio": true, "pts": null,
+        "imgs": imgs, "huesos": huesos, "puntas": {}, "propio": rig.is_some(), "pts": null,
         "fecha": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }).to_string().into_bytes();
     let mut l = al(9 + j.len()); let op = l; l = al(l + n * 6); let on = l; l = al(l + n * 3); let ou = l; l = al(l + n * 4); let ohb = l; l = al(l + n * 3); let ohw = l; l = al(l + n * 2); let oix = l; l = al(l + ni * if i32_ { 4 } else { 2 });
     let oimg = l; for x in c.img_bytes.iter().flatten() { l += x.1.len(); }
@@ -231,21 +237,21 @@ pub fn empacar(c: &Crudo, alto: f32, hueso: &str) -> Vec<u8> {
     for i in 0..n { for k in 0..3 { let q = ((c.pos[i * 3 + k] - mn[k]) / sc[k] * 65535.0 + 0.5).floor().clamp(0.0, 65535.0) as u16; b[op + (i * 3 + k) * 2..op + (i * 3 + k) * 2 + 2].copy_from_slice(&q.to_le_bytes()); } }
     for i in 0..n * 3 { b[on + i] = ((c.nor[i] * 127.0 + 0.5).floor().clamp(-127.0, 127.0)) as i8 as u8; }
     for i in 0..n * 2 { b[ou + i * 2..ou + i * 2 + 2].copy_from_slice(&jxjuego::geo::f2h(c.uv[i]).to_le_bytes()); }
-    for i in 0..n { b[ohw + i * 2] = 255; let _ = ohb; }
+    match rig { Some((hb, hw)) if hb.len() >= n * 3 && hw.len() >= n * 2 => { b[ohb..ohb + n * 3].copy_from_slice(&hb[..n * 3]); b[ohw..ohw + n * 2].copy_from_slice(&hw[..n * 2]); } _ => for i in 0..n { b[ohw + i * 2] = 255; } }
     let mut q = oix; for g in &c.grupos { for &t in &g.1 { if i32_ { b[q..q + 4].copy_from_slice(&t.to_le_bytes()); q += 4; } else { b[q..q + 2].copy_from_slice(&(t as u16).to_le_bytes()); q += 2; } } }
     let mut q = oimg; for x in c.img_bytes.iter().flatten() { b[q..q + x.1.len()].copy_from_slice(&x.1); q += x.1.len(); }
     let mut z = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default()); let _ = z.write_all(&b); let z = z.finish().unwrap_or_default();
     let mut o = vec![74, 88, 80, 90]; o.extend(z); o
 }
 /// lo de un paquete, listo para armar el modelo: posiciones, normales, UV, grupos, materiales e imágenes decodificadas
-pub struct Desempacado { pub pos: Vec<f32>, pub nor: Vec<f32>, pub uv: Vec<f32>, pub grupos: Vec<(usize, Vec<u32>)>, pub mats: Vec<MatI>, pub imgs: Vec<Option<(u32, u32, Vec<u8>)>> }
+pub struct Desempacado { pub pos: Vec<f32>, pub nor: Vec<f32>, pub uv: Vec<f32>, pub grupos: Vec<(usize, Vec<u32>)>, pub mats: Vec<MatI>, pub imgs: Vec<Option<(u32, u32, Vec<u8>)>>, pub huesos: Value, pub hb: Vec<u8>, pub hw: Vec<u8> }
 pub fn desempacar(b0: &[u8]) -> Result<Desempacado, String> {
     let b = if b0.starts_with(&[74, 88, 80, 90]) { let mut o = vec![]; flate2::read::GzDecoder::new(&b0[4..]).read_to_end(&mut o).map_err(|e| e.to_string())?; o } else { b0.to_vec() };
-    if b.len() < 9 || b[..5] != [74, 88, 80, 74, 1] || b.len() > PJI_TOT * 2 { return Err("formato".into()); }
+    if b.len() < 9 || b[..5] != [74, 88, 80, 74, 1] || b.len() > PJI_TOT * 4 { return Err("formato".into()); }
     let jl = u32::from_le_bytes([b[5], b[6], b[7], b[8]]) as usize; let j: Value = serde_json::from_slice(b.get(9..9 + jl).ok_or("formato")?).map_err(|e| e.to_string())?;
     let n = j["nv"].as_u64().unwrap_or(0) as usize; let ni: usize = j["grupos"].as_array().map(|a| a.iter().map(|g| g["n"].as_u64().unwrap_or(0) as usize).sum()).unwrap_or(0); let i32_ = j["i32"].as_bool().unwrap_or(false);
     if n == 0 || n > 300_000 || ni == 0 || ni > 1_800_000 || ni % 3 != 0 { return Err("formato".into()); }
-    let mut l = al(9 + jl); let op = l; l = al(l + n * 6); let on = l; l = al(l + n * 3); let ou = l; l = al(l + n * 4); l = al(l + n * 3); l = al(l + n * 2); let oix = l; l = al(l + ni * if i32_ { 4 } else { 2 }); let oimg = l;
+    let mut l = al(9 + jl); let op = l; l = al(l + n * 6); let on = l; l = al(l + n * 3); let ou = l; l = al(l + n * 4); let ohb = l; l = al(l + n * 3); let ohw = l; l = al(l + n * 2); let oix = l; l = al(l + ni * if i32_ { 4 } else { 2 }); let oimg = l;
     if l > b.len() { return Err("formato".into()); }
     let f = |v: &Value, k: usize| v[k].as_f64().unwrap_or(0.0) as f32; let (mn, sc) = (&j["mn"], &j["sc"]);
     let mut pos = vec![0f32; n * 3]; for i in 0..n { for k in 0..3 { let q = u16::from_le_bytes([b[op + (i * 3 + k) * 2], b[op + (i * 3 + k) * 2 + 1]]); pos[i * 3 + k] = f(mn, k) + q as f32 / 65535.0 * f(sc, k); } }
@@ -258,7 +264,7 @@ pub fn desempacar(b0: &[u8]) -> Result<Desempacado, String> {
         grupos.push(((g["mat"].as_i64().unwrap_or(0).max(0) as usize).min(mats.len().saturating_sub(1)), t)); }
     let mut q = oimg; let mut imgs = vec![];
     for x in j["imgs"].as_array().into_iter().flatten() { if x.is_null() { imgs.push(None); continue; } let len = x["len"].as_u64().unwrap_or(0) as usize; let by = b.get(q..q + len).unwrap_or(&[]); q += len; imgs.push(decodificar(by, x["mime"].as_str().unwrap_or(""), 1024)); }
-    Ok(Desempacado { pos, nor, uv, grupos, mats, imgs })
+    Ok(Desempacado { pos, nor, uv, grupos, mats, imgs, huesos: j["huesos"].clone(), hb: b[ohb..ohb + n * 3].to_vec(), hw: b[ohw..ohw + n * 2].to_vec() })
 }
 /// una imagen (PNG, WebP o JPEG) a RGBA, hasta `max` de lado
 pub fn decodificar(b: &[u8], _mime: &str, max: u32) -> Option<(u32, u32, Vec<u8>)> {
@@ -280,7 +286,7 @@ pub fn decodificar(b: &[u8], _mime: &str, max: u32) -> Option<(u32, u32, Vec<u8>
     Some((w, h, px))
 }
 /// pjiNormales: las normales de las caras sumadas en cada vértice
-fn normales(p: &[f32], grupos: &[(usize, Vec<u32>)]) -> Vec<f32> {
+pub(crate) fn normales(p: &[f32], grupos: &[(usize, Vec<u32>)]) -> Vec<f32> {
     let mut n = vec![0f32; p.len()];
     for g in grupos { for t in g.1.chunks_exact(3) { let (a, b, c) = (t[0] as usize * 3, t[1] as usize * 3, t[2] as usize * 3);
         let (ux, uy, uz, vx, vy, vz) = (p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2], p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2]);
@@ -387,7 +393,7 @@ fn leer_obj(a: &HashMap<String, Vec<u8>>, prin: &str) -> Result<Crudo, String> {
     }
     grupos.retain(|g| !g.1.is_empty());
     let imgs = img_bytes.iter().map(|x| x.as_ref().and_then(|(m, b)| decodificar(b, m, 1024))).collect();
-    Ok(Crudo { nor: if con_nor { nn } else { vec![] }, uv: if con_uv { uu } else { vec![] }, pos: p, grupos, mats, imgs, img_bytes, nombre: nombre_de(prin) })
+    Ok(Crudo { nor: if con_nor { nn } else { vec![] }, uv: if con_uv { uu } else { vec![] }, pos: p, grupos, mats, imgs, img_bytes, nombre: nombre_de(prin), esq: None })
 }
 fn mmul(a: &[f64; 16], b: &[f64; 16]) -> [f64; 16] { let mut o = [0f64; 16]; for c in 0..4 { for r in 0..4 { o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; } } o }
 fn mtrs(t: [f64; 3], q: [f64; 4], s: [f64; 3]) -> [f64; 16] { let [x, y, z, w] = q; [(1.0 - 2.0 * (y * y + z * z)) * s[0], 2.0 * (x * y + z * w) * s[0], 2.0 * (x * z - y * w) * s[0], 0.0, 2.0 * (x * y - z * w) * s[1], (1.0 - 2.0 * (x * x + z * z)) * s[1], 2.0 * (y * z + x * w) * s[1], 0.0, 2.0 * (x * z + y * w) * s[2], 2.0 * (y * z - x * w) * s[2], (1.0 - 2.0 * (x * x + y * y)) * s[2], 0.0, t[0], t[1], t[2], 1.0] }
@@ -443,6 +449,11 @@ fn leer_gltf(a: &HashMap<String, Vec<u8>>, prin: &str) -> Result<Crudo, String> 
     let skins = j["skins"].as_array().cloned().unwrap_or_default();
     let skin_mat: Vec<Vec<[f64; 16]>> = skins.iter().map(|s| { let jt: Vec<usize> = s["joints"].as_array().map(|a| a.iter().filter_map(|x| x.as_u64().map(|x| x as usize)).collect()).unwrap_or_default();
         let ibm = s["inverseBindMatrices"].as_u64().map(|i| acc(i as usize)); jt.iter().enumerate().map(|(k, &jn)| { let mut m = [0f64; 16]; if let Some(ib) = &ibm { for e in 0..16 { m[e] = *ib.get(k * 16 + e).unwrap_or(&0.0); } } else { m = mtrs([0.0; 3], [0.0, 0.0, 0.0, 1.0], [1.0; 3]); } mmul(&w_de(jn.min(nodos.len().saturating_sub(1)), &padre, &loc, &mut mundo, 0), &m) }).collect() }).collect();
+    // (el esqueleto, si trae piel: los nodos que son huesos de alguna piel, el hueso padre de cada uno y los pesos de cada vértice)
+    let mut es_h = vec![usize::MAX; nodos.len()]; let mut hn: Vec<usize> = vec![];
+    for sk in &skins { for x in sk["joints"].as_array().into_iter().flatten() { if let Some(i) = x.as_u64().map(|i| i as usize).filter(|&i| i < nodos.len()) { if es_h[i] == usize::MAX { es_h[i] = hn.len(); hn.push(i); } } } }
+    let h_anc = |mut i: usize| -> usize { for _ in 0..300 { if es_h[i] != usize::MAX { return es_h[i]; } if padre[i] < 0 { break; } i = padre[i] as usize; } usize::MAX };
+    let (mut hb, mut hw): (Vec<[u16; 4]>, Vec<[f32; 4]>) = (vec![], vec![]);
     let (mut p, mut nn, mut uu) = (vec![], vec![], vec![]); let mut grupos: Vec<(usize, Vec<u32>)> = vec![]; let (mut con_nor, mut con_uv) = (true, false);
     for ni in 0..nodos.len() {
         let nd = &nodos[ni]; let Some(me) = nd["mesh"].as_u64() else { continue }; if !en_escena[ni] { continue; }
@@ -452,12 +463,17 @@ fn leer_gltf(a: &HashMap<String, Vec<u8>>, prin: &str) -> Result<Crudo, String> 
             let pos = acc(pi as usize); let nv = pos.len() / 3; let nor = pr["attributes"]["NORMAL"].as_u64().map(|i| acc(i as usize)); let uv = pr["attributes"]["TEXCOORD_0"].as_u64().map(|i| acc(i as usize));
             let (jt, wt) = (pr["attributes"]["JOINTS_0"].as_u64().map(|i| acc(i as usize)), pr["attributes"]["WEIGHTS_0"].as_u64().map(|i| acc(i as usize)));
             let sm = nd["skin"].as_u64().filter(|_| jt.is_some() && wt.is_some()).and_then(|s| skin_mat.get(s as usize));
+            let jl: Vec<usize> = nd["skin"].as_u64().and_then(|x| skins.get(x as usize)).and_then(|x| x["joints"].as_array()).map(|a| a.iter().map(|x| x.as_u64().unwrap_or(0) as usize).collect()).unwrap_or_default(); let h_nodo = h_anc(ni);
             let mut ind: Vec<u32> = pr["indices"].as_u64().map(|i| acc(i as usize).into_iter().map(|x| x as u32).collect()).unwrap_or_else(|| (0..nv as u32).collect());
             if modo == 5 { let mut o = vec![]; for i in 0..ind.len().saturating_sub(2) { if i % 2 == 1 { o.extend([ind[i + 1], ind[i], ind[i + 2]]); } else { o.extend([ind[i], ind[i + 1], ind[i + 2]]); } } ind = o; }
             else if modo == 6 { let mut o = vec![]; for i in 1..ind.len().saturating_sub(1) { o.extend([ind[0], ind[i], ind[i + 1]]); } ind = o; }
             let mi = material(pr["material"].as_i64().unwrap_or(-1), &mut mats, &mut img_bytes); if nor.is_none() { con_nor = false; } if uv.is_some() { con_uv = true; }
             let base = (p.len() / 3) as u32;
             for k in 0..nv {
+                if !hn.is_empty() { let (mut b4, mut w4) = ([u16::MAX; 4], [0f32; 4]);
+                    if let (true, Some(jt), Some(wt)) = (sm.is_some(), &jt, &wt) { for c in 0..4 { let w = wt[k * 4 + c] as f32; if w > 0.0 { if let Some(&x) = jl.get(jt[k * 4 + c] as usize) { if x < es_h.len() && es_h[x] != usize::MAX { b4[c] = es_h[x] as u16; w4[c] = w; } } } } }
+                    else if h_nodo != usize::MAX { b4[0] = h_nodo as u16; w4[0] = 1.0; }
+                    hb.push(b4); hw.push(w4); }
                 let mut m4_ = wn;
                 if let (Some(sm), Some(jt), Some(wt)) = (sm, &jt, &wt) { let mut m = [0f64; 16]; let mut tw = 0.0; for c in 0..4 { let w = wt[k * 4 + c]; if w <= 0.0 { continue; } tw += w; if let Some(s) = sm.get(jt[k * 4 + c] as usize) { for e in 0..16 { m[e] += w * s[e]; } } } if tw > 0.0 { for e in 0..16 { m[e] /= tw; } m4_ = m; } }
                 let (x, y, z) = (pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]);
@@ -470,6 +486,14 @@ fn leer_gltf(a: &HashMap<String, Vec<u8>>, prin: &str) -> Result<Crudo, String> 
         }
     }
     if p.is_empty() { return Err("no tiene mallas".into()); }
+    let esq = if hn.is_empty() { None } else {
+        let mut vrm: Vec<(String, usize)> = vec![]; let hk = |n: u64| es_h.get(n as usize).copied().filter(|&k| k != usize::MAX);
+        for x in j["extensions"]["VRM"]["humanoid"]["humanBones"].as_array().into_iter().flatten() { if let (Some(b), Some(k)) = (x["bone"].as_str(), x["node"].as_u64().and_then(hk)) { vrm.push((b.to_string(), k)); } }
+        for (b, x) in j["extensions"]["VRMC_vrm"]["humanoid"]["humanBones"].as_object().into_iter().flatten() { if let Some(k) = x["node"].as_u64().and_then(hk) { vrm.push((b.clone(), k)); } }
+        Some(EsqI { n: hn.iter().map(|&i| nodos[i]["name"].as_str().map(String::from).unwrap_or_else(|| format!("hueso{i}"))).collect(),
+            pa: hn.iter().map(|&i| if padre[i] >= 0 { let a = h_anc(padre[i] as usize); if a == usize::MAX { -1 } else { a as i32 } } else { -1 }).collect(),
+            w: hn.iter().map(|&i| w_de(i, &padre, &loc, &mut mundo, 0)).collect(), hb, hw, vrm })
+    };
     let imgs = img_bytes.iter().map(|x| x.as_ref().and_then(|(m, b)| decodificar(b, m, 1024))).collect();
-    Ok(Crudo { nor: if con_nor { nn } else { vec![] }, uv: if con_uv { uu } else { vec![] }, pos: p, grupos, mats, imgs, img_bytes, nombre: nombre_de(prin) })
+    Ok(Crudo { nor: if con_nor { nn } else { vec![] }, uv: if con_uv { uu } else { vec![] }, pos: p, grupos, mats, imgs, img_bytes, nombre: nombre_de(prin), esq })
 }

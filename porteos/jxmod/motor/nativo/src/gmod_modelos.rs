@@ -281,6 +281,12 @@ impl Juego {
         let junto = Rc::new(ModeloGm { quieto: md.quieto.iter().map(|q| MallaGm { m: q.m, partes: q.partes.clone(), huesos: vec![], esf: q.esf }).collect(), piel: nuevo.piel.as_ref().map(|l| l.iter().map(|q| MallaGm { m: q.m, partes: q.partes.clone(), huesos: q.huesos.clone(), esf: q.esf }).collect()), caja: md.caja, fis: md.fis.clone(), mats: md.mats.clone() });
         self.gmod.mods.modelos.insert(ruta.to_string(), Some(junto.clone())); Some(junto)
     }
+    /// (pj_importar.rs) la malla con piel de un .mdl armado acá, con sus materiales ya subidos (uno por malla)
+    pub(crate) fn gm_modelo_piel(&mut self, m: &mut Motor3d, mdl: &gmf::Mdl, mats: Vec<i64>) -> Option<Rc<ModeloGm>> {
+        let mallas = self.gm_piel_mallas(m, mdl, &mats)?; let v = mdl.v.as_ref()?;
+        let (mut mn, mut mx) = ([f32::MAX; 3], [f32::MIN; 3]); for p in &v.pos { let g = a_juego(*p); for k in 0..3 { mn[k] = mn[k].min(g[k]); mx[k] = mx[k].max(g[k]); } }
+        Some(Rc::new(ModeloGm { quieto: vec![], piel: Some(mallas), caja: [mn[0], mn[1], mn[2], mx[0], mx[1], mx[2]], fis: None, mats }))
+    }
     /// (gmod_pm.rs) la malla con piel de un modelo de jugador
     pub(crate) fn gm_piel_pub(&mut self, m: &mut Motor3d, ruta: &str) -> Option<Rc<ModeloGm>> { self.gm_piel(m, ruta) }
     /// (gmod_pm.rs y gmod_autorig.rs) la malla con piel de otro .mdl con la geometría del de esa ruta (el mismo con su rig

@@ -76,6 +76,8 @@ pub struct Ents {
     pub pend: Option<String>, pub poner: Option<&'static str>,
     /// los materiales ya en el motor; las mallas de rampa y los focos puestos; las notas del piano ya sintetizadas
     listo: bool, n_mallas: i64, n_focos: i64, notas: std::collections::HashSet<i32>,
+    /// la que lleva la Physics Gun: su número, a qué distancia, el punto agarrado (en sus ejes) y su giro respecto de la cámara
+    pub llevar: Option<(u32, f32, V, f32)>,
 }
 
 impl Ents {
@@ -304,6 +306,50 @@ impl Juego {
         let _ = m.cargar(&Escena { c: cab, datos });
         let er = geo.esfera_env(); e.esf = er; e.malla = Some((id, geo.rangos()));
         e.rad = (w as f32).hypot(pts.last().map(|p| p.1 as f32).unwrap_or(0.0)) + 40.0;
+    }
+    /// la Physics Gun con una entidad mía puesta desde Opciones (la pantalla de video, la radio, el piano, un cartel, una luz…):
+    /// el disparo la agarra y la lleva adonde se mira (a la misma distancia y con el mismo giro respecto de la cámara); otro
+    /// disparo o el «2» la sueltan ahí. Devuelve si se ocupó del toque
+    pub(crate) fn ent_con_physgun(&mut self, primario: bool) -> bool {
+        if self.armas.def().n != "PhysicsGun" { return false; }
+        if let Some(l) = self.jg.ents.llevar.take() { self.sonido.tocar("PG_Off", 0.5, 1.0, None); self.ent_contar("ent", l.0); return true; }
+        if !primario || self.armas.agarre.is_some() { return false; }
+        let Some(mp) = self.mapa.as_ref() else { return false };
+        let (o, f) = (self.ojos_ult, self.mira());
+        let g = self.fis.rayo(&mp.mundo, v64(o), v64(f), 50.0, &[]);
+        let Some(g) = g else { return false };
+        let Some((id, t)) = g.cuerpo.and_then(|c| self.jg.ents.de_cuerpo(c)) else { return false };
+        if t == "rampa" { return false; }
+        let Some(e) = self.jg.ents.lista.iter().find(|e| e.id == id && e.de_mod && e.dueno.is_none()) else { return false };
+        let punto = v32(g.p); let off = qrot(qconj(e.q), sub(punto, e.p));
+        self.jg.ents.llevar = Some((id, g.t as f32, off, e.yaw - self.jug.yaw));
+        self.sonido.tocar("PG_fire", 0.5, 1.0, None);
+        true
+    }
+    /// (cada paso de la física) la entidad llevada va adonde se mira: ella, sus cuerpos de choque y lo que se dibuja con ella
+    pub(crate) fn ent_llevar_paso(&mut self, ojo: V, dir: V, yaw: f32) {
+        let Some((id, d, off, dy)) = self.jg.ents.llevar else { return };
+        let Some(i) = self.jg.ents.lista.iter().position(|e| e.id == id) else { self.jg.ents.llevar = None; return };
+        let (p0, q0) = (self.jg.ents.lista[i].p, self.jg.ents.lista[i].q);
+        let yaw_n = yaw + dy; let q1 = qeje([0.0, 1.0, 0.0], yaw_n);
+        let p1 = sub(add(ojo, esc(dir, d)), qrot(q1, off));
+        let dq = qmul(q1, qconj(q0));
+        for c in self.jg.ents.lista[i].cuerpos.clone() { if let Some(b) = self.fis.cuerpo_mut(c) {
+            let bp = v32(b.pos); let np = add(p1, qrot(dq, sub(bp, p0))); b.pos = v64(np);
+            let bq = [b.q[0] as f32, b.q[1] as f32, b.q[2] as f32, b.q[3] as f32]; let nq = qnorm(qmul(dq, bq)); b.q = [nq[0] as f64, nq[1] as f64, nq[2] as f64, nq[3] as f64];
+        } }
+        let e = &mut self.jg.ents.lista[i]; e.p = p1; e.q = q1; e.yaw = yaw_n;
+    }
+    /// la Tool Gun «Remove» sobre una entidad mía puesta desde Opciones: se apaga lo que suene en ella y se saca (y de la sala)
+    pub(crate) fn ent_borrar_de_cuerpo(&mut self, c: u32) -> bool {
+        let Some((id, t)) = self.jg.ents.de_cuerpo(c) else { return false }; if t == "rampa" { return false; }
+        let Some(i) = self.jg.ents.lista.iter().position(|e| e.id == id && e.de_mod && e.dueno.is_none()) else { return false };
+        let tid = crate::comun::paneles_juego::medios::PANT_BIT | id;
+        if self.med.teles.remove(&tid).is_some() { if let Some(a) = &self.med.app { a.tele_parar(tid as i32); } }
+        self.med_quitar_radio(id);
+        if self.jg.ents.llevar.map(|l| l.0) == Some(id) { self.jg.ents.llevar = None; }
+        let p = self.jg.ents.lista[i].p; self.ent_quitar(i); self.ent_contar("entb", id); self.ef.chispas(p);
+        true
     }
     /// entidadQuitar: sus cuerpos de choque (los triángulos de una rampa quedan hasta el próximo mapa)
     pub(super) fn ent_quitar(&mut self, i: usize) {

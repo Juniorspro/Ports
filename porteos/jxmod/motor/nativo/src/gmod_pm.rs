@@ -412,6 +412,8 @@ pub struct Pm {
     pub pedidos: Vec<String>,
     /// el último modelo del jugador que se le dijo al Lua
     pub modelo_lua: String,
+    /// los personajes importados (pj_importar.rs): la lista, si ya se leyó y lo que se está importando
+    pub pji: Vec<super::pj_importar::MetaPji>, pub pji_cargada: bool, pub pji_trabajo: Option<super::pj_importar::TrabajoPji>,
     /// los modelos de cada addon que se pueden poner (gmarDeAddon y los de models/player/): (ruta, rig automático)
     pub por_addon: HashMap<String, Vec<(String, bool)>>,
 }
@@ -442,6 +444,7 @@ impl Juego {
     }
     /// gmpDef: el .mdl (con su rig automático si es un prop con forma de persona) y su malla con piel
     fn gmp_def(&mut self, m: &mut Motor3d, ruta: &str) -> Option<Rc<DefPm>> {
+        if ruta.starts_with("jxpj/") { return self.pji_def(m, ruta); }
         let gm = self.gmod.gm.as_ref()?.modelo(ruta)?; let mut mdl = gm.m.clone();
         let rig = mdl.huesos.len() <= 2 && !mdl.huesos.iter().any(|h| h.n.eq_ignore_ascii_case("valvebiped.bip01_pelvis"));
         if rig { if let Some(r) = jxgmod::autorig::rig(&mdl) { mdl = Rc::new(r); } }

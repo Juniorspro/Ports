@@ -513,6 +513,7 @@ impl Juego {
                 Boton::Volar => { self.jug.noclip = !self.jug.noclip; self.avisar(if self.jug.noclip { "Volar: prendido".into() } else { "Volar: apagado".into() }); }
                 Boton::Objetos => { if !self.catalogo.is_empty() { self.menu = Some(Menu::nuevo()); } }
                 Boton::Disparo | Boton::Disparo2 | Boton::Recargar if self.gmod_arma_activa() || self.pill_on() => {}
+                Boton::Disparo | Boton::Disparo2 if self.ent_con_physgun(b == Boton::Disparo) => {}
                 Boton::Disparo | Boton::Disparo2 => {
                     self.armas_con_npc(b == Boton::Disparo);
                     // (lanzar con la Gravity Gun: el gesto de tiro en el cuerpo; la Physics Gun no tiene)
@@ -1143,6 +1144,8 @@ impl Juego {
         else if self.mapa.is_some() {
             // (el VR con tus manos: pegarse, empujar, agarrar; si las manos movieron el cuerpo, ese cuadro no camina ni cae)
             let vr_mueve = self.vr_manos_paso(dt);
+            // (la entidad que lleva la Physics Gun: adonde se mira, una vez por cuadro antes de la física)
+            { let (yaw, pitch) = (self.jug.yaw, self.jug.pitch); self.ent_llevar_paso(self.ojos_ult, [yaw.sin() * pitch.cos(), pitch.sin(), yaw.cos() * pitch.cos()], yaw); }
             let Some(mp) = &self.mapa else { unreachable!() };
             self.acum = (self.acum + dt).min(PASO * 12.0);
             if self.vehs.jugador.is_some() { self.acum = 0.0; self.jug.suelo = false; }

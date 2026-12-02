@@ -39,7 +39,7 @@ Cada archivo de la web y dónde quedó en la nativa (lo de jugabilidad.rs, una v
 | gorros.js, identidad.js | ✔ (los 23 gorros y los tintes de las 12 skins iguales a la web) | juego/gorros.rs, geo.rs, identidad.rs, nativo/personajes.rs |
 | gmod_pm.js | ✔ (el .mdl del addon en la pose del Hero: alineación, cadera escalada, IK de manos y pies, el arma en su mano, muñeco apoyado; los que no tienen esqueleto de Valve, con sus secuencias. Los números de gmpPreparar iguales a la web y los huesos a menos de 5 mm; sin la red: los demás te ven con el Hero) | nativo/gmod_pm.rs (comun.rs con integrar_gmod2.py), gmod/jugadores.rs (player_manager y las manos de cada modelo) |
 | gmod_autorig.js | ✔ (las mismas cuentas que la web: los 23 huesos de una persona de prueba a menos de 0,002 pulgadas y los mismos pesos —tests/autorig.rs, con los números de la web en node—) | gmod/autorig.rs |
-| pjimportar.js | ✘ | (importar GLB/OBJ/VRM con rig automático: necesita elegir un archivo) |
+| pjimportar.js | ✔ | pj_importar.rs: GLB/GLTF/VRM/OBJ como personaje (su esqueleto por nombre —VRM, Mixamo, Unreal, Blender, VRoid, Valve— o por la forma del árbol; si no, rig automático con control de forma), sigue al Hero como los modelos de GMod; retrato y borrar en Personajes. Falta: compartirlo en la sala |
 
 ## Armas y herramientas
 | web | estado | nativa |

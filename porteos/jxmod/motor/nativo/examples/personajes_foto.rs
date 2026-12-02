@@ -96,6 +96,23 @@ fn main() {
         hoja.guardar(&format!("{sal}/hoja_skins.png")); j.pjs.prueba_sin_hud = false;
         j.pj_poner_skin("Hero"); paso(&mut j, &mut m, 2);
     }
+    // ---------------- los personajes importados (pj_importar.rs): JXM_PJI=carpeta con .glb/.vrm ----------------
+    if hace("importados") { if let Ok(dir) = std::env::var("JXM_PJI") {
+        let mut l: Vec<std::path::PathBuf> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).collect(); l.sort();
+        let mut hoja = Hoja::nueva(6, 4, (w / 5) as u32, (h * 2 / 3) as u32); j.pjs.prueba_sin_hud = true;
+        for r in l {
+            let nom = r.file_stem().unwrap().to_string_lossy().to_string(); j.pji_importar(r.clone());
+            for _ in 0..900 { paso(&mut j, &mut m, 1); if j.gmod.pm.pji_trabajo.is_none() { break; } std::thread::sleep(std::time::Duration::from_millis(10)); }
+            paso(&mut j, &mut m, 4);
+            if j.gmod.pm.pji.iter().all(|x| !j.skin.contains(&x.id)) { println!("importado {nom}: no se importó"); continue; }
+            for (k, (d, lado)) in [(3.0f32, 0.0f32), (0.4, 3.0)].iter().enumerate() { cam_cabeza(&mut j, *d, *lado, -0.65); paso(&mut j, &mut m, 3); let px = foto(&mut m, &format!("pji_{nom}_{k}")); hoja.poner(&px, w as u32, (w * 2 / 5) as u32, (h / 6) as u32); }
+            // (caminando, de costado)
+            j.dedo_abajo(1, wf * 0.15, hf * 0.75, wf, hf); j.dedo_mueve(1, wf * 0.15, hf * 0.75 - hf * 0.12, hf); paso(&mut j, &mut m, 40); cam_cabeza(&mut j, 0.4, 3.0, -0.65); paso(&mut j, &mut m, 1);
+            let px = foto(&mut m, &format!("pji_{nom}_2")); hoja.poner(&px, w as u32, (w * 2 / 5) as u32, (h / 6) as u32); j.dedo_arriba(1); paso(&mut j, &mut m, 20);
+            println!("importado {nom}: skin {} listo {} info {}", j.skin, j.gmp_listo(&j.skin), j.gmp_info(0).unwrap_or_default());
+        }
+        hoja.guardar(&format!("{sal}/hoja_importados.png")); j.pjs.prueba_sin_hud = false; j.pj_poner_skin("Hero"); paso(&mut j, &mut m, 2);
+    } }
     // ---------------- los gorros (todos, de frente y de costado) ----------------
     if hace("gorros") {
         let l = j.gorros_lista(); println!("gorros: {} ({:?})", l.len(), l);
