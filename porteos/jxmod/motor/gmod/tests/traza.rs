@@ -186,3 +186,20 @@ fn render_targets_lua() {
     assert!(jxgmod::rt::lista().iter().any(|x| x.0 == "jx_camara" && x.1 == 256.0));
     let r = gm.correr("return tostring(jx_err)", "p", true).unwrap(); assert_eq!(r.first().map(|v| format!("{v:?}")).unwrap_or_default().contains("false"), true, "{r:?}");
 }
+
+#[test]
+fn audio_y_http_sin_red() {
+    use jxgmod::prueba::AnfitrionPrueba;
+    let mut gm = jxgmod::Gmod::nuevo(Box::new(AnfitrionPrueba::nuevo()));
+    gm.correr(r#"
+        jx_r = {}
+        sound.PlayURL("https://ejemplo.invalid/radio.mp3", "noplay", function(c, e, n) jx_r.url = (c == nil) and n or "canal" end)
+        sound.PlayFile("sound/no_existe.mp3", "", function(c, e, n) jx_r.archivo = (c == nil) and n or "canal" end)
+        http.Fetch("https://ejemplo.invalid/x", function() jx_r.f = "ok" end, function(err) jx_r.f = "mal:" .. tostring(err) end)
+        jx_ok = HTTP({ url = "https://ejemplo.invalid", method = "POST", failed = function(e) jx_r.h = e end })
+    "#, "p", true).unwrap();
+    for _ in 0..3 { gm.paso(1.0 / 30.0, &[]); }
+    let r = gm.correr("return tostring(jx_r.url) .. '|' .. tostring(jx_r.archivo) .. '|' .. tostring(jx_r.f) .. '|' .. tostring(jx_r.h)", "p", true).unwrap();
+    let s = format!("{:?}", r);
+    assert!(s.contains("BASS_ERROR_FILEOPEN|BASS_ERROR_FILEOPEN|mal:sin red|sin red"), "{s}");
+}

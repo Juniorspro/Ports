@@ -331,6 +331,14 @@ pub trait Anfitrion {
     fn efecto_lua(&mut self, _nombre: &str) {}
     /// cuántas partículas de Lua puede haber vivas (según la calidad: 750 en Patata, 1500 en Bajo, 2400 en Medio, 3000)
     fn tope_particulas(&self) -> usize { 3000 }
+    /// un pedido HTTP del Lua (http.Fetch/Post, HTTP, sound.PlayURL), en otro hilo; false si no hay red
+    fn http_pedir(&mut self, _id: u32, _url: &str, _post: Option<&str>) -> bool { false }
+    /// los pedidos HTTP terminados: (id, código y cuerpo, o el error)
+    fn http_listos(&mut self) -> Vec<(u32, Result<(u16, Vec<u8>), String>)> { vec![] }
+    /// un sonido bajado (sound.PlayURL) que queda con esa ruta, para sonarlo como los de los addons
+    fn sonido_bytes(&mut self, _ruta: &str, _b: Vec<u8>) {}
+    /// un canal de audio (sound.PlayFile/PlayURL, IGModAudioChannel): sonando o no, con su volumen
+    fn canal_audio(&mut self, _id: u32, _ruta: &str, _on: bool, _vol: f64) {}
     /// ENT:DrawModel de una entidad
     fn dibujar_modelo(&mut self, _ent: f64) {}
     fn linterna(&mut self, _prender: bool) {}

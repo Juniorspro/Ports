@@ -280,7 +280,6 @@ function Derma_Message() end function Derma_Query() end function Derma_StringReq
 function Derma_Hook() end function Derma_Install_Convar_Functions() end
 function RememberCursorPosition() end function RestoreCursorPosition() end
 function AddOriginToPVS() end
-function HTTP(t) if t and t.failed then t.failed("sin http") end return false end
 function GetHUDPanel() return vgui.GetWorldPanel() end
 function SuppressHostEvents() end
 function EmitSound(s, p, ent, ch, vol, lvl, fl, tono) sound.Play(s, p, lvl, tono, vol) end
@@ -2091,4 +2090,60 @@ do
   rawset(properties, "OnScreenClick", function() return false end)
   rawset(properties, "OpenEntityMenu", function() end)
   rawset(properties, "CanBeTargeted", function(e, p) return IsValid(e) and not e:IsPlayer() end)
+end
+
+-- ---- HTTP de verdad (http.Fetch, http.Post, HTTP) y los canales de audio (sound.PlayFile, sound.PlayURL): rt.rs ----
+JX_HTTP = JX_HTTP or {}
+function jx_http_llego(id, ok, cod, cuerpo) local f = JX_HTTP[id] JX_HTTP[id] = nil if f then f(ok, cod, cuerpo) end end
+local function jx_http(url, post, cb) local id = jx_http_pedir(url, post) if not id then cb(false, 0, "sin red") return false end JX_HTTP[id] = cb return true end
+local function jx_cuerpo_post(p) if type(p) ~= "table" then return p end local t = {} for k, v in pairs(p) do t[#t + 1] = tostring(k) .. "=" .. tostring(v) end return table.concat(t, "&") end
+function HTTP(t)
+  if not t or not t.url then return false end
+  local post = (t.method and string.upper(t.method) ~= "GET") and (t.body or jx_cuerpo_post(t.parameters) or "") or nil
+  return jx_http(t.url, post, function(ok, cod, cuerpo) if ok then if t.success then t.success(cod, cuerpo, {}) end elseif t.failed then t.failed(cuerpo) end end)
+end
+http.Fetch = function(url, ok, mal) return jx_http(url, nil, function(si, cod, cuerpo) if si then if ok then ok(cuerpo, #cuerpo, {}, cod) end elseif mal then mal(cuerpo) end end) end
+http.Post = function(url, p, ok, mal) return jx_http(url, jx_cuerpo_post(p) or "", function(si, cod, cuerpo) if si then if ok then ok(cuerpo, #cuerpo, {}, cod) end elseif mal then mal(cuerpo) end end) end
+local CANAL = {} CANAL.__index = CANAL
+local jx_canales = 0
+local function jx_canal(ruta, url) jx_canales = jx_canales + 1 return setmetatable({ id = 900000 + jx_canales, ruta = ruta, nombre = url or ruta, url = url, vol = 1, bucle = false, estado = 0, rate = 1 }, CANAL) end
+function CANAL:Play() self.estado = 1 self.t0 = self.t0 or CurTime() jx_audio(self.id, self.ruta, true, self.vol) end
+function CANAL:Pause() self.estado = 2 jx_audio(self.id, self.ruta, false, self.vol) end
+function CANAL:Stop() self.estado = 0 self.t0 = nil jx_audio(self.id, self.ruta, false, self.vol) end
+function CANAL:SetVolume(v) self.vol = tonumber(v) or 1 if self.estado == 1 then jx_audio(self.id, self.ruta, true, self.vol) end end
+function CANAL:GetVolume() return self.vol end
+function CANAL:EnableLooping(b) self.bucle = b and true or false end
+function CANAL:IsLooping() return self.bucle end
+function CANAL:GetState() return self.estado end
+function CANAL:IsValid() return true end
+function CANAL:IsOnline() return self.url ~= nil end
+function CANAL:IsBlockStreamed() return false end
+function CANAL:GetFileName() return self.nombre end
+function CANAL:SetPos(p) self.pos = p end function CANAL:GetPos() return self.pos or Vector(0, 0, 0) end
+function CANAL:SetTime() end function CANAL:GetTime() return self.t0 and math.max(0, CurTime() - self.t0) or 0 end
+function CANAL:GetLength() return -1 end
+function CANAL:Set3DEnabled(b) self.d3 = b end function CANAL:Is3D() return self.d3 and true or false end
+function CANAL:Set3DFadeDistance() end function CANAL:Get3DFadeDistance() return 200, 1000000000 end
+function CANAL:SetPlaybackRate(r) self.rate = r end function CANAL:GetPlaybackRate() return self.rate end
+function CANAL:FFT(t) for i = 1, 256 do t[i] = (self.estado == 1) and (math.random() * 0.1) or 0 end return 256 end
+function CANAL:GetLevel() if self.estado == 1 then local v = 0.2 + math.random() * 0.2 return v, v end return 0, 0 end
+function CANAL:GetSamplingRate() return 44100 end function CANAL:GetBitsPerSample() return 16 end function CANAL:GetAverageBitRate() return 128 end
+function CANAL:GetTagsID3() return {} end function CANAL:GetTagsMeta() return "" end function CANAL:GetTagsOGG() return {} end function CANAL:GetTagsHTTP() return {} end
+function CANAL:SetBuffered() end function CANAL:IsBuffered() return false end function CANAL:SetPan() end function CANAL:GetPan() return 0 end
+local function jx_avisar(c, flags, cb) if not string.find(string.lower(flags or ""), "noplay", 1, true) then c:Play() end if cb then timer.Simple(0, function() cb(c, 0, "") end) end end
+sound.PlayFile = function(ruta, flags, cb)
+  ruta = string.lower(tostring(ruta or "")):gsub("\\", "/")
+  if not file.Exists(ruta, "GAME") and not file.Exists("sound/" .. ruta, "GAME") then if cb then timer.Simple(0, function() cb(nil, 2, "BASS_ERROR_FILEOPEN") end) end return end
+  jx_avisar(jx_canal(ruta), flags, cb)
+end
+sound.PlayURL = function(url, flags, cb)
+  url = tostring(url or "")
+  local ext = string.match(string.lower(url), "%.(%w+)$") or string.match(string.lower(url), "%.(%w+)%?") or "mp3"
+  if ext ~= "ogg" and ext ~= "wav" then ext = "mp3" end
+  local ruta = "sound/__url/" .. util.CRC(url) .. "." .. ext
+  local ok = jx_http(url, nil, function(si, cod, cuerpo)
+    if not si or (cod or 0) >= 400 or #cuerpo < 64 then if cb then cb(nil, 2, "BASS_ERROR_FILEOPEN") end return end
+    jx_audio_bytes(ruta, cuerpo) jx_avisar(jx_canal(ruta, url), flags, cb)
+  end)
+  if not ok and cb then timer.Simple(0, function() cb(nil, 2, "BASS_ERROR_FILEOPEN") end) end
 end

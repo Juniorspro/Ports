@@ -689,6 +689,7 @@ fn paso(e: &mut Estado, dt: f64, choques: &[Choque]) {
     hook(e, "Tick", SC, &[]);
     hook(e, "Think", SC, &[]);
     crate::motor::efectos_paso(e);
+    crate::rt::http_paso(e);
     hook(e, "PlayerTick", S, &[jug.clone(), Valor::Nil]);
     hook(e, "PlayerPostThink", S, &[jug.clone()]);
     swep_paso(e);

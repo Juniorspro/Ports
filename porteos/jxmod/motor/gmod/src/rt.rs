@@ -36,8 +36,27 @@ pub fn lista() -> Vec<(String, f64, f64)> { RT.with(|r| r.borrow().tam.iter().ma
 
 fn nombre(v: &Valor) -> Option<String> { let n = crate::modelos::mat_nombre(v); if n.is_empty() { None } else { Some(n.to_lowercase().replace('\\', "/")) } }
 
+/// (cada tick) los pedidos HTTP que terminaron: a jx_http_llego(id, ok, código, cuerpo) del prelude
+pub(crate) fn http_paso(e: &mut Estado) {
+    let l = h(|h| h.http_listos()); if l.is_empty() { return; }
+    let f = e.globales().borrow().get_str("jx_http_llego"); if !matches!(f, Valor::Func(_)) { return; }
+    for (id, r) in l {
+        let args = match r { Ok((c, b)) => vec![Valor::Num(id as f64), Valor::Bool(true), Valor::Num(c as f64), Valor::Cad(jxlua::Cadena::desde_vec(b))], Err(m) => vec![Valor::Num(id as f64), Valor::Bool(false), Valor::Num(0.0), cad(&m)] };
+        crate::nucleo::llamar(e, &f, Lado::C, &args);
+    }
+}
+
 pub(crate) fn instalar(e: &mut Estado) {
     let gl = e.globales(); let rd = lib(e, "render");
+    // (lo que usa el prelude para http.Fetch/Post, HTTP y sound.PlayFile/PlayURL)
+    def(&gl, "jx_http_pedir", |_, a, o| {
+        let url = js_str(&ar(a, 0)); if !(url.starts_with("http://") || url.starts_with("https://")) { return Ok(()); }
+        let post = match ar(a, 1) { Valor::Cad(c) => Some(c.texto().into_owned()), _ => None };
+        let id = g(|g| { g.nid += 1; g.nid }) as u32;
+        if h(|h| h.http_pedir(id, &url, post.as_deref())) { o.push(Valor::Num(id as f64)); } Ok(())
+    });
+    def(&gl, "jx_audio", |_, a, _| { let (id, r, on, v) = (num(&ar(a, 0), 0.0) as u32, js_str(&ar(a, 1)), t(&ar(a, 2)), num(&ar(a, 3), 1.0)); h(|h| h.canal_audio(id, &r, on, v.clamp(0.0, 4.0))); Ok(()) });
+    def(&gl, "jx_audio_bytes", |_, a, _| { if let Valor::Cad(c) = ar(a, 1) { let r = js_str(&ar(a, 0)); h(|h| h.sonido_bytes(&r, c.bytes().to_vec())); } Ok(()) });
     for k in ["GetRenderTarget", "GetRenderTargetEx"] {
         def(&gl, k, |_, a, o| {
             let n = js_str(&ar(a, 0)).to_lowercase(); if n.is_empty() { return ok1(o, crate::resto::material("rt")); }

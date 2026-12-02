@@ -85,6 +85,8 @@ struct Puente {
     mapa: Option<Mapa>, fis: Option<Fisica>, letras: Option<Letras>,
     /// las fuentes TTF de los addons (gmod_ttf.rs): GetTextSize mide con ellas
     ttf: gmod_ttf::Registro,
+    /// el HTTP del Lua (http.Fetch/Post, HTTP, sound.PlayURL): GET con bytes, POST, y los que terminaron
+    http: Option<HttpBin>, http_post: Option<jxjuego::red::Http>, http_tx: Sender<(u32, Result<(u16, Vec<u8>), String>)>, http_rx: Receiver<(u32, Result<(u16, Vec<u8>), String>)>,
     /// el cuerpo de la física de cada objeto (y al revés)
     de_fis: HashMap<u32, ObjId>, a_fis: HashMap<ObjId, u32>,
     /// los archivos de los addons montados (sonidos y materiales)
@@ -216,6 +218,22 @@ impl Anfitrion for Puente {
         let (r, v, t, _) = jxgmod::sonidos::resolver(s, vol, tono, azar01());
         let ini = if on { self.wav_vuelve(&r) } else { Some(0.0) };
         match ini { Some(ini) => self.pedidos.push(Pedido::Bucle { k: format!("p{id}"), r, e, vol: v as f32, tono: t as f32, ini, on, fundido: f.filter(|x| *x > 0.0), ca: 0 }), None => self.pedidos.push(Pedido::Sonido(r, None, v as f32, t as f32)) }
+    }
+    fn http_pedir(&mut self, id: u32, url: &str, post: Option<&str>) -> bool {
+        let (tx, url) = (self.http_tx.clone(), url.to_string());
+        match post {
+            None => { let Some(h) = self.http.clone() else { return false }; std::thread::spawn(move || { let _ = tx.send((id, h(&url))); }); }
+            Some(p) => { let Some(h) = self.http_post.clone() else { return false }; let p = p.to_string();
+                std::thread::spawn(move || { let r = h("POST", &url, &[("Content-Type".to_string(), "application/x-www-form-urlencoded".to_string())], Some(&p)).map(|(c, s)| (c, s.into_bytes())); let _ = tx.send((id, r)); }); }
+        }
+        true
+    }
+    fn http_listos(&mut self) -> Vec<(u32, Result<(u16, Vec<u8>), String>)> { self.http_rx.try_iter().collect() }
+    fn sonido_bytes(&mut self, ruta: &str, b: Vec<u8>) { if b.len() < 40 << 20 { self.archivos.insert(ruta.to_lowercase(), Rc::from(b)); } }
+    // (un canal de audio: un bucle que se prende y se apaga —se puede parar y cambiar el volumen mientras suena—)
+    fn canal_audio(&mut self, id: u32, ruta: &str, on: bool, vol: f64) {
+        let r = if ruta.starts_with("sound/") { ruta.to_string() } else { format!("sound/{ruta}") };
+        self.pedidos.push(Pedido::Bucle { k: format!("au{id}"), r, e: None, vol: vol as f32, tono: 1.0, ini: 0.0, on, fundido: None, ca: 0 });
     }
     fn danar_jugador(&mut self, d: f64) { self.pedidos.push(Pedido::DanarJugador(d as f32)); }
     fn danar_objeto(&mut self, o: ObjId, d: f64, _p: V3, _dir: V3) { self.pedidos.push(Pedido::DanarObjeto(o, d as f32)); }
@@ -452,10 +470,11 @@ impl Juego {
             .or_else(|| self.catalogo.first().and_then(|c| c.1.first().cloned()));
         let datos: BTreeMap<String, String> = self.datos.as_ref().and_then(|d| std::fs::read_to_string(d.join("gmod_datos.txt")).ok()).map(|s| s.lines().filter_map(|l| l.split_once('\t')).map(|(k, v)| (k.to_string(), v.replace("\\n", "\n"))).collect()).unwrap_or_default();
         let spawns = self.mapa.as_ref().map(|mp| mp.spawns.iter().map(|s| (v3(s.0), s.1.map(|y| y as f64))).collect()).unwrap_or_default();
+        let (http_tx, http_rx) = std::sync::mpsc::channel();
         let p = Puente {
             t: 0.0, dt: 1.0 / 60.0, t0: Instant::now(), pantalla: (1280.0, 720.0), escala: 1.0, tope_part: 3000,
             jug: jxgmod::Jugador::default(), cam: jxgmod::Camara::default(), ent: jxgmod::Entrada::default(), armas: jxgmod::Armas::default(), huesos_jug: Vec::new(), arma_mundo: None,
-            cuerpos: BTreeMap::new(), sig: 0, pedidos: vec![], cmds: vec![], gm_armas: vec![], mapa: None, fis: None, letras: None, ttf: self.gmod.mods.ttf.reg.clone(),
+            cuerpos: BTreeMap::new(), sig: 0, pedidos: vec![], cmds: vec![], gm_armas: vec![], mapa: None, fis: None, letras: None, ttf: self.gmod.mods.ttf.reg.clone(), http: self.gmod.http_bin.clone(), http_post: self.soc.http.clone(), http_tx, http_rx,
             de_fis: HashMap::new(), a_fis: HashMap::new(), archivos: HashMap::new(), steam: self.gmod.datos.as_ref().map(|d| d.join("gbs")), mats: HashMap::new(), prefabs: nombres, caja, datos, datos_sucio: false,
             nombre: "Jugador".into(), mapa_nombre: self.mapas.get(self.mapa_i).cloned().unwrap_or_default(), spawns, cajas: HashMap::new(), lib: self.gmod.lib.clone(),
         };
