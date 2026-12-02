@@ -335,5 +335,15 @@ fn main() {
     println!("Lua por cuadro: mediana {:.3} ms, p95 {:.3} ms, máx {:.3} ms · cuadro entero {:.1} ms", ms[60], ms[114], ms[119], j.ms);
     { let mut g3 = vec![]; for _ in 0..60 { let t = Instant::now(); paso(&mut j, &mut m, 1); let _ = t; g3.push(j.gmod.ms_3d); } g3.sort_by(|a, b| a.partial_cmp(b).unwrap()); println!("dibujo 3D del Lua + modelos por cuadro: mediana {:.3} ms, p95 {:.3} ms", g3[30], g3[57]); }
     foto(&mut m, "8_final");
+    // (JXM_M9K: las armas del juego son las de M9K —m9k_juego.rs—: al sacar cada una se pone la del mod, con sus brazos)
+    if std::env::var("JXM_M9K").is_ok() {
+        j.jug.yaw = 0.0; j.jug.pitch = 0.0;
+        for n in ["Pistol", "Smg", "Akm", "Shotgun", "Sniper", "RPG"] {
+            j.gmod_guardar_arma(); if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == n) { j.armas.elegir(&mut j.fis, i); }
+            j.camara = 0; paso(&mut j, &mut m, 60); println!("m9k {n}: arma del addon {} · vista {:?}", j.gmod_arma_activa(), j.gmod.mods.dib.vista.as_ref().map(|v| v.modelo.clone())); foto(&mut m, &format!("m9k_{n}_1p"));
+            j.camara = 1; paso(&mut j, &mut m, 8); foto(&mut m, &format!("m9k_{n}_3p")); j.camara = 0;
+        }
+    }
+
     println!("pedidos del Lua: {:?}", j.gmod.cuenta);
 }

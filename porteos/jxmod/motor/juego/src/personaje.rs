@@ -36,6 +36,7 @@ use std::sync::Arc;
 #[path = "captura.rs"] mod captura;
 pub use captura::{abrir_gz, base64, CapActiva, Captura};
 #[path = "celu_pj.rs"] mod celu_pj;
+#[path = "brazos_vista.rs"] mod brazos_vista;
 
 type Q = [f32; 4];
 type V = [f32; 3];
@@ -317,6 +318,8 @@ pub struct Personaje {
     // el arma (humano.js y personas.js; las cuentas de la mano, arma_mano.rs)
     /// el arma en la mano (P.arma) y las ya cargadas por nombre
     arma: Option<Arc<ArmaMano>>, armas: HashMap<String, Arc<ArmaMano>>,
+    /// el arma del juego en la mano no se dibuja (la pose queda): otra va en su lugar (las de M9K)
+    pub arma_oculta: bool,
     /// la última postura que llevó el torso (H.paT), cuánto lo lleva (H.taK), el giro de la cadera de quieto que se compensa
     /// (H.gy y lo que queda del cambio de estado, H.gyO), el gesto del torso (P.accion) y si el cambio de estado se fuerza
     /// (P.hum.clave = '')
@@ -505,7 +508,7 @@ impl Personaje {
             gm, huesos, ci, av_esc: f(&av["esc"]), av_dt: v3(&av["dt"], [0.0; 3]), av_dq: q4(&av["dq"], [0.0, 0.0, 0.0, 1.0]), av_rt: v3(&av["rt"], [0.0; 3]),
             v: [0.0; NV], o: [0.0; NV], ht: 0.0, fase: 0.0, aire: 0.0, caida: 0.0, agach: 0.0, mov: 0.0, cadera: 0.0, cad_w: 1.0, par: 0, clave: Clave::default(), o_t: 0.0, listo: false, pos_k: 0.0,
             loco_esc: None, loco: [vec![None; nr], vec![None; ncw]], pie_corr: 0.0, ik: None, nado_k: 0.0, nado_w: 0.0, nado_t: 0.0, nado: None, emo: None, cap: None, emo_lift: 0.0,
-            arma: None, armas: HashMap::new(), pa_t: None, ta_k: 0.0, gy: 0.0, gy_o: 0.0, accion: None, forzar: false, torso_ref: HashMap::new(), dedos: HashMap::new(),
+            arma: None, armas: HashMap::new(), arma_oculta: false, pa_t: None, ta_k: 0.0, gy: 0.0, gy_o: 0.0, accion: None, forzar: false, torso_ref: HashMap::new(), dedos: HashMap::new(),
             reposo, manos, sentado: None, cuerpo_s: [None, None], rag: false, sucio: true };
         // el reposo (datosSkin): el giro de cada nodo y la suela
         pj.actualizar();
@@ -1022,7 +1025,7 @@ impl Personaje {
             for &(s0, sn, mat) in &pz.partes { out.push(ItemDin { m: pz.m, s0, sn, mat, mm: m4::id(), esf, fl: 0, h: h.clone() }); }
         }
         // el arma en la mano derecha (sentado, en un emote o tirado, no)
-        if let Some(m) = self.arma_matriz() { if let Some(a) = &self.arma { a.items(&m4::mul(base, &m), out); } }
+        if let Some(m) = self.arma_matriz().filter(|_| !self.arma_oculta) { if let Some(a) = &self.arma { a.items(&m4::mul(base, &m), out); } }
     }
 
     /// la matriz de un hueso humanoide (de HUESOS: «Head», «RightHand»…) en el espacio del personaje (el mundo: base × ésta)

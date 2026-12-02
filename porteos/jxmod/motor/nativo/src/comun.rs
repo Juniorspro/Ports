@@ -50,6 +50,7 @@ use herramientas::{Herramientas, Logica, Valor};
 /// la grieta del cielo y lo que cae de ella (evento.js)
 #[path = "grieta_juego.rs"] pub mod grieta_juego;
 #[path = "wz_juego.rs"] pub mod wz_juego;
+#[path = "m9k_juego.rs"] pub mod m9k_juego;
 /// el menú de objetos como el de la web
 #[path = "menu_objetos.rs"] pub mod menu_objetos;
 #[path = "aero.rs"] pub mod aero;
@@ -1242,7 +1243,7 @@ impl Juego {
         if let Some(alt) = self.armas.herr.take() { self.herramienta_usar(m, alt); }
         if self.ajustes.is_none() && self.mapa.is_some() { self.herramientas_paso(m, dt); }
         self.tut_paso(dt);
-        if self.ajustes.is_none() && !self.ini.pz.abierta { self.grieta_paso(m, dt); self.wz_paso(dt); }
+        if self.ajustes.is_none() && !self.ini.pz.abierta { self.grieta_paso(m, dt); self.wz_paso(dt); self.m9k_paso(); }
         let pend = std::mem::take(&mut self.pendientes);
         for n in pend { if let Err(e) = self.poner(m, &n, ojos, fw) { self.avisar(format!("{n}: {e}")); } }
         // (Cargar: lo guardado de este mapa, en su lugar exacto)

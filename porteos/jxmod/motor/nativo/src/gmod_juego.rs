@@ -455,7 +455,7 @@ impl Juego {
         gm.anfitrion(|h| h.como_any().and_then(|a| a.downcast_mut::<Puente>()).map(f))
     }
     /// arranca la capa GMod (sin addons todavía): se llama sola la primera vez
-    fn gmod_arrancar(&mut self) {
+    pub(crate) fn gmod_arrancar(&mut self) {
         // (si la biblioteca de GMod no vino en la APK, se baja primero —86 MB, una vez— y mientras tanto no arranca)
         if self.gmod.lib.is_none() { if let (Some(b), Some(l)) = (self.bajas.clone(), self.gmod.lector_rb.clone()) {
             let faltan: Vec<String> = gmod_base::archivos_lib(&l).into_iter().filter(|n| !b.disponible(n)).collect();
@@ -652,6 +652,9 @@ impl Juego {
         let vivo = !self.muerto && self.jug.vida > 0.0;
         let en = Entrada { ..self.entrada(wf, hf) };
         let (d1, d2) = (self.apretado(Boton::Disparo) && self.menu.is_none(), self.apretado(Boton::Disparo2) && self.menu.is_none());
+        // (apuntar «Tocando» —Ajustes—: con las armas de los addons —las de M9K apuntan mientras se mantiene el 2— un toque
+        // prende la mira y otro la apaga; «Manteniendo», mientras se mantiene)
+        let d2 = if self.aj.apuntar_mantener || self.gmod.arma.is_none() { self.jg.gm_mira = false; d2 } else { if d2 && !self.jg.gm_d2_ant { self.jg.gm_mira = !self.jg.gm_mira; } self.jg.gm_d2_ant = d2; self.jg.gm_mira };
         self.teclas_mod_paso();
         let (teclas_mod, in_mod) = self.teclas_mod_apretadas();
         let teclas: Vec<String> = [(Boton::Recargar, "KeyR"), (Boton::Usar, "KeyE"), (Boton::Saltar, "Space"), (Boton::Agachar, "ControlLeft")].iter().filter(|(b, _)| self.apretado(*b)).map(|(_, k)| k.to_string()).collect();
@@ -1738,10 +1741,10 @@ impl Juego {
         self.ws_pedir_faltan(ids);
     }
     /// si un addon está instalado (un .gma o una carpeta con su número)
-    fn ws_instalado(&self, id: &str) -> bool { self.gmod.addons.iter().any(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id).unwrap_or(false)) }
+    pub(crate) fn ws_instalado(&self, id: &str) -> bool { self.gmod.addons.iter().any(|a| a.ruta.file_stem().map(|s| s.to_string_lossy() == id).unwrap_or(false)) }
     /// los addons que hacen falta (los «Required items» de la tienda o lo que su Lua usa sin traerlo, deps.rs): los que ya no
     /// existen, por su reemplazo; los que trae otro ya instalado, no; los que faltan, a la tienda con su información y a bajar
-    fn ws_pedir_faltan(&mut self, ids: Vec<String>) {
+    pub(crate) fn ws_pedir_faltan(&mut self, ids: Vec<String>) {
         let mut faltan: Vec<String> = vec![];
         for id in ids {
             let id = jxgmod::deps::reemplazo(&id).to_string();

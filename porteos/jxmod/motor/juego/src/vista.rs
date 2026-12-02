@@ -73,6 +73,8 @@ pub struct Vista {
     /// los nombres de los nodos (para pegarle cosas a un hueso) y si se esconde el arma dejando las manos (las armas de
     /// diseño nuevo, armas_aero.rs, van encima)
     nombres: Vec<String>, pub ocultar_arma: bool,
+    /// las manos de la vista (para pegarle a la derecha un arma de afuera: las de M9K)
+    manos: Option<crate::arma_mano::Manos>,
 }
 
 /// la copia del sub-árbol desde el nodo i0 con los índices nuevos (subArbol)
@@ -174,11 +176,14 @@ impl Vista {
     pub fn cargar(paq: &mut Paquete, nodo: &str, jx: &str, tmax: u32, ya: &mut Cargados) -> Result<(Vista, Escena), String> {
         let (pal, pint) = (paleta(jx), pintados(jx)); let kp = JX.iter().position(|x| *x == jx).unwrap_or(0);
         let clave = crate::objetos::por_nombre(&paq.d).get("PhotonPlayer").cloned().ok_or("no está el PhotonPlayer")?;
-        let sub = {
+        let (sub, mats_manos) = {
             let arb = paq.d["pf"][&clave].as_array().ok_or("PhotonPlayer raro")?;
             let ws = arb.iter().position(|n| n["n"].as_str() == Some("WalkSway")).ok_or("no está WalkSway")? as i64;
             let i0 = arb.iter().position(|n| n["pa"].as_i64() == Some(ws) && n["n"].as_str() == Some(nodo)).ok_or(format!("no está el arma {nodo}"))?;
-            sub_arbol(arb, i0)
+            // (los materiales de las manos: los de la vista «Hands», que son sólo manos; lo demás de cada arma es el arma)
+            let mm: std::collections::HashSet<i64> = arb.iter().position(|n| n["pa"].as_i64() == Some(ws) && n["n"].as_str() == Some("Hands"))
+                .map(|h| sub_arbol(arb, h).iter().flat_map(|x| x["mt"].as_array().cloned().unwrap_or_default()).filter_map(|m| m.as_i64()).collect()).unwrap_or_default();
+            (sub_arbol(arb, i0), mm)
         };
         let n = sub.len();
         let pa: Vec<i32> = sub.iter().map(|x| x["pa"].as_i64().unwrap_or(-1) as i32).collect();
@@ -217,7 +222,7 @@ impl Vista {
                 let (id, ti) = match pal { Some(p) if pint.get(k).copied().unwrap_or(false) => (id_pintado(mt, kp), Some(p)), _ => (mt, None) };
                 if !ya.mats.contains(&id) { match material(d, mt as usize) { Some(mut m) => { if let Some(p) = ti { m.id = id; m.ti = p; } ya.mats.insert(id); mats.push(m); } None => continue } }
                 // (del arma es todo menos las manos —el material 523, AJX_MATS—: al esconder el arma quedan sólo las manos)
-                partes.push((sp[0].as_u64().unwrap_or(0) as u32, sp[1].as_u64().unwrap_or(0) as u32, id, mt != 523));
+                partes.push((sp[0].as_u64().unwrap_or(0) as u32, sp[1].as_u64().unwrap_or(0) as u32, id, mt != 523 && !mats_manos.contains(&mt)));
             }
             match (bo, sk) {
                 (Some(bo), Some(_)) => {
@@ -242,7 +247,7 @@ impl Vista {
         let mz = nombres.iter().position(|x| x == "Muzzle" || x == "MuzzlePoint" || x.contains("StartLinePoint") || x.contains("weapon_end"));
         if std::env::var_os("JXM_VISTA_NODOS").is_some() { eprintln!("vista {nodo}: {}", nombres.iter().enumerate().map(|(i, n)| format!("{i}:{n}{}{}", if mesh[i] { "*" } else { "" }, if pa[i] >= 0 { format!("<{}", pa[i]) } else { String::new() })).collect::<Vec<_>>().join(" ")); }
         let cab = Cabecera { mapa: String::new(), w: 0, h: 0, cam: None, luz: None, mallas, mats, texs, lms: vec![], items: vec![], agua: None, cielo: None };
-        Ok((Vista { nodo: nodo.to_string(), pa, act, mesh, p, r, s, w: vec![m4::id(); n], raiz: m4::id(), pieles, rigidas, por_hash, mz, clip: None, t: 0.0, vel: 1.0, bucle: false, mantener: false, ads: None, ads_tok: 0, nombres, ocultar_arma: false }, Escena { c: cab, datos }))
+        Ok((Vista { nodo: nodo.to_string(), pa, act, mesh, p, r, s, w: vec![m4::id(); n], raiz: m4::id(), pieles, rigidas, por_hash, mz, clip: None, t: 0.0, vel: 1.0, bucle: false, mantener: false, ads: None, ads_tok: 0, nombres, ocultar_arma: false, manos: None }, Escena { c: cab, datos }))
     }
 
     /// vistaTocar: empieza un clip (devuelve lo que dura)
@@ -326,6 +331,13 @@ impl Vista {
 
     /// la boca del arma en el mundo (vistaPuntaMundo)
     /// la matriz del nodo que se llama así (un hueso del arma), en el mundo
+    /// el marco de la mano `k` (0 la derecha) en la pose de ahora, como `Personaje::mano_marco`: para pegarle un arma de
+    /// afuera con el mismo agarre que en tercera persona
+    pub fn mano_marco(&mut self, k: usize) -> Option<(M4, f64)> {
+        if self.manos.is_none() { self.manos = Some(crate::arma_mano::Manos::de(&self.nombres, || None)); }
+        self.manos.as_ref()?.marco(&self.w, k)
+    }
+    pub fn nombres(&self) -> &[String] { &self.nombres }
     pub fn nodo_w(&self, n: &str) -> Option<M4> { self.nombres.iter().position(|x| x == n).map(|i| self.w[i]) }
     pub fn punta(&self) -> Option<V> { self.mz.map(|i| [self.w[i][12], self.w[i][13], self.w[i][14]]) }
 

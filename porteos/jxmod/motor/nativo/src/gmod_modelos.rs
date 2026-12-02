@@ -501,7 +501,7 @@ impl Juego {
             let base = match &x.matriz { Some(mm) => m4::mul(&base, &matriz_juego(mm)), None => base };
             let n0 = items.len();
             match (x.vista, &vista_base) { (true, Some((vb, vinv))) => Self::gm_items_modelo(md, &m4::mul(vb, &m4::mul(vinv, &base)), x.huesos.as_deref(), items), _ => Self::gm_items_modelo(md, &base, x.huesos.as_deref(), items) }
-            if x.vista { for it in &mut items[n0..] { it.fl |= FL_SIN_SOMBRA_GM | jxmotor::escena::FL_ARMA; it.esf[3] = -1.0; } }
+            if x.vista { for it in &mut items[n0..] { it.fl |= FL_SIN_SOMBRA_GM | jxmotor::escena::FL_ARMA; it.esf = [ojos[0], ojos[1], ojos[2], 3.0]; } }
         }
         // (los muñecos de trapo de modelos cualquiera: gmod_rag.rs)
         self.gr_items(items);
@@ -523,7 +523,8 @@ impl Juego {
                 let n0 = items.len(); Self::gm_items_modelo(md, &base, Some(&v.huesos), items);
                 // (las manos: c_arms con los huesos de la vista)
                 if let Some((r, hs, sk, body)) = &v.manos { if let Some(Some(mh)) = mods.get(&Self::gm_clave_op(r, *sk, body)) { if mh.piel.is_some() { Self::gm_items_modelo(mh, &base, Some(hs), items); } } }
-                for it in &mut items[n0..] { it.fl |= FL_SIN_SOMBRA_GM | jxmotor::escena::FL_ARMA; it.esf[3] = -1.0; }
+                // (la esfera en los ojos y grande: la de la pose de enlace puede quedar lejos de la animada —las v_ de M9K— y se recortaba)
+                for it in &mut items[n0..] { it.fl |= FL_SIN_SOMBRA_GM | jxmotor::escena::FL_ARMA; it.esf = [ojos[0], ojos[1], ojos[2], 3.0]; }
             } } }
         }
         // el modelo de mundo en la mano (tercera persona): con el agarre del arma del juego que presta su lugar
@@ -545,7 +546,7 @@ impl Juego {
         Some(m4::mul(&self.gm_base_pj(pj), &m4::mul(&fm, &gg)))
     }
     /// el lugar del personaje del jugador en el mundo (parado o sentado)
-    fn gm_base_pj(&self, pj: &Personaje) -> M4 { let jp = self.jug.pos; pj.base_sentado().unwrap_or_else(|| personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw)) }
+    pub(crate) fn gm_base_pj(&self, pj: &Personaje) -> M4 { let jp = self.jug.pos; pj.base_sentado().unwrap_or_else(|| personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw)) }
     /// los huesos del personaje del jugador con los nombres de GMod (el Lua los pide: LookupBone, GetBonePosition...) y el
     /// arma en la mano (sus enganches: la hoja del sable). Los ejes de Source: adelante a lo largo del hueso —el Y de
     /// Mixamo—, izquierda y arriba
