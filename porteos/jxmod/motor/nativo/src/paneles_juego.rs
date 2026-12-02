@@ -32,7 +32,7 @@ const PN_VI: Col = rgba(0xc39dff, 1.0);
 #[derive(Clone, Debug, PartialEq)]
 pub enum PanelIni {
     Nueva { cat: usize, scroll: f32 }, Multi { scroll: f32 }, Social { tab: usize, scroll: f32 }, Tienda { tab: usize, cat: usize }, Crear,
-    Personajes { tab: usize, scroll: f32 }, Opciones { tab: usize, scroll: f32 }, Idioma, Avisos, Bugs { tab: usize, scroll: f32 }, Grieta,
+    Personajes { tab: usize, scroll: f32 }, Opciones { tab: usize, scroll: f32 }, Idioma, Avisos, Bugs { tab: usize, scroll: f32 },
     /// el formulario de Crear server (panelMultiCrear)
     CrearServer { scroll: f32 },
     /// la radio o la tele (medios_juego.rs)
@@ -127,7 +127,7 @@ const HORAS: [&str; 5] = ["Normal", "Día", "Atardecer", "Noche", "Ciclo día/no
 impl Juego {
     /// abrir un panel (inicioPanel): con su entrada
     pub(super) fn pn_abrir(&mut self, p: PanelIni) {
-        let otro = std::mem::discriminant(&p) != self.ini.panel.as_ref().map(std::mem::discriminant).unwrap_or(std::mem::discriminant(&PanelIni::Grieta)) || self.ini.panel.is_none();
+        let otro = std::mem::discriminant(&p) != self.ini.panel.as_ref().map(std::mem::discriminant).unwrap_or(std::mem::discriminant(&PanelIni::Idioma)) || self.ini.panel.is_none();
         if let PanelIni::Multi { .. } = p { if self.ini.panel.is_none() { self.abrir_salas(); self.en_red.panel = false; } self.lan_buscar(); }
         if self.ini.pn.mapa.is_none() { self.ini.pn.mapa = Some(self.mapas.get(self.mapa_i).cloned().filter(|m| self.mapas_inicio().contains(m)).unwrap_or_else(|| self.mapas_inicio().last().cloned().unwrap_or_default())); }
         if self.ini.pn.base.is_none() { self.ini.pn.base = self.ini.pn.mapa.clone(); }
@@ -275,7 +275,6 @@ impl Juego {
             PanelIni::Personajes { tab, scroll } => self.pn_personajes(p, &m, *tab, *scroll, ent, &mut z),
             PanelIni::Opciones { tab, scroll } => self.pn_opciones(p, &m, *tab, *scroll, ent, &mut z),
             PanelIni::Bugs { tab, scroll } => self.pn_bugs(p, &m, *tab, *scroll, ent, &mut z),
-            PanelIni::Grieta => self.pn_grieta(p, &m, ent, &mut z),
             PanelIni::Avisos => self.pn_avisos(p, &m, ent, &mut z),
             PanelIni::Idioma => self.pn_idioma(p, &m, ent, &mut z),
         }
@@ -290,7 +289,7 @@ impl Juego {
             Some(PanelIni::Crear) => ("Crear un mapa", Some("martillo")), Some(PanelIni::Personajes { .. }) => ("Personajes", Some("persona")),
             Some(PanelIni::Opciones { .. }) => ("Opciones", Some("ajustes")), Some(PanelIni::Idioma) => ("Idioma", Some("mundo")),
             Some(PanelIni::Avisos) => ("Avisos", Some("campana")), Some(PanelIni::Bugs { .. }) => ("Bugs y sugerencias", Some("bicho")),
-            Some(PanelIni::Grieta) => ("La grieta", Some("rayo")), Some(PanelIni::CrearServer { .. }) => ("Crear server", Some("servidor")),
+            Some(PanelIni::CrearServer { .. }) => ("Crear server", Some("servidor")),
             None => ("JXMod", None),
         }
     }
@@ -1147,23 +1146,6 @@ impl Juego {
             (alto, cu)
         });
         self.ini.pn.contenido = cont; self.ini.pn.alto_contenido = alto;
-    }
-    /// La grieta (el evento): qué es (sin interruptor: está siempre abierta)
-    fn pn_grieta(&mut self, p: &mut Pincel, m: &Pm, t: f32, z: &mut Vec<([f32; 4], Acc)>) {
-        let foto = self.ini.fondos.get(4.min(self.ini.fondos.len().saturating_sub(1))).cloned(); if let Some(f) = &foto { self.ini_pedir_foto(f); }
-        let pw = (m.w * 0.7).min(m.h * 2.1); let mo = Pm { x: m.x + (m.w - pw) / 2.0, w: pw, ..*m };
-        self.pn_marco(p, &mo, t, |p, c| {
-            let (_, hc) = self.pn_cabecera(p, m, c, "!", Some(("rayo", PN_VI)), "La grieta", t);
-            let pie_h = m.ph + m.u * 1.5 + 1.0; let pie = self.pn_pie(p, m, c, pie_h, t, z);
-            let cu = [c[0] + m.u * 1.5, c[1] + hc + m.u * 1.5, c[2] - m.u * 3.0, pie[1] - c[1] - hc - m.u * 3.0];
-            let fw = cu[2] * 0.42; let fr = [cu[0], cu[1], fw, (fw * 9.0 / 16.0).min(cu[3])];
-            self.pn_cascada(p, t, 0, |p| { p.rect(fr[0], fr[1], fr[2], fr[3], pn_pl1()); if let Some((id, tw, th)) = foto.as_ref().and_then(|f| self.ini_foto(f)) { p.foto_cubre(id, tw, th, fr[0], fr[1], fr[2], fr[3], [0.5, 0.5], [1.0; 4]); } self.pn_marco_foto(p, fr); });
-            let tx = fr[0] + fw + m.u * 1.5; let tw = cu[0] + cu[2] - tx;
-            self.pn_cascada(p, t, 1, |p| {
-                let y = cu[1] + self.pn_parrafo(p, tx, cu[1], tw, m.ft, m.ft * 1.4, TX, "Una grieta en el cielo de los mapas del juego: de vez en cuando caen cosas de ella, encendidas. Es parte del juego: está siempre abierta.", false);
-                let e = "Activo"; let we = p.at.ancho(Cara::S7, m.fs, 0.08, e) + 22.0; p.rect(tx, y + m.u, we, m.fs * 1.8, rgba(0x2a1f3d, 1.0)); p.disco(tx + 9.0, y + m.u + m.fs * 0.9, 4.0, PN_VI); p.texto(Cara::S7, m.fs, tx + 17.0, p.at.base_centrada(Cara::S7, m.fs, m.fs, y + m.u, m.fs * 1.8), rgba(0xd9c2ff, 1.0), 0.08, e);
-            });
-        });
     }
     /// Avisos: sin la tienda en línea, «No hay avisos por ahora.»
     fn pn_avisos(&mut self, p: &mut Pincel, m: &Pm, t: f32, z: &mut Vec<([f32; 4], Acc)>) {

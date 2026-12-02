@@ -91,17 +91,6 @@ impl Juego {
                 });
                 z.push((r, Pieza::Novedades)); gy += gh + 10.0 * u;
             }
-            let gh = 46.0 * u;
-            if gy + gh < y_tb - 8.0 * u {
-                let r = [gx + dx, gy, gw, gh];
-                p.con_alfa(k, |p| {
-                    aero::tarjeta(p, r, u, apr(Pieza::Grieta));
-                    if nav { aero::dibujo::burbuja(p, r[0] + 22.0 * u, gy + gh / 2.0, 15.0 * u); } p.icono("rayo", r[0] + 11.0 * u, gy + (gh - 22.0 * u) / 2.0, 22.0 * u, 2.2, aero::hex(0xffb347));
-                    p.texto_sombra(Cara::S7, 12.5 * u, r[0] + 42.0 * u, gy + 20.0 * u, tc(1.0), "Evento: La grieta", if nav { 0.0 } else { u });
-                    p.texto(Cara::S4, 11.0 * u, r[0] + 42.0 * u, gy + 35.0 * u, tc(0.78), 0.0, "Algo cae del cielo…");
-                });
-                z.push((r, Pieza::Grieta));
-            }
         }
 
         // —— la barra de tareas ——

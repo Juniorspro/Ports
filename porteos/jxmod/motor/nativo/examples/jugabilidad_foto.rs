@@ -1,7 +1,7 @@
 //! La prueba de jugabilidad.rs (con integrar_jugabilidad.py aplicado a comun.rs): la destrucción de un Sedan contra la
 //! pared de RB_Construct a 100 km/h (como pruebas/destruccion.mjs), una explosión al costado de otro auto, una nuclear
 //! (Little Boy) vista de lejos, la catapulta, la bomba de Rick Prime, la patada, la linterna, la cámara libre, volar, el
-//! muñeco, el SCP, el Cíclope y Pepe (forzado con JXM_PEPE). Saca fotos de cada cosa y escribe los números.
+//! muñeco, el SCP y el Cíclope. Saca fotos de cada cosa y escribe los números.
 //! Uso: jugabilidad_foto CARPETA [ANCHO ALTO]  (JXM_WWW, JXM_LETRAS y JXM_MOTOR como foto.rs; JXM_SOLO=destruccion,nuclear,hud,editor,tutorial,grieta,…)
 use glow::HasContext;
 use jxjuego::paquete::Paquete;
@@ -757,22 +757,6 @@ fn main() {
         tocar(&mut j, AccTut::Siguiente); paso(&mut j, &mut m, 2);
         println!("   cerrado: {} · visto (no sale solo otra vez): {}", !j.tut.on, j.aj.tut); assert!(!j.tut.on && j.aj.tut);
     }
-    if hace("grieta") {
-        // la grieta (evento.js) en un mapa del juego: mirarla, hacer caer cosas y ver la caída, el golpe y lo que queda
-        if let Some(mapa) = j.mapas.iter().find(|m| jxmod::comun::grieta_juego::con_caidas(m) && ["Desert", "FlatGrass", "RB_Llanura", "City"].contains(&m.as_str())).cloned() {
-            j.poner_mapa(&mapa); paso(&mut j, &mut m, 3); paso(&mut j, &mut m, 90);
-            let d = j.gr.dir; let o = [j.jug.pos[0], j.jug.pos[1] + 0.72, j.jug.pos[2]];
-            j.poner_ojos(o, d[0].atan2(d[2]), d[1].asin() * 0.8); paso(&mut j, &mut m, 3); foto(&mut m, "grieta_cielo");
-            println!("grieta en {mapa}: dir {:?} · cargada {} · exposición del mapa {:?}", d, j.gr.cargada, j.mapa.as_ref().map(|m| m.luz.expo));
-            let n = j.grieta_forzar(3); let objs0 = j.objs.len(); println!("   caen {n}: {:?}", j.grieta_cayendo().iter().map(|c| c.0.clone()).collect::<Vec<_>>());
-            let mut sacada = false;
-            for f in 0..360 { paso(&mut j, &mut m, 1);
-                let l = j.grieta_cayendo(); if let Some(c) = l.iter().find(|c| c.2 == 1) { if !sacada && f > 120 { let p = c.1; let o = [j.jug.pos[0], j.jug.pos[1] + 0.72, j.jug.pos[2]]; let dd = [p[0] - o[0], p[1] - o[1], p[2] - o[2]]; let ll = (dd[0] * dd[0] + dd[1] * dd[1] + dd[2] * dd[2]).sqrt(); j.poner_ojos(o, dd[0].atan2(dd[2]), (dd[1] / ll).asin()); paso(&mut j, &mut m, 1); foto(&mut m, "grieta_cae"); sacada = true; } } }
-            let l = j.grieta_cayendo(); println!("   después de 6 s: {} en la cola, {} objetos más (antes {objs0}, ahora {})", l.len(), j.objs.len() as i64 - objs0 as i64, j.objs.len());
-            if let Some((p, nombre)) = j.objs.last().map(|o| (o.pos, o.nombre.clone())) { let e = [j.jug.pos[0], j.jug.pos[1] + 0.72, j.jug.pos[2]]; let dd = [p[0] - e[0], p[1] - e[1], p[2] - e[2]]; let ll = (dd[0] * dd[0] + dd[1] * dd[1] + dd[2] * dd[2]).sqrt();
-                j.poner_ojos(e, dd[0].atan2(dd[2]), (dd[1] / ll).asin()); paso(&mut j, &mut m, 2); foto(&mut m, "grieta_quedo"); println!("   quedó {} a {:.1} m", nombre, ll); }
-        } else { println!("grieta: no hay un mapa con grieta en este paquete"); }
-    }
     if hace("linterna") {
         if let Ok(h) = std::env::var("JXM_HORA") { j.aj.hora = h.parse().unwrap_or(0.0); paso(&mut j, &mut m, 2); }
         boton(&mut j, Boton::Jg(Bj::Linterna)); j.poner_ojos([base[0], base[1] + 0.72, base[2]], j.jug.yaw, -0.5); paso(&mut j, &mut m, 3); foto(&mut m, "linterna"); println!("linterna: {}", j.jg.lint); boton(&mut j, Boton::Jg(Bj::Linterna)); j.jug.noclip = false;
@@ -847,11 +831,5 @@ fn main() {
         let _ = j.crear_en(&mut m, "NK_littleboy", delante(120.0), 0.0); paso(&mut j, &mut m, 30);
         j.jg_prueba("usar", [0.0; 3], "NK_littleboy"); println!("nuclear armada: {} · Usar dice {:?}", j.jg.nuk.armadas.len(), j.jg.usar_txt);
         paso(&mut j, &mut m, 60 * 10 + 30); println!("  a los 10,5 s: armadas {} · nucleares en el mapa {} · destello {:?}", j.jg.nuk.armadas.len(), j.objs.iter().filter(|o| o.nombre.starts_with("NK_")).count(), j.jg_nuk_info());
-    }
-    if hace("pepe") && std::env::var("JXM_PEPE").is_ok() {
-        j.poner_mapa("RB_Flatgrass"); paso(&mut j, &mut m, 3); paso(&mut j, &mut m, 60); j.jug.noclip = false; j.camara = 0;
-        paso(&mut j, &mut m, 60 * 6); foto(&mut m, "pepe_vhs"); j.jug.yaw += std::f32::consts::PI; paso(&mut j, &mut m, 10); foto(&mut m, "pepe_atras");
-        for k in 0..40 { paso(&mut j, &mut m, 30); if j.jg.pv.grita() { paso(&mut j, &mut m, 18); foto(&mut m, "pepe_screamer"); println!("pepe: screamer a los {:.1} s", 6.0 + k as f32 * 0.5); break; } }
-        paso(&mut j, &mut m, 120); foto(&mut m, "pepe_fin");
     }
 }

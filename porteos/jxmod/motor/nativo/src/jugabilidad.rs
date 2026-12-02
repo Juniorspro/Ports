@@ -1,7 +1,7 @@
 //! La jugabilidad que faltaba de la web, como hijo de comun.rs (usa el juego por dentro): la destrucción de los autos
 //! (destruccion.js: des_juego.rs), las nucleares y los artefactos (nucleares.js, nuclear_vol.js, artefactos.js:
 //! nuk_juego.rs), los mods nativos (nativos.js: volar, muñeco de trapo y SCP, nat_juego.rs), el Cíclope (ciclope.js:
-//! cic_juego.rs), Pepe (pepe_vuelve.js: pepe_juego.rs) y acá lo chico: la patada (patadas.js), la linterna (linterna.js),
+//! cic_juego.rs) y acá lo chico: la patada (patadas.js), la linterna (linterna.js),
 //! la cámara libre (camlibre.js: L vuela la cámara, R la de Roblox), el menú MOD de arriba (modmenu.js, lo de los mods
 //! nativos) y las Opciones de Props (ui.js: volar, muñeco, SCP y Cíclope se prenden ahí). Todo lo que guarda va en
 //! `Jugabilidad` (el campo `jg` del juego); las líneas que lo enganchan a comun.rs están en integrar_jugabilidad.py.
@@ -14,7 +14,6 @@ use jxmotor::escena::{ItemDin, LuzP, Mat, Malla, FL_SIN_SOMBRA};
 #[path = "nuk_juego.rs"] pub mod nuk_juego;
 #[path = "nat_juego.rs"] pub mod nat_juego;
 #[path = "cic_juego.rs"] pub mod cic_juego;
-#[path = "pepe_juego.rs"] pub mod pepe_juego;
 #[path = "ent_juego.rs"] pub mod ent_juego;
 #[path = "agua_juego.rs"] pub mod agua_juego;
 pub use nat_juego::{estado, pose_jugador};
@@ -133,7 +132,7 @@ pub struct Clib { pub menu: bool, pub modo: Option<char>, pub pos: V, pub yaw: f
 /// todo lo de jugabilidad.rs
 #[derive(Default)]
 pub struct Jugabilidad {
-    pub des: des_juego::Des, pub nuk: nuk_juego::Nuk, pub art: nuk_juego::Art, pub nat: nat_juego::Nat, pub cic: cic_juego::Cic, pub pv: pepe_juego::Pv,
+    pub des: des_juego::Des, pub nuk: nuk_juego::Nuk, pub art: nuk_juego::Art, pub nat: nat_juego::Nat, pub cic: cic_juego::Cic,
     pub pat: Pat, pub clib: Clib,
     /// cuerpo a tierra (el botón lo prende y apaga) y el deslizarse pedido para el próximo paso
     pub tumbado: bool, pub desliz_pedido: bool,
@@ -189,8 +188,8 @@ impl Jugabilidad {
     pub fn sin_cuerpo(&self) -> bool { self.nat.rag.is_some() }
     /// se ve el cuerpo aunque esté en primera persona (pateando: la pierna)
     pub fn cuerpo_en_primera(&self) -> bool { self.pat.activa }
-    /// sin botones (el screamer de Pepe)
-    pub fn sin_hud(&self) -> bool { self.pv.grita() }
+    /// sin botones
+    pub fn sin_hud(&self) -> bool { false }
     /// no lo lastima nada (en la definitiva del Cíclope: CIC.inmune)
     pub fn inmune(&self) -> bool { self.cic.mia() }
     /// el nombre de una cosa del menú (las nucleares con su nombre de verdad; las Opciones)
@@ -273,11 +272,11 @@ impl Juego {
             else { let m = ent.x.hypot(ent.y).min(1.0); if m > 0.05 { let meta = c.yaw + (-ent.x).atan2(ent.y); let d = ang_dif(meta - self.jug.yaw); self.jug.yaw += d * 0.3; ent.y = m; ent.x = 0.0; } }
             self.jg.clib.yaw_ant = self.jug.yaw; self.jg.clib.pitch_ant = self.jug.pitch;
         }
-        if self.cic_quieto() || self.jg.pv.bloquea() { ent.x = 0.0; ent.y = 0.0; ent.saltar = false; }
+        if self.cic_quieto() { ent.x = 0.0; ent.y = 0.0; ent.saltar = false; }
         ent
     }
     /// todo lo de acá en este cuadro (antes de la cámara): los choques de los autos, las nucleares, los artefactos, la
-    /// patada, la linterna, la cámara libre, los mods nativos, el Cíclope y Pepe
+    /// patada, la linterna, la cámara libre, los mods nativos y el Cíclope
     pub(super) unsafe fn jg_cuadro(&mut self, m: &mut Motor3d, dt: f32) {
         if self.mapa.is_none() { return; }
         self.jg_preparar(m);
@@ -292,7 +291,6 @@ impl Juego {
         self.pat_paso();
         self.nat_paso(m, dt);
         self.cic_paso(m, dt);
-        self.pv_paso(m, dt);
         self.clib_camara(dt);
         self.jg_skin(m);
         self.jg.usar_txt = self.mirado_txt();
@@ -450,7 +448,7 @@ impl Juego {
         self.jg.lint = nuevo; self.sonido.tocar("IT_linterna", 0.5, if nuevo { 1.05 } else { 0.9 }, None);
     }
     /// las luces especiales del cuadro (Cuadro.esp): la linterna (un cono de 30 m desde los ojos hacia donde mirás; con la
-    /// cámara afuera, desde el personaje hacia su mira) y la del screamer de Pepe
+    /// cámara afuera, desde el personaje hacia su mira)
     pub(super) fn jg_esp(&self, cam: V, mira: V) -> Vec<LuzP> {
         let mut v = vec![];
         if self.jg.lint && self.jug.vida > 0.0 && self.mapa.is_some() {
@@ -471,7 +469,6 @@ impl Juego {
             Some((d2, [o[0] + f[0] * 0.3, o[1] + f[1] * 0.3, o[2] + f[2] * 0.3, 30.0, 6.8, 6.5, 5.9, 0.0, f[0], f[1], f[2], 0.42f32.cos()]))
         }).collect();
         otros.sort_by(|a, b| a.0.total_cmp(&b.0)); v.extend(otros.into_iter().take(3).map(|x| x.1));
-        if let Some(l) = self.pv_luz(cam) { v.push(l); }
         v
     }
     /// las luces puntuales de acá (los ojos y el rayo del Cíclope, la catapulta…): adelante, para que no las corte el tope
@@ -562,20 +559,19 @@ impl Juego {
         }
     }
     // ---------------- lo que se dibuja ----------------
-    /// las cosas de acá: las ruedas sueltas, el brazo de la catapulta, los lentes y los rayos del Cíclope, Pepe
+    /// las cosas de acá: las ruedas sueltas, el brazo de la catapulta, los lentes y los rayos del Cíclope
     pub(super) fn jg_items(&self, items: &mut Vec<ItemDin>, cam: V) {
-        self.des_items(items); self.ent_items(items); self.art_items(items); self.cic_items(items, cam); self.pv_items(items); self.nat_items(items);
+        self.des_items(items); self.ent_items(items); self.art_items(items); self.cic_items(items, cam); self.nat_items(items);
     }
     /// los carteles de las nucleares (bola de fuego, polvo y hongo), como bloques de partículas del motor
     pub(super) fn jg_efectos(&self, ef: &mut Vec<(u32, Vec<f32>)>, vp: &M4, cam: V) { self.nuk_bloques(ef, vp, cam); }
 
     // ---------------- el HUD ----------------
     /// lo que tapa la pantalla (debajo de los botones): el destello de la nuclear, la radiación, el verde de la bomba de Rick
-    /// Prime, el rojo del Cíclope y la cinta de Pepe
+    /// Prime y el rojo del Cíclope
     pub(super) fn jg_hud_fondo(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
         if self.mapa.is_none() { return; }
         self.ent_hud(l, u, wf, hf);
-        self.pv_hud_fondo(l, u, wf, hf);
         self.cic_hud_fondo(l, u, wf, hf);
         let rad = self.jg.nuk.rad; if rad > 0.0 { borde(l, u, wf, hf, [90.0 / 255.0, 1.0, 60.0 / 255.0], rad * 0.55 * 0.55); }
         let f = self.jg.art.flash; if f > 0.0 { let cerca = self.jg.art.flash_p.map(|p| (1.0 - dist(p, self.jg.cam_ult) / 120.0).clamp(0.25, 1.0)).unwrap_or(1.0);
@@ -583,12 +579,11 @@ impl Juego {
         let n = self.jg.nuk.flash; if n > 0.0 { l.caja(u, 0.0, 0.0, wf, hf, 0.0, [1.0, 1.0, 1.0, n.min(1.0)]); }
     }
     /// encima: el anillo de carga del Cíclope, las Opciones prendidas en el menú, los paneles (MOD y la bomba de Rick
-    /// Prime) y el subtítulo de Pepe; devuelve las tandas con otras texturas (los retratos)
+    /// Prime); devuelve las tandas con otras texturas (los retratos)
     pub(super) fn jg_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32, t: f32) -> Vec<(i64, Vec<f32>)> {
         let mut otras = vec![];
         if self.mapa.is_none() { return otras; }
         self.cic_hud(l, u, wf, hf, t);
-        self.pv_hud(l, u, wf, hf, t);
         // (las Opciones en el menú de Props: el ícono y la luz de prendida —opcLuz—)
         if let (Some(mm), None) = (&self.menu, self.ini.rec.atlas.as_ref()) { if mm.pestana == 0 && self.catalogo.get(mm.sub).map_or(false, |c| c.0 == "Opciones") {
             let p = panel(wf, hf, self.catalogo.len());
@@ -681,7 +676,6 @@ impl Juego {
         let pend = self.jg.ents.pend.take();
         self.jg = Jugabilidad { mods, skin_antes: antes, ..Jugabilidad::default() };
         self.jg.ents.pend = pend;
-        self.jg.pv.nuevo_mapa = true;
     }
 }
 

@@ -1,7 +1,7 @@
 //! El inicio de JXMod (inicio.js y clasico.js de la web): las escenas del juego de fondo que pasan solas (cada 9 s, con el
 //! fundido de 1,8 s y el agrandado lento de la 3.3), el menú clásico —el logo JXM con su cinta y su esquina rota, la línea
 //! amarilla gastada, las 8 opciones en barras negras con la punta rota y grano, en tres grupos, la elegida en amarillo; abajo
-//! la barra (los mods, el idioma, tu nombre, Discord y TikTok) y la versión; arriba a la derecha Avisos, Bugs y La grieta—
+//! la barra (los mods, el idioma, tu nombre, Discord y TikTok) y la versión; arriba a la derecha Avisos y Bugs—
 //! con sus animaciones (la entrada que rasga las barras una tras otra, el barrido de luz de la elegida, el golpe al tocar y el
 //! glitch del logo cada 11 a 19 s) y las mismas medidas de clEncajar (en % del alto, la versión apretada del celular
 //! apaisado y lo que se toca de 44 px). Los paneles que abre están en paneles_juego.rs; la pausa, en pausa_juego.rs.
@@ -22,7 +22,7 @@ pub const CL_TXT: [&str; 7] = ["Empezar partida nueva", "Buscar partida multijug
 
 /// lo que se toca en el inicio
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Pieza { Op(usize), Mods, Idioma, Nombre, Discord, TikTok, Avisos, Bugs, Grieta, Actualizar, Contenido, Novedades }
+pub enum Pieza { Op(usize), Mods, Idioma, Nombre, Discord, TikTok, Avisos, Bugs, Actualizar, Contenido, Novedades }
 
 /// cuánto se mueve (clNivel): «quieto» sin animaciones, «bajo» sólo lo corto, «pleno» todo (Patata: quieto; Bajo: bajo)
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -518,7 +518,6 @@ impl Juego {
             Pieza::TikTok => self.avisar("TikTok de JXStudios: @jxstudios1".into()),
             Pieza::Avisos => self.pn_abrir(P::Avisos),
             Pieza::Bugs => self.pn_abrir(P::Bugs { tab: 0, scroll: 0.0 }),
-            Pieza::Grieta => self.pn_abrir(P::Grieta),
             Pieza::Novedades => self.pn_abrir(P::Bugs { tab: 3, scroll: 0.0 }),
             Pieza::Contenido => self.cont_abrir(),
             Pieza::Actualizar => { if let Some(f) = &self.ini.act_pedir { f(); } self.ini.act_t = 0.0; }

@@ -742,7 +742,6 @@ impl Juego {
             "cic" => self.cic_red(de, d),
             "catap" | "omega" | "omegab" => self.art_red(k, d),
             "jalar" => self.nat_red(d),
-            "grc" => self.grieta_red(d),
             _ => {}
         }
     }

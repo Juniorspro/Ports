@@ -1297,7 +1297,7 @@ impl Personaje {
     }
 }
 
-// ---------------- poses de afuera (jugabilidad.rs: volar, el SCP, el Cíclope, la patada en primera persona, Pepe) ----------------
+// ---------------- poses de afuera (jugabilidad.rs: volar, el SCP, el Cíclope y la patada en primera persona) ----------------
 /// lo que necesitan las poses que se agregan después de `animar` (P.poseExtra de la web): leer y cambiar el giro local de
 /// cada nodo, su escala y la raíz, y rehacer las matrices y la paleta. Todo en el espacio del personaje (el mundo: base × esto)
 impl Personaje {

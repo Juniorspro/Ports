@@ -1,0 +1,101 @@
+//! Las escenas de escenas_foto.rs: mapa, cámara, hora y lo que se pone en cada una.
+use jxmod::comun::Juego;
+use jxmod::motor::Motor3d;
+
+pub type Paso<'a> = &'a mut dyn FnMut(&mut Juego, &mut Motor3d, usize);
+pub type Foto<'a> = &'a mut dyn FnMut(&mut Motor3d, &str);
+
+/// carga el mapa (hasta 20 s de cuadros) y deja la interfaz apagada
+pub fn mapa(j: &mut Juego, m: &mut Motor3d, nombre: &str, paso: Paso) -> bool {
+    if !j.poner_mapa(nombre) { println!("no hay mapa {nombre}"); return false; }
+    for _ in 0..1200 { paso(j, m, 1); if j.mapa.as_ref().map(|mp| mp.nombre == nombre).unwrap_or(false) { break; } }
+    j.aj.sin_ui = true; j.aj.fps = false; j.aj.ciclo = false; j.pjs.prueba_sin_hud = true;
+    paso(j, m, 4);
+    j.mapa.as_ref().map(|mp| mp.nombre == nombre).unwrap_or(false)
+}
+/// la cámara puesta (la de la herramienta de cámara): en `o` mirando hacia `d`
+pub fn camara(j: &mut Juego, o: [f32; 3], d: [f32; 3]) { let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1e-6); j.jg.camaras = vec![(o, [d[0] / l, d[1] / l, d[2] / l])]; j.jg.cam_sel = Some(0); }
+pub fn sin_camara(j: &mut Juego) { j.jg.cam_sel = None; j.jg.camaras.clear(); }
+
+pub fn correr(j: &mut Juego, m: &mut Motor3d, modo: &str, quiero: &dyn Fn(&str) -> bool, sal: &str, paso: Paso, foto: Foto) {
+    match modo {
+        "catalogo" => { for c in ["Vehicles", "NPCs", "Props", "Npcs", "Personajes"] { for (sub, it) in j.prueba_catalogo(c) { println!("{c}/{sub}: {:?}", it.iter().take(30).collect::<Vec<_>>()); } } }
+        "explorar" => {
+            for n in j.mapas.clone() {
+                if !quiero(&n) { continue; }
+                if !mapa(j, m, &n, paso) { continue; }
+                let sp = j.mapa.as_ref().map(|mp| mp.spawns.clone()).unwrap_or_default();
+                println!("{n}: spawns {:?}", sp.iter().take(4).collect::<Vec<_>>());
+                let (p, yaw) = sp.first().map(|s| (s.0, s.1.unwrap_or(0.0))).unwrap_or(([0.0; 3], None.unwrap_or(0.0)));
+                for (k, (dy, alto)) in [(0.0f32, 1.7f32), (std::f32::consts::PI, 1.7), (0.0, 12.0)].iter().enumerate() {
+                    let a = yaw + dy; let d = [a.sin(), if *alto > 5.0 { -0.35 } else { -0.05 }, a.cos()];
+                    camara(j, [p[0], p[1] + alto, p[2]], d); paso(j, m, 3); foto(m, &format!("{n}_{k}"));
+                }
+                sin_camara(j);
+            }
+        }
+        "fondos" | "carga" => {
+            let fondos = modo == "fondos";
+            for e in ESCENAS.iter().filter(|e| e.fondo == fondos) {
+                if !quiero(e.nom) { continue; }
+                if !mapa(j, m, e.mapa, paso) { continue; }
+                armar(j, m, e, paso);
+                let (fps, l, fun) = (30usize, 6.0f32, 1.0f32);
+                if fondos {
+                    let dir = format!("{sal}/{}", e.nom); let _ = std::fs::create_dir_all(&dir);
+                    std::fs::write(format!("{sal}/{}.json", e.nom), format!("{{\"arm\":{{\"fps\":{fps},\"L\":{l}}},\"fundido\":{fun}}}")).unwrap();
+                    let n = if std::env::var("JXM_UNO").is_ok() { 1 } else { ((l + fun) * fps as f32).round() as usize };
+                    for k in 0..n { let t = k as f32 / fps as f32; poner_cam(j, e, t / l); paso(j, m, 2); foto(m, &format!("{}/c{k:04}", e.nom)); }
+                } else { poner_cam(j, e, 0.0); paso(j, m, 6); foto(m, e.nom); }
+                sin_camara(j);
+            }
+        }
+        _ => println!("modo {modo}: nada"),
+    }
+    let _ = sal;
+}
+
+/// una escena: el mapa, la hora, la cámara (desde dónde, hacia dónde mira y cuánto se mece: vuelve al mismo lugar a los L
+/// segundos, así el bucle empalma), el jugador y lo que se pone (objetos y NPC: nombre, lugar, giro)
+pub struct Esc { pub nom: &'static str, pub fondo: bool, pub mapa: &'static str, pub hora: f32, pub cam: [f32; 3], pub mira: [f32; 3], pub mece: [f32; 2],
+    pub jug: Option<([f32; 3], f32)>, pub cosas: &'static [(&'static str, [f32; 3], f32)] }
+pub const ESCENAS: [Esc; 9] = [
+    // (los fondos del menú: lo importante a la derecha —el menú tapa el tercio izquierdo—)
+    Esc { nom: "1_ciudad", fondo: true, mapa: "RB_Ciudad", hora: 11.0, cam: [-1.5, 1.9, -9.5], mira: [6.0, 1.6, 2.0], mece: [0.6, 0.15],
+        jug: Some(([2.5, 2.0, -4.0], 0.4)), cosas: &[("Sedan", [6.5, 1.0, 0.0], 1.9), ("police_car_v5", [10.0, 1.0, 5.0], 2.6), ("npc:Business", [4.0, 2.0, 2.0], 3.4), ("npc:Jean", [7.0, 2.0, -3.0], 4.0), ("npc:PilotFemale", [1.0, 2.0, 8.0], 2.8), ("npc:Swat", [9.0, 2.0, 10.0], 3.6)] },
+    Esc { nom: "2_isla", fondo: true, mapa: "RB_Isla", hora: 16.5, cam: [0.0, 21.5, 59.0], mira: [7.0, 20.3, 70.0], mece: [0.7, 0.2],
+        jug: Some(([3.0, 20.0, 64.0], 0.6)), cosas: &[("npc:Soldier", [6.0, 20.0, 68.0], 3.2), ("npc:Prisoner01", [9.0, 20.0, 72.0], 2.4), ("Inflatable_boat", [12.0, 20.0, 78.0], 1.2), ("npc:Engineer", [4.0, 20.0, 74.0], 3.8)] },
+    Esc { nom: "3_colinas", fondo: true, mapa: "RB_Colinas", hora: 10.0, cam: [-1.0, 6.5, 0.5], mira: [5.0, 5.2, -9.0], mece: [0.6, 0.18],
+        jug: Some(([2.0, 5.0, -4.0], 2.9)), cosas: &[("Moto", [5.0, 5.0, -6.0], 1.0), ("npc:Military", [7.0, 5.0, -10.0], 3.0), ("npc:SpecialForcesW", [3.5, 5.0, -11.0], 2.2)] },
+    Esc { nom: "4_llanura", fondo: true, mapa: "RB_Llanura", hora: 16.5, cam: [-2.0, 2.0, -3.0], mira: [6.0, 1.5, 9.0], mece: [0.8, 0.15],
+        jug: Some(([2.0, 1.6, 1.0], 0.2)), cosas: &[("AW119", [12.0, 1.6, 14.0], 2.4), ("npc:Butcher", [5.0, 1.6, 4.0], 3.6), ("npc:SpecialForcesM", [7.5, 1.6, 7.0], 3.1), ("npc:Jean", [3.0, 1.6, 9.0], 2.6)] },
+    // (las fotos de la pantalla de carga: arriba van el título y el contador; lo importante, del medio para abajo)
+    Esc { nom: "01_rb_llanura", fondo: false, mapa: "RB_Llanura", hora: 12.0, cam: [-4.5, 2.5, -4.5], mira: [2.0, 1.3, 4.5], mece: [0.0, 0.0],
+        jug: Some(([0.0, 1.6, 0.0], 0.0)), cosas: &[("Sedan", [5.0, 1.6, 6.0], 2.2), ("npc:Engineer", [-3.0, 1.6, 4.0], 0.5), ("npc:Business", [2.5, 1.6, 9.0], 3.4)] },
+    Esc { nom: "02_rb_colinas", fondo: false, mapa: "RB_Colinas", hora: 15.0, cam: [1.8, 6.7, 3.5], mira: [-0.5, 5.3, -6.5], mece: [0.0, 0.0],
+        jug: Some(([0.0, 5.0, -2.0], 3.1)), cosas: &[("npc:Soldier", [-3.0, 5.0, -6.0], 2.6), ("npc:Jean", [3.0, 5.0, -8.0], 3.6)] },
+    Esc { nom: "03_rb_luna", fondo: false, mapa: "RB_Luna", hora: 12.0, cam: [-2.5, 4.5, -5.5], mira: [2.0, 3.6, 6.0], mece: [0.0, 0.0],
+        jug: Some(([0.0, 3.2, 0.0], 0.0)), cosas: &[("npc:PilotFemale", [-3.0, 3.2, 4.0], 0.8), ("npc:SpecialForcesM", [3.0, 3.2, 5.0], 3.6), ("Gyrocopter", [7.0, 3.2, 12.0], 2.0)] },
+    Esc { nom: "04_rb_ciudad", fondo: false, mapa: "RB_Ciudad", hora: 12.0, cam: [-3.5, 2.7, -12.5], mira: [1.5, 2.3, -1.0], mece: [0.0, 0.0],
+        jug: Some(([0.0, 2.0, -6.0], 0.0)), cosas: &[("Sedan", [4.0, 1.0, 0.0], 1.6), ("npc:Business", [-3.0, 2.0, -2.0], 0.4), ("npc:Swat", [2.0, 2.0, 4.0], 3.2)] },
+    Esc { nom: "07_rb_isla", fondo: false, mapa: "RB_Isla", hora: 14.0, cam: [2.0, 21.7, 55.0], mira: [0.0, 20.7, 64.0], mece: [0.0, 0.0],
+        jug: Some(([0.0, 20.0, 60.0], 0.0)), cosas: &[("npc:Prisoner01", [-3.0, 20.0, 64.0], 0.5), ("npc:Military", [3.0, 20.0, 66.0], 3.4)] },
+];
+/// pone al jugador, la hora y lo de la escena, y deja pasar 2 s para que todo se acomode
+fn armar(j: &mut Juego, m: &mut Motor3d, e: &Esc, paso: Paso) {
+    j.aj.hora = e.hora;
+    if let Some((p, yaw)) = e.jug { j.poner_ojos([p[0], p[1] + 0.72, p[2]], yaw, 0.0); j.jug.noclip = false; }
+    for (n, p, giro) in e.cosas {
+        if n.starts_with("npc:") { let o = [p[0], p[1] + 2.0, p[2]]; let fw = [giro.sin() * 0.05, -1.0, giro.cos() * 0.05]; if let Err(x) = j.poner(m, n, o, fw) { println!("  {n}: {x}"); } }
+        else if let Err(x) = j.crear_en(m, n, *p, *giro) { println!("  {n}: {x}"); }
+    }
+    paso(j, m, 120);
+}
+/// la cámara a la fracción `f` del bucle (0 a 1): se mece en una elipse chica y vuelve al principio
+fn poner_cam(j: &mut Juego, e: &Esc, f: f32) {
+    let a = f * std::f32::consts::TAU; let d = [e.mira[0] - e.cam[0], e.mira[1] - e.cam[1], e.mira[2] - e.cam[2]];
+    let l = (d[0] * d[0] + d[2] * d[2]).sqrt().max(1e-3); let lado = [-d[2] / l, 0.0, d[0] / l];
+    let (dx, dy) = (a.sin() * e.mece[0], (1.0 - a.cos()) * 0.5 * e.mece[1]);
+    let o = [e.cam[0] + lado[0] * dx, e.cam[1] + dy, e.cam[2] + lado[2] * dx];
+    camara(j, o, [e.mira[0] - o[0], e.mira[1] - o[1], e.mira[2] - o[2]]);
+}
