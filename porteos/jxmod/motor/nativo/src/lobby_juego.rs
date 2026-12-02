@@ -275,6 +275,10 @@ impl Juego {
             }
             self.ef.luz_temporal(p, 70.0, [col[0] * 3.0, col[1] * 3.0, col[2] * 3.0], 0.7);
         }
+        // (el humo de las chimeneas cercanas: sube despacio y se abre)
+        for h in lm::humos() { if (h[0] - c[0]).powi(2) + (h[2] - c[2]).powi(2) > 150.0 * 150.0 || self.azar() > dt * 2.5 { continue; }
+            let v = [0.3 + (self.azar() - 0.5) * 0.3, 1.1 + self.azar() * 0.5, 0.2 + (self.azar() - 0.5) * 0.3]; let vida = 4.0 + self.azar() * 2.0;
+            if let Some(q) = self.ef.particula(h, v, vida, 0.55, [0.86, 0.86, 0.9, 0.45], Tipo::Humo, 1.1) { q.grav = 0.0; q.fr = 0.25; } }
         // (los destellos del árbol: puntitos que se prenden y se apagan sobre las ramas)
         if cerca { self.lob.brillo += dt * 40.0; }
         while self.lob.brillo >= 1.0 {
