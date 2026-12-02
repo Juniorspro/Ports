@@ -225,6 +225,7 @@ fn tam_de(m: u32) -> f32 { let m = m as usize; if m < MATS.len() { MATS[m].tam }
 /// un modelo leído: vértices (posición en 1 m de alto, normal, UV) e índices; y su textura (WebP)
 struct Mod3 { v: Vec<([f32; 3], [f32; 3], [f32; 2])>, ix: Vec<u32>, tex: &'static [u8], caja: [f32; 2] }
 fn leer_mod(b: &'static [u8]) -> Option<Mod3> {
+    if b.len() >= 44 && &b[..4] == b"JXL2" { return leer_mod2(b); }
     if b.len() < 16 || &b[..4] != b"JXL1" { return None; }
     let u = |o: usize| u32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]) as usize; let f = |o: usize| f32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
     let (nv, ni, nt) = (u(4), u(8), u(12)); if b.len() < 16 + nv * 32 + ni * 4 + nt { return None; }
@@ -234,6 +235,21 @@ fn leer_mod(b: &'static [u8]) -> Option<Mod3> {
     let ix: Vec<u32> = (0..ni).map(|k| u(o + k * 4) as u32).collect(); o += ni * 4;
     if ix.iter().any(|&i| i as usize >= nv) { return None; }
     Some(Mod3 { v, ix, tex: &b[o..o + nt], caja })
+}
+/// JXL2 (herramientas/compactar_modelos.py): posición en u16 dentro de su caja, normal en i8, UV en u16 e índices u16
+fn leer_mod2(b: &'static [u8]) -> Option<Mod3> {
+    let u = |o: usize| u32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]) as usize; let f = |o: usize| f32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
+    let h = |o: usize| u16::from_le_bytes([b[o], b[o + 1]]) as f32 / 65535.0;
+    let (nv, ni, nt, corto) = (u(4), u(8), u(12), u(16) == 1); let (mn, tam) = ([f(20), f(24), f(28)], [f(32), f(36), f(40)]);
+    let iv = 44 + nv * 14; let fin_ix = iv + ni * if corto { 2 } else { 4 }; let ot = (fin_ix + 3) & !3;
+    if b.len() < ot + nt { return None; }
+    let mut v = Vec::with_capacity(nv); let mut caja = [0.0f32; 2];
+    for k in 0..nv { let o = 44 + k * 14; let p = [mn[0] + h(o) * tam[0], mn[1] + h(o + 2) * tam[1], mn[2] + h(o + 4) * tam[2]];
+        let n = [b[o + 6] as i8 as f32 / 127.0, b[o + 7] as i8 as f32 / 127.0, b[o + 8] as i8 as f32 / 127.0];
+        caja[0] = caja[0].max(p[0].abs()); caja[1] = caja[1].max(p[2].abs()); v.push((p, n, [h(o + 10), h(o + 12)])); }
+    let ix: Vec<u32> = (0..ni).map(|k| if corto { u16::from_le_bytes([b[iv + k * 2], b[iv + k * 2 + 1]]) as u32 } else { u(iv + k * 4) as u32 }).collect();
+    if ix.iter().any(|&i| i as usize >= nv) { return None; }
+    Some(Mod3 { v, ix, tex: &b[ot..ot + nt], caja })
 }
 fn mods() -> &'static Vec<Option<Mod3>> { static M: std::sync::OnceLock<Vec<Option<Mod3>>> = std::sync::OnceLock::new(); M.get_or_init(|| MODELOS.iter().map(|m| leer_mod(m.1)).collect()) }
 
