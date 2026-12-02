@@ -26,6 +26,7 @@ const TEX_GMOD: i64 = -3000;
 // (muñecos de trapo de cualquier modelo: gmod_rag.js)
 #[path = "gmod_rag.rs"] pub(crate) mod gmod_rag;
 #[path = "gmod_dibujo3d.rs"] pub(crate) mod gmod_dibujo3d;
+#[path = "gmod_ttf.rs"] pub(crate) mod gmod_ttf;
 // (los Pill Packs: pillpacks.js y pill_gmod.js)
 #[path = "gmod_pill.rs"] pub mod gmod_pill;
 pub use gmod_base::{lector_carpetas, LectorRb, GM_LIB};
@@ -80,6 +81,8 @@ struct Puente {
     gm_armas: Vec<(String, Option<String>, String)>,
     /// el mundo y las letras, prestados mientras corre el Lua (para las trazas y medir textos)
     mapa: Option<Mapa>, fis: Option<Fisica>, letras: Option<Letras>,
+    /// las fuentes TTF de los addons (gmod_ttf.rs): GetTextSize mide con ellas
+    ttf: gmod_ttf::Registro,
     /// el cuerpo de la física de cada objeto (y al revés)
     de_fis: HashMap<u32, ObjId>, a_fis: HashMap<ObjId, u32>,
     /// los archivos de los addons montados (sonidos y materiales)
@@ -243,6 +246,7 @@ impl Anfitrion for Puente {
     fn dibujar_2d(&mut self, c: Cmd2D) { if self.cmds.len() < 20000 { self.cmds.push(c); } }
     fn ancho_texto(&mut self, fuente: &str, s: &str) -> f64 {
         let px = css_px(fuente);
+        if let Some(t) = gmod_ttf::familia_css(fuente).and_then(|f| self.ttf.lock().ok().and_then(|r| r.get(&f).cloned())) { return t.ancho(px, s) as f64; }
         match &self.letras { Some(l) => (l.ancho(px * self.escala, s) / self.escala) as f64, None => s.chars().count() as f64 * px as f64 * 0.5 }
     }
     fn material(&mut self, ruta: &str) -> InfoMaterial {
@@ -445,7 +449,7 @@ impl Juego {
         let p = Puente {
             t: 0.0, dt: 1.0 / 60.0, t0: Instant::now(), pantalla: (1280.0, 720.0), escala: 1.0, tope_part: 3000,
             jug: jxgmod::Jugador::default(), cam: jxgmod::Camara::default(), ent: jxgmod::Entrada::default(), armas: jxgmod::Armas::default(), huesos_jug: Vec::new(), arma_mundo: None,
-            cuerpos: BTreeMap::new(), sig: 0, pedidos: vec![], cmds: vec![], gm_armas: vec![], mapa: None, fis: None, letras: None,
+            cuerpos: BTreeMap::new(), sig: 0, pedidos: vec![], cmds: vec![], gm_armas: vec![], mapa: None, fis: None, letras: None, ttf: self.gmod.mods.ttf.reg.clone(),
             de_fis: HashMap::new(), a_fis: HashMap::new(), archivos: HashMap::new(), steam: self.gmod.datos.as_ref().map(|d| d.join("gbs")), mats: HashMap::new(), prefabs: nombres, caja, datos, datos_sucio: false,
             nombre: "Jugador".into(), mapa_nombre: self.mapas.get(self.mapa_i).cloned().unwrap_or_default(), spawns, cajas: HashMap::new(), lib: self.gmod.lib.clone(),
         };
@@ -851,6 +855,9 @@ impl Juego {
                     let tam = css_px(fuente) * k;
                     let (px, py) = af_mul(&m, *x as f32, *y as f32);
                     let cc = col(color);
+                    // (con la fuente TTF del addon, si la trae)
+                    if matches!(c, Cmd2D::TextoBorde { .. }) { if [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)].iter().all(|&dd| self.gm_ttf_texto(extra, &m, fuente, s, *x as f32, *y as f32, cc, dd)) { continue; } }
+                    else if self.gm_ttf_texto(extra, &m, fuente, s, *x as f32, *y as f32, cc, (0.0, 0.0)) { continue; }
                     if matches!(c, Cmd2D::TextoBorde { .. }) { for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] { l.texto(u, px + dx, py + dy, tam, cc, s); } }
                     else { l.texto(u, px, py, tam, cc, s); }
                 }

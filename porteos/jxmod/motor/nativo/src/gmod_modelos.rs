@@ -37,6 +37,8 @@ pub struct GmModelos {
     pub mats_tri: HashMap<String, Option<super::gmod_dibujo3d::MatTri>>, pub procs: bool,
     /// los materiales de halo.Add (sumados, sin luz) por color
     pub mats_halo: HashMap<[u8; 3], i64>,
+    /// las fuentes TTF de los addons y sus letras (gmod_ttf.rs)
+    pub ttf: super::gmod_ttf::Fuentes,
     /// los objetos que esperan su modelo (uno se arma por cuadro si tarda)
     pub crear: Vec<(ObjId, String)>,
     quad: bool,
@@ -384,6 +386,7 @@ impl Juego {
         let mats: Vec<(String, [f32; 4])> = self.gmod.mods.dib.sprites.iter().map(|s| (clave_spr(&s.mat, s.color), s.color)).collect();
         for (k, c) in mats { if !self.gmod.mods.mats_spr.contains_key(&k) && self.gmod.mods.mats_spr.len() < 400 { let x = self.gm_mat_sprite(m, &k, c); self.gmod.mods.mats_spr.insert(k, x); } }
         self.gm_mats_tri(m);
+        self.gm_ttf_prep(m);
         // (los objetos que esperaban su modelo)
         let pend = std::mem::take(&mut self.gmod.mods.crear);
         for (oid, nombre) in pend {
