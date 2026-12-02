@@ -53,7 +53,11 @@ final class Actualizar {
     @SuppressWarnings("deprecation") private static long versionVieja(android.content.pm.PackageInfo p) { return p.versionCode; }
 
     /** (al abrir) se fija en silencio si hay una versión nueva: la muestra la tarjeta del inicio del juego */
+    /** cuándo se revisó por última vez (al volver a la app se revisa de nuevo si pasaron 10 minutos: si quedó abierta de fondo
+     *  también se entera de una versión nueva) */
+    private static long revisada = 0;
     static void revisar(final Activity a) {
+        revisada = System.currentTimeMillis();
         new Thread(new Runnable() { @Override public void run() {
             try { Novedad n = Novedad.leer(Novedad.pedir(Novedad.BASE + Novedad.MANIFIESTO), Locale.getDefault().getLanguage()); if (n != null && n.masNuevaQue(propio(a))) nueva = n; } catch (Exception e) { /* sin internet: nada */ }
         } }, "jxm-version").start();
@@ -94,7 +98,10 @@ final class Actualizar {
     }
 
     /** (al volver a la app) si se fue a dar el permiso de instalar, sigue */
-    static void alVolver(Activity a) { if (pendiente != null && puede(a)) { Novedad n = pendiente; pendiente = null; empezar(a, n); } }
+    static void alVolver(Activity a) {
+        if (pendiente != null && puede(a)) { Novedad n = pendiente; pendiente = null; empezar(a, n); }
+        else if (!bajando && nueva == null && System.currentTimeMillis() - revisada > 10 * 60 * 1000L) revisar(a);
+    }
 
     private static boolean puede(Activity a) { return Build.VERSION.SDK_INT < 26 || a.getPackageManager().canRequestPackageInstalls(); }
 
