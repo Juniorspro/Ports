@@ -275,10 +275,13 @@ void main() {
       float k = causticas(vW.xz * 1.1 + uSol.xz * hondo * 0.6, uCaus.z * 0.9) * exp(-hondo * 0.18) * smoothstep(0.0, 0.35, hondo) * (0.3 + 0.7 * max(n.y, 0.0)) * uCaus.y;
       col += dif * uSolC * k * (lm ? 0.3 : 0.15 + 0.4 * sh);
     }
-    if (uRP.z > 0.5 && ng.y > 0.94 && abs(vW.y - uRP.w) < 0.08) {
+    // (no sólo el piso a la altura exacta del plano: los que están cerca —la pista, la plaza, un escalón, el terreno que sube y
+    // baja— también, más suave cuanto más lejos del plano; antes, a más de 8 cm se cortaba de golpe al moverse o girar)
+    float rDy = abs(vW.y - uRP.w);
+    if (uRP.z > 0.5 && ng.y > 0.94 && rDy < 0.75) {
       float fr = 1.0 - max(dot(n, v), 0.0); fr *= fr;
       // (Definitivo: como con trazado de rayos, también los pisos ásperos reflejan —borroso, más de costado—)
-      rk = smoothstep(0.82, 0.3, uNubes.x > 0.5 ? min(rough, 0.68) : rough) * mix(0.3, 1.0, fr * fr) * uRP.z;
+      rk = smoothstep(0.82, 0.3, uNubes.x > 0.5 ? min(rough, 0.68) : rough) * mix(0.3, 1.0, fr * fr) * uRP.z * (1.0 - smoothstep(0.1, 0.75, rDy));
       // (el relieve del material ondula el reflejo, como un piso mojado de HL2)
       rOnd = (n.xz - ng.xz) * 0.06;
     }

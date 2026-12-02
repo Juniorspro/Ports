@@ -321,9 +321,9 @@ void main() {
 #ifdef SIMPLE
     if (false) {
 #else
-    if (uRP.z > 0.5 && ng.y > 0.94 && abs(vW.y - uRP.w) < 0.08) {
+    if (uRP.z > 0.5 && ng.y > 0.94 && abs(vW.y - uRP.w) < 0.75) {
 #endif
-      float fr = 1.0 - max(dot(n, v), 0.0); fr *= fr; rk = smoothstep(0.82, 0.3, min(rough, 0.68)) * mix(0.3, 1.0, fr * fr); rRough = rough; rOnd = (n.xz - ng.xz) * 0.06; }
+      float fr = 1.0 - max(dot(n, v), 0.0); fr *= fr; rk = smoothstep(0.82, 0.3, min(rough, 0.68)) * mix(0.3, 1.0, fr * fr) * (1.0 - smoothstep(0.1, 0.75, abs(vW.y - uRP.w))); rRough = rough; rOnd = (n.xz - ng.xz) * 0.06; }
 #ifndef DBG_SIN_LUCES
     for (int i = 0; i < 12; i++) {
       if (i >= uLN) break;

@@ -169,6 +169,8 @@ impl Juego {
     pub(crate) fn ent_pantalla_ancho(&self, id: u32) -> Option<f32> { self.jg.ents.lista.iter().find(|e| e.id == id && e.t == "pantalla").map(pant_w) }
     /// las cuatro esquinas de la imagen de una pantalla en el mundo (abajo izq., abajo der., arriba der., arriba izq.) y su centro
     pub(crate) fn ent_pantalla_imagen(&self, id: u32) -> Option<([V; 4], V)> {
+        // (la pantalla del cine del lobby: es del mapa, no una entidad)
+        if id == crate::comun::lobby_juego::CINE_ID { return self.en_lobby().then(crate::comun::lobby_mapa::pantalla_cine); }
         let e = self.jg.ents.lista.iter().find(|e| e.id == id && e.t == "pantalla")?;
         let w = pant_w(e); let (h, b, d, l) = pant_medidas(w); let cy = l + b + h / 2.0; let z = -d / 2.0 - 0.004;
         let ew = |x: f32, y: f32| add(e.p, qrot(e.q, [x, y, z]));

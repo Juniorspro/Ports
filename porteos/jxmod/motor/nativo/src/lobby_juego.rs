@@ -39,6 +39,9 @@ pub struct Lobby {
 }
 impl Lobby { pub fn estaba_pub(&self) -> bool { self.estaba } }
 
+/// el número de la pantalla del cine para las teles (como el de una entidad; ninguna llega tan alto)
+pub const CINE_ID: u32 = 0x0FFF_FC1E;
+
 /// lo que se puede usar en el lobby: dónde, qué dice el botón y qué contesta (por ahora, lo que viene)
 fn usables() -> Vec<([f32; 3], &'static str, &'static str)> {
     let mut v = vec![];
@@ -47,7 +50,7 @@ fn usables() -> Vec<([f32; 3], &'static str, &'static str)> {
     for (u, dv, n) in [(-42.0f32, -36.0f32, "Fútbol"), (42.0, -36.0, "Básquet"), (-42.0, 36.0, "Tenis"), (42.0, 36.0, "Vóley")] {
         let txt: &'static str = match n { "Fútbol" => "Fútbol: jugar 1v1, 2v2, 3v3 o mirar — muy pronto", "Básquet" => "Básquet: jugar o mirar — muy pronto", "Tenis" => "Tenis: jugar o mirar — muy pronto", _ => "Vóley: jugar o mirar — muy pronto" };
         v.push((lm::zona_a_mundo(1, if u < 0.0 { -5.5 } else { 5.5 }, vm + dv, 0.0), "Cancha", txt)); }
-    v.push((lm::zona_a_mundo(2, -86.0, 214.0, -10.4), "Proponer video", "Cine: proponer un video de YouTube — muy pronto"));
+    v.push((lm::zona_a_mundo(2, -86.0, 214.0, -10.4), "Poner video", "Cine: elegí un video de YouTube para la pantalla"));
     v.push((lm::zona_a_mundo(2, 62.0, 222.0 - 12.0, 0.0), "Pintar", "Casa de arte: pintar o competir — muy pronto"));
     v.push((lm::zona_a_mundo(2, 92.0, 222.0 + 4.0, 0.0), "Tocar", "Música: guitarra, bajo, piano y batería — muy pronto"));
     v.push((lm::zona_a_mundo(2, -70.0 + 20.0, 322.0, 0.0), "Autitos", "Autitos chocones: 5 minutos por vuelta — muy pronto"));
@@ -144,6 +147,8 @@ impl Juego {
     pub(super) fn lobby_usar(&mut self) -> bool {
         if !self.en_lobby() { return false; }
         let Some((k, _)) = self.lob.usable else { return false };
+        // (el cine: el buscador de YouTube de las teles, y el video en la pantalla gigante)
+        if usables().into_iter().nth(k).is_some_and(|u| u.1 == "Poner video") { self.med_abrir(true, crate::comun::paneles_juego::medios::PANT_BIT | CINE_ID); return true; }
         if let Some((_, _, dice)) = usables().into_iter().nth(k) { self.avisar(dice.to_string()); }
         true
     }

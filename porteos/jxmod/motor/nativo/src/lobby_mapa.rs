@@ -25,6 +25,17 @@ pub const ZONAS: [(&str, f32, f32, f32, f32); 5] = [("Servers", 0.0, 140.0, 255.
 pub const R_PADS: f32 = 25.0;
 
 /// de las coordenadas de una zona (u: de costado, v: hacia afuera desde el centro) al mundo
+/// la imagen de la pantalla del cine (donde se ve el video de YouTube, como las pantallas de video del juego): las 4 esquinas
+/// —abajo, abajo, arriba, arriba; con la normal hacia las butacas— y el centro, apenas delante de la tela
+pub fn pantalla_cine() -> ([[f32; 3]; 4], [f32; 3]) {
+    let (u, vm, y0, y1, hw) = (-95.46f32, 222.0f32, -8.8f32, -2.2f32, 12.5f32);
+    let mut e = [zona_a_mundo(2, u, vm + hw, y0), zona_a_mundo(2, u, vm - hw, y0), zona_a_mundo(2, u, vm - hw, y1), zona_a_mundo(2, u, vm + hw, y1)];
+    let r = |a: [f32; 3], b: [f32; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let (a, b) = (r(e[1], e[0]), r(e[3], e[0])); let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let hacia = r(zona_a_mundo(2, -70.0, vm, y0), zona_a_mundo(2, u, vm, y0));
+    if n[0] * hacia[0] + n[1] * hacia[1] + n[2] * hacia[2] < 0.0 { e = [e[1], e[0], e[3], e[2]]; }
+    (e, zona_a_mundo(2, u, vm, (y0 + y1) / 2.0))
+}
 pub fn zona_a_mundo(z: usize, u: f32, v: f32, y: f32) -> [f32; 3] {
     let a = ZONAS[z].1.to_radians(); let (s, c) = (a.sin(), a.cos());
     [s * v + c * u, y, c * v - s * u]

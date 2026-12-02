@@ -1902,6 +1902,10 @@ impl Juego {
     /// la calidad, para el HUD
     fn calidad_txt(&self) -> String { if self.aj.calidad < ajustes::PERSONAL { format!("{} {}%", ajustes::CALIDADES[self.aj.calidad], self.aj.res_efectiva()) } else { format!("personal {}%", self.aj.res_efectiva()) } }
     /// lo que tardó el cuadro entero (ms, con la espera a la pantalla) y los cuadros por segundo
+    /// ¿cuadros sincronizados con la pantalla? Con el Límite de fps en «Pantalla», o en uno igual o más alto que el refresco
+    /// —«Sin límite» incluido—: lo que pasa del refresco la pantalla no lo muestra, y sin sincronizar los cuadros llegaban a
+    /// destiempo —con JX Turbo, uno de verdad y uno intermedio pegados—: la cámara avanzaba a saltos desparejos, la vibración
+    pub fn sincro(&self) -> bool { self.aj.fps_max == 0 || self.aj.fps_max as f32 >= self.refresco.max(30.0) - 1.0 }
     pub fn medir(&mut self, ms: f32) {
         self.ms = if self.cuenta == 0 { ms } else { self.ms * 0.9 + ms * 0.1 }; self.cuenta += 1; self.n_med += 1;
         { let x = if self.fue_inter { &mut self.ms_inter } else { &mut self.ms_real }; *x = if *x == 0.0 { ms } else { *x * 0.9 + ms * 0.1 }; }
@@ -1912,7 +1916,7 @@ impl Juego {
         let t = 1000.0 / self.refresco.max(30.0); let (cr, ci) = self.costos();
         // (sin sincronizar con la pantalla —Límite de fps distinto de «Pantalla»—: JX Turbo va siempre, un intermedio por cada real,
         // y los cuadros pasan los de la pantalla aunque ella no los muestre todos)
-        if !self.aj.turbo { self.turbo_on = false; } else if self.aj.fps_max != 0 && self.mapa.is_some() { self.turbo_on = true; } else if self.mapa.is_some() && !self.recargar && cr > 0.0 {
+        if !self.aj.turbo || !self.sincro() { self.turbo_on = false; } else if self.mapa.is_some() && !self.recargar && cr > 0.0 {
             if cr > t * 1.25 { self.turbo_on = true; } else if cr < t * 0.95 { self.turbo_on = false; }
         }
         // (con JX Turbo, la resolución dinámica mira el cuadro de verdad: tiene que entrar con su intermedio en dos cuadros de la

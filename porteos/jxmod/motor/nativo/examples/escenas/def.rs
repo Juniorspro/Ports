@@ -67,6 +67,32 @@ pub fn correr(j: &mut Juego, m: &mut Motor3d, modo: &str, quiero: &dyn Fn(&str) 
             for (n, o, mira) in vistas { if !quiero(n) { continue; } camara(j, o, [mira[0] - o[0], mira[1] - o[1], mira[2] - o[2]]); paso(j, m, 4); foto(m, n); }
             sin_camara(j);
         }
+        "lobby_refl" => {
+            // (el reflejo del piso: en cada lugar, 16 rumbos un poco hacia abajo; cuenta en cuántos está y saca foto de los que no)
+            if !j.ir_al_lobby() { println!("no hay lobby"); return; }
+            for _ in 0..1200 { paso(j, m, 1); if j.mapa.as_ref().map(|mp| mp.nombre == "LB_Navidad").unwrap_or(false) { break; } }
+            j.aj.sin_ui = true; j.aj.fps = false; j.aj.ciclo = false; j.pjs.prueba_sin_hud = true; j.aj.hora = 15.5; j.jug.noclip = true;
+            let zm = jxmod::comun::lobby_mapa::zona_a_mundo;
+            for (nom, q) in [("pista", zm(2, -22.0, 192.0, 1.8)), ("autitos", zm(2, -70.0, 316.0, 1.9)), ("plaza", [14.0, 1.9, 14.0]), ("cine", zm(2, -50.0, 222.0, 1.8))] {
+                let mut si = 0; let mut no = vec![];
+                for k in 0..16 { let yaw = k as f32 * std::f32::consts::TAU / 16.0; j.poner_ojos(q, yaw, -0.3); paso(j, m, 3);
+                    if m.piso_refleja().is_some() { si += 1; } else { no.push(k); if no.len() <= 2 { foto(m, &format!("r_{nom}_{k}")); } } }
+                println!("reflejo {nom} {:?}: {si}/16 · sin reflejo en {:?}", q, no);
+            }
+        }
+        "lobby_cine" => {
+            // (la pantalla del cine con un video: con JXM_TELE_PRUEBA la imagen de prueba —arriba azul, abajo rojo, franja blanca a la izquierda—)
+            if !j.ir_al_lobby() { println!("no hay lobby"); return; }
+            for _ in 0..1200 { paso(j, m, 1); if j.mapa.as_ref().map(|mp| mp.nombre == "LB_Navidad").unwrap_or(false) { break; } }
+            j.aj.sin_ui = true; j.aj.fps = false; j.aj.ciclo = false; j.pjs.prueba_sin_hud = true; j.aj.hora = 15.5; j.jug.noclip = true;
+            let id = jxmod::comun::paneles_juego::medios::PANT_BIT | jxmod::comun::lobby_juego::CINE_ID;
+            j.med.teles.insert(id, ("prueba".into(), "prueba".into(), 0.8, -1));
+            let zm = jxmod::comun::lobby_mapa::zona_a_mundo;
+            for (n, o, mira) in [("c1_butacas", [176.6, -1.2, -146.1], [207.3, -6.5, -123.8]), ("c2_costado", zm(2, -70.0, 232.0, -6.0), zm(2, -95.0, 218.0, -5.5)), ("c3_primera", zm(2, -86.0, 214.0, -8.6), zm(2, -95.0, 222.0, -5.0))] {
+                let d = [mira[0] - o[0], mira[1] - o[1], mira[2] - o[2]]; j.poner_ojos(o, d[0].atan2(d[2]), d[1].atan2((d[0] * d[0] + d[2] * d[2]).sqrt())); paso(j, m, 6);
+                println!("{n}: teles {} · esquinas {:?}", j.med.teles.len(), j.med.esq_mundo.get(&id).map(|e| e.1)); foto(m, n); }
+            sin_camara(j);
+        }
         "lobby_juego" => {
             if !j.ir_al_lobby() { println!("no hay lobby"); return; }
             for _ in 0..1200 { paso(j, m, 1); if j.en_lobby() { break; } }
