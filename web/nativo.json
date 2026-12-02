@@ -1,9 +1,9 @@
 {
- "codigo": 26112754,
- "version": "0.87",
+ "codigo": 26112755,
+ "version": "0.88",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 100364388,
- "sha256": "3b1091152d76f36b922ea24ded2bc4badbc87fdbdd1e82366e73d544cdf94aac",
- "notas_es": "Pill Packs: cada pack con su propio HUD (FNAF, Terror, Acción, Más y los del Workshop) y niveles por personaje; fuego en los efectos de partículas de los addons.",
- "notas_en": "Pill Packs: each pack with its own HUD (FNAF, Terror, Action, More and Workshop ones) and levels per character; fire in addon particle effects."
+ "tam": 100368484,
+ "sha256": "b05443d37038bb5105a885a3cb4b9387e3622fde1e2082cf107faf9f2138339b",
+ "notas_es": "Chat rápido: el botón de chat abre frases de un toque (¡Hola!, Seguime, ¡Ayuda!, GG…) sin teclado; Escribir… abre el teclado.",
+ "notas_en": "Quick chat: the chat button opens one-tap phrases (Hi!, Follow me, Help!, GG…) without a keyboard; Write… opens the keyboard."
 }

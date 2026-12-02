@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.88",
+  "f": "2026-12-02",
+  "es": "Chat rápido: el botón de chat ahora abre frases de un toque (¡Hola!, ¡Vení!, Seguime, ¡Ayuda!, Jajaja, GG, ¡Bien ahí!, Esperá, ¿Jugamos?, Cuidado, ¡Gracias!, Me voy, chau) para hablar sin teclado; «Escribir…» abre el teclado como antes.",
+  "en": "Quick chat: the chat button now opens one-tap phrases (Hi!, Come!, Follow me, Help!, Haha, GG, Nice!, Wait, Shall we play?, Careful, Thanks!, Bye) to talk without a keyboard; «Write…» opens the keyboard as before."
+ },
+ {
   "v": "0.87",
   "f": "2026-12-02",
   "es": "Pill Packs: cada pack tiene su propio HUD, distinto por completo: FNAF como el monitor de la oficina de seguridad (energía, uso, reloj de la noche y botones de cámara), Terror como una cinta VHS (REC, contador, latido y miedo), Acción con la barra de energía y las habilidades en círculos, Más de dibujo animado (corazones y monedas) y los del Workshop estilo GMod con el color de su pack. Niveles del 1 al 10 por personaje: más daño, poder y vida. Fuego en los efectos de partículas de los addons.",
