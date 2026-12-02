@@ -1,6 +1,10 @@
 package com.jxmod.nativo;
 
 import android.app.Activity;
+import android.app.Presentation;
+import android.content.Context;
+import android.hardware.display.DisplayManager;
+import android.hardware.display.VirtualDisplay;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.SurfaceTexture;
@@ -36,6 +40,9 @@ public class Medios {
     private static final HashMap<Integer, String> estado = new HashMap<Integer, String>();
     private static final HashMap<Integer, PopupWindow> teles = new HashMap<Integer, PopupWindow>();
     private static final HashMap<Integer, WebView> webs = new HashMap<Integer, WebView>();
+    // (la tele dentro del mundo: la pantalla virtual de cada una —su salida es la textura— y la ventana del WebView en ella)
+    private static final HashMap<Integer, VirtualDisplay> vds = new HashMap<Integer, VirtualDisplay>();
+    private static final HashMap<Integer, Presentation> pres = new HashMap<Integer, Presentation>();
     private static final HashMap<Integer, String> testado = new HashMap<Integer, String>();
     /** el video de cada tele (para volver a ponerlo al volver a la app) y las que se cerraron al irse */
     private static final HashMap<Integer, String> vids = new HashMap<Integer, String>(), dormidas = new HashMap<Integer, String>();
@@ -94,7 +101,17 @@ public class Medios {
             try {
                 // (dentro del mundo sólo las que se ven —una tele, una pantalla de video—; las escondidas —Mi música, la radio de
                 // YouTube, la música de los emotes— siguen como antes, sin textura)
-                final boolean enTex = teleEnTextura() && (id & 0x40000000) == 0 && id < 0x7fff0000; WebView w = enTex ? new TeleVista(a) : new WebView(a); w.setBackgroundColor(Color.BLACK);
+                final boolean enTex = teleEnTextura() && (id & 0x40000000) == 0 && id < 0x7fff0000;
+                // (dentro del mundo: el WebView en una pantalla virtual cuya salida es la textura de la tele —Android compone ahí
+                // todo, también el video, que en los Android nuevos va en otra capa y dibujado a mano en la textura quedaba negro—;
+                // si no se puede, como antes: dibujado a mano)
+                VirtualDisplay vd = null; Presentation pr = null;
+                if (enTex) try {
+                    Surface s0; synchronized (Medios.class) { s0 = sups.get(id); }
+                    DisplayManager dm = (DisplayManager) a.getSystemService(Context.DISPLAY_SERVICE);
+                    vd = dm.createVirtualDisplay("jxtele" + id, TW, TH, 160, s0, 0); pr = new Presentation(a, vd.getDisplay());
+                } catch (Throwable t) { if (vd != null) try { vd.release(); } catch (Throwable t2) { } vd = null; pr = null; }
+                WebView w = pr != null ? new WebView(pr.getContext()) : enTex ? new TeleVista(a) : new WebView(a); w.setBackgroundColor(Color.BLACK);
                 if (enTex) { synchronized (Medios.class) { ((TeleVista) w).sup = sups.get(id); } }
                 WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setDomStorageEnabled(true);
                 w.setWebChromeClient(new WebChromeClient());
@@ -137,6 +154,11 @@ public class Medios {
                 // (escondida: con el tamaño fijo, una ventanita de 1 píxel en la esquina —el reproductor sigue de 640×360 y la
                 // ventana se ve, así el video no se frena—; sin él, afuera de la pantalla y de 256 px, como antes)
                 // (dentro del mundo: la ventana de su tamaño, transparente y sin tocar, en la esquina —el WebView no se dibuja ahí—)
+                if (pr != null) {
+                    boolean ok = false; try { pr.setContentView(w, new ViewGroup.LayoutParams(TW, TH)); pr.show(); ok = true; } catch (Throwable t) { }
+                    if (ok) { vds.put(id, vd); pres.put(id, pr); webs.put(id, w); vids.put(id, v0); return; }
+                    try { vd.release(); } catch (Throwable t) { } try { w.destroy(); } catch (Throwable t) { } return;
+                }
                 if (enTex) { FrameLayout f = new FrameLayout(a); f.addView(w, new FrameLayout.LayoutParams(TW, TH)); cont = f; }
                 PopupWindow p = enTex ? new PopupWindow(cont, TW, TH, false) : new PopupWindow(cont, fijo ? 1 : 256, fijo ? 1 : 256, false); p.setTouchable(false); p.setFocusable(false); p.setClippingEnabled(false);
                 View raiz = a.getWindow().getDecorView(); p.showAtLocation(raiz, Gravity.TOP | Gravity.LEFT, enTex || fijo ? 0 : -4000, enTex || fijo ? 0 : -4000);
@@ -173,7 +195,7 @@ public class Medios {
             SurfaceTexture st = new SurfaceTexture(tex); st.setDefaultBufferSize(TW, TH);
             st.setOnFrameAvailableListener(new SurfaceTexture.OnFrameAvailableListener() { @Override public void onFrameAvailable(SurfaceTexture x) { nuevos.add(id); } });
             final Surface s = new Surface(st); sts.put(id, st); sups.put(id, s);
-            a.runOnUiThread(new Runnable() { @Override public void run() { WebView w = webs.get(id); if (w instanceof TeleVista) { ((TeleVista) w).sup = s; w.invalidate(); } } });
+            a.runOnUiThread(new Runnable() { @Override public void run() { VirtualDisplay vd = vds.get(id); if (vd != null) { try { vd.setSurface(s); } catch (Throwable t) { } return; } WebView w = webs.get(id); if (w instanceof TeleVista) { ((TeleVista) w).sup = s; w.invalidate(); } } });
             return true;
         } catch (Throwable t) { return false; }
     }
@@ -187,7 +209,7 @@ public class Medios {
     public static void teleTexSoltar(final Activity a, final int id) {
         final SurfaceTexture st; final Surface s; synchronized (Medios.class) { st = sts.remove(id); s = sups.remove(id); }
         if (st != null) try { st.release(); } catch (Throwable t) { }
-        a.runOnUiThread(new Runnable() { @Override public void run() { WebView w = webs.get(id); if (w instanceof TeleVista) ((TeleVista) w).sup = null; if (s != null) s.release(); } });
+        a.runOnUiThread(new Runnable() { @Override public void run() { VirtualDisplay vd = vds.get(id); if (vd != null) try { vd.setSurface(null); } catch (Throwable t) { } WebView w = webs.get(id); if (w instanceof TeleVista) ((TeleVista) w).sup = null; if (s != null) s.release(); } });
     }
     /** dónde se ve la pantalla de la tele (píxeles de la pantalla) y si se ve */
     public static void teleLugar(final Activity a, final int id, final int x, final int y, final int w, final int h, final boolean ve) {
@@ -250,7 +272,10 @@ public class Medios {
     public static void teleParar(final Activity a, final int id) { a.runOnUiThread(new Runnable() { @Override public void run() { vids.remove(id); dormidas.remove(id); teleCerrar(id); } }); }
     private static void teleCerrar(int id) {
         PopupWindow p = teles.remove(id); WebView w = webs.remove(id); synchronized (Medios.class) { testado.remove(id); }
+        Presentation pr = pres.remove(id); VirtualDisplay vd = vds.remove(id);
         try { if (p != null) p.dismiss(); } catch (Throwable t) { }
         try { if (w != null) { w.loadUrl("about:blank"); ViewGroup g = (ViewGroup) w.getParent(); if (g != null) g.removeView(w); w.destroy(); } } catch (Throwable t) { }
+        try { if (pr != null) pr.dismiss(); } catch (Throwable t) { }
+        try { if (vd != null) vd.release(); } catch (Throwable t) { }
     }
 }

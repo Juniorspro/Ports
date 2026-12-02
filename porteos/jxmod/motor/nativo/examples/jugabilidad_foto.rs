@@ -280,6 +280,14 @@ fn main() {
                 ("cerca", [ep[0] - f[0] * 1.0 - r[0] * 0.6, ep[1] + 1.2, ep[2] - f[2] * 1.0 - r[2] * 0.6], [ep[0], ep[1] + 1.4, ep[2]])] {
                 mirar(&mut j, o, mira); paso(&mut j, &mut m, 3); foto(&mut m, &format!("pantalla_video_{n}")); }
             println!("pantalla: esquinas {:?}", j.med.esq_mundo.get(&(jxmod::comun::paneles_juego::medios::PANT_BIT | id)));
+            // (JXM_TELE_VIDEO: una toma de 160 cuadros con el video en la tele, acercándose y rodeándola —para armar un video—)
+            if std::env::var_os("JXM_TELE_VIDEO").is_some() {
+                j.aj.sin_ui = false; let _ = std::fs::create_dir_all(format!("{}/toma", std::env::args().nth(1).unwrap_or_default()));
+                for k in 0..160 { let t = k as f32 / 159.0; let ang = -0.9 + 1.5 * t; let d = 6.5 - 3.0 * t;
+                    let o = [ep[0] - (f[0] * ang.cos() - r[0] * ang.sin()) * d, ep[1] + 1.7, ep[2] - (f[2] * ang.cos() - r[2] * ang.sin()) * d];
+                    mirar(&mut j, o, [ep[0], ep[1] + 1.4, ep[2]]); paso(&mut j, &mut m, 1); foto(&mut m, &format!("toma/f{k:03}")); }
+                j.aj.sin_ui = true;
+            }
             // (la de otro de la sala: llega por la red con su video y se ve igual, a 4 m al costado)
             let f2 = [j.jug.yaw.sin(), 0.0, j.jug.yaw.cos()]; let otra = [ep[0] - f2[2] * 4.5, ep[1], ep[2] + f2[0] * 4.5];
             let x = serde_json::json!({ "n": 7, "d": { "t": "pantalla", "p": otra, "yaw": j.jug.yaw + std::f32::consts::PI, "prm": { "w": 2.0 } }, "v": "yt:9bZkp7q19f0", "tt": "de otro" });

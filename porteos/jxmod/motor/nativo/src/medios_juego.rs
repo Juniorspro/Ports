@@ -119,6 +119,8 @@ pub struct Medios {
     pub esq_mundo: HashMap<u32, ([V; 4], bool)>, texs: HashMap<u32, u32>, en_tex: Option<bool>, tex_prueba: u32,
     /// (la tele en textura) por pantalla: cuántas veces seguidas se midió negra mientras reproduce y si alguna vez no lo estuvo
     negro: HashMap<u32, (u32, bool)>,
+    /// (pruebas en la compu: JXM_TELE_FOTOS) los cuadros de un video, ya subidos
+    tex_fotos: Vec<u32>,
 }
 
 impl Juego {
@@ -381,7 +383,13 @@ impl Juego {
                 if self.med.tex_prueba == 0 { let (w, h) = (64u32, 36u32); let mut px = vec![0u8; (w * h * 4) as usize];
                     for y in 0..h { for x in 0..w { let k = ((y * w + x) * 4) as usize; let c = if x < 6 { [255, 255, 255] } else if y < h / 2 { [40, 90, 230] } else { [220, 40, 40] }; px[k..k + 4].copy_from_slice(&[c[0], c[1], c[2], 255]); } }
                     self.med.tex_prueba = m.textura_comun(w, h, &px); }
-                for (_, (esq, ve)) in self.med.esq_mundo.iter() { if *ve { v.push(jxmotor::escena::Pantalla { esq: *esq, tex: self.med.tex_prueba, externa: false }); } }
+                // (JXM_TELE_FOTOS=carpeta: los cuadros de un video de verdad —PNG—, uno cada 4 cuadros del juego)
+                if self.med.tex_fotos.is_empty() { if let Some(d) = std::env::var_os("JXM_TELE_FOTOS") {
+                    let mut l: Vec<std::path::PathBuf> = std::fs::read_dir(d).map(|r| r.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "png")).collect()).unwrap_or_default(); l.sort();
+                    for f in l { if let Some((w, h, px)) = std::fs::read(&f).ok().and_then(|b| personajes::accesorio::decodificar(&b, "image/png", 1024)) { let t = m.textura_comun(w, h, &px); if t != 0 { self.med.tex_fotos.push(t); } } }
+                } }
+                let tex = if self.med.tex_fotos.is_empty() { self.med.tex_prueba } else { self.med.tex_fotos[(self.med.cuadro as usize / 4) % self.med.tex_fotos.len()] };
+                for (_, (esq, ve)) in self.med.esq_mundo.iter() { if *ve { v.push(jxmotor::escena::Pantalla { esq: *esq, tex, externa: false }); } }
             }
             None => {}
         }
