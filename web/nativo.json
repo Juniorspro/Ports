@@ -1,9 +1,9 @@
 {
- "codigo": 26112763,
- "version": "0.96",
+ "codigo": 26112764,
+ "version": "0.97",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99201196,
- "sha256": "e7cb907dbd2db19323bf122fbee31b41071f728856514421b761e17dab1e26fe",
- "notas_es": "Armas propias, miras de Warzone y movimiento de CoD",
- "notas_en": "Own weapons, Warzone scopes and CoD movement"
+ "tam": 99209388,
+ "sha256": "bccd70fe0d04599067e22dd7cfacd2db043b8ce23ec1a97debefc7b2204d33fc",
+ "notas_es": "Armas bien agarradas, apuntar corriendo y miras centradas",
+ "notas_en": "Weapons held properly, aim while running and centered sights"
 }
