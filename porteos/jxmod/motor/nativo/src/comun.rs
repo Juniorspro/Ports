@@ -1293,6 +1293,8 @@ impl Juego {
         if let Some(mp) = &self.mapa { 'escena: {
             // (el campo de visión: el de Ajustes, más cerrado apuntando y 18° con la mira del francotirador; va de a poco)
             let z = if self.vr.on { (self.aj.fov as f32).max(80.0) } else if self.armas.zoom { 18.0 } else if let Some(f) = self.gmod.calc.as_ref().and_then(|c| c.fov) { f as f32 } else if let Some(f) = self.gmod.gm.as_ref().map(|g| g.fov_lua()).filter(|f| *f > 0.0) { f as f32 } else { self.aj.fov as f32 * (1.0 - 0.27 * self.armas.ap_k) };
+            // (la sensación de velocidad, como CoD: el campo visual se abre deslizando y en el sprint táctico)
+            let z = if self.armas.zoom || self.vr.on { z } else { z + 8.0 * self.jug.desl_k + 6.0 * self.jug.tac_k };
             if self.fov_b == 0.0 { self.fov_b = z; } self.fov_b += (z - self.fov_b) * (dt * if (z - self.fov_b).abs() > 10.0 { 12.0 } else { 4.0 }).min(1.0);
             let p = persp(self.fov_b.to_radians(), if self.vr.on { wf * 0.5 } else { wf } / hf.max(1.0), 0.08, mp.lejos * 1.05);
             // (la cámara: en primera, los ojos; en tercera, 3,1 m atrás; de frente, 2,6 m adelante mirándote —jugadorCamara—;
@@ -1325,7 +1327,10 @@ impl Juego {
             // (el temblor de las explosiones)
             let cam = if self.temblor > 0.001 { let k = self.temblor * 0.06; [cam[0] + tj[0] * k, cam[1] + tj[1] * k, cam[2] + tj[2] * k] } else { cam };
             self.temblor = (self.temblor - dt * 1.5).max(0.0); if self.golpe_t > 0.0 { self.golpe_t -= dt; }
-            let vista = m4::mirar(cam, [cam[0] + mira[0], cam[1] + mira[1], cam[2] + mira[2]], [0.0, 1.0, 0.0]);
+            // (deslizando, la cámara se inclina un poco de costado, como CoD)
+            let arriba = { let rl = 0.1 * self.jug.desl_k * if self.camara_ef() == 0 { 1.0 } else { 0.0 }; if rl.abs() < 1e-4 { [0.0, 1.0, 0.0] } else {
+                let r = [mira[2], 0.0, -mira[0]]; let l = (r[0] * r[0] + r[2] * r[2]).sqrt().max(1e-5); [r[0] / l * rl.sin(), rl.cos(), r[2] / l * rl.sin()] } };
+            let vista = m4::mirar(cam, [cam[0] + mira[0], cam[1] + mira[1], cam[2] + mira[2]], arriba);
             self.vr.ojos = vr_juego::ojos(&self.vr, &p, cam, mira);
             // (JX Turbo: en un cuadro intermedio no se arma la escena —el motor corre el último cuadro a esta cámara—; lo que avanza
             // con el tiempo y se salta —los NPC, los efectos— lo recupera el próximo real. Después de un salto de la cámara —más de

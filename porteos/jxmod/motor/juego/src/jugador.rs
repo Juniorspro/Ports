@@ -29,7 +29,7 @@ pub struct Jugador {
     /// el sprint táctico (como Warzone): cuánto queda (segundos; se recarga solo o al cancelar un deslizamiento) y si va
     /// ahora (0 a 1, suave: el arma va levantada), los deslizamientos cancelados con un salto y el trepar a un borde
     /// (desde, hasta, de 0 a 1) con cuándo fue el último
-    pub tac_carga: f32, pub tac_k: f32, pub cancelados: u32, pub trepa: Option<(V, V, f32)>, trepa_t: f32, pub trepados: u32, /** los pies la última vez en el piso */ suelo_y: f32,
+    pub tac_carga: f32, pub tac_k: f32, pub cancelados: u32, /** deslizamientos y zambullidas (para los sonidos y las pruebas) */ pub deslizados: u32, pub zambullidas: u32, pub trepa: Option<(V, V, f32)>, trepa_t: f32, pub trepados: u32, /** los pies la última vez en el piso */ suelo_y: f32,
     pub noclip: bool,
     // la cámara
     ojo_esc: f32, caida_v: f32, caida_p: f32, bob: f32, bob_k: f32, ag_k: f32,
@@ -56,8 +56,8 @@ impl Default for Jugador { fn default() -> Self { Jugador::nuevo() } }
 impl Jugador {
     pub fn nuevo() -> Jugador {
         let mut j = Jugador { pos: [0.0, 5.0, 0.0], vel: [0.0; 3], yaw: 0.0, pitch: 0.0, suelo: false, suelo_n: [0.0, 1.0, 0.0], radio: 0.45, medio: 0.5,
-            vel_max: 6.0, acel: 18.0, salto: 1.1, esf: vec![(-0.5, true), (0.0, false), (0.5, false)], esf_ag: vec![], ojo_alto: 1.67, ojo_ag: 0.0, tam: 1.0,
-            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, desl_k: 0.0, tac_carga: TAC_MAX, tac_k: 0.0, cancelados: 0, trepa: None, trepa_t: -9.0, trepados: 0, suelo_y: 0.0, noclip: false,
+            vel_max: 6.0, acel: 24.0, salto: 1.1, esf: vec![(-0.5, true), (0.0, false), (0.5, false)], esf_ag: vec![], ojo_alto: 1.67, ojo_ag: 0.0, tam: 1.0,
+            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, desl_k: 0.0, tac_carga: TAC_MAX, tac_k: 0.0, cancelados: 0, deslizados: 0, zambullidas: 0, trepa: None, trepa_t: -9.0, trepados: 0, suelo_y: 0.0, noclip: false,
             ojo_esc: 0.0, caida_v: 0.0, caida_p: 0.0, bob: 0.0, bob_k: 0.0, ag_k: 0.0, grav: 1.0, golpe: 0.0,
             aguas: vec![], nada: false, hondo: 0.0, vadeo: 1.0, aire: 12.0, ahogo_t: 0.0, tiempo_salida: 0.0, vida: 100.0, saltos: 0, ahogos: 0, blindaje: 150.0, placas: 5, sin_dano: 99.0 };
         j.ag_esf(); j
@@ -269,7 +269,8 @@ impl Jugador {
             if let Some(b) = self.borde(m, f, fw) { self.trepa = Some((self.pos, b, 0.0)); self.trepa_t = self.reloj; self.trepados += 1; return; }
         }
         // (el sprint táctico: con la palanca al fondo yendo para adelante, mientras quede; se recarga despacio sin usarlo)
-        let tac = ent.tactico && ent.correr && ent.y > 0.5 && self.tac_carga > 0.0 && !ent.apunta && !self.agachado && (self.suelo || self.t_aire < 0.3);
+        // (en cualquier dirección, como el «omnimovimiento» de CoD: basta la palanca al fondo)
+        let tac = ent.tactico && ent.correr && (ent.x * ent.x + ent.y * ent.y).sqrt() > 0.7 && self.tac_carga > 0.0 && !ent.apunta && !self.agachado && (self.suelo || self.t_aire < 0.3);
         if tac { self.tac_carga = (self.tac_carga - dt).max(0.0); } else { self.tac_carga = (self.tac_carga + dt * TAC_MAX / TAC_RECARGA).min(TAC_MAX); }
         self.tac_k += ((tac as u8 as f32) - self.tac_k) * (dt * 9.0).min(1.0);
         let mut wish = [fw[0] * ent.y + rgt[0] * ent.x, 0.0, fw[2] * ent.y + rgt[2] * ent.x];
@@ -278,7 +279,14 @@ impl Jugador {
         // agachado, despacio y con los ojos casi en el piso. Al terminar se para sólo si cabe)
         let hv = (self.vel[0] * self.vel[0] + self.vel[2] * self.vel[2]).sqrt();
         if ent.deslizar && self.suelo && !self.noclip && self.desliz <= 0.0 && hv > 3.0 {
-            let k = (hv * 1.3).max(9.5) / hv; self.vel[0] *= k; self.vel[2] *= k; self.desliz = 0.9; self.tumbado = false;
+            // (como CoD: un envión hacia donde se empuja la palanca —o hacia donde iba—, más largo)
+            let s = (hv * 1.25).max(10.5); let d = if wl > 0.3 { wish } else { [self.vel[0] / hv, 0.0, self.vel[2] / hv] };
+            self.vel[0] = d[0] * s; self.vel[2] = d[2] * s; self.desliz = 1.05; self.tumbado = false; self.deslizados += 1;
+        }
+        // (zambullida, como CoD: cuerpo a tierra corriendo es tirarse para adelante y caer acostado)
+        if ent.tumbado && !self.tumbado && self.suelo && !self.noclip && hv > 6.5 {
+            let d = if wl > 0.3 { wish } else { [self.vel[0] / hv, 0.0, self.vel[2] / hv] }; let s = (hv * 1.1).max(8.0);
+            self.vel = [d[0] * s, 3.4, d[2] * s]; self.suelo = false; self.tiempo_suelo = 0.0; self.salto_t = self.reloj; self.zambullidas += 1;
         }
         if self.desliz > 0.0 { self.desliz -= dt; if hv < 2.4 || !self.suelo && self.t_aire > 0.3 { self.desliz = 0.0; } }
         // (cancelar el deslizamiento saltando, como Warzone: sigue con el envión, se para y recarga el sprint táctico)
@@ -296,7 +304,11 @@ impl Jugador {
             self.pos = add(self.pos, esc(self.vel, dt)); return;
         }
         let acel = if self.desliz > 0.0 { 0.0 } else if self.suelo { self.acel } else { self.acel * 0.35 };
-        if self.desliz > 0.0 && self.suelo { let k = (-dt * 1.1).exp(); self.vel[0] *= k; self.vel[2] *= k; }
+        if self.desliz > 0.0 && self.suelo {
+            let k = (-dt * 1.1).exp(); self.vel[0] *= k; self.vel[2] *= k;
+            // (deslizando se dobla un poco hacia la palanca)
+            if wl > 0.3 { let hv2 = (self.vel[0] * self.vel[0] + self.vel[2] * self.vel[2]).sqrt(); let t = (dt * 2.0).min(1.0); let nx = self.vel[0] / hv2.max(1e-4) * (1.0 - t) + wish[0] * t; let nz = self.vel[2] / hv2.max(1e-4) * (1.0 - t) + wish[2] * t; let nl = (nx * nx + nz * nz).sqrt().max(1e-4); self.vel[0] = nx / nl * hv2; self.vel[2] = nz / nl * hv2; }
+        }
         let (tx, tz) = (wish[0] * vmax * wl, wish[2] * vmax * wl);
         let (dvx, dvz) = (tx - self.vel[0], tz - self.vel[2]); let dl = (dvx * dvx + dvz * dvz).sqrt();
         let mx = acel * dt * if self.suelo || wl > 0.0 { 1.0 } else { 0.2 };
@@ -421,5 +433,22 @@ mod pruebas_warzone {
         j.tac_carga = 0.5; j.paso(&m, 1.0 / 60.0, &Entrada { y: 1.0, correr: true, saltar: true, ..Default::default() });
         println!("deslizando {d:.2} s → cancelado {} · {:.2} m/s · táctico {:.2} · agachado {}", j.cancelados, hv(&j), j.tac_carga, j.ag_col);
         assert!(d > 0.5 && j.cancelados == 1 && j.desliz <= 0.0 && j.tac_carga > TAC_MAX - 0.1 && hv(&j) > corre * 0.95 && !j.ag_col);
+    }
+    #[test]
+    fn omnimovimiento_y_zambullida() {
+        let m = mundo(0.01); let mut j = Jugador::nuevo(); j.aparecer(&m, [0.0, 0.0, -25.0], Some(0.0)); correr_hasta(&mut j, &m, 0.5, Entrada::default());
+        let hv = |j: &Jugador| (j.vel[0] * j.vel[0] + j.vel[2] * j.vel[2]).sqrt();
+        // (sprint táctico de costado)
+        correr_hasta(&mut j, &m, 1.0, Entrada { x: 1.0, correr: true, tactico: true, ..Default::default() }); let lado = hv(&j);
+        // (deslizarse hacia atrás a la izquierda: va para donde empuja la palanca)
+        correr_hasta(&mut j, &m, 0.5, Entrada { y: 1.0, correr: true, ..Default::default() });
+        j.paso(&m, 1.0 / 60.0, &Entrada { x: -0.7, y: -0.7, correr: true, deslizar: true, ..Default::default() }); let dv = j.vel;
+        correr_hasta(&mut j, &m, 1.2, Entrada::default());
+        // (zambullida: cuerpo a tierra corriendo)
+        correr_hasta(&mut j, &m, 1.0, Entrada { y: 1.0, correr: true, ..Default::default() }); let antes = hv(&j);
+        j.paso(&m, 1.0 / 60.0, &Entrada { y: 1.0, correr: true, tumbado: true, ..Default::default() }); let (vy, h0) = (j.vel[1], hv(&j));
+        correr_hasta(&mut j, &m, 1.0, Entrada { tumbado: true, ..Default::default() });
+        println!("táctico de costado {lado:.2} m/s · deslizar atrás-izquierda vel {:?} · zambullida: {antes:.2} → {h0:.2} m/s, sube {vy:.2} · acostado {} ({} zambullidas)", dv, j.tumbado, j.zambullidas);
+        assert!(lado > 9.0 && dv[2] < -5.0 && j.zambullidas == 1 && vy > 3.0 && h0 > antes && j.tumbado);
     }
 }
