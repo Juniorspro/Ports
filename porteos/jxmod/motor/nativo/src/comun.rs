@@ -67,6 +67,7 @@ use herramientas::{Herramientas, Logica, Valor};
 #[path = "mapas_jx.rs"] pub mod mapas_jx;
 /// el lobby navideño (Frutiger Aero): el mapa armado en código y lo que pasa en él
 #[path = "lobby_mapa.rs"] pub mod lobby_mapa;
+#[path = "lobby_juego.rs"] pub mod lobby_juego;
 // (el pad de memes: memes.js)
 #[path = "memes_juego.rs"] pub mod memes_juego;
 // (la partida en el Wi-Fi: lan.js)
@@ -309,6 +310,8 @@ pub struct Juego {
     pub npcs: Npcs, npc_skins: Skins, pub vehs: Vehiculos, pub aguas: Aguas, usar_ve: bool, pila: Vec<(bool, u32)>, vp_ult: M4,
     /// los efectos (efectos.rs: partículas, fogonazos, trazas, impactos, explosiones, marcas) y si su atlas está en el motor
     pub ef: Efectos, ef_atlas: bool,
+    /// el lobby navideño (lobby_juego.rs)
+    pub lob: lobby_juego::Lobby,
     /// la Tool Gun (herramientas.rs) y el número del próximo objeto
     pub her: Herramientas, sig_id: u32,
     /// los proyectiles en el aire (cohetes, flechas), los barriles por explotar (id, cuándo), el temblor de la cámara, el
@@ -421,7 +424,7 @@ impl Juego {
             fis: Fisica::nueva(), cat_fis: None, acum_fis: 0.0, armas: Armas::default(), ojos_ult: [0.0; 3], acu_d: [crate::acustica::LEJOS; 14], acu_i: 0, acu_t: 0.0,
             pj: None, pj_cargados: personaje::Cargados::default(), camara: 0, nado: None, skin: "Hero".into(),
             npcs: Npcs::nuevo(&serde_json::Value::Null, 1), npc_skins: Skins::nuevo(1, 512), vehs: Vehiculos::nuevo(), ondas: Vec::new(), onda_t: 0.0, gi: Default::default(), aguas: Aguas::de_cajas(&[]), usar_ve: false, pila: vec![], vp_ult: m4::id(), ef: Efectos::nuevo(0x0ef), ef_atlas: false,
-            her: Herramientas::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), pri: Default::default(), emu: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
+            her: Herramientas::default(), lob: Default::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), pri: Default::default(), emu: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
             armas_ico: false, armas_ico_h: 256, hud_ico: false, aero: None, aero_tiro: 9.0, aero_abre: 0.0, vista: None, vista_cargados: vista::Cargados::default(), clips: vista::Clips::default(), rec_vuelve: false, clip_ya: "", sway: [0.0; 5], bob_arma: 0.0, mdx: 0.0, tubo_ok: false,
             aj, ajustes: None, sonido: crate::sonido::Sonido::mudo(), amb_t: 3.0, paso_d: 0.0, aire_t: 0.0, vy_aire: 0.0, golpe_max: 0.0, saltos_vistos: 0, ahogos_vistos: 0, nadaba: false, brazada_t: 0.0, azar: 0x9e3779b9 };
         // los mapas: todos los de la web (DATA.esc), primero los RB (los de la versión personal); empieza en el último elegido
@@ -482,6 +485,7 @@ impl Juego {
 
     // —— el tacto (coordenadas en píxeles de la pantalla) ——
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, w: f32, h: f32) {
+        if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && self.lobby_toque(x, y, w, h) { return; }
         // (mientras se miden los gráficos está la pantalla de carga: no se toca nada)
         if self.gfxa.midiendo() { return; }
         if self.banco_activo() { self.banco_toque(x, y, w, h); return; }
@@ -830,6 +834,7 @@ impl Juego {
     }
     /// Usar (la E): subir al vehículo que se mira o bajar del que se maneja
     fn usar(&mut self) {
+        if self.lobby_usar() { return; }
         // (una entidad de un addon: la usa el Lua con la tecla E —gmod_cuadro—)
         if self.gmod.usable { return; }
         if self.mapas_usar() { return; }
@@ -924,6 +929,8 @@ impl Juego {
         // (en el editor: todos los que se mueven en ese modo, aunque el arma o la situación los escondan)
         if self.ed.activo { return b != Boton::Girar && hud_web::clave(b).is_some_and(|c| hud_web::editable(c, self.ed.veh)); }
         if self.jg.sin_hud() || self.aj.sin_ui { return false; }
+        if let Some(v) = self.lobby_boton(b) { return v; }
+        if b == Boton::Volar && !self.puede_volar() { return false; }
         // (con la barra de armas abierta, como la web —#arribaDe escondido—: el arma, la cámara y los emotes, que quedan debajo)
         if self.armas.barra_t > 0.0 && matches!(b, Boton::Arma | Boton::Camara | Boton::Emotes) { return false; }
         // (el HUD de combate: con un arma de fuego en la mano —del juego o de un mod— se van los botones del sandbox: objetos,
@@ -959,7 +966,7 @@ impl Juego {
     }
     /// lo que se puede elegir en un renglón de Ajustes, cuál está elegido, y elegir
     fn valores_aj(&self, c: Clave) -> Vec<String> {
-        match c { Clave::Motor => Placa::lista().iter().map(|p| p.nombre().to_string()).collect(), Clave::Mapa => self.mapas.iter().map(|m| jxjuego::identidad::nombre_mapa(m)).collect(), _ => Ajustes::valores(c) }
+        match c { Clave::Motor => Placa::lista().iter().map(|p| p.nombre().to_string()).collect(), Clave::Mapa => self.mapas.iter().filter(|m| m.as_str() != lobby_mapa::LOBBY).map(|m| jxjuego::identidad::nombre_mapa(m)).collect(), _ => Ajustes::valores(c) }
     }
     fn elegido_aj(&self, c: Clave) -> Option<usize> {
         match c { Clave::Motor => Placa::lista().iter().position(|p| *p == self.placa), Clave::Mapa => Some(self.mapa_i), _ => self.aj.elegido(c) }
@@ -1223,7 +1230,8 @@ impl Juego {
                 if self.jg.nat.muerte.take().is_some() { self.jg.nat.fin_muerte = true; }
                 if self.jug.vida <= 0.0 && self.jg.nat.muerte.is_none() && self.aviso.is_none() { self.aviso = Some((if self.muerto { "Te moriste".into() } else { "Te ahogaste".into() }, Instant::now())); }
                 self.muerto = false;
-                let sp = self.her.spawn.map(|p| [p[0], p[1] + 0.2, p[2]]).or(mp.spawns.first().map(|s| s.0)).unwrap_or([0.0, 1.0, 0.0]); self.jug.aparecer(&mp.mundo, sp, None); self.jug.vida = 100.0; self.jug.aire = 12.0; self.armas.mun_reiniciar();
+                let lob = lobby_juego::reaparecer_en(self.lob.estaba_pub(), self.lob.muerte_pvp, self.lob.t); self.lob.muerte_pvp = false;
+                let sp = lob.map(|x| x.0).or(self.her.spawn.map(|p| [p[0], p[1] + 0.2, p[2]])).or(mp.spawns.first().map(|s| s.0)).unwrap_or([0.0, 1.0, 0.0]); self.jug.aparecer(&mp.mundo, sp, None); if let Some((_, y)) = lob { self.jug.yaw = y; } self.jug.vida = 100.0; self.jug.aire = 12.0; self.armas.mun_reiniciar();
             }
         }
         // lo que pasó en el mundo: los NPC y los vehículos (sonidos, daño, el que sale despedido) y el agua
@@ -1258,7 +1266,7 @@ impl Juego {
         if let Some(alt) = self.armas.herr.take() { self.herramienta_usar(m, alt); }
         if self.ajustes.is_none() && self.mapa.is_some() { self.herramientas_paso(m, dt); }
         self.tut_paso(dt);
-        if self.ajustes.is_none() && !self.ini.pz.abierta { self.wz_paso(dt); self.m9k_paso(dt); }
+        if self.ajustes.is_none() && !self.ini.pz.abierta { self.wz_paso(dt); self.m9k_paso(dt); self.lobby_paso(m, dt); }
         let pend = std::mem::take(&mut self.pendientes);
         for n in pend { if let Err(e) = self.poner(m, &n, ojos, fw) { self.avisar(format!("{n}: {e}")); } }
         // (Cargar: lo guardado de este mapa, en su lugar exacto)
@@ -1429,7 +1437,7 @@ impl Juego {
             } }
             // los NPC: su animación (sólo los que se ven) y lo que se dibuja
             let vpm = m4::mul(&p, &vista); self.vp_ult = vpm; self.med.pantalla = (wf, hf);
-            self.npcs.animar(dt, cam, Some(&vpm), &self.fis); self.npcs.items(&mut items); self.gmp_items_npcs(&mut items, cam, dt); self.red_items(&mut items); self.mapas_items(&mut items); self.jg_items(&mut items, cam); personajes::celu_juego::antes_items(&mut self.pjs.celu, self.ojos_ult, qcam(self.jug.yaw, self.jug.pitch), self.fov_b, wf / hf.max(1.0), self.sway); self.pjs_items(&mut items, cam, ver_cuerpo); self.gmod_items(ojos, yaw, pitch, &mut items);
+            self.npcs.animar(dt, cam, Some(&vpm), &self.fis); self.npcs.items(&mut items); self.gmp_items_npcs(&mut items, cam, dt); self.red_items(&mut items); self.mapas_items(&mut items); self.lobby_items(&mut items); self.jg_items(&mut items, cam); personajes::celu_juego::antes_items(&mut self.pjs.celu, self.ojos_ult, qcam(self.jug.yaw, self.jug.pitch), self.fov_b, wf / hf.max(1.0), self.sway); self.pjs_items(&mut items, cam, ver_cuerpo); self.gmod_items(ojos, yaw, pitch, &mut items);
             // los efectos: avanzan, y sus bloques (partículas, trazas, marcas) y sus luces —primero: GL2 usa 4—
             self.ef.calidad(self.aj.calidad.min(4)); self.ef.alto_px = hf; self.ef.paso(dt, efx::GRAV);
             self.jg.nuk.vol = m.hongo_listo(); let mut efectos = self.ef.bloques(&vpm, cam); self.jg_efectos(&mut efectos, &vpm, cam); self.gmod_bloques(self.letras.as_ref(), &mut efectos, cam); self.agua_bloque(&mut efectos, &vpm, cam, &luz); if let Some(o) = &self.aguas.olas { efectos.push((jxmotor::escena::EF_OLAS, o.bloque())); }
@@ -1718,6 +1726,7 @@ impl Juego {
             l.texto(&mut u, x + bw - an - bh * 0.45, y + (bh - tv) / 2.0 - hf * 0.003, tv, bl, &v);
             self.wz_hud(l, &mut u, x, y, bw, bh);
         }
+        self.lobby_hud(l, &mut u, wf, hf);
         // (la mira del francotirador: todo negro menos un círculo, con la cruz; y el rojo cuando a uno le pegan)
         if self.armas.zoom && self.camara == 0 {
             let r = hf * 0.46; let (cx, cy) = (wf / 2.0, hf / 2.0); let ng = [0.0, 0.0, 0.0, 1.0];

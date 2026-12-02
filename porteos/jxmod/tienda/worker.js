@@ -71,7 +71,7 @@ function salaValida(x) {
   const mw = typeof x.mw === 'string' && /^\d{3,12}$/.test(x.mw) ? x.mw : '', ws = typeof x.m === 'string' && /^WS_[A-Za-z0-9_]{1,40}$/.test(x.m) && mw;
   return { n: nom, m: MAPAS_BASE_RB.includes(x.m) || ws ? x.m : 'FlatGrass', mw: ws ? mw : '', mo: x.mo === 'PvP' ? 'PvP' : 'Free', pvp: b(x.pvp || x.mo === 'PvP'), rpg: b(x.rpg), nb: b(x.nb),
     mp: n(x.mp, 0, 5000, 1000), mv: n(x.mv, 0, 200, 40), pw: b(x.pw), ph: typeof x.ph === 'string' && /^[a-z0-9]{1,12}$/.test(x.ph) ? x.ph : '',
-    du: typeof x.du === 'string' && /^[a-z0-9]{3,20}$/.test(x.du) ? x.du : '', dn: texto(x.dn, 16), rg: 1 };
+    du: typeof x.du === 'string' && /^[a-z0-9]{3,20}$/.test(x.du) ? x.du : '', dn: texto(x.dn, 16), rg: 1, vl: b(x.vl) };
 }
 
 // ---------------- emisoras de radio (Radio Browser: lista pública y libre) ----------------

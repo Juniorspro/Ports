@@ -60,8 +60,8 @@ pub enum Acc { Volver, Cerrar, Cat(usize), Mapa(String), Empezar, Hora, Mods, Vr
 
 /// lo que se va eligiendo en Crear server (RB.srv de la web: Libre, sin PvP, RPG ni nextbots, 1000 props y 40 autos)
 #[derive(Clone, Debug)]
-pub struct SrvForm { pub n: String, pub pw: String, pub modo_pvp: bool, pub pvp: bool, pub rpg: bool, pub nb: bool, pub mp: u32, pub mv: u32, /** cargar tu mundo guardado de ese mapa al entrar, y si falta hacerlo */ pub mundo: bool, pub pend: bool }
-impl Default for SrvForm { fn default() -> Self { SrvForm { n: String::new(), pw: String::new(), modo_pvp: false, pvp: false, rpg: false, nb: false, mp: 0, mv: 40, mundo: false, pend: false } } }
+pub struct SrvForm { /** los demás pueden volar */ pub vl: bool, pub n: String, pub pw: String, pub modo_pvp: bool, pub pvp: bool, pub rpg: bool, pub nb: bool, pub mp: u32, pub mv: u32, /** cargar tu mundo guardado de ese mapa al entrar, y si falta hacerlo */ pub mundo: bool, pub pend: bool }
+impl Default for SrvForm { fn default() -> Self { SrvForm { vl: false, n: String::new(), pw: String::new(), modo_pvp: false, pvp: false, rpg: false, nb: false, mp: 0, mv: 40, mundo: false, pend: false } } }
 
 /// las medidas de los paneles con esta pantalla (las variables --pn… de paneles.css)
 #[derive(Clone, Copy, Debug)]
@@ -170,7 +170,7 @@ impl Juego {
             (_, Acc::SrvNombre) => { let n = self.ini.pn.srv.n.clone(); self.pedir_texto(Escribir::SrvNombre, "Nombre del server", &n, 24, false); }
             (_, Acc::SrvClave) => { let c = self.ini.pn.srv.pw.clone(); self.pedir_texto(Escribir::SrvClave, "Clave (opcional)", &c, 16, true); }
             (_, Acc::SrvModo(pvp)) => { self.ini.pn.srv.modo_pvp = pvp; if pvp { self.ini.pn.srv.pvp = true; } }
-            (_, Acc::SrvTg(k)) => { let f = &mut self.ini.pn.srv; match k { 0 => f.pvp = !f.pvp || f.modo_pvp, 1 => f.rpg = !f.rpg, 2 => f.nb = !f.nb, _ => f.mundo = !f.mundo } }
+            (_, Acc::SrvTg(k)) => { let f = &mut self.ini.pn.srv; match k { 0 => f.pvp = !f.pvp || f.modo_pvp, 1 => f.rpg = !f.rpg, 2 => f.nb = !f.nb, 4 => f.vl = !f.vl, _ => f.mundo = !f.mundo } }
             (_, Acc::SrvPaso(k, d)) => { let f = &mut self.ini.pn.srv; if k == 0 { f.mp = (f.mp as i32 + d * 100).clamp(0, 5000) as u32; } else { f.mv = (f.mv as i32 + d * 5).clamp(0, 200) as u32; } }
             (_, Acc::SrvCrear) => self.srv_crear(),
             (Some(PanelIni::Nueva { .. }), Acc::Cat(k)) => self.ini.panel = Some(PanelIni::Nueva { cat: k, scroll: 0.0 }),
@@ -254,7 +254,7 @@ impl Juego {
         if self.en_red.puente.is_none() { self.avisar("Sin conexión: el multijugador anda en el celular".into()); return; }
         let m = self.ini.pn.mapa.clone().unwrap_or_else(|| self.mapas.get(self.mapa_i).cloned().unwrap_or_default()); let f = self.ini.pn.srv.clone();
         let n = if f.n.trim().is_empty() { format!("{}'s server", self.en_red.red.nombre) } else { f.n.clone() };
-        self.en_red.red.crear_servidor(&jxjuego::red::NuevaSala { n, pw: f.pw.clone(), m: m.clone(), mo: if f.modo_pvp { "PvP".into() } else { "Free".into() }, pvp: f.pvp || f.modo_pvp, rpg: f.rpg, nb: f.nb, mp: f.mp as f64, mv: f.mv as f64, mw: None }, None);
+        self.en_red.red.crear_servidor(&jxjuego::red::NuevaSala { n, pw: f.pw.clone(), m: m.clone(), mo: if f.modo_pvp { "PvP".into() } else { "Free".into() }, pvp: f.pvp || f.modo_pvp, rpg: f.rpg, nb: f.nb, mp: f.mp as f64, mv: f.mv as f64, mw: None, vl: f.vl }, None);
         self.avisar(format!("Creando el server en {}…", super::paneles_juego::nombre_mapa(&m)));
     }
 
@@ -588,7 +588,7 @@ impl Juego {
                 y += m.ph + u; k += 1;
                 // (PvP, RPG y nextbots: casillas que se prenden en amarillo)
                 // (y «Mi mundo»: al entrar se pone lo que guardaste en ese mapa —pausa → Guardar—)
-                for (i, (n, on)) in [("PvP", f.pvp || f.modo_pvp), ("RPG", f.rpg), ("Nextbots", f.nb), ("Mi mundo", f.mundo)].into_iter().enumerate() { let r = [x0 + i as f32 * wcol / 4.0, y, wcol / 4.0 - 3.0, m.ph];
+                for (i, (n, on)) in [("PvP", f.pvp || f.modo_pvp), ("RPG", f.rpg), ("Nextbots", f.nb), ("Mi mundo", f.mundo), ("Volar", f.vl)].into_iter().enumerate() { let r = [x0 + i as f32 * wcol / 5.0, y, wcol / 5.0 - 3.0, m.ph];
                     self.pn_cascada(p, t, k, |p| { p.rect(r[0], r[1], r[2], r[3], if on { rgba(0x2a2410, 1.0) } else { pn_pozo() }); p.borde(r[0], r[1], r[2], r[3], 1.0, if on { ama() } else { PN_LIN2 });
                         let q = fs * 0.9; let cx = r[0] + fs * 0.7; let cy = r[1] + (r[3] - q) / 2.0; p.borde(cx, cy, q, q, 1.5, if on { ama() } else { PN_T3 }); if on { p.rect(cx + 3.0, cy + 3.0, q - 6.0, q - 6.0, ama()); }
                         p.texto_max(Cara::S4, fs, cx + q + fs * 0.5, p.at.base_centrada(Cara::S4, fs, fs, r[1], r[3]), if on { TX } else { PN_T2 }, 0.04, &n, r[2] - q - fs * 1.6); });

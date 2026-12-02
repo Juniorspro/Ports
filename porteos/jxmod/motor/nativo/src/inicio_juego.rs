@@ -22,7 +22,7 @@ pub const CL_TXT: [&str; 7] = ["Empezar partida nueva", "Buscar partida multijug
 
 /// lo que se toca en el inicio
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Pieza { Op(usize), Mods, Idioma, Nombre, Discord, TikTok, Avisos, Bugs, Actualizar, Contenido, Novedades }
+pub enum Pieza { Op(usize), Mods, Idioma, Nombre, Discord, TikTok, Avisos, Bugs, Actualizar, Contenido, Novedades, Jugar }
 
 /// cuánto se mueve (clNivel): «quieto» sin animaciones, «bajo» sólo lo corto, «pleno» todo (Patata: quieto; Bajo: bajo)
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -129,10 +129,10 @@ impl Juego {
     /// abrir el inicio (al arrancar la app y al salir de una partida)
     pub fn inicio_abrir(&mut self) { crate::caja_negra::partida_lista(); self.ini.mostrar(); self.menu = None; self.ajustes = None; self.emotes_panel = false; self.npc_panel = None; self.en_red.panel = false; self.gmod.panel = false; self.dedos.clear(); }
     /// de dónde leer lo de la APK (o de carpetas, en la compu)
-    pub fn inicio_lector(&mut self, f: Box<dyn Fn(&str) -> Option<Vec<u8>>>) { self.ini.lector = Some(f); }
+    pub fn inicio_lector(&mut self, f: Box<dyn Fn(&str) -> Option<Vec<u8>>>) { self.ini.lector = Some(f); self.lobby_mirar(); }
     /// el motor se vació: las texturas del inicio se vuelven a subir cuando hagan falta
     pub(super) fn ini_texturas_perdidas(&self) { self.ini.perder_texturas(); }
-    fn ini_leer(&self, n: &str) -> Option<Vec<u8>> { self.ini.lector.as_ref().and_then(|f| f(n)) }
+    pub(super) fn ini_leer(&self, n: &str) -> Option<Vec<u8>> { self.ini.lector.as_ref().and_then(|f| f(n)) }
 
     /// lo que hay que tener en el motor antes de dibujar: el atlas (se arma la primera vez), los íconos nuevos y las fotos
     pub(super) fn ini_recursos(&mut self, m: &mut Motor3d) {
@@ -511,6 +511,7 @@ impl Juego {
                 "opciones" => self.pn_abrir(P::Opciones { tab: 0, scroll: 0.0 }),
                 _ => self.ini_salir(),
             },
+            Pieza::Jugar => self.lobby_jugar(),
             Pieza::Mods => self.pn_abrir(P::Tienda { tab: 0, cat: 0 }),
             Pieza::Idioma => self.pn_abrir(P::Idioma),
             Pieza::Nombre => { let n = self.en_red.red.nombre.clone(); self.pedir_texto(Escribir::Nombre, "Tu nombre", &n, 16, false); }

@@ -44,10 +44,30 @@ impl Juego {
         }
 
         // —— la lista ——
-        let y_lista = y_top + alto_logo + 14.0 * u;
-        let ops: Vec<Op> = (0..CL_TXT.len()).map(|i| Op { txt: CL_TXT[i], grupo: GRUPO[i], col: BLANCO, apretada: apr(Pieza::Op(i)), ico: ICO[i] }).collect();
+        let mut y_lista = y_top + alto_logo + 14.0 * u;
+        // (con el lobby —la APK que lo trae—: «Empezar partida nueva» pasa a ser «Jugar», grande, dorado y animado)
+        let desde = if self.lob.on {
+            let k = ent(0.05, 0.5); let rl = aero::dibujo::reloj(); let pulso = 1.0 + (rl * 2.6).sin() * 0.025;
+            let (bw, bh) = (250.0 * u * pulso, 62.0 * u * pulso); let r = [x0 - (bw - 250.0 * u) / 2.0, y_lista - (bh - 62.0 * u) / 2.0 + (1.0 - k) * 14.0 * u, bw, bh];
+            p.con_alfa(k, |p| {
+                p.nube(r[0] + bw * 0.5, r[1] + bh * 0.55, bw * 1.1, bh * 1.2, 30.0 * u, [1.0, 0.85, 0.35, 0.22 + 0.12 * (rl * 2.6).sin().abs()], true);
+                aero::dibujo::bulto(p, r, [bh * 0.5; 4], u, &aero::dibujo::ORO, apr(Pieza::Jugar));
+                // (la nieve arriba del botón: una franja blanca con gotas)
+                p.caja(r[0] + bh * 0.3, r[1] - 1.5 * u, bw - bh * 0.6, 7.0 * u, 3.5 * u, [1.0, 1.0, 1.0, 0.95]);
+                for j in 0..7 { let fx = r[0] + bh * 0.4 + j as f32 * (bw - bh * 0.8) / 6.0; p.disco(fx, r[1] + 5.5 * u + (j % 3) as f32 * 1.6 * u, (2.4 + (j % 2) as f32 * 1.2) * u, [1.0, 1.0, 1.0, 0.95]); }
+                aero::dibujo::destello(p, r, 0.0, 3.2);
+                let tam = 30.0 * u; let txt = tr("Jugar"); let an = p.at.ancho(Cara::S7, tam, 0.0, txt);
+                p.icono("jugar", r[0] + bw / 2.0 - an / 2.0 - 30.0 * u, r[1] + (bh - 24.0 * u) / 2.0, 24.0 * u, 2.4, aero::hex(0x7a3d00));
+                p.texto_sombra(Cara::S7, tam, r[0] + bw / 2.0 - an / 2.0 + 6.0 * u, r[1] + bh * 0.68, aero::hex(0x5a2a00), txt, 0.0);
+                aero::dibujo::acebo(p, r[0] + bw - 14.0 * u, r[1] + 6.0 * u, 1.0, u, 0.4);
+                for (j, (fx, fy)) in [(0.12f32, 0.15f32), (0.55, 0.05), (0.9, 0.8), (0.3, 0.95)].iter().enumerate() {
+                    let a = ((rl * 1.9 + j as f32 * 1.7).sin() * 0.5 + 0.5).powi(3); aero::dibujo::chispa(p, r[0] + bw * fx, r[1] + bh * fy, 7.0 * u, a); }
+            });
+            z.push((r, Pieza::Jugar)); y_lista += 62.0 * u + 16.0 * u; 1
+        } else { 0 };
+        let ops: Vec<Op> = (desde..CL_TXT.len()).map(|i| Op { txt: CL_TXT[i], grupo: GRUPO[i], col: BLANCO, apretada: apr(Pieza::Op(i)), ico: ICO[i] }).collect();
         let (rs, ancho_lista) = lista_gmod(p, u, x0, y_lista, y_tb - 8.0 * u - y_lista, &ops, &ent);
-        for (i, r) in rs.into_iter().enumerate() { z.push((r, Pieza::Op(i))); }
+        for (i, r) in rs.into_iter().enumerate() { z.push((r, Pieza::Op(i + desde))); }
 
         let nav = aero::dibujo::activo(); let tc = |a: f32| if nav { aero::hexa(0x0d2b5c, a) } else { blanco(a) }; let enl = if nav { aero::hex(0x0a64c8) } else { aero::hex(0x9fd6ff) };
         // —— los paneles de la derecha: las novedades y el evento ——

@@ -136,7 +136,7 @@ fn correr(e: &Value) -> Corrida {
             "salas" => red.cargar_salas(),
             "pedir_lista" => red.pedir_lista(),
             "http" => red.http_respuesta(p["i"].as_u64().unwrap() as u32, Ok((200, s(&p["cuerpo"])))),
-            "crear" => { let c = &p["c"]; red.crear_servidor(&NuevaSala { n: s(&c["n"]), pw: s(&c["pw"]), m: s(&c["m"]), mo: s(&c["mo"]), pvp: f(&c["pvp"]) != 0.0, rpg: f(&c["rpg"]) != 0.0, nb: f(&c["nb"]) != 0.0, mp: f(&c["mp"]), mv: f(&c["mv"]), mw: None }, None); }
+            "crear" => { let c = &p["c"]; red.crear_servidor(&NuevaSala { n: s(&c["n"]), pw: s(&c["pw"]), m: s(&c["m"]), mo: s(&c["mo"]), pvp: f(&c["pvp"]) != 0.0, rpg: f(&c["rpg"]) != 0.0, nb: f(&c["nb"]) != 0.0, mp: f(&c["mp"]), mv: f(&c["mv"]), mw: None, vl: false }, None); }
             "empezar" => { red.cfg.mapa = "RB_Construct".into(); red.empezar(None); }
             "cfg" => { red.cfg.hora = f(&p["hora"]); red.cfg.ciclo = p["ciclo"] == true; red.cfg.ds = p["ds"] == true; red.host_publicar(); }
             "limpiar" => red.limpiar(),

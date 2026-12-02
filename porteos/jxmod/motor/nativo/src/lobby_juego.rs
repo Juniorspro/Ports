@@ -1,0 +1,288 @@
+//! El lobby navideño en juego (el mapa: lobby_mapa.rs). Sólo en la APK que trae `lobby.on` (la que se pasa por link, sin
+//! publicarla en la app): en el inicio, «Empezar partida nueva» pasa a ser «Jugar»; al tocarlo, una ráfaga de nieve y se
+//! aparece en uno de los 8 S del árbol, con las manos (sin armas ni PvP). Acá: la nieve que cae, la zona en la que se está
+//! (su cartel), los personajes que flotan sobre los atriles de los servers, lo que se puede usar (atriles, canchas, cine,
+//! arte, música), el PvP de la zona 4 (armas sólo ahí y se reaparece en su puerta), no volar en el lobby y la barra de 5
+//! cosas abajo (vacía por ahora: se elige con el dedo).
+use super::lobby_mapa::{self as lm, LOBBY, ZONAS};
+use super::*;
+use jxjuego::efectos::Tipo;
+use jxmotor::escena::ItemDin;
+
+/// lo del lobby que cambia mientras se juega
+#[derive(Default)]
+pub struct Lobby {
+    /// esta APK trae el lobby: el inicio muestra «Jugar» y se entra acá
+    pub on: bool,
+    /// la zona en la que está el jugador (0 servers … 4 trofeos) y hace cuánto entró (para el cartel)
+    pub zona: Option<usize>, pub zona_t: f32,
+    /// la ráfaga de nieve de «Jugar»: segundos desde que se tocó (None: no hay); y si ya se pidió el mapa
+    pub trans: Option<f32>,
+    /// recién llegado: hay que ponerlo en un S (y entrar a la sala del lobby)
+    llego: bool, estaba: bool,
+    /// los personajes que flotan sobre los atriles (se cargan al entrar)
+    pjs: Vec<personaje::Personaje>, pjs_listos: bool,
+    /// la nieve que falta tirar (para que no dependa de los cuadros por segundo) y el reloj
+    nieve: f32, pub t: f32,
+    /// murió en el PvP: reaparece en su puerta
+    pub muerte_pvp: bool,
+    /// la barra de abajo: qué casilla está elegida (0 a 4)
+    pub sel: usize,
+    /// lo que se puede usar cerca (para el botón Usar) y su acción
+    usable: Option<(usize, &'static str)>,
+    /// los fuegos artificiales: cuánto falta para el próximo y los cohetes que suben (salida, estallido, t, duración, color)
+    fuego_t: f32, cohetes: Vec<([f32; 3], [f32; 3], f32, f32, [f32; 3])>,
+    /// los destellos del árbol que faltan tirar
+    brillo: f32,
+}
+impl Lobby { pub fn estaba_pub(&self) -> bool { self.estaba } }
+
+/// lo que se puede usar en el lobby: dónde, qué dice el botón y qué contesta (por ahora, lo que viene)
+fn usables() -> Vec<([f32; 3], &'static str, &'static str)> {
+    let mut v = vec![];
+    for (k, p) in lm::atriles().into_iter().enumerate() { v.push((p, "Entrar", ["Server 1: muy pronto", "Server 2: muy pronto", "Server 3: muy pronto"][k])); }
+    let vm = (ZONAS[1].2 + ZONAS[1].3) / 2.0;
+    for (u, dv, n) in [(-42.0f32, -36.0f32, "Fútbol"), (42.0, -36.0, "Básquet"), (-42.0, 36.0, "Tenis"), (42.0, 36.0, "Vóley")] {
+        let txt: &'static str = match n { "Fútbol" => "Fútbol: jugar 1v1, 2v2, 3v3 o mirar — muy pronto", "Básquet" => "Básquet: jugar o mirar — muy pronto", "Tenis" => "Tenis: jugar o mirar — muy pronto", _ => "Vóley: jugar o mirar — muy pronto" };
+        v.push((lm::zona_a_mundo(1, if u < 0.0 { -5.5 } else { 5.5 }, vm + dv, 0.0), "Cancha", txt)); }
+    v.push((lm::zona_a_mundo(2, -62.0 + 10.0, 222.0 + 18.0, 0.0), "Proponer video", "Cine: proponer un video de YouTube — muy pronto"));
+    v.push((lm::zona_a_mundo(2, 62.0, 222.0 - 12.0, 0.0), "Pintar", "Casa de arte: pintar o competir — muy pronto"));
+    v.push((lm::zona_a_mundo(2, 92.0, 222.0 + 4.0, 0.0), "Tocar", "Música: guitarra, bajo, piano y batería — muy pronto"));
+    v.push((lm::zona_a_mundo(2, -70.0 + 20.0, 322.0, 0.0), "Autitos", "Autitos chocones: 5 minutos por vuelta — muy pronto"));
+    v
+}
+
+impl Juego {
+    /// ¿está en el lobby?
+    pub fn en_lobby(&self) -> bool { self.mapa.as_ref().map(|m| m.nombre == LOBBY).unwrap_or(false) }
+    /// (al poner el lector de la APK) ¿esta APK trae el lobby?
+    pub(super) fn lobby_mirar(&mut self) { self.lob.on = self.ini_leer("lobby.on").is_some() || std::env::var("JXM_LOBBY").is_ok(); }
+    /// la zona de un punto (None: el círculo del medio o un pasillo)
+    pub fn lobby_zona_de(p: [f32; 3]) -> Option<usize> {
+        (0..ZONAS.len()).find(|&z| { let (u, v) = lm::mundo_a_zona(z, p); u.abs() <= ZONAS[z].4 && v >= ZONAS[z].2 - 1.0 && v <= ZONAS[z].3 })
+    }
+    /// «Jugar»: la ráfaga de nieve y, a mitad, el lobby
+    pub(super) fn lobby_jugar(&mut self) {
+        self.lob.trans = Some(0.0); self.son_nav("jugar", Some("clic"));
+        if !self.mapas.iter().any(|x| x == LOBBY) { self.mapas.push(LOBBY.to_string()); }
+        if let Some(i) = self.mapas.iter().position(|x| x == LOBBY) { self.mapa_i = i; }
+        self.recargar = true; self.ini.abierto = false; self.ini.panel = None; self.ini.pn.zonas.clear(); self.dedos.clear();
+    }
+    /// ¿se puede volar? En tu mundo, sí; en un server, si es tuyo o si el dueño lo dejó; en el lobby, no
+    pub fn puede_volar(&self) -> bool {
+        if self.en_lobby() { return false; }
+        match self.en_red.red.sala.as_ref() { Some(s) if self.en_red.en_sala() => s.vl || (!s.du.is_empty() && s.du == self.en_red.red.id) || s.lan.is_some(), _ => true }
+    }
+    /// cada cuadro: la ráfaga, la llegada, la zona, las armas, volar, la nieve, lo usable y los personajes
+    pub(super) fn lobby_paso(&mut self, m: &mut Motor3d, dt: f32) {
+        self.lob.t += dt;
+        let en = self.en_lobby();
+        if let Some(t) = self.lob.trans.as_mut() { if en { *t += dt; } if *t > 1.6 { self.lob.trans = None; } }
+        if en && !self.lob.estaba { self.lob.llego = true; self.lob.pjs_listos = false; self.lob.pjs.clear(); }
+        self.lob.estaba = en;
+        if !en { self.lob.zona = None; return; }
+        // (recién llegado: a un S al azar, mirando al árbol, y a la sala del lobby si hay red)
+        if std::mem::take(&mut self.lob.llego) {
+            if let Some((p, y)) = reaparecer_en(true, false, self.lob.t + self.azar() * 7.0) { if let Some(mp) = self.mapa.as_ref() { self.jug.aparecer(&mp.mundo, p, None); } self.jug.yaw = y; self.jug.pitch = 0.0; }
+            self.jug.noclip = false;
+            if self.en_red.puente.is_some() && !self.en_red.en_sala() {
+                let mut s = jxjuego::red::Sala::oficial(LOBBY); s.n = "JXM Lobby".into(); s.pvp = false; s.vl = false;
+                if self.en_red.red.entrar(&s, None).is_ok() { self.en_red.empezar = true; }
+            }
+        }
+        // (la zona: el cartel cuando cambia)
+        let z = Self::lobby_zona_de(self.jug.pos);
+        if z != self.lob.zona {
+            // (al entrar al PvP: un arma de fuego en la mano —el AK, de las propias—)
+            if z == Some(3) { if let Some(i) = ARMAS.iter().position(|a| a.n == "Akm") { self.armas.elegir(&mut self.fis, i); } }
+            self.lob.zona = z; self.lob.zona_t = 0.0;
+        } else { self.lob.zona_t += dt; }
+        // (las armas: sólo en el PvP; en el resto, las manos)
+        let pvp = z == Some(3);
+        if !pvp {
+            if self.gmod_arma_activa() { self.gmod_guardar_arma(); }
+            if self.armas.def().n != "Hands" { if let Some(i) = ARMAS.iter().position(|a| a.n == "Hands") { self.armas.elegir(&mut self.fis, i); } }
+        }
+        if self.jug.vida <= 0.0 && pvp { self.lob.muerte_pvp = true; }
+        if self.jug.noclip && !self.puede_volar() { self.jug.noclip = false; }
+        // (la nieve que cae alrededor de la cámara: copos chicos que bajan despacio con algo de viento)
+        let c = self.ojos_ult; self.lob.nieve += dt * 110.0;
+        while self.lob.nieve >= 1.0 {
+            self.lob.nieve -= 1.0;
+            let (a, r) = (self.azar() * std::f32::consts::TAU, 1.5 + self.azar() * 22.0);
+            let p = [c[0] + a.sin() * r, c[1] + 4.0 + self.azar() * 12.0, c[2] + a.cos() * r];
+            let v = [0.35 + (self.azar() - 0.5) * 0.4, -1.1 - self.azar() * 0.5, 0.2 + (self.azar() - 0.5) * 0.4];
+            let tam = 0.07 + self.azar() * 0.09;
+            if let Some(q) = self.ef.particula(p, v, 9.0, tam, [1.0, 1.0, 1.0, 0.95], Tipo::Humo, 0.0) { q.grav = 0.0; q.fr = 0.0; q.suelo = Some(0.0); }
+        }
+        self.lobby_efectos(dt);
+        // (lo que se puede usar cerca: el botón Usar dice qué)
+        self.lob.usable = None;
+        let jp = self.jug.pos;
+        for (k, (p, txt, _)) in usables().into_iter().enumerate() {
+            let d = ((p[0] - jp[0]).powi(2) + (p[2] - jp[2]).powi(2)).sqrt();
+            if d < 4.5 && (p[1] - jp[1]).abs() < 4.0 { self.lob.usable = Some((k, txt)); break; }
+        }
+        if let Some((_, txt)) = self.lob.usable { self.jg.usar_txt = Some(txt); }
+        // (los personajes que flotan: se cargan una vez)
+        if !self.lob.pjs_listos {
+            self.lob.pjs_listos = true;
+            for skin in ["Business", "SpecialForcesW", "Swat"] {
+                let Some(paq) = self.paq.as_mut() else { break };
+                if let Ok((pj, e)) = personaje::Personaje::cargar(paq, skin, 0, 512, &mut self.pj_cargados) { if unsafe { m.cargar(&e) }.is_ok() { self.lob.pjs.push(pj); } }
+            }
+        }
+        let t = self.lob.t;
+        for (k, pj) in self.lob.pjs.iter_mut().enumerate() {
+            let e = personaje::Estado { piso: [0.0; 3], vel: [0.0; 3], yaw: t * 0.4 + k as f32 * 2.1, mira: 0.0, en_suelo: true, agachado: false, agua: None };
+            pj.animar(dt, &e);
+        }
+    }
+    /// Usar en el lobby: lo que hay cerca contesta (true: lo usó el lobby)
+    pub(super) fn lobby_usar(&mut self) -> bool {
+        if !self.en_lobby() { return false; }
+        let Some((k, _)) = self.lob.usable else { return false };
+        if let Some((_, _, dice)) = usables().into_iter().nth(k) { self.avisar(dice.to_string()); }
+        true
+    }
+    /// lo que se dibuja: los personajes que flotan y giran despacio sobre los atriles
+    pub(super) fn lobby_items(&self, items: &mut Vec<ItemDin>) {
+        if !self.en_lobby() { return; }
+        for (k, (pj, p)) in self.lob.pjs.iter().zip(lm::atriles()).enumerate() {
+            let y = p[1] + 1.7 + (self.lob.t * 1.4 + k as f32).sin() * 0.25; let giro = self.lob.t * 0.5 + k as f32 * 2.1;
+            pj.items(&personaje::base([p[0], y, p[2]], giro), items);
+        }
+    }
+    /// ¿el botón se ve en el lobby? (afuera del PvP: sin armas, objetos, borrar ni volar)
+    pub(super) fn lobby_boton(&self, b: Boton) -> Option<bool> {
+        if !self.en_lobby() { return None; }
+        let pvp = self.lob.zona == Some(3);
+        match b {
+            Boton::Volar => Some(false),
+            Boton::Disparo | Boton::Disparo2 | Boton::Recargar | Boton::Arma | Boton::ArmaN(_) | Boton::Objetos | Boton::Deshacer if !pvp => Some(false),
+            Boton::Jg(jugabilidad::Bj::Mod) | Boton::Jg(jugabilidad::Bj::Ciclope) => Some(false),
+            _ => None,
+        }
+    }
+    /// las casillas de la barra de abajo (x, y, lado), en píxeles
+    fn lobby_barra(wf: f32, hf: f32) -> Vec<[f32; 3]> {
+        let s = (hf * 0.085).max(34.0); let g = s * 0.18; let ancho = s * 5.0 + g * 4.0; let x0 = (wf - ancho) / 2.0; let y = hf - s - hf * 0.03;
+        (0..5).map(|k| [x0 + k as f32 * (s + g), y, s]).collect()
+    }
+    /// un toque en la barra (true: era de la barra)
+    pub(super) fn lobby_toque(&mut self, x: f32, y: f32, w: f32, h: f32) -> bool {
+        if !self.en_lobby() || self.lob.zona == Some(3) { return false; }
+        for (k, c) in Self::lobby_barra(w, h).into_iter().enumerate() { if x >= c[0] && x <= c[0] + c[2] && y >= c[1] && y <= c[1] + c[2] { self.lob.sel = k; return true; } }
+        false
+    }
+    /// del mundo a la pantalla (None: atrás de la cámara)
+    fn lobby_a_pantalla(&self, p: [f32; 3], wf: f32, hf: f32) -> Option<(f32, f32, f32)> {
+        let m = &self.vp_ult; let c = [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]];
+        if c[2] <= 0.1 { return None; }
+        Some(((c[0] / c[2] * 0.5 + 0.5) * wf, (0.5 - c[1] / c[2] * 0.5) * hf, c[2]))
+    }
+    /// el HUD del lobby: la ráfaga de nieve, el cartel de la zona, los nombres arriba de los portales, los carteles de los
+    /// trofeos y la barra de 5 casillas
+    pub(super) fn lobby_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
+        // (la ráfaga: blanco que tapa y después se va, con copos)
+        if let Some(t) = self.lob.trans {
+            let a = if self.en_lobby() { (1.0 - t / 1.5).clamp(0.0, 1.0) } else { 1.0 };
+            if a > 0.0 { l.caja(u, 0.0, 0.0, wf, hf, 0.0, [0.93, 0.97, 1.0, a]);
+                for k in 0..60 { let fx = lm_hash(k, 1); let fy = (lm_hash(k, 2) + t * (0.5 + lm_hash(k, 3))).fract(); let r = hf * (0.004 + lm_hash(k, 4) * 0.01);
+                    l.disco(u, fx * wf + (t * 2.0 + k as f32).sin() * hf * 0.02, fy * hf, r, [0.75, 0.88, 1.0, a]); } }
+        }
+        if !self.en_lobby() { return; }
+        let bl = [1.0, 1.0, 1.0, 1.0];
+        // (los nombres de las zonas arriba de cada portal, de lejos)
+        if self.lob.zona.is_none() { for (z, (n, ..)) in ZONAS.iter().enumerate() {
+            let p = lm::zona_a_mundo(z, 0.0, lm::R_HUB, 15.5); let Some((x, y, d)) = self.lobby_a_pantalla(p, wf, hf) else { continue };
+            if d > 130.0 || x < -100.0 || x > wf + 100.0 { continue; }
+            let tam = (hf * 0.05 * (40.0 / d.max(12.0))).clamp(hf * 0.022, hf * 0.06); let txt = format!("{} · {}", z + 1, n); let an = l.ancho(tam, &txt);
+            l.caja(u, x - an / 2.0 - tam * 0.5, y - tam * 0.25, an + tam, tam * 1.5, tam * 0.5, [0.06, 0.32, 0.6, 0.55]);
+            l.texto(u, x - an / 2.0, y, tam, bl, &txt);
+        } }
+        // (el cartel de la zona al entrar: baja, se queda y se va)
+        let (nombre, sub) = match self.lob.zona { Some(z) => (ZONAS[z].0, ["Subí la colina: los servers", "Fútbol, básquet, tenis y vóley", "Cine, arte, juegos, escuela y música", "Armas y construcción: todos contra todos", "Los mejores de cada juego"][z]), None => ("JXM Lobby", "Elegí un portal") };
+        let ct = self.lob.zona_t; let a = if ct < 0.4 { ct / 0.4 } else if ct < 3.2 { 1.0 } else { (1.0 - (ct - 3.2) / 0.6).max(0.0) };
+        if a > 0.0 { let tam = hf * 0.065; let an = l.ancho(tam, nombre).max(l.ancho(tam * 0.45, sub)); let y = hf * 0.1 - (1.0 - a) * hf * 0.05;
+            l.caja(u, (wf - an) / 2.0 - tam * 0.6, y - tam * 0.25, an + tam * 1.2, tam * 1.95, tam * 0.45, [0.05, 0.3, 0.62, 0.62 * a]);
+            l.texto(u, (wf - l.ancho(tam, nombre)) / 2.0, y, tam, [1.0, 1.0, 1.0, a], nombre);
+            l.texto(u, (wf - l.ancho(tam * 0.45, sub)) / 2.0, y + tam * 1.05, tam * 0.45, [0.8, 0.94, 1.0, a], sub); }
+        // (los carteles de los trofeos)
+        if self.lob.zona == Some(4) { for (k, p) in lm::carteles_trofeos().into_iter().enumerate() {
+            let Some((x, y, d)) = self.lobby_a_pantalla(p, wf, hf) else { continue }; if d > 40.0 { continue; }
+            let tam = (hf * 0.045 * (12.0 / d.max(4.0))).clamp(hf * 0.02, hf * 0.06); let tit = ["Fútbol", "Tenis", "Básquet", "Vóley"][k];
+            l.texto(u, x - l.ancho(tam, tit) / 2.0, y - tam * 1.6, tam, [1.0, 0.86, 0.3, 1.0], tit);
+            for (j, linea) in ["1.  —", "2.  —", "3.  —", "Sin récords todavía"].iter().enumerate() { let tt = tam * 0.55; l.texto(u, x - l.ancho(tt, linea) / 2.0, y + j as f32 * tt * 1.4, tt, bl, linea); }
+        } }
+        // (la barra de 5 casillas: la elegida, más clara; la 1 tiene las manos)
+        if self.lob.zona != Some(3) { for (k, c) in Self::lobby_barra(wf, hf).into_iter().enumerate() {
+            let el = k == self.lob.sel;
+            l.caja(u, c[0], c[1], c[2], c[2], c[2] * 0.22, if el { [0.55, 0.85, 1.0, 0.75] } else { [0.05, 0.2, 0.4, 0.45] });
+            if el { l.caja(u, c[0] + c[2] * 0.08, c[1] + c[2] * 0.06, c[2] * 0.84, c[2] * 0.2, c[2] * 0.1, [1.0, 1.0, 1.0, 0.35]); }
+            let n = format!("{}", k + 1); let tn = c[2] * 0.2; l.texto(u, c[0] + c[2] * 0.1, c[1] + c[2] * 0.08, tn, [1.0, 1.0, 1.0, 0.8], &n);
+            if k == 0 { let tm = c[2] * 0.24; let txt = "Manos"; l.texto(u, c[0] + (c[2] - l.ancho(tm, txt)) / 2.0, c[1] + c[2] * 0.55, tm, bl, txt); }
+        } }
+    }
+}
+fn lm_hash(k: i32, s: u32) -> f32 { let mut h = (k as u32).wrapping_mul(2654435761) ^ s.wrapping_mul(40503); h ^= h >> 15; h = h.wrapping_mul(2246822519); h ^= h >> 13; (h & 0xffff) as f32 / 65536.0 }
+/// dónde reaparece en el lobby: en la puerta del PvP si murió ahí; si no, en uno de los S (`r` elige cuál)
+pub(crate) fn reaparecer_en(en_lobby: bool, pvp: bool, r: f32) -> Option<([f32; 3], f32)> {
+    if !en_lobby { return None; }
+    if pvp { let z = 3; let p = lm::zona_a_mundo(z, 0.0, ZONAS[z].2 + 4.0, 1.1); return Some((p, ZONAS[z].1.to_radians())); }
+    let pads = lm::pads(); let k = ((r.abs() * 7919.0) as usize) % pads.len(); let (p, y) = pads[k];
+    Some(([p[0], 1.1, p[2]], y))
+}
+
+/// los colores de los fuegos artificiales (rojo, verde, dorado, celeste, violeta, blanco)
+const COLORES: [[f32; 3]; 6] = [[1.0, 0.25, 0.2], [0.3, 1.0, 0.4], [1.0, 0.8, 0.3], [0.35, 0.75, 1.0], [0.8, 0.4, 1.0], [1.0, 1.0, 1.0]];
+impl Juego {
+    /// los efectos del lobby: fuegos artificiales sobre la plaza (cada 2 a 5 s: suben dejando chispas y estallan en una
+    /// esfera o un anillo, con su luz) y destellos que titilan en el árbol gigante
+    fn lobby_efectos(&mut self, dt: f32) {
+        use std::f32::consts::TAU;
+        let c = self.ojos_ult; let cerca = (c[0] * c[0] + c[2] * c[2]).sqrt() < 200.0;
+        self.lob.fuego_t -= dt;
+        if self.lob.fuego_t <= 0.0 && cerca {
+            self.lob.fuego_t = 1.6 + self.azar() * 3.0;
+            let (a, r) = (self.azar() * TAU, 50.0 + self.azar() * 45.0);
+            let ini = [a.sin() * r, 2.0, a.cos() * r]; let fin = [ini[0] * 0.7 + (self.azar() - 0.5) * 20.0, 42.0 + self.azar() * 26.0, ini[2] * 0.7 + (self.azar() - 0.5) * 20.0];
+            let col = COLORES[(self.azar() * 6.0) as usize % 6];
+            let dur = 1.3 + self.azar() * 0.5; self.lob.cohetes.push((ini, fin, 0.0, dur, col));
+        }
+        let mut estallan = vec![];
+        for k in 0..self.lob.cohetes.len() {
+            let (ini, fin, t, dur, col) = self.lob.cohetes[k]; let t = t + dt; self.lob.cohetes[k].2 = t;
+            let f = (t / dur).min(1.0); let e = 1.0 - (1.0 - f) * (1.0 - f);
+            let p = [ini[0] + (fin[0] - ini[0]) * e, ini[1] + (fin[1] - ini[1]) * e, ini[2] + (fin[2] - ini[2]) * e];
+            for _ in 0..2 { let v = [(self.azar() - 0.5) * 1.2, -2.0 - self.azar() * 2.0, (self.azar() - 0.5) * 1.2];
+                let vida = 0.5 + self.azar() * 0.3;
+                if let Some(q) = self.ef.particula(p, v, vida, 0.18, [1.0, 0.75, 0.4, 1.0], Tipo::Chispa, 0.0) { q.grav = 0.0; q.fr = 0.5; } }
+            if t >= dur { estallan.push((fin, col)); }
+        }
+        self.lob.cohetes.retain(|x| x.2 < x.3);
+        for (p, col) in estallan {
+            let anillo = self.azar() < 0.35; let n = 110; let vel = 13.0 + self.azar() * 7.0;
+            let (ta, tb) = (self.azar() * 1.2, self.azar() * TAU);
+            let col2 = COLORES[(self.azar() * 6.0) as usize % 6];
+            for k in 0..n {
+                let d = if anillo { let b = k as f32 / n as f32 * TAU; let (x, y) = (b.cos(), b.sin());
+                        let (y2, z2) = (y * ta.cos(), y * ta.sin()); [x * tb.cos() - z2 * tb.sin(), y2, x * tb.sin() + z2 * tb.cos()] }
+                    else { let (u, w) = (self.azar() * 2.0 - 1.0, self.azar() * TAU); let s = (1.0 - u * u).sqrt(); [s * w.cos(), u, s * w.sin()] };
+                let sp = vel * (0.85 + self.azar() * 0.3); let cc = if k % 3 == 0 { col2 } else { col };
+                let vida = 1.6 + self.azar() * 0.9;
+                if let Some(q) = self.ef.particula(p, [d[0] * sp, d[1] * sp, d[2] * sp], vida, 0.42, [cc[0], cc[1], cc[2], 1.0], Tipo::Chispa, 0.0) { q.grav = 3.5; q.fr = 1.1; }
+            }
+            self.ef.luz_temporal(p, 70.0, [col[0] * 3.0, col[1] * 3.0, col[2] * 3.0], 0.7);
+        }
+        // (los destellos del árbol: puntitos que se prenden y se apagan sobre las ramas)
+        if cerca { self.lob.brillo += dt * 40.0; }
+        while self.lob.brillo >= 1.0 {
+            self.lob.brillo -= 1.0;
+            let y = 5.0 + self.azar() * 36.0; let r = (15.5 * (1.0 - (y - 4.0) / 40.0)).max(0.6) * (0.85 + self.azar() * 0.2); let a = self.azar() * TAU;
+            let cc = if self.azar() < 0.5 { [1.0, 0.95, 0.7, 1.0] } else { [0.7, 0.9, 1.0, 1.0] };
+            let vida = 0.45 + self.azar() * 0.4;
+            if let Some(q) = self.ef.particula([a.sin() * r, y, a.cos() * r], [0.0, 0.15, 0.0], vida, 0.3, cc, Tipo::Chispa, 0.0) { q.grav = 0.0; q.fr = 0.0; }
+        }
+    }
+}

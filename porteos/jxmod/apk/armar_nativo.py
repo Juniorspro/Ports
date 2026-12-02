@@ -89,6 +89,7 @@ def main():
     ap.add_argument('--so-arm64', default=os.path.join(TARGET, 'aarch64-linux-android', 'release', 'libjxmod.so'))
     ap.add_argument('--so-armv7', default=os.path.join(TARGET, 'armv7-linux-androideabi', 'release', 'libjxmod.so'))
     ap.add_argument('--mapas', default='todo')
+    ap.add_argument('--lobby', action='store_true', help='la APK trae el lobby navideño (assets/lobby.on): la que se pasa por link, sin publicarla en la app')
     ap.add_argument('--armas', default=os.path.join(AQUI, '..', 'ripped', 'jxm_armas.gma'), help='el pack de las armas de fuego propias (herramientas/armas_jxm.py)')
     ap.add_argument('--rb-extra', default='/tmp/claude-0/jxp_pub/rb', help='otra carpeta donde buscar los paquetes aparte que no estén en WWW/rb')
     ap.add_argument('--gmod', default='todo', choices=['todo', 'menu', 'sin-iconos', 'nada'], help='la biblioteca de GMod (rb/gm_lib, 86 MB) y rb/jxp (el menú de GMod: 11 MB, más 37 MB de spawnicons con «todo»)')
@@ -207,6 +208,10 @@ def main():
                 # (comprimidas: Android las saca al instalar —extractNativeLibs—; así entran las armas propias sin pasar los 100 MB)
                 zi = zipfile.ZipInfo(k, date_time=(2008, 1, 1, 0, 0, 0)); zi.compress_type, zi.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
                 zout.writestr(zi, nativas[k], compresslevel=9)
+            # (el lobby: la marca que lee lobby_juego.rs —con ella, el inicio muestra «Jugar» y se entra al lobby—)
+            if a.lobby:
+                zi = zipfile.ZipInfo('assets/lobby.on', date_time=(2008, 1, 1, 0, 0, 0)); zi.compress_type, zi.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+                zout.writestr(zi, b'1')
             # (las armas de fuego propias: «JXM Armas» —herramientas/armas_jxm.py—, comprimidas)
             if a.armas:
                 if not os.path.isfile(a.armas): A.fallar('no está el pack de armas', a.armas)

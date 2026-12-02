@@ -25,7 +25,7 @@ pub struct EnRed {
     /// el chat rápido abierto (frases de un toque, sin teclado)
     pub rapido: bool,
     /// conectarse a la sala cuando termine de cargar su mapa
-    empezar: bool, habia_mapa: bool,
+    pub(crate) empezar: bool, habia_mapa: bool,
     /// el reloj de la física del jugador (J.reloj) y si ya se le dieron los mapas y los prefabs del juego
     reloj: f64, listo: bool,
     /// cuántas cosas mías y congeladas había (si cambia: `objeto_cambio`)
@@ -137,7 +137,7 @@ impl Juego {
             BtnSala::Crear => {
                 let m = self.mapas.get(self.mapa_i).cloned().unwrap_or_default();
                 let n = format!("Sala de {}", self.en_red.red.nombre);
-                self.en_red.red.crear_servidor(&NuevaSala { n, pw: String::new(), m: m.clone(), mo: "Free".into(), pvp: true, rpg: true, nb: true, mp: 1000.0, mv: 40.0, mw: None }, None);
+                self.en_red.red.crear_servidor(&NuevaSala { n, pw: String::new(), m: m.clone(), mo: "Free".into(), pvp: true, rpg: true, nb: true, mp: 1000.0, mv: 40.0, mw: None, vl: false }, None);
                 self.avisar(format!("Creando la sala en {m}…"));
             }
             BtnSala::Sala(k) => {

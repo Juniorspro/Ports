@@ -174,6 +174,8 @@ pub enum Forma { #[default] Oficial, Limpia, Creada, Lan }
 pub struct Sala {
     pub id: String, pub n: String, pub m: String, pub mw: String, pub mo: String, pub of: bool, pub rg: bool,
     pub pvp: bool, pub rpg: bool, pub nb: bool, pub mp: i32, pub mv: i32, pub pw: bool, pub ph: String, pub du: String, pub dn: String,
+    /// los demás pueden volar (lo elige el dueño al crear el server; el dueño siempre puede)
+    pub vl: bool,
     /// cuándo hubo alguien por última vez (ms, de la tienda), la contraseña que se escribió y la dirección del broker de la red local
     pub vivo: Option<f64>, pub clave: String, pub lan: Option<String>,
     pub forma: Forma,
@@ -190,10 +192,10 @@ impl Sala {
     }
     /// el JSON (sin la contraseña), con los campos en el orden de la web
     pub fn json(&self) -> String {
-        let vivo = self.vivo.map(|v| format!(",\"vivo\":{}", js_num(v))).unwrap_or_default();
+        let vivo = self.vivo.map(|v| format!(",\"vivo\":{}", js_num(v))).unwrap_or_default(); let vl = if self.vl { ",\"vl\":1" } else { "" };
         match self.forma {
             Forma::Oficial => format!("{{\"id\":{},\"n\":{},\"m\":{},\"mo\":{},\"of\":{},\"pvp\":{},\"rpg\":{},\"nb\":{},\"mp\":{},\"mv\":{}}}", js_str(&self.id), js_str(&self.n), js_str(&self.m), js_str(&self.mo), b01(self.of), b01(self.pvp), b01(self.rpg), b01(self.nb), self.mp, self.mv),
-            Forma::Limpia => format!("{{\"id\":{},\"n\":{},\"m\":{},\"mw\":{},\"mo\":{},\"of\":{},\"rg\":{},\"pvp\":{},\"rpg\":{},\"nb\":{},\"mp\":{},\"mv\":{},\"pw\":{},\"ph\":{},\"du\":{},\"dn\":{}{vivo}}}",
+            Forma::Limpia => format!("{{\"id\":{},\"n\":{},\"m\":{},\"mw\":{},\"mo\":{},\"of\":{},\"rg\":{},\"pvp\":{},\"rpg\":{},\"nb\":{},\"mp\":{},\"mv\":{},\"pw\":{},\"ph\":{},\"du\":{},\"dn\":{}{vl}{vivo}}}",
                 js_str(&self.id), js_str(&self.n), js_str(&self.m), js_str(&self.mw), js_str(&self.mo), b01(self.of), b01(self.rg), b01(self.pvp), b01(self.rpg), b01(self.nb), self.mp, self.mv, b01(self.pw), js_str(&self.ph), js_str(&self.du), js_str(&self.dn)),
             Forma::Creada => format!("{},\"rg\":{}{vivo}}}", self.json_crear(), b01(self.rg)),
             Forma::Lan => format!("{{\"id\":{},\"n\":{},\"m\":{},\"mo\":\"Free\",\"of\":0,\"rg\":0,\"pvp\":1,\"rpg\":1,\"nb\":1,\"mp\":1000,\"mv\":40,\"pw\":0,\"du\":{},\"dn\":{},\"lan\":{}}}", js_str(&self.id), js_str(&self.n), js_str(&self.m), js_str(&self.du), js_str(&self.dn), js_str(self.lan.as_deref().unwrap_or(""))),
@@ -201,8 +203,8 @@ impl Sala {
     }
     /// lo que se manda a la tienda al crearla (sin cerrar la llave)
     fn json_crear(&self) -> String {
-        let mw = if self.mw.is_empty() { String::new() } else { format!(",\"mw\":{}", js_str(&self.mw)) };
-        format!("{{\"n\":{},\"m\":{},\"mo\":{},\"of\":0,\"pvp\":{},\"rpg\":{},\"nb\":{},\"mp\":{},\"mv\":{},\"pw\":{},\"du\":{},\"dn\":{}{mw},\"id\":{},\"ph\":{}",
+        let mw = if self.mw.is_empty() { String::new() } else { format!(",\"mw\":{}", js_str(&self.mw)) }; let vl = if self.vl { ",\"vl\":1" } else { "" };
+        format!("{{\"n\":{},\"m\":{},\"mo\":{},\"of\":0,\"pvp\":{},\"rpg\":{},\"nb\":{},\"mp\":{},\"mv\":{},\"pw\":{},\"du\":{},\"dn\":{}{mw},\"id\":{},\"ph\":{}{vl}",
             js_str(&self.n), js_str(&self.m), js_str(&self.mo), b01(self.pvp), b01(self.rpg), b01(self.nb), self.mp, self.mv, b01(self.pw), js_str(&self.du), js_str(&self.dn), js_str(&self.id), js_str(&self.ph))
     }
     /// el tema de la sala (topicoSala): las oficiales por su id; las otras con r_ y, con contraseña, un hash de ella
@@ -227,7 +229,7 @@ pub fn sala_limpia(x: Option<&Value>, oficiales: &[Sala], mapas: &[String]) -> O
         mo: if s("mo") == Some("PvP") { "PvP".into() } else { "Free".into() }, of: false, rg: verdad(x.get("rg")),
         pvp: verdad(x.get("pvp")), rpg: verdad(x.get("rpg")), nb: verdad(x.get("nb")), mp: num(x.get("mp"), 0.0, 5000.0, 1000.0) as i32, mv: num(x.get("mv"), 0.0, 200.0, 40.0) as i32,
         pw: verdad(x.get("pw")), ph: s("ph").map(|p| corte16(p, 12)).unwrap_or_default(), du: s("du").filter(|d| es_id(d, 3, 20)).unwrap_or("").into(), dn: limpio(x.get("dn"), 16),
-        vivo: None, clave: String::new(), lan: None, forma: Forma::Limpia,
+        vl: verdad(x.get("vl")), vivo: None, clave: String::new(), lan: None, forma: Forma::Limpia,
     })
 }
 
@@ -436,7 +438,7 @@ pub struct SalaMia { pub clave: String, pub pw: String, pub t: f64 }
 pub struct PideClave;
 /// para crear un server (lo elegido en el panel: crearServidor)
 #[derive(Clone, Debug, Default)]
-pub struct NuevaSala { pub n: String, pub pw: String, pub m: String, pub mo: String, pub pvp: bool, pub rpg: bool, pub nb: bool, pub mp: f64, pub mv: f64, pub mw: Option<String> }
+pub struct NuevaSala { pub n: String, pub pw: String, pub m: String, pub mo: String, pub pvp: bool, pub rpg: bool, pub nb: bool, pub mp: f64, pub mv: f64, pub mw: Option<String>, /** los demás pueden volar */ pub vl: bool }
 #[derive(Clone, Debug)]
 enum QueHttp { Vivo, Salas, Cerrada, Crear { s: Sala, clave: String, intento: u32, token: Option<String> }, Borrar { s: Sala, mia: SalaMia } }
 #[derive(Clone, Debug, Default)]
@@ -661,7 +663,7 @@ impl Red {
         let mapa = if self.mapas.contains(&c.m) { c.m.clone() } else if !self.cfg.mapa.is_empty() { self.cfg.mapa.clone() } else { "FlatGrass".into() };
         let mo = if c.mo == "PvP" { "PvP" } else { "Free" };
         let mut s = Sala { n: nom, m: mapa, mo: mo.into(), pvp: c.pvp || mo == "PvP", rpg: c.rpg, nb: c.nb, mp: num(Some(&Value::from(c.mp)), 0.0, 5000.0, 1000.0) as i32, mv: num(Some(&Value::from(c.mv)), 0.0, 200.0, 40.0) as i32,
-            pw: !clave.is_empty(), du: self.id.clone(), dn: limpio_txt(&self.nombre, 16), mw: c.mw.clone().filter(|w| digitos(w, 3, 12)).unwrap_or_default(), forma: Forma::Creada, ..Sala::default() };
+            pw: !clave.is_empty(), du: self.id.clone(), dn: limpio_txt(&self.nombre, 16), mw: c.mw.clone().filter(|w| digitos(w, 3, 12)).unwrap_or_default(), vl: c.vl, forma: Forma::Creada, ..Sala::default() };
         s.id = self.nuevo_id(); self.creando = true; self.eventos.push(Evento::Aviso("Creando el server…".into()));
         self.crear_intento(s, clave, 0, token.map(String::from));
     }
