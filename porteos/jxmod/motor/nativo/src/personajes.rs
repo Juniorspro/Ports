@@ -717,6 +717,7 @@ impl Juego {
     pub(crate) fn pjs_hecho(&mut self, de: &str, k: &str, d: &Value) {
         if self.meme_red(de, k, d) { return; }
         match k {
+            "pill" => self.pill_hecho(de, d),
             "acq" | "acd" => self.acc_red(de, d),
             "prq" | "prd" => self.pri_red(de, d),
             "jnt" | "jntP" | "jntS" => self.juntos_red(de, d),

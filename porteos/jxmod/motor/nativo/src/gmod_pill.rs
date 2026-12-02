@@ -128,7 +128,7 @@ impl Juego {
         let (nom, skin) = (d.nom.clone(), d.skin.clone());
         self.gmod.pill.def = Some(d); self.jug.vida = self.gmod.pill.vida_max;
         self.gmp_elegir(m, &skin); self.pill_stats();
-        self.pill_puf(); self.avisar(format!("Ahora sos {nom}"));
+        self.pill_puf(); self.avisar(format!("Ahora sos {nom}")); self.pill_publicar("ent", serde_json::json!({}));
         true
     }
     /// pillFin: volver al personaje de siempre (la velocidad, el salto, la vida, la cámara, el arma y el cuerpo de antes)
@@ -144,7 +144,7 @@ impl Juego {
             self.armas.elegir(&mut self.fis, gd.arma);
             let s = gd.skin.clone(); self.gmp_elegir(m, &s);
         }
-        self.pill_puf(); self.avisar("Volviste a tu personaje".into());
+        self.pill_publicar("sal", serde_json::json!({})); self.pill_puf(); self.avisar("Volviste a tu personaje".into());
     }
     /// pillStats: la velocidad (con la carrera) y el salto del personaje
     /// el nivel de un personaje (1..10): 100 de experiencia el 2, 300 el 3… 4500 el 10 (pillXpDe)
@@ -171,10 +171,37 @@ impl Juego {
         if ahora > antes {
             self.avisar(format!("¡Nivel {ahora}! Más daño, poder y vida"));
             if let Some(d) = self.gmod.pill.def.clone() { self.gmod.pill.vida_max = (d.vida * (1.0 + 0.04 * (ahora - 1) as f32)).round(); }
-            self.pill_sonar("garrysmod/save_load1.wav", None, 0.6);
+            self.pill_sonar("garrysmod/save_load1.wav", None, 0.6); self.pill_publicar("nivel", serde_json::json!({ "n": ahora }));
         }
         if ahora > antes || n >= 5 || self.gmod.pill.xp.as_ref().map_or(0, |x| x.values().sum::<u32>()) % 10 == 0 {
             if let (Some(d), Some(x)) = (self.gmod.datos.clone(), self.gmod.pill.xp.as_ref()) { let _ = std::fs::write(d.join("pills_xp.json"), serde_json::to_vec(x).unwrap_or_default()); }
+        }
+    }
+    /// lo que hace el personaje, a los demás de la sala (pillPublicar: ROOM/a «pill», con la posición)
+    fn pill_publicar(&mut self, h: &str, mut d: serde_json::Value) {
+        if !self.en_red.en_sala() { return; }
+        let id = self.gmod.pill.def.as_ref().map(|x| x.id.clone()).unwrap_or_default(); let p = self.jug.pos;
+        d["k"] = "pill".into(); d["h"] = h.into(); d["id"] = id.into(); d["p"] = serde_json::json!([(p[0] * 1000.0).round() / 1000.0, (p[1] * 1000.0).round() / 1000.0, (p[2] * 1000.0).round() / 1000.0]);
+        self.en_red.red.publicar("a", &d.to_string(), false);
+    }
+    /// lo que hizo el personaje de otro (pillHecho): la nube al transformarse, sus sonidos y, si te asusta de cerca, el susto
+    pub(crate) fn pill_hecho(&mut self, de: &str, d: &serde_json::Value) {
+        let num = |v: &serde_json::Value| v.as_f64().filter(|x| x.is_finite()).map(|x| x.clamp(-1e4, 1e4) as f32);
+        let p = d["p"].as_array().and_then(|a| Some([num(a.first()?)?, num(a.get(1)?)?, num(a.get(2)?)?]))
+            .or_else(|| self.en_red.red.remoto(de).map(|r| [r.pos[0] as f32, r.pos[1] as f32, r.pos[2] as f32]));
+        let Some(p) = p else { return };
+        let son = |k: &str| d[k].as_str().filter(|s| s.len() <= 120 && s.chars().all(|c| c.is_alphanumeric() || "_./- ".contains(c))).map(String::from);
+        match d["h"].as_str().unwrap_or("") {
+            "ent" | "sal" => self.pill_puf_en(p),
+            "susto" => {
+                let s = son("s").unwrap_or_else(|| "fn_grito".into()); self.pill_sonar(&s, Some(p), 1.0);
+                let r = d["r"].as_f64().unwrap_or(10.0).clamp(0.0, 30.0) as f32; let jp = self.jug.pos;
+                let dist = ((jp[0] - p[0]).powi(2) + (jp[1] - p[1]).powi(2) + (jp[2] - p[2]).powi(2)).sqrt();
+                if dist < r && self.jug.vida > 0.0 && !self.pill_on() { self.temblor = self.temblor.max(0.35); self.avisar("¡Te asustaron!".into()); }
+            }
+            "golpe" | "curar" | "son" | "cajita" | "emb" | "disparo" => { if let Some(s) = son("s") { self.pill_sonar(&s, Some(p), 0.8); } else if d["h"] == "golpe" { self.sonido.tocar("Arm_Swing_edited", 0.6, 1.0, Some(p)); } }
+            "nivel" => { for k in 0..14 { let a = k as f32 * 0.45; let _ = self.ef.particula([p[0] + a.sin() * 0.4, p[1] + (k % 4) as f32 * 0.35, p[2] + a.cos() * 0.4], [0.0, 1.4, 0.0], 0.8, 0.12, [1.0, 0.85, 0.3, 1.0], efx::Tipo::Chispa, 0.0); } }
+            _ => {}
         }
     }
     fn pill_stats(&mut self) {
@@ -185,10 +212,10 @@ impl Juego {
         self.jug.salto = if d.salto > 0.0 { d.salto } else { (1.1 - 0.35 * (self.jug.tam - 1.0)).clamp(0.8, 1.25) };
     }
     /// la nube y el sonido al transformarse (pillPuf)
-    fn pill_puf(&mut self) {
-        let p = self.jug.pos;
+    fn pill_puf(&mut self) { let p = self.jug.pos; self.pill_puf_en(p); }
+    fn pill_puf_en(&mut self, p: [f32; 3]) {
         for k in 0..18 { let a = k as f32 * 0.35; if let Some(x) = self.ef.particula([p[0] + a.sin() * 0.5, p[1] - 0.4 + (k % 5) as f32 * 0.3, p[2] + a.cos() * 0.5], [a.sin() * 1.5, 0.8, a.cos() * 1.5], 0.7, 0.35, [0.9, 0.9, 0.95, 0.6], efx::Tipo::Humo, 0.6) { let _ = x; } }
-        self.sonido.tocar("GG_Pickup", 0.6, 1.2, None);
+        self.sonido.tocar("GG_Pickup", 0.6, 1.2, Some(p));
     }
     /// cada cuadro (pillPaso): las esperas, lo que se aprieta, el poder que vuelve, la velocidad, el golpe que llega y la embestida
     pub(crate) fn pill_paso(&mut self, m: &mut Motor3d, dt: f32) {
@@ -285,7 +312,7 @@ impl Juego {
             self.danar_objeto(i, dan); pego = pego.or(Some((p, false)));
         }
         // (experiencia: 8 por golpe que pega en alguien, 2 en una cosa)
-        if let Some((_, carne)) = pego { self.pill_xp(if carne { 8 } else { 2 }); }
+        if let Some((_, carne)) = pego { self.pill_xp(if carne { 8 } else { 2 }); self.pill_publicar("golpe", serde_json::json!({})); }
         if let Some((p, carne)) = pego {
             self.sonido.tocar(if carne { "CB_Flesh1" } else { "CB_Impact1" }, 0.9, 1.0, Some(p));
             self.ef.impacto(p, [-f[0], -f[1], -f[2]], if carne { efx::Sup::Cuerpo } else { efx::Sup::Golpe }); self.temblor = self.temblor.max(0.14);
@@ -306,6 +333,7 @@ impl Juego {
         let jp = self.jug.pos;
         let ids: Vec<u32> = self.npcs.lista.iter().filter(|q| q.vivo && q.rag.is_none() && { let p = q.pos(); ((p[0] - jp[0]).powi(2) + (p[1] - jp[1]).powi(2) + (p[2] - jp[2]).powi(2)).sqrt() <= hb.radio }).map(|q| q.id).collect();
         self.pill_xp(4 + 12 * ids.len() as u32);
+        self.pill_publicar("susto", serde_json::json!({ "s": hb.son, "r": hb.radio }));
         for id in ids { self.pill_npc_cambiar(id, npc::Actitud { modo: npc::Modo::Huir, dist: (hb.radio + 8.0) as f64, vel: 6.5, hostil: false, obj: npc::Obj::Yo, ..Default::default() }, 7.0); }
         true
     }
