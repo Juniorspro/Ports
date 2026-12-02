@@ -1,9 +1,9 @@
 {
- "codigo": 26112760,
- "version": "0.93",
+ "codigo": 26112761,
+ "version": "0.94",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 100683876,
- "sha256": "ccf9201bbf499d6f4530c3d943a795f75df3f088e804fc099a30e5b436a0209b",
- "notas_es": "importar personajes (GLB/GLTF/VRM/OBJ), nuclear sin cielo negro, video dentro de la tele y tele que se agarra/borra",
- "notas_en": "import characters (GLB/GLTF/VRM/OBJ), nukes no longer black out the sky, video inside the TV, TV grabbable/removable"
+ "tam": 100757604,
+ "sha256": "58e90579f3b7519834af4af5235c74aae905646992c4c70adae8d26db073891e",
+ "notas_es": "mirar con los botones apretados, deslizarse, cuerpo a tierra, apuntar manteniendo, sonido por zonas en tiempo real, YouTube en las grabaciones, tienda de emotes",
+ "notas_en": "look while holding buttons, slide, prone, hold to aim, real-time zone audio, YouTube audio in recordings, emote store"
 }

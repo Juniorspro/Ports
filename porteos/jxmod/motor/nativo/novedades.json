@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.94",
+  "f": "2026-12-02",
+  "es": "Ahora podés mirar arrastrando el dedo mientras mantenés disparar, apuntar, saltar o agacharte. Botones nuevos con armas de fuego o en PvP: Deslizar y Cuerpo a tierra; en Ajustes → Controles elegís apuntar tocando o manteniendo. El sonido cambia al momento según el lugar (adentro, afuera, semicerrado) y cada sonido suena según dónde nace. Al grabar se graba también YouTube y la radio. Emotes de la tienda instalados solos, agarrar el muñeco de otro con la Physics Gun y la grieta del cielo que late.",
+  "en": "Now you can look around by dragging while holding fire, aim, jump or crouch. New buttons with firearms or in PvP: Slide and Prone; in Settings → Controls choose tap or hold to aim. Sound changes instantly with the place (inside, outside, semi-open) and each sound follows where it is born. Recordings now include YouTube and the radio. Store emotes installed automatically, grab other players' ragdolls with the Physics Gun, and the sky crack pulses."
+ },
+ {
   "v": "0.93",
   "f": "2026-12-02",
   "es": "Importar personaje en Personajes: tu GLB, VRM u OBJ como personaje (con su esqueleto o uno automático). Las nucleares ya no ponen el cielo negro. El video de YouTube se ve dentro de la pantalla de video en los Android nuevos, y la Physics Gun la agarra y la Tool Gun la borra (también la radio y el piano).",
