@@ -98,6 +98,8 @@ pub struct Pill {
     guard: Option<Guardado>, sin_regen: f32, raiz_t: f32, paso_d: f32, vida_max: f32, ver3: Option<bool>,
     /// los NPC asustados o bailando: (id, la actitud de antes, cuánto falta)
     npc_mod: Vec<(u32, npc::Actitud, f32)>,
+    /// la experiencia de cada personaje (pillpacks.js: se guarda en el aparato) y lo juntado de a poco (caminar, correr)
+    xp: Option<std::collections::HashMap<String, u32>>, dist_xp: f32, car_xp: f32,
     /// los de los Pill Packs del Workshop (se leen cuando se arma el menú)
     pub gm: Vec<DefPill>,
 }
@@ -117,7 +119,8 @@ impl Juego {
         if self.vehs.jugador.is_some() { self.avisar("Bajate del vehículo para transformarte".into()); return false; }
         if self.gmod.pill.def.as_ref().map(|x| x.id == d.id).unwrap_or(false) { self.avisar(format!("Ya sos {}", d.nom)); return true; }
         if self.gmod.pill.guard.is_none() { self.gmod.pill.guard = Some(Guardado { vel_max: self.jug.vel_max, salto: self.jug.salto, vida: self.jug.vida, camara: self.camara, arma: self.armas.i, skin: self.skin.clone() }); }
-        let p = &mut self.gmod.pill; p.cd = [0.0; 4]; p.ant = [true; 4]; p.carrera = false; p.golpe = None; p.emb = None; p.sin_regen = 0.0; p.raiz_t = 0.0; p.paso_d = 0.0; p.pod = 100.0; p.vida_max = d.vida;
+        let nv = self.pill_nivel_de(&d.id);
+        let p = &mut self.gmod.pill; p.cd = [0.0; 4]; p.ant = [true; 4]; p.carrera = false; p.golpe = None; p.emb = None; p.sin_regen = 0.0; p.raiz_t = 0.0; p.paso_d = 0.0; p.pod = 100.0; p.vida_max = (d.vida * (1.0 + 0.04 * (nv - 1) as f32)).round();
         // (sin armas: las manos; la cámara en tercera persona —la que tenía la última vez, si cambió—)
         if let Some(i) = ARMAS.iter().position(|a| a.n == "Hands") { self.gmod_guardar_arma(); self.armas.elegir(&mut self.fis, i); }
         self.camara = if self.gmod.pill.ver3.unwrap_or(true) { 1 } else { 0 }; self.jug.noclip = false;
@@ -144,6 +147,36 @@ impl Juego {
         self.pill_puf(); self.avisar("Volviste a tu personaje".into());
     }
     /// pillStats: la velocidad (con la carrera) y el salto del personaje
+    /// el nivel de un personaje (1..10): 100 de experiencia el 2, 300 el 3… 4500 el 10 (pillXpDe)
+    fn pill_nivel_de(&mut self, id: &str) -> u32 {
+        let x = *self.pill_xp_tabla().get(id).unwrap_or(&0); nivel_de_xp(x)
+    }
+    fn pill_nivel(&mut self) -> u32 { match self.gmod.pill.def.as_ref().map(|d| d.id.clone()) { Some(id) => self.pill_nivel_de(&id), None => 1 } }
+    /// el daño y la cura (+6 % por nivel) y el poder máximo (+10 por nivel)
+    fn pill_k(&mut self) -> f32 { 1.0 + 0.06 * (self.pill_nivel() - 1) as f32 }
+    fn pill_pod_max(&mut self) -> f32 { 100.0 + 10.0 * (self.pill_nivel() - 1) as f32 }
+    fn pill_xp_tabla(&mut self) -> &mut std::collections::HashMap<String, u32> {
+        if self.gmod.pill.xp.is_none() {
+            let x = self.gmod.datos.as_ref().and_then(|d| std::fs::read(d.join("pills_xp.json")).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+            self.gmod.pill.xp = Some(x);
+        }
+        self.gmod.pill.xp.as_mut().unwrap()
+    }
+    /// sumar experiencia al personaje puesto; al subir de nivel, el aviso, el sonido, la vida máxima nueva y se guarda
+    fn pill_xp(&mut self, n: u32) {
+        let Some(id) = self.gmod.pill.def.as_ref().map(|d| d.id.clone()) else { return };
+        let antes = self.pill_nivel_de(&id);
+        *self.pill_xp_tabla().entry(id.clone()).or_insert(0) += n;
+        let ahora = self.pill_nivel_de(&id);
+        if ahora > antes {
+            self.avisar(format!("¡Nivel {ahora}! Más daño, poder y vida"));
+            if let Some(d) = self.gmod.pill.def.clone() { self.gmod.pill.vida_max = (d.vida * (1.0 + 0.04 * (ahora - 1) as f32)).round(); }
+            self.pill_sonar("garrysmod/save_load1.wav", None, 0.6);
+        }
+        if ahora > antes || n >= 5 || self.gmod.pill.xp.as_ref().map_or(0, |x| x.values().sum::<u32>()) % 10 == 0 {
+            if let (Some(d), Some(x)) = (self.gmod.datos.clone(), self.gmod.pill.xp.as_ref()) { let _ = std::fs::write(d.join("pills_xp.json"), serde_json::to_vec(x).unwrap_or_default()); }
+        }
+    }
     fn pill_stats(&mut self) {
         let Some(d) = &self.gmod.pill.def else { return };
         let h2 = if self.gmod.pill.carrera { d.hab[2].as_ref().map(|h| h.mult) } else { None };
@@ -177,8 +210,13 @@ impl Juego {
             else if ap[i] && (!self.gmod.pill.ant[i] || hb.t == "golpe" || hb.t == "disparo") { self.pill_usar(m, i, &hb); }
             self.gmod.pill.ant[i] = ap[i];
         }
+        // (experiencia de a poco: 1 cada 30 m caminados y cada 2 s de carrera)
+        let sp = (self.jug.vel[0].powi(2) + self.jug.vel[2].powi(2)).sqrt();
+        if self.jug.suelo && sp > 0.5 { self.gmod.pill.dist_xp += sp * dt; if self.gmod.pill.dist_xp >= 30.0 { self.gmod.pill.dist_xp -= 30.0; self.pill_xp(1); } }
+        if self.gmod.pill.carrera { self.gmod.pill.car_xp += dt; if self.gmod.pill.car_xp >= 2.0 { self.gmod.pill.car_xp -= 2.0; self.pill_xp(1); } }
+        let pm = self.pill_pod_max();
         let p = &mut self.gmod.pill;
-        if p.sin_regen > 0.0 { p.sin_regen -= dt; } else if !p.carrera { p.pod = (p.pod + 9.0 * dt).min(100.0); }
+        if p.sin_regen > 0.0 { p.sin_regen -= dt; } else if !p.carrera { p.pod = (p.pod + 9.0 * dt).min(pm); }
         self.pill_stats();
         if let Some((t, hb)) = self.gmod.pill.golpe.take() { if t - dt <= 0.0 { self.pill_golpe_aplicar(&hb); } else { self.gmod.pill.golpe = Some((t - dt, hb)); } }
         if let Some((t, hb, ya_n, ya_o)) = self.gmod.pill.emb.take() { let (ya_n, ya_o) = self.pill_embestida_paso(&hb, ya_n, ya_o); if t - dt > 0.0 { self.gmod.pill.emb = Some((t - dt, hb, ya_n, ya_o)); } }
@@ -225,7 +263,7 @@ impl Juego {
     fn pill_golpe_aplicar(&mut self, hb: &Hab) {
         if self.muerto { return; }
         let f = self.pill_adelante(); let tk = self.pj.as_ref().map(|p| p.tam).unwrap_or(1.0); let jp = self.jug.pos;
-        let c = [jp[0] + f[0] * 0.85 * tk, jp[1] - 0.95 + 1.05 * tk, jp[2] + f[2] * 0.85 * tk]; let r = hb.alc * tk.clamp(0.8, 1.3); let dan = hb.dan.round();
+        let c = [jp[0] + f[0] * 0.85 * tk, jp[1] - 0.95 + 1.05 * tk, jp[2] + f[2] * 0.85 * tk]; let r = hb.alc * tk.clamp(0.8, 1.3); let dan = (hb.dan * self.pill_k()).round();
         let mut pego: Option<([f32; 3], bool)> = None;
         let cerca: Vec<(u32, [f32; 3], bool, f32)> = self.npcs.lista.iter().map(|q| { let p = q.pos(); (q.id, [p[0], p[1] - 0.95 + 0.9 * q.tam as f32, p[2]], q.rag.is_some(), q.tam as f32) }).collect();
         for (id, q, rag, qt) in cerca {
@@ -246,6 +284,8 @@ impl Juego {
             if let Some(cb) = self.fis.cuerpo_mut(b) { cb.despertar(); cb.vel[0] += f[0] as f64 * dv; cb.vel[2] += f[2] as f64 * dv; cb.vel[1] += dv * 0.3; }
             self.danar_objeto(i, dan); pego = pego.or(Some((p, false)));
         }
+        // (experiencia: 8 por golpe que pega en alguien, 2 en una cosa)
+        if let Some((_, carne)) = pego { self.pill_xp(if carne { 8 } else { 2 }); }
         if let Some((p, carne)) = pego {
             self.sonido.tocar(if carne { "CB_Flesh1" } else { "CB_Impact1" }, 0.9, 1.0, Some(p));
             self.ef.impacto(p, [-f[0], -f[1], -f[2]], if carne { efx::Sup::Cuerpo } else { efx::Sup::Golpe }); self.temblor = self.temblor.max(0.14);
@@ -265,6 +305,7 @@ impl Juego {
         let s = hb.son.clone(); self.pill_sonar(&s, None, 0.85); self.temblor = self.temblor.max(0.2);
         let jp = self.jug.pos;
         let ids: Vec<u32> = self.npcs.lista.iter().filter(|q| q.vivo && q.rag.is_none() && { let p = q.pos(); ((p[0] - jp[0]).powi(2) + (p[1] - jp[1]).powi(2) + (p[2] - jp[2]).powi(2)).sqrt() <= hb.radio }).map(|q| q.id).collect();
+        self.pill_xp(4 + 12 * ids.len() as u32);
         for id in ids { self.pill_npc_cambiar(id, npc::Actitud { modo: npc::Modo::Huir, dist: (hb.radio + 8.0) as f64, vel: 6.5, hostil: false, obj: npc::Obj::Yo, ..Default::default() }, 7.0); }
         true
     }
@@ -292,7 +333,7 @@ impl Juego {
     fn pill_estatica(&mut self, p: [f32; 3]) { for k in 0..22 { let a = k as f32 * 2.4; let _ = self.ef.particula([p[0] + a.sin() * 0.45, p[1] - 0.95 + (k % 7) as f32 * 0.3, p[2] + a.cos() * 0.45], [0.0, 0.3, 0.0], 0.4, 0.05, [0.9, 0.9, 1.0, 1.0], efx::Tipo::Chispa, 0.0); } }
     fn pill_curar(&mut self, hb: &Hab) -> bool {
         let vm = self.gmod.pill.vida_max; if self.jug.vida >= vm - 0.5 { self.avisar("Ya tenés toda la vida".into()); return false; }
-        self.jug.vida = (self.jug.vida + hb.cura.round()).min(vm); let s = hb.son.clone(); self.pill_sonar(&s, None, 0.7);
+        self.jug.vida = (self.jug.vida + (hb.cura * self.pill_k()).round()).min(vm); let s = hb.son.clone(); self.pill_sonar(&s, None, 0.7);
         let p = self.jug.pos; for k in 0..16 { let a = k as f32; let _ = self.ef.particula([p[0] + (a * 1.7).sin() * 0.45, p[1] - 0.5 + (k % 5) as f32 * 0.3, p[2] + (a * 1.7).cos() * 0.45], [0.0, 1.2, 0.0], 0.8, 0.05, [1.0, 0.55, 0.3, 1.0], efx::Tipo::Chispa, 0.0); }
         true
     }
@@ -305,7 +346,7 @@ impl Juego {
     }
     fn pill_embestida_paso(&mut self, hb: &Hab, mut ya_n: Vec<u32>, mut ya_o: Vec<u32>) -> (Vec<u32>, Vec<u32>) {
         let v = self.jug.vel; let l = (v[0] * v[0] + v[2] * v[2]).sqrt(); if l < 2.0 { return (ya_n, ya_o); }
-        let f = [v[0] / l, 0.0, v[2] / l]; let tk = self.pj.as_ref().map(|p| p.tam).unwrap_or(1.0); let r = tk + 0.35; let jp = self.jug.pos; let dan = hb.dan.round();
+        let f = [v[0] / l, 0.0, v[2] / l]; let tk = self.pj.as_ref().map(|p| p.tam).unwrap_or(1.0); let r = tk + 0.35; let jp = self.jug.pos; let dan = (hb.dan * self.pill_k()).round();
         let cerca: Vec<(u32, [f32; 3], bool, f32)> = self.npcs.lista.iter().map(|q| (q.id, q.pos(), q.rag.is_some(), q.tam as f32)).collect();
         for (id, q, rag, qt) in cerca {
             if ya_n.contains(&id) || ((q[0] - jp[0]).powi(2) + (q[2] - jp[2]).powi(2)).sqrt() > r + 0.4 * qt || (q[1] - jp[1]).abs() > 1.6 { continue; }
@@ -382,29 +423,143 @@ impl Juego {
     }
     /// el HUD del Pill (pillHudPaso): su nombre, la vida, la barra de poder y las cuatro habilidades con su botón, su costo y
     /// su espera (gris mientras espera o si no alcanza el poder); a la izquierda, entre los textos de arriba y la palanca
+    /// el HUD del personaje: uno distinto por pack, así no se mezclan (cada uno con su forma, sus colores, su lugar y su
+    /// animación): FNAF, la oficina de seguridad; Terror, una cinta VHS; Acción, la barra de energía y las habilidades en
+    /// círculos; Más, de dibujo animado; los del Workshop, estilo GMod con el color y el nombre de su pack
     pub(crate) fn pill_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
         let Some(d) = &self.gmod.pill.def else { return }; let p = &self.gmod.pill;
-        let ts = hf * 0.03; let (x, y, w) = (wf * 0.012, hf * 0.2, wf * 0.27); let fila = ts * 1.35;
-        let n = d.hab.iter().filter(|h| h.is_some()).count() as f32;
-        l.caja(u, x, y, w, ts * 3.4 + fila * n + ts * 0.5, ts * 0.4, [0.04, 0.04, 0.06, 0.62]);
-        l.texto(u, x + ts * 0.4, y + ts * 0.3, ts, [1.0, 1.0, 1.0, 0.97], &format!("{} · {} / {}", d.nom, self.jug.vida.max(0.0).round(), p.vida_max.round()));
-        let (bx, by, bw, bh) = (x + ts * 0.4, y + ts * 1.6, w - ts * 0.8, ts * 0.55);
-        l.caja(u, bx, by, bw, bh, bh * 0.4, [1.0, 1.0, 1.0, 0.14]);
-        let col = if p.pod < 25.0 { [1.0, 0.42, 0.24, 1.0] } else if d.cat == "fnaf" { [1.0, 0.75, 0.2, 1.0] } else { [0.35, 0.78, 1.0, 1.0] };
-        l.caja(u, bx, by, bw * (p.pod / 100.0).clamp(0.0, 1.0), bh, bh * 0.4, col);
-        l.texto(u, bx, by + bh + ts * 0.15, ts * 0.7, [1.0, 1.0, 1.0, 0.85], if d.cat == "fnaf" { "FNAF Power" } else { "Poder" });
-        let noms = ["Disparar", "Secundario", "Correr", "Recargar"]; let mut yy = y + ts * 3.4;
-        for (i, hb) in d.hab.iter().enumerate() {
-            let Some(hb) = hb else { continue };
+        let nv = nivel_de_xp(p.xp.as_ref().and_then(|x| x.get(&d.id)).copied().unwrap_or(0));
+        let (vida, vmax) = (self.jug.vida.max(0.0), p.vida_max.max(1.0)); let pmax = 100.0 + 10.0 * (nv - 1) as f32; let pod = (p.pod / pmax).clamp(0.0, 1.0);
+        let t = self.t0.elapsed().as_secs_f32();
+        let noms = ["Disparar", "Secundario", "Correr", "Recargar"];
+        // (cada habilidad: su nombre, si está gris —recargando o sin poder—, la recarga que falta (0..1) y si está prendida)
+        let habs: Vec<(usize, String, bool, f32, bool)> = d.hab.iter().enumerate().filter_map(|(i, h)| h.as_ref().map(|hb| {
             let gris = p.cd[i] > 0.0 || p.pod + 1e-6 < hb.costo || (hb.t == "carrera" && p.pod <= 0.5);
-            let txt = format!("{}: {}{}", noms[i], nombre_hab(hb), if hb.costo > 0.0 { format!(" ({})", hb.costo as i32) } else { String::new() });
-            let c = if i == 2 && p.carrera { [1.0, 0.85, 0.3, 1.0] } else if gris { [0.68, 0.68, 0.7, 0.85] } else { [1.0, 1.0, 1.0, 1.0] };
-            l.texto(u, x + ts * 0.4, yy, ts * 0.8, c, &txt);
-            if p.cd[i] > 0.0 && hb.cd > 0.0 { let k = (p.cd[i] / hb.cd).clamp(0.0, 1.0); l.caja(u, x + ts * 0.4, yy + ts * 0.92, (w - ts * 0.8) * k, ts * 0.12, 1.0, [1.0, 1.0, 1.0, 0.5]); }
-            yy += fila;
+            (i, nombre_hab(hb).to_string(), gris, if hb.cd > 0.0 { (p.cd[i] / hb.cd).clamp(0.0, 1.0) } else { 0.0 }, i == 2 && p.carrera) })).collect();
+        let ts = hf * 0.03;
+        match d.cat.as_str() {
+            // ---- FNAF: el monitor de la oficina (arriba a la izquierda), la energía en bloques y el uso, el reloj de la noche
+            "fnaf" => {
+                let (w, h) = (wf * 0.36, ts * 7.6); let (x, y) = ((wf - w) / 2.0, hf * 0.02);
+                l.caja(u, x, y, w, h, 2.0, [0.02, 0.05, 0.03, 0.78]);
+                let mut yy = y; while yy < y + h { l.rect(u, x, yy, w, 1.0, [0.6, 1.0, 0.6, 0.05]); yy += 3.0; }
+                l.rect(u, x, y, w, 2.0, [0.5, 1.0, 0.55, 0.6]); l.rect(u, x, y + h - 2.0, w, 2.0, [0.5, 1.0, 0.55, 0.6]);
+                l.texto(u, x + ts * 0.5, y + ts * 0.35, ts * 0.9, [0.75, 1.0, 0.78, 1.0], &format!("{}  ·  Noche {}", d.nom.to_uppercase(), nv));
+                let hora = ["12 AM", "1 AM", "2 AM", "3 AM", "4 AM", "5 AM"][((t / 90.0) as usize) % 6];
+                let wh = l.ancho(ts * 1.1, hora); l.texto(u, x + w - wh - ts * 0.5, y + ts * 0.25, ts * 1.1, [1.0; 4], hora);
+                l.texto(u, x + ts * 0.5, y + ts * 1.7, ts * 0.8, [0.75, 1.0, 0.78, 0.95], &format!("Energía: {}%", (pod * 100.0).round()));
+                let uso = 1 + habs.iter().filter(|h| h.2 || h.4).count().min(4);
+                l.texto(u, x + ts * 0.5, y + ts * 2.7, ts * 0.8, [0.75, 1.0, 0.78, 0.95], "Uso:");
+                for k in 0..5 { let c = if k >= uso { [0.2, 0.3, 0.2, 0.6] } else if k < 2 { [0.2, 0.9, 0.3, 1.0] } else if k < 4 { [0.95, 0.85, 0.2, 1.0] } else { [0.95, 0.25, 0.2, 1.0] }; l.rect(u, x + ts * 3.2 + k as f32 * ts * 0.75, y + ts * 2.75, ts * 0.6, ts * 0.75, c); }
+                l.texto(u, x + w * 0.55, y + ts * 2.7, ts * 0.8, [0.75, 1.0, 0.78, 0.95], &format!("Salud {} / {}", vida.round(), vmax.round()));
+                // (las habilidades como botones de cámara: CAM 1A, 1B…)
+                let bw = (w - ts) / 2.0; let camaras = ["1A", "1B", "2A", "2B"];
+                for (k, (i, n, gris, cd, on)) in habs.iter().enumerate() {
+                    let (bx, by) = (x + ts * 0.5 + (k % 2) as f32 * bw, y + ts * 4.0 + (k / 2) as f32 * ts * 1.75);
+                    l.caja(u, bx, by, bw - ts * 0.3, ts * 1.45, 2.0, if *on { [0.25, 0.55, 0.25, 0.95] } else if *gris { [0.12, 0.16, 0.12, 0.9] } else { [0.18, 0.3, 0.18, 0.95] });
+                    l.texto(u, bx + ts * 0.3, by + ts * 0.25, ts * 0.75, if *gris { [0.5, 0.6, 0.5, 1.0] } else { [0.85, 1.0, 0.85, 1.0] }, &format!("CAM {} · {}", camaras[*i], n));
+                    if *cd > 0.0 { l.rect(u, bx, by + ts * 1.3, (bw - ts * 0.3) * cd, ts * 0.12, [0.5, 1.0, 0.55, 0.8]); }
+                }
+            }
+            // ---- Terror: una cinta VHS (arriba al centro): REC que titila, el contador, el latido de la vida y el miedo con ruido
+            "terror" => {
+                let (x, y) = (wf * 0.32, hf * 0.025);
+                if (t * 1.6).fract() < 0.6 { l.disco(u, x + ts * 0.45, y + ts * 0.55, ts * 0.35, [0.95, 0.08, 0.08, 1.0]); }
+                let rw = l.texto(u, x + ts * 1.0, y + ts * 0.1, ts, [1.0, 1.0, 1.0, 0.95], "REC");
+                let s = t as u32; let tc = format!("{:02}:{:02}:{:02}  {}", s / 3600, (s / 60) % 60, s % 60, d.nom.to_uppercase());
+                l.texto(u, x + ts * 1.6 + rw, y + ts * 0.15, ts * 0.85, [0.95, 0.95, 0.9, 0.9], &tc);
+                let w = wf * 0.34; let by = y + ts * 1.6;
+                // (la vida: una línea de latido que pierde fuerza y se pone roja)
+                let k = (vida / vmax).clamp(0.0, 1.0); let n = 48; let mut ant: Option<(f32, f32)> = None;
+                for q in 0..=n { let fx = q as f32 / n as f32; let fase = (fx * 3.0 - t * 1.3).fract(); let pico = if fase < 0.08 { (fase / 0.08 * 3.1416).sin() * k } else { 0.0 };
+                    let pt = (x + fx * w, by + ts * 0.8 - pico * ts * 0.8 + ((q as f32 * 12.9 + t * 40.0).sin() * 0.3));
+                    if let Some(a) = ant { let pasos = ((pt.1 - a.1).abs() / 1.5).ceil().max(1.0) as i32; for st in 0..pasos { let f = st as f32 / pasos as f32; l.rect(u, a.0 + (pt.0 - a.0) * f, a.1 + (pt.1 - a.1) * f, (pt.0 - a.0).max(1.5), 2.0, [1.0, 0.25 + 0.6 * k, 0.25 + 0.6 * k, 0.9]); } } ant = Some(pt); }
+                l.texto(u, x + w + ts * 0.4, by + ts * 0.3, ts * 0.75, [1.0, 0.8, 0.8, 0.9], &format!("{}", vida.round()));
+                // (el miedo —el poder—: una barra roja que tiembla)
+                let my = by + ts * 1.9; let j = ((t * 31.0).sin() * 1.5).round();
+                l.rect(u, x, my, w, ts * 0.35, [0.25, 0.02, 0.02, 0.7]); l.rect(u, x + j, my, w * pod, ts * 0.35, [0.85, 0.06, 0.06, 0.95]);
+                l.texto(u, x, my + ts * 0.5, ts * 0.7, [0.9, 0.6, 0.6, 0.85], &format!("MIEDO  ·  NIVEL {}", nv));
+                let mut xx = x;
+                for (i, n, gris, cd, on) in &habs { let txt = format!("[{}] {}", noms[*i].chars().next().unwrap_or('?'), n); let c = if *on { [1.0, 0.3, 0.3, 1.0] } else if *gris { [0.5, 0.45, 0.45, 0.8] } else { [0.95, 0.9, 0.85, 0.95] };
+                    let ww = l.texto(u, xx, my + ts * 1.4, ts * 0.75, c, &txt); if *cd > 0.0 { l.rect(u, xx, my + ts * 2.2, ww * cd, 1.5, [1.0, 0.2, 0.2, 0.8]); } xx += ww + ts; }
+            }
+            // ---- Acción: la barra de energía grande con brillo (arriba a la izquierda) y las habilidades en círculos con su recarga
+            "accion" => {
+                let w = wf * 0.34; let (x, y) = ((wf - w) / 2.0, hf * 0.025);
+                l.disco(u, x + ts * 1.2, y + ts * 1.2, ts * 1.2, [0.95, 0.55, 0.05, 0.95]); l.disco(u, x + ts * 1.2, y + ts * 1.2, ts * 0.95, [0.1, 0.06, 0.02, 0.95]);
+                let s = format!("{nv}"); let sw = l.ancho(ts * 1.2, &s); l.texto(u, x + ts * 1.2 - sw / 2.0, y + ts * 0.55, ts * 1.2, [1.0, 0.85, 0.3, 1.0], &s);
+                l.texto(u, x + ts * 2.8, y, ts, [1.0, 0.95, 0.85, 1.0], &d.nom);
+                let (bx, bw) = (x + ts * 2.8, w - ts * 2.8);
+                l.caja(u, bx, y + ts * 1.25, bw, ts * 0.5, ts * 0.25, [0.1, 0.1, 0.1, 0.75]); l.caja(u, bx, y + ts * 1.25, bw * (vida / vmax).clamp(0.0, 1.0), ts * 0.5, ts * 0.25, [0.3, 0.95, 0.4, 1.0]);
+                let ky = y + ts * 1.95; let br = 0.75 + 0.25 * (t * 6.0).sin();
+                l.caja(u, bx, ky, bw, ts * 0.65, ts * 0.32, [0.12, 0.08, 0.02, 0.8]);
+                l.caja(u, bx, ky, bw * pod, ts * 0.65, ts * 0.32, [1.0, 0.62 + 0.2 * br, 0.1, 1.0]);
+                if pod > 0.05 { l.caja(u, bx, ky - ts * 0.12, bw * pod, ts * 0.89, ts * 0.45, [1.0, 0.8, 0.2, 0.18 * br]); }
+                l.texto(u, bx, ky + ts * 0.75, ts * 0.65, [1.0, 0.85, 0.5, 0.9], &format!("Energía {} / {}", p.pod.round(), pmax.round()));
+                let r = ts * 1.05; let cy = ky + ts * 2.6;
+                for (k, (i, n, gris, cd, on)) in habs.iter().enumerate() {
+                    let cx = bx + r + k as f32 * (r * 2.0 + ts * 0.9);
+                    l.disco(u, cx, cy, r, if *on { [1.0, 0.7, 0.1, 1.0] } else if *gris { [0.25, 0.22, 0.2, 0.9] } else { [0.95, 0.45, 0.08, 0.95] });
+                    l.disco(u, cx, cy, r * 0.82, [0.08, 0.06, 0.04, 0.92]);
+                    if *cd > 0.0 { l.disco(u, cx, cy, r * 0.82 * cd, [0.0, 0.0, 0.0, 0.75]); }
+                    let ini: String = n.chars().take(2).collect(); let iw = l.ancho(ts * 0.8, &ini); l.texto(u, cx - iw / 2.0, cy - ts * 0.42, ts * 0.8, [1.0, 0.92, 0.7, 1.0], &ini);
+                    let b = noms[*i].chars().next().unwrap_or('?').to_string(); l.texto(u, cx - ts * 0.2, cy + r + ts * 0.1, ts * 0.55, [1.0, 1.0, 1.0, 0.7], &b);
+                }
+            }
+            // ---- Más: de dibujo animado (arriba a la izquierda): carta con borde grueso, corazones de vida y estrellas de poder
+            "mas" => {
+                let (w, h) = (wf * 0.34, ts * 6.4); let (x, y) = ((wf - w) / 2.0, hf * 0.03);
+                l.caja(u, x - 3.0, y - 3.0, w + 6.0, h + 6.0, ts * 0.7, [0.1, 0.08, 0.2, 1.0]);
+                l.caja(u, x, y, w, h, ts * 0.6, [1.0, 0.97, 0.88, 0.97]);
+                let bote = (t * 3.0).sin() * 1.5;
+                l.texto(u, x + ts * 0.5, y + ts * 0.3 + bote, ts * 1.05, [0.55, 0.15, 0.6, 1.0], &format!("{}  ·  Nivel {}", d.nom, nv));
+                let corazones = ((vida / vmax) * 10.0).ceil() as i32;
+                for k in 0..10 { let c = if k < corazones { [0.95, 0.2, 0.35, 1.0] } else { [0.85, 0.8, 0.8, 1.0] }; let cx = x + ts * 0.9 + k as f32 * ts * 0.95; let cy = y + ts * 2.0;
+                    l.disco(u, cx - ts * 0.16, cy, ts * 0.22, c); l.disco(u, cx + ts * 0.16, cy, ts * 0.22, c); l.disco(u, cx, cy + ts * 0.2, ts * 0.2, c); }
+                let estrellas = (pod * 5.0).round() as i32;
+                // (el poder en monedas que giran)
+                for k in 0..5 { let (c, c2) = if k < estrellas { ([0.85, 0.55, 0.05, 1.0], [1.0, 0.82, 0.2, 1.0]) } else { ([0.7, 0.68, 0.6, 1.0], [0.86, 0.84, 0.78, 1.0]) };
+                    let cx = x + ts * 0.9 + k as f32 * ts * 1.1; let cy = y + ts * 3.05; let gira = ((t * 2.5 + k as f32 * 0.7).sin().abs()).max(0.25);
+                    l.caja(u, cx - ts * 0.38 * gira, cy - ts * 0.38, ts * 0.76 * gira, ts * 0.76, ts * 0.38 * gira, c); l.caja(u, cx - ts * 0.27 * gira, cy - ts * 0.27, ts * 0.54 * gira, ts * 0.54, ts * 0.27 * gira, c2); }
+                let mut yy = y + ts * 3.9;
+                for (k, (i, n, gris, cd, on)) in habs.iter().enumerate() {
+                    let bx = x + ts * 0.5 + (k % 2) as f32 * (w / 2.0 - ts * 0.3); if k == 2 { yy += ts * 1.25; }
+                    let c = if *on { [0.45, 0.85, 0.5, 1.0] } else if *gris { [0.8, 0.78, 0.75, 1.0] } else { [[0.55, 0.75, 1.0, 1.0], [1.0, 0.65, 0.4, 1.0], [0.7, 0.55, 1.0, 1.0], [0.4, 0.85, 0.8, 1.0]][*i] };
+                    l.caja(u, bx, yy, w / 2.0 - ts * 0.6, ts * 1.05, ts * 0.5, c);
+                    l.texto(u, bx + ts * 0.35, yy + ts * 0.18, ts * 0.7, [0.12, 0.08, 0.2, 1.0], n);
+                    if *cd > 0.0 { l.caja(u, bx, yy, (w / 2.0 - ts * 0.6) * cd, ts * 1.05, ts * 0.5, [1.0, 1.0, 1.0, 0.55]); }
+                }
+            }
+            // ---- los del Workshop: estilo GMod (abajo a la izquierda, arriba de la palanca), con el color y el nombre de su pack
+            _ => {
+                let pack = d.cat.strip_prefix("gm:").unwrap_or(&d.cat);
+                let hsh = pack.bytes().fold(2166136261u32, |h, b| (h ^ b as u32).wrapping_mul(16777619));
+                let hue = (hsh % 360) as f32 / 60.0; let (r, g, b) = { let x = 1.0 - ((hue % 2.0) - 1.0).abs(); match hue as i32 { 0 => (1.0, x, 0.0), 1 => (x, 1.0, 0.0), 2 => (0.0, 1.0, x), 3 => (0.0, x, 1.0), 4 => (x, 0.0, 1.0), _ => (1.0, 0.0, x) } };
+                let ac = [0.35 + 0.65 * r, 0.35 + 0.65 * g, 0.35 + 0.65 * b, 1.0];
+                let bw = wf * 0.16; let bh = ts * 2.3; let (x, y) = ((wf - bw * 2.0 - ts * 0.4) / 2.0, hf * 0.025);
+                l.texto(u, x, y, ts * 0.7, [ac[0], ac[1], ac[2], 0.95], &format!("{} · {}", pack, d.nom));
+                for (k, (lab, val)) in [("SALUD", vida.round() as i32), ("PODER", p.pod.round() as i32)].iter().enumerate() {
+                    let bx = x + k as f32 * (bw + ts * 0.4); let by = y + ts * 1.0;
+                    l.caja(u, bx, by, bw, bh, ts * 0.3, [0.0, 0.0, 0.0, 0.55]);
+                    l.texto(u, bx + ts * 0.4, by + ts * 0.75, ts * 0.6, [1.0, 0.86, 0.0, 0.9], lab);
+                    let s = val.to_string(); let sw = l.ancho(ts * 1.5, &s); l.texto(u, bx + bw - sw - ts * 0.4, by + ts * 0.3, ts * 1.5, [1.0, 0.86, 0.0, 1.0], &s);
+                }
+                l.rect(u, x, y + ts * 1.0 + bh + ts * 0.15, (bw * 2.0 + ts * 0.4) * pod, ts * 0.18, ac);
+                let mut yy = y + ts * 1.0 + bh + ts * 0.6;
+                for (i, n, gris, cd, on) in &habs {
+                    l.caja(u, x, yy, bw * 2.0 + ts * 0.4, ts * 1.0, ts * 0.2, [0.0, 0.0, 0.0, 0.45]);
+                    if *on { l.rect(u, x, yy, ts * 0.18, ts * 1.0, ac); }
+                    l.texto(u, x + ts * 0.4, yy + ts * 0.15, ts * 0.65, if *gris { [0.6, 0.6, 0.6, 0.8] } else { [1.0, 1.0, 1.0, 0.95] }, &format!("{}  —  {}", noms[*i], n));
+                    if *cd > 0.0 { l.rect(u, x, yy + ts * 0.88, (bw * 2.0 + ts * 0.4) * cd, ts * 0.12, ac); }
+                    yy += ts * 1.15;
+                }
+                let s = format!("Nv {nv}"); let sw = l.ancho(ts * 0.65, &s); l.texto(u, x + bw * 2.0 + ts * 0.4 - sw, y, ts * 0.65, [1.0, 1.0, 1.0, 0.7], &s);
+            }
         }
     }
 }
+/// el nivel (1..10) de lo juntado: 100 el 2, 300 el 3… 4500 el 10 (pillXpDe)
+pub fn nivel_de_xp(x: u32) -> u32 { let mut n = 1; while n < 10 && x >= 50 * n * (n + 1) { n += 1; } n }
 /// el nombre de cada habilidad para el HUD
 pub fn nombre_hab(h: &Hab) -> &'static str {
     match h.t { "golpe" => "Golpe", "susto" => "Susto", "carrera" => "Carrera", "cajita" => "Cajita musical", "tele" => "Teletransporte", "curar" => "Curar", "embestida" => "Embestida", "salto" => "Supersalto", "rafaga" => "Ráfaga", "disparo" => "Disparo", "lua" => "Habilidad", _ => "" }
