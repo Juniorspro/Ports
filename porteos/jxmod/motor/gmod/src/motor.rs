@@ -641,6 +641,11 @@ pub(crate) fn efecto(e: &mut Estado, n: &str, d: Option<TablaRef>) {
             h(|h| h.particula(o, v, vida, 0.03, [1.0, 0.8, 0.3, 1.0], "chispa", None));
         }
     }
+    // (fuego y llamas de las partículas .pcf —ParticleEffect—: lenguas que suben y se apagan)
+    else if ["fire", "flame", "burn", "ember", "torch", "campfire"].iter().any(|x| ln.contains(x)) {
+        for _ in 0..14 { let v = v3(e.azar() * 0.6 - 0.3, 1.2 + e.azar() * 1.2, e.azar() * 0.6 - 0.3); let vida = 0.5 + e.azar() * 0.5; h(|h| h.particula(o, v, vida, 0.18 + e.azar() * 0.12, [1.0, 0.55 + e.azar() * 0.25, 0.15, 0.9], "fuego", Some(-0.6))); }
+        for _ in 0..3 { let v = v3(e.azar() * 0.4 - 0.2, 0.8, e.azar() * 0.4 - 0.2); h(|h| h.particula(o.add(v3(0.0, 0.4, 0.0)), v, 2.2, 0.35, [0.25, 0.25, 0.25, 0.5], "humo", None)); }
+    }
     else if ln.contains("blood") { h(|h| h.efecto_impacto(o, nl, true)); }
     else if ln.contains("impact") { h(|h| h.efecto_impacto(o, nl, false)); }
     else if ln.contains("splash") || ln.contains("water") { for _ in 0..10 { let v = v3(e.azar() * 2.0 - 1.0, 2.0 + e.azar() * 3.0, e.azar() * 2.0 - 1.0); h(|h| h.particula(o, v, 0.8, 0.06, [0.7, 0.8, 1.0, 0.8], "gota", None)); } }
