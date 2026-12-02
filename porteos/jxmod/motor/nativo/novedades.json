@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.98",
+  "f": "2026-12-02",
+  "es": "Terminó el evento de la grieta: ya no cae nada del cielo. Pepe se fue para siempre. Fondos del menú y fotos de carga nuevos, sacados del juego.",
+  "en": "The Rift event is over: nothing falls from the sky anymore. Pepe is gone for good. New menu backgrounds and loading photos, taken from the game."
+ },
+ {
   "v": "0.97",
   "f": "2026-12-02",
   "es": "Las armas propias ahora se agarran bien en tercera persona (también con modelos de GMod) y el cuerpo corre con el arma. La mira queda centrada en todas las armas con cualquier campo de visión. El arma va más lejos de la cara, como Warzone, y se balancea al girar y caminar. Apuntar o deslizarse corriendo funciona, y el cuerpo a tierra es el doble de rápido.",
