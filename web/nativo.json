@@ -1,9 +1,9 @@
 {
- "codigo": 26112757,
- "version": "0.90",
+ "codigo": 26112758,
+ "version": "0.91",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 100372580,
- "sha256": "0cf81f1b5e6a2a37368af71f48a4c246f482349caed78e55934935e6c2be34f0",
- "notas_es": "Herramienta de cámara: en Props → Opciones, poné cámaras donde mirás y mirá por ellas de a una.",
- "notas_en": "Camera tool: in Props → Options, place cameras where you look and view through them one by one."
+ "tam": 100393060,
+ "sha256": "6c7ad531f2b6a984dd86d1e99b2b4521b1b671ba82ff0f23d0f0f071c4f6973b",
+ "notas_es": "Pill Packs en las salas: los demás ven y escuchan tu transformación, tus golpes, tus sustos y cuando subís de nivel.",
+ "notas_en": "Pill Packs in rooms: others see and hear your transformation, hits, scares and level ups."
 }

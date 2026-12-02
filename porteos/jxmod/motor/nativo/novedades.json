@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.91",
+  "f": "2026-12-02",
+  "es": "Pill Packs en las salas: los demás ven la nube cuando te transformás o volvés, escuchan tus golpes y habilidades, ven las chispas cuando subís de nivel y, si los asustás de cerca, les tiembla la pantalla. Compatible con la web.",
+  "en": "Pill Packs in rooms: others see the cloud when you transform or go back, hear your hits and abilities, see sparks when you level up and, if you scare them up close, their screen shakes. Compatible with the web."
+ },
+ {
   "v": "0.90",
   "f": "2026-12-02",
   "es": "Herramienta de cámara (como la de GMod): en Props → Opciones, «Poner cámara» deja una cámara donde estás mirando (hasta 9), «Ver cámaras» pasa de una a otra y vuelve a tus ojos, y «Borrar cámaras» las saca.",
