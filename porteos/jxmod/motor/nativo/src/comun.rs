@@ -989,7 +989,7 @@ impl Juego {
     /// para las pruebas: los ojos en un lugar fijo (volando, para que no caiga)
     /// (las pruebas: arrastrar el dedo `dx` píxeles de costado en una pantalla de alto `h`, como en tocar)
     /// la cámara de verdad: la elegida o la tercera persona que pide un addon (el sable: CalcView con drawviewer)
-    pub(crate) fn camara_ef(&self) -> u8 { if self.camara == 0 && self.vehs.jugador.is_none() && self.gmod.calc.as_ref().map(|c| c.ver_jug).unwrap_or(false) { 1 } else { self.camara } }
+    pub(crate) fn camara_ef(&self) -> u8 { if self.jg.cam_sel.is_some() { return 1; } if self.camara == 0 && self.vehs.jugador.is_none() && self.gmod.calc.as_ref().map(|c| c.ver_jug).unwrap_or(false) { 1 } else { self.camara } }
     pub fn arrastre_prueba(&mut self, dx: f32, h: f32) { self.mdx += dx * 1080.0 / h.max(1.0) / 2.5; self.jug.yaw -= dx * 0.0045 * 1080.0 / h.max(1.0) * self.aj.sens as f32 / 12.0; }
     pub fn poner_ojos(&mut self, ojos: [f32; 3], yaw: f32, pitch: f32) {
         self.jug.noclip = true; self.jug.pos = [ojos[0], ojos[1] - 0.72, ojos[2]]; self.jug.vel = [0.0; 3]; self.jug.yaw = yaw; self.jug.pitch = pitch;
@@ -1273,7 +1273,9 @@ impl Juego {
             // (la cámara que pide un addon —CalcView: el sable te pone en tercera persona—: corrida de los ojos lo mismo que
             // de donde la calculó, que es el cuadro anterior)
             let calc = self.gmod.calc.clone().filter(|c| cam_veh.is_none() && (self.camara == 0 || c.ver_jug) && (c.pos.is_some() || c.fwd.is_some()));
-            let (cam, mira) = if let Some(c) = cam_veh { c } else if let Some(cv) = calc {
+            // (mirando por una cámara puesta —la herramienta de cámara—)
+            let cam_puesta = self.jg.cam_sel.and_then(|i| self.jg.camaras.get(i)).copied().filter(|_| cam_veh.is_none() && !self.vr.on);
+            let (cam, mira) = if let Some(c) = cam_veh { c } else if let Some(c) = cam_puesta { c } else if let Some(cv) = calc {
                 let d = cv.pos.map(|p| p.sub(cv.desde)).unwrap_or_default();
                 ([ojos[0] + d.x as f32, ojos[1] + d.y as f32, ojos[2] + d.z as f32], cv.fwd.map(|f| [f.x as f32, f.y as f32, f.z as f32]).unwrap_or(fw))
             } else { match self.camara_ef() {

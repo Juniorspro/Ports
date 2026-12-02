@@ -135,6 +135,8 @@ pub struct Clib { pub menu: bool, pub modo: Option<char>, pub pos: V, pub yaw: f
 pub struct Jugabilidad {
     pub des: des_juego::Des, pub nuk: nuk_juego::Nuk, pub art: nuk_juego::Art, pub nat: nat_juego::Nat, pub cic: cic_juego::Cic, pub pv: pepe_juego::Pv,
     pub pat: Pat, pub clib: Clib,
+    /// las cámaras puestas (la herramienta de cámara de GMod: dónde y hacia dónde) y por cuál se mira (None: tus ojos)
+    pub camaras: Vec<([f32; 3], [f32; 3])>, pub cam_sel: Option<usize>,
     /// las entidades del mapa y de los mods (entidades.js: piano, mega rampa, botón de autos, teletransporte…)
     pub ents: ent_juego::Ents,
     /// el agua de partículas, los huecos y la manguera (agua_juego.rs)
@@ -177,7 +179,7 @@ impl Jugabilidad {
     pub fn nombre_item<'a>(&'a self, it: &'a str) -> &'a str {
         if let Some(m) = MUNDO.iter().find(|m| m.0 == it) { return m.1; }
         if let Some(a) = agua_juego::ITEMS.iter().find(|a| a.0 == it) { return a.1; }
-        match it { "opc:construir" => "Modo construcción", "opc:piano" => "Piano gigante", "opc:radio" => "Radio", "opc:pantalla" => "Pantalla de video", "opc:volar" => "Volar", "opc:ragdoll" => "Muñeco de trapo", "opc:scp" => "SCP en cuatro patas", "opc:ciclope" => "Cíclope", "mun:todo" => "Cajón de munición (todo)", "mun:limitada" => "Munición limitada (como en GMod)", "mun:pistol" => "Balas de pistola", "mun:smg1" => "Balas de SMG", "mun:ar2" => "Balas de rifle", "mun:buckshot" => "Cartuchos de escopeta", "mun:357" => "Balas .357", "mun:xbowbolt" => "Flechas de ballesta", "mun:rpg_round" => "Cohetes", _ => self.nombres.get(it).map(|s| s.as_str()).unwrap_or(it) }
+        match it { "opc:construir" => "Modo construcción", "opc:piano" => "Piano gigante", "opc:radio" => "Radio", "opc:pantalla" => "Pantalla de video", "opc:camara" => "Poner cámara", "opc:camaras" => "Ver cámaras", "opc:camaras_borrar" => "Borrar cámaras", "opc:volar" => "Volar", "opc:ragdoll" => "Muñeco de trapo", "opc:scp" => "SCP en cuatro patas", "opc:ciclope" => "Cíclope", "mun:todo" => "Cajón de munición (todo)", "mun:limitada" => "Munición limitada (como en GMod)", "mun:pistol" => "Balas de pistola", "mun:smg1" => "Balas de SMG", "mun:ar2" => "Balas de rifle", "mun:buckshot" => "Cartuchos de escopeta", "mun:357" => "Balas .357", "mun:xbowbolt" => "Flechas de ballesta", "mun:rpg_round" => "Cohetes", _ => self.nombres.get(it).map(|s| s.as_str()).unwrap_or(it) }
     }
     pub fn activo(&self, k: &str) -> bool { self.mods.contains(&k) }
     /// (pruebas) las nucleares que están explotando y las definitivas del Cíclope de los demás
@@ -217,7 +219,7 @@ impl Juego {
         let cab = Cabecera { mapa: String::new(), w: 0, h: 0, cam: None, luz: None, mallas: vec![malla], mats, texs: vec![], lms: vec![], items: vec![], agua: None, cielo: None };
         let _ = m.cargar(&Escena { c: cab, datos });
         // (las Opciones de JXMod, primeras en Props: ui.js, spawnSubs; las de los mods nativos de esta parte)
-        if !self.catalogo.iter().any(|c| c.0 == "Opciones") { self.catalogo.insert(0, ("Opciones".into(), ["opc:construir", "opc:volar", "opc:ragdoll", "opc:scp", "opc:ciclope", "opc:piano", "opc:radio", "opc:pantalla"].iter().map(|s| s.to_string()).collect())); }
+        if !self.catalogo.iter().any(|c| c.0 == "Opciones") { self.catalogo.insert(0, ("Opciones".into(), ["opc:construir", "opc:volar", "opc:ragdoll", "opc:scp", "opc:ciclope", "opc:piano", "opc:radio", "opc:pantalla", "opc:camara", "opc:camaras", "opc:camaras_borrar"].iter().map(|s| s.to_string()).collect())); }
         // (la tele chica —el prop «TV»— ya no está: la tele es la Pantalla de video, la plana de Opciones)
         for c in self.catalogo.iter_mut() { c.1.retain(|x| x != "TV" && !x.starts_with("TV#")); }
         // (el agua de partículas: un balde, un montón, una canilla, la manguera y secar)
@@ -392,6 +394,14 @@ impl Juego {
         let Some(k) = nombre.strip_prefix("opc:") else { return false };
         // (el piano gigante: se pone delante —o se trae, si ya está—; entidadPonerMod)
         if k == "construir" { self.cons_alternar(); return true; }
+        // (la herramienta de cámara de GMod: poner una donde mirás, ver por ellas de a una —y volver a tus ojos— o borrarlas)
+        if k == "camara" { if self.jg.camaras.len() >= 9 { self.avisar("Ya hay 9 cámaras: borrá alguna".into()); return true; } self.jg.camaras.push((self.ojos_ult, self.mira())); self.avisar(format!("Cámara {} puesta: «Ver cámaras» para mirar por ella", self.jg.camaras.len())); return true; }
+        if k == "camaras" {
+            if self.jg.camaras.is_empty() { self.avisar("No hay cámaras: poné una con «Poner cámara»".into()); return true; }
+            self.jg.cam_sel = match self.jg.cam_sel { None => Some(0), Some(i) if i + 1 < self.jg.camaras.len() => Some(i + 1), _ => None };
+            self.avisar(match self.jg.cam_sel { Some(i) => format!("Cámara {} de {}", i + 1, self.jg.camaras.len()), None => "De vuelta a tus ojos".into() }); return true;
+        }
+        if k == "camaras_borrar" { self.jg.camaras.clear(); self.jg.cam_sel = None; self.avisar("Cámaras borradas".into()); return true; }
         if k == "pantalla" { self.jg.ents.poner = Some("pantalla"); self.avisar("Pantalla de video: mirala y tocá Usar para buscar un video y elegir el tamaño".into()); return true; }
         if k == "radio" { self.jg.ents.poner = Some("radio"); self.avisar("Radio: mirala y tocá Usar para elegir una emisora".into()); return true; }
         if k == "piano" { self.jg.ents.poner = Some("piano"); self.avisar("Piano: pisá las teclas (también con un auto o tirándoles cosas)".into()); return true; }
