@@ -1,9 +1,9 @@
 {
- "codigo": 26112750,
- "version": "0.83",
+ "codigo": 26112751,
+ "version": "0.84",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 100126820,
- "sha256": "ec18f054cff4c55cc4e051ddd661585df5394e6bc692bd761c0ed76d59410ce0",
- "notas_es": "Menú de GMod renovado: todo con foto, cada personaje una sola vez, nombres debajo y de vidrio como el resto. Workshop: habilitar o deshabilitar todos los addons y cola de bajadas que reintenta y sigue al volver. GMod: halo.Add y las fuentes TTF de los addons.",
- "notas_en": "Renewed GMod menu: everything has a picture, each character only once, names below and glass like the rest. Workshop: enable or disable all addons and a download queue that retries and resumes. GMod: halo.Add and the addons' TTF fonts."
+ "tam": 100184164,
+ "sha256": "d89e854b54ff05d82ef8fc45b85774b299187b4dc1ef7000c861b1e4b7028b42",
+ "notas_es": "Render targets de los addons de GMod: cámaras de seguridad, pantallas que muestran otra parte del mapa y miras con zoom, en OpenGL 3 y 2.",
+ "notas_en": "GMod addon render targets: security cameras, screens showing another part of the map and zoom scopes, on OpenGL 3 and 2."
 }

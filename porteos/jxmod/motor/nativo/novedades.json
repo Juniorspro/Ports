@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.84",
+  "f": "2026-12-02",
+  "es": "Render targets de GMod: los addons de cámaras de seguridad, las pantallas que muestran otra parte del mapa y las miras con zoom ahora se ven (OpenGL 3 y 2).",
+  "en": "GMod render targets: security camera addons, screens showing another part of the map and zoom scopes now work (OpenGL 3 and 2)."
+ },
+ {
   "v": "0.83",
   "f": "2026-12-02",
   "es": "Menú de GMod renovado: todo tiene foto (los personajes, muñecos, props, NPC y entidades que no traen ícono ahora tienen una hecha por el juego), cada personaje aparece una sola vez, el nombre va debajo de la foto y el menú es de vidrio como el resto. Workshop: habilitar o deshabilitar todos los addons de un toque y cola de bajadas (de a 2, reintenta sola y sigue al volver a abrir). GMod: halo.Add (los contornos de color de los addons) y las fuentes TTF que traen los addons.",
