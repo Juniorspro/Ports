@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.85",
+  "f": "2026-12-02",
+  "es": "Addons de GMod del server: en una sala, «Pedir al server» en la ficha de la Workshop; todos votan Sí o No en una tarjeta arriba de la pantalla y, si gana el sí, el addon queda activo en ese server para siempre y se baja solo para todos (también para los que entran después). Compatible con la web.",
+  "en": "GMod server addons: in a room, «Request for server» on the Workshop page; everyone votes Yes or No on a card at the top of the screen and, if yes wins, the addon stays active on that server forever and downloads automatically for everyone (also for those who join later). Compatible with the web."
+ },
+ {
   "v": "0.84",
   "f": "2026-12-02",
   "es": "Render targets de GMod: los addons de cámaras de seguridad, las pantallas que muestran otra parte del mapa y las miras con zoom ahora se ven (OpenGL 3 y 2).",
