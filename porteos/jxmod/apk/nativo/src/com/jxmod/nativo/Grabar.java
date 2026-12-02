@@ -1,6 +1,14 @@
 package com.jxmod.nativo;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioPlaybackCaptureConfiguration;
+import android.media.AudioRecord;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
 import android.content.ContentValues;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
@@ -42,7 +50,7 @@ public class Grabar {
 
     /** empieza: la Surface donde van los cuadros (null si no se pudo: el motivo en error()) */
     public static synchronized Surface empezar(Activity a, int w, int h, int fps, int rateAudio) {
-        soltar(); act = a; rate = rateAudio; muestras = 0; tv = -1; ta = -1; empezado = false; error = null; pendientes.clear();
+        soltar(); act = a; rate = rateAudio; muestras = 0; tv = -1; ta = -1; empezado = false; error = null; pendientes.clear(); synchronized (anillo) { esc = 0; lee = 0; }
         try {
             MediaFormat fv = MediaFormat.createVideoFormat("video/avc", w, h);
             fv.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
@@ -78,6 +86,8 @@ public class Grabar {
             seguir = true;
             hilo = new Thread(new Runnable() { @Override public void run() { while (seguir) { drenar(video, true, false); drenar(audio, false, false); try { Thread.sleep(4); } catch (InterruptedException e) { return; } } } }, "jxmod-grabar");
             hilo.start();
+            // (si suena YouTube o la radio, también su sonido: Android pide permiso para capturar lo que suena en la app)
+            if (Medios.suenaAlgo()) pedirSonido(a);
             return sup;
         } catch (Throwable t) { error = String.valueOf(t); soltar(); return null; }
     }
@@ -91,7 +101,7 @@ public class Grabar {
                 int i = c.dequeueInputBuffer(2000); if (i < 0) return;
                 ByteBuffer b = c.getInputBuffer(i); b.clear();
                 int k = Math.min(n - ofs, b.remaining() / 2);
-                for (int j = 0; j < k; j++) b.putShort(pcm[ofs + j]);
+                synchronized (anillo) { for (int j = 0; j < k; j++) { int v = pcm[ofs + j]; if (lee != esc) { v += anillo[lee]; lee = (lee + 1) % anillo.length; } b.putShort((short) Math.max(-32768, Math.min(32767, v))); } }
                 long us = muestras * 1000000L / Math.max(1, rate);
                 c.queueInputBuffer(i, 0, k * 2, us, 0);
                 muestras += k / 2; ofs += k;
@@ -139,7 +149,7 @@ public class Grabar {
 
     /** termina y guarda: dónde quedó (o el error, empezando con «!») */
     public static synchronized String terminar() {
-        seguir = false;
+        seguir = false; pararCaptura();
         try { if (hilo != null) hilo.join(1500); } catch (InterruptedException e) { }
         String r;
         try {
@@ -170,4 +180,42 @@ public class Grabar {
         try { if (pfd != null) pfd.close(); } catch (Throwable t) { }
         video = null; audio = null; mux = null; sup = null; pfd = null; uri = null; hilo = null;
     }
+
+    // ---------------- el sonido de YouTube y de la radio en el video ----------------
+    // (suenan por el WebView y el reproductor de Android, no por la mezcla del juego —que sale como «juego» para no
+    // capturarse dos veces—: desde Android 10, con el permiso de captura, se toma lo que suena en la app como «medios» y se suma)
+    static final int PEDIDO_PROY = 7342;
+    private static MediaProjection proy; private static AudioRecord cap; private static Thread hiloCap;
+    private static final short[] anillo = new short[48000 * 2 * 2]; private static int esc = 0, lee = 0;
+    static void pedirSonido(Activity a) {
+        if (Build.VERSION.SDK_INT < 29 || proy != null) return;
+        try {
+            if (a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) a.requestPermissions(new String[] { android.Manifest.permission.RECORD_AUDIO }, 7343);
+            MediaProjectionManager m = (MediaProjectionManager) a.getSystemService(Context.MEDIA_PROJECTION_SERVICE); a.startActivityForResult(m.createScreenCaptureIntent(), PEDIDO_PROY);
+        } catch (Throwable t) { }
+    }
+    /** (Juego.onActivityResult) el permiso de captura: el servicio de primer plano toma la proyección (Android 14 lo exige) */
+    static void llego(Activity a, int pedido, int res, Intent data) { if (pedido == PEDIDO_PROY && res == Activity.RESULT_OK && data != null && audio != null) Proyeccion.empezar(a, res, data); }
+    static synchronized void conProyeccion(MediaProjection p) {
+        proy = p; if (Build.VERSION.SDK_INT < 29 || audio == null) return;
+        try {
+            AudioPlaybackCaptureConfiguration c = new AudioPlaybackCaptureConfiguration.Builder(p).addMatchingUsage(AudioAttributes.USAGE_MEDIA).addMatchingUsage(AudioAttributes.USAGE_UNKNOWN).build();
+            AudioFormat f = new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_IN_STEREO).build();
+            int min = Math.max(AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_STEREO, AudioFormat.ENCODING_PCM_16BIT), rate);
+            final AudioRecord r = new AudioRecord.Builder().setAudioFormat(f).setBufferSizeInBytes(min * 2).setAudioPlaybackCaptureConfig(c).build();
+            r.startRecording(); cap = r;
+            hiloCap = new Thread(new Runnable() { @Override public void run() {
+                short[] t = new short[2048];
+                while (cap == r) { int n = r.read(t, 0, t.length); if (n <= 0) { try { Thread.sleep(5); } catch (InterruptedException e) { return; } continue; }
+                    synchronized (anillo) { for (int i = 0; i < n; i++) { anillo[esc] = t[i]; esc = (esc + 1) % anillo.length; if (esc == lee) lee = (lee + 2) % anillo.length; } } }
+            } });
+            hiloCap.start();
+        } catch (Throwable t) { pararCaptura(); }
+    }
+    private static synchronized void pararCaptura() {
+        AudioRecord r = cap; cap = null; if (r != null) try { r.stop(); r.release(); } catch (Throwable t) { }
+        MediaProjection p = proy; proy = null; if (p != null) try { p.stop(); } catch (Throwable t) { }
+        if (act != null) Proyeccion.parar(act);
+    }
 }
+

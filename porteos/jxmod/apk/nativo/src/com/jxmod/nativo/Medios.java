@@ -37,6 +37,8 @@ import java.util.HashMap;
  */
 public class Medios {
     private static final HashMap<Integer, MediaPlayer> radios = new HashMap<Integer, MediaPlayer>();
+    /** (Grabar) si suena algo de YouTube o la radio */
+    static boolean suenaAlgo() { return !radios.isEmpty() || !webs.isEmpty(); }
     private static final HashMap<Integer, String> estado = new HashMap<Integer, String>();
     private static final HashMap<Integer, PopupWindow> teles = new HashMap<Integer, PopupWindow>();
     private static final HashMap<Integer, WebView> webs = new HashMap<Integer, WebView>();

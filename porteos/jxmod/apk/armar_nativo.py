@@ -33,6 +33,9 @@ MANIFIESTO = """<?xml version="1.0" encoding="utf-8"?>
   <!-- (si hay internet: la música del menú por YouTube o la del paquete) -->
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+  <!-- (grabar la partida con el sonido de YouTube y la radio: la captura de lo que suena en la app, Grabar.java y Proyeccion.java) -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
   <application android:label="%s" android:icon="@mipmap/ic_launcher" android:hasCode="true" android:usesCleartextTraffic="true" android:extractNativeLibs="false"
       android:isGame="true" android:appCategory="game" android:allowBackup="false" android:hardwareAccelerated="true">
     <activity android:name="%s" android:exported="true" android:screenOrientation="sensorLandscape" android:launchMode="singleTask"
@@ -41,6 +44,7 @@ MANIFIESTO = """<?xml version="1.0" encoding="utf-8"?>
       <meta-data android:name="android.app.lib_name" android:value="jxmod"/>
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
+    <service android:name="com.jxmod.nativo.Proyeccion" android:exported="false" android:foregroundServiceType="mediaProjection"/>
   </application>
 </manifest>
 """

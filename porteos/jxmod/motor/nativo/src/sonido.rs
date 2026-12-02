@@ -24,7 +24,7 @@ impl Default for Sala { fn default() -> Self { Sala { cola: 0.3, amort: 0.7, mez
 /// lo espacial de una voz con lugar: dónde suena, la ganancia de cada oído (la de ahora y a la que va), el filtro de cada
 /// oído (la sombra de la cabeza, la distancia y las paredes: coeficiente y estado), la demora de cada oído (muestras: el
 /// oído lejos escucha 0,66 ms después) y cuánto va a la reverberación; y si una pared lo tapa (0..1)
-struct Esp { donde: [f32; 3], g: [f32; 2], g_t: [f32; 2], a: [f32; 2], z: [f32; 2], itd: [f32; 2], envio: f32, envio_t: f32, pub oclu: f32, revisada: bool }
+struct Esp { donde: [f32; 3], g: [f32; 2], g_t: [f32; 2], a: [f32; 2], z: [f32; 2], itd: [f32; 2], envio: f32, envio_t: f32, pub oclu: f32, revisada: bool, /** cuán encerrado está donde nace (multiplica el envío) */ enc: f32 }
 struct Voz { pcm: Arc<Pcm>, pos: f64, paso: f64, vi: f32, vd: f32, /** los que se repiten (el ambiente): su número */ lazo: u64, /** desde dónde vuelve (en muestras) */ ini: f64,
     /** su número (para taparla) */ id: u64, /** del mundo (con reverberación) o de la interfaz y la música (sin) */ mundo: bool, /** sin lugar: cuánto va a la reverberación */ envio: f32, esp: Option<Esp> }
 
@@ -50,7 +50,7 @@ impl Reverb {
     pub fn bloque(&mut self, envio: &[f32], wet: &mut [f32]) {
         let n = envio.len(); if n == 0 { return; }
         // (la sala se acerca a la pedida: ~0,3 s para cambiar)
-        let f = (n as f32 / self.rate as f32 / 0.3).min(1.0); let (a, m) = (&mut self.ahora, &self.meta);
+        let f = (n as f32 / self.rate as f32 / 0.12).min(1.0); let (a, m) = (&mut self.ahora, &self.meta);
         let mez = |x: &mut f32, y: f32| *x += (y - *x) * f; mez(&mut a.cola, m.cola); mez(&mut a.amort, m.amort); mez(&mut a.mezcla, m.mezcla); mez(&mut a.pre_ms, m.pre_ms); mez(&mut a.eco, m.eco); mez(&mut a.corte_hz, m.corte_hz);
         if (a.eco_ms - m.eco_ms).abs() > 60.0 { a.eco_ms = m.eco_ms; } else { mez(&mut a.eco_ms, m.eco_ms); }
         let fb = 0.70 + a.cola.clamp(0.0, 1.0) * 0.28; let am = 0.05 + a.amort.clamp(0.0, 1.0) * 0.6; let wet_g = a.mezcla.clamp(0.0, 1.0) * 3.0;
@@ -253,7 +253,7 @@ impl Sonido {
                 let mez = self.mezcla.lock().ok().and_then(|m| m.rev.as_ref().map(|r| r.meta.mezcla)).unwrap_or(0.1);
                 let (gg, c, itd, env) = espacio(self.oyente, d, g, 0.0, mez);
                 if gg[0] + gg[1] < 1e-4 && lazo == 0 { return None; }
-                Some(Esp { donde: d, g: gg, g_t: gg, a: [coef(c[0], rate), coef(c[1], rate)], z: [0.0; 2], itd: [itd[0] * rate as f32, itd[1] * rate as f32], envio: env, envio_t: env, oclu: 0.0, revisada: false })
+                Some(Esp { donde: d, g: gg, g_t: gg, a: [coef(c[0], rate), coef(c[1], rate)], z: [0.0; 2], itd: [itd[0] * rate as f32, itd[1] * rate as f32], envio: env, envio_t: env, oclu: 0.0, revisada: false, enc: 1.0 })
             }
             Some(d) => { let (gg, _, _, _) = espacio(self.oyente, d, g, 0.0, 0.0); if gg[0] + gg[1] < 1e-4 && lazo == 0 { return None; }
                 return Some(Voz { pcm: p, pos: 0.0, paso, vi: gg[0], vd: gg[1], lazo, ini, id, mundo: false, envio: 0.0, esp: None }); }
@@ -268,7 +268,7 @@ impl Sonido {
         let mez = m.rev.as_ref().map(|r| r.meta.mezcla).unwrap_or(0.1);
         for v in m.voces.iter_mut() { if let Some(e) = v.esp.as_mut() {
             let gv = (v.vi + v.vd) * 0.5; let (g, c, itd, env) = espacio(o, e.donde, gv, e.oclu, mez);
-            e.g_t = g; e.envio_t = env; e.a = [coef(c[0], rate), coef(c[1], rate)]; e.itd = [itd[0] * rate as f32, itd[1] * rate as f32];
+            e.g_t = g; e.envio_t = env * e.enc; e.a = [coef(c[0], rate), coef(c[1], rate)]; e.itd = [itd[0] * rate as f32, itd[1] * rate as f32];
         } }
     }
     /// las voces con lugar que todavía no se miró si una pared las tapa (las nuevas; los bucles cada tanto): número y lugar
@@ -279,7 +279,9 @@ impl Sonido {
     }
     /// cuánto tapa una pared a esa voz (0 nada, 1 del todo); se acerca de a poco
     pub fn ocluir(&mut self, id: u64, f: f32) { if let Ok(mut m) = self.mezcla.lock() { if let Some(e) = m.voces.iter_mut().find(|v| v.id == id).and_then(|v| v.esp.as_mut()) { e.oclu = if e.oclu == 0.0 && f > 0.0 { f } else { e.oclu + (f - e.oclu) * 0.5 }; } } }
-    /// que los bucles con lugar se vuelvan a revisar (cada medio segundo)
+    /// cuán encerrado está el lugar donde nace un sonido (acustica::encierro): más envío a la reverberación adentro, menos afuera
+    pub fn encierro(&mut self, id: u64, k: f32) { if let Ok(mut m) = self.mezcla.lock() { if let Some(e) = m.voces.iter_mut().find(|v| v.id == id).and_then(|v| v.esp.as_mut()) { let k = 0.35 + 1.4 * k.clamp(0.0, 1.0); e.envio_t *= k / e.enc; e.enc = k; } } }
+    /// que los bucles con lugar se vuelvan a revisar (cada décima de segundo)
     pub fn reocluir(&mut self) { if let Ok(mut m) = self.mezcla.lock() { for v in m.voces.iter_mut() { if v.lazo != 0 { if let Some(e) = v.esp.as_mut() { e.revisada = false; } } } } }
     /// la sala del lugar (acustica.rs)
     pub fn poner_sala(&mut self, n: usize, s: Sala) { self.sala = n; if let Ok(mut m) = self.mezcla.lock() { if m.rev.is_none() { let r = m.rate; m.rev = Some(Reverb::nueva(r)); } if let Some(r) = m.rev.as_mut() { r.meta = s; } } }
@@ -355,7 +357,7 @@ impl Sonido {
         let Ok(mut m) = self.mezcla.lock() else { return };
         if let Some(c) = m.charlas.iter_mut().find(|c| c.id == id) { if c.buf.len() < rate as usize * 3 { c.buf.extend(muestras.iter().copied()); } return; }
         if m.charlas.len() >= 16 { return; }
-        let esp = Esp { donde: [0.0; 3], g: [0.0; 2], g_t: [0.0; 2], a: [1.0; 2], z: [0.0; 2], itd: [0.0; 2], envio: 0.0, envio_t: 0.0, oclu: 0.0, revisada: true };
+        let esp = Esp { donde: [0.0; 3], g: [0.0; 2], g_t: [0.0; 2], a: [1.0; 2], z: [0.0; 2], itd: [0.0; 2], envio: 0.0, envio_t: 0.0, oclu: 0.0, revisada: true, enc: 1.0 };
         m.charlas.push(Charla { id, buf: muestras.iter().copied().collect(), pos: 0.0, rate, listo: false, esp, nivel: 0.0 });
     }
     /// dónde está el que habla (su boca), si una pared lo tapa (0..1) y cuánto se oye: lo espacial para el oyente de
@@ -510,6 +512,9 @@ mod android {
             let mut b: P = std::ptr::null_mut(); if crear(&mut b) != 0 || b.is_null() { return None; }
             let caja = Box::new(m.clone());
             formato(b, 2); canales(b, 2); modo(b, 12);   // (float, estéreo, baja latencia)
+            // (el uso «juego» —Android 9 o más—: la grabación captura lo de «medios» —YouTube, la radio— sin agarrar dos veces el
+            // sonido del juego, que ya va directo al video)
+            if let Ok(uso) = l.get::<unsafe extern "C" fn(P, i32)>(b"AAudioStreamBuilder_setUsage\0") { uso(b, 14); }
             cb(b, llamada, &*caja as *const Arc<Mutex<Mezcla>> as *mut c_void);
             let mut s: P = std::ptr::null_mut(); let r = abrir(b, &mut s); borrar(b);
             if r != 0 || s.is_null() { return None; }

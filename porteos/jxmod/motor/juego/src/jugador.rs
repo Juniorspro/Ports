@@ -12,7 +12,7 @@ const GRAV: f32 = 9.81;
 
 /// lo que pide el jugador este paso: moverse (x: a la derecha, y: adelante, de -1 a 1), saltar, agacharse, correr
 #[derive(Clone, Copy, Default, Debug)]
-pub struct Entrada { pub x: f32, pub y: f32, pub saltar: bool, pub agachar: bool, pub correr: bool }
+pub struct Entrada { pub x: f32, pub y: f32, pub saltar: bool, pub agachar: bool, pub correr: bool, /** deslizarse (corriendo en el piso) */ pub deslizar: bool, /** cuerpo a tierra */ pub tumbado: bool }
 
 pub struct Jugador {
     pub pos: V, pub vel: V, pub yaw: f32, pub pitch: f32,
@@ -24,6 +24,8 @@ pub struct Jugador {
     pub ojo_alto: f32, ojo_ag: f32, pub tam: f32,
     tiempo_suelo: f32, t_aire: f32, reloj: f32, salto_t: f32,
     ag_col: bool, pub agachado: bool,
+    /// deslizándose (lo que le queda, en segundos) y cuerpo a tierra (y cuánto: 0 a 1, suave)
+    pub desliz: f32, pub tumbado: bool, pub tumb_k: f32,
     pub noclip: bool,
     // la cámara
     ojo_esc: f32, caida_v: f32, caida_p: f32, bob: f32, bob_k: f32, ag_k: f32,
@@ -44,7 +46,7 @@ impl Jugador {
     pub fn nuevo() -> Jugador {
         let mut j = Jugador { pos: [0.0, 5.0, 0.0], vel: [0.0; 3], yaw: 0.0, pitch: 0.0, suelo: false, suelo_n: [0.0, 1.0, 0.0], radio: 0.45, medio: 0.5,
             vel_max: 6.0, acel: 18.0, salto: 1.1, esf: vec![(-0.5, true), (0.0, false), (0.5, false)], esf_ag: vec![], ojo_alto: 1.67, ojo_ag: 0.0, tam: 1.0,
-            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, noclip: false,
+            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, noclip: false,
             ojo_esc: 0.0, caida_v: 0.0, caida_p: 0.0, bob: 0.0, bob_k: 0.0, ag_k: 0.0, grav: 1.0, golpe: 0.0,
             aguas: vec![], nada: false, hondo: 0.0, vadeo: 1.0, aire: 12.0, ahogo_t: 0.0, tiempo_salida: 0.0, vida: 100.0, saltos: 0, ahogos: 0 };
         j.ag_esf(); j
@@ -222,16 +224,26 @@ impl Jugador {
         let fw = [sy, 0.0, cy]; let rgt = [-cy, 0.0, sy];
         let mut wish = [fw[0] * ent.y + rgt[0] * ent.x, 0.0, fw[2] * ent.y + rgt[2] * ent.x];
         let wl = largo(wish).min(1.0); if wl > 1e-3 { wish = esc(wish, 1.0 / largo(wish)); }
-        if ent.agachar || self.noclip { self.ag_col = !self.noclip && ent.agachar; } else if self.ag_col && self.cabe_parado(m, f) { self.ag_col = false; }
+        // (deslizarse: corriendo en el piso, un envión para adelante que se frena solo, agachado; cuerpo a tierra: chocando como
+        // agachado, despacio y con los ojos casi en el piso. Al terminar se para sólo si cabe)
+        let hv = (self.vel[0] * self.vel[0] + self.vel[2] * self.vel[2]).sqrt();
+        if ent.deslizar && self.suelo && !self.noclip && self.desliz <= 0.0 && hv > 3.0 {
+            let k = (hv * 1.3).max(9.5) / hv; self.vel[0] *= k; self.vel[2] *= k; self.desliz = 0.9; self.tumbado = false;
+        }
+        if self.desliz > 0.0 { self.desliz -= dt; if hv < 2.4 || !self.suelo && self.t_aire > 0.3 { self.desliz = 0.0; } }
+        self.tumbado = ent.tumbado && !self.noclip && self.desliz <= 0.0;
+        if self.tumbado || self.desliz > 0.0 { self.ag_col = true; }
+        else if ent.agachar || self.noclip { self.ag_col = !self.noclip && ent.agachar; } else if self.ag_col && self.cabe_parado(m, f) { self.ag_col = false; }
         let agachado = ent.agachar || self.ag_col; self.agachado = agachado;
-        let vmax = self.vel_max * if ent.correr { 1.35 } else { 1.0 } * if agachado { 0.5 } else { 1.0 } * self.vadeo;
+        let vmax = self.vel_max * if ent.correr && !self.tumbado { 1.35 } else { 1.0 } * if self.tumbado { 0.22 } else if agachado { 0.5 } else { 1.0 } * self.vadeo;
         if self.noclip {
             let fv = [self.yaw.sin() * self.pitch.cos(), self.pitch.sin(), self.yaw.cos() * self.pitch.cos()];
             let sube = if ent.saltar { 1.0 } else { 0.0 } - if ent.agachar { 1.0 } else { 0.0 };
             self.vel = [(fv[0] * ent.y + rgt[0] * ent.x) * vmax * 2.0, (fv[1] * ent.y + sube) * vmax * 2.0, (fv[2] * ent.y + rgt[2] * ent.x) * vmax * 2.0];
             self.pos = add(self.pos, esc(self.vel, dt)); return;
         }
-        let acel = if self.suelo { self.acel } else { self.acel * 0.35 };
+        let acel = if self.desliz > 0.0 { 0.0 } else if self.suelo { self.acel } else { self.acel * 0.35 };
+        if self.desliz > 0.0 && self.suelo { let k = (-dt * 1.1).exp(); self.vel[0] *= k; self.vel[2] *= k; }
         let (tx, tz) = (wish[0] * vmax * wl, wish[2] * vmax * wl);
         let (dvx, dvz) = (tx - self.vel[0], tz - self.vel[2]); let dl = (dvx * dvx + dvz * dvz).sqrt();
         let mx = acel * dt * if self.suelo || wl > 0.0 { 1.0 } else { 0.2 };
@@ -255,7 +267,7 @@ impl Jugador {
                 if h.n[1] > 0.6 { self.pos[1] -= h.t - self.radio; self.suelo = true; self.vel[1] = -0.5; self.mover_chocar(m, f, 0.0, 0.25); self.suelo = true; }
             }
         }
-        if self.suelo { self.tiempo_suelo += dt; if wl < 0.01 { let k = (-dt * 12.0).exp(); self.vel[0] *= k; self.vel[2] *= k; } } else { self.tiempo_suelo = 0.0; }
+        if self.suelo { self.tiempo_suelo += dt; if wl < 0.01 && self.desliz <= 0.0 { let k = (-dt * 12.0).exp(); self.vel[0] *= k; self.vel[2] *= k; } } else { self.tiempo_suelo = 0.0; }
         // la cámara: golpe al caer y balanceo al caminar
         if !era_suelo && self.suelo && vy_antes < -3.0 { self.caida_v = self.caida_v.max((-vy_antes * 0.36).min(3.0)); self.golpe = -vy_antes; }
         let vh = (self.vel[0] * self.vel[0] + self.vel[2] * self.vel[2]).sqrt();
@@ -293,7 +305,9 @@ impl Jugador {
         let ag = if self.noclip { 0.0 } else { self.ag_k };
         let dy = -self.caida_p * 0.45 + self.bob.sin().abs() * 0.035 * self.bob_k - 0.015 * self.bob_k;
         self.ojo_esc *= (-dt * 10.0).exp();
-        let oy = self.pos[1] - 0.95 + self.ojo_alto + (self.ojo_ag - self.ojo_alto) * ag + dy - self.ojo_esc;
+        self.tumb_k += ((self.tumbado as u8 as f32) - self.tumb_k) * (dt * 7.0).min(1.0);
+        let tumb = (self.ojo_ag - 0.34).max(0.0) * self.tumb_k;
+        let oy = self.pos[1] - 0.95 + self.ojo_alto + (self.ojo_ag - self.ojo_alto) * ag + dy - self.ojo_esc - tumb;
         ([self.pos[0], oy, self.pos[2]], self.bob.sin() * 0.006 * self.bob_k)
     }
 }

@@ -115,3 +115,12 @@ mod pruebas {
         assert!(AMBIENTES.len() >= 20);
     }
 }
+
+/// cuán encerrado está un punto (0 campo abierto … 1 sala cerrada): 6 rayos —4 alrededor, arriba y uno en diagonal— hasta
+/// 18 m; cada pared cerca suma más que una lejos
+pub fn encierro(rayo: impl Fn([f32; 3], [f32; 3], f32) -> Option<f32>, p: [f32; 3]) -> f32 {
+    const MX: f32 = 18.0; let s = std::f32::consts::FRAC_1_SQRT_2;
+    let dirs = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0], [s, s, 0.0]];
+    let mut k = 0.0; for d in dirs { if let Some(t) = rayo(p, d, MX) { k += 1.0 - (t / MX).clamp(0.0, 1.0) * 0.6; } }
+    (k / dirs.len() as f32).clamp(0.0, 1.0)
+}

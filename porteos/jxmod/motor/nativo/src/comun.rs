@@ -520,6 +520,8 @@ impl Juego {
                     if b == Boton::Disparo && self.armas.def().tipo == "grav" { if let Some(pj) = self.pj.as_mut() { pj.accion(personaje::Gesto::Tiro); } }
                     let (o, d, yaw) = (self.ojos_ult, self.mira(), self.jug.yaw);
                     if let Some(mp) = &self.mapa { if b == Boton::Disparo { self.armas.disparo(&mut self.fis, &mp.mundo, o, d, yaw); } else { self.armas.disparo2(&mut self.fis, &mp.mundo, o, d); } }
+                    // (apuntar manteniendo: apretar el «2» siempre prende la mira —soltarlo la apaga—)
+                    if b == Boton::Disparo2 && self.aj.apuntar_mantener { let df = self.armas.def(); if df.mira { self.armas.zoom = true; } else if df.tipo == "bala" || df.tipo == "perdigones" { self.armas.apunta = true; } }
                 }
                 Boton::Arma => { self.armas.barra_t = if self.armas.barra_t > 0.0 { 0.0 } else { 2.5 }; }
                 Boton::ArmaN(k) => { self.gmod_guardar_arma(); self.armas.elegir(&mut self.fis, k); }
@@ -566,7 +568,9 @@ impl Juego {
         }
         if let Some(d) = self.dedos.iter_mut().find(|d| d.id == id) {
             if !d.palanca && d.boton.is_none() && self.armas.rotar && self.armas.agarre.is_some() { self.armas.rotar_por(x - d.x, y - d.y, h); }
-            else if !d.palanca && d.boton.is_none() { self.mdx += (x - d.x) * 1080.0 / h.max(1.0) / 2.5; let s = 0.0045 * 1080.0 / h.max(1.0) * self.aj.sens as f32 / 12.0 * self.gmod.sens; self.jug.yaw -= (x - d.x) * s; self.jug.pitch = (self.jug.pitch - (y - d.y) * s).clamp(-1.5, 1.5); }
+            // (como en los shooters del celular: con un botón de acción apretado —disparar, apuntar, saltar, agacharse, recargar,
+            // usar— arrastrar el mismo dedo también mira)
+            else if !d.palanca && (d.boton.is_none() || matches!(d.boton, Some(Boton::Disparo | Boton::Disparo2 | Boton::Recargar | Boton::Usar | Boton::Saltar | Boton::Agachar | Boton::Bajar | Boton::Jg(_)))) { self.mdx += (x - d.x) * 1080.0 / h.max(1.0) / 2.5; let s = 0.0045 * 1080.0 / h.max(1.0) * self.aj.sens as f32 / 12.0 * self.gmod.sens; self.jug.yaw -= (x - d.x) * s; self.jug.pitch = (self.jug.pitch - (y - d.y) * s).clamp(-1.5, 1.5); }
             d.x = x; d.y = y;
         }
     }
@@ -582,7 +586,12 @@ impl Juego {
         }
         self.dedo_arriba(id);
     }
-    pub fn dedo_arriba(&mut self, id: i32) { if self.ed.activo { self.ed_arriba(id); } self.dedos.retain(|d| d.id != id); }
+    pub fn dedo_arriba(&mut self, id: i32) {
+        if self.ed.activo { self.ed_arriba(id); }
+        // (apuntar manteniendo —Ajustes → Controles—: al soltar el «2» se deja de apuntar)
+        if self.aj.apuntar_mantener && self.dedos.iter().any(|d| d.id == id && d.boton == Some(Boton::Disparo2)) { self.armas.apunta = false; self.armas.zoom = false; }
+        self.dedos.retain(|d| d.id != id);
+    }
     /// un toque en el panel de Actitud (el clic de npcPanel)
     fn toque_npc(&mut self, x: f32, y: f32, w: f32, h: f32) {
         let Some(pn) = self.npc_panel.as_ref() else { return }; let quien = pn.npc;
@@ -979,7 +988,7 @@ impl Juego {
     fn apretado(&self, b: Boton) -> bool { self.dedos.iter().any(|d| d.boton == Some(b)) }
     /// lo que pide el jugador: la palanca (corre con el dedo a más de 1,6 radios, como la web) y los botones
     fn entrada(&self, w: f32, h: f32) -> Entrada {
-        let mut e = Entrada { saltar: self.apretado(Boton::Saltar), agachar: self.apretado(Boton::Agachar), ..Default::default() };
+        let mut e = Entrada { saltar: self.apretado(Boton::Saltar), agachar: self.apretado(Boton::Agachar), deslizar: self.jg.desliz_pedido, tumbado: self.jg.tumbado, ..Default::default() };
         if let Some(d) = self.dedos.iter().find(|d| d.palanca) {
             let r = hud_web::palanca(w, h).2 * 0.42; let (mut dx, mut dy) = ((d.x - d.x0) / r, (d.y - d.y0) / r); let l = (dx * dx + dy * dy).sqrt();
             if l > 1.0 { dx /= l; dy /= l; }
@@ -1130,6 +1139,8 @@ impl Juego {
         // la física del jugador, a paso fijo (como mucho 12 pasos por cuadro: si el teléfono se traba, no se acumula)
         let ent = self.entrada(wf, hf);
         let ent = self.jg_entrada(ent, dt);
+        // (el deslizarse pedido va en este paso; saltar estando cuerpo a tierra te para)
+        let mut ent = ent; self.jg.desliz_pedido = false; if ent.saltar && self.jg.tumbado { self.jg.tumbado = false; ent.tumbado = false; ent.saltar = false; }
         // (un emote se corta al moverse o saltar, como en la web)
         if self.emote.is_some() && (ent.x.abs() + ent.y.abs() > 0.15 || ent.saltar) { self.hacer_emote(None); }
         // (lo de Ajustes, cada cuadro: la calidad al motor y el volumen al mezclador)
@@ -1354,7 +1365,7 @@ impl Juego {
                 mp.items.iter().zip(&mp.lejos_items).filter(|(it, (c, f))| (*c <= 0.0 && *f <= 0.0) || { let (dx, dy, dz) = (it.esf[0] - cam[0], it.esf[1] - cam[1], it.esf[2] - cam[2]); let d2 = dx * dx + dy * dy + dz * dz; d2 >= (c * k) * (c * k) && (*f <= 0.0 || d2 < (f * k) * (f * k)) }).map(|(it, _)| it.clone()).collect()
             } else { mp.items.clone() };
             // (el cuerpo con el arma en la mano; sentado, en el asiento)
-            if ver_cuerpo { if let Some(pj) = &self.pj { let jp = self.jug.pos; let b = pj.base_sentado().or_else(|| personajes::emotes_juego::base_escena(&self.pjs)).unwrap_or_else(|| personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw)); if !self.gmp_items_jugador(&b, &mut items, cam, dt) { pj.items(&b, &mut items); } } }
+            if ver_cuerpo { if let Some(pj) = &self.pj { let jp = self.jug.pos; let b = pj.base_sentado().or_else(|| personajes::emotes_juego::base_escena(&self.pjs)).unwrap_or_else(|| personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw)); let b = tumbar_base(&b, self.jug.tumb_k); if !self.gmp_items_jugador(&b, &mut items, cam, dt) { pj.items(&b, &mut items); } } }
             // (en primera persona, el arma delante de la cámara; y el rayo de la Physics Gun, de la boca a lo agarrado)
             let aj = self.arma_aj_matriz();
             let vr_m = if self.vr.on { self.vr_brazos_dibujo(ojos) } else { None };
@@ -1472,19 +1483,21 @@ impl Juego {
         self.sonido.espacial = self.aj.espacial;
         if self.sonido.espacial { if let Some(mp) = self.mapa.as_ref() {
             let dirs = crate::acustica::direcciones();
-            for _ in 0..2 {
-                let k = self.acu_i % 14; self.acu_d[k] = mp.mundo.rayo(ojos, dirs[k], crate::acustica::LEJOS).map(|g| g.t).unwrap_or(crate::acustica::LEJOS); self.acu_i += 1;
-                if self.acu_i % 14 == 0 {
-                    let agua = self.jug.aguas.iter().any(|v| ojos[1] < v[4] && ojos[1] > v[1] && ojos[0] >= v[0] && ojos[0] <= v[3] && ojos[2] >= v[2] && ojos[2] <= v[5]);
-                    let (n, s) = crate::acustica::ambiente(&crate::acustica::Medida { d: self.acu_d, agua, auto: self.vehs.jugador.is_some() }); self.sonido.poner_sala(n, s);
-                }
-            }
-            for (id, d) in self.sonido.para_ocluir(4) {
+            // (los 14 rayos en cada cuadro: el lugar cambia en el momento —salir disparando de un galpón suena abierto enseguida—)
+            for k in 0..14 { self.acu_d[k] = mp.mundo.rayo(ojos, dirs[k], crate::acustica::LEJOS).map(|g| g.t).unwrap_or(crate::acustica::LEJOS); }
+            self.acu_i = self.acu_i.wrapping_add(14);
+            { let agua = self.jug.aguas.iter().any(|v| ojos[1] < v[4] && ojos[1] > v[1] && ojos[0] >= v[0] && ojos[0] <= v[3] && ojos[2] >= v[2] && ojos[2] <= v[5]);
+              let (n, s) = crate::acustica::ambiente(&crate::acustica::Medida { d: self.acu_d, agua, auto: self.vehs.jugador.is_some() }); self.sonido.poner_sala(n, s); }
+            for (id, d) in self.sonido.para_ocluir(8) {
                 let v = [d[0] - ojos[0], d[1] - ojos[1], d[2] - ojos[2]]; let dist = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
                 let f = if dist < 0.6 { 0.0 } else { match mp.mundo.rayo(ojos, [v[0] / dist, v[1] / dist, v[2] / dist], dist) { Some(g) if g.t < dist - 0.4 => 1.0, _ => 0.0 } };
                 self.sonido.ocluir(id, f);
+                // (cuán encerrado está el lugar donde nace el sonido —6 rayos desde ahí—: lo de adentro de una sala manda más a
+                // la reverberación y suena a sala aunque lo escuches desde afuera; lo de afuera, seco)
+                let enc = crate::acustica::encierro(|o, dd, mx| mp.mundo.rayo(o, dd, mx).map(|g| g.t), [d[0], d[1] + 0.3, d[2]]);
+                self.sonido.encierro(id, enc);
             }
-        } self.acu_t += dt; if self.acu_t > 0.5 { self.acu_t = 0.0; self.sonido.reocluir(); } self.sonido.actualizar(); }
+        } self.acu_t += dt; if self.acu_t > 0.1 { self.acu_t = 0.0; self.sonido.reocluir(); } self.sonido.actualizar(); }
         // el ambiente (sonAmbiente): los mapas de GMod son «campo» —el viento y, cada 4 a 14 s, un pájaro entre 15 y 40 m—;
         // bajo el agua, nada
         let bajo = self.jug.aguas.iter().any(|v| ojos[1] < v[4] && ojos[1] > v[1] && ojos[0] >= v[0] && ojos[0] <= v[3] && ojos[2] >= v[2] && ojos[2] <= v[5]);
@@ -1915,4 +1928,12 @@ impl Juego {
         else if self.placa_ms > 0.0 { (self.placa_ms.max(self.cpu_real), self.ms_inter.min(self.placa_ms)) }
         else { (self.ms_real, self.ms_inter) }
     }
+}
+
+/// cuerpo a tierra (`k` de 0 a 1): el cuerpo se acuesta boca abajo hacia adelante girando sobre la cadera y baja hasta el piso
+pub fn tumbar_base(b: &[f32; 16], k: f32) -> [f32; 16] {
+    if k <= 0.01 { return *b; }
+    let a = 1.42 * k; let (c, s) = (a.cos(), a.sin()); let (pv, baja) = (0.95f32, 0.72 * k);
+    let l = [1.0, 0.0, 0.0, 0.0, 0.0, c, s, 0.0, 0.0, -s, c, 0.0, 0.0, pv - pv * c - baja, -pv * s, 1.0];
+    m4::mul(b, &l)
 }

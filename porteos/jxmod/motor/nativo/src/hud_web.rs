@@ -30,7 +30,8 @@ const AD: [(Boton, [f32; 4]); 14] = [
 ];
 /// abajo a la derecha: [x desde el borde derecho, y desde abajo, tamaño, mínimo en px] (HUD_V2.ab: volar va donde #bcorrer,
 /// girar donde #brotar y el Cíclope donde #bvolver)
-const AB: [(Boton, [f32; 4]); 15] = [
+const AB: [(Boton, [f32; 4]); 17] = [
+    (Boton::Jg(Bj::Deslizar), [-344.0, 196.0, 90.0, 40.0]), (Boton::Jg(Bj::Tumbar), [-566.0, 84.0, 90.0, 40.0]),
     (Boton::Saltar, [-90.0, 90.0, 136.0, 54.0]), (Boton::Agachar, [-228.0, 74.0, 104.0, 48.0]), (Boton::Disparo, [-235.0, 262.0, 176.0, 64.0]),
     (Boton::Disparo2, [-74.0, 300.0, 104.0, 48.0]), (Boton::Jg(Bj::Patada), [-344.0, 100.0, 92.0, 42.0]), (Boton::Volar, [-462.0, 72.0, 86.0, 38.0]),
     (Boton::Recargar, [-410.0, 282.0, 96.0, 44.0]), (Boton::Girar, [-410.0, 282.0, 96.0, 44.0]), (Boton::Lejos, [-170.0, 402.0, 84.0, 38.0]), (Boton::Cerca, [-302.0, 404.0, 84.0, 38.0]),
@@ -133,7 +134,7 @@ pub fn palanca(w: f32, h: f32) -> (f32, f32, f32) {
 
 // ---- los íconos ----
 /// los de HUD_SVG (hud.js, viewBox 0 0 24 24), con «volar» propio (las alas y la flecha para arriba)
-pub const ICONOS: [(&str, &str); 33] = [
+pub const ICONOS: [(&str, &str); 35] = [
     ("micro", r##"<rect x="8.6" y="2.8" width="6.8" height="11.4" rx="3.4" fill="none" stroke="#fff" stroke-width="2"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 17.8v3.4M8.6 21.2h6.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M10.6 6.6h2.8M10.6 9.4h2.8" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>"##),
     ("pausa", r##"<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="#fff"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="#fff"/>"##),
     ("props", r##"<path d="M12 2.8l8 4.2v9.8l-8 4.4-8-4.4V7z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M4.3 7.2L12 11.4l7.7-4.2M12 11.4v9.4" fill="none" stroke="#fff" stroke-width="1.6" opacity=".8"/>"##),
@@ -144,6 +145,8 @@ pub const ICONOS: [(&str, &str); 33] = [
     ("disparo", r##"<circle cx="12" cy="12" r="7" fill="none" stroke="#f2b31b" stroke-width="2.1"/><path d="M12 1.8v5.2M12 17v5.2M1.8 12H7M17 12h5.2" stroke="#f2b31b" stroke-width="2.3" stroke-linecap="round"/><circle cx="12" cy="12" r="1.7" fill="#f2b31b"/>"##),
     ("correr", r##"<circle cx="14.6" cy="4.2" r="2.2" fill="#fff"/><path d="M6.2 9.6l3.6-2.4 4.3.6 2.2 3.4 3 1M10.6 8l-2 5.6 4 2.6-1.6 5M8.6 13.6l-3.4 3.6-3-.2M13.6 11.4l2.2 3.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>"##),
     ("patada", r##"<path d="M8.6 3.2h4.8v8.3l5.7 2.1a2.6 2.6 0 0 1 1.7 2.4v2.4H8.6z" fill="#fff"/><path d="M8.2 20.3h12.4" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M2.6 9.4h3.6M2 13.2h4.2M2.8 17h3.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>"##),
+    ("deslizar", r##"<circle cx="16.5" cy="6.2" r="2.3" fill="#fff"/><path d="M15.2 9.6l-5.6 4.2 5.4 1.8M9.8 13.9l-5.6 3.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 20.3h19M17 18l3 2.3-3 2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>"##),
+    ("tumbar", r##"<circle cx="19.2" cy="14.3" r="2.3" fill="#fff"/><path d="M16.4 15.6H7.5l-3.8 1.6M10.5 15.6l2.2-2.6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 19.6h19" stroke="#fff" stroke-width="2" stroke-linecap="round"/>"##),
     ("salto", r##"<path d="M12 3.5l6.5 7h-4v6h-5v-6h-4z" fill="#fff"/><path d="M5 20.5h14" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>"##),
     ("agachar", r##"<path d="M12 16.5l6.5-7h-4v-6h-5v6h-4z" fill="#fff"/><path d="M5 20.5h14" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>"##),
     ("recargar", r##"<path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M19.5 3.5v5h-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>"##),
@@ -391,6 +394,8 @@ impl super::Juego {
                 Boton::Jg(Bj::CamR) => (None, "R", self.jg_etiqueta(Bj::CamR).1),
                 Boton::Jg(Bj::Eje(k)) => (None, self.jg_etiqueta(Bj::Eje(k)).0, self.jg_etiqueta(Bj::Eje(k)).1),
                 Boton::Jg(Bj::Patada) => (Some("patada"), "", self.jg_etiqueta(Bj::Patada).1),
+                Boton::Jg(Bj::Deslizar) => (Some("deslizar"), "", self.jg_etiqueta(Bj::Deslizar).1),
+                Boton::Jg(Bj::Tumbar) => (Some("tumbar"), "", self.jg_etiqueta(Bj::Tumbar).1),
                 Boton::Jg(Bj::Ciclope) => (Some("ojo"), "", self.jg_etiqueta(Bj::Ciclope).1),
                 // (las teclas de los mods: el ícono de lo que hace o, si no se sabe, su nombre o la letra)
                 Boton::Jg(Bj::Tecla(i)) => { let on = self.jg_etiqueta(Bj::Tecla(i)).1; match self.gmod.teclas.get(i as usize) {
@@ -466,7 +471,7 @@ impl super::Juego {
 /// editor abierto, los del borrador
 static PROPIOS: RwLock<Vec<(&'static str, [f32; 5])>> = RwLock::new(Vec::new());
 /// las claves de los botones que se pueden mover (las de ajustes.txt)
-pub const CLAVES: [&str; 27] = ["pausa", "chat", "celular", "objetos", "mod", "arma", "camara", "emotes", "borrar", "bajar", "camlibre", "linterna", "caml", "camr",
+pub const CLAVES: [&str; 29] = ["deslizar", "tumbar", "pausa", "chat", "celular", "objetos", "mod", "arma", "camara", "emotes", "borrar", "bajar", "camlibre", "linterna", "caml", "camr",
     "saltar", "agachar", "disparo", "disparo2", "patada", "volar", "recargar", "lejos", "cerca", "ciclope", "usar", "bocina", "turbo"];
 pub fn clave(b: Boton) -> Option<&'static str> {
     Some(match b {
@@ -476,6 +481,7 @@ pub fn clave(b: Boton) -> Option<&'static str> {
         Boton::Disparo2 => "disparo2", Boton::Jg(Bj::Patada) => "patada", Boton::Volar => "volar", Boton::Recargar | Boton::Girar => "recargar", Boton::Lejos => "lejos",
         Boton::Cerca => "cerca", Boton::Jg(Bj::Ciclope) => "ciclope", Boton::Usar => "usar", Boton::Bocina => "bocina", Boton::Turbo => "turbo",
         Boton::Jg(Bj::Tecla(i)) => ["mod0", "mod1", "mod2", "mod3"][(i as usize).min(3)],
+        Boton::Jg(Bj::Deslizar) => "deslizar", Boton::Jg(Bj::Tumbar) => "tumbar",
         _ => return None,
     })
 }
