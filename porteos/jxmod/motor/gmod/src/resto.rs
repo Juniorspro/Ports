@@ -31,6 +31,7 @@ pub(crate) fn material(p: &str) -> Valor {
     let ext = k.ends_with(".png") || k.ends_with(".jpg") || k.ends_with(".jpeg");
     let kb = { let x = k.strip_prefix("materials/").unwrap_or(&k); x.strip_suffix(".vmt").or_else(|| x.strip_suffix(".vtf")).unwrap_or(x).to_string() };
     let err = if ext { archivo(&format!("materials/{}", k)).is_none() && archivo(&k).is_none() } else { !(archivo(&format!("materials/{}.vmt", kb)).is_some() || existe(&format!("materials/{}.vtf", kb)) || k == "__color") };
+    let err = err && crate::rt::de_material(&k).is_none();
     let m = Valor::Udata(Udata::nueva(Mat { n: p.to_string(), err }, Some(mt)));
     g(|g| g.mats.insert(k, m.clone()));
     m
@@ -41,7 +42,7 @@ pub(crate) fn mat_info(v: &Valor) -> Option<(String, InfoMaterial)> {
     let i = h(|h| h.material(&nm));
     Some((nm, i))
 }
-fn mt_mat() -> TablaRef {
+pub(crate) fn mt_mat() -> TablaRef {
     if let Some(m) = g(|g| g.mt.mat.clone()) { return m; }
     let m = Tabla::nueva_ref();
     let i = Tabla::nueva_ref();

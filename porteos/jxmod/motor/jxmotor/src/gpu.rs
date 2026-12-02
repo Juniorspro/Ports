@@ -1159,6 +1159,8 @@ pub struct Motor {
     /// DrawColorModify de los addons: suma (3), multiplica (3), brillo, contraste y color
     color_mod: Option<[f32; 9]>,
     pantallas: Vec<crate::escena::Pantalla>, p_pant: [Option<(glow::Program, glow::VertexArray, glow::Buffer, Option<glow::UniformLocation>)>; 2],
+    /// la vista a textura de este cuadro (render targets de GMod) y los cuadros donde quedan, por textura
+    rt_vista: Option<crate::escena::VistaRt>, rt_dest: HashMap<i64, Destino>,
     portal: Option<crate::escena::PortalVista>, portal_rt: Option<Destino>, p_portal: Option<(glow::Program, glow::VertexArray, glow::Buffer, Option<glow::UniformLocation>, Option<glow::UniformLocation>)>,
     escena_rt: Option<Destino>,
     /// los rayos del sol: el programa y su destino (un cuarto del lado)
@@ -1280,7 +1282,7 @@ impl Motor {
         let tri_lua = vbo(&[(0, 3, 0), (1, 4, 12), (2, 2, 28)], 36)?;
         let blanca = textura(&gl, 1, 1, &[255, 255, 255, 255], true, false);
         let reloj = crate::reloj::Reloj::nuevo(&gl);
-        Ok(Motor { vx: 0, gi_tex: None, gi_ver: -1.0, refl_agua: false, refl_piso: None, refl_piso_ult: (mat::id(), f32::NAN), p_adapta, adapta: None, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], rayos_rt: None, hongos: crate::hongo::Hongos::nuevo(true), gl, op, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), agua: None, agua_n: None, agua_p: None, agua_na: None, cielo: None, cubo: None, blanca,
+        Ok(Motor { rt_vista: None, rt_dest: HashMap::new(), vx: 0, gi_tex: None, gi_ver: -1.0, refl_agua: false, refl_piso: None, refl_piso_ult: (mat::id(), f32::NAN), p_adapta, adapta: None, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], rayos_rt: None, hongos: crate::hongo::Hongos::nuevo(true), gl, op, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), agua: None, agua_n: None, agua_p: None, agua_na: None, cielo: None, cubo: None, blanca,
             p_luz, p_luz_piel, p_luz_c, p_luz_piel_c, p_luz_inst_c, p_pre, p_pre_piel, p_pre_inst, p_sombra, p_sombra_piel, p_agua, p_cielo, p_ao, p_ao_poner, p_final, p_part, p_flu, p_flu_g, p_flu_bl, p_flu_c, flu_rt: [None, None, None], p_lin, p_tri, tri_lua, p_ui, ui, p_luz_inst, p_sombra_inst, inst_buf, part, flu, marcas, ao_rt: None, refr_rt: None, olas_t: None, sombra: None, reflejo: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, escena_rt: None, svp: mat::id(), sesgo: [0.0, 0.0], svp2: mat::id(), sesgo2: [0.0, 0.0], c: None, items: vec![], cuadro: 0, dibujos: 0,
             opacos: vec![], transp: vec![], aguas: vec![], memoria: 0, mapa: String::new(), ranuras: Vec::new(), instancias: std::env::var("JXM_SIN_INST").is_err(),
             ao_luz: false, esc_wh: (1.0, 1.0), oclu: HashMap::new(), sombra_huella: [0; 2], cubo_oclu, tapados: vec![], luces_puestas: std::cell::Cell::new((0, u32::MAX)), vp_ult: None, corte_ult: 0.0, final_rt: None, p_repro, p_copia, luz_s: None, taa_rt: [None, None], taa_i: 0, taa_vp: None, taa_vp0: None, taa_n: 0, taa_jit: [0.0; 2], p_taa, reloj, puesto: std::cell::RefCell::new(None), llamadas: std::cell::Cell::new([0; 2]), dbg: std::env::var("JXM_DBG").is_ok(), sin_agua: std::env::var("JXM_SIN_AGUA").is_ok(), fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), fases_b: vec![], luz_b, perfil: std::env::var_os("JXM_PERFIL").map(|_| std::cell::RefCell::new(vec![])) })
@@ -1873,6 +1875,25 @@ impl Motor {
         }
         self.pantallas = l;
     }
+    /// una vista a textura para este cuadro (render targets de GMod)
+    pub fn poner_vista_rt(&mut self, v: Option<crate::escena::VistaRt>) { self.rt_vista = v; }
+    /// la vista a textura: la escena desde su cámara en su cuadro, que queda registrado como la textura `tex`
+    unsafe fn pasada_rt(&mut self) {
+        let Some(v) = self.rt_vista.take() else { return };
+        let (w, h) = (v.w.clamp(16, 1024), v.h.clamp(16, 1024));
+        if self.rt_dest.get(&v.tex).map_or(true, |d| d.w != w || d.h != h) {
+            if let Some(d) = self.rt_dest.remove(&v.tex) { self.texs.remove(&v.tex); borrar_destino(&self.gl, d); }
+            let d = destino(&self.gl, w, h); self.texs.insert(v.tex, TexGL { t: d.color, bytes: 0 }); self.rt_dest.insert(v.tex, d);
+        }
+        let vp = v.vp; let pl = mat::planos(&vp);
+        let lista: Vec<usize> = self.recortar(&vp, false).into_iter().filter(|&i| self.items[i].fl & FL_ARMA == 0 && mat::esfera_dentro(&pl, &self.items[i].esf)).collect();
+        { let gl = &self.gl; let d = &self.rt_dest[&v.tex]; gl.bind_framebuffer(glow::FRAMEBUFFER, Some(d.fb)); gl.viewport(0, 0, d.w, d.h); gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT); }
+        self.dibujos += self.dibujar_lista(&lista, &vp, -1e9, false);
+        self.cielo(&vp);
+        // (opaca entera: lo que se ve a través es la vista, no lo de atrás)
+        { let gl = &self.gl; gl.color_mask(false, false, false, true); gl.clear_color(0.0, 0.0, 0.0, 1.0); gl.clear(glow::COLOR_BUFFER_BIT); gl.color_mask(true, true, true, true); }
+        self.gl.invalidate_framebuffer(glow::FRAMEBUFFER, &[glow::DEPTH_ATTACHMENT]);
+    }
     /// la puerta portal (portales.js): `None` la saca
     pub fn poner_portal(&mut self, p: Option<crate::escena::PortalVista>) { self.portal = p; }
     /// lo de delante de la compañera, desde la cámara llevada allá (el plano cercano ya está en la compañera): sólo en el
@@ -2232,6 +2253,7 @@ impl Motor {
         // la escena, a la resolución elegida
         let (ew, eh) = (((w as f32) * self.op.escala).round().max(16.0) as i32, ((h as f32) * self.op.escala).round().max(16.0) as i32);
         // (la puerta portal a la vista: lo de delante de su compañera, a la misma resolución)
+        if self.rt_vista.is_some() { self.pasada_rt(); self.marca("rt"); }
         if self.portal.is_some() { self.pasada_portal(ew, eh); self.marca("portal"); }
         // (la reconstrucción temporal: con la escena a menos píxeles, cada cuadro corrido una fracción de píxel distinta —Halton 2 y 3,
         // de a 32—; la cámara sin correr queda guardada para buscar lo de antes y para JX Turbo)

@@ -26,6 +26,8 @@ impl Motor3d {
     pub unsafe fn textura_externa(&mut self) -> u32 { match self { Motor3d::Gl(m, _) => m.textura_externa(), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => 0, Motor3d::Gl2(m, _) => m.textura_externa() } }
     /// (pruebas) una textura común con la primera fila arriba
     pub unsafe fn textura_comun(&mut self, w: u32, h: u32, px: &[u8]) -> u32 { match self { Motor3d::Gl(m, _) => m.textura_comun(w, h, px), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => 0, Motor3d::Gl2(m, _) => m.textura_comun(w, h, px) } }
+    /// una vista a textura (render targets de GMod; OpenGL 3 y 2, Vulkan no la dibuja)
+    pub fn poner_vista_rt(&mut self, v: Option<jxmotor::escena::VistaRt>) { match self { Motor3d::Gl(m, _) => m.poner_vista_rt(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.poner_vista_rt(v) } }
     /// la puerta portal a la vista (OpenGL 3 y 2; Vulkan no la dibuja)
     pub fn poner_portal(&mut self, p: Option<jxmotor::escena::PortalVista>) { match self { Motor3d::Gl(m, _) => m.poner_portal(p), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = p; } Motor3d::Gl2(m, _) => m.poner_portal(p) } }
     pub fn poner_cuadro(&mut self, c: Cuadro) { match self { Motor3d::Gl(m, _) => m.poner_cuadro(c), #[cfg(not(target_os = "android"))] Motor3d::Vk(m) => m.poner_cuadro(c), Motor3d::Gl2(m, _) => m.poner_cuadro(c) } }

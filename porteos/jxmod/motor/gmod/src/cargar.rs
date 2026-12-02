@@ -34,7 +34,7 @@ impl Gmod {
     pub fn nuevo_con(anfitrion: Box<dyn Anfitrion>, semilla: Option<u64>) -> Gmod {
         let ctx = Rc::new(Ctx { g: RefCell::new(Gma::nuevo()), h: RefCell::new(anfitrion) });
         poner_ctx(Some(ctx.clone()));
-        crate::render3d::limpiar();
+        crate::render3d::limpiar(); crate::rt::limpiar();
         let mut e = Estado::nuevo();
         if let Some(s) = semilla { e.set_semilla(s); }
         e.set_salida(|s| consola(&String::from_utf8_lossy(s).trim_end_matches('\n').to_string()));

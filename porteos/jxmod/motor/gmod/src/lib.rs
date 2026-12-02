@@ -8,6 +8,7 @@
 pub mod anfitrion;
 pub mod autorig;
 pub mod deps;
+pub mod rt;
 pub mod formatos;
 pub mod modelos;
 pub mod sonidos;

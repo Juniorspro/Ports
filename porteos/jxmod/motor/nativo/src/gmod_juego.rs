@@ -252,6 +252,8 @@ impl Anfitrion for Puente {
     }
     fn material(&mut self, ruta: &str) -> InfoMaterial {
         let k = ruta.to_lowercase().replace('\\', "/");
+        // (un render target o un material que lo muestra: existe, con su tamaño)
+        if let Some(rt) = jxgmod::rt::de_material(&k) { let (w, h) = jxgmod::rt::lista().into_iter().find(|r| r.0 == rt).map(|r| (r.1, r.2)).unwrap_or((512.0, 512.0)); return InfoMaterial { existe: true, cargado: true, ancho: w, alto: h, nada: false }; }
         if let Some(&(_, w, hh, ya)) = self.mats.get(&k) { return InfoMaterial { existe: true, cargado: ya, ancho: w as f64, alto: hh as f64, nada: false }; }
         // (sólo las imágenes PNG del addon: los .vtf todavía no se leen en el nativo; no se dibuja nada en su lugar)
         let png = [format!("materials/{}", k), k.clone(), format!("materials/{}.png", k)].into_iter().find(|r| r.ends_with(".png") && self.archivos.contains_key(r));
@@ -806,6 +808,13 @@ impl Juego {
     pub fn gmod_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32, t: f32) -> Vec<(i64, Vec<f32>)> {
         let mut extra: Vec<(i64, Vec<f32>)> = vec![];
         let k = self.gmod.escala.max(1e-3);
+        // (la vista a un rectángulo de la pantalla —render.RenderView con x, y, w, h: las miras—, debajo de lo demás del addon)
+        if let (Some(r), Some(&id)) = (self.gmod.mods.pip, self.gmod.mods.rt_ids.get("__pip")) {
+            let (x, y, w, h) = (r[0] as f32 * k, r[1] as f32 * k, r[2] as f32 * k, r[3] as f32 * k);
+            let ps = [(x, y, 0.0, 1.0), (x + w, y, 1.0, 1.0), (x + w, y + h, 1.0, 0.0), (x, y + h, 0.0, 0.0)]; let mut v = vec![];
+            for i in [0, 1, 2, 0, 2, 3] { let (px, py, uu, vv) = ps[i]; v.extend_from_slice(&[px, py, uu, vv, 1.0, 1.0, 1.0, 1.0]); }
+            extra.push((id, v));
+        }
         self.gm_pintar_2d(l, &self.gmod.hud_px, k, u, &mut extra);
         if self.gmod.panel { self.gmod_menu_iconos(wf, hf, &mut extra); }
         // (el arma de un addon en la mano: su nombre arriba de la barra)
@@ -874,6 +883,14 @@ impl Juego {
                 Cmd2D::Llenar(c) => { let cc = col(c); for s in &camino { if s.len() >= 3 { for i in 1..s.len() - 1 { tri(u, [s[0], s[i], s[i + 1]], cc); } } } }
                 Cmd2D::Trazar(c, w) => { let cc = col(c); for s in &camino { for i in 1..s.len() { linea(u, s[i - 1], s[i], (*w as f32).max(1.0) * k, cc); } } }
                 Cmd2D::Imagen { material, x, y, w, h, alfa, .. } => {
+                    // (un render target: su textura, con la v dada vuelta)
+                    if let Some(id) = jxgmod::rt::de_material(material).and_then(|n| self.gmod.mods.rt_ids.get(&n).copied()) {
+                        let g = match extra.iter_mut().find(|e| e.0 == id) { Some(g) => g, None => { extra.push((id, vec![])); extra.last_mut().unwrap() } };
+                        let (x, y, w, h) = (*x as f32, *y as f32, *w as f32, *h as f32);
+                        let ps = [(af_mul(&m, x, y), 0.0, 1.0), (af_mul(&m, x + w, y), 1.0, 1.0), (af_mul(&m, x + w, y + h), 1.0, 0.0), (af_mul(&m, x, y + h), 0.0, 0.0)];
+                        for i in [0, 1, 2, 0, 2, 3] { let ((px, py), uu, vv) = ps[i]; g.1.extend_from_slice(&[px, py, uu, vv, 1.0, 1.0, 1.0, *alfa as f32]); }
+                        continue;
+                    }
                     let r = material.to_lowercase();
                     let Some((id, ..)) = self.con_puente(|p| p.mats.get(&r).or_else(|| p.mats.get(&format!("materials/{}", r))).copied()).flatten() else { continue };
                     let g = match extra.iter_mut().find(|e| e.0 == id) { Some(g) => g, None => { extra.push((id, vec![])); extra.last_mut().unwrap() } };

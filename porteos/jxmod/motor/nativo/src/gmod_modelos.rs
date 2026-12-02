@@ -39,6 +39,9 @@ pub struct GmModelos {
     pub mats_halo: HashMap<[u8; 3], i64>,
     /// las fuentes TTF de los addons y sus letras (gmod_ttf.rs)
     pub ttf: super::gmod_ttf::Fuentes,
+    /// los render targets de los addons (gmod/rt.rs): la textura de cada uno (y «__pip»: la vista a un rectángulo de la
+    /// pantalla, como las miras), a cuál le toca este cuadro y el rectángulo de la vista a pantalla
+    pub rt_ids: HashMap<String, i64>, pub rt_turno: usize, pub pip: Option<[f64; 4]>,
     /// los objetos que esperan su modelo (uno se arma por cuadro si tarda)
     pub crear: Vec<(ObjId, String)>,
     quad: bool,

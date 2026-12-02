@@ -1419,6 +1419,8 @@ impl Juego {
             // (la puerta portal de frente: lo de delante de su compañera en el hueco —portales.js—; en VR no)
             let pv = if self.vr.on { None } else { self.mj.por.vista(&p, &vista, cam).map(|(vp, esq, plano)| jxmotor::escena::PortalVista { vp, esq, plano }) };
             m.poner_portal(pv);
+            // (los render targets de los addons de GMod: una vista por cuadro a su textura —cámaras, miras, pantallas—; en VR no)
+            if self.vr.on { m.poner_vista_rt(None); } else { self.gm_vistas_rt(m, self.fov_b, mp.lejos); }
             // (las teles dentro del mundo: el video en su pantalla)
             unsafe { self.med_pantallas(m); }
             m.poner_cuadro(c);

@@ -53,6 +53,7 @@ fn color(v: &Valor) -> [f32; 4] {
 }
 /// agrega triángulos (de a 3 vértices) con el material de ahora (o `mat`) a la tanda que va
 fn tris(mat: Option<&str>, v: &[(V3, [f32; 4], [f32; 2])]) {
+    if crate::rt::puesto() { return; }
     ps(|z| {
         let m = mat.map(String::from).unwrap_or_else(|| if z.mat.is_empty() { "__color".into() } else { z.mat.clone() });
         let total: usize = z.dib.tris.iter().map(|t| t.v.len()).sum(); if total + v.len() > TOPE_V { return; }

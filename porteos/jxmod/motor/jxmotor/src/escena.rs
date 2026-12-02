@@ -134,6 +134,10 @@ pub const POR_ITEM: usize = 26;
 #[derive(Clone, Debug)]
 pub struct Pantalla { pub esq: [[f32; 3]; 4], pub tex: u32, pub externa: bool }
 #[derive(Clone, Debug)]
+/// una vista a una textura (los render targets de los addons de GMod: cámaras de seguridad, miras, pantallas): la escena
+/// desde `vp` dibujada en un cuadro de w × h que queda como la textura `tex` (con el origen abajo, como todo framebuffer)
+pub struct VistaRt { pub vp: [f32; 16], pub tex: i64, pub w: i32, pub h: i32 }
+#[derive(Clone, Debug)]
 pub struct PortalVista { pub vp: [f32; 16], pub esq: [[f32; 3]; 4], /** el plano de la compañera (lo de adelante: n·p + d > 0) */ pub plano: [f32; 4] }
 impl Cuadro {
     /// el cuadro del juego (floats en little endian): 'JXC1' (sus bits), n, vp(16), pos(3), sol(3), solC(3), ambS(3), ambG(3),

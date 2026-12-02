@@ -1087,5 +1087,5 @@ pub(crate) fn dibujar(e: &mut Estado, dt: f64) -> Dib {
 
 pub(crate) fn instalar(e: &mut Estado) {
     olvidar(); MTS.with(|m| m.borrow_mut().clear());
-    instalar_loco(); instalar_camino(e); instalar_nav(e); instalar_api(e); instalar_render(e); crate::render3d::instalar(e);
+    instalar_loco(); instalar_camino(e); instalar_nav(e); instalar_api(e); instalar_render(e); crate::render3d::instalar(e); crate::rt::instalar(e);
 }

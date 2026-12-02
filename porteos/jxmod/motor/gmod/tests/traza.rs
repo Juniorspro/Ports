@@ -162,3 +162,27 @@ fn halos_lua() {
     assert_eq!(d.halos.len(), 1, "el prop resaltado");
     assert!((d.halos[0].1[0] - 1.0).abs() < 1e-3 && d.halos[0].1[1] < 1e-3, "{:?}", d.halos[0].1);
 }
+
+#[test]
+fn render_targets_lua() {
+    use jxgmod::prueba::AnfitrionPrueba;
+    let mut gm = jxgmod::Gmod::nuevo(Box::new(AnfitrionPrueba::nuevo()));
+    gm.correr(r#"
+        jx_rt = GetRenderTarget("jx_camara", 256, 128)
+        jx_mat = CreateMaterial("jx_pantalla", "UnlitGeneric", {})
+        jx_mat:SetTexture("$basetexture", jx_rt)
+        render.PushRenderTarget(jx_rt)
+        render.RenderView({ origin = Vector(0, 0, 100), angles = Angle(0, 90, 0), fov = 60 })
+        render.PopRenderTarget()
+        render.RenderView({ origin = Vector(0, 0, 0), angles = Angle(0, 0, 0), x = 10, y = 20, w = 200, h = 100 })
+        jx_err = jx_rt:IsError()
+    "#, "p", true).unwrap();
+    let v = jxgmod::rt::vistas();
+    assert_eq!(v.len(), 2, "{v:?}");
+    assert_eq!(v[0].rt.as_deref(), Some("jx_camara"));
+    assert!((v[0].fov - 60.0).abs() < 1e-6 && v[0].fwd.x.abs() > 0.99, "yaw 90 en Source = izquierda = x del juego: {:?}", v[0].fwd);
+    assert_eq!(v[1].rect, Some([10.0, 20.0, 200.0, 100.0]));
+    assert_eq!(jxgmod::rt::de_material("jx_pantalla").as_deref(), Some("jx_camara"));
+    assert!(jxgmod::rt::lista().iter().any(|x| x.0 == "jx_camara" && x.1 == 256.0));
+    let r = gm.correr("return tostring(jx_err)", "p", true).unwrap(); assert_eq!(r.first().map(|v| format!("{v:?}")).unwrap_or_default().contains("false"), true, "{r:?}");
+}

@@ -64,6 +64,8 @@ impl Juego {
     /// el material de una tanda (gmrMat): None si no se dibuja (los de pantalla, los de refracción, $nodraw)
     fn gm_mat_tri(&mut self, m: &mut Motor3d, nombre: &str) -> Option<MatTri> {
         let (nombre, suma) = match nombre.strip_suffix("#suma") { Some(n) => (n, true), None => (nombre, false) };
+        // (un render target —o un material que lo muestra—: su textura, dibujada por el motor)
+        if let Some(rt) = jxgmod::rt::de_material(nombre) { let id = self.gm_rt_id(&rt); return Some((id, if suma { 1 } else { 0 }, [1.0; 4])); }
         let k = nombre.to_lowercase().replace('\\', "/"); let k = k.trim_start_matches('/').trim_start_matches("materials/").to_string();
         let fz = |r: MatTri| -> Option<MatTri> { Some(if suma { (r.0, 1, r.2) } else { r }) };
         match k.as_str() { "__color" => return fz((TEX_BLANCA, 0, [1.0; 4])), "__disco" => return fz((TEX_DISCO_GM, 0, [1.0; 4])), _ => {} }
@@ -107,6 +109,33 @@ impl Juego {
         let d = &self.gmod.mods.dib; if d.halos.is_empty() { return None; }
         GM_OBJ.with(|x| { let x = x.borrow(); d.halos.iter().find(|h| x.get(&h.0) == Some(&o.id)).and_then(|h| self.gmod.mods.mats_halo.get(&halo_k(h.1)).copied()) })
     }
+    /// la textura de un render target (una por nombre)
+    pub(crate) fn gm_rt_id(&mut self, n: &str) -> i64 {
+        if let Some(&id) = self.gmod.mods.rt_ids.get(n) { return id; }
+        let id = self.gm_id_pub(); self.gmod.mods.rt_ids.insert(n.to_string(), id); id
+    }
+    /// los render targets de los addons (gmod/rt.rs): de las vistas pedidas, una por cuadro (por turno) a su textura, a
+    /// lo sumo de 512 px; `fov_cam`: el de la cámara (grados, vertical), para las que no dicen el suyo
+    pub(crate) fn gm_vistas_rt(&mut self, m: &mut Motor3d, fov_cam: f32, lejos: f32) {
+        let v = jxgmod::rt::vistas();
+        self.gmod.mods.pip = v.iter().find_map(|x| x.rect);
+        if v.is_empty() { m.poner_vista_rt(None); return; }
+        let i = self.gmod.mods.rt_turno % v.len(); self.gmod.mods.rt_turno = self.gmod.mods.rt_turno.wrapping_add(1); let x = v[i].clone();
+        let (w, h) = match &x.rt {
+            Some(n) => jxgmod::rt::lista().into_iter().find(|r| &r.0 == n).map(|r| (r.1 as f32, r.2 as f32)).unwrap_or((512.0, 512.0)),
+            None => { let r = x.rect.unwrap_or([0.0, 0.0, 256.0, 256.0]); (r[2] as f32 * self.gmod.escala, r[3] as f32 * self.gmod.escala) }
+        };
+        let k = (512.0 / w.max(h).max(1.0)).min(1.0); let (w, h) = ((w * k).max(16.0) as i32, (h * k).max(16.0) as i32);
+        let id = self.gm_rt_id(x.rt.as_deref().unwrap_or("__pip"));
+        // (el fov de GMod es el horizontal de una pantalla 4:3: el vertical sale de ahí)
+        let fovy = if x.fov > 1.0 { 2.0 * (((x.fov as f32).to_radians() / 2.0).tan() * 0.75).atan() } else { fov_cam.to_radians() };
+        let p = crate::comun::persp(fovy, w as f32 / h as f32, 0.05, lejos.max(50.0));
+        let o = [x.pos.x as f32, x.pos.y as f32, x.pos.z as f32];
+        let vista = jxmotor::mat::mirar(o, [o[0] + x.fwd.x as f32, o[1] + x.fwd.y as f32, o[2] + x.fwd.z as f32], [x.arriba.x as f32, x.arriba.y as f32, x.arriba.z as f32]);
+        m.poner_vista_rt(Some(jxmotor::escena::VistaRt { vp: jxmotor::mat::mul(&p, &vista), tex: id, w, h }));
+    }
+    /// ¿la textura es de un render target? (su origen está abajo: se da vuelta la v)
+    pub(crate) fn gm_es_rt(&self, tex: i64) -> bool { self.gmod.mods.rt_ids.values().any(|&i| i == tex) }
     /// los bloques EF_LUA del cuadro: las tandas del Lua y el 2D de sus planos
     pub(crate) fn gmod_bloques(&self, l: Option<&Letras>, ef: &mut Vec<(u32, Vec<f32>)>, cam: [f32; 3]) {
         let d = &self.gmod.mods.dib;
@@ -115,7 +144,8 @@ impl Juego {
             if t.v.len() < 3 { continue; }
             let mut b = Vec::with_capacity(LUA_CAB + t.v.len() * 9);
             b.extend_from_slice(&[*tex as f32, *modo as f32, if t.sin_z { 1.0 } else { 0.0 }, 0.0]);
-            for v in &t.v { b.extend_from_slice(&[v[0], v[1], v[2], v[3] * c[0], v[4] * c[1], v[5] * c[2], v[6] * c[3], v[7], v[8]]); }
+            let rt = self.gm_es_rt(*tex);
+            for v in &t.v { b.extend_from_slice(&[v[0], v[1], v[2], v[3] * c[0], v[4] * c[1], v[5] * c[2], v[6] * c[3], v[7], if rt { 1.0 - v[8] } else { v[8] }]); }
             ef.push((EF_LUA, b));
         }
         let Some(l) = l else { return };
