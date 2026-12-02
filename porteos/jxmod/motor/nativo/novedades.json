@@ -1,5 +1,11 @@
 [
  {
+  "v": "0.93",
+  "f": "2026-12-02",
+  "es": "Importar personaje en Personajes: tu GLB, VRM u OBJ como personaje (con su esqueleto o uno automático). Las nucleares ya no ponen el cielo negro. El video de YouTube se ve dentro de la pantalla de video en los Android nuevos, y la Physics Gun la agarra y la Tool Gun la borra (también la radio y el piano).",
+  "en": "Import character in Characters: your GLB, VRM or OBJ as a playable character (own or automatic skeleton). Nukes no longer black out the sky. YouTube video now shows inside the video screen on newer Android, and the Physics Gun grabs it and the Tool Gun removes it (radio and piano too)."
+ },
+ {
   "v": "0.92",
   "f": "2026-12-02",
   "es": "Efectos de pantalla de los addons de GMod en OpenGL 3 y 2: DrawSharpen (nitidez), DrawSobel (bordes), DrawToyTown (arriba y abajo borroso), DrawBloom (lo claro brilla) y DrawMaterialOverlay (máscaras a pantalla completa: visión nocturna, máscaras de gas, suciedad).",
