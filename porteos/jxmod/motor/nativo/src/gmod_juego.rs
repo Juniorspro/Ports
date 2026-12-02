@@ -27,6 +27,7 @@ const TEX_GMOD: i64 = -3000;
 #[path = "gmod_rag.rs"] pub(crate) mod gmod_rag;
 #[path = "gmod_dibujo3d.rs"] pub(crate) mod gmod_dibujo3d;
 #[path = "gmod_ttf.rs"] pub(crate) mod gmod_ttf;
+#[path = "gmod_foto_mdl.rs"] pub(crate) mod gmod_foto_mdl;
 // (los Pill Packs: pillpacks.js y pill_gmod.js)
 #[path = "gmod_pill.rs"] pub mod gmod_pill;
 pub use gmod_base::{lector_carpetas, LectorRb, GM_LIB};

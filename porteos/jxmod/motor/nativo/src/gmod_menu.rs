@@ -83,7 +83,11 @@ impl Juego {
                 for (k, c) in gm.lista(lista) {
                     let cat = campo(&c, "Category"); let cat = if cat.trim().is_empty() { "Other".to_string() } else { frase(gm, cat.trim()) };
                     let n = campo(&c, "Name"); let n = if n.trim().is_empty() { k.clone() } else { frase(gm, n.trim()) };
-                    let ic = ent_ic(&k, &campo(&c, "Class"), jset.as_ref());
+                    // (el NPC de un addon con su propio modelo: la foto de ese modelo —no el ícono de la clase que usa por debajo—;
+                    // sin modelo, el ícono de la clase o el modelo que pone su Lua)
+                    let mo = campo(&c, "Model"); let propio = jset.as_ref().map_or(false, |s| s.contains(&k.to_lowercase()));
+                    let ic = if !mo.trim().is_empty() && !propio { Some(format!("mdl:{}", jxgmod::jugadores::ruta_mdl(&mo))) }
+                        else { ent_ic(&k, &campo(&c, "Class"), jset.as_ref()).or_else(|| Some(format!("gm:{}", if campo(&c, "Class").trim().is_empty() { k.clone() } else { campo(&c, "Class") }))) };
                     agregar(&mut por, cat, ItemM { id: format!("{pre}:{k}"), n, ic });
                 }
                 cats[tab] = por.into_iter().map(|(n, items)| CatM { n, nivel: 0, ic: format!("jxp/ui/icon16/{}.png", if tab == 3 { "monkey" } else { "car" }), items }).collect();
@@ -100,7 +104,7 @@ impl Juego {
         // vehículos de las listas, sus armas, sus entidades y sus props: gmMenu y jxpSubs de la web)
         let pms = self.gmp_lista();
         let nom = |r: &str| r.rsplit('/').next().unwrap_or(r).trim_end_matches(".mdl").to_string();
-        if !pms.is_empty() { cats[3].push(CatM { n: "Personajes de los mods".into(), nivel: 0, ic: "jxp/ui/icon16/monkey.png".into(), items: pms.iter().map(|x| ItemM { id: format!("gmnpcm:{}", x.0), n: format!("{} (NPC)", nom(&x.0)), ic: None }).collect() }); }
+        if !pms.is_empty() { cats[3].push(CatM { n: "Personajes de los mods".into(), nivel: 0, ic: "jxp/ui/icon16/monkey.png".into(), items: pms.iter().map(|x| ItemM { id: format!("gmnpcm:{}", x.0), n: nom(&x.0), ic: Some(format!("mdl:{}", x.0)) }).collect() }); }
         let mut por_addon: Vec<CatM> = vec![]; let mut rags: Vec<CatM> = vec![];
         let infos: Vec<(String, Option<usize>, Vec<(String, String)>, Vec<(String, String)>)> = self.gmod.addons.iter().filter(|a| a.prendido).map(|a| (a.nombre.clone(), a.idx, a.sweps.clone(), a.sents.clone())).collect();
         let (npcs, vehs) = match self.gmod.gm.as_mut() { Some(g) => (g.lista("NPC"), g.lista("Vehicles")), None => (vec![], vec![]) };
@@ -108,14 +112,13 @@ impl Juego {
             let Some(idx) = idx else { continue }; let Some(gm) = self.gmod.gm.as_ref() else { break };
             let mut it: Vec<ItemM> = vec![];
             let mios: Vec<&(String, String, String, bool)> = pms.iter().filter(|x| x.2 == an).collect();
-            // (primero como NPC —lo que se espera al tocar un personaje en un menú de spawn—; ponérselo, con su nombre bien claro)
-            for x in &mios { it.push(ItemM { id: format!("gmnpcm:{}", x.0), n: format!("{} (NPC)", nom(&x.0)), ic: None }); }
-            for x in &mios { it.push(ItemM { id: format!("gmpm:{}", x.0), n: format!("{} (ponérmelo)", nom(&x.0)), ic: None }); }
-            for x in &mios { it.push(ItemM { id: format!("gmrag:{}", x.0), n: format!("{} (muñeco)", nom(&x.0)), ic: None }); }
+            // (cada personaje una sola vez, como NPC —lo que se espera al tocarlo en un menú de spawn—, con su foto; ponérselo va
+            // en Personajes y como muñeco en Ragdolls)
+            for x in &mios { it.push(ItemM { id: format!("gmnpcm:{}", x.0), n: nom(&x.0), ic: Some(format!("mdl:{}", x.0)) }); }
             let campo = |c: &[(String, String)], k: &str| c.iter().find(|x| x.0 == k).map(|x| x.1.clone()).unwrap_or_default();
             let mut fuera: Vec<String> = mios.iter().map(|x| x.0.clone()).collect();
             for (lista, pre, l) in [("NPC", "gmnpc", &npcs), ("Vehicles", "gmveh", &vehs)] {
-                for (k, c) in l.iter() { if gm.addon_de_lista(lista, k).as_deref() != Some(an.as_str()) { continue; } let n = campo(c, "Name"); fuera.push(jxgmod::jugadores::ruta_mdl(&campo(c, "Model"))); it.push(ItemM { id: format!("{pre}:{k}"), n: if n.trim().is_empty() { k.clone() } else { n }, ic: jset.as_ref().and_then(|s| { let x = k.to_lowercase(); s.contains(&x).then(|| format!("rb:jxp/ui/entities/{x}.png")) }) }); }
+                for (k, c) in l.iter() { if gm.addon_de_lista(lista, k).as_deref() != Some(an.as_str()) { continue; } let n = campo(c, "Name"); fuera.push(jxgmod::jugadores::ruta_mdl(&campo(c, "Model"))); it.push(ItemM { id: format!("{pre}:{k}"), n: if n.trim().is_empty() { k.clone() } else { n }, ic: jset.as_ref().and_then(|s| { let x = k.to_lowercase(); s.contains(&x).then(|| format!("rb:jxp/ui/entities/{x}.png")) }).or_else(|| Some(format!("mdl:{}", jxgmod::jugadores::ruta_mdl(&campo(c, "Model"))))) }); }
             }
             for (c, n) in &sweps { it.push(ItemM { id: format!("gmswep:{c}"), n: n.clone(), ic: Some(format!("gm:{c}")) }); if let Some(w) = gm.mundo_arma(c) { fuera.push(jxgmod::jugadores::ruta_mdl(&w)); } }
             for (c, n) in &sents { it.push(ItemM { id: format!("gment:{c}"), n: n.clone(), ic: Some(format!("gm:{c}")) }); }
@@ -129,14 +132,14 @@ impl Juego {
             // (la pestaña Ragdolls: sus personajes como muñeco y los modelos cuyo .phy trae dos o más piezas —gmrgDelAddon—, sin
             // armas, manos ni pedazos de rotura)
             {
-                let mut rg: Vec<ItemM> = mios.iter().map(|x| ItemM { id: format!("gmrag:{}", x.0), n: nom(&x.0), ic: None }).collect();
+                let mut rg: Vec<ItemM> = mios.iter().map(|x| ItemM { id: format!("gmrag:{}", x.0), n: nom(&x.0), ic: Some(format!("mdl:{}", x.0)) }).collect();
                 for r in &con_fis {
                     let rl = r.to_lowercase(); if ["gib", "debris", "_chunk", "shard", "hands", "/weapons/"].iter().any(|x| rl.contains(x)) { continue; }
-                    if gm.archivo(&format!("{}.phy", &r[..r.len() - 4])).map_or(false, |b| gmod_rag::solidos(&b) >= 2) { rg.push(ItemM { id: format!("gmprop:{r}"), n: nom(r), ic: None }); }
+                    if gm.archivo(&format!("{}.phy", &r[..r.len() - 4])).map_or(false, |b| gmod_rag::solidos(&b) >= 2) { rg.push(ItemM { id: format!("gmprop:{r}"), n: nom(r), ic: Some(format!("mdl:{r}")) }); }
                 }
                 if !rg.is_empty() { rags.push(CatM { n: an.clone(), nivel: 0, ic: "jxp/ui/icon16/folder_user.png".into(), items: rg }); }
             }
-            for r in if con_fis.is_empty() { sueltos } else { con_fis } { it.push(ItemM { id: format!("gmprop:{r}"), n: nom(&r), ic: None }); }
+            for r in if con_fis.is_empty() { sueltos } else { con_fis } { it.push(ItemM { id: format!("gmprop:{r}"), n: nom(&r), ic: Some(format!("mdl:{r}")) }); }
             if !it.is_empty() { por_addon.push(CatM { n: an.clone(), nivel: 1, ic: "jxp/ui/icon16/folder_brick.png".into(), items: it }); }
         }
         // (Pill Packs: los propios por categoría —como pillSubs— y los de cada Pill Pack del Workshop; arriba, volver)
@@ -220,16 +223,21 @@ impl Juego {
         let mg = &self.gmod.menu; let cats = mg.cats.get(mg.tab);
         let mut quiero: Vec<String> = bs.iter().filter_map(|(b, _)| match b { BtnMenu::Item(i) => cats.and_then(|c| c.get(mg.cat)).and_then(|c| c.items.get(*i)).and_then(|it| it.ic.clone()), BtnMenu::Cat(i) => cats.and_then(|c| c.get(*i)).map(|c| format!("rb:{}", c.ic)), _ => None }).collect();
         quiero.extend(TABS.iter().map(|t| format!("rb:jxp/ui/icon16/{}.png", t.1)));
-        let mut n = 0;
+        let (mut n, mut fotos) = (0, 0);
         for k in quiero {
-            if n >= 8 { break; } if self.gmod.menu.iconos.contains_key(&k) { continue; } n += 1;
+            if n >= 8 { break; } if self.gmod.menu.iconos.contains_key(&k) { continue; }
+            // (la foto de un modelo —o de la entidad que no trae ícono, con el modelo que pone su Lua—: hecha acá, 2 por cuadro)
+            let mdl = k.strip_prefix("mdl:").map(String::from);
+            if mdl.is_some() { if fotos >= 2 { continue; } fotos += 1; } else { n += 1; }
             let b: Option<Vec<u8>> = if let Some(r) = k.strip_prefix("gmpng:") { self.gmod.gm.as_ref().and_then(|g| g.archivo(r)).map(|x| x.to_vec()) } else if let Some(r) = k.strip_prefix("rb:") { self.gmod.lector_rb.as_ref().and_then(|l| l(r, 0, usize::MAX)) } else if let Some(c) = k.strip_prefix("gm:") {
                 // (el ícono de un arma o entidad de un addon: su .png o su .vtf de entities/)
                 let gm = self.gmod.gm.as_ref(); let png = ["materials/entities/", "materials/vgui/entities/"].iter().find_map(|d| gm.and_then(|g| g.archivo(&format!("{d}{c}.png")))).map(|x| x.to_vec());
                 png.or_else(|| { let v = gm.and_then(|g| g.archivo(&format!("materials/vgui/entities/{c}.vtf")))?; let t = jxgmod::formatos::vtf(&v, 128).ok()?; let px = jxgmod::formatos::vtf_rgba(&t); let mut o = vec![]; { let mut e = png::Encoder::new(&mut o, t.w as u32, t.h as u32); e.set_color(png::ColorType::Rgba); e.set_depth(png::BitDepth::Eight); e.write_header().ok()?.write_image_data(&px).ok()?; } Some(o) })
             } else { None };
             // (PNG, o WebP: los íconos del menú de la personal van en WebP adentro de la APK —armar_nativo.py—, con el mismo nombre)
-            let tex = b.and_then(|b| if b.starts_with(b"\x89PNG") { png_a_rgba(&b) } else { crate::pincel::decodificar(&b) }).and_then(|(w, h, px)| {
+            let ent_mdl = if b.is_none() { k.strip_prefix("gm:").and_then(|c| self.gm_mdl_de_ent(c)) } else { None };
+            let crudo = mdl.or(ent_mdl).and_then(|r| self.gm_foto_mdl(&r, 128)).map(|px| (128u32, 128u32, px));
+            let tex = crudo.or_else(|| b.and_then(|b| if b.starts_with(b"\x89PNG") { png_a_rgba(&b) } else { crate::pincel::decodificar(&b) })).and_then(|(w, h, px)| {
                 let id = self.gm_id_pub(); let cab = Cabecera { mapa: String::new(), w: 0, h: 0, cam: None, luz: None, mallas: vec![], mats: vec![], texs: vec![Tex { id, n: k.clone(), w, h, a: 1, o: 0 }], lms: vec![], items: vec![], agua: None, cielo: None };
                 unsafe { m.cargar(&Escena { c: cab, datos: px }) }.ok().map(|_| (id, w, h))
             });
@@ -252,21 +260,24 @@ impl Juego {
     }
     /// el menú: el panel, las pestañas, las listas y los nombres de la grilla (los íconos van aparte: `gmod_menu_iconos`)
     pub fn gmod_menu_dibujar(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32, t: f32) {
-        let mg = &self.gmod.menu; let (c, bs) = menu_geo(wf, hf, mg); let bl = [1.0f32; 4]; let osc = [0.12, 0.13, 0.15, 1.0];
-        if mg.tab != TAB_ADDONS { l.caja(u, c[0], c[1], c[2], c[3], hf * 0.015, [0.86, 0.87, 0.89, 0.97]); }
+        let mg = &self.gmod.menu; let (c, bs) = menu_geo(wf, hf, mg); let bl = [1.0f32; 4]; let osc = [0.95, 0.97, 1.0, 1.0];
+        if mg.tab != TAB_ADDONS { l.caja(u, c[0], c[1], c[2], c[3], hf * 0.015, [0.07, 0.24, 0.38, 0.82]); }
         let cats = mg.cats.get(mg.tab);
         for (b, r) in &bs {
             let txt = |l: &Letras, u: &mut Vec<f32>, s: &str, x: f32, col: [f32; 4], max: f32| { let mut ts = r[3] * 0.45; while l.ancho(ts, s) > max && ts > 6.0 { ts *= 0.9; } l.texto(u, x, r[1] + (r[3] - ts) / 2.0, ts, col, s); };
             match b {
                 BtnMenu::Cerrar => { l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.2, [0.75, 0.2, 0.2, 0.95]); txt(l, u, "×", r[0] + r[2] * 0.35, bl, r[2]); }
-                BtnMenu::Tab(i) => { let sel = *i == mg.tab; l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.2, if sel { [0.97, 0.97, 0.98, 1.0] } else { [0.62, 0.65, 0.7, 0.95] }); txt(l, u, TABS[*i].0, r[0] + r[3] * 0.9, osc, r[2] - r[3]); }
-                BtnMenu::Arriba | BtnMenu::Abajo => { l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.2, [0.7, 0.72, 0.76, 0.95]); txt(l, u, if *b == BtnMenu::Arriba { "Subir" } else { "Bajar" }, r[0] + r[2] * 0.3, osc, r[2] * 0.7); }
-                BtnMenu::Cat(i) => { let Some(ct) = cats.and_then(|c| c.get(*i)) else { continue }; let sel = *i == mg.cat; if sel { l.caja(u, r[0], r[1], r[2], r[3], 3.0, [0.25, 0.5, 0.85, 0.9]); } let ind = r[3] * (1.05 + ct.nivel as f32 * 0.6); txt(l, u, &format!("{} ({})", ct.n, ct.items.len()), r[0] + ind, if sel { bl } else { osc }, r[2] - ind - 4.0); }
+                BtnMenu::Tab(i) => { let sel = *i == mg.tab; l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.2, if sel { [0.16, 0.68, 0.9, 0.92] } else { [0.12, 0.38, 0.56, 0.75] }); txt(l, u, TABS[*i].0, r[0] + r[3] * 0.9, osc, r[2] - r[3]); }
+                BtnMenu::Arriba | BtnMenu::Abajo => { l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.2, [0.12, 0.38, 0.56, 0.75]); txt(l, u, if *b == BtnMenu::Arriba { "Subir" } else { "Bajar" }, r[0] + r[2] * 0.3, osc, r[2] * 0.7); }
+                BtnMenu::Cat(i) => { let Some(ct) = cats.and_then(|c| c.get(*i)) else { continue }; let sel = *i == mg.cat; if sel { l.caja(u, r[0], r[1], r[2], r[3], 3.0, [0.16, 0.68, 0.9, 0.85]); } let ind = r[3] * (1.05 + ct.nivel as f32 * 0.6); txt(l, u, &format!("{} ({})", ct.n, ct.items.len()), r[0] + ind, if sel { bl } else { osc }, r[2] - ind - 4.0); }
                 BtnMenu::Item(i) => {
                     let Some(it) = cats.and_then(|c| c.get(mg.cat)).and_then(|c| c.items.get(*i)) else { continue };
-                    l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.06, [0.78, 0.8, 0.83, 1.0]);
+                    l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.06, [1.0, 1.0, 1.0, 0.14]);
                     let con_ic = it.ic.as_ref().and_then(|k| mg.iconos.get(k)).map(|x| x.is_some()).unwrap_or(false);
-                    if !con_ic { let ts = r[3] * 0.11; let mut s = it.n.clone(); while l.ancho(ts, &s) > r[2] - 6.0 && s.len() > 3 { s.pop(); } l.texto(u, r[0] + 3.0, r[1] + r[3] / 2.0 - ts / 2.0, ts, osc, &s); }
+                    // (sin foto todavía: el nombre en el medio; con foto, el nombre abajo —menos los props, que se reconocen solos—)
+                    let corto = |ts: f32| { let mut s = it.n.clone(); while l.ancho(ts, &s) > r[2] - 6.0 && s.chars().count() > 3 { s.pop(); } s };
+                    if !con_ic { let ts = r[3] * 0.13; l.texto(u, r[0] + 3.0, r[1] + r[3] / 2.0 - ts / 2.0, ts, osc, &corto(ts)); }
+                    else if !it.id.starts_with("gmprop:") { let ts = r[3] * 0.12; let s = corto(ts); l.texto(u, r[0] + (r[2] - l.ancho(ts, &s)) / 2.0, r[1] + r[3] * 0.82, ts, osc, &s); }
                 }
             }
         }
@@ -281,7 +292,8 @@ impl Juego {
             match b {
                 BtnMenu::Tab(i) => { let s = r[3] * 0.55; quad(&format!("rb:jxp/ui/icon16/{}.png", TABS[*i].1), [r[0] + r[3] * 0.2, r[1] + (r[3] - s) / 2.0, s, s]); }
                 BtnMenu::Cat(i) => { if let Some(ct) = cats.and_then(|c| c.get(*i)) { let s = r[3] * 0.7; quad(&format!("rb:{}", ct.ic), [r[0] + r[3] * (0.2 + ct.nivel as f32 * 0.6), r[1] + (r[3] - s) / 2.0, s, s]); } }
-                BtnMenu::Item(i) => { if let Some(k) = cats.and_then(|c| c.get(mg.cat)).and_then(|c| c.items.get(*i)).and_then(|it| it.ic.clone()) { quad(&k, [r[0] + 2.0, r[1] + 2.0, r[2] - 4.0, r[3] - 4.0]); } }
+                BtnMenu::Item(i) => { if let Some(it) = cats.and_then(|c| c.get(mg.cat)).and_then(|c| c.items.get(*i)) { if let Some(k) = &it.ic {
+                    let h = if it.id.starts_with("gmprop:") { r[3] - 4.0 } else { r[3] * 0.8 - 2.0 }; quad(k, [r[0] + 2.0 + (r[2] - 4.0 - h).max(0.0) / 2.0, r[1] + 2.0, h.min(r[2] - 4.0), h]); } } }
                 _ => {}
             }
         }

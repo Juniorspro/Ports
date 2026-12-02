@@ -208,6 +208,8 @@ fn main() {
         let prop = its.iter().find(|i| { let r = i.trim_start_matches("gmprop:"); j.gmod.gm.as_ref().map(|g| g.archivo(r).is_some()).unwrap_or(false) }).cloned();
         println!("  lista 0: {} cosas; con modelo en la biblioteca: {:?}", its.len(), prop);
         j.gmod_menu_ir(3, 0); paso(&mut j, &mut m, 12); foto(&mut m, "m2_npcs");
+        // (JXM_MENU_IR="3:6,0:2": abrir esas listas —pestaña:lista— y sacarles foto, con tiempo para las fotos de los modelos)
+        if let Ok(v) = std::env::var("JXM_MENU_IR") { for par in v.split(',') { if let Some((t, c)) = par.split_once(':') { let (t, c) = (t.parse().unwrap_or(0), c.parse().unwrap_or(0)); let its = j.gmod_menu_ir(t, c); println!("  ir {t}:{c}: {:?}", its.iter().take(6).collect::<Vec<_>>()); paso(&mut j, &mut m, 40); foto(&mut m, &format!("m_ir_{t}_{c}")); } } }
         // (los addons en Spawnlists: «Addons» y uno por addon, con sus modelos de jugador, NPC, vehículos y props)
         if let Some(i) = ls.get(0).and_then(|l| l.iter().position(|x| x == "Addons")) { let its = j.gmod_menu_ir(0, i + 1); println!("  Spawnlists › Addons › {}: {:?}", ls[0].get(i + 1).cloned().unwrap_or_default(), its); paso(&mut j, &mut m, 12); foto(&mut m, "m2b_addons"); }
         if let Some(i) = ls.get(3).and_then(|l| l.iter().position(|x| x == "Personajes de los mods")) { println!("  NPCs › Personajes de los mods: {:?}", j.gmod_menu_ir(3, i)); }
