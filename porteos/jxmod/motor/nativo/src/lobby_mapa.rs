@@ -154,30 +154,16 @@ const MATS: [MatDef; 74] = [
 fn mi(n: &str) -> u32 { MATS.iter().position(|m| m.n == n).or_else(|| TERR.iter().position(|t| t.0 == n).map(|j| MAT_TERR + j)).unwrap_or(0) as u32 }
 
 // ---------------- los modelos 3D generados (Higgsfield/Tripo → herramientas/lobby_modelos.py) ----------------
-const MODELOS: [(&str, &[u8]); 46] = [
-    ("arco_caramelo", include_bytes!("../activos/lobby/m_arco_caramelo.bin")),
-    ("campana", include_bytes!("../activos/lobby/m_campana.bin")),
-    ("torre_regalos", include_bytes!("../activos/lobby/m_torre_regalos.bin")),
+const MODELOS: [(&str, &[u8]); 26] = [
     ("cisne_hielo", include_bytes!("../activos/lobby/m_cisne_hielo.bin")),
     ("reno_luces", include_bytes!("../activos/lobby/m_reno_luces.bin")),
-    ("chalet", include_bytes!("../activos/lobby/m_chalet.bin")),
-    ("kiosco_chocolate", include_bytes!("../activos/lobby/m_kiosco_chocolate.bin")),
     ("soldado_juguete", include_bytes!("../activos/lobby/m_soldado_juguete.bin")),
     ("caballo_mecedora", include_bytes!("../activos/lobby/m_caballo_mecedora.bin")),
     ("oso_peluche", include_bytes!("../activos/lobby/m_oso_peluche.bin")),
-    ("noria", include_bytes!("../activos/lobby/m_noria.bin")),
-    ("auto_chocador", include_bytes!("../activos/lobby/m_auto_chocador.bin")),
-    ("sube_baja", include_bytes!("../activos/lobby/m_sube_baja.bin")),
-    ("arco_futbol", include_bytes!("../activos/lobby/m_arco_futbol.bin")),
-    ("marcador", include_bytes!("../activos/lobby/m_marcador.bin")),
     ("guitarra", include_bytes!("../activos/lobby/m_guitarra.bin")),
     ("bajo", include_bytes!("../activos/lobby/m_bajo.bin")),
-    ("iglesia", include_bytes!("../activos/lobby/m_iglesia.bin")),
-    ("torre_reloj", include_bytes!("../activos/lobby/m_torre_reloj.bin")),
-    ("barricada", include_bytes!("../activos/lobby/m_barricada.bin")),
-    ("torre_vigia", include_bytes!("../activos/lobby/m_torre_vigia.bin")),
-    ("barril_metal", include_bytes!("../activos/lobby/m_barril_metal.bin")),
-    ("cajas_militares", include_bytes!("../activos/lobby/m_cajas_militares.bin")),
+    ("campana", include_bytes!("../activos/lobby/m_campana.bin")),
+    ("torre_regalos", include_bytes!("../activos/lobby/m_torre_regalos.bin")),
 
     ("reno", include_bytes!("../activos/lobby/m_reno.bin")),
     ("trineo", include_bytes!("../activos/lobby/m_trineo.bin")),
@@ -189,15 +175,9 @@ const MODELOS: [(&str, &[u8]); 46] = [
     ("farol_v", include_bytes!("../activos/lobby/m_farol_v.bin")),
     ("arbol", include_bytes!("../activos/lobby/m_arbol.bin")),
     ("portal", include_bytes!("../activos/lobby/m_portal.bin")),
-    ("casa_jengibre", include_bytes!("../activos/lobby/m_casa_jengibre.bin")),
     ("carrusel", include_bytes!("../activos/lobby/m_carrusel.bin")),
-    ("glorieta", include_bytes!("../activos/lobby/m_glorieta.bin")),
-    ("puesto", include_bytes!("../activos/lobby/m_puesto.bin")),
     ("muneco", include_bytes!("../activos/lobby/m_muneco.bin")),
-    ("banco", include_bytes!("../activos/lobby/m_banco.bin")),
-    ("regalos", include_bytes!("../activos/lobby/m_regalos.bin")),
     ("tren", include_bytes!("../activos/lobby/m_tren.bin")),
-    ("fuente", include_bytes!("../activos/lobby/m_fuente.bin")),
     ("aro", include_bytes!("../activos/lobby/m_aro.bin")),
     ("piano", include_bytes!("../activos/lobby/m_piano.bin")),
     ("bateria", include_bytes!("../activos/lobby/m_bateria.bin")),
@@ -399,7 +379,7 @@ fn pixel(n: &str, u: f32, v: f32) -> [u8; 4] {
 #[derive(Default)]
 struct Trozo { p: Vec<[f32; 3]>, n: Vec<[f32; 3]>, uv: Vec<[f32; 2]>, por: Vec<(u32, Vec<u32>)> }
 #[derive(Default)]
-pub(crate) struct Obra { trozos: HashMap<(i32, i32), Trozo>, grueso: bool, detalle: bool, pub humos: Vec<[f32; 3]>, pub choque: Vec<f32>, pub luces: Vec<[f32; 12]>, pub spawns: Vec<([f32; 3], Option<f32>)> }
+pub(crate) struct Obra { trozos: HashMap<(i32, i32), Trozo>, grueso: bool, detalle: bool, estilo: Option<(&'static str, &'static str, bool)>, pub humos: Vec<[f32; 3]>, pub choque: Vec<f32>, pub luces: Vec<[f32; 12]>, pub spawns: Vec<([f32; 3], Option<f32>)> }
 const TROZO: f32 = 80.0;
 /// los pedazos de «detalle» (props, luces, pasto, modelos chicos) van aparte: de lejos no se dibujan
 const DETALLE: i32 = 5000;
@@ -574,7 +554,12 @@ impl Obra {
     }
     /// un banco de madera
     pub(crate) fn banco(&mut self, c: [f32; 3], giro: f32) {
-        self.modelo("banco", c, 1.05, giro, true);
+        let v = |x: f32, y: f32, z: f32| mas(c, gy([x, y, z], giro));
+        for x in [-0.75f32, 0.75] { self.caja("cromo2", "cromo2", v(x, 0.0, 0.0), 0.05, 0.45, 0.28, giro, true); self.caja("cromo2", "cromo2", v(x, 0.45, -0.24), 0.05, 0.5, 0.04, giro, false);
+            self.caja("madera", "madera", v(x, 0.62, 0.02), 0.06, 0.05, 0.3, giro, false); }
+        for (k, z) in [-0.18f32, -0.04, 0.1, 0.24].iter().enumerate() { let _ = k; self.caja("madera_roja", "madera_roja", v(0.0, 0.45, *z), 0.85, 0.05, 0.055, giro, false); }
+        for y in [0.62f32, 0.78] { self.caja("madera_roja", "madera_roja", v(0.0, y, -0.27), 0.85, 0.1, 0.03, giro, false); }
+        self.caja("nieve", "nieve", v(0.0, 0.5, 0.03), 0.8, 0.04, 0.28, giro, false);
     }
     /// una burbuja aero (una esfera de vidrio celeste)
     pub(crate) fn burbuja(&mut self, c: [f32; 3], r: f32) { self.esfera("aero", c, r, 1.0, 16, false); }
@@ -689,7 +674,7 @@ pub(crate) fn armar() -> Obra {
     let fuera_de_zonas = |p: [f32; 3]| -> bool { (0..5).all(|z| { let (u, v) = mundo_a_zona(z, p); !(u.abs() < ZONAS[z].4 + 10.0 && v > R_HUB - 5.0 && v < ZONAS[z].3 + 10.0) && !(u.abs() < 10.0 && v > 0.0 && v < ZONAS[z].2 + 5.0) }) };
     n = 0; while n < 110 && k < 12000 { let a = hash(k, 1, 54) * TAU; let r = R_HUB + 6.0 + hash(k, 2, 54) * 330.0; let p = [a.sin() * r, 0.0, a.cos() * r];
         if fuera_de_zonas(p) { o.pino([p[0], altura(p[0], p[2]) - 0.3, p[2]], 9.0 + hash(k, 3, 54) * 10.0, false); n += 1; } k += 1; }
-    for (k, (c, g)) in casas_hub().into_iter().enumerate() { if k % 3 == 1 { o.modelo("casa_jengibre", c, 7.0, g, true); } else if k % 3 == 2 { o.modelo("chalet", c, 9.0, g, true); } else { o.casa(c, g, 8.0, 6.5, (c[0].abs() * 7.0) as u32); } }
+    for (k, (c, g)) in casas_hub().into_iter().enumerate() { if k % 3 != 0 { o.estilo = Some(if k % 3 == 1 { ("galleta_glas", "nieve", true) } else { ("troncos", "techo_madera", false) }); o.casa(c, g, 8.5, 7.0, (c[0].abs() * 7.0) as u32); o.estilo = None; } else { o.casa(c, g, 8.0, 6.5, (c[0].abs() * 7.0) as u32); } }
 
     zona_servers(&mut o); zona_deportes(&mut o); zona_social(&mut o); zona_pvp(&mut o); zona_trofeos(&mut o);
     o.detalle = true; decorar(&mut o); decorar_modelos(&mut o); avenidas(&mut o); decorar_rezona(&mut o); o.detalle = false;
@@ -776,8 +761,7 @@ fn zona_deportes(o: &mut Obra) {
         // (las tribunas: tres escalones de aero a un costado)
         for k in 0..3 { o.caja_zona(z, "aero", "blanco", cu, cv - a / 2.0 - 4.0 - k as f32 * 1.2, 0.0, l / 2.0 * 0.8, 0.5 + k as f32 * 0.5, 0.6, true); }
         match mat {
-            "futbol" => for s in [-1.0f32, 1.0] { o.modelo("arco_futbol", zona_a_mundo(z, cu + s * (l / 2.0 + 0.6), cv, 0.06), 2.7, ZONAS[z].1.to_radians() + if s < 0.0 { 0.0 } else { PI }, true); } ,
-            "futbol_viejo" => for s in [-1.0f32, 1.0] {
+            "futbol" => for s in [-1.0f32, 1.0] {
                 let u = cu + s * (l / 2.0 - 0.3);
                 for w in [cv - 3.66, cv + 3.66] { let p = zona_a_mundo(z, u, w, 0.0); o.cono("blanco", p, 0.08, 0.08, 2.44, 8, true, true); }
                 o.caja_zona(z, "blanco", "blanco", u, cv, 2.36, 0.08, 0.16, 3.74, true);
@@ -789,7 +773,7 @@ fn zona_deportes(o: &mut Obra) {
             _ => {}
         }
         for s in [-1.0f32, 1.0] { o.farol(zona_a_mundo(z, cu + s * (l / 2.0 + 3.0), cv + a / 2.0 + 3.0, 0.0), s > 0.0); }
-        o.modelo("marcador", zona_a_mundo(z, cu, cv + a / 2.0 + 5.5, 0.0), 5.5, ZONAS[z].1.to_radians() + PI, true);
+        marcador(o, zona_a_mundo(z, cu, cv + a / 2.0 + 5.5, 0.0), ZONAS[z].1.to_radians() + PI);
         // (lo que queda libre en la parcela: casa del club, abetos, bancos, muñecos, regalos, faroles, pingüinos)
         let mut res = vec![[cu - l / 2.0 - 2.5, cu + l / 2.0 + 2.5, cv - a / 2.0 - 8.0, cv + a / 2.0 + 4.5], [-hw, hw, v1 - 8.0, v1], [-12.0, 12.0, vm - 12.0, vm + 12.0]];
         for (su, sv) in [(-1.0f32, -1.0f32), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] { let (tu, tv) = (cu + su * 34.0, cv + sv * 30.0); res.push([tu - 2.0, tu + 2.0, tv - 2.0, tv + 2.0]); }
@@ -851,28 +835,10 @@ fn detalles_edificio(o: &mut Obra, z: usize, cu: f32, cv: f32, hu: f32, hv: f32,
 /// zona 3: la zona social (cine, casa de arte, juegos con autitos chocones, arboleda, escuela de 2 pisos y 16 aulas, música)
 fn zona_social(o: &mut Obra) {
     let z = 2; let (_, _, v0, v1, hw) = ZONAS[z]; pasillo(o, z, v0);
-    o.piso_zona(z, "suelo_pasto", -hw, hw, v0, v1, 0.02); cerco(o, z, 7.0);
+    piso_con_hueco(o, z, "suelo_pasto", [-hw, hw, v0, v1], HUECO_CINE, 0.02); cerco(o, z, 7.0);
     // (los caminos)
     o.piso_zona(z, "suelo_piedra", -4.0, 4.0, v0, v1 - 2.0, 0.05); o.piso_zona(z, "suelo_piedra", -hw + 2.0, hw - 2.0, 262.0, 268.0, 0.05); o.piso_zona(z, "suelo_piedra", -hw + 2.0, hw - 2.0, 340.0, 346.0, 0.05);
-    // —— el cine (al oeste, cerca de la entrada): se baja por escalones hasta la pantalla ——
-    let (cu, cv) = (-62.0, 222.0); edificio(o, z, cu, cv, 20.0, 26.0, 11.0, "blanco", "alfombra", "CINE");
-    for k in 0..8 { let v = cv - 14.0 + k as f32 * 3.0; let y = 0.06 + (7 - k) as f32 * 0.0; let _ = y;
-        // (las filas de butacas: respaldo y asiento rojos)
-        let mut u = cu - 15.0; while u < cu + 15.0 { if (u - cu).abs() > 2.2 { o.caja_zona(z, "alfombra", "alfombra", u, v, 0.06, 0.45, 0.45, 0.4, true); o.caja_zona(z, "alfombra", "alfombra", u, v - 0.4, 0.06, 0.45, 1.0, 0.08, false); } u += 1.3; } }
-    o.caja_zona(z, "pantalla", "blanco", cu, cv + 25.0, 1.5, 15.0, 8.0, 0.1, false);
-    o.cono("aero", zona_a_mundo(z, cu + 10.0, cv + 18.0, 0.06), 0.6, 0.6, 1.4, 12, true, true);
-    o.esfera("luz_azul", zona_a_mundo(z, cu + 10.0, cv + 18.0, 1.7), 0.35, 1.0, 10, false);
-    o.luz(zona_a_mundo(z, cu, cv + 15.0, 6.0), 26.0, [0.8, 0.9, 1.2]);
-    // (afuera del cine: alfombra roja con cordones, boletería, carrito de pochoclos, carteleras y reflectores)
-    let fv = cv - 26.0; o.piso_zona(z, "alfombra", cu - 1.8, cu + 1.8, fv - 16.0, fv - 0.5, 0.08);
-    let mut v = fv - 15.5; while v < fv - 1.0 { for s in [-1.0f32, 1.0] { let p = zona_a_mundo(z, cu + s * 2.2, v, 0.0); o.cono("oro", p, 0.08, 0.06, 1.0, 8, true, true); o.esfera("oro", [p[0], 1.05, p[2]], 0.12, 1.0, 6, false);
-        if v + 2.5 < fv - 1.0 { o.viga("regalo_r", zona_a_mundo(z, cu + s * 2.2, v, 0.85), zona_a_mundo(z, cu + s * 2.2, v + 2.5, 0.85), 0.07, false); } } v += 2.5; }
-    o.caja_zona(z, "ventana", "regalo_r", cu + 8.0, fv - 4.0, 0.0, 1.3, 2.5, 1.3, true); o.caja_zona(z, "regalo_r", "nieve", cu + 8.0, fv - 4.0, 2.5, 1.6, 0.35, 1.6, false);
-    o.caja_zona(z, "caramelo", "blanco", cu - 8.0, fv - 4.0, 0.0, 0.9, 1.1, 0.6, true); o.caja_zona(z, "ventana", "ventana", cu - 8.0, fv - 4.0, 1.1, 0.8, 0.8, 0.55, false);
-    o.esfera("caramelo", zona_a_mundo(z, cu - 8.0, fv - 4.0, 1.95), 0.9, 0.5, 12, false);
-    for (k, u) in [cu - 16.0, cu - 12.0, cu + 12.0, cu + 16.0].iter().enumerate() { let pm = ["regalo_v", "jengibre", "aero", "pvp"][k];
-        o.caja_zona(z, "oro", "oro", *u, fv - 0.55, 1.2, 1.4, 3.4, 0.08, false); o.caja_zona(z, pm, pm, *u, fv - 0.65, 1.45, 1.15, 2.9, 0.05, false); }
-    for s in [-1.0f32, 1.0] { let p = zona_a_mundo(z, cu + s * 21.0, fv - 3.0, 0.0); o.cono("cromo", p, 0.5, 0.3, 1.2, 10, true, true); o.foco("luz_calida", [p[0], 1.5, p[2]], 0.45); }
+    cine(o);
     // —— la casa de arte (al este): 8 caballetes ——
     let (au, av) = (62.0, 222.0); edificio(o, z, au, av, 16.0, 14.0, 7.0, "jengibre", "madera", "ARTE");
     for k in 0..8 { let (u, v) = (au - 12.0 + (k % 4) as f32 * 8.0, av - 4.0 + (k / 4) as f32 * 9.0);
@@ -950,8 +916,7 @@ fn zona_pvp(o: &mut Obra) {
     }
     let mut res = vec![[-7.0, 7.0, v0, v0 + 16.0]];
     for (u, v) in [(-40.0f32, v0 + 45.0), (40.0, v0 + 45.0), (0.0, v0 + 95.0), (-45.0, v1 - 25.0), (45.0, v1 - 25.0)] { res.push([u - 4.5, u + 5.5, v - 4.5, v + 4.5]); }
-    rellenar(o, z, [-hw + 3.0, hw - 3.0, v0 + 3.0, v1 - 3.0], 0.0, &res, &[(Cosa::Casa, 13), (Cosa::Contenedor, 10), (Cosa::Muro, 20), (Cosa::Cajas, 8), (Cosa::Bolsas, 14), (Cosa::M("barricada", 1.4, 1.8), 10), (Cosa::M("torre_vigia", 9.0, 3.0), 3),
-        (Cosa::M("cajas_militares", 2.2, 1.5), 6), (Cosa::M("barril_metal", 1.2, 0.8), 14), (Cosa::Abeto, 30), (Cosa::Roca, 14), (Cosa::Monticulo, 10)], 950);
+    rellenar(o, z, [-hw + 3.0, hw - 3.0, v0 + 3.0, v1 - 3.0], 0.0, &res, &[(Cosa::Casa, 13), (Cosa::Contenedor, 10), (Cosa::Muro, 20), (Cosa::Cajas, 8), (Cosa::Bolsas, 14), (Cosa::Barricada, 10), (Cosa::Torre, 3), (Cosa::Cajas, 8), (Cosa::Barril, 16), (Cosa::Abeto, 30), (Cosa::Roca, 14), (Cosa::Monticulo, 10)], 950);
 }
 
 /// zona 5: la sala de trofeos (techada, con el podio y los carteles de los mejores)
@@ -1154,7 +1119,27 @@ impl Obra {
     }
     /// un puesto del mercado navideño: mostrador, postes de caramelo, techo nevado a dos aguas, guirnalda, luces y regalos
     fn puesto(&mut self, c: [f32; 3], giro: f32, k: usize) {
-        self.modelo("puesto", c, 3.4 + (k % 3) as f32 * 0.15, giro, true);
+        // (un puesto grande del paseo: mostrador con frente de madera pintada, techo de lona a rayas, guirnalda con luces,
+        // farolito, cartel arriba, mercadería —tazas, galletas, regalos— y estantes atrás)
+        let v = |x: f32, y: f32, z: f32| mas(c, gy([x, y, z], giro)); let (w, d) = (2.6f32, 1.6f32);
+        let frente = ["madera_roja", "madera_blanca", "troncos", "jengibre"][k % 4]; let lona = ["tela_carpa", "caramelo", "regalo_r", "regalo_v"][k % 4];
+        self.caja(frente, "madera", v(0.0, 0.0, d * 0.55), w, 1.05, 0.35, giro, true);
+        self.caja("madera", "madera", v(0.0, 1.05, d * 0.55), w + 0.1, 0.06, 0.45, giro, false);
+        self.caja(frente, frente, v(0.0, 0.0, -d), w, 2.7, 0.08, giro, true);
+        for x in [-w, w] { self.caja(frente, frente, v(x, 0.0, -0.2), 0.08, 2.7, d - 0.1, giro, true); }
+        for (x, z) in [(-w, d), (w, d)] { self.cono("madera", v(x, 0.0, z), 0.08, 0.08, 2.9, 8, false, true); }
+        let (y0, y1) = (2.9, 3.9); let m = lona;
+        self.quad_hacia(m, [v(-w - 0.3, y0, d + 0.7), v(w + 0.3, y0, d + 0.7), v(w + 0.3, y1, -0.2), v(-w - 0.3, y1, -0.2)], mas(gy([0.0, 0.0, 1.0], giro), [0.0, 1.0, 0.0]), false);
+        self.quad_hacia(m, [v(-w - 0.3, y0 - 0.2, -d - 0.4), v(w + 0.3, y0 - 0.2, -d - 0.4), v(w + 0.3, y1, -0.2), v(-w - 0.3, y1, -0.2)], mas(gy([0.0, 0.0, -1.0], giro), [0.0, 1.0, 0.0]), false);
+        for i in 0..9 { let x = -w - 0.3 + (2.0 * w + 0.6) * i as f32 / 8.0; self.tri_hacia(m, [v(x - 0.33, y0, d + 0.7), v(x + 0.33, y0, d + 0.7), v(x, y0 - 0.35, d + 0.72)], gy([0.0, 0.0, 1.0], giro)); }
+        self.viga("nieve", v(-w - 0.35, y1 + 0.05, -0.2), v(w + 0.35, y1 + 0.05, -0.2), 0.3, false);
+        self.viga("guirnalda", v(-w, y0 - 0.25, d + 0.6), v(w, y0 - 0.25, d + 0.6), 0.26, false); self.luces(v(-w, y0 - 0.4, d + 0.68), v(w, y0 - 0.4, d + 0.68), 0.25, 14);
+        self.caja("madera", "oro_orn", v(0.0, y1 + 0.15, d * 0.3), 1.4, 0.55, 0.06, giro, false);
+        for i in 0..6 { let x = -w + 0.5 + i as f32 * 0.85; self.cono(["bola_roja", "blanco", "bola_azul"][(i + k) % 3], v(x, 1.11, d * 0.55), 0.09, 0.08, 0.16, 8, true, false); }
+        for i in 0..3 { self.regalo(v(-1.2 + i as f32 * 1.2, 0.0, -d + 0.45), 0.4 + 0.1 * (i % 2) as f32, 0.35, giro + i as f32, k + i, false); }
+        for y in [1.3f32, 1.9] { self.caja("madera", "madera", v(0.0, y, -d + 0.2), w - 0.2, 0.05, 0.18, giro, false);
+            for i in 0..7 { self.esfera(["galleta_glas", "bola_roja", "oro"][(i + k) % 3], v(-w + 0.6 + i as f32 * 0.65, y + 0.14, -d + 0.2), 0.1, 0.7, 6, false); } }
+        self.caja("cromo", "cromo", v(w + 0.1, y0 - 0.6, d + 0.75), 0.09, 0.3, 0.09, giro, false); self.foco("luz_calida", v(w + 0.1, y0 - 0.45, d + 0.75), 0.12);
     }
     /// un iglú de bloques de hielo con su entrada
     fn iglu(&mut self, c: [f32; 3], r: f32, giro: f32) {
@@ -1190,7 +1175,8 @@ impl Obra {
     }
     /// un montón de regalos
     fn regalos(&mut self, c: [f32; 3], n: usize, sem: u32) {
-        self.modelo("regalos", c, 0.8 + (n % 4) as f32 * 0.18, hash(sem as i32, 3, 77) * TAU, false);
+        for k in 0..n.min(7) { let a = hash(k as i32, 1, sem) * TAU; let r = hash(k as i32, 2, sem) * 1.3; let l = 0.45 + hash(k as i32, 3, sem) * 0.7;
+            self.regalo([c[0] + a.sin() * r, c[1] + 0.02, c[2] + a.cos() * r], l, l * (0.6 + hash(k as i32, 4, sem) * 0.6), hash(k as i32, 5, sem) * TAU, (sem as usize + k) % 4, false); }
     }
     /// un abeto decorado (adornos y luces alrededor)
     fn abeto_decorado(&mut self, c: [f32; 3], alto: f32, sem: u32) {
@@ -1288,7 +1274,7 @@ fn decorar(o: &mut Obra) {
     let mut u = -hw + 6.0; while u < hw - 5.0 { o.abeto(zona_a_mundo(z, u, v1 - 4.0, 0.0), 7.0, 12, 5, true, u as u32 + 40); u += 12.0; }
     // —— zona 3 (social): fuente congelada, mercado, iglú, abetos decorados, faroles, regalos y la cerca de los juegos ——
     let z = 2;
-    let f = zona_a_mundo(z, 0.0, 302.0, 0.0); o.modelo("fuente", f, 4.6, 0.0, true);
+    let f = zona_a_mundo(z, 0.0, 302.0, 0.0); fuente(o, f);
     for (j, (u, v)) in [(-12.0f32, 250.0f32), (12.0, 250.0), (-12.0, 280.0), (12.0, 280.0)].iter().enumerate() { o.puesto(zona_a_mundo(z, *u, *v, 0.05), ZONAS[z].1.to_radians() + if *u < 0.0 { PI / 2.0 } else { -PI / 2.0 }, j); }
     o.iglu(zona_a_mundo(z, 30.0, 330.0, 0.0), 4.0, 0.0);
     for (j, (u, v)) in [(-30.0f32, 200.0f32), (30.0, 200.0), (-25.0, 360.0), (25.0, 360.0), (-100.0, 260.0), (100.0, 260.0)].iter().enumerate() { o.abeto_decorado(zona_a_mundo(z, *u, *v, 0.0), 9.0, j as u32 + 60); }
@@ -1395,6 +1381,8 @@ fn terreno(o: &mut Obra) {
     let nor = |i: usize, j: usize| nrm([-(hh(i + 1, j) - hh(i.saturating_sub(1), j)), 2.0 * paso, -(hh(i, j + 1) - hh(i, j.saturating_sub(1)))]);
     for j in 0..n { for i in 0..n {
         let ks = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)];
+        { let cc = [-TL + (i as f32 + 0.5) * paso, 0.0, -TL + (j as f32 + 0.5) * paso]; let (u, v) = mundo_a_zona(2, cc); let h = HUECO_CINE; let m = paso * 0.75;
+          if u > h[0] - m && u < h[1] + m && v > h[2] - m && v < h[3] + m { continue; } }
         let vs: Vec<_> = ks.iter().map(|&(a, b)| { let p = [-TL + a as f32 * paso, hh(a, b), -TL + b as f32 * paso]; (p, nor(a, b), uvg(p)) }).collect();
         let alto = vs.iter().map(|v| v.0[1]).fold(f32::MIN, f32::max);
         let c = [(vs[0].0[0] + vs[2].0[0]) / 2.0, alto, (vs[0].0[2] + vs[2].0[2]) / 2.0];
@@ -1494,7 +1482,8 @@ impl Obra {
     /// guirnalda con luces en el alero, farolito, un montículo de nieve y a veces un abeto o regalos; el frente mira a +z
     fn casa(&mut self, c: [f32; 3], giro: f32, w: f32, d: f32, sem: u32) {
         let hs = |k: i32| hash(k, 7, sem);
-        let paredes = ["jengibre", "yeso", "troncos", "ladrillo_rojo", "piedra", "madera_roja", "madera_blanca", "hielo_bloque"][(hs(1) * 8.0) as usize % 8]; let teja = ["techo", "techo_verde", "techo_azul", "techo_madera"][(hs(11) * 4.0) as usize % 4];
+        let (mut paredes, mut teja) = (["yeso", "troncos", "ladrillo_rojo", "piedra", "madera_roja", "madera_blanca", "yeso", "troncos"][(hs(1) * 8.0) as usize % 8], ["techo", "techo_verde", "techo_azul", "techo_madera"][(hs(11) * 4.0) as usize % 4]);
+        let estilo = self.estilo; if let Some((p, t, _)) = estilo { paredes = p; teja = t; }
         let postigo = ["regalo_r", "regalo_v", "regalo_a", "madera", "caramelo"][(hs(2) * 5.0) as usize % 5];
         let v = |x: f32, y: f32, z: f32| mas(c, gy([x, y, z], giro));
         let (hw, hd) = (w / 2.0, d / 2.0); let z0 = 0.45; let alto = 2.9 + hs(3) * 0.9; let th = d * (0.42 + hs(4) * 0.18);
@@ -1532,13 +1521,18 @@ impl Obra {
         self.monticulo(v(hw + 0.5, 0.0, hd * 0.2), 1.4, 1.0, 0.6, giro);
         if hs(8) < 0.5 { self.abeto(v(-hw - 1.3, 0.0, hd * 0.55), 2.6 + hs(9) * 1.2, 8, 4, false, sem); }
         if hs(10) < 0.5 { self.regalo(v(0.9 + 0.4, 0.02, hd + 0.9), 0.45, 0.35, giro + 0.4, sem as usize, false); }
+        if let Some((_, _, true)) = estilo { // (casa de jengibre: glaseado en los aleros y esquinas, gomitas en el caballete, bastones en la puerta)
+            for s in [-1.0f32, 1.0] { for i in 0..10 { let x = -ox + 2.0 * ox * i as f32 / 9.0; self.esfera("blanco", v(x, ya - 0.32, s * (oz + 0.02)), 0.16, 0.7, 6, false); } }
+            for i in 0..8 { let x = -ox + 0.3 + (2.0 * ox - 0.6) * i as f32 / 7.0; self.esfera(["bola_roja", "regalo_v", "bola_azul", "oro"][i % 4], v(x, yc + 0.3, 0.0), 0.22, 0.8, 6, false); }
+            for (sx, sz) in [(-1.0f32, -1.0f32), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] { self.viga("blanco", v(sx * hw, z0, sz * hd), v(sx * hw, z0 + alto, sz * hd), 0.14, false); }
+            for s in [-1.0f32, 1.0] { self.baston(v(s * 0.95, 0.0, hd + 0.55), 1.6, giro); } }
     }
 }
 
 /// lo que puede salir al rellenar una zona
 #[derive(Clone, Copy, PartialEq)]
-enum Cosa { M(&'static str, f32, f32), Casa, Abeto, AbetoDeco, Banco, Muneco, Regalos, Farol, Copo, Adorno, Monticulo, Pinguinos, Reno, Galleta, Barril, Cajas, Bolsas, Contenedor, Muro, Roca, Puesto }
-impl Cosa { fn radio(self) -> f32 { match self { Cosa::M(_, _, r) => r, Cosa::Casa => 6.5, Cosa::Abeto => 2.4, Cosa::AbetoDeco => 3.2, Cosa::Banco => 1.6, Cosa::Muneco => 1.3, Cosa::Regalos => 2.0, Cosa::Farol => 0.8,
+enum Cosa { M(&'static str, f32, f32), Barricada, Torre, Casa, Abeto, AbetoDeco, Banco, Muneco, Regalos, Farol, Copo, Adorno, Monticulo, Pinguinos, Reno, Galleta, Barril, Cajas, Bolsas, Contenedor, Muro, Roca, Puesto }
+impl Cosa { fn radio(self) -> f32 { match self { Cosa::M(_, _, r) => r, Cosa::Barricada => 1.8, Cosa::Torre => 3.2, Cosa::Casa => 6.5, Cosa::Abeto => 2.4, Cosa::AbetoDeco => 3.2, Cosa::Banco => 1.6, Cosa::Muneco => 1.3, Cosa::Regalos => 2.0, Cosa::Farol => 0.8,
     Cosa::Copo => 2.4, Cosa::Adorno => 1.8, Cosa::Monticulo => 2.8, Cosa::Pinguinos => 2.4, Cosa::Reno => 1.6, Cosa::Galleta => 1.0, Cosa::Barril => 0.9, Cosa::Cajas => 1.6,
     Cosa::Bolsas => 2.6, Cosa::Contenedor => 6.5, Cosa::Muro => 3.6, Cosa::Roca => 2.0, Cosa::Puesto => 3.6 } } }
 /// llena el rectángulo `area` (u0, u1, v0, v1) de la zona `z` (a la altura `y`) con lo pedido, sin pisar lo reservado
@@ -1555,7 +1549,10 @@ fn rellenar(o: &mut Obra, z: usize, area: [f32; 4], y: f32, reservado: &[[f32; 4
             let al_medio = if u < 0.0 { c.atan2(-s) } else { (-c).atan2(s) } + (h - 0.5) * 0.2;
             match cosa {
                 Cosa::M(n, h, _) => o.modelo(n, p, h * (0.9 + hash(k, 6, sem) * 0.2), g, true),
-                Cosa::Casa => if hash(k, 6, sem) < 0.35 { o.modelo("casa_jengibre", p, 6.0 + h * 1.5, al_medio, true); } else { o.casa(p, al_medio, 6.5 + h * 3.0, 5.5 + hash(k, 5, sem) * 2.0, k as u32 + sem) },
+                Cosa::Barricada => barricada(o, p, g),
+                Cosa::Torre => torre_vigia(o, p, g),
+                Cosa::Casa => { let e = hash(k, 6, sem); o.estilo = if e < 0.3 { Some(("galleta_glas", "nieve", true)) } else if e < 0.5 { Some(("troncos", "techo_madera", false)) } else { None };
+                    o.casa(p, al_medio, 6.5 + h * 3.0, 5.5 + hash(k, 5, sem) * 2.0, k as u32 + sem); o.estilo = None; }
                 Cosa::Abeto => o.abeto(p, 5.0 + h * 6.0, 8, 4, true, k as u32),
                 Cosa::AbetoDeco => o.abeto_decorado(p, 6.0 + h * 3.0, k as u32),
                 Cosa::Banco => o.banco(p, al_medio),
@@ -1593,28 +1590,28 @@ fn casas_hub() -> Vec<([f32; 3], f32)> { (0..5).flat_map(|z| [22.0f32, 58.0].map
 fn social_relleno(o: &mut Obra) {
     let z = 2; let (_, _, v0, v1, hw) = ZONAS[z]; let zm = |u: f32, v: f32, y: f32| zona_a_mundo(z, u, v, y); let az = ZONAS[z].1.to_radians();
     // (lo que ya está: caminos, cine, arte, música, juegos, autitos, escuela, fuente, puestos, iglú, la entrada del cine)
-    let mut res: Vec<[f32; 4]> = vec![[-5.5, 5.5, v0, v1], [-hw, hw, 260.5, 270.0], [-hw, hw, 338.5, 348.0], [-85.0, -39.0, 178.0, 252.0], [44.0, 80.0, 205.0, 239.0], [78.0, 106.0, 207.0, 237.0],
+    let mut res: Vec<[f32; 4]> = vec![[-5.5, 5.5, v0, v1], [-hw, hw, 260.5, 270.0], [-hw, hw, 338.5, 348.0], [-59.0, -38.0, 204.0, 240.0], [-41.0, -5.0, 215.0, 229.0], [44.0, 80.0, 205.0, 239.0], [78.0, 106.0, 207.0, 237.0],
         [-97.0, -43.0, 279.0, 336.0], [-44.0, 44.0, 361.0, 410.0], [-48.0, -36.0, 361.0, 395.0], [-8.0, 8.0, 294.0, 310.0], [-17.0, -7.0, 244.0, 256.0], [7.0, 17.0, 244.0, 256.0],
-        [-17.0, -7.0, 274.0, 286.0], [7.0, 17.0, 274.0, 286.0], [24.0, 36.0, 323.0, 337.0], [-80.0, -44.0, 160.0, 200.0]];
+        [-17.0, -7.0, 274.0, 286.0], [7.0, 17.0, 274.0, 286.0], [24.0, 36.0, 323.0, 337.0]];
     // —— la pista de patinaje (entre el cine y el camino) ——
-    let (pu, pv) = (-22.0f32, 224.0f32); o.piso_zona(z, "suelo_hielo", pu - 11.0, pu + 11.0, pv - 16.0, pv + 16.0, 0.09);
-    for (a, b) in [((pu - 11.0, pv - 16.0), (pu + 11.0, pv - 16.0)), ((pu + 11.0, pv - 16.0), (pu + 11.0, pv + 16.0)), ((pu + 11.0, pv + 16.0), (pu - 11.0, pv + 16.0)), ((pu - 11.0, pv + 16.0), (pu - 11.0, pv - 16.0))] {
+    let (pu, pv) = (-22.0f32, 192.0f32); o.piso_zona(z, "suelo_hielo", pu - 11.0, pu + 11.0, pv - 12.0, pv + 12.0, 0.09);
+    for (a, b) in [((pu - 11.0, pv - 12.0), (pu + 11.0, pv - 12.0)), ((pu + 11.0, pv - 12.0), (pu + 11.0, pv + 12.0)), ((pu + 11.0, pv + 12.0), (pu - 11.0, pv + 12.0)), ((pu - 11.0, pv + 12.0), (pu - 11.0, pv - 12.0))] {
         o.pared_zona(z, "blanco", a.0, a.1, b.0, b.1, 0.0, 1.0, 0.25); o.luces(zm(a.0, a.1, 1.15), zm(b.0, b.1, 1.15), 0.0, 24); }
-    for (u, v) in [(pu - 11.0, pv - 16.0), (pu + 11.0, pv - 16.0), (pu - 11.0, pv + 16.0), (pu + 11.0, pv + 16.0)] { o.farol(zm(u, v, 0.0), true); }
-    o.modelo("pinguino", zm(pu - 3.0, pv + 2.0, 0.09), 1.0, az + 0.6, true); o.modelo("pinguino", zm(pu + 4.0, pv - 5.0, 0.09), 0.9, az + 2.0, true); o.modelo("oso", zm(pu + 2.0, pv + 9.0, 0.09), 1.5, az - 0.8, true);
-    res.push([pu - 12.5, pu + 12.5, pv - 17.5, pv + 17.5]);
+    for (u, v) in [(pu - 11.0, pv - 12.0), (pu + 11.0, pv - 12.0), (pu - 11.0, pv + 12.0), (pu + 11.0, pv + 12.0)] { o.farol(zm(u, v, 0.0), true); }
+    o.modelo("pinguino", zm(pu - 3.0, pv + 2.0, 0.09), 1.0, az + 0.6, true); o.modelo("pinguino", zm(pu + 4.0, pv - 5.0, 0.09), 0.9, az + 2.0, true); o.modelo("oso", zm(pu + 2.0, pv + 7.0, 0.09), 1.5, az - 0.8, true);
+    res.push([pu - 12.5, pu + 12.5, pv - 13.5, pv + 13.5]);
     // —— la glorieta (entre el camino y la casa de arte) ——
-    let (gu, gv) = (24.0f32, 222.0f32); let c = zm(gu, gv, 0.0); o.modelo("glorieta", c, 7.5, az, true);
+    let (gu, gv) = (24.0f32, 222.0f32); let c = zm(gu, gv, 0.0); glorieta(o, c);
     o.modelo("carrusel", zm(-24.0, 303.0, 0.0), 8.5, az, true); o.luz(zm(-24.0, 303.0, 5.0), 16.0, [1.6, 1.2, 0.7]); res.push([-33.0, -15.0, 294.0, 312.0]);
     o.luz([c[0], 3.0, c[2]], 14.0, [1.6, 1.2, 0.6]);
     res.push([gu - 7.5, gu + 7.5, gv - 7.5, gv + 7.5]);
     // —— los modelos de Rezona: vuelta al mundo, capilla, torre del reloj, kioscos de chocolate, sube y baja, autitos ——
-    o.modelo("noria", zm(70.0, 385.0, 0.0), 22.0, az - PI / 2.0, true); res.push([57.0, 83.0, 379.0, 391.0]); o.luz(zm(70.0, 385.0, 11.0), 22.0, [1.5, 1.2, 1.6]);
-    o.modelo("iglesia", zm(-64.0, 392.0, 0.0), 14.0, az + PI, true); res.push([-71.0, -57.0, 385.0, 399.0]);
-    o.modelo("torre_reloj", zm(-24.0, 355.0, 0.0), 16.0, az + PI, true); res.push([-28.0, -20.0, 351.0, 359.0]);
-    for (u, v) in [(24.0f32, 255.0f32), (-24.0, 285.0)] { o.modelo("kiosco_chocolate", zm(u, v, 0.0), 4.2, az + if u < 0.0 { PI / 2.0 } else { -PI / 2.0 }, true); res.push([u - 3.5, u + 3.5, v - 3.5, v + 3.5]); }
-    for u in [-82.0f32, -58.0] { o.modelo("sube_baja", zm(u, 306.0, 0.05), 1.3, az + PI / 2.0, true); }
-    for k in 0..20 { let (u, v) = (-84.0 + (k % 5) as f32 * 7.0, 315.0 + (k / 5) as f32 * 4.6); o.modelo("auto_chocador", zm(u, v, 0.08), 1.35, hash(k, 1, 970) * TAU, true); }
+    noria(o, zm(70.0, 385.0, 0.0), az); res.push([57.0, 83.0, 379.0, 391.0]); o.luz(zm(70.0, 385.0, 11.0), 22.0, [1.5, 1.2, 1.6]);
+    capilla(o, zm(-64.0, 392.0, 0.0), az + PI); res.push([-71.0, -57.0, 385.0, 399.0]);
+    torre_reloj(o, zm(-24.0, 355.0, 0.0), az + PI); res.push([-28.0, -20.0, 351.0, 359.0]);
+    paseo(o, &mut res);
+    for u in [-82.0f32, -58.0] { sube_baja(o, zm(u, 306.0, 0.05), az + PI / 2.0); }
+    autitos(o);
     // —— el pueblito de los costados y lo demás ——
     rellenar(o, z, [-hw + 2.5, -86.0, v0 + 3.0, v1 - 3.0], 0.0, &res, &[(Cosa::Casa, 12), (Cosa::Abeto, 10), (Cosa::Farol, 8)], 901);
     rellenar(o, z, [106.0, hw - 2.5, v0 + 3.0, v1 - 3.0], 0.0, &res, &[(Cosa::Abeto, 8), (Cosa::Farol, 5), (Cosa::Muneco, 2)], 902);
@@ -1658,15 +1655,15 @@ fn detalles_escuela(o: &mut Obra, z: usize, cu: f32, cv: f32) {
 /// (tarjetas recortadas que caen en las puntas) en verticilos; la cinta dorada en espiral con moños, bolas brillantes,
 /// cuatro tiras de luces, la estrella y sus luces
 fn arbol_central(o: &mut Obra) {
-    let (y0, alto) = (1.05f32, 46.0f32); let radio = |y: f32| 0.6 + 15.8 * (1.0 - ((y - y0 - 2.5) / (alto - 3.0)).clamp(0.0, 1.0)).powf(0.95);
+    let (y0, alto) = (1.05f32, 42.0f32); let radio = |y: f32| { let t = ((y - y0 - 2.5) / (alto - 3.0)).clamp(0.0, 1.0); 0.9 + 16.5 * (1.0 - t).powf(0.62) * (1.0 - 0.18 * t) };
     o.cono("corteza", [0.0, y0, 0.0], 1.6, 0.4, alto * 0.9, 16, false, true);
-    o.modelo("arbol", [0.0, y0, 0.0], alto * 0.98, 0.4, false);
+    o.modelo("arbol", [0.0, y0, 0.0], alto * 1.02, 0.4, false);
     let m = mi("rama"); let up = [0.0, 1.0, 0.0];
     let mut y = y0 + 3.0; let mut capa = 0;
     while y < y0 + alto - 2.0 {
-        let r = radio(y); let n = ((TAU * r / 2.0) as usize).clamp(5, 48); let giro0 = capa as f32 * 2.399;
+        let r = radio(y); let n = ((TAU * r / 1.6) as usize).clamp(7, 64); let giro0 = capa as f32 * 2.399;
         for k in 0..n { let h = hash(capa, k as i32, 501); let a = giro0 + k as f32 / n as f32 * TAU + (h - 0.5) * 0.3;
-            let l = (r * (0.92 + h * 0.2) - 0.4).max(1.0); let w = (l * 0.3).clamp(0.6, 2.6); let cae = l * (0.22 + hash(capa, k as i32, 502) * 0.18);
+            let l = (r * (0.92 + h * 0.2) - 0.4).max(1.2); let w = (l * 0.36).clamp(0.8, 3.0); let cae = l * (0.16 + hash(capa, k as i32, 502) * 0.14);
             let d = [a.sin(), 0.0, a.cos()]; let lado = [a.cos(), 0.0, -a.sin()]; let base = [d[0] * 0.5, y + 0.3, d[2] * 0.5];
             let pt = |t: f32| [base[0] + d[0] * l * t, base[1] + l * 0.12 * t - cae * t * t, base[2] + d[2] * l * t];
             let (p0, p1, p2) = (pt(0.0), pt(0.5), pt(1.0));
@@ -1678,7 +1675,7 @@ fn arbol_central(o: &mut Obra) {
                 for s in 0..2u32 { let (a0, a1, b0, b1) = (b + s * 2, b + s * 2 + 1, b + s * 2 + 2, b + s * 2 + 3); ix.extend_from_slice(&[a0, b0, b1, a0, b1, a1, a0, b1, b0, a0, a1, b1]); } }
             o.tris(m, [base[0] + d[0] * l * 0.5, y, base[2] + d[2] * l * 0.5], &vs, &ix, false);
         }
-        y += 0.95 + (1.0 - (y - y0) / alto) * 0.25; capa += 1;
+        y += 0.8 + (1.0 - (y - y0) / alto) * 0.2; capa += 1;
     }
     // (la cinta dorada en espiral, de los dos lados, con moños)
     let n = 260; let mut vs = vec![]; let mut ix: Vec<u32> = vec![];
@@ -1750,11 +1747,210 @@ fn avenidas(o: &mut Obra) {
 /// hielo y renos de luces alrededor de la plaza, y juguetes gigantes sobre el podio del árbol
 fn decorar_rezona(o: &mut Obra) {
     for z in 0..5 { let az = ZONAS[z].1.to_radians(); let c = zona_a_mundo(z, 0.0, 55.0, 0.0);
-        o.modelo("arco_caramelo", c, 7.6, az + PI / 2.0, false); for s in [-1.0f32, 1.0] { o.choque_caja(zona_a_mundo(z, s * 4.0, 55.0, 0.0), 0.5, 6.0, 0.5, az); }
-        o.modelo("campana", [c[0], 5.0, c[2]], 1.1, az, false); }
+        o.arco(zona_a_mundo(z, -6.5, 55.0, 0.0), zona_a_mundo(z, 6.5, 55.0, 0.0), 4.8);
+        o.modelo("campana", [c[0], 6.6, c[2]], 1.3, az, false); }
     for (k, ad) in [45.0f32, 135.0, 225.0, 315.0].iter().enumerate() { let a = ad.to_radians(); o.modelo("torre_regalos", [a.sin() * 31.0, 0.03, a.cos() * 31.0], 4.2 + (k % 2) as f32 * 0.8, a, true); }
     for (n, ad) in [("cisne_hielo", 18.0f32), ("cisne_hielo", 162.0), ("reno_luces", 234.0), ("reno_luces", 306.0)] { let a = ad.to_radians(); let c = [a.sin() * 32.0, 0.03, a.cos() * 32.0];
         o.cono("perla", c, 1.8, 1.9, 0.5, 16, true, true); o.modelo(n, [c[0], 0.5, c[2]], if n == "cisne_hielo" { 2.6 } else { 2.4 }, a + PI / 2.0, true); }
     for (n, ad, h) in [("soldado_juguete", 90.0f32, 3.2f32), ("soldado_juguete", 270.0, 3.2), ("caballo_mecedora", 30.0, 1.7), ("caballo_mecedora", 210.0, 1.7), ("oso_peluche", 150.0, 1.5), ("oso_peluche", 330.0, 1.5)] {
         let a = ad.to_radians(); o.modelo(n, [a.sin() * 10.6, 1.08, a.cos() * 10.6], h, a, true); }
+}
+
+// ---------------- estructuras procedurales ----------------
+/// el hueco de la escalera del cine en el piso de la zona social (u0, u1, v0, v1)
+const HUECO_CINE: [f32; 4] = [-56.5, -45.5, 215.5, 228.5];
+/// un piso de la zona en el rectángulo `r` con un hueco `h` (cuatro pedazos alrededor)
+fn piso_con_hueco(o: &mut Obra, z: usize, mat: &str, r: [f32; 4], h: [f32; 4], y: f32) {
+    o.piso_zona(z, mat, r[0], r[1], r[2], h[2], y); o.piso_zona(z, mat, r[0], r[1], h[3], r[3], y);
+    o.piso_zona(z, mat, r[0], h[0], h[2], h[3], y); o.piso_zona(z, mat, h[1], r[1], h[2], h[3], y);
+}
+/// una butaca de cine de terciopelo (mirando hacia -u de la zona)
+fn butaca(o: &mut Obra, z: usize, u: f32, v: f32, y: f32) {
+    o.caja_zona(z, "terciopelo", "terciopelo", u, v, y, 0.27, 0.42, 0.26, false); o.caja_zona(z, "terciopelo", "terciopelo", u + 0.27, v, y, 0.06, 1.0, 0.26, false);
+    for s in [-1.0f32, 1.0] { o.caja_zona(z, "oro_orn", "oro_orn", u + 0.02, v + s * 0.29, y + 0.42, 0.28, 0.2, 0.03, false); }
+}
+/// el cine: un hall arriba (de frente al camino, con marquesina, cartel, afiches, boletería, pochoclera, araña, árbol y
+/// guirnaldas) y una escalera que baja a la sala subterránea, con doce filas de butacas en escalones que bajan hasta la
+/// pantalla, telón rojo, apliques de luz, guirnaldas y coronas
+fn cine(o: &mut Obra) {
+    let z = 2; let az = ZONAS[z].1.to_radians(); let zm = |u: f32, v: f32, y: f32| zona_a_mundo(z, u, v, y); let frente = az + PI / 2.0;
+    let (u0, u1, v0, v1, alto) = (-58.0f32, -40.0f32, 206.0f32, 238.0f32, 8.0f32); let vc = (v0 + v1) / 2.0;
+    // (el hall: piso de mármol con el hueco de la escalera, paredes, columnas, techo a dos aguas)
+    piso_con_hueco(o, z, "perla", [u0, u1, v0, v1], HUECO_CINE, 0.06);
+    o.caja_zona(z, "yeso", "perla", u0, vc, 0.0, 0.3, alto, (v1 - v0) / 2.0, true);
+    for v in [v0, v1] { o.caja_zona(z, "yeso", "perla", (u0 + u1) / 2.0, v, 0.0, (u1 - u0) / 2.0, alto, 0.3, true); }
+    o.caja_zona(z, "yeso", "perla", u1, (v0 + vc - 4.0) / 2.0, 0.0, 0.3, alto, (vc - 4.0 - v0) / 2.0, true); o.caja_zona(z, "yeso", "perla", u1, (vc + 4.0 + v1) / 2.0, 0.0, 0.3, alto, (v1 - vc - 4.0) / 2.0, true);
+    o.caja_zona(z, "yeso", "perla", u1, vc, 4.4, 0.3, alto - 4.4, 4.0, true);
+    for v in [v0, v0 + 6.0, vc - 4.6, vc + 4.6, v1 - 6.0, v1] { o.caja_zona(z, "perla", "oro_orn", u1 + 0.35, v, 0.0, 0.45, alto + 0.3, 0.45, true); }
+    o.caja_zona(z, "piedra", "piedra", u1 + 0.1, vc, 0.0, 0.6, 0.8, (v1 - v0) / 2.0 + 0.4, false);
+    let (ya, yc) = (alto, alto + 5.0); let up = [0.0, 1.0, 0.0];
+    for (vv, s) in [(v0 - 0.8, -1.0f32), (v1 + 0.8, 1.0)] { o.quad_hacia("techo", [zm(u0 - 0.8, vv, ya - 0.3), zm(u1 + 0.8, vv, ya - 0.3), zm(u1 + 0.8, vc, yc), zm(u0 - 0.8, vc, yc)], mas(sub(zm(0.0, s, 0.0), zm(0.0, 0.0, 0.0)), up), false);
+        o.viga("nieve", zm(u0 - 0.8, vv, ya - 0.35), zm(u1 + 0.8, vv, ya - 0.35), 0.3, false); o.luces(zm(u1 + 0.9, vv, ya - 0.4), zm(u1 + 0.9, vc, yc - 0.1), 0.0, 16); }
+    for u in [u0, u1] { o.tri_hacia("yeso", [zm(u, v0, ya), zm(u, v1, ya), zm(u, vc, yc - 0.1)], sub(zm(if u > u0 { 1.0 } else { -1.0 }, 0.0, 0.0), zm(0.0, 0.0, 0.0))); }
+    o.quad_hacia("yeso", [zm(u0, v0, ya - 0.05), zm(u1, v0, ya - 0.05), zm(u1, v1, ya - 0.05), zm(u0, v1, ya - 0.05)], [0.0, -1.0, 0.0], false);
+    o.corona(zm(u1 + 0.5, vc, ya + 2.0), frente, 1.3);
+    // (la marquesina con focos, el cartel y los afiches)
+    o.caja_zona(z, "oro_orn", "oro_orn", u1 + 1.6, vc, 4.5, 1.3, 0.5, 5.5, false);
+    for k in 0..22 { let v = vc - 5.4 + k as f32 * 10.8 / 21.0; o.foco(if k % 2 == 0 { "luz_calida" } else { "luz_roja" }, zm(u1 + 2.95, v, 4.55), 0.13); }
+    o.cartel("CINE", zm(u1 + 0.75, vc, 5.6), frente, 0.42);
+    for (k, v) in [v0 + 3.0, v0 + 9.5, v1 - 9.5, v1 - 3.0].iter().enumerate() { o.caja_zona(z, "oro_orn", "oro_orn", u1 + 0.35, *v, 1.2, 0.06, 3.0, 1.15, false);
+        o.caja_zona(z, ["vitral", "regalo_v", "jengibre", "aero"][k], "oro", u1 + 0.42, *v, 1.4, 0.04, 2.6, 0.95, false); }
+    for s in [-1.0f32, 1.0] { o.farol(zm(u1 + 3.5, vc + s * 6.5, 0.0), false); o.abeto_decorado(zm(u1 + 3.0, vc + s * 10.0, 0.0), 3.5, (60.0 + s) as u32); }
+    // (adentro: boletería, pochoclera, árbol, araña, guirnaldas, baranda de la escalera)
+    o.caja_zona(z, "madera_roja", "oro_orn", u1 - 3.0, v0 + 3.5, 0.06, 1.8, 1.1, 1.0, true); o.caja_zona(z, "ventana", "ventana", u1 - 3.0, v0 + 3.5, 1.16, 1.7, 1.2, 0.05, false);
+    o.caja_zona(z, "caramelo", "blanco", u1 - 3.0, v1 - 3.5, 0.06, 0.9, 1.1, 0.6, true); o.caja_zona(z, "ventana", "ventana", u1 - 3.0, v1 - 3.5, 1.16, 0.8, 0.8, 0.55, false);
+    o.esfera("caramelo", zm(u1 - 3.0, v1 - 3.5, 2.0), 0.9, 0.5, 12, false);
+    o.abeto_decorado(zm(u0 + 2.5, v0 + 3.0, 0.06), 5.5, 61); o.abeto_decorado(zm(u0 + 2.5, v1 - 3.0, 0.06), 5.5, 62);
+    let ca = zm((u0 + u1) / 2.0, vc, ya - 1.6); o.esfera("oro_orn", ca, 0.5, 1.0, 10, false);
+    for k in 0..12 { let a = k as f32 / 12.0 * TAU; o.foco("luz_calida", [ca[0] + a.sin() * 1.3, ca[1] - 0.3, ca[2] + a.cos() * 1.3], 0.15); o.viga("oro", ca, [ca[0] + a.sin() * 1.3, ca[1] - 0.3, ca[2] + a.cos() * 1.3], 0.05, false); }
+    o.luz(ca, 18.0, [1.6, 1.3, 0.8]);
+    for v in [v0 + 0.4, v1 - 0.4] { o.viga("guirnalda", zm(u0 + 0.5, v, 5.5), zm(u1 - 0.5, v, 5.5), 0.35, false); o.luces(zm(u0 + 0.5, v, 5.3), zm(u1 - 0.5, v, 5.3), 0.4, 18); }
+    let h = HUECO_CINE;
+    for (a, b) in [((h[0], h[2]), (h[1], h[2])), ((h[0], h[3]), (h[1], h[3])), ((h[1], h[2]), (h[1], h[3]))] {
+        o.viga("oro_orn", zm(a.0, a.1, 1.0), zm(b.0, b.1, 1.0), 0.09, true); let l = ((b.0 - a.0).powi(2) + (b.1 - a.1).powi(2)).sqrt(); let n = (l / 1.2) as usize;
+        for k in 0..=n { let t = k as f32 / n.max(1) as f32; o.viga("oro_orn", zm(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, 0.06), zm(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t, 1.0), 0.05, false); } }
+    // (la escalera: diez escalones de 30 cm que bajan hacia el oeste, con paredes a los costados)
+    for k in 0..10 { let top = -0.3 * (k + 1) as f32; o.caja_zona(z, "perla", "alfombra", h[1] - 0.5 - k as f32 * 1.05, (h[2] + h[3]) / 2.0, -3.3, 0.53, 3.3 + top, (h[3] - h[2]) / 2.0, true); }
+    for v in [h[2], h[3]] { o.caja_zona(z, "terciopelo", "perla", (h[0] + h[1]) / 2.0, v, -3.3, (h[1] - h[0]) / 2.0, 3.3, 0.15, true); }
+    o.caja_zona(z, "terciopelo", "perla", h[1], (h[2] + h[3]) / 2.0, -3.3, 0.15, 3.3, (h[3] - h[2]) / 2.0, true);
+    // —— la sala, bajo tierra ——
+    let (s0, s1, w0, w1) = (-96.0f32, -56.0f32, 204.0f32, 240.0f32); let piso = -10.4;
+    o.quad_hacia("terciopelo", [zm(s0, w0, -0.3), zm(s1, w0, -0.3), zm(s1, w1, -0.3), zm(s0, w1, -0.3)], [0.0, -1.0, 0.0], false);
+    for v in [w0, w1] { o.caja_zona(z, "terciopelo", "oro_orn", (s0 + s1) / 2.0, v, piso, (s1 - s0) / 2.0, -0.3 - piso, 0.3, true); }
+    o.caja_zona(z, "terciopelo", "oro_orn", s0, (w0 + w1) / 2.0, piso, 0.3, -0.3 - piso, (w1 - w0) / 2.0, true);
+    for (a, b) in [(w0, h[2]), (h[3], w1)] { o.caja_zona(z, "terciopelo", "oro_orn", s1, (a + b) / 2.0, piso, 0.3, -0.3 - piso, (b - a) / 2.0, true); }
+    o.caja_zona(z, "terciopelo", "oro_orn", s1, (h[2] + h[3]) / 2.0, piso, 0.3, -3.3 - piso, (h[3] - h[2]) / 2.0, true);
+    for r in 0..12 { let (ua, ub) = (s1 - 2.5 * (r + 1) as f32, s1 - 2.5 * r as f32); let y = -3.0 - 0.6 * r as f32;
+        o.caja_zona(z, "terciopelo", "alfombra", (ua + ub) / 2.0, (w0 + w1) / 2.0, piso, 1.25, y - piso, (w1 - w0) / 2.0 - 0.3, true);
+        let mut v = w0 + 2.2; while v < w1 - 2.0 { if (v - (w0 + w1) / 2.0).abs() > 1.3 { butaca(o, z, ua + 1.0, v, y); } v += 0.62; }
+        for v in [w0 + 0.9, w1 - 0.9] { o.foco("luz_calida", zm(ua + 1.25, v, y + 0.08), 0.06); } }
+    o.caja_zona(z, "alfombra", "alfombra", (s0 + s1 - 60.0) / 2.0 - 0.0, (w0 + w1) / 2.0, piso, 0.0, 0.0, 0.0, false);
+    o.piso_zona(z, "alfombra", s0, s1 - 30.0, w0, w1, piso + 0.02);
+    o.caja_zona(z, "perla", "madera", s0 + 3.5, (w0 + w1) / 2.0, piso, 3.2, 0.7, 14.0, true);
+    o.caja_zona(z, "pantalla", "pantalla", s0 + 0.4, (w0 + w1) / 2.0, piso + 1.6, 0.06, 6.6, 12.5, false);
+    for (a, b) in [((-12.8f32, 1.4f32), (12.8, 1.4)), ((12.8, 1.4), (12.8, 8.4)), ((12.8, 8.4), (-12.8, 8.4)), ((-12.8, 8.4), (-12.8, 1.4))] {
+        o.viga("oro_orn", zm(s0 + 0.5, (w0 + w1) / 2.0 + a.0, piso + a.1), zm(s0 + 0.5, (w0 + w1) / 2.0 + b.0, piso + b.1), 0.25, false); }
+    for s in [-1.0f32, 1.0] { for k in 0..7 { let v = (w0 + w1) / 2.0 + s * (13.4 + k as f32 * 0.45); o.caja_zona(z, "terciopelo", "oro_orn", s0 + 0.7 + (k % 2) as f32 * 0.15, v, piso, 0.12, 9.8, 0.24, false); } }
+    for k in 0..30 { let v = (w0 + w1) / 2.0 - 13.0 + k as f32 * 26.0 / 29.0; o.caja_zona(z, "terciopelo", "terciopelo", s0 + 0.7 + (k % 2) as f32 * 0.1, v, -1.6, 0.12, 1.2, 0.45, false); }
+    for v in [w0 + 0.4, w1 - 0.4] { o.viga("guirnalda", zm(s0 + 1.0, v, -1.5), zm(s1 - 1.0, v, -1.5), 0.32, false); o.luces(zm(s0 + 1.0, v, -1.8), zm(s1 - 1.0, v, -1.8), 0.5, 26);
+        for u in [-62.0f32, -72.0, -82.0, -92.0] { o.corona(zm(u, v + if v < 222.0 { 0.35 } else { -0.35 }, -3.2), az + if v < 222.0 { 0.0 } else { PI }, 0.55);
+            o.foco("luz_calida", zm(u + 2.5, v + if v < 222.0 { 0.3 } else { -0.3 }, -4.5), 0.18); } }
+    for v in [w0 + 2.0, w1 - 2.0] { o.abeto_decorado(zm(s0 + 6.5, v, piso), 4.0, (v as u32) + 9); }
+    for u in [-64.0f32, -80.0] { o.luz(zm(u, 222.0, -2.0), 22.0, [1.0, 0.75, 0.55]); }
+    o.luz(zm(s0 + 6.0, 222.0, piso + 4.0), 18.0, [0.7, 0.8, 1.2]);
+    // (afuera: alfombra roja con cordones hasta el camino)
+    o.piso_zona(z, "alfombra", u1 + 0.4, -6.0, vc - 3.5, vc + 3.5, 0.08);
+    let mut u = u1 + 3.0; while u < -8.0 { for s in [-1.0f32, 1.0] { let p = zm(u, vc + s * 4.0, 0.0); o.cono("oro", p, 0.08, 0.06, 1.0, 8, true, true); o.esfera("oro", [p[0], 1.05, p[2]], 0.12, 1.0, 6, false);
+        if u + 2.5 < -8.0 { o.viga("terciopelo", zm(u, vc + s * 4.0, 0.85), zm(u + 2.5, vc + s * 4.0, 0.85), 0.07, false); } } u += 2.5; }
+}
+/// el paseo navideño: una calle de puestos grandes a los dos lados del camino que cruza (al este), con arcos de luces,
+/// faroles, abetos y mesitas
+fn paseo(o: &mut Obra, res: &mut Vec<[f32; 4]>) {
+    let z = 2; let az = ZONAS[z].1.to_radians(); let zm = |u: f32, v: f32, y: f32| zona_a_mundo(z, u, v, y);
+    let mut k = 0; let mut u = 12.0f32;
+    while u < 110.0 { for (vv, s) in [(256.5f32, 1.0f32), (273.5, -1.0)] { o.puesto(zm(u, vv, 0.03), az + if s > 0.0 { 0.0 } else { PI }, k); k += 1; } u += 7.4; }
+    let mut u = 15.0f32; while u < 110.0 { o.arco(zm(u, 260.0, 0.0), zm(u, 270.0, 0.0), 4.6); u += 18.0; }
+    let mut u = 18.5f32; while u < 110.0 { for vv in [259.6f32, 270.4] { o.farol(zm(u, vv, 0.0), (u as i32) % 37 == 0); } u += 14.8; }
+    res.push([8.0, 114.0, 252.0, 278.0]);
+}
+/// un marcador sobre dos postes, con su pizarra, focos y guirnalda
+fn marcador(o: &mut Obra, c: [f32; 3], giro: f32) {
+    let v = |x: f32, y: f32, zz: f32| mas(c, gy([x, y, zz], giro));
+    for x in [-1.8f32, 1.8] { o.cono("cromo2", v(x, 0.0, 0.0), 0.1, 0.1, 4.0, 8, true, true); }
+    o.caja("contenedor", "cromo2", v(0.0, 3.0, 0.0), 2.3, 1.8, 0.2, giro, false); o.caja("pizarron", "pizarron", v(0.0, 3.2, 0.21), 2.0, 1.4, 0.01, giro, false);
+    for i in 0..10 { o.foco(if i % 2 == 0 { "luz_calida" } else { "luz_roja" }, v(-2.1 + i as f32 * 0.47, 4.9, 0.25), 0.1); }
+    o.viga("guirnalda", v(-2.3, 4.85, 0.2), v(2.3, 4.85, 0.2), 0.25, false);
+}
+/// una barricada de hormigón con franjas
+fn barricada(o: &mut Obra, c: [f32; 3], g: f32) {
+    let v = |x: f32, y: f32, zz: f32| mas(c, gy([x, y, zz], g)); o.caja("hormigon", "nieve", c, 1.6, 1.1, 0.35, g, true);
+    for i in 0..4 { let x = -1.2 + i as f32 * 0.8; o.viga(if i % 2 == 0 { "bola_roja" } else { "blanco" }, v(x - 0.2, 0.3, 0.36), v(x + 0.2, 0.9, 0.36), 0.15, false); }
+}
+/// una torre de vigía de madera: cuatro patas con cruces, plataforma con baranda, escalera y techo
+fn torre_vigia(o: &mut Obra, c: [f32; 3], g: f32) {
+    let v = |x: f32, y: f32, zz: f32| mas(c, gy([x, y, zz], g)); let (r, h) = (1.4f32, 6.0f32);
+    for (sx, sz) in [(-1.0f32, -1.0f32), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] { o.viga("troncos", v(sx * r * 1.15, 0.0, sz * r * 1.15), v(sx * r, h, sz * r), 0.22, true); }
+    for y in [1.8f32, 3.8] { for (a, b) in [((-r, -r), (r, -r)), ((r, -r), (r, r)), ((r, r), (-r, r)), ((-r, r), (-r, -r))] { o.viga("madera", v(a.0, y, a.1), v(b.0, y + 1.0, b.1), 0.1, false); } }
+    o.caja("madera", "madera", v(0.0, h, 0.0), r + 0.4, 0.2, r + 0.4, g, true);
+    for (a, b) in [((-r, -r), (r, -r)), ((r, -r), (r, r)), ((r, r), (-r, r))] { o.viga("madera", v(a.0 * 1.25, h + 1.0, a.1 * 1.25), v(b.0 * 1.25, h + 1.0, b.1 * 1.25), 0.12, true); }
+    for k in 0..12 { let y = k as f32 * 0.5; o.viga("madera", v(-0.35, y, r * 1.3), v(0.35, y, r * 1.3), 0.07, false); } for x in [-0.4f32, 0.4] { o.viga("madera", v(x, 0.0, r * 1.3), v(x, h, r * 1.3), 0.08, false); }
+    o.cono("techo_madera", v(0.0, h + 2.2, 0.0), r * 1.8, 0.1, 1.4, 4, true, false); for (sx, sz) in [(-1.0f32, -1.0f32), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] { o.viga("madera", v(sx * r * 1.2, h, sz * r * 1.2), v(sx * r * 1.2, h + 2.2, sz * r * 1.2), 0.1, false); }
+}
+/// la vuelta al mundo: dos aros con rayos, eje sobre patas en A, doce cabinas de colores y luces en el borde
+fn noria(o: &mut Obra, c: [f32; 3], az: f32) {
+    let r = 10.0f32; let hc = r + 1.6; let eje = gy([0.0, 0.0, 1.0], az); let lado = gy([1.0, 0.0, 0.0], az); let n = 24;
+    let p = |a: f32, s: f32| [c[0] + lado[0] * a.cos() * r + eje[0] * s, c[1] + hc + a.sin() * r, c[2] + lado[2] * a.cos() * r + eje[2] * s];
+    for s in [-1.2f32, 1.2] { for k in 0..n { let (a0, a1) = (k as f32 / n as f32 * TAU, (k + 1) as f32 / n as f32 * TAU); o.viga("blanco", p(a0, s), p(a1, s), 0.22, false);
+        if k % 2 == 0 { o.viga("blanco", [c[0] + eje[0] * s, c[1] + hc, c[2] + eje[2] * s], p(a0, s), 0.1, false); o.foco(["luz_calida", "luz_roja", "luz_verde", "luz_azul"][k / 2 % 4], p(a0, s * 1.08), 0.2); } } }
+    o.viga("cromo2", [c[0] - eje[0] * 1.8, c[1] + hc, c[2] - eje[2] * 1.8], [c[0] + eje[0] * 1.8, c[1] + hc, c[2] + eje[2] * 1.8], 0.45, false);
+    for s in [-1.9f32, 1.9] { for d in [-1.0f32, 1.0] { o.viga("blanco", [c[0] + lado[0] * d * 4.5 + eje[0] * s, c[1], c[2] + lado[2] * d * 4.5 + eje[2] * s], [c[0] + eje[0] * s, c[1] + hc, c[2] + eje[2] * s], 0.35, true); } }
+    for k in 0..12 { let a = k as f32 / 12.0 * TAU; let q = p(a, 0.0); let m = ["bola_roja", "bola_azul", "regalo_v", "oro"][k % 4];
+        o.viga("cromo2", q, [q[0], q[1] - 0.8, q[2]], 0.06, false); o.caja(m, "nieve", [q[0], q[1] - 2.2, q[2]], 0.7, 1.4, 0.8, az, false); o.caja("ventana", "ventana", [q[0], q[1] - 1.6, q[2]], 0.72, 0.5, 0.6, az, false); }
+    o.caja("perla", "nieve", c, 6.0, 0.5, 3.0, az + PI / 2.0, true);
+}
+/// la capilla: nave con techo a dos aguas, campanario con aguja, vitrales, puerta con corona y escalones
+fn capilla(o: &mut Obra, c: [f32; 3], g: f32) {
+    let v = |x: f32, y: f32, zz: f32| mas(c, gy([x, y, zz], g)); let (hw, hd, alto) = (4.5f32, 8.0f32, 6.5f32);
+    o.caja("piedra", "piedra", c, hw + 0.3, 0.6, hd + 0.3, g, true); o.caja("yeso", "yeso", v(0.0, 0.6, 0.0), hw, alto, hd, g, true);
+    let (ya, yc) = (alto + 0.6, alto + 0.6 + 4.2);
+    for s in [-1.0f32, 1.0] { o.quad_hacia("techo_azul", [v(s * (hw + 0.6), ya - 0.3, -hd - 0.5), v(s * (hw + 0.6), ya - 0.3, hd + 0.5), v(0.0, yc, hd + 0.5), v(0.0, yc, -hd - 0.5)], mas(gy([s, 0.0, 0.0], g), [0.0, 1.0, 0.0]), false);
+        for k in 0..4 { let zz = -hd + 2.5 + k as f32 * 3.6; o.caja("vitral", "vitral", v(s * (hw + 0.02), 2.0, zz), 0.03, 2.8, 0.6, g, false); } }
+    for zz in [-hd, hd] { o.tri_hacia("yeso", [v(-hw, ya, zz), v(hw, ya, zz), v(0.0, yc - 0.1, zz)], gy([0.0, 0.0, zz.signum()], g)); }
+    o.viga("nieve", v(0.0, yc + 0.1, -hd - 0.5), v(0.0, yc + 0.1, hd + 0.5), 0.4, false);
+    let t = v(0.0, 0.0, hd + 1.6); o.caja("piedra", "piedra", t, 1.6, ya + 4.5, 1.6, g, true); o.cono("techo_azul", [t[0], ya + 4.5, t[2]], 2.4, 0.05, 6.5, 8, true, false);
+    o.caja("vitral", "vitral", v(0.0, ya + 2.0, hd + 3.22), 0.7, 1.6, 0.03, g, false); o.estrella([t[0], ya + 11.4, t[2]], 0.7); o.modelo("campana", [t[0], ya + 2.4, t[2]], 1.2, g, false);
+    o.caja("madera", "madera", v(0.0, 0.6, hd + 3.22), 0.9, 2.6, 0.06, g, false); o.corona(v(0.0, 3.6, hd + 3.3), g, 0.5);
+    for k in 0..3 { o.caja("piedra", "nieve", v(0.0, 0.0, hd + 3.6 + k as f32 * 0.45), 1.6, 0.6 - k as f32 * 0.2, 0.25, g, true); }
+    o.luces(v(-hw - 0.6, ya - 0.4, -hd - 0.5), v(-hw - 0.6, ya - 0.4, hd + 0.5), 0.4, 20); o.luces(v(hw + 0.6, ya - 0.4, -hd - 0.5), v(hw + 0.6, ya - 0.4, hd + 0.5), 0.4, 20);
+}
+/// la torre del reloj: base de piedra, cuatro relojes con agujas, balcón, techo en punta con la estrella, luces
+fn torre_reloj(o: &mut Obra, c: [f32; 3], g: f32) {
+    let v = |x: f32, y: f32, zz: f32| mas(c, gy([x, y, zz], g)); let (r, h) = (2.2f32, 13.0f32);
+    o.caja("piedra", "piedra", c, r + 0.4, 1.0, r + 0.4, g, true); o.caja("ladrillo_rojo", "piedra", v(0.0, 1.0, 0.0), r, h, r, g, true);
+    for k in 0..4 { let a = g + k as f32 * PI / 2.0; let n = gy([0.0, 0.0, 1.0], a); let cc = [c[0] + n[0] * (r + 0.05), h - 1.6, c[2] + n[2] * (r + 0.05)];
+        o.caja("oro_orn", "oro_orn", cc, 1.5, 0.08, 0.05, a, false); let x = gy([1.0, 0.0, 0.0], a);
+        let m = |px: f32, py: f32| [cc[0] + x[0] * px + n[0] * 0.08, cc[1] + py, cc[2] + x[2] * px + n[2] * 0.08];
+        o.tris(mi("blanco"), cc, &(0..=16).map(|i| { let t = i as f32 / 16.0 * TAU; (if i == 0 { m(0.0, 0.0) } else { m(t.cos() * 1.3, t.sin() * 1.3) }, n, [0.5, 0.5]) }).collect::<Vec<_>>(), &(1..16u32).flat_map(|i| [0, i, i + 1]).collect::<Vec<_>>(), false);
+        o.viga("pvp", m(0.0, 0.0), m(0.0, 0.95), 0.1, false); o.viga("pvp", m(0.0, 0.0), m(0.65, 0.0), 0.12, false); }
+    o.caja("madera_blanca", "nieve", v(0.0, h + 1.0, 0.0), r + 0.7, 0.3, r + 0.7, g, true);
+    o.cono("techo_verde", v(0.0, h + 1.3, 0.0), (r + 0.6) * 1.4, 0.1, 5.0, 4, true, false); o.estrella(v(0.0, h + 7.0, 0.0), 0.8);
+    for k in 0..4 { let a = g + PI / 4.0 + k as f32 * PI / 2.0; o.luces([c[0] + a.sin() * (r + 1.0) * 1.4, h + 1.25, c[2] + a.cos() * (r + 1.0) * 1.4], [c[0], h + 6.2, c[2]], 0.2, 12); }
+    o.corona(v(0.0, 3.4, r + 0.1), g, 0.6); o.caja("madera", "madera", v(0.0, 1.0, r + 0.05), 0.7, 2.2, 0.05, g, false);
+}
+/// la glorieta: piso redondo, ocho columnas con guirnalda y moños, techo en punta nevado con la estrella y su luz
+fn glorieta(o: &mut Obra, c: [f32; 3]) {
+    o.cono("perla", c, 6.0, 6.0, 0.6, 16, true, true); o.cono("madera", [c[0], 0.6, c[2]], 5.6, 5.6, 0.05, 16, true, false);
+    for k in 0..8 { let a = k as f32 / 8.0 * TAU; let p = [c[0] + a.sin() * 5.2, 0.6, c[2] + a.cos() * 5.2]; o.cono("blanco", p, 0.18, 0.15, 3.4, 8, false, true);
+        o.viga("guirnalda", [p[0], 3.6, p[2]], [c[0] + (a + TAU / 8.0).sin() * 5.2, 3.6, c[2] + (a + TAU / 8.0).cos() * 5.2], 0.25, false); o.esfera("bola_roja", [p[0], 3.35, p[2]], 0.22, 0.7, 6, false);
+        o.luces([p[0], 3.9, p[2]], [c[0] + (a + TAU / 8.0).sin() * 5.2, 3.9, c[2] + (a + TAU / 8.0).cos() * 5.2], 0.35, 8); }
+    o.cono("techo_verde", [c[0], 4.0, c[2]], 6.6, 0.3, 3.2, 16, true, false); o.cono("nieve", [c[0], 5.9, c[2]], 3.2, 0.0, 1.6, 16, false, false); o.estrella([c[0], 7.9, c[2]], 0.6);
+    o.luz([c[0], 3.0, c[2]], 14.0, [1.6, 1.2, 0.6]);
+}
+/// la fuente congelada: tres pisos de mármol con hielo, el copo arriba y luces
+fn fuente(o: &mut Obra, c: [f32; 3]) {
+    o.cono("perla", c, 5.5, 5.7, 0.8, 32, true, true); o.cono("cristal_hielo", [c[0], 0.8, c[2]], 5.1, 5.1, 0.04, 32, true, false);
+    o.cono("perla", c, 0.8, 0.6, 2.6, 16, true, true); o.cono("perla", [c[0], 2.6, c[2]], 2.6, 2.8, 0.4, 24, true, false); o.cono("cristal_hielo", [c[0], 3.0, c[2]], 2.4, 2.4, 0.03, 24, true, false);
+    o.cono("perla", [c[0], 3.0, c[2]], 0.4, 0.3, 1.4, 12, true, false); o.cono("perla", [c[0], 4.4, c[2]], 1.2, 1.3, 0.3, 16, true, false); o.copo([c[0], 4.7, c[2]], 1.1, 0.0);
+    for k in 0..16 { let a = k as f32 / 16.0 * TAU; o.cono("hielo", [c[0] + a.sin() * 2.6, 2.6, c[2] + a.cos() * 2.6], 0.08, 0.0, -0.6 - hash(k, 1, 33) * 0.6, 6, false, false); o.foco("luz_azul", [c[0] + a.sin() * 5.4, 0.85, c[2] + a.cos() * 5.4], 0.12); }
+}
+/// un sube y baja: tabla de madera sobre su eje, con manijas
+fn sube_baja(o: &mut Obra, c: [f32; 3], g: f32) {
+    let v = |x: f32, y: f32, zz: f32| mas(c, gy([x, y, zz], g)); o.caja("bola_roja", "bola_roja", c, 0.3, 0.55, 0.25, g, true);
+    o.viga("madera_roja", v(-2.0, 0.25, 0.0), v(2.0, 0.85, 0.0), 0.3, true); for x in [-1.6f32, 1.6] { let y = 0.55 + x * 0.15; o.viga("cromo2", v(x, y, -0.2), v(x, y + 0.45, 0.0), 0.05, false); o.viga("cromo2", v(x, y, 0.2), v(x, y + 0.45, 0.0), 0.05, false); }
+}
+/// los autitos chocadores: veinte autitos (cuerpo brillante, paragolpes de goma, asiento, volante y la antena) y el
+/// techo de la pista con su red de luces
+fn autitos(o: &mut Obra) {
+    let z = 2; let az = ZONAS[z].1.to_radians(); let (pu, pv) = (-70.0f32, 322.0f32);
+    for k in 0..20 { let (u, v) = (pu - 15.0 + (k % 5) as f32 * 7.5 + hash(k, 2, 970) * 2.0, pv - 7.5 + (k / 5) as f32 * 5.0 + hash(k, 3, 970)); let c = zona_a_mundo(z, u, v, 0.08); let g = hash(k, 1, 970) * TAU;
+        let m = ["bola_roja", "bola_azul", "regalo_v", "oro", "bola_plata"][k as usize % 5]; let p = |x: f32, y: f32, zz: f32| mas(c, gy([x, y, zz], g));
+        o.cono("pvp", p(0.0, 0.05, 0.0), 1.15, 1.15, 0.35, 16, true, true); o.caja(m, m, p(0.0, 0.3, 0.05), 0.8, 0.55, 1.0, g, false); o.esfera(m, p(0.0, 0.85, 0.55), 0.55, 0.6, 10, false);
+        o.caja("terciopelo", "terciopelo", p(0.0, 0.85, -0.35), 0.5, 0.6, 0.12, g, false); o.viga("pvp", p(0.0, 0.9, 0.2), p(0.0, 1.2, 0.45), 0.05, false);
+        for i in 0..8 { let a0 = i as f32 / 8.0 * TAU; let a1 = (i + 1) as f32 / 8.0 * TAU; o.viga("pvp", p(a0.sin() * 0.22, 1.2 + a0.cos() * 0.08, 0.45), p(a1.sin() * 0.22, 1.2 + a1.cos() * 0.08, 0.45), 0.04, false); }
+        o.viga("cromo2", p(0.0, 0.8, -0.55), [c[0], 5.2, c[2]], 0.04, false); o.foco("luz_roja", p(0.0, 0.95, -0.6), 0.06); }
+    for u in [pu - 20.0, pu + 20.0] { for v in [pv - 11.0, pv + 11.0] { o.cono("cromo2", zona_a_mundo(z, u, v, 0.0), 0.18, 0.18, 5.4, 8, true, true); } }
+    let k = |u: f32, v: f32| zona_a_mundo(z, u, v, 5.4);
+    for i in 0..=8 { let u = pu - 20.0 + i as f32 * 5.0; o.viga("cromo2", k(u, pv - 11.0), k(u, pv + 11.0), 0.08, false); o.luces(k(u, pv - 11.0), k(u, pv + 11.0), 0.0, 16); }
+    for v in [pv - 11.0, pv + 11.0] { o.viga("cromo2", k(pu - 20.0, v), k(pu + 20.0, v), 0.14, false); o.banderines(k(pu - 20.0, v), k(pu + 20.0, v), 0.6, 18); }
+    let _ = az;
 }

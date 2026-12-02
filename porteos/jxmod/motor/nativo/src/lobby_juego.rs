@@ -34,6 +34,8 @@ pub struct Lobby {
     fuego_t: f32, cohetes: Vec<([f32; 3], [f32; 3], f32, f32, [f32; 3])>,
     /// los destellos del árbol que faltan tirar
     brillo: f32,
+    /// los villancicos y coros: cuál suena (la voz del mezclador), cuál va, el que se está decodificando y por dónde iba
+    vill_voz: Option<u64>, vill_i: usize, vill_dec: Option<std::sync::mpsc::Receiver<Option<crate::sonido::Pcm>>>, vill_ult: f32,
 }
 impl Lobby { pub fn estaba_pub(&self) -> bool { self.estaba } }
 
@@ -45,7 +47,7 @@ fn usables() -> Vec<([f32; 3], &'static str, &'static str)> {
     for (u, dv, n) in [(-42.0f32, -36.0f32, "Fútbol"), (42.0, -36.0, "Básquet"), (-42.0, 36.0, "Tenis"), (42.0, 36.0, "Vóley")] {
         let txt: &'static str = match n { "Fútbol" => "Fútbol: jugar 1v1, 2v2, 3v3 o mirar — muy pronto", "Básquet" => "Básquet: jugar o mirar — muy pronto", "Tenis" => "Tenis: jugar o mirar — muy pronto", _ => "Vóley: jugar o mirar — muy pronto" };
         v.push((lm::zona_a_mundo(1, if u < 0.0 { -5.5 } else { 5.5 }, vm + dv, 0.0), "Cancha", txt)); }
-    v.push((lm::zona_a_mundo(2, -62.0 + 10.0, 222.0 + 18.0, 0.0), "Proponer video", "Cine: proponer un video de YouTube — muy pronto"));
+    v.push((lm::zona_a_mundo(2, -86.0, 214.0, -10.4), "Proponer video", "Cine: proponer un video de YouTube — muy pronto"));
     v.push((lm::zona_a_mundo(2, 62.0, 222.0 - 12.0, 0.0), "Pintar", "Casa de arte: pintar o competir — muy pronto"));
     v.push((lm::zona_a_mundo(2, 92.0, 222.0 + 4.0, 0.0), "Tocar", "Música: guitarra, bajo, piano y batería — muy pronto"));
     v.push((lm::zona_a_mundo(2, -70.0 + 20.0, 322.0, 0.0), "Autitos", "Autitos chocones: 5 minutos por vuelta — muy pronto"));
@@ -115,7 +117,7 @@ impl Juego {
             let tam = 0.07 + self.azar() * 0.09;
             if let Some(q) = self.ef.particula(p, v, 9.0, tam, [1.0, 1.0, 1.0, 0.95], Tipo::Humo, 0.0) { q.grav = 0.0; q.fr = 0.0; q.suelo = Some(0.0); }
         }
-        self.lobby_efectos(dt);
+        self.lobby_efectos(dt); self.lobby_villancicos();
         // (lo que se puede usar cerca: el botón Usar dice qué)
         self.lob.usable = None;
         let jp = self.jug.pos;
@@ -287,6 +289,39 @@ impl Juego {
             let cc = if self.azar() < 0.5 { [1.0, 0.95, 0.7, 1.0] } else { [0.7, 0.9, 1.0, 1.0] };
             let vida = 0.45 + self.azar() * 0.4;
             if let Some(q) = self.ef.particula([a.sin() * r, y, a.cos() * r], [0.0, 0.15, 0.0], vida, 0.3, cc, Tipo::Chispa, 0.0) { q.grav = 0.0; q.fr = 0.0; }
+        }
+    }
+}
+
+/// los villancicos y coros del lobby (assets/lobby/*.webm de la APK del lobby)
+const VILLANCICOS: [&str; 3] = ["villancicos_1.webm", "coro_navidad.webm", "villancicos_2.webm"];
+impl Juego {
+    /// suenan de fondo y en bucle mientras se está en el lobby (uno tras otro); al salir se cortan
+    fn lobby_villancicos(&mut self) {
+        let quiere = self.en_lobby() && self.sonido.suena();
+        if !quiere { if let Some(id) = self.lob.vill_voz.take() { self.sonido.voz_quitar(id); } return; }
+        if self.lob.vill_voz.is_none() && self.lob.vill_dec.is_none() {
+            let n = VILLANCICOS[self.lob.vill_i % VILLANCICOS.len()];
+            let Some(dir) = self.bajas.as_ref().map(|b| b.dir().to_path_buf()) else { return };
+            let ruta = dir.join(format!("lobby_{n}"));
+            if !ruta.is_file() { match self.ini_leer(&format!("lobby/{n}")) { Some(b) => { let _ = std::fs::write(&ruta, b); } None => { self.lob.vill_i += 1; return; } } }
+            let len = std::fs::metadata(&ruta).map(|m| m.len()).unwrap_or(0);
+            let (tx, rx) = std::sync::mpsc::channel(); self.lob.vill_dec = Some(rx);
+            let _ = std::thread::Builder::new().name("villancicos".into()).spawn(move || { let _ = tx.send(crate::sonido::Sonido::decodificar_trozo(&ruta, 0, len)); });
+        }
+        if let Some(rx) = &self.lob.vill_dec {
+            match rx.try_recv() {
+                Ok(Some(pcm)) => { self.lob.vill_dec = None; self.lob.vill_voz = Some(self.sonido.voz_larga(std::sync::Arc::new(pcm), 0.0, 0.0)); self.lob.vill_ult = 0.0; }
+                Ok(None) | Err(std::sync::mpsc::TryRecvError::Disconnected) => { self.lob.vill_dec = None; self.lob.vill_i += 1; }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+            }
+        }
+        if let Some(id) = self.lob.vill_voz {
+            self.sonido.voz_vol(id, 0.32 * self.aj.volumen());
+            match self.sonido.voz_pos(id) {
+                Some(p) if p + 0.5 >= self.lob.vill_ult => self.lob.vill_ult = p,
+                _ => { self.sonido.voz_quitar(id); self.lob.vill_voz = None; self.lob.vill_i += 1; }
+            }
         }
     }
 }

@@ -212,6 +212,12 @@ def main():
             if a.lobby:
                 zi = zipfile.ZipInfo('assets/lobby.on', date_time=(2008, 1, 1, 0, 0, 0)); zi.compress_type, zi.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
                 zout.writestr(zi, b'1')
+                # (los villancicos y coros del lobby, en Opus: los pasa lobby_juego.rs a un archivo y los decodifica el sistema)
+                carp = os.path.join(AQUI, '..', 'motor', 'nativo', 'activos', 'lobby')
+                for f in sorted(os.listdir(carp)):
+                    if f.endswith('.webm'):
+                        zi = zipfile.ZipInfo('assets/lobby/' + f, date_time=(2008, 1, 1, 0, 0, 0)); zi.compress_type, zi.external_attr = zipfile.ZIP_STORED, 0o644 << 16
+                        zout.writestr(zi, open(os.path.join(carp, f), 'rb').read())
             # (las armas de fuego propias: «JXM Armas» —herramientas/armas_jxm.py—, comprimidas)
             if a.armas:
                 if not os.path.isfile(a.armas): A.fallar('no está el pack de armas', a.armas)

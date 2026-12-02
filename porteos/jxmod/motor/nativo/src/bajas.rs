@@ -37,6 +37,8 @@ impl Bajas {
     /// está para usar: en la APK o ya bajado
     pub fn disponible(&self, nom: &str) -> bool { self.en_apk.as_ref().map(|f| f(nom)).unwrap_or(false) || self.archivo(nom).is_some() }
     /// el archivo ya bajado, si está
+    /// la carpeta donde quedan los paquetes (escribible)
+    pub fn dir(&self) -> &std::path::Path { &self.dir }
     pub fn archivo(&self, nom: &str) -> Option<PathBuf> { if !nombre_valido(nom) { return None; } let p = self.dir.join(nom); p.is_file().then_some(p) }
     pub fn leer(&self, nom: &str) -> Option<Vec<u8>> { std::fs::read(self.archivo(nom)?).ok() }
     /// cómo va (None: nunca se pidió ni está bajado)
