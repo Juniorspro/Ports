@@ -75,7 +75,7 @@ fn dist_s(x: f32, y: f32) -> f32 {
 
 /// un material del lobby: su textura (lado, función) y cómo brilla
 struct MatDef { n: &'static str, lado: u32, tam: f32, rugoso: f32, metal: f32, em: [f32; 3], alfa: f32 }
-const MATS: [MatDef; 44] = [
+const MATS: [MatDef; 74] = [
     MatDef { n: "nieve", lado: 256, tam: 6.0, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "hielo", lado: 256, tam: 4.0, rugoso: 0.12, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "aero", lado: 256, tam: 3.0, rugoso: 0.1, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
@@ -111,6 +111,36 @@ const MATS: [MatDef; 44] = [
     MatDef { n: "techo", lado: 256, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "adoquin", lado: 256, tam: 3.0, rugoso: 0.4, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "perla", lado: 256, tam: 2.5, rugoso: 0.12, metal: 0.6, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "nieve2", lado: 512, tam: 5.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "nieve_pisada", lado: 512, tam: 5.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "pasto_nevado", lado: 512, tam: 5.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "adoquin_azul", lado: 512, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "hielo_patinaje", lado: 512, tam: 5.0, rugoso: 0.3, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "vidrio_aero", lado: 512, tam: 3.0, rugoso: 0.3, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "troncos", lado: 512, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "yeso", lado: 512, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "ladrillo_rojo", lado: 512, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "piedra", lado: 512, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "madera_roja", lado: 512, tam: 2.5, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "madera_blanca", lado: 512, tam: 2.5, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "techo_verde", lado: 512, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "techo_azul", lado: 512, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "techo_madera", lado: 512, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "hormigon", lado: 512, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "bolsas", lado: 512, tam: 2.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "contenedor", lado: 512, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "pizarron", lado: 512, tam: 0.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "tela_carpa", lado: 512, tam: 2.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "vitral", lado: 512, tam: 0.0, rugoso: 0.3, metal: 0.0, em: [0.25, 0.2, 0.1], alfa: 1.0 },
+    MatDef { n: "terciopelo", lado: 512, tam: 2.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "cristal_hielo", lado: 512, tam: 3.0, rugoso: 0.3, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "oro_orn", lado: 512, tam: 2.0, rugoso: 0.3, metal: 0.9, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "cromo2", lado: 512, tam: 2.0, rugoso: 0.3, metal: 0.9, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "galleta_glas", lado: 512, tam: 2.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "baldosa_estrella", lado: 512, tam: 4.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "tierra_nevada", lado: 512, tam: 5.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "nieve_azulada", lado: 512, tam: 6.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "parquet", lado: 512, tam: 3.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "rama", lado: 512, tam: 0.0, rugoso: 0.85, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "corteza", lado: 512, tam: 2.5, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "bola_roja", lado: 64, tam: 0.0, rugoso: 0.12, metal: 0.5, em: [0.06, 0.0, 0.0], alfa: 1.0 },
@@ -124,7 +154,31 @@ const MATS: [MatDef; 44] = [
 fn mi(n: &str) -> u32 { MATS.iter().position(|m| m.n == n).or_else(|| TERR.iter().position(|t| t.0 == n).map(|j| MAT_TERR + j)).unwrap_or(0) as u32 }
 
 // ---------------- los modelos 3D generados (Higgsfield/Tripo → herramientas/lobby_modelos.py) ----------------
-const MODELOS: [(&str, &[u8]); 23] = [
+const MODELOS: [(&str, &[u8]); 46] = [
+    ("arco_caramelo", include_bytes!("../activos/lobby/m_arco_caramelo.bin")),
+    ("campana", include_bytes!("../activos/lobby/m_campana.bin")),
+    ("torre_regalos", include_bytes!("../activos/lobby/m_torre_regalos.bin")),
+    ("cisne_hielo", include_bytes!("../activos/lobby/m_cisne_hielo.bin")),
+    ("reno_luces", include_bytes!("../activos/lobby/m_reno_luces.bin")),
+    ("chalet", include_bytes!("../activos/lobby/m_chalet.bin")),
+    ("kiosco_chocolate", include_bytes!("../activos/lobby/m_kiosco_chocolate.bin")),
+    ("soldado_juguete", include_bytes!("../activos/lobby/m_soldado_juguete.bin")),
+    ("caballo_mecedora", include_bytes!("../activos/lobby/m_caballo_mecedora.bin")),
+    ("oso_peluche", include_bytes!("../activos/lobby/m_oso_peluche.bin")),
+    ("noria", include_bytes!("../activos/lobby/m_noria.bin")),
+    ("auto_chocador", include_bytes!("../activos/lobby/m_auto_chocador.bin")),
+    ("sube_baja", include_bytes!("../activos/lobby/m_sube_baja.bin")),
+    ("arco_futbol", include_bytes!("../activos/lobby/m_arco_futbol.bin")),
+    ("marcador", include_bytes!("../activos/lobby/m_marcador.bin")),
+    ("guitarra", include_bytes!("../activos/lobby/m_guitarra.bin")),
+    ("bajo", include_bytes!("../activos/lobby/m_bajo.bin")),
+    ("iglesia", include_bytes!("../activos/lobby/m_iglesia.bin")),
+    ("torre_reloj", include_bytes!("../activos/lobby/m_torre_reloj.bin")),
+    ("barricada", include_bytes!("../activos/lobby/m_barricada.bin")),
+    ("torre_vigia", include_bytes!("../activos/lobby/m_torre_vigia.bin")),
+    ("barril_metal", include_bytes!("../activos/lobby/m_barril_metal.bin")),
+    ("cajas_militares", include_bytes!("../activos/lobby/m_cajas_militares.bin")),
+
     ("reno", include_bytes!("../activos/lobby/m_reno.bin")),
     ("trineo", include_bytes!("../activos/lobby/m_trineo.bin")),
     ("cascanueces", include_bytes!("../activos/lobby/m_cascanueces.bin")),
@@ -158,10 +212,10 @@ fn uvg(p: [f32; 3]) -> [f32; 2] { [(p[0] + TL) / (2.0 * TL), (p[2] + TL) / (2.0 
 /// los suelos de tres capas (para que no se note la repetición): el nombre y las tres texturas de MATS con cuántos metros
 /// mide cada una; cuánto de cada una lo dice el mapa de mezcla (uno solo para todo el lobby)
 const TERR: [(&str, [(&str, f32); 3]); 4] = [
-    ("suelo", [("nieve", 7.0), ("nieve", 23.0), ("roca", 11.0)]),
-    ("suelo_pasto", [("cesped", 4.5), ("cesped", 14.0), ("nieve", 7.0)]),
-    ("suelo_piedra", [("adoquin", 3.0), ("adoquin", 8.3), ("nieve", 7.0)]),
-    ("suelo_hielo", [("hielo", 4.0), ("hielo", 10.7), ("aero", 9.0)]),
+    ("suelo", [("nieve", 7.0), ("nieve2", 19.0), ("roca", 11.0)]),
+    ("suelo_pasto", [("cesped", 4.5), ("pasto_nevado", 13.0), ("nieve", 7.0)]),
+    ("suelo_piedra", [("adoquin", 3.0), ("adoquin_azul", 8.3), ("nieve_pisada", 7.0)]),
+    ("suelo_hielo", [("hielo_patinaje", 5.0), ("hielo", 10.7), ("vidrio_aero", 9.0)]),
 ];
 /// después de MATS van los materiales de los modelos (uno cada uno) y los dos del logo: el frente y el canto
 const MAT_LOGO: usize = MATS.len() + MODELOS.len();
@@ -184,16 +238,47 @@ fn leer_mod(b: &'static [u8]) -> Option<Mod3> {
 fn mods() -> &'static Vec<Option<Mod3>> { static M: std::sync::OnceLock<Vec<Option<Mod3>>> = std::sync::OnceLock::new(); M.get_or_init(|| MODELOS.iter().map(|m| leer_mod(m.1)).collect()) }
 
 /// las texturas generadas con IA (Higgsfield, GPT Image), hechas repetibles y achicadas (herramientas/lobby_texturas.py)
-const TEX_IA: [(&str, &[u8]); 26] = [
+const TEX_IA: [(&str, &[u8]); 56] = [
+    ("nieve2", include_bytes!("../activos/lobby/rz_nieve_compacta.webp")),
+    ("nieve_pisada", include_bytes!("../activos/lobby/rz_nieve_pisada.webp")),
+    ("pasto_nevado", include_bytes!("../activos/lobby/rz_pasto_nevado.webp")),
+    ("adoquin_azul", include_bytes!("../activos/lobby/rz_adoquin_azul.webp")),
+    ("hielo_patinaje", include_bytes!("../activos/lobby/rz_hielo_patinaje.webp")),
+    ("vidrio_aero", include_bytes!("../activos/lobby/rz_vidrio_aero.webp")),
+    ("troncos", include_bytes!("../activos/lobby/rz_troncos_cabana.webp")),
+    ("yeso", include_bytes!("../activos/lobby/rz_pared_yeso.webp")),
+    ("ladrillo_rojo", include_bytes!("../activos/lobby/rz_ladrillo_rojo.webp")),
+    ("piedra", include_bytes!("../activos/lobby/rz_piedra_muro.webp")),
+    ("madera_roja", include_bytes!("../activos/lobby/rz_madera_roja.webp")),
+    ("madera_blanca", include_bytes!("../activos/lobby/rz_madera_blanca.webp")),
+    ("techo_verde", include_bytes!("../activos/lobby/rz_techo_verde.webp")),
+    ("techo_azul", include_bytes!("../activos/lobby/rz_techo_azul.webp")),
+    ("techo_madera", include_bytes!("../activos/lobby/rz_techo_madera.webp")),
+    ("hormigon", include_bytes!("../activos/lobby/rz_hormigon_nevado.webp")),
+    ("bolsas", include_bytes!("../activos/lobby/rz_bolsas_arena.webp")),
+    ("contenedor", include_bytes!("../activos/lobby/rz_contenedor_rojo.webp")),
+    ("pizarron", include_bytes!("../activos/lobby/rz_pizarron.webp")),
+    ("tela_carpa", include_bytes!("../activos/lobby/rz_tela_carpa.webp")),
+    ("vitral", include_bytes!("../activos/lobby/rz_vitral_navidad.webp")),
+    ("terciopelo", include_bytes!("../activos/lobby/rz_terciopelo_rojo.webp")),
+    ("cristal_hielo", include_bytes!("../activos/lobby/rz_cristal_hielo.webp")),
+    ("oro_orn", include_bytes!("../activos/lobby/rz_oro_ornamental.webp")),
+    ("cromo2", include_bytes!("../activos/lobby/rz_cromo_cepillado.webp")),
+    ("galleta_glas", include_bytes!("../activos/lobby/rz_galleta_glaseado.webp")),
+    ("baldosa_estrella", include_bytes!("../activos/lobby/rz_baldosa_estrella.webp")),
+    ("tierra_nevada", include_bytes!("../activos/lobby/rz_tierra_nevada.webp")),
+    ("nieve_azulada", include_bytes!("../activos/lobby/rz_nieve_azulada.webp")),
+    ("parquet", include_bytes!("../activos/lobby/rz_parquet_basquet.webp")),
+
     ("rama", include_bytes!("../activos/lobby/rama.webp")), ("corteza", include_bytes!("../activos/lobby/corteza.webp")),
-    ("nieve", include_bytes!("../activos/lobby/nieve.webp")), ("hielo", include_bytes!("../activos/lobby/hielo.webp")), ("aero", include_bytes!("../activos/lobby/aero.webp")),
-    ("pino", include_bytes!("../activos/lobby/pino.webp")), ("tronco", include_bytes!("../activos/lobby/tronco.webp")), ("roca", include_bytes!("../activos/lobby/roca.webp")),
-    ("regalo_r", include_bytes!("../activos/lobby/regalo_r.webp")), ("regalo_a", include_bytes!("../activos/lobby/regalo_a.webp")), ("regalo_v", include_bytes!("../activos/lobby/regalo_v.webp")),
-    ("regalo_d", include_bytes!("../activos/lobby/regalo_d.webp")), ("caramelo", include_bytes!("../activos/lobby/caramelo.webp")), ("madera", include_bytes!("../activos/lobby/madera.webp")),
-    ("ladrillo", include_bytes!("../activos/lobby/ladrillo.webp")), ("blanco", include_bytes!("../activos/lobby/blanco.webp")), ("ventana", include_bytes!("../activos/lobby/ventana.webp")),
-    ("alfombra", include_bytes!("../activos/lobby/alfombra.webp")), ("pvp", include_bytes!("../activos/lobby/pvp.webp")), ("cesped", include_bytes!("../activos/lobby/cesped.webp")),
-    ("jengibre", include_bytes!("../activos/lobby/jengibre.webp")), ("guirnalda", include_bytes!("../activos/lobby/guirnalda.webp")), ("techo", include_bytes!("../activos/lobby/techo.webp")),
-    ("adoquin", include_bytes!("../activos/lobby/adoquin.webp")), ("perla", include_bytes!("../activos/lobby/perla.webp")), ("hielo_bloque", include_bytes!("../activos/lobby/hielo_bloque.webp")),
+    ("nieve", include_bytes!("../activos/lobby/rz_nieve_fresca.webp")), ("hielo", include_bytes!("../activos/lobby/rz_hielo_claro.webp")), ("aero", include_bytes!("../activos/lobby/aero.webp")),
+    ("pino", include_bytes!("../activos/lobby/rz_pino_agujas.webp")), ("tronco", include_bytes!("../activos/lobby/rz_corteza_pino.webp")), ("roca", include_bytes!("../activos/lobby/rz_roca_montana.webp")),
+    ("regalo_r", include_bytes!("../activos/lobby/rz_regalo_rojo.webp")), ("regalo_a", include_bytes!("../activos/lobby/rz_regalo_azul.webp")), ("regalo_v", include_bytes!("../activos/lobby/rz_regalo_verde.webp")),
+    ("regalo_d", include_bytes!("../activos/lobby/rz_regalo_dorado.webp")), ("caramelo", include_bytes!("../activos/lobby/rz_caramelo_rayas.webp")), ("madera", include_bytes!("../activos/lobby/rz_madera_tablas.webp")),
+    ("ladrillo", include_bytes!("../activos/lobby/ladrillo.webp")), ("blanco", include_bytes!("../activos/lobby/blanco.webp")), ("ventana", include_bytes!("../activos/lobby/rz_ventana_escarcha.webp")),
+    ("alfombra", include_bytes!("../activos/lobby/rz_alfombra_navidad.webp")), ("pvp", include_bytes!("../activos/lobby/rz_metal_rejilla.webp")), ("cesped", include_bytes!("../activos/lobby/rz_pasto_invierno.webp")),
+    ("jengibre", include_bytes!("../activos/lobby/rz_jengibre_pared.webp")), ("guirnalda", include_bytes!("../activos/lobby/rz_guirnalda_pino.webp")), ("techo", include_bytes!("../activos/lobby/rz_techo_rojo.webp")),
+    ("adoquin", include_bytes!("../activos/lobby/rz_adoquin_nevado.webp")), ("perla", include_bytes!("../activos/lobby/rz_marmol_blanco.webp")), ("hielo_bloque", include_bytes!("../activos/lobby/rz_muro_hielo.webp")),
 ];
 /// la textura de un material (RGBA, cuadrada): la de IA si está; si no, la procedural
 fn textura(k: usize) -> (u32, Vec<u8>) {
@@ -298,8 +383,11 @@ fn pixel(n: &str, u: f32, v: f32) -> [u8; 4] {
 #[derive(Default)]
 struct Trozo { p: Vec<[f32; 3]>, n: Vec<[f32; 3]>, uv: Vec<[f32; 2]>, por: Vec<(u32, Vec<u32>)> }
 #[derive(Default)]
-pub(crate) struct Obra { trozos: HashMap<(i32, i32), Trozo>, grueso: bool, pub humos: Vec<[f32; 3]>, pub choque: Vec<f32>, pub luces: Vec<[f32; 12]>, pub spawns: Vec<([f32; 3], Option<f32>)> }
+pub(crate) struct Obra { trozos: HashMap<(i32, i32), Trozo>, grueso: bool, detalle: bool, pub humos: Vec<[f32; 3]>, pub choque: Vec<f32>, pub luces: Vec<[f32; 12]>, pub spawns: Vec<([f32; 3], Option<f32>)> }
 const TROZO: f32 = 80.0;
+/// los pedazos de «detalle» (props, luces, pasto, modelos chicos) van aparte: de lejos no se dibujan
+const DETALLE: i32 = 5000;
+const LEJOS_DETALLE: f32 = 170.0;
 fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
 fn cruz(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
 fn nrm(a: [f32; 3]) -> [f32; 3] { let l = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt().max(1e-9); [a[0] / l, a[1] / l, a[2] / l] }
@@ -311,7 +399,7 @@ impl Obra {
     fn trozo(&mut self, c: [f32; 3]) -> &mut Trozo {
         // (lo de lejos —el bosque de afuera, las montañas— y el piso grande van en pedazos más grandes: menos dibujos)
         let r = (c[0] * c[0] + c[2] * c[2]).sqrt(); let lado = if self.grueso || r > 430.0 { 280.0 } else { TROZO };
-        let k = ((c[0] / lado).floor() as i32 + if lado > TROZO { 1000 } else { 0 }, (c[2] / lado).floor() as i32);
+        let k = ((c[0] / lado).floor() as i32 + if lado > TROZO { 1000 } else if self.detalle { DETALLE } else { 0 }, (c[2] / lado).floor() as i32);
         self.trozos.entry(k).or_default() }
     /// triángulos sueltos de un material (con sus normales y UV), en el pedazo de `centro`; con `choca`, también chocan
     fn tris(&mut self, mat: u32, centro: [f32; 3], vs: &[([f32; 3], [f32; 3], [f32; 2])], ix: &[u32], choca: bool) {
@@ -585,10 +673,10 @@ pub(crate) fn armar() -> Obra {
     let fuera_de_zonas = |p: [f32; 3]| -> bool { (0..5).all(|z| { let (u, v) = mundo_a_zona(z, p); !(u.abs() < ZONAS[z].4 + 10.0 && v > R_HUB - 5.0 && v < ZONAS[z].3 + 10.0) && !(u.abs() < 10.0 && v > 0.0 && v < ZONAS[z].2 + 5.0) }) };
     n = 0; while n < 110 && k < 12000 { let a = hash(k, 1, 54) * TAU; let r = R_HUB + 6.0 + hash(k, 2, 54) * 330.0; let p = [a.sin() * r, 0.0, a.cos() * r];
         if fuera_de_zonas(p) { o.pino([p[0], altura(p[0], p[2]) - 0.3, p[2]], 9.0 + hash(k, 3, 54) * 10.0, false); n += 1; } k += 1; }
-    for (k, (c, g)) in casas_hub().into_iter().enumerate() { if k % 3 == 1 { o.modelo("casa_jengibre", c, 7.0, g, true); } else { o.casa(c, g, 8.0, 6.5, (c[0].abs() * 7.0) as u32); } }
+    for (k, (c, g)) in casas_hub().into_iter().enumerate() { if k % 3 == 1 { o.modelo("casa_jengibre", c, 7.0, g, true); } else if k % 3 == 2 { o.modelo("chalet", c, 9.0, g, true); } else { o.casa(c, g, 8.0, 6.5, (c[0].abs() * 7.0) as u32); } }
 
     zona_servers(&mut o); zona_deportes(&mut o); zona_social(&mut o); zona_pvp(&mut o); zona_trofeos(&mut o);
-    decorar(&mut o); decorar_modelos(&mut o); avenidas(&mut o);
+    o.detalle = true; decorar(&mut o); decorar_modelos(&mut o); avenidas(&mut o); decorar_rezona(&mut o); o.detalle = false;
     if let Ok(mut h) = HUMOS.lock() { *h = o.humos.clone(); }
     o
 }
@@ -672,7 +760,8 @@ fn zona_deportes(o: &mut Obra) {
         // (las tribunas: tres escalones de aero a un costado)
         for k in 0..3 { o.caja_zona(z, "aero", "blanco", cu, cv - a / 2.0 - 4.0 - k as f32 * 1.2, 0.0, l / 2.0 * 0.8, 0.5 + k as f32 * 0.5, 0.6, true); }
         match mat {
-            "futbol" => for s in [-1.0f32, 1.0] { // (los arcos: palos y travesaño blancos, y la red de atrás)
+            "futbol" => for s in [-1.0f32, 1.0] { o.modelo("arco_futbol", zona_a_mundo(z, cu + s * (l / 2.0 + 0.6), cv, 0.06), 2.7, ZONAS[z].1.to_radians() + if s < 0.0 { 0.0 } else { PI }, true); } ,
+            "futbol_viejo" => for s in [-1.0f32, 1.0] {
                 let u = cu + s * (l / 2.0 - 0.3);
                 for w in [cv - 3.66, cv + 3.66] { let p = zona_a_mundo(z, u, w, 0.0); o.cono("blanco", p, 0.08, 0.08, 2.44, 8, true, true); }
                 o.caja_zona(z, "blanco", "blanco", u, cv, 2.36, 0.08, 0.16, 3.74, true);
@@ -684,6 +773,7 @@ fn zona_deportes(o: &mut Obra) {
             _ => {}
         }
         for s in [-1.0f32, 1.0] { o.farol(zona_a_mundo(z, cu + s * (l / 2.0 + 3.0), cv + a / 2.0 + 3.0, 0.0), s > 0.0); }
+        o.modelo("marcador", zona_a_mundo(z, cu, cv + a / 2.0 + 5.5, 0.0), 5.5, ZONAS[z].1.to_radians() + PI, true);
         // (lo que queda libre en la parcela: casa del club, abetos, bancos, muñecos, regalos, faroles, pingüinos)
         let mut res = vec![[cu - l / 2.0 - 2.5, cu + l / 2.0 + 2.5, cv - a / 2.0 - 8.0, cv + a / 2.0 + 4.5], [-hw, hw, v1 - 8.0, v1], [-12.0, 12.0, vm - 12.0, vm + 12.0]];
         for (su, sv) in [(-1.0f32, -1.0f32), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] { let (tu, tv) = (cu + su * 34.0, cv + sv * 30.0); res.push([tu - 2.0, tu + 2.0, tv - 2.0, tv + 2.0]); }
@@ -799,7 +889,7 @@ fn zona_social(o: &mut Obra) {
     let (mu, mv) = (92.0, 222.0); edificio(o, z, mu, mv, 12.0, 12.0, 6.0, "blanco", "madera", "MUSICA");
     o.modelo("piano", zona_a_mundo(z, mu - 6.0, mv + 6.0, 0.06), 1.6, ZONAS[z].1.to_radians() + PI, true);
     o.modelo("bateria", zona_a_mundo(z, mu + 4.0, mv + 6.0, 0.06), 1.5, ZONAS[z].1.to_radians() + PI, true);
-    o.caja_zona(z, "madera", "madera", mu, mv + 7.0, 0.8, 0.15, 0.9, 0.05, false); o.caja_zona(z, "regalo_r", "regalo_r", mu + 1.8, mv + 7.0, 0.8, 0.15, 1.0, 0.05, false);   // (guitarra y bajo)
+    for (du, n) in [(0.0f32, "guitarra"), (1.8, "bajo")] { o.modelo(n, zona_a_mundo(z, mu + du, mv + 7.0, 0.06), 1.25, ZONAS[z].1.to_radians() + PI, true); }
     o.luz(zona_a_mundo(z, mu, mv, 4.5), 16.0, [1.5, 1.0, 1.6]);
     social_relleno(o);
 }
@@ -822,7 +912,7 @@ fn escuela(o: &mut Obra, z: usize, cu: f32, cv: f32) {
                 o.pared_zona(z, "blanco", ua, vp, um - 1.0, vp, y, alto, 0.25); o.pared_zona(z, "blanco", um + 1.0, vp, ub, vp, y, alto, 0.25);
                 o.pared_zona(z, "blanco", um - 1.0, vp, um + 1.0, vp, y + 2.4, alto - 2.4, 0.25);
                 if k > 0 { o.pared_zona(z, "blanco", ua, vp, ua, cv + s * hv, y, alto, 0.25); }
-                o.caja_zona(z, "pvp", "pvp", um, cv + s * (hv - 0.4), y + 1.0, 3.0, 1.3, 0.05, false);
+                o.caja_zona(z, "pizarron", "pizarron", um, cv + s * (hv - 0.4), y + 1.0, 3.0, 1.3, 0.05, false);
                 for f in 0..3 { for c in 0..3 { o.caja_zona(z, "madera", "madera", um - 5.0 + c as f32 * 5.0, cv + s * (7.0 + f as f32 * 3.5), y + 0.06, 0.7, 0.75, 0.4, true); } }
             } }
         o.caja_zona(z, "blanco", if piso == 0 { "madera" } else { "aero" }, cu, cv, y + alto - 0.2, hu, 0.3, hv, true);
@@ -844,8 +934,8 @@ fn zona_pvp(o: &mut Obra) {
     }
     let mut res = vec![[-7.0, 7.0, v0, v0 + 16.0]];
     for (u, v) in [(-40.0f32, v0 + 45.0), (40.0, v0 + 45.0), (0.0, v0 + 95.0), (-45.0, v1 - 25.0), (45.0, v1 - 25.0)] { res.push([u - 4.5, u + 5.5, v - 4.5, v + 4.5]); }
-    rellenar(o, z, [-hw + 3.0, hw - 3.0, v0 + 3.0, v1 - 3.0], 0.0, &res, &[(Cosa::Casa, 13), (Cosa::Contenedor, 10), (Cosa::Muro, 26), (Cosa::Cajas, 26), (Cosa::Bolsas, 14),
-        (Cosa::Barril, 26), (Cosa::Abeto, 30), (Cosa::Roca, 14), (Cosa::Monticulo, 10)], 950);
+    rellenar(o, z, [-hw + 3.0, hw - 3.0, v0 + 3.0, v1 - 3.0], 0.0, &res, &[(Cosa::Casa, 13), (Cosa::Contenedor, 10), (Cosa::Muro, 20), (Cosa::Cajas, 8), (Cosa::Bolsas, 14), (Cosa::M("barricada", 1.4, 1.8), 10), (Cosa::M("torre_vigia", 9.0, 3.0), 3),
+        (Cosa::M("cajas_militares", 2.2, 1.5), 6), (Cosa::M("barril_metal", 1.2, 0.8), 14), (Cosa::Abeto, 30), (Cosa::Roca, 14), (Cosa::Monticulo, 10)], 950);
 }
 
 /// zona 5: la sala de trofeos (techada, con el podio y los carteles de los mejores)
@@ -899,13 +989,14 @@ impl Juego {
             mats.push(Mat { ti: [0.0; 12], pbr: [0.8, 0.0, 0.04], fol: 0, id: ID_LB - 10_000 - k as i64, t2: -1, terr: Some(terr), c: [1.0; 4], st: [1.0, 1.0, 0.0, 0.0], t: t_mez,
                 blend: 0, cut: 0, unlit: 0, add: 0, agua: 0, em: [0.0; 3] }); }
         let mat_de = |r: MatRef| -> Option<i64> { match r { MatRef::Tex(i) => Some(ID_LB - 10_000 - i as i64), _ => None } };
-        let mut mallas = vec![]; let mut items = vec![];
+        let mut mallas = vec![]; let mut items = vec![]; let mut lejos_items = vec![];
         let mut claves: Vec<_> = o.trozos.keys().copied().collect(); claves.sort();
         for (k, c) in claves.iter().enumerate() {
             let t = &o.trozos[c];
             let pz = Pieza { p: t.p.clone(), n: t.n.clone(), uv: t.uv.clone(), lm: vec![], por: t.por.iter().map(|x| (MatRef::Tex(x.0), x.1.clone())).collect(), c: vec![], cc: vec![], h: vec![], tren: false };
             if let Some((ml, partes, esf)) = malla_de(ID_LB - k as i64, &pz, None, &mat_de, &mut datos) {
-                for (s0, sn, mat) in partes { items.push(ItemDin { m: ml.id, s0, sn, mat, mm: m4::id(), esf, fl: 0, h: vec![] }); }
+                let det = c.0 >= DETALLE / 2;
+                for (s0, sn, mat) in partes { items.push(ItemDin { m: ml.id, s0, sn, mat, mm: m4::id(), esf, fl: 0, h: vec![] }); lejos_items.push((0.0f32, if det { LEJOS_DETALLE } else { 0.0 })); }
                 mallas.push(ml);
             }
         }
@@ -920,7 +1011,7 @@ impl Juego {
         let luz = jxjuego::mapa::luz_lineal(&base, 1.0);
         let mundo = jxjuego::mundo::Mundo::nuevo(o.choque.clone(), vec![], 1.0);
         let cab = Cabecera { mapa: nombre.to_string(), w: 0, h: 0, cam: None, luz: None, mallas, mats, texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
-        Ok(Mapa { nombre: nombre.to_string(), esc: Escena { c: cab, datos }, items, luz, luces: o.luces, spawns: o.spawns, mundo, agua_y: None, aguas: vec![], lejos, lejos_items: vec![], base })
+        Ok(Mapa { nombre: nombre.to_string(), esc: Escena { c: cab, datos }, items, luz, luces: o.luces, spawns: o.spawns, mundo, agua_y: None, aguas: vec![], lejos, lejos_items, base })
     }
 }
 
@@ -938,7 +1029,7 @@ mod pruebas {
         let mut v: Vec<_> = pm.into_iter().collect(); v.sort_by_key(|x| std::cmp::Reverse(x.1));
         let nombre = |m: u32| { let m = m as usize; if m < MATS.len() { MATS[m].n.to_string() } else if m < MAT_LOGO { MODELOS[m - MATS.len()].0.to_string() } else if m >= MAT_TERR { TERR[m - MAT_TERR].0.to_string() } else { "logo".into() } };
         println!("{}", v.iter().take(16).map(|(m, n)| format!("{} {}k", nombre(*m), n / 1000)).collect::<Vec<_>>().join(", "));
-        assert!(o.spawns.len() == 8 && o.choque.len() % 9 == 0 && t < 780_000);
+        assert!(o.spawns.len() == 8 && o.choque.len() % 9 == 0 && t < 1_200_000);
         // (zona_a_mundo y mundo_a_zona van y vuelven)
         for z in 0..5 { let p = zona_a_mundo(z, 7.0, 150.0, 0.0); let (u, w) = mundo_a_zona(z, p); assert!((u - 7.0).abs() < 1e-3 && (w - 150.0).abs() < 1e-3); }
         for k in 0..MATS.len() { let (l, px) = textura(k); assert_eq!(px.len(), (l * l * 4) as usize); }
@@ -956,8 +1047,9 @@ impl Obra {
     /// un modelo 3D generado parado en `c`, de `alto` metros, girado `giro` (con `choca`, una caja alrededor)
     fn modelo(&mut self, n: &str, c: [f32; 3], alto: f32, giro: f32, choca: bool) {
         let Some(k) = MODELOS.iter().position(|m| m.0 == n) else { return }; let Some(m) = mods()[k].as_ref() else { return };
+        let antes = self.detalle; if alto < 9.0 { self.detalle = true; }
         let vs: Vec<_> = m.v.iter().map(|(p, nn, uv)| (mas(c, gy([p[0] * alto, p[1] * alto, p[2] * alto], giro)), gy(*nn, giro), *uv)).collect();
-        self.tris((MATS.len() + k) as u32, c, &vs, &m.ix, false);
+        self.tris((MATS.len() + k) as u32, c, &vs, &m.ix, false); self.detalle = antes;
         if choca { self.choque_caja(c, m.caja[0] * alto * 0.85, alto * 0.95, m.caja[1] * alto * 0.85, giro); }
     }
     /// el logo de JXM en 3D (capas recortadas que le dan grosor) en un cuadro dorado gigante con focos, sobre un pedestal;
@@ -1001,9 +1093,10 @@ impl Obra {
     }
     /// un foco (un octaedro chico que brilla)
     fn foco(&mut self, mat: &str, c: [f32; 3], r: f32) {
+        let antes = self.detalle; self.detalle = true;
         let m = mi(mat); let ps = [[r, 0.0, 0.0], [-r, 0.0, 0.0], [0.0, r, 0.0], [0.0, -r, 0.0], [0.0, 0.0, r], [0.0, 0.0, -r]];
         let vs: Vec<_> = ps.iter().map(|q| (mas(c, *q), nrm(*q), [0.5, 0.5])).collect();
-        self.tris(m, c, &vs, &[2, 4, 0, 2, 1, 4, 2, 5, 1, 2, 0, 5, 3, 0, 4, 3, 4, 1, 3, 1, 5, 3, 5, 0], false);
+        self.tris(m, c, &vs, &[2, 4, 0, 2, 1, 4, 2, 5, 1, 2, 0, 5, 3, 0, 4, 3, 4, 1, 3, 1, 5, 3, 5, 0], false); self.detalle = antes;
     }
     /// una tira de luces colgando de `a` a `b` (la panza baja `caida`), de colores
     fn luces(&mut self, a: [f32; 3], b: [f32; 3], caida: f32, n: usize) {
@@ -1131,7 +1224,7 @@ fn decorar(o: &mut Obra) {
         a = a1; }
     // —— los caminos: arcos de caramelo, luces de lado a lado y banderines ——
     for z in 0..5 {
-        for v in [55.0f32, 78.0, 98.0] { o.arco(zona_a_mundo(z, -6.5, v, 0.0), zona_a_mundo(z, 6.5, v, 0.0), 4.2); }
+        for v in [78.0f32, 98.0] { o.arco(zona_a_mundo(z, -6.5, v, 0.0), zona_a_mundo(z, 6.5, v, 0.0), 4.2); }
         let mut v = pl + 8.0; let mut k = 0;
         while v + 14.0 < R_HUB - 6.0 { o.luces(zona_a_mundo(z, -5.5, v, 4.45), zona_a_mundo(z, 5.5, v, 4.45), 0.9, 12);
             for s in [-1.0f32, 1.0] { o.banderines(zona_a_mundo(z, s * 5.5, v, 4.0), zona_a_mundo(z, s * 5.5, v + 14.0, 4.0), 0.8, 8); }
@@ -1319,9 +1412,10 @@ fn mapa_mezcla() -> (u32, Vec<u8>) {
 impl Obra {
     /// una mata de pasto: dos planos cruzados (de los dos lados), de `ancho` y `alto`
     fn mata(&mut self, c: [f32; 3], ancho: f32, alto: f32, giro: f32) {
+        let antes = self.detalle; self.detalle = true;
         let m = mi("hierba"); let up = [0.0, 1.0, 0.0]; let mut vs = vec![]; let w = ancho / 2.0;
         for g in [giro, giro + PI / 2.0] { for (x, y, uv) in [(-w, 0.0, [0.0, 1.0]), (w, 0.0, [1.0, 1.0]), (w, alto, [1.0, 0.0]), (-w, alto, [0.0, 0.0])] { vs.push((mas(c, gy([x, y, 0.0], g)), up, uv)); } }
-        self.tris(m, c, &vs, &[0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 4, 6, 5, 4, 7, 6], false);
+        self.tris(m, c, &vs, &[0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 4, 6, 5, 4, 7, 6], false); self.detalle = antes;
     }
 }
 
@@ -1384,7 +1478,7 @@ impl Obra {
     /// guirnalda con luces en el alero, farolito, un montículo de nieve y a veces un abeto o regalos; el frente mira a +z
     fn casa(&mut self, c: [f32; 3], giro: f32, w: f32, d: f32, sem: u32) {
         let hs = |k: i32| hash(k, 7, sem);
-        let paredes = ["jengibre", "blanco", "madera", "hielo_bloque", "jengibre", "blanco"][(hs(1) * 6.0) as usize % 6];
+        let paredes = ["jengibre", "yeso", "troncos", "ladrillo_rojo", "piedra", "madera_roja", "madera_blanca", "hielo_bloque"][(hs(1) * 8.0) as usize % 8]; let teja = ["techo", "techo_verde", "techo_azul", "techo_madera"][(hs(11) * 4.0) as usize % 4];
         let postigo = ["regalo_r", "regalo_v", "regalo_a", "madera", "caramelo"][(hs(2) * 5.0) as usize % 5];
         let v = |x: f32, y: f32, z: f32| mas(c, gy([x, y, z], giro));
         let (hw, hd) = (w / 2.0, d / 2.0); let z0 = 0.45; let alto = 2.9 + hs(3) * 0.9; let th = d * (0.42 + hs(4) * 0.18);
@@ -1395,7 +1489,7 @@ impl Obra {
         let (ya, yc) = (z0 + alto, z0 + alto + th); let (ox, oz) = (hw + 0.45, hd + 0.55); let arriba = [0.0, 1.0, 0.0];
         for s in [-1.0f32, 1.0] { let afuera = gy([0.0, 0.0, s], giro);
             let q = [v(-ox, ya - 0.28, s * oz), v(ox, ya - 0.28, s * oz), v(ox, yc, 0.0), v(-ox, yc, 0.0)];
-            self.quad_hacia("techo", q, mas(afuera, arriba), false);
+            self.quad_hacia(teja, q, mas(afuera, arriba), false);
             self.quad_hacia("madera", q.map(|p| [p[0], p[1] - 0.08, p[2]]), [-afuera[0], -1.0, -afuera[2]], false);
             self.viga("nieve", v(-ox, ya - 0.3, s * oz), v(ox, ya - 0.3, s * oz), 0.22, false);
             let lado = gy([s, 0.0, 0.0], giro);
@@ -1427,8 +1521,8 @@ impl Obra {
 
 /// lo que puede salir al rellenar una zona
 #[derive(Clone, Copy, PartialEq)]
-enum Cosa { Casa, Abeto, AbetoDeco, Banco, Muneco, Regalos, Farol, Copo, Adorno, Monticulo, Pinguinos, Reno, Galleta, Barril, Cajas, Bolsas, Contenedor, Muro, Roca, Puesto }
-impl Cosa { fn radio(self) -> f32 { match self { Cosa::Casa => 6.5, Cosa::Abeto => 2.4, Cosa::AbetoDeco => 3.2, Cosa::Banco => 1.6, Cosa::Muneco => 1.3, Cosa::Regalos => 2.0, Cosa::Farol => 0.8,
+enum Cosa { M(&'static str, f32, f32), Casa, Abeto, AbetoDeco, Banco, Muneco, Regalos, Farol, Copo, Adorno, Monticulo, Pinguinos, Reno, Galleta, Barril, Cajas, Bolsas, Contenedor, Muro, Roca, Puesto }
+impl Cosa { fn radio(self) -> f32 { match self { Cosa::M(_, _, r) => r, Cosa::Casa => 6.5, Cosa::Abeto => 2.4, Cosa::AbetoDeco => 3.2, Cosa::Banco => 1.6, Cosa::Muneco => 1.3, Cosa::Regalos => 2.0, Cosa::Farol => 0.8,
     Cosa::Copo => 2.4, Cosa::Adorno => 1.8, Cosa::Monticulo => 2.8, Cosa::Pinguinos => 2.4, Cosa::Reno => 1.6, Cosa::Galleta => 1.0, Cosa::Barril => 0.9, Cosa::Cajas => 1.6,
     Cosa::Bolsas => 2.6, Cosa::Contenedor => 6.5, Cosa::Muro => 3.6, Cosa::Roca => 2.0, Cosa::Puesto => 3.6 } } }
 /// llena el rectángulo `area` (u0, u1, v0, v1) de la zona `z` (a la altura `y`) con lo pedido, sin pisar lo reservado
@@ -1444,6 +1538,7 @@ fn rellenar(o: &mut Obra, z: usize, area: [f32; 4], y: f32, reservado: &[[f32; 4
             let p = zona_a_mundo(z, u, v, y); let g = hash(k, 3, sem) * TAU; let h = hash(k, 4, sem);
             let al_medio = if u < 0.0 { c.atan2(-s) } else { (-c).atan2(s) } + (h - 0.5) * 0.2;
             match cosa {
+                Cosa::M(n, h, _) => o.modelo(n, p, h * (0.9 + hash(k, 6, sem) * 0.2), g, true),
                 Cosa::Casa => if hash(k, 6, sem) < 0.35 { o.modelo("casa_jengibre", p, 6.0 + h * 1.5, al_medio, true); } else { o.casa(p, al_medio, 6.5 + h * 3.0, 5.5 + hash(k, 5, sem) * 2.0, k as u32 + sem) },
                 Cosa::Abeto => o.abeto(p, 5.0 + h * 6.0, 8, 4, true, k as u32),
                 Cosa::AbetoDeco => o.abeto_decorado(p, 6.0 + h * 3.0, k as u32),
@@ -1459,9 +1554,9 @@ fn rellenar(o: &mut Obra, z: usize, area: [f32; 4], y: f32, reservado: &[[f32; 4
                 Cosa::Galleta => o.modelo("galleta", p, 1.5 + h * 0.4, al_medio, true),
                 Cosa::Barril => o.barril(p, 1.0 + h * 0.3),
                 Cosa::Cajas => { let l = 0.8 + h * 0.6; o.caja("madera", "madera", p, l, l * 1.6, l, g, true); o.caja("madera", "madera", [p[0], p[1] + l * 1.6, p[2]], l * 0.7, l * 1.2, l * 0.7, g + 0.3, true); }
-                Cosa::Bolsas => { let ld = gy([1.0, 0.0, 0.0], g); for j in 0..5 { for f in 0..2 { let q = mas(p, [ld[0] * (j as f32 - 2.0) * 1.15 + ld[0] * f as f32 * 0.55, 0.25 + f as f32 * 0.45, ld[2] * (j as f32 - 2.0) * 1.15 + ld[2] * f as f32 * 0.55]); o.esfera("tronco", q, 0.62, 0.45, 8, true); } } }
-                Cosa::Contenedor => o.caja(["regalo_a", "regalo_r", "regalo_v", "pvp"][(k % 4) as usize], "cromo", p, 1.3, 2.6, 6.0, al_medio, true),
-                Cosa::Muro => o.caja("hielo_bloque", "nieve", p, 3.2, 1.4, 0.5, g, true),
+                Cosa::Bolsas => { let ld = gy([1.0, 0.0, 0.0], g); for j in 0..5 { for f in 0..2 { let q = mas(p, [ld[0] * (j as f32 - 2.0) * 1.15 + ld[0] * f as f32 * 0.55, 0.25 + f as f32 * 0.45, ld[2] * (j as f32 - 2.0) * 1.15 + ld[2] * f as f32 * 0.55]); o.esfera("bolsas", q, 0.62, 0.45, 8, true); } } }
+                Cosa::Contenedor => o.caja("contenedor", "cromo2", p, 1.3, 2.6, 6.0, al_medio, true),
+                Cosa::Muro => o.caja("hormigon", "nieve", p, 3.2, 1.4, 0.5, g, true),
                 Cosa::Roca => o.roca(p, 1.0 + h * 1.5, k as u32),
                 Cosa::Puesto => o.puesto(p, al_medio, k as usize),
             }
@@ -1497,6 +1592,13 @@ fn social_relleno(o: &mut Obra) {
     o.modelo("carrusel", zm(-24.0, 303.0, 0.0), 8.5, az, true); o.luz(zm(-24.0, 303.0, 5.0), 16.0, [1.6, 1.2, 0.7]); res.push([-33.0, -15.0, 294.0, 312.0]);
     o.luz([c[0], 3.0, c[2]], 14.0, [1.6, 1.2, 0.6]);
     res.push([gu - 7.5, gu + 7.5, gv - 7.5, gv + 7.5]);
+    // —— los modelos de Rezona: vuelta al mundo, capilla, torre del reloj, kioscos de chocolate, sube y baja, autitos ——
+    o.modelo("noria", zm(70.0, 385.0, 0.0), 22.0, az - PI / 2.0, true); res.push([57.0, 83.0, 379.0, 391.0]); o.luz(zm(70.0, 385.0, 11.0), 22.0, [1.5, 1.2, 1.6]);
+    o.modelo("iglesia", zm(-64.0, 392.0, 0.0), 14.0, az + PI, true); res.push([-71.0, -57.0, 385.0, 399.0]);
+    o.modelo("torre_reloj", zm(-24.0, 355.0, 0.0), 16.0, az + PI, true); res.push([-28.0, -20.0, 351.0, 359.0]);
+    for (u, v) in [(24.0f32, 255.0f32), (-24.0, 285.0)] { o.modelo("kiosco_chocolate", zm(u, v, 0.0), 4.2, az + if u < 0.0 { PI / 2.0 } else { -PI / 2.0 }, true); res.push([u - 3.5, u + 3.5, v - 3.5, v + 3.5]); }
+    for u in [-82.0f32, -58.0] { o.modelo("sube_baja", zm(u, 306.0, 0.05), 1.3, az + PI / 2.0, true); }
+    for k in 0..20 { let (u, v) = (-84.0 + (k % 5) as f32 * 7.0, 315.0 + (k / 5) as f32 * 4.6); o.modelo("auto_chocador", zm(u, v, 0.08), 1.35, hash(k, 1, 970) * TAU, true); }
     // —— el pueblito de los costados y lo demás ——
     rellenar(o, z, [-hw + 2.5, -86.0, v0 + 3.0, v1 - 3.0], 0.0, &res, &[(Cosa::Casa, 12), (Cosa::Abeto, 10), (Cosa::Farol, 8)], 901);
     rellenar(o, z, [106.0, hw - 2.5, v0 + 3.0, v1 - 3.0], 0.0, &res, &[(Cosa::Abeto, 8), (Cosa::Farol, 5), (Cosa::Muneco, 2)], 902);
@@ -1626,4 +1728,17 @@ fn avenidas(o: &mut Obra) {
         // (y en el pasillo de afuera, macetas entre los faroles)
         let mut v = R_HUB + 18.0; while v < ZONAS[z].2 - 4.0 { for s in [-1.0f32, 1.0] { o.maceta(zona_a_mundo(z, s * 4.6, v, 0.0)); } v += 16.0; }
     }
+}
+
+/// los modelos de Rezona en el círculo: arcos de caramelo con campanas al salir de la plaza, torres de regalos, cisnes de
+/// hielo y renos de luces alrededor de la plaza, y juguetes gigantes sobre el podio del árbol
+fn decorar_rezona(o: &mut Obra) {
+    for z in 0..5 { let az = ZONAS[z].1.to_radians(); let c = zona_a_mundo(z, 0.0, 55.0, 0.0);
+        o.modelo("arco_caramelo", c, 7.6, az + PI / 2.0, false); for s in [-1.0f32, 1.0] { o.choque_caja(zona_a_mundo(z, s * 4.0, 55.0, 0.0), 0.5, 6.0, 0.5, az); }
+        o.modelo("campana", [c[0], 5.0, c[2]], 1.1, az, false); }
+    for (k, ad) in [45.0f32, 135.0, 225.0, 315.0].iter().enumerate() { let a = ad.to_radians(); o.modelo("torre_regalos", [a.sin() * 31.0, 0.03, a.cos() * 31.0], 4.2 + (k % 2) as f32 * 0.8, a, true); }
+    for (n, ad) in [("cisne_hielo", 18.0f32), ("cisne_hielo", 162.0), ("reno_luces", 234.0), ("reno_luces", 306.0)] { let a = ad.to_radians(); let c = [a.sin() * 32.0, 0.03, a.cos() * 32.0];
+        o.cono("perla", c, 1.8, 1.9, 0.5, 16, true, true); o.modelo(n, [c[0], 0.5, c[2]], if n == "cisne_hielo" { 2.6 } else { 2.4 }, a + PI / 2.0, true); }
+    for (n, ad, h) in [("soldado_juguete", 90.0f32, 3.2f32), ("soldado_juguete", 270.0, 3.2), ("caballo_mecedora", 30.0, 1.7), ("caballo_mecedora", 210.0, 1.7), ("oso_peluche", 150.0, 1.5), ("oso_peluche", 330.0, 1.5)] {
+        let a = ad.to_radians(); o.modelo(n, [a.sin() * 10.6, 1.08, a.cos() * 10.6], h, a, true); }
 }
