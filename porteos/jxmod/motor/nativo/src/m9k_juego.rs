@@ -24,7 +24,13 @@ pub fn m9k_de(n: &str) -> Option<&'static M9k> { M9K.iter().find(|x| x.n == n) }
 impl Juego {
     /// cada cuadro, con el arma del juego en la mano (sin un arma de un addon): si le toca una de M9K y su pack está, se
     /// pone (si el motor de los addons no arrancó, se arranca)
-    pub(super) fn m9k_paso(&mut self) {
+    pub(super) fn m9k_paso(&mut self, dt: f32) {
+        // (apuntando con una de estas —no corriendo, que M9K baja el arma—: lo que se centra la mira, de a poco)
+        let apunta = self.gmod_clase_arma().map(|c| c.trim_start_matches("gm:").starts_with("m9k_")).unwrap_or(false)
+            && (self.jg.gm_mira || (self.aj.apuntar_mantener && self.apretado(super::Boton::Disparo2))) && !self.jg.ent.correr && self.camara_ef() == 0;
+        self.jg.ads_k += ((apunta as u8 as f32) - self.jg.ads_k) * (dt * 9.0).min(1.0);
+        // (las de mira óptica: el centro de la óptica va más arriba que el caño)
+        if apunta { self.jg.ads_extra = match self.gmod_clase_arma().as_deref().map(|c| c.trim_start_matches("gm:")) { Some("m9k_mp7") => -0.105, _ => 0.0 }; }
         if self.mapa.is_none() || !self.aj.m9k || self.vehs.jugador.is_some() || self.gmod_arma_activa() || self.muerto { return; }
         let Some(x) = m9k_de(self.armas.def().n) else { return };
         if !self.ws_instalado(PACK) { return; }

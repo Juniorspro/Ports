@@ -1243,7 +1243,7 @@ impl Juego {
         if let Some(alt) = self.armas.herr.take() { self.herramienta_usar(m, alt); }
         if self.ajustes.is_none() && self.mapa.is_some() { self.herramientas_paso(m, dt); }
         self.tut_paso(dt);
-        if self.ajustes.is_none() && !self.ini.pz.abierta { self.grieta_paso(m, dt); self.wz_paso(dt); self.m9k_paso(); }
+        if self.ajustes.is_none() && !self.ini.pz.abierta { self.grieta_paso(m, dt); self.wz_paso(dt); self.m9k_paso(dt); }
         let pend = std::mem::take(&mut self.pendientes);
         for n in pend { if let Err(e) = self.poner(m, &n, ojos, fw) { self.avisar(format!("{n}: {e}")); } }
         // (Cargar: lo guardado de este mapa, en su lugar exacto)

@@ -340,13 +340,17 @@ fn main() {
     if std::env::var("JXM_M9K").is_ok() {
         j.jug.yaw = 0.0; j.jug.pitch = 0.0; j.jug.noclip = false;
         for n in ["Pistol", "Revolver", "Smg", "Akm", "Shotgun", "Sniper", "RPG"] {
+            let apuntar_todas = std::env::var("JXM_M9K").as_deref() == Ok("ads");
             j.gmod_guardar_arma(); if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == n) { j.armas.elegir(&mut j.fis, i); }
             j.camara = 0; paso(&mut j, &mut m, 60); println!("m9k {n}: arma {:?} · vista {:?}", j.gmod_clase_arma_pub(), j.gmod.mods.dib.vista.as_ref().map(|v| v.modelo.clone())); foto(&mut m, &format!("m9k_{n}_1p"));
             j.camara = 1; paso(&mut j, &mut m, 8); foto(&mut m, &format!("m9k_{n}_3p")); j.camara = 0;
+            if apuntar_todas { let (wf, hf) = (w as f32, h as f32); let (bx, by) = pos_boton(wf, hf, Boton::Disparo2); j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 40);
+                let bc = j.gmod_boca_camara(); println!("  {n} apuntando: boca x {:.3} y {:.3}", bc.map(|b| b[0] / b[2]).unwrap_or(9.0), bc.map(|b| b[1] / b[2]).unwrap_or(9.0)); foto(&mut m, &format!("m9k_{n}_ads"));
+                j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 20); }
         }
         j.gmod_guardar_arma(); if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == "Akm") { j.armas.elegir(&mut j.fis, i); } paso(&mut j, &mut m, 60);
         let (wf, hf) = (w as f32, h as f32);
-        let (bx, by) = pos_boton(wf, hf, Boton::Disparo2); j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 40); foto(&mut m, "m9k_apuntando");
+        let (bx, by) = pos_boton(wf, hf, Boton::Disparo2); j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 40); foto(&mut m, "m9k_apuntando"); let bc = j.gmod_boca_camara(); println!("apuntando: boca en la cámara {:?} → en pantalla x {:.3} y {:.3} (del centro, en fracción del ancho visible)", bc, bc.map(|b| b[0] / b[2]).unwrap_or(9.0), bc.map(|b| b[1] / b[2]).unwrap_or(9.0));
         let (fx, fy) = pos_boton(wf, hf, Boton::Disparo); j.dedo_abajo(32, fx, fy, wf, hf); paso(&mut j, &mut m, 3); foto(&mut m, "m9k_apuntando_tiro"); paso(&mut j, &mut m, 10); j.dedo_arriba(32);
         j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 30);
         let o0 = j.jug.ojos(0.0).0[1]; j.jg.tumbado = true; paso(&mut j, &mut m, 60); let o1 = j.jug.ojos(0.0).0[1];

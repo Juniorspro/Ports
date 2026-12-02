@@ -587,6 +587,15 @@ fn matriz_juego(m: &[f32; 16]) -> M4 {
 impl Juego {
     /// la vista del arma del addon (primera persona): la matriz con que se dibuja (su lugar, su campo visual y su espejo) y
     /// la inversa de su lugar (para llevar a ella lo que el Lua dibuja en la pasada de la vista); None si no se ve
+    /// (para las pruebas) dónde queda la boca del arma del addon en los ejes de la cámara: derecha, arriba, adelante (m)
+    pub fn gmod_boca_camara(&self) -> Option<[f32; 3]> {
+        let (ojos, yaw, pitch) = (self.ojos_ult, self.jug.yaw, self.jug.pitch);
+        let (base, _) = self.gmod_vista_base(ojos, yaw, pitch)?; let b = self.gmod.mods.dib.vista.as_ref()?.boca?;
+        let bl = [b[1] * GS, b[2] * GS, b[0] * GS];
+        let bw = [base[0] * bl[0] + base[4] * bl[1] + base[8] * bl[2] + base[12], base[1] * bl[0] + base[5] * bl[1] + base[9] * bl[2] + base[13], base[2] * bl[0] + base[6] * bl[1] + base[10] * bl[2] + base[14]];
+        let c = mapa::trs(ojos, qcam(yaw, pitch), [1.0; 3]); let d = [bw[0] - ojos[0], bw[1] - ojos[1], bw[2] - ojos[2]];
+        Some([-(d[0] * c[0] + d[1] * c[1] + d[2] * c[2]), d[0] * c[4] + d[1] * c[5] + d[2] * c[6], d[0] * c[8] + d[1] * c[9] + d[2] * c[10]])
+    }
     pub(crate) fn gmod_vista_base(&self, ojos: [f32; 3], yaw: f32, pitch: f32) -> Option<(M4, M4)> {
         if !(self.camara_ef() == 0 && !self.armas.zoom && self.vehs.jugador.is_none() && self.gmod.arma.is_some() && !self.muerto) { return None; }
         let v = self.gmod.mods.dib.vista.as_ref()?; let md = self.gmod.mods.modelos.get(&v.modelo)?.as_ref()?; md.piel.as_ref()?;
@@ -599,6 +608,19 @@ impl Juego {
         // (ViewModelFlip —los modelos de Counter-Strike, como las de M9K—: el espejo va en los ejes de la cámara, como en GMod;
         // así lo que corre el arma el Lua —la mira de hierro— también se espeja y al apuntar queda en el centro)
         if fx < 0.0 { let c = mapa::trs(ojos, qcam(yaw, pitch), [1.0; 3]); let e = m4::mul(&c, &m4::mul(&mapa::trs([0.0; 3], [0.0, 0.0, 0.0, 1.0], [-1.0, 1.0, 1.0]), &m4::inv(&c))); base = m4::mul(&e, &base); }
+        // (apuntando con un arma propia —las de M9K—, como CoD: la boca del arma va al centro de la pantalla, apenas abajo de la
+        // línea de la mira; se mide dónde quedó y se corre todo el arma lo que falta, de a poco con `ads_k`)
+        let k = self.jg.ads_k;
+        if k > 0.001 { if let Some(b) = v.boca {
+            let bl = [b[1] * GS, b[2] * GS, b[0] * GS];
+            let bw = [base[0] * bl[0] + base[4] * bl[1] + base[8] * bl[2] + base[12], base[1] * bl[0] + base[5] * bl[1] + base[9] * bl[2] + base[13], base[2] * bl[0] + base[6] * bl[1] + base[10] * bl[2] + base[14]];
+            let c = mapa::trs(ojos, qcam(yaw, pitch), [1.0; 3]); let (r, u) = ([-c[0], -c[1], -c[2]], [c[4], c[5], c[6]]);
+            let d = [bw[0] - ojos[0], bw[1] - ojos[1], bw[2] - ojos[2]];
+            let (x, y, z) = (d[0] * r[0] + d[1] * r[1] + d[2] * r[2], d[0] * u[0] + d[1] * u[1] + d[2] * u[2], d[0] * c[8] + d[1] * c[9] + d[2] * c[10]);
+            // (la boca 2° abajo del centro, a la distancia que esté: así el alza y el guion quedan en la mira)
+            let (dx, dy) = (-x * k, ((-0.035 + self.jg.ads_extra) * z.max(0.05) - y) * k);
+            for i in 0..3 { base[12 + i] += r[i] * dx + u[i] * dy; }
+        } }
         Some((base, m4::inv(&lugar)))
     }
 }
