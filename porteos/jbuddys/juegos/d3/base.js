@@ -258,7 +258,7 @@ export async function crearBase({ contenedor, mascota, sonido = true, id = 'jueg
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(W, H);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -276,8 +276,8 @@ export async function crearBase({ contenedor, mascota, sonido = true, id = 'jueg
   room.dispose(); pm.dispose();
 
   const camera = new THREE.PerspectiveCamera(fov, W / H, 0.1, 200);
-  const hemi = new THREE.HemisphereLight(0xfff4e6, 0xc9b8d8, 0.55);
-  const sol = new THREE.DirectionalLight(0xffe2bd, 2.1);
+  const hemi = new THREE.HemisphereLight(0xfff4e6, 0xc9b8d8, 0.9);
+  const sol = new THREE.DirectionalLight(0xffe2bd, 2.9);
   sol.position.set(4, 9, 5);
   sol.castShadow = true;
   sol.shadow.mapSize.set(1024, 1024);

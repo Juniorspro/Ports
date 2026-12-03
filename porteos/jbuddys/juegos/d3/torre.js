@@ -13,7 +13,7 @@ export async function jugar({ contenedor, mascota, sonido }) {
   const H = 0.5, BASE = 3, A = 3.1;
 
   // ---- escenario ----
-  const suelo = J.malla(new THREE.CircleGeometry(40, 48), J.mat(0xd5f3e2, 0.95), 0, -0.5, 0, { cast: false }); suelo.rotation.x = -Math.PI / 2;
+  const suelo = J.malla(new THREE.CircleGeometry(40, 48), J.mat(0xa9e5c3, 0.95), 0, -0.5, 0, { cast: false }); suelo.rotation.x = -Math.PI / 2;
   J.malla(new THREE.CylinderGeometry(2.7, 2.9, 0.5, 40), J.mat(0xc9b6ff, 0.6), 0, -0.25, 0);
   J.malla(new THREE.CylinderGeometry(2.4, 2.4, 0.02, 40), J.mat(0xe3d8ff, 0.7), 0, 0.012, 0, { cast: false });
 

@@ -94,7 +94,7 @@ export async function jugar({ contenedor, mascota, sonido }) {
       const yawIdeal = Math.atan2(dx, -dz), yawPed = clamp(Math.atan2(p.vx, subida) * 1.1, -0.5, 0.5);
       const yaw = yawIdeal + (yawPed - yawIdeal) * 0.55 * 0 + (yawPed * 0.6);
       const vh = vel * Math.cos(ang);
-      b.v.set(Math.sin(yaw) * vh, vel * Math.sin(ang), -Math.cos(yaw) * vh); b.v0 = [+vel.toFixed(1), +vIdeal.toFixed(1), +yaw.toFixed(2)];
+      b.v.set(Math.sin(yaw) * vh, vel * Math.sin(ang), -Math.cos(yaw) * vh);
       J.sfx.whoosh(); J.timeout(() => { if (!fin) nuevaMano(); }, 380);
       mano = null;
     },
@@ -102,11 +102,11 @@ export async function jugar({ contenedor, mascota, sonido }) {
 
   const rimQ = V3(), tmpN = V3(), bmin = V3(), bmax = V3();
   function pasoBola(b, dt) {
-    b.prevY = b.p.y; b.maxY = Math.max(b.maxY || 0, b.p.y);
+    b.prevY = b.p.y;
     J.fis.integrar(b, dt, G);
     // piso
     if (b.p.y - b.r < 0) {
-      const fuerte = b.v.y < -2; if (!b.dbgp) { b.dbgp = 1; (J.dbg2 ||= []).push([+b.p.x.toFixed(1), +b.p.z.toFixed(1), +b.maxY.toFixed(1), b.v0]); }
+      const fuerte = b.v.y < -2;
       J.fis.rebotarSuelo(b, 0, 0.62, 0.02);
       if (fuerte) { J.sfx.rebote(); if (!b.rebotoPiso && !b.anotada) { b.rebotoPiso = true; if (racha) { racha = 0; J.hud.info(''); } } }
     }
@@ -135,7 +135,6 @@ export async function jugar({ contenedor, mascota, sonido }) {
       if (d < 1.1 && d > 0.02) { const k = Math.min(1, d / 0.4) * 9 * dt; b.v.x += dx / d * k * Math.min(d, 1); b.v.z += dz / d * k * Math.min(d, 1); }
     }
     // puntaje: cruza el plano del aro hacia abajo estando adentro
-    if (b.prevY > H.y && b.p.y <= H.y && !b.cruzo) { b.cruzo = true; (J.dbg ||= []).push([+(b.p.x - H.x).toFixed(2), +(b.p.z - (BZ + 0.06 + RIM_DZ)).toFixed(2), b.rimHit]); }
     if (!b.anotada && b.prevY > H.y && b.p.y <= H.y && b.v.y < 0 && Math.hypot(b.p.x - H.x, b.p.z - (BZ + 0.06 + RIM_DZ)) < R - 0.08) {
       b.anotada = true; encesto(b);
     }
@@ -181,6 +180,6 @@ export async function jugar({ contenedor, mascota, sonido }) {
   }
   J.post = (dt, t) => { if (fin || J.terminado) updateComun(dt, t); };
   J.debugTiempo = (v) => { tiempo = v; };
-  J.estado = () => ({ dbg: J.dbg, dbg2: J.dbg2, tiempo, aciertos, racha, bolas: bolas.length, hx: H.x });
+  J.estado = () => ({ tiempo, aciertos, racha, bolas: bolas.length, hx: H.x });
   return J.fin;
 }

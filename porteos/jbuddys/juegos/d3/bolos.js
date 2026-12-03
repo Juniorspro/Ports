@@ -82,7 +82,7 @@ export async function jugar({ contenedor, mascota, sonido }) {
 
   // ---- mascota ----
   const pet = await J.cargarMascota({ alto: 1.1, anim: null });
-  pet.grupo.position.set(2.05, -0.34, 1.6); pet.grupo.rotation.y = -0.45;
+  pet.grupo.position.set(2.0, -0.34, 2.2); pet.grupo.rotation.y = -0.45;
 
   // ---- estado del juego ----
   let ronda = 1, tiro = 1, fase = 'apuntar', espera = 0, derribadosRonda = 0, ultimo = 0, tCam = 9.2, primerTiro = true;
