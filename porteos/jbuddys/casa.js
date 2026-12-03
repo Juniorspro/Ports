@@ -362,15 +362,18 @@ export function crearCasa({ scene, renderer, mobile = false }) {
   const E = { raiz, pared: 'crema', piso: 'madera', ext: {}, glb: {}, f: 1 };
 
   /* luces: hemisferio + sol cálido con sombras suaves + relleno frío desde la ventana */
-  const hemi = new THREE.HemisphereLight(0xfff1dc, 0xc9a77c, 0.7);
-  const key = new THREE.DirectionalLight(0xffe0b4, 2.4);
+  // luz de juego móvil: principal cálida (con sombras) + relleno suave del otro lado + dos contornos (rim) detrás que recortan la silueta
+  const hemi = new THREE.HemisphereLight(0xfff1dc, 0xc9a77c, 0.5);
+  const key = new THREE.DirectionalLight(0xffdcae, 2.2);
   key.position.set(-2.2, 4.6, 4.8); key.target.position.set(0, 0.6, 0);
-  key.castShadow = true; key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 5;
+  key.castShadow = true; key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.03; key.shadow.radius = 4;
   Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 3.2, bottom: -1.6, near: 1, far: 14 }); key.shadow.camera.updateProjectionMatrix();
-  const rim = new THREE.DirectionalLight(0xbfd9ff, 0.55); rim.position.set(1.8, 3.2, -3.2); rim.target.position.set(0, 1, 0);
+  const fill = new THREE.DirectionalLight(0xdfe7ff, 0.6); fill.position.set(3.4, 1.8, 4.2); fill.target.position.set(0, 0.8, 0.3); // relleno: levanta la sombra de la cara sin lavarla
+  const rim = new THREE.DirectionalLight(0xcfe4ff, 1.5); rim.position.set(2.4, 2.6, -3.0); rim.target.position.set(0, 0.9, 0.35); // contorno frío, derecha
+  const rim2 = new THREE.DirectionalLight(0xffd8c2, 1.1); rim2.position.set(-2.6, 2.2, -3.0); rim2.target.position.set(0, 0.9, 0.35); // contorno cálido, izquierda
   const luna = new THREE.DirectionalLight(0x8fa6e8, 0); luna.position.set(0.5, 3, -3); luna.target.position.set(0, 1, 0);
   const lampL = new THREE.PointLight(0xffc98a, 0, 6, 2);
-  raiz.add(hemi, key, key.target, rim, rim.target, luna, luna.target, lampL);
+  raiz.add(hemi, key, key.target, fill, fill.target, rim, rim.target, rim2, rim2.target, luna, luna.target, lampL);
 
   /* paredes */
   const matPared = M('#ffffff', { rough: 0.95, env: 0.2 }), matZoc = M('#ffffff', { rough: 0.6, env: 0.3 });
@@ -479,9 +482,9 @@ export function crearCasa({ scene, renderer, mobile = false }) {
   E.luz = (f) => {
     E.f = f; const lampOn = !E.estado || (E.estado.tengo.includes('lampara') && !E.estado.off.includes('lampara'));
     const dia = f > 0.6, k = f;
-    hemi.intensity = lerp(0.14, 0.7, k); hemi.color.set(dia ? 0xfff1dc : 0x8e9bd0);
-    key.intensity = lerp(0.12, 2.4, k); key.color.set(dia ? 0xffe0b4 : 0x7f90d8);
-    rim.intensity = lerp(0.1, 0.55, k); luna.intensity = lerp(0.8, 0, k);
+    hemi.intensity = lerp(0.14, 0.5, k); hemi.color.set(dia ? 0xfff1dc : 0x8e9bd0);
+    key.intensity = lerp(0.12, 2.2, k); key.color.set(dia ? 0xffdcae : 0x7f90d8);
+    fill.intensity = lerp(0.12, 0.6, k); rim.intensity = lerp(0.35, 1.5, k); rim2.intensity = lerp(0.2, 1.1, k); luna.intensity = lerp(0.8, 0, k);
     lampL.intensity = lampOn ? lerp(11, 0, k * k) : 0; lampL.color.set(0xffc98a);
     glowL.material.opacity = lampOn ? lerp(0.9, 0.0, Math.min(1, k * 1.6)) : 0;
     const ba = lamp.getObjectByName('bulbo'), pant = lamp.getObjectByName('pantalla');

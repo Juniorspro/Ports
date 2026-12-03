@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>JBuddys</title>
-<meta name="theme-color" content="#b2865a">
+<meta name="theme-color" content="#173c9e">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -24,9 +24,11 @@
   <canvas id="fx"></canvas>
 
   <div id="hud">
-    <div class="sup" id="sup"></div>
-    <div class="mons" id="mons"></div>
-    <button class="chip pet" id="chipPet" aria-label="Habilidades"><span class="lvl"><small>Nv</small><span id="lvl">1</span></span><span class="info"><b id="petNombre">...</b><small id="petFase">Fase 1</small><span class="xp"><i id="xpFill"></i></span></span></button>
+    <div class="f1"><div id="mons"></div><div id="sup"></div></div>
+    <div class="f2">
+      <button class="chip pet" id="chipPet" aria-label="Habilidades"><span class="lvl"><small>Nv</small><span id="lvl">1</span></span><span class="info"><b id="petNombre">...</b><small id="petFase">Fase 1</small><span class="xp"><i id="xpFill"></i></span></span></button>
+      <div id="mons2"></div>
+    </div>
   </div>
 
   <div id="burbuja"></div>
@@ -35,6 +37,7 @@
   <div id="hint"></div>
   <div id="despertar"><b>Tocá para despertar</b></div>
 
+  <div id="izq"></div>
   <div id="derecha"></div>
   <div id="bandeja"></div>
   <div id="amigos"></div>

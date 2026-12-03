@@ -1,4 +1,4 @@
-// el catálogo de los 16 JBuddys: 3 fases cada uno (glb/<id>_<fase>_<variante>.glb). tipo: humanoide (con esqueleto,
+// el catálogo de los 21 JBuddys (los 5 astronautas repiten el mismo GLB en las 3 fases): 3 fases cada uno (glb/<id>_<fase>_<variante>.glb). tipo: humanoide (con esqueleto,
 // pies en y=0), objeto (sin esqueleto, centrado en el origen) o cubos (armado con bloques, muy liviano)
 export const MASCOTAS = [
  {
@@ -159,6 +159,56 @@ export const MASCOTAS = [
    "glb/no_signal_1_tv_backrooms.glb",
    "glb/no_signal_2_compu_roblox.glb",
    "glb/no_signal_3_tv_triste_roblox.glb"
+  ]
+ },
+ {
+  "id": "astronauta_pelado",
+  "nombre": "Astronauta Pelado",
+  "tipo": "humanoide",
+  "fases": [
+   "glb/astronauta_pelado.glb",
+   "glb/astronauta_pelado.glb",
+   "glb/astronauta_pelado.glb"
+  ]
+ },
+ {
+  "id": "astronauta_serio",
+  "nombre": "Astronauta Serio",
+  "tipo": "humanoide",
+  "fases": [
+   "glb/astronauta_serio.glb",
+   "glb/astronauta_serio.glb",
+   "glb/astronauta_serio.glb"
+  ]
+ },
+ {
+  "id": "astronauta_colorado",
+  "nombre": "Astronauta Colorado",
+  "tipo": "humanoide",
+  "fases": [
+   "glb/astronauta_colorado.glb",
+   "glb/astronauta_colorado.glb",
+   "glb/astronauta_colorado.glb"
+  ]
+ },
+ {
+  "id": "astronauta_lentes",
+  "nombre": "Astronauta Lentes",
+  "tipo": "humanoide",
+  "fases": [
+   "glb/astronauta_lentes.glb",
+   "glb/astronauta_lentes.glb",
+   "glb/astronauta_lentes.glb"
+  ]
+ },
+ {
+  "id": "astronauta_sonriente",
+  "nombre": "Astronauta Sonriente",
+  "tipo": "humanoide",
+  "fases": [
+   "glb/astronauta_sonriente.glb",
+   "glb/astronauta_sonriente.glb",
+   "glb/astronauta_sonriente.glb"
   ]
  }
 ];

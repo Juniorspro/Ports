@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MASCOTAS, mascota } from './mascotas.js';
 import { crearCasa, PAREDES, PISOS } from './casa.js';
+import { crearPost } from './post.js';
 import { COMIDAS, IDS_COMIDA, sondear as sondearComida, iconoHtml, modelo3D } from './comida.js';
 
 /* ====================== utilidades ====================== */
@@ -131,11 +132,13 @@ const HUEVO_SVG = `<svg class="hv" viewBox="0 0 90 100" aria-hidden="true"><defs
 
 /* ---- íconos propios en PNG (ui/iconos/*.png, generados con Rezona Lab): se usan dentro de un <svg> para conservar los tamaños de CSS ---- */
 (() => {
-  const png = (f) => `<svg viewBox="0 0 32 32" data-png="${f}"><image href="ui/iconos/${f}.png" width="32" height="32"/></svg>`;
-  for (const f of ['ajustes', 'album', 'armario', 'banio', 'casa', 'charla', 'cine', 'comida', 'dormir', 'jugar', 'microfono', 'mimos', 'oro', 'plata', 'rayo', 'regalo', 'salud', 'tareas', 'tienda']) ICON[f] = png(f);
+  const png = (f, d = 'iconos3') => `<svg viewBox="0 0 32 32" data-png="${f}"><image href="ui/${d}/${f}.png" width="32" height="32"/></svg>`;
+  for (const f of ['armario', 'cine', 'salud']) ICON[f] = png(f, 'iconos'); // los que no tienen versión nueva
+  for (const f of ['ajustes', 'album', 'bailar', 'banio', 'calendario', 'casa', 'charla', 'corona', 'correr', 'dormir', 'juegos', 'mimos', 'minijuegos', 'mochila', 'oro', 'plata', 'rayo', 'regalo', 'repetir', 'robot', 'tareas', 'tienda']) ICON[f] = png(f);
+  ICON.comer = png('comer'); ICON.comida = ICON.comer;
   ICON.rayoPremium = png('rayo_premium'); ICON.rayo_premium = ICON.rayoPremium;
-  const alias = { misiones: 'tareas', juegos: 'jugar', comer: 'comida', banar: 'banio', mic: 'microfono', hablar: 'charla' };
-  for (const [a, f] of Object.entries(alias)) ICON[a] = png(f);
+  const alias = { misiones: 'tareas', jugar: 'juegos', banar: 'banio', mic: 'repetir', hablar: 'charla', baile: 'bailar' };
+  for (const [al, f] of Object.entries(alias)) ICON[al] = png(f);
 })();
 /* ====================== estado y persistencia ====================== */
 // Un solo JBuddy por usuario. 6 habilidades (0-100), 4 monedas, adornos, casa, tareas.
@@ -350,6 +353,9 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // reflejos suaves (RoomEnvironment)
 const MOVIL = matchMedia('(pointer:coarse)').matches;
 const casa = crearCasa({ scene, renderer, mobile: MOVIL }); // luces (hemisférica + sol cálido con sombras suaves), cuarto y muebles
+const post = crearPost({ renderer, scene, camera, movil: MOVIL }); // bloom suave + color + OutputPass; se apaga en Ajustes o solo si el celular no da los cuadros
+if (TEST || Q.get('post')) post.auto = false;
+if (Q.get('post') === '0') post.setActivo(false);
 
 const T = (color, extra = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...extra }); m.envMapIntensity = 0.5; return m; };
 const lienzo = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -387,6 +393,7 @@ function liberar(obj) {
   });
 }
 const PET_H = 1.5;
+const ANISO_PET = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 let maxAncho = 1.3; // lo recalcula encuadrar()
 const POS_PET = new THREE.Vector3(0, 0, 0.35);
 let P = null; // mascota en pantalla
@@ -409,6 +416,7 @@ function armarPet(gltf, entrada) {
   mats.forEach((mt) => { if (mt.envMapIntensity !== undefined) mt.envMapIntensity = 0.8; if (mt.emissive) { mt._emi0 = mt.emissive.clone(); mt._emiI0 = mt.emissiveIntensity; } });
   const clips = {};
   gltf.animations.forEach((a) => { clips[a.name] = a; });
+  if (entrada.tipo === 'humanoide') m.userData.chibi = suavizarClips(gltf.animations, m);
   const bailes = Object.keys(clips).filter((n) => n.startsWith('baile') || n.startsWith('oiia'));
   const mixer = new THREE.AnimationMixer(m);
   const pet = { entrada, root, bob, model: m, mixer, clips, bailes, ojos, boca, mats, raw: { size, ctr, minY: box.min.y }, tipo: entrada.tipo,
@@ -435,7 +443,14 @@ function prepararModelo(model) {
     if (!(o.isMesh || o.isSkinnedMesh)) return;
     const cara = o.name.startsWith('cara_');
     o.castShadow = !cara; o.receiveShadow = !cara;
-    (Array.isArray(o.material) ? o.material : [o.material]).forEach((mt) => { if (mt && mt.envMapIntensity !== undefined) mt.envMapIntensity = 0.8; });
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((mt) => {
+      if (!mt) return;
+      if (mt.envMapIntensity !== undefined) mt.envMapIntensity = 0.8;
+      // texturas nítidas de lado (con la anisotropía por defecto las costuras y rayas se empastan al verlas en ángulo)
+      for (const k of ['map', 'emissiveMap', 'roughnessMap']) if (mt[k] && mt[k].anisotropy < ANISO_PET) { mt[k].anisotropy = ANISO_PET; mt[k].needsUpdate = true; }
+      // ojos y boca son parches pegados a la cara: se pintan encima sin competir en profundidad (sin parpadeos ni rayas) y sin tapar la sombra
+      if (cara) { mt.depthWrite = false; mt.polygonOffset = true; mt.polygonOffsetFactor = -2; mt.polygonOffsetUnits = -2; o.renderOrder = 2; }
+    });
   });
   return model;
 }
@@ -455,6 +470,84 @@ function apuntarHueso(m, hueso, hijo, dir) { // gira el hueso para que hueso->hi
   hueso.quaternion.copy(pq.multiply(d.multiply(wq)));
   hueso.updateMatrixWorld(true);
 }
+/* ---- clips hechos para astronautas: en los chibi (cabeza enorme) doblan columna y cuello de más y la cabeza "se cae" ---- */
+const _qr = new THREE.Quaternion(), _qk = new THREE.Quaternion();
+function suavizarClips(anims, m) {
+  const B = huesosDe(m); if (!B.head || !B.neck || !B.hips) return null;
+  m.updateMatrixWorld(true);
+  const top = (B.headend || B.head).getWorldPosition(new THREE.Vector3()).y, ny = B.neck.getWorldPosition(new THREE.Vector3()).y;
+  const ratio = (top - ny) / Math.max(top, 1e-3); // cuánto de la altura es cabeza (0,2 en un adulto, 0,35+ en los chibi)
+  const ch = clamp((ratio - 0.2) / 0.15, 0, 1); if (ch <= 0) return { ratio, ch };
+  const K = { hips: 0.7, spine: 0.55, spine01: 0.55, spine02: 0.55, neck: 0.55, head: 0.65 };
+  for (const a of anims) for (const tr of a.tracks) {
+    const p = tr.name.split('.'); if (p[1] !== 'quaternion') continue;
+    const k = K[p[0].replace(/^mixamorig[:_]?/i, '').replace(/[\s_.:-]/g, '').toLowerCase()]; if (!k) continue;
+    const hueso = B[p[0].replace(/^mixamorig[:_]?/i, '').replace(/[\s_.:-]/g, '').toLowerCase()]; if (!hueso) continue;
+    _qr.copy(hueso.quaternion); const f = 1 - ch * (1 - k), v = tr.values;
+    for (let i = 0; i < v.length; i += 4) { _qk.fromArray(v, i); _qk.copy(_qr).slerp(_qk, f); _qk.toArray(v, i); }
+  }
+  return { ratio, ch };
+}
+/* ---- brazos vs torso: se mide con la malla skineada real (no a ojo) para que las manos no atraviesen el cuerpo ---- */
+const _vs = new THREE.Vector3();
+function sondaBrazos(m, B) {
+  let sm = null; m.traverse((o) => { if (o.isSkinnedMesh && (!sm || o.geometry.attributes.position.count > sm.geometry.attributes.position.count)) sm = o; });
+  if (!sm || !B.leftarm || !B.rightarm) return null;
+  const g = sm.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = sm.skeleton.bones;
+  const cat = bones.map((b) => { for (let p = b; p && p !== m; p = p.parent) { const n = p.name.replace(/^mixamorig[:_]?/i, '').replace(/[\s_.:-]/g, '').toLowerCase(); if (n === 'leftshoulder' || n === 'leftarm') return 1; if (n === 'rightshoulder' || n === 'rightarm') return 2; } return /^(mixamorig[:_]?)?(hips|spine|(left|right)(up)?leg|(left|right)(foot|toe))/i.test(b.name.replace(/[\s_.:-]/g, '')) ? 3 : 0; });
+  m.updateMatrixWorld(true); sm.skeleton.update();
+  const S = { sm, idx: [[], [], []], tol: 0, H: 1, yCut: 0, nb: 48, y0: 0, dy: 1, theta: 0, corr: [0, 0], largo: 0.3, lado: [1, -1] };
+  const wp = new THREE.Vector3(); B.leftarm.getWorldPosition(wp); m.worldToLocal(wp);
+  const cuenta = [0, 0, 0];
+  for (let i = 0; i < pos.count; i++) {
+    let a = 0, b = 0, c3 = 0; for (let k = 0; k < 4; k++) { const c = cat[[si.getX, si.getY, si.getZ, si.getW][k].call(si, i)], w = [sw.getX, sw.getY, sw.getZ, sw.getW][k].call(sw, i); if (c === 1) a += w; else if (c === 2) b += w; else if (c === 3) c3 += w; }
+    const t = a > 0.6 ? 1 : b > 0.6 ? 2 : (a + b < 0.05 && c3 > 0.7 ? 0 : -1); // 0 = torso/cadera/piernas (sin cabeza ni orejas)
+    if (t < 0) continue;
+    cuenta[t]++; if (cuenta[t] % (t === 0 ? 14 : 7) === 0) S.idx[t].push(i);
+  }
+  let ymin = 1e9, ymax = -1e9;
+  for (const t of [0, 1, 2]) for (const i of S.idx[t]) { posSkin(S, m, i, _vs); ymin = Math.min(ymin, _vs.y); ymax = Math.max(ymax, _vs.y); }
+  S.H = ymax - ymin; S.yCut = wp.y - S.H * 0.05; S.tol = S.H * 0.006; S.largo = Math.max(S.H * 0.15, wp.y - (ymin + S.H * 0.35));
+  S.y0 = ymin - S.H * 0.02; S.dy = S.H * 1.1 / S.nb; S.mx = [new Float32Array(S.nb), new Float32Array(S.nb), new Float32Array(S.nb), new Float32Array(S.nb)];
+  return S;
+}
+function posSkin(S, m, i, out) { // posición del vértice i skineado, en coordenadas del modelo
+  out.fromBufferAttribute(S.sm.geometry.attributes.position, i); S.sm.applyBoneTransform(i, out); out.applyMatrix4(S.sm.matrixWorld); return m.worldToLocal(out);
+}
+// profundidad (unidades del modelo) con que cada brazo está metido en el torso: [izq, der]; > 0 = atraviesa
+// (sólo cuenta si el vértice del brazo cae dentro de la caja del torso en ese alto: un brazo adelante del pecho no atraviesa)
+function medirBrazos(S, m) {
+  m.updateMatrixWorld(true); S.sm.skeleton.update();
+  const mxP = S.mx[0].fill(0), mxN = S.mx[1].fill(0), zi = S.mx[2].fill(1e9), za = S.mx[3].fill(-1e9), nb = S.nb;
+  for (const i of S.idx[0]) { posSkin(S, m, i, _vs); const b = Math.floor((_vs.y - S.y0) / S.dy); if (b < 0 || b >= nb) continue; if (_vs.x > 0) mxP[b] = Math.max(mxP[b], _vs.x); else mxN[b] = Math.max(mxN[b], -_vs.x); zi[b] = Math.min(zi[b], _vs.z); za[b] = Math.max(za[b], _vs.z); }
+  const res = [0, 0], mz = S.H * 0.015;
+  for (const [t, k] of [[1, 0], [2, 1]]) {
+    for (const i of S.idx[t]) {
+      posSkin(S, m, i, _vs); if (_vs.y > S.yCut) continue;
+      const b = Math.floor((_vs.y - S.y0) / S.dy), lat = Math.abs(_vs.x), sg = _vs.x > 0;
+      let lim = 0, z0 = 1e9, z1 = -1e9; for (let d = -1; d <= 1; d++) { const bb = b + d; if (bb >= 0 && bb < nb) { lim = Math.max(lim, sg ? mxP[bb] : mxN[bb]); z0 = Math.min(z0, zi[bb]); z1 = Math.max(z1, za[bb]); } }
+      if (_vs.z < z0 + mz || _vs.z > z1 - mz) continue;
+      res[k] = Math.max(res[k], lim - lat);
+    }
+  }
+  return res;
+}
+const _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion();
+function corregirBrazos(pet, dt) { // cada cuadro: si el brazo cuelga y se mete en el torso (clips, vaivén del reposo), lo abre lo justo
+  const I = pet.idle, S = I && I.sonda; if (!S || S.nocorr) return;
+  const pens = medirBrazos(S, pet.model);
+  [['leftarm', 0], ['rightarm', 1]].forEach(([n, k]) => {
+    const e = I.L[n]; if (!e) return;
+    e.h.getWorldPosition(_va); const f = I.L[k ? 'rightforearm' : 'leftforearm']; let cuelga = false;
+    if (f) { f.h.getWorldPosition(_vb); _vb.sub(_va).normalize(); cuelga = _vb.y < -0.6; }
+    const want = cuelga && pens[k] > S.tol ? Math.min(0.7, (pens[k] - S.tol) / S.largo * 1.25) : 0;
+    S.corr[k] += (want - S.corr[k]) * Math.min(1, dt * 14);
+    if (S.corr[k] < 0.003) return;
+    const wq = e.h.parent.getWorldQuaternion(_qc), pqi = _qd.copy(wq).invert();
+    _q1.setFromAxisAngle(I.fw, S.corr[k] * S.lado[k]);
+    e.h.quaternion.premultiply(_q2.copy(pqi).multiply(_q1).multiply(wq));
+  });
+}
 // deja el modelo en pose relajada (brazos abajo) y devuelve los datos para animar el reposo; null si no es un esqueleto humanoide
 function prepararIdle(m) {
   const B = huesosDe(m);
@@ -466,16 +559,33 @@ function prepararIdle(m) {
   if (B.headfront) { const pf = B.headfront.getWorldPosition(new THREE.Vector3()).sub(pc); pf.y = 0; if (pf.length() > 1e-4) fw = pf.normalize(); }
   const up = new THREE.Vector3(0, 1, 0);
   const lados = [[brI, fI, B.lefthand], [brD, fD, B.righthand]];
-  for (const [br, fo, mano] of lados) {
-    const pb = br.getWorldPosition(new THREE.Vector3());
-    const lado = Math.sign(pb.x - pc.x) || 1;
-    // la malla del brazo está pesada a medias con la clavícula: si no se baja, queda en "A" aunque el hueso esté abajo
-    const cla = br.parent && /shoulder|clavicle/i.test(br.parent.name) ? br.parent : null;
-    if (cla) apuntarHueso(m, cla, br, new THREE.Vector3(lado * 0.74, -0.67, 0).addScaledVector(fw, 0.05).normalize());
-    const dB = new THREE.Vector3(lado * 0.14, -1, 0).addScaledVector(fw, 0.04).normalize();
-    apuntarHueso(m, br, fo, dB);
-    if (mano) { const dF = dB.clone().addScaledVector(fw, 0.42).addScaledVector(new THREE.Vector3(lado, 0, 0), -0.05).normalize(); apuntarHueso(m, fo, mano, dF); }
+  const sonda = sondaBrazos(m, B); // mide la malla real (torso y brazos) para abrir los brazos lo justo
+  const poner = (th, ph = 0) => { // th: ángulo (rad) del brazo respecto de la vertical; ph: apertura extra del antebrazo
+    for (const [br, fo, mano] of lados) {
+      const pb = br.getWorldPosition(new THREE.Vector3());
+      const lado = Math.sign(pb.x - pc.x) || 1;
+      // la malla del brazo está pesada a medias con la clavícula: si no se baja, queda en "A" aunque el hueso esté abajo
+      const cla = br.parent && /shoulder|clavicle/i.test(br.parent.name) ? br.parent : null;
+      if (cla) apuntarHueso(m, cla, br, new THREE.Vector3(lado * 0.74, -0.67, 0).addScaledVector(fw, 0.05).normalize());
+      const dB = new THREE.Vector3(lado * Math.tan(th), -1, 0).addScaledVector(fw, 0.04).normalize();
+      apuntarHueso(m, br, fo, dB);
+      if (mano) { const dF = dB.clone().addScaledVector(fw, 0.42).addScaledVector(new THREE.Vector3(lado, 0, 0), -0.05 + ph).normalize(); apuntarHueso(m, fo, mano, dF); }
+    }
+    m.updateMatrixWorld(true);
+  };
+  let theta = 0.14, fi = 0; // por defecto (~8°); con sonda se busca la pose más cerrada que deja brazos y manos afuera del cuerpo
+  if (sonda) {
+    poner(0.14); sonda.penAntes = Math.max(...medirBrazos(sonda, m)); // pose vieja (8°) para comparar
+    let mejor = 1e9, costo = 1e9;
+    for (let ph = 0; ph <= 0.4 + 1e-6; ph += 0.1) for (let th = 0.1; th <= 0.52 + 1e-6; th += 0.03) {
+      poner(th, ph); const p = Math.max(...medirBrazos(sonda, m)), c = th + ph * 0.5;
+      if (p <= sonda.tol ? c < costo : (costo === 1e9 && p < mejor)) { if (p <= sonda.tol) costo = c; mejor = p; theta = th; fi = ph; }
+      if (p <= sonda.tol) break; // con este antebrazo ya cabe: no hace falta abrir más
+    }
+    sonda.theta = theta; sonda.fi = fi; poner(theta, fi); sonda.pen = Math.max(...medirBrazos(sonda, m));
+    sonda.lado = lados.map(([br]) => Math.sign(br.getWorldPosition(new THREE.Vector3()).x - pc.x) || 1);
   }
+  poner(theta, fi);
   m.updateMatrixWorld(true);
   const lista = {}; // por hueso: rotación en reposo y rotación mundial del padre en reposo
   for (const k of ['hips', 'spine', 'spine01', 'spine02', 'neck', 'head', 'leftarm', 'rightarm', 'leftforearm', 'rightforearm', 'lefthand', 'righthand', 'leftshoulder', 'rightshoulder']) {
@@ -484,7 +594,7 @@ function prepararIdle(m) {
     lista[k].pqi = lista[k].pq.clone().invert();
   }
   const right = new THREE.Vector3().crossVectors(up, fw).normalize(); // eje "derecha" del modelo
-  return { L: lista, up, fw, right, t0: Math.random() * 20, w: 1, look: { yaw: 0, pit: 0, ty: 0, tp: 0, next: 2.5 }, nod: { t: 0, next: 5 }, side: { dir: 1, v: 0 } };
+  return { L: lista, up, fw, right, sonda, t0: Math.random() * 20, w: 1, look: { yaw: 0, pit: 0, ty: 0, tp: 0, next: 2.5 }, nod: { t: 0, next: 5 }, side: { dir: 1, v: 0 } };
 }
 const _eo = new THREE.Quaternion();
 function girarMundo(I, k, ax, ay, az) { // rotación de (ax,ay,az) rad sobre los ejes del modelo (derecha, arriba, frente), aplicada sobre el reposo
@@ -583,10 +693,10 @@ let topUI = 130, botUI = 200, enMitad = false;
 function encuadrar() {
   const w = cont.clientWidth, h = cont.clientHeight;
   if (!w || !h) return;
-  renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * ESC.k, 2.5)); renderer.setSize(w, h, false);
+  renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * ESC.k, 2.5)); renderer.setSize(w, h, false); post.setSize(w, h, renderer.getPixelRatio());
   camera.aspect = w / h;
   const hud = $('#hud');
-  if (enMitad) { topUI = 46; botUI = h * 0.62 + 2; } else { botUI = 150 + (cont.classList.contains('corto') ? 0 : 0); topUI = (hud ? hud.offsetHeight : 128) + 4; }
+  if (enMitad) { topUI = 46; botUI = h * (tabActual === 'charla' ? 0.54 : 0.62) + 2; } else { botUI = 128; topUI = (hud ? hud.offsetHeight : 128) + 4; }
   const libre = h - topUI - botUI;
   const petPx = Math.min(libre * 0.62, h * 0.32);
   const visH = (PET_H * h) / petPx;
@@ -989,31 +1099,42 @@ function posBurbuja() {
 
 /* ====================== HUD, barra de abajo, paneles ====================== */
 const STATS = [['hambre', 'Hambre'], ['alegria', 'Alegría'], ['energia', 'Energía'], ['limpieza', 'Limpieza']];
-const BARRA = [['jugar', 'Jugar', 'jugar', 'alegria'], ['comer', 'Comer', 'comida', 'hambre'], ['dormir', 'Dormir', 'dormir', 'energia']];
-const SUP = [['tienda', 'Compras', 'tienda'], ['ajustes', 'Ajustes', 'ajustes']];
-const DER = [['charla', 'Charla', 'charla'], ['banar', 'Bañar', 'banio'], ['tareas', 'Tareas', 'tareas'], ['regalos', 'Regalos', 'regalo']];
+const TABS = [['casa', 'Casa', 'casa'], ['tareas', 'Tareas', 'tareas'], ['juegos', 'Juegos', 'juegos'], ['tienda', 'Tienda', 'tienda'], ['album', 'Álbum', 'album'], ['ajustes', 'Ajustes', 'ajustes']];
+const ACC = [['comer', 'Comer', 'comer', 'hambre'], ['minijuegos', 'Minijuegos', 'minijuegos', 'alegria'], ['bailar', 'Bailar', 'bailar', null], ['dormir', 'Dormir', 'dormir', 'energia'], ['repetir', 'Repetir', 'repetir', null]];
+const SUP = [['regalo', 'Regalo', 'regalo'], ['calendario', 'Calendario', 'calendario'], ['ajustes', 'Ajustes', 'ajustes']];
+const DER = [['charla', 'Charla', 'charla'], ['mimos', 'Mimos', 'mimos'], ['banar', 'Bañar', 'banio']];
 const MON = [['plata', 'Plata', 'plata', 'Se gana en los juegos'], ['oro', 'Oro', 'oro', 'Se gana peleando en JXMod'], ['rayos', 'Rayos', 'rayo', 'Se ganan completando tareas'], ['rayos_premium', 'Rayos premium', 'rayoPremium', 'Sirven para subir habilidades']];
 const PANELES = ['tareas', 'juegos', 'tienda', 'album', 'ajustes', 'habs', 'regalos', 'charla'];
 const MITAD = ['tienda', 'habs', 'charla']; // paneles que dejan ver a la mascota arriba
 const monMostrada = { plata: 0, oro: 0, rayos: 0, rayos_premium: 0 };
-const chipMon = ([k, n, i], idAttr = '') => `<button class="chip mon" ${idAttr} data-k="${k}" aria-label="${n}">${ic(i)}<b data-mon="${k}">${monMostrada[k] | 0}</b></button>`;
+const chipMon = ([k, n, i], idAttr = '', mas = false) => `<button class="chip mon" ${idAttr} data-k="${k}" aria-label="${n}"><span class="mi">${ic(i)}</span><b data-mon="${k}">${monMostrada[k] | 0}</b>${mas ? '<span class="mas" data-mas="1" role="button" aria-label="Conseguir ' + n + '">+</span>' : ''}</button>`;
 const chipsMon = () => `<div class="mons mini">${MON.map((m) => chipMon(m)).join('')}</div>`;
 const AROS = '<svg class="anillo-f" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/></svg><svg class="anillo" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22"/></svg>';
 function construirUI() {
   $('#splashHuevo').innerHTML = HUEVO_SVG;
-  $('#mons').innerHTML = MON.map((m) => chipMon(m, `id="chip-${m[0]}"`)).join('');
-  $('#sup').innerHTML = SUP.map(([k, n, i]) => `<button class="rd" data-ir="${k}" aria-label="${n}"><img class="pic" src="ui/iconos/${i}.png" alt=""><span class="et">${n}</span></button>`).join('');
-  $('#barra').innerHTML = BARRA.map(([k, n, i]) => `<button class="big" data-a="${k}" aria-label="${n}"><span class="bola"><img src="ui/iconos/${i}.png" alt=""></span><span class="t">${n}</span><span class="est"><i></i></span></button>`).join('');
-  $('#derecha').innerHTML = DER.map(([k, n, i]) => `<button class="rd" data-d="${k}" aria-label="${n}">${k === 'banar' ? AROS : ''}<img class="pic" src="ui/iconos/${i}.png" alt=""><i class="punto"></i></button>`).join('');
+  $('#mons').innerHTML = MON.slice(0, 2).map((m) => chipMon(m, `id="chip-${m[0]}"`, true)).join('');
+  $('#mons2').innerHTML = MON.slice(2).map((m) => chipMon(m, `id="chip-${m[0]}"`)).join('');
+  $('#sup').innerHTML = SUP.map(([k, n, i]) => `<button class="sq bz" data-ir="${k}" aria-label="${n}"><img class="pic" src="ui/iconos3/${i}.png" alt=""><i class="punto">!</i></button>`).join('');
+  $('#izq').innerHTML = ACC.map(([k, n, i, st]) => `<button class="acc bz" data-a="${k}" ${k === 'repetir' ? 'id="chatMic" title="Mantené apretado y hablá"' : ''} aria-label="${n}"><img src="ui/iconos3/${i}.png" alt=""><span class="t">${n}</span>${st ? '<i class="ins"></i>' : ''}${k === 'repetir' ? '<svg class="anillo" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/></svg>' : ''}</button>`).join('');
+  $('#derecha').innerHTML = DER.map(([k, n, i]) => `<button class="rd bz" data-d="${k}" aria-label="${n}">${k === 'banar' ? AROS : ''}<img class="pic" src="ui/iconos3/${i}.png" alt=""><i class="punto">!</i></button>`).join('');
+  $('#barra').innerHTML = TABS.map(([k, n, i]) => `<button class="tab" data-t="${k}" aria-label="${n}"><img src="ui/iconos3/${i}.png" alt=""><span class="t">${n}</span><i class="punto">!</i></button>`).join('');
   $('#cerrar').innerHTML = ic('cruz');
-  $$('#sup .rd').forEach((b) => b.addEventListener('click', () => { sfx('boton'); irTab(b.dataset.ir); }));
-  $$('#derecha .rd').forEach((b) => b.addEventListener('click', () => { sfx('boton'); const d = b.dataset.d; if (d === 'banar') iniciarBano(); else irTab(d); }));
-  $$('#barra .big').forEach((b) => b.addEventListener('click', () => { sfx('boton'); ({ jugar: abrirJuegos, comer: alternarBandeja, dormir })[b.dataset.a](); }));
+  $$('#sup .sq').forEach((b) => b.addEventListener('click', () => { sfx('boton'); const k = b.dataset.ir; if (k === 'regalo') regaloRapido(); else if (k === 'calendario') irTab('regalos'); else irTab(k); }));
+  $$('#derecha .rd').forEach((b) => b.addEventListener('click', () => { sfx('boton'); const d = b.dataset.d; if (d === 'banar') iniciarBano(); else if (d === 'mimos') mimosBoton(); else irTab(d); }));
+  $$('#izq .acc').forEach((b) => { if (b.dataset.a !== 'repetir') b.addEventListener('click', () => { sfx('boton'); ({ comer: alternarBandeja, minijuegos: abrirJuegos, bailar: jugar, dormir })[b.dataset.a](); }); });
+  $$('#barra .tab').forEach((b) => b.addEventListener('click', () => { sfx('boton'); const k = b.dataset.t; if (k === 'juegos') abrirJuegos(); else irTab(k); }));
+  { // Repetir: mantener apretado y tu JBuddy repite tu voz
+    const mic = $('#chatMic');
+    mic.addEventListener('pointerdown', (e) => { e.preventDefault(); sfx('boton'); empezarGrabar(); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) mic.addEventListener(ev, () => soltarMic());
+    mic.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
   $('#chipPet').addEventListener('click', () => { sfx('boton'); irTab('habs'); });
   $('#cerrar').addEventListener('click', () => { sfx('boton'); irTab(volverA); });
   document.addEventListener('click', (e) => { // tocar una moneda: qué es / ir a habilidades
     const c = e.target.closest('.mon'); if (!c) return;
     const m = MON.find((x) => x[0] === c.dataset.k); sfx('boton');
+    if (e.target.closest('.mas')) { irTab('tienda'); return; }
     if (m[0] === 'rayos_premium') irTab('habs'); else toast(`${m[1]}: ${m[3]}`);
   });
 }
@@ -1038,18 +1159,23 @@ function pintarHUD() {
   }
   animarMonedas(0, true);
   const dorm = !!S.stats.dormido;
-  for (const [k, , , st] of BARRA) {
-    const b = $(`#barra .big[data-a=${k}]`), v = clamp(S.stats[st], 0, 100);
-    $('.est i', b).style.width = Math.max(4, v) + '%';
-    b.classList.toggle('bajo', v < 25); b.title = STATS.find((s) => s[0] === st)[1] + ': ' + Math.round(v);
+  for (const [k, , , st] of ACC) {
+    const b = $(`#izq .acc[data-a=${k}]`); if (!b) continue;
+    if (st) {
+      const v = clamp(S.stats[st], 0, 100);
+      const ins = $('.ins', b); ins.textContent = Math.round(v); ins.classList.toggle('bajo', v < 25);
+      b.classList.toggle('bajo', v < 25); b.title = STATS.find((x) => x[0] === st)[1] + ': ' + Math.round(v);
+    }
     b.classList.toggle('bloq', dorm && k !== 'dormir');
   }
-  const bd = $('#barra .big[data-a=dormir]');
+  const bd = $('#izq .acc[data-a=dormir]');
   bd.querySelector('.t').textContent = dorm ? 'Despertar' : 'Dormir'; bd.classList.toggle('sol', dorm);
   const bb = $('#derecha .rd[data-d=banar]'), lv = clamp(S.stats.limpieza, 0, 100);
   bb.style.setProperty('--v', lv.toFixed(0)); bb.classList.toggle('bajo', lv < 25); bb.title = 'Limpieza: ' + Math.round(lv);
-  $('#derecha .rd[data-d=tareas] .punto').classList.toggle('on', hayTareaLista());
-  $('#derecha .rd[data-d=regalos] .punto').classList.toggle('on', regaloListo('diario') || regaloListo('semanal'));
+  const rl = regaloListo('diario') || regaloListo('semanal');
+  $('#barra .tab[data-t=tareas] .punto').classList.toggle('on', hayTareaLista());
+  $('#sup [data-ir=regalo] .punto').classList.toggle('on', rl);
+  $('#sup [data-ir=calendario] .punto').classList.toggle('on', rl);
   cont.classList.toggle('dormido', dorm);
 }
 const PINTORES = () => ({ charla: pintarCharla, tareas: pintarTareas, juegos: pintarJuegos, tienda: pintarTienda, album: pintarAlbum, ajustes: pintarAjustes, habs: pintarHabs, regalos: pintarRegalos });
@@ -1070,7 +1196,9 @@ function irTab(t, forzar = false) {
   cont.classList.toggle('enPanel', !vistaCasa);
   $('#hud').style.opacity = vistaCasa ? 1 : 0;
   $('#hud').style.pointerEvents = vistaCasa ? '' : 'none';
-  const ce = $('#cerrar'); ce.classList.toggle('on', !vistaCasa); ce.style.top = MITAD.includes(t) ? 'calc(38% - 22px)' : '12px';
+  const ce = $('#cerrar'); ce.classList.toggle('on', !vistaCasa); ce.style.top = MITAD.includes(t) ? `calc(${t === 'charla' ? '46%' : '38%'} - 22px)` : '12px';
+  const tabOn = TABS.some((x) => x[0] === t) ? t : 'casa';
+  $$('#barra .tab').forEach((b) => b.classList.toggle('on', b.dataset.t === tabOn));
   enMitad = MITAD.includes(t);
   encuadrar();
   if (t === 'tienda') pedirThumbsAdornos();
@@ -1081,17 +1209,14 @@ function irTab(t, forzar = false) {
 const TONO_VOZ = {
   morty: [1.06, 1.24], rick: [1.0, 1.15], steven: [1.08, 1.28], hello_kitty: [1.13, 1.42], cinnamoroll: [1.12, 1.4], marshmello: [1.03, 1.2], my_melody: [1.14, 1.43], messi: [1.05, 1.22],
   mrbeast: [1.02, 1.18], mr_bean: [1.07, 1.26], tung_tung_sahur: [1.0, 1.16], keys: [1.04, 1.3], pusheen: [1.14, 1.44], gato_oiia: [1.15, 1.45], steve_minecraft: [1.0, 1.15], no_signal: [1.02, 1.21],
+  astronauta_pelado: [1.08, 1.27], astronauta_serio: [1.0, 1.14], astronauta_colorado: [1.1, 1.3], astronauta_lentes: [1.05, 1.2], astronauta_sonriente: [1.12, 1.38],
 };
 const chatH = []; // { r: 'u' | 'b', t, err? }
 let charlando = false, hablaGen = 0;
 function pintarCharla() {
   const p = $('#p-charla'), e = entrada(); if (!p || !e) return;
   if (!p.querySelector('.chatLog')) {
-    p.innerHTML = `<div class="cab"><h2>${ic('charla')}<span id="chatTit"></span></h2></div><div class="chatLog" id="chatLog"></div><div class="chatSug" id="chatSug"></div><p class="nota" style="margin:-2px 2px 4px">Mantené apretado el micrófono y tu JBuddy repite lo que decís con su voz.</p><form class="chatIn" id="chatForm" autocomplete="off"><button type="button" class="mic" id="chatMic" aria-label="Repetir mi voz" title="Mantené apretado y hablá">${ic('microfono')}<svg class="anillo" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/></svg></button><input id="chatIn" type="text" maxlength="160" placeholder="Escribile a tu JBuddy" enterkeyhint="send"><button class="btn chico" type="submit" id="chatBtn">Enviar</button></form>`;
-    const mic = $('#chatMic');
-    mic.addEventListener('pointerdown', (e) => { e.preventDefault(); sfx('boton'); empezarGrabar(); });
-    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) mic.addEventListener(ev, () => soltarMic());
-    mic.addEventListener('contextmenu', (e) => e.preventDefault());
+    p.innerHTML = `<img class="robot" src="ui/iconos3/robot.png" alt=""><div class="cab"><h2><span id="chatTit"></span></h2></div><div class="chatLog" id="chatLog"></div><div class="chatSug" id="chatSug"></div><form class="chatIn" id="chatForm" autocomplete="off"><label class="caja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.500a2 2 0 0 1 2.800 0l1.200 1.200a2 2 0 0 1 0 2.800L9 20z" fill="currentColor" opacity=".9"/><path d="M4 20l4-1-3-3z" fill="currentColor"/></svg><input id="chatIn" type="text" maxlength="160" placeholder="Escribile a tu JBuddy" enterkeyhint="send"></label><button class="env bz" type="submit" id="chatBtn" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
     $('#chatForm').addEventListener('submit', (ev) => { ev.preventDefault(); const i = $('#chatIn'); const t = i.value; i.value = ''; enviarCharla(t); });
     $('#chatSug').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { sfx('boton'); enviarCharla(b.textContent); } });
   }
@@ -1225,7 +1350,7 @@ async function evolucion(fase) {
   if (S.stats.dormido) despertar(true);
   cancelarModo();
   bloqueo = true; detenerClip();
-  $('#barra').style.transform = 'translateY(130%)'; $('#derecha').style.transform = 'translateX(130%)'; $('#hud').style.opacity = 0.25; cerrarBandeja();
+  $('#barra').style.transform = 'translateY(130%)'; $('#derecha').style.transform = 'translateX(130%)'; $('#izq').style.transform = 'translateX(-130%)'; $('#hud').style.opacity = 0.25; cerrarBandeja();
   let gl;
   try { gl = await loader.loadAsync(mascota(e.id).fases[fase - 1]); } catch (err) { console.warn('evolución: no cargó', err); gl = null; }
   mostrarBanner('¡Algo está pasando!', e.nombre);
@@ -1265,14 +1390,14 @@ async function evolucion(fase) {
   $('#evo').classList.remove('on');
   reproducir('saludar', { dur: 2.6 }); sfx('nivel');
   await wait(2200);
-  $('#barra').style.transform = ''; $('#derecha').style.transform = ''; $('#hud').style.opacity = 1;
+  $('#barra').style.transform = ''; $('#derecha').style.transform = ''; $('#izq').style.transform = ''; $('#hud').style.opacity = 1;
   bloqueo = false; pintarHUD(); pedirFoto(e.id, fase);
 }
 
 // --- acciones ---
 let modo = null; // 'comer' | 'banar' | null
 let ultimoBaile = '';
-function cerrarBandeja() { $('#bandeja').classList.remove('on'); const b = $('#barra .big[data-a=comer]'); if (b) b.classList.remove('on'); if (modo === 'comer') modo = null; }
+function cerrarBandeja() { $('#bandeja').classList.remove('on'); const b = $('#izq .acc[data-a=comer]'); if (b) b.classList.remove('on'); if (modo === 'comer') modo = null; }
 function cancelarModo() {
   cerrarBandeja();
   if (modo === 'banar' || banoEtapa) finBano(true);
@@ -1283,7 +1408,7 @@ function alternarBandeja() {
   if (modo === 'banar') finBano(true);
   if ($('#bandeja').classList.contains('on')) return cerrarBandeja();
   modo = 'comer'; pintarBandeja();
-  $('#bandeja').classList.add('on'); $('#barra .big[data-a=comer]').classList.add('on');
+  $('#bandeja').classList.add('on'); $('#izq .acc[data-a=comer]').classList.add('on');
 }
 function pintarBandeja() {
   const b = $('#bandeja'), sc = b.scrollLeft;
@@ -1815,11 +1940,11 @@ async function lanzarJuego(id) {
   if (rs.i === 0) { irTab('juegos'); lanzarJuego(id); }
 }
 /* ====================== álbum ====================== */
-// Catálogo de los 16: el tuyo resaltado, los demás en silueta "???". Cada usuario tiene un solo JBuddy.
+// Catálogo completo: el tuyo resaltado, los demás en silueta "???". Cada usuario tiene un solo JBuddy.
 const estrellasHtml = (f) => [1, 2, 3].map((i) => ic(i <= f ? 'estrella' : 'estrellaVacia')).join('');
 function pintarAlbum() {
   const p = $('#p-album'), sc = p.scrollTop, e = entrada();
-  let h = `<div class="cab"><h2>${ic('album')}Álbum</h2><div class="chip mini"><b>1/16</b></div></div><p class="sub">Los 16 JBuddys. A vos te tocó uno.</p><div class="agrid">`;
+  let h = `<div class="cab"><h2>${ic('album')}Álbum</h2><div class="chip mini"><b>1/${MASCOTAS.length}</b></div></div><p class="sub">Los ${MASCOTAS.length} JBuddys. A vos te tocó uno.</p><div class="agrid">`;
   h += MASCOTAS.map((m) => {
     if (!e || e.id !== m.id) return `<div class="slot vacio"><div class="foto">${ic('silueta')}</div><span class="nom">???</span><span class="niv">Sin descubrir</span></div>`;
     const f = fotos[e.id + '_' + e.fase]; if (!f) pedirFoto(e.id, e.fase);
@@ -1849,10 +1974,10 @@ function pintarAjustes() {
   const p = $('#p-ajustes'), sc = p.scrollTop;
   const fila = (ico, bg, col, t, sub, acc, on) => `<div class="fila"><div class="ic" style="background:${bg};color:${col}">${ic(ico)}</div><div class="tx">${t}${sub ? `<small>${sub}</small>` : ''}</div>${on === undefined ? acc : `<button class="sw2 ${on ? 'on' : ''}" data-act="${acc}" aria-label="${t}"></button>`}</div>`;
   let h = `<div class="cab"><h2>${ic('ajustes')}Ajustes</h2></div><p class="sub">&nbsp;</p>`;
-  h += `<div class="card">${fila('musica', '#ffe0f0', '#e0629d', 'Música', 'La de la casa de tu JBuddy', 'tMusica', S.ajustes.musica)}${fila('altavoz', '#dcf1ff', '#4ba8e6', 'Sonidos', 'Efectos y voces divertidas', 'tSonido', S.ajustes.sonido)}</div>`;
+  h += `<div class="card">${fila('musica', '#ffe0f0', '#e0629d', 'Música', 'La de la casa de tu JBuddy', 'tMusica', S.ajustes.musica)}${fila('altavoz', '#dcf1ff', '#4ba8e6', 'Sonidos', 'Efectos y voces divertidas', 'tSonido', S.ajustes.sonido)}${fila('estrella', '#fff1c9', '#e0a21d', 'Brillo y color', 'Más vistoso; apagalo si va lento', 'tPost', S.ajustes.post !== false)}</div>`;
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Vincular con JXMod</b><div class="codigo" id="codigoJX"></div><div style="text-align:center"><button class="btn cielo chico" data-act="copiar">${ic('copiar')}Copiar código</button></div>
     <p class="pasos"><b>Abrí JXMod</b>, entrá a <b>JBuddys</b> y poné este código. Así tu JBuddy te sigue a todos lados.<br><span id="codigoNota" style="color:var(--rosa-d)"></span></p></div>`;
-  h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div><div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los 16 en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div></div>`;
+  h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div><div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div></div>`;
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Créditos</b><div class="creditos" id="creditos" style="margin-top:6px">Cargando...</div></div>`;
   h += `<p style="text-align:center;font-size:12px;color:var(--tinta2);margin:14px 0 4px">JBuddys v2</p>`;
   p.innerHTML = h; p.scrollTop = sc;
@@ -1868,6 +1993,7 @@ async function pintarCreditos() {
 const ajusteAcc = {
   tMusica: () => { S.ajustes.musica = !S.ajustes.musica; actualizarMusica(); cambio(); pintarAjustes(); },
   tSonido: () => { S.ajustes.sonido = !S.ajustes.sonido; cambio(); pintarAjustes(); sfx('toque'); },
+  tPost: () => { S.ajustes.post = S.ajustes.post === false; post.setActivo(S.ajustes.post); cambio(); pintarAjustes(); sfx('toque'); },
   copiar: async (d, b) => {
     const c = S.cuenta.codigo; if (!c) { toast('Todavía no hay código, falta conexión', true); asegurarCuenta(); return; }
     let ok = false;
@@ -1944,7 +2070,7 @@ async function aparecerPet() {
 let idleT = rnd(6, 10);
 function animarPet(dt, t) {
   const pet = P, st = S.stats, dorm = !!st.dormido;
-  pet.mixer.update(dt); animarIdle(pet, dt, t, dorm);
+  pet.mixer.update(dt); animarIdle(pet, dt, t, dorm); corregirBrazos(pet, dt);
   pet.sqv += (-pet.sq * 230 - pet.sqv * 10) * dt; pet.sq += pet.sqv * dt;
   if (pet.jy > 0 || pet.jv > 0) { pet.jv -= 22 * dt; pet.jy += pet.jv * dt; if (pet.jy <= 0) { pet.jy = 0; pet.jv = 0; } }
   pet.root.position.y = pet.jy + (dorm && casa.hayCama ? 0.13 * (pet.lie || 0) : 0);
@@ -1998,7 +2124,7 @@ function bucle(now) {
     idleT -= dt;
     if (idleT <= 0) { idleT = rnd(9, 17); const q = Math.random(); if (q < 0.4) reproducir('saludar', { dur: 2.2 }); else if (q < 0.75) { P.jv = 4.2; P.jy = 0.001; P.sqv = 3; } else P.wig = 0.08; }
   }
-  renderer.render(scene, camera);
+  post.render(); if (!TEST) post.vigilar(dt);
   fxDraw();
 }
 
@@ -2010,6 +2136,15 @@ function mimos(x, y) {
   corazones(x, y - 24, 5); chispas(x, y - 30, 3, 40); sfx('toque'); P.sqv = -2.2; addStat('alegria', 6);
   if (!ocupado()) reproducir('saludar', { dur: 1.6 });
   decir(pick(['¡Qué rico!', 'Mmm, me encantan los mimos', '¡Seguí, seguí!']), 1500); pintarHUD();
+}
+function mimosBoton() {
+  if (bloqueo || !S || !P) return;
+  if (S.stats.dormido) { toast('Tu JBuddy está durmiendo', true); sfx('no'); return; }
+  mimos(P.rect.cx, P.rect.cy);
+}
+function regaloRapido() { // botón Regalo: abre el del día (o el de la semana); si ya están los dos, muestra el calendario
+  if (bloqueo) return;
+  if (regaloListo('diario')) abrirRegalo('diario'); else if (regaloListo('semanal')) abrirRegalo('semanal'); else irTab('regalos');
 }
 canvas.addEventListener('pointerdown', (ev) => {
   if (bloqueo || !S || !P) return;
@@ -2106,6 +2241,7 @@ async function main() {
   if (!S) { const r = await restaurarDelServidor(); if (r) { S = r; guardar(); } }
   if (!S) S = estadoNuevo();
   S.stats.t = S.stats.t || Date.now();
+  if (Q.get('post') !== '0') post.setActivo(S.ajustes.post !== false); // brillo y color (bloom + corrección de color)
   animarMonedas(0, true);
   aplicarDeco(); luzObj = luz = S.stats.dormido ? 0 : 1; aplicarLuz(luz);
   if (S.stats.dormido) { $('#noche').classList.add('on'); $('#despertar').classList.add('on'); }
@@ -2127,5 +2263,7 @@ if (TEST || Q.get('dbg')) window.__jb = {
   pedirFoto, repetirVoz, evento, asegurarTareas, pintarHUD, cargarPet, confeti, reclamar, anim, cola: colaEv, sfx, aplicarDeco, aplicarLuz, tickStats, abrirRegalo, bajarServidor, ADORNOS, refrescarAdornos,
   clips: () => Object.keys(P.clips), get cam() { return camera; }, get scene() { return scene; }, get rect() { return P && P.rect; }, esp: espuma, asegurarCuenta, 
   subirYa: async () => { syncPend = true; await subir(); },
+  corregirBrazos: (dt) => corregirBrazos(P, dt),
+  medirBrazos: () => (P && P.idle && P.idle.sonda ? medirBrazos(P.idle.sonda, P.model) : null), // prueba: penetración (unid. del modelo) de [brazo izq, brazo der] en el torso
 };
 main().catch((e) => { console.error(e); const t = document.createElement('div'); t.className = 'toast mal'; t.textContent = 'Algo salió mal al arrancar: ' + e.message; $('#toasts').appendChild(t); ocultarSplash(); });

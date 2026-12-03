@@ -228,6 +228,11 @@ const JB_PERSONAS = {
   gato_oiia: ['Callirrhoe', 'a hyper, dizzy, high-pitched spinning cat', 'gira y gira, hiperactivo, maúlla «oiia»'],
   steve_minecraft: ['Iapetus', 'a calm, steady, practical builder', 'tranquilo, práctico, ama construir y picar bloques'],
   no_signal: ['Enceladus', 'a glitchy, whispery, mysterious robotic voice', 'misterioso, se corta, habla como una tele sin señal'],
+  astronauta_pelado: ['Kore', 'a bright, curious, cheerful little astronaut kid', 'curioso y juguetón, le encanta mirar las estrellas y preguntar cómo funciona todo; se pone contento con cualquier cosa'],
+  astronauta_serio: ['Rasalgethi', 'a calm, serious, deep-voiced astronaut captain', 'capitán serio y responsable, habla como en una misión espacial («copiado»), pero en el fondo es tierno'],
+  astronauta_colorado: ['Leda', 'a fiery, energetic, brave young astronaut', 'valiente y medio bravucón, el que siempre se ofrece a explorar planetas nuevos; se enoja rápido y se le pasa más rápido'],
+  astronauta_lentes: ['Schedar', 'a smart, even-toned, bookish astronaut scientist', 'cerebrito del espacio, usa palabras difíciles pero las explica fácil, ama los experimentos y los datos curiosos'],
+  astronauta_sonriente: ['Sulafat', 'a warm, sunny, always-smiling astronaut friend', 'simpático y optimista, flota de la alegría, hace reír a todos y siempre ve el lado bueno'],
 };
 const jbPersona = (m) => JB_PERSONAS[m] || ['Kore', 'a cheerful cute pet', 'alegre y cariñoso'];
 const jbLimpio = (s, n) => String(s || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
