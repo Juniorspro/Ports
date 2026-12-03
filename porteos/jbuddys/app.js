@@ -2270,7 +2270,7 @@ function sembrar() {
   if (Q.get('hecho')) s.tareas_hechas = +Q.get('hecho');
   return s;
 }
-const ocultarSplash = () => $('#splash').classList.add('fuera');
+const ocultarSplash = () => window.JBCarga ? window.JBCarga.salir().catch(() => $('#splash').classList.add('fuera')) : $('#splash').classList.add('fuera'); // carga.js: barra a 100 %, salto del huevo, fade y libera la escena 3D
 async function main() {
   construirUI(); ajustarFx(); encuadrar();
   sondearComida(); casa.cargarExternos().then(() => { try { aplicarDeco(); } catch (e) { console.error(e); } }).catch(() => {});
@@ -2279,6 +2279,13 @@ async function main() {
   if (!S) { const r = await restaurarDelServidor(); if (r) { S = r; guardar(); } }
   if (!S) S = estadoNuevo();
   S.stats.t = S.stats.t || Date.now();
+  // precarga real (carga.js): GLB de las 3 fases de tu mascota (o la fase 1 + cine.js si es la primera vez); quedan en THREE.Cache y cargarPet no los vuelve a bajar
+  const nueva = S.mascota ? null : pick(MASCOTAS);
+  if (window.JBCarga) {
+    const m0 = S.mascota ? mascota(S.mascota.id) : nueva, f0 = S.mascota ? clamp(S.mascota.fase, 1, 3) : 1;
+    if (m0) { const us = S.mascota ? [m0.fases[f0 - 1], ...m0.fases.filter((_, i) => i !== f0 - 1)] : [m0.fases[0]]; window.JBCarga.precargar(us); }
+    if (nueva) window.JBCarga.modulo(() => import('./cine.js'), 150);
+  }
   if (Q.get('post') !== '0') post.setActivo(S.ajustes.post !== false); // brillo y color (bloom + corrección de color)
   animarMonedas(0, true);
   aplicarDeco(); luzObj = luz = S.stats.dormido ? 0 : 1; aplicarLuz(luz);
@@ -2292,7 +2299,7 @@ async function main() {
   addEventListener('pagehide', guardar);
   document.addEventListener('visibilitychange', () => { if (document.hidden) guardar(); else { tickStats(); asegurarTareas(); pintarHUD(); bajarServidor(); } });
   asegurarCuenta().then(() => bajarServidor());
-  if (!S.mascota) { ocultarSplash(); await nuevoHuevo(pick(MASCOTAS)); }
+  if (!S.mascota) { await ocultarSplash(); await nuevoHuevo(nueva); }
   else { try { await cargarPet(S.mascota.id, S.mascota.fase); } catch (e) { console.error(e); toast('No pude cargar a tu JBuddy. Revisá la conexión.', true); } ocultarSplash(); setTimeout(() => P && S.stats.energia > 0 && !S.stats.dormido && reproducir('saludar', { dur: 2.4 }), 700); }
   if (P) pedirFoto(S.mascota.id, S.mascota.fase);
 }

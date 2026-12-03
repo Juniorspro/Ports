@@ -59,8 +59,14 @@
   <div id="banner"><b></b><span></span></div>
   <div id="flash"></div>
   <div id="cine" hidden></div>
-  <div id="splash"><div class="logo"><div id="splashHuevo"></div><b>JBuddys</b><span>Cargando...</span></div></div>
+  <div id="splash" role="progressbar" aria-label="Cargando" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="sp-fondo"></div>
+    <div class="sp-escena" id="spEscena"><canvas id="spCanvas"></canvas><div id="splashHuevo"></div></div>
+    <div class="sp-logo"><b>JBuddys</b></div>
+    <div class="sp-barra"><div class="sp-pista"><i class="sp-relleno" id="spRelleno"></i><div class="sp-txt"><span>Cargando...</span><em id="spPct">0%</em></div></div></div>
+  </div>
 </div>
+<script type="module" src="carga.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
