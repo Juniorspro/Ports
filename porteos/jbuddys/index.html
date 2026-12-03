@@ -410,6 +410,7 @@ p.nota{margin:-4px 2px 10px;font-size:13.5px;color:var(--tinta2);line-height:1.2
 @media (prefers-reduced-motion:reduce){.acc.on .bola,.huevo svg.hv{animation:none}}
 @media (max-height:700px){.acc .bola{width:50px;height:50px}.acc .bola svg{width:28px;height:28px}:root{--tabs:62px}#bandeja{bottom:calc(var(--tabs) + 98px)}}
 
+
 /* ====================== piel JXMod: Navidad + Frutiger Aero + pixel art ====================== */
 :root{
   --navy:#10285a; --aqua:#35b4f5; --aqua-d:#1b7fd0; --hielo:#e6f5ff;
@@ -478,7 +479,7 @@ button{touch-action:manipulation}
   radial-gradient(2px 2px at 20% 15%,#fff 98%,transparent),radial-gradient(2px 2px at 70% 40%,#fff 98%,transparent),radial-gradient(3px 3px at 40% 75%,#fff 98%,transparent),
   linear-gradient(180deg,#8fd6ff 0,#4eaaf0 40%,#2b78cc 100%);
   background-size:140px 140px,190px 190px,230px 230px,100% 100%;
-  bottom:calc(var(--tabs) + env(safe-area-inset-bottom));padding-bottom:70px}
+  bottom:calc(var(--tabs) + 40px + env(safe-area-inset-bottom));padding-bottom:30px;border-bottom:4px solid var(--navy)}
 .panel.mitad{border-top:4px solid var(--navy);border-radius:18px 18px 0 0;box-shadow:0 -6px 0 rgba(255,255,255,.35),0 -10px 24px rgba(0,20,70,.35)}
 .panel h2{color:#fff;text-shadow:var(--ol);font-weight:900;letter-spacing:.3px}
 .panel h2 svg{filter:drop-shadow(0 2px 0 var(--navy))}
@@ -530,7 +531,7 @@ h3.sec{color:#fff;text-shadow:var(--ol);font-weight:900}
 .btn.lila{filter:hue-rotate(68deg)}
 .btn.lila:active{filter:hue-rotate(68deg) brightness(.92)}
 .btn.peligro{filter:hue-rotate(165deg) saturate(1.4)}
-.btn.gris{filter:grayscale(1) brightness(1.1);opacity:.85;color:#fff}
+.btn.gris{filter:grayscale(1) brightness(1.1);opacity:.85;color:#fff;pointer-events:auto}
 .btn.brilla{animation:latido 1s infinite}
 .item .btn{width:100%;margin-top:6px}
 .item.ad .btn{height:26px;line-height:24px;font-size:13px;border-width:0 29px 0 18px;border-image-width:0 29px 0 18px;margin-top:4px}
@@ -573,6 +574,7 @@ h3.sec{color:#fff;text-shadow:var(--ol);font-weight:900}
 .amigo{position:absolute;bottom:0;width:72px;height:72px;background:url(ui/amigos_px.png) 0 0 no-repeat;background-size:2304px 1944px;image-rendering:pixelated;will-change:transform}
 .amigo.fl{transform:scaleX(-1)}
 .holly-sep{display:block;height:20px;margin:6px 0;background:url(ui/holly_px.png) left center/auto 100% no-repeat}
+#juego.enjuego #gl,#juego.enjuego #fx{visibility:hidden}
 </style>
 </head>
 <body>

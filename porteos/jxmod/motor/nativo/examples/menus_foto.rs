@@ -207,7 +207,7 @@ fn main() {
                         println!("crear server: {:?} · mapa {:?}", j.ini.pn.srv, j.ini.pn.mapa);
                         toca(&mut j, &mut m, Acc::Volver); paso(&mut j, &mut m, 40); }
                 }
-                if *n == "opciones" { use jxmod::comun::paneles_juego::Acc; for k in 1..6 { if let Some((r, _)) = j.ini.pn.zonas.iter().find(|z| z.1 == Acc::AjTab(k)).cloned() { let (x, y) = centro(r); tocar(&mut j, &mut m, x, y); paso(&mut j, &mut m, 12); foto(&mut m, &format!("opciones_{k}")); } } }
+                if *n == "opciones" { use jxmod::comun::paneles_juego::Acc; for k in 1..jxmod::ajustes::PESTANAS.len() { if let Some((r, _)) = j.ini.pn.zonas.iter().find(|z| z.1 == Acc::AjTab(k)).cloned() { let (x, y) = centro(r); tocar(&mut j, &mut m, x, y); paso(&mut j, &mut m, 12); foto(&mut m, &format!("opciones_{k}")); } } }
                 if *n == "nueva" { // (la pestaña de los bajados)
                     use jxmod::comun::paneles_juego::Acc;
                     if let Some((r, _)) = j.ini.pn.zonas.iter().find(|z| z.1 == Acc::Cat(1)).cloned() { let (x, y) = centro(r); tocar(&mut j, &mut m, x, y); paso(&mut j, &mut m, 40);

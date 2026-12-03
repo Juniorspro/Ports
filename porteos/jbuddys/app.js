@@ -345,7 +345,7 @@ function texPared(id) {
     for (let y = 50; y < h * 0.64; y += 96) for (let x = ((y / 96) % 2) * 64 + 32; x < w; x += 128) { // copos
       g.save(); g.translate(x, y); for (let k = 0; k < 3; k++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(-11, 0); g.lineTo(11, 0); g.stroke(); } g.restore();
     }
-    const yb = h * 0.78;
+    const yb = h * 0.84;
     g.fillStyle = p.z; g.fillRect(0, yb, w, h - yb);
     g.fillStyle = p.zb; for (let x = -40; x < w; x += 64) { g.beginPath(); g.moveTo(x, yb); g.lineTo(x + 34, yb); g.lineTo(x + 6, h); g.lineTo(x - 28, h); g.fill(); } // rayas de bastón dulce
     g.fillStyle = '#fff'; g.fillRect(0, yb - 9, w, 18);
@@ -727,7 +727,7 @@ function encuadrar() {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   const dock = $('#dock'), hud = $('#hud');
-  if (enMitad) { topUI = 12; botUI = h * 0.64 + 6; } else { botUI = h - dock.offsetTop + 8; topUI = hud.offsetHeight + 4; }
+  if (enMitad) { topUI = 46; botUI = h * 0.64 + 2; } else { botUI = h - dock.offsetTop + 8; topUI = hud.offsetHeight + 4; }
   const libre = h - topUI - botUI;
   const petPx = Math.min(libre * 0.8, h * 0.5);
   const visH = (PET_H * h) / petPx;
@@ -1812,7 +1812,7 @@ const juegosAcc = { jugarMini: (d) => jugarMini(d.id) };
 async function jugarMini(id) {
   if (bloqueo || minijugando || !S.mascota) return;
   if (S.stats.dormido) { toast('Tu JBuddy está durmiendo', true); sfx('no'); return; }
-  minijugando = true; cancelarModo();
+  minijugando = true; cancelarModo(); cont.classList.add('enjuego');
   const mj = $('#mj'); mj.hidden = false; $('#mjdom').innerHTML = '';
   $('#mjtit').textContent = MINIJ[id].n;
   const foto = await obtenerFoto(S.mascota.id, S.mascota.fase);
@@ -1830,7 +1830,7 @@ async function jugarMini(id) {
     const r = await modal(`<div class="estrella-grande">${ic(dio ? 'plata' : 'estrella')}</div><h3>${res.titulo || '¡Muy bien!'}</h3><p>${res.detalle}${nuevo && res.score > 0 ? '<br><b>¡Nuevo récord!</b>' : ''}</p>${dio ? `<div class="recompensa">${ic('plata')} +${dio}</div>` : ''}<p class="chica">Hoy: ${plataHoy()}/${TOPE_PLATA_DIA} de Plata${tope ? '<br>Llegaste al tope diario' : ''}</p>`, [{ t: 'Jugar otra vez', cls: 'menta' }, { t: 'Salir', cls: 'gris' }]);
     seguir = r.i === 0;
   }
-  mj.hidden = true; $('#mjdom').innerHTML = ''; minijugando = false;
+  mj.hidden = true; $('#mjdom').innerHTML = ''; minijugando = false; cont.classList.remove('enjuego');
   if (tabActual === 'juegos') pintarJuegos();
 }
 function mjHud(pts, tim, vid) { $('#mjpts').innerHTML = pts; $('#mjtim').innerHTML = tim; $('#mjvid').innerHTML = vid; }

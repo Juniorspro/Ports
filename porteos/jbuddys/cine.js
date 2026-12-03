@@ -830,7 +830,7 @@ const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vect
 
 function crearJugador(scene, cam) {
   const mk = (c, r = .9, em = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: c, emissiveIntensity: em * .5 });
-  const skin = mk('#e6b08c', .7, .2), hood = mk('#f7c61e', 1, .24), hoodD = mk('#e07a12', 1, .2), star = mk('#fff2b8', .9, .3),
+  const skin = mk('#d29a74', .75, .1), hood = mk('#f7c61e', 1, .24), hoodD = mk('#e07a12', 1, .2), star = mk('#fff2b8', .9, .3),
     white = mk('#f4f1ea', .6, .1), teal = mk('#27b5a3', .7, .12), jean = mk('#3a67a6', .95, .1), dark = mk('#2b2b33', .8, 0);
   const J = { geos: [], mats: [skin, hood, hoodD, star, white, teal, jean, dark] };
   const G = g => { J.geos.push(g); return g; };
@@ -841,25 +841,26 @@ function crearJugador(scene, cam) {
   /* ---- manos y antebrazos (hijos de la cámara) ---- */
   function crearMano(side) {
     const arm = new THREE.Group(); cam.add(arm);
-    const slv = new THREE.CylinderGeometry(.043, .064, .9, 14, 1, true); slv.rotateX(-Math.PI / 2); slv.translate(0, 0, .45); part(slv, hood, 0, 0, 0, arm);
+    const slv = new THREE.CylinderGeometry(.04, .058, .9, 14, 1, true); slv.rotateX(-Math.PI / 2); slv.translate(0, 0, .45); part(slv, hood, 0, 0, 0, arm);
     const cuff = new THREE.CylinderGeometry(.048, .05, .06, 14); cuff.rotateX(-Math.PI / 2); part(cuff, hoodD, 0, 0, .035, arm);
     const cuff2 = new THREE.CylinderGeometry(.05, .05, .012, 14); cuff2.rotateX(-Math.PI / 2); part(cuff2, hood, 0, 0, .075, arm);
     const wr = new THREE.CylinderGeometry(.034, .034, .09, 10); wr.rotateX(-Math.PI / 2); part(wr, skin, 0, 0, -.03, arm);
     const stS = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? .0125 : .03; i ? stS.lineTo(Math.cos(a) * r, Math.sin(a) * r) : stS.moveTo(Math.cos(a) * r, Math.sin(a) * r); } stS.closePath();
     const stG = new THREE.ShapeGeometry(stS); stG.rotateX(-Math.PI / 2); part(stG, star, 0, .0505, .26, arm);
-    const palm = new THREE.BoxGeometry(.076, .03, .088); part(palm, skin, 0, 0, -.058, arm);
-    const knuck = new THREE.BoxGeometry(.078, .026, .012); part(knuck, skin, 0, -.002, -.1, arm);
-    const fing = [], lens = [.036, .042, .039, .032];
+    const palm = new THREE.BoxGeometry(.084, .032, .092); part(palm, skin, 0, 0, -.054, arm);
+    { const pr = part(new THREE.SphereGeometry(1, 12, 9), skin, 0, .006, -.056, arm); pr.scale.set(.047, .022, .06); }
+    const knuck = new THREE.BoxGeometry(.086, .028, .016); part(knuck, skin, 0, -.002, -.1, arm);
+    const fing = [], lens = [.05, .058, .054, .044];
     for (let i = 0; i < 4; i++) {
-      const l1 = lens[i], l2 = lens[i] * .85, f1 = new THREE.Group(); f1.position.set((i - 1.5) * .0185, 0, -.1); arm.add(f1);
-      part(capZ(.0088, l1), skin, 0, 0, -(l1 / 2 + .0088), f1);
-      const f2 = new THREE.Group(); f2.position.set(0, 0, -(l1 + .0176)); f1.add(f2); part(capZ(.0082, l2), skin, 0, 0, -(l2 / 2 + .008), f2);
+      const l1 = lens[i], l2 = lens[i] * .85, f1 = new THREE.Group(); f1.position.set((i - 1.5) * .0205, 0, -.1); arm.add(f1);
+      part(capZ(.0102, l1), skin, 0, 0, -(l1 / 2 + .0088), f1);
+      const f2 = new THREE.Group(); f2.position.set(0, 0, -(l1 + .0176)); f1.add(f2); part(capZ(.0096, l2), skin, 0, 0, -(l2 / 2 + .008), f2);
       fing.push([f1, f2, 1 + (i % 2) * .12]);
     }
-    const th1 = new THREE.Group(); th1.position.set(-side * .038, -.002, -.05); th1.rotation.y = side * .6; arm.add(th1);
-    part(capZ(.0105, .03), skin, 0, 0, -.024, th1); const th2 = new THREE.Group(); th2.position.set(0, 0, -.06); th1.add(th2); part(capZ(.0095, .026), skin, 0, 0, -.02, th2);
+    const th1 = new THREE.Group(); th1.position.set(-side * .04, -.004, -.03); th1.rotation.y = side * .42; arm.add(th1);
+    part(capZ(.0125, .02), skin, 0, 0, -.018, th1); const th2 = new THREE.Group(); th2.position.set(0, 0, -.044); th1.add(th2); part(capZ(.0108, .022), skin, 0, 0, -.016, th2);
     const A = { g: arm, side, fing, th1, th2, reachK: 0, reach: new THREE.Vector3(), open: .5, roll: 0, ox: 0, oy: 0, oz: 0 };
-    A.setOpen = o => { for (const [a, b, k] of fing) { a.rotation.x = -lerp(.95, .06, o) * k; b.rotation.x = -lerp(1.05, .05, o); } th1.rotation.x = -lerp(.35, .0, o); th2.rotation.x = -lerp(.5, .05, o); };
+    A.setOpen = o => { for (const [a, b, k] of fing) { a.rotation.x = -lerp(.55, .04, o) * k; b.rotation.x = -lerp(.7, .04, o); } th1.rotation.x = -lerp(.35, .0, o); th2.rotation.x = -lerp(.5, .05, o); };
     A.setOpen(.5); return A;
   }
   J.arms = [crearMano(-1), crearMano(1)];
@@ -897,7 +898,7 @@ function crearJugador(scene, cam) {
     const SAx = .22, SAy = -.78, SAz = .35;
     for (const a of J.arms) {
       const s = a.side, sw = Math.cos(st.phase + (s > 0 ? 0 : Math.PI));
-      let x = s * .085 + a.ox, y = -.125 + a.oy, z = -.43 + a.oz;
+      let x = s * .09 + a.ox, y = -.16 + a.oy, z = -.5 + a.oz;
       z += st.amt * .075 * sw; y += st.amt * (.014 * Math.cos(2 * st.phase) + .018 * sw); x -= st.amt * s * .012 * sw;
       y += .004 * Math.sin(st.t * 1.7 + s); x += .003 * Math.sin(st.t * 1.3 + s * 2);
       _v1.set(x, y, z);
@@ -906,7 +907,7 @@ function crearJugador(scene, cam) {
         _v1.lerp(_v2, a.reachK);
       }
       _m4.lookAt(_v3.set(s * SAx, SAy, SAz), _v1, UP); a.g.quaternion.setFromRotationMatrix(_m4); a.g.position.copy(_v1);
-      a.g.rotateZ(a.roll - s * .1);
+      a.g.rotateZ(a.roll - s * .1); a.g.scale.setScalar(.8);
     }
   };
   J.dispose = () => { J.geos.forEach(g => g.dispose()); J.mats.forEach(m => m.dispose()); };
@@ -1080,7 +1081,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene(); const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    const cam = new THREE.PerspectiveCamera(C.fov, W / H, .05, 420); scene.add(cam);
+    const cam = new THREE.PerspectiveCamera(C.fov, W / H, .05, 420); cam.rotation.order = 'YXZ'; scene.add(cam);
     scene.fog = new THREE.FogExp2(new THREE.Color('#c98468'), .0085);
     await yieldUI();
     const T = crearTexturas(aniso); await yieldUI();
@@ -1192,6 +1193,10 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
       if (!(R.moteT > time)) { R.moteT = time + .09; _v1.set(cam.position.x + (Math.random() - .5) * 6, .6 + Math.random() * 3, cam.position.z - 1 - Math.random() * 7); spk.spawn(_v1.x, _v1.y, _v1.z, (Math.random() - .5) * .1, .05 + Math.random() * .1, (Math.random() - .5) * .1, [1.4, 1, .55], .05 + Math.random() * .05, 4, 0, 0, .45); }
     }
   }
+  function probar() { // solo pruebas: congela la simulación en momentos concretos para fotografiarlos
+    const q = window.__jbcQ; if (!q || !q.length) return; const t = q[0];
+    if (dbg.beat === t.beat) { if (t.s0 === undefined) t.s0 = time; if (time - t.s0 >= (t.after || 0)) { window.__jbcHold = t.name; dbg.held = t.name; q.shift(); } }
+  }
   function updCaja(dt) {
     const E = caja.egg, ez = Math.sin(time * 38) * eggShake * .16;
     // salto de la caja
@@ -1217,7 +1222,8 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
   function frame(now) {
     if (dead) return; raf = requestAnimationFrame(frame);
     let dt = Math.min((now - last) / 1000, .1); last = now; if (window.__jbcDt) dt = window.__jbcDt;
-    try { step(dt); finalPass.uniforms.uTime.value = time; renderer.info.autoReset = false; renderer.info.reset(); R.composer.render(dt); } catch (e) { console.error(e); if (dbg) dbg.errors.push(String(e)); }
+    if (dbg && window.__jbcHold && R._hr) return; R._hr = !!(dbg && window.__jbcHold);
+    try { if (!(dbg && window.__jbcHold)) { step(dt); if (dbg) probar(); } finalPass.uniforms.uTime.value = time; renderer.info.autoReset = false; renderer.info.reset(); renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (frames & 1) === 0 || dt > .05; R.composer.render(dt); } catch (e) { console.error(e); if (dbg) dbg.errors.push(String(e)); }
     frames++; fpsT += (now - (frame._l || now)); frame._l = now; adaptT += dt;
     if (fpsT > 1000) { const f = frames * 1000 / fpsT; if (dbg) { dbg.fps = f; dbg.frames += frames; dbg.calls = renderer.info.render.calls; dbg.tris = renderer.info.render.triangles; } adaptT = 0; frames = 0; fpsT = 0; if (!window.__jbcNoAdapt && f < 22 && R.dpr > .8) { R.dpr = Math.max(.75, R.dpr * .8); resize(); } }
   }
@@ -1390,3 +1396,5 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     for (const p of c.p) { p.x += (p.vx + Math.sin(c.t * 3 + p.r) * 30) * dt; p.y += p.vy * dt; p.r += p.vr * dt; c.cx.save(); c.cx.translate(p.x, p.y); c.cx.rotate(p.r); c.cx.globalAlpha = clamp(1 - (c.t - 3.8) / 1.2); c.cx.fillStyle = p.c; c.cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2) * .8 + .2)); c.cx.restore(); }
   }
 }
+
+export const __cine = { THREE, crearJugador, crearCaja, crearNavidad, crearTexturas, crearMats };

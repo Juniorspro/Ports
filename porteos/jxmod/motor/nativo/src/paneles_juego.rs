@@ -1018,7 +1018,7 @@ impl Juego {
             let ft = m.ft * 1.3; let base_t = sb[1] + u * 0.8 + ft; p.texto_sombra(Cara::S7, ft, sb[0] + u * 1.2, base_t, TX, "Ajustes", 1.0);
             copo_px(p, sb[0] + sb[2] - u * 2.0, sb[1] + u * 2.0, px, blanco(0.85));
             let yg = base_t + u * 1.0; luces_px(p, sb[0] + u * 0.6, sb[0] + sb[2] - u * 0.6, yg, px, u * 0.9, rl);
-            let icos = ["vista", "ajustes", "mira", "volumen", "rayo", "reloj"];
+            let icos = ["vista", "ajustes", "mira", "volumen", "rayo", "mapa", "reloj"];
             let th = (m.ph * 1.12).max(42.0); let mut y = yg + u * 2.2;
             for (k, n) in ajustes::PESTANAS.iter().enumerate() {
                 let r = [sb[0] + u * 0.5, y, sb[2] - u, th]; let sel = k == tab;
