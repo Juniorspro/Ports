@@ -519,67 +519,145 @@ function suavizarClips(anims, m) {
   }
   return { ratio, ch };
 }
+/* ---- pesos: en algunos GLB (Cinnamoroll) las orejas/pelo largo quedaron pesados a mano/brazo/hombro y se mueven con el brazo ---- */
+const nomHueso = (n) => n.replace(/^mixamorig[:_]?/i, '').replace(/[\s_.:-]/g, '').toLowerCase();
+function limpiarPesosBrazos(m, B) { // quita los pesos de la cadena hombro-brazo-mano en vértices lejos de esa cadena (en pose de bind) y los reparte en los otros huesos
+  let tot = 0;
+  m.traverse((sm) => {
+    if (!sm.isSkinnedMesh || sm.geometry.userData.pesosBrazo) return; sm.geometry.userData.pesosBrazo = true;
+    const g = sm.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, pos = g.attributes.position, bones = sm.skeleton.bones; if (!si || !sw) return;
+    const bp = (b) => { const i = bones.indexOf(b); return i < 0 ? null : new THREE.Vector3().setFromMatrixPosition(sm.skeleton.boneInverses[i].clone().invert()); };
+    const side = bones.map((b) => { const n = nomHueso(b.name); return /^left(shoulder|arm|forearm|hand)$/.test(n) ? 1 : /^right(shoulder|arm|forearm|hand)$/.test(n) ? 2 : 0; });
+    const pl = [null, null, null], R = [0, 0, 0], RM = [0, 0, 0], esCab = bones.map((b) => nomHueso(b.name) === 'head');
+    for (const [s, p] of [[1, 'left'], [2, 'right']]) {
+      const pts = [B[p + 'shoulder'] || B[p + 'arm'], B[p + 'arm'], B[p + 'forearm'], B[p + 'hand']].map((b) => b && bp(b)).filter(Boolean); if (pts.length < 3) continue;
+      const a = pts[pts.length - 1], b = pts[pts.length - 2], L = pts[0].distanceTo(a);
+      pts.push(a.clone().add(a.clone().sub(b).setLength(L * 0.25))); pl[s] = pts; R[s] = L * 0.3; RM[s] = L * 0.6;
+    }
+    m.userData.pesosInfo = { pl: pl.map((l) => l && l.map((p) => p.toArray())), R, RM };
+    const v = new THREE.Vector3(), q = new THREE.Vector3(), dd = [0, 0, 0];
+    const dist = (p, pts) => { let d = 1e9; for (let k = 0; k + 1 < pts.length; k++) { const a = pts[k], ab = q.copy(pts[k + 1]).sub(a), t = clamp(_vs.copy(p).sub(a).dot(ab) / Math.max(ab.lengthSq(), 1e-12), 0, 1); d = Math.min(d, _vs.copy(p).sub(a).addScaledVector(ab, -t).length()); } return d; };
+    const cmp = ['getX', 'getY', 'getZ', 'getW'], set = ['setX', 'setY', 'setZ', 'setW'];
+    for (let i = 0; i < si.count; i++) {
+      let cambio = false, hd = 0; dd[1] = dd[2] = -1;
+      for (let k = 0; k < 4; k++) if (esCab[si[cmp[k]](i)]) hd += sw[cmp[k]](i);
+      for (let k = 0; k < 4; k++) {
+        const w = sw[cmp[k]](i); if (w <= 0) continue; const s = side[si[cmp[k]](i)]; if (!s || !pl[s]) continue;
+        if (dd[s] < 0) { v.fromBufferAttribute(pos, i).applyMatrix4(sm.bindMatrix); dd[s] = dist(v, pl[s]); }
+        if (dd[s] > (hd >= 0.35 ? R[s] : RM[s])) { sw[set[k]](i, 0); cambio = true; } // lo que es de la cabeza (orejas, pelo) y está lejos del brazo, o cualquier cosa a más de un brazo de distancia
+      }
+      if (!cambio) continue; tot++;
+      let sum = 0; for (let k = 0; k < 4; k++) sum += sw[cmp[k]](i);
+      if (sum < 1e-4) { sw.setX(i, 1); si.setX(i, bones.indexOf(B.head || B.neck || B.hips)); sw.setY(i, 0); sw.setZ(i, 0); sw.setW(i, 0); continue; }
+      for (let k = 0; k < 4; k++) sw[set[k]](i, sw[cmp[k]](i) / sum);
+    }
+    sw.needsUpdate = true; si.needsUpdate = true;
+  });
+  m.userData.pesosLimpiados = tot;
+}
 /* ---- brazos vs torso: se mide con la malla skineada real (no a ojo) para que las manos no atraviesen el cuerpo ---- */
 const _vs = new THREE.Vector3();
 function sondaBrazos(m, B) {
   let sm = null; m.traverse((o) => { if (o.isSkinnedMesh && (!sm || o.geometry.attributes.position.count > sm.geometry.attributes.position.count)) sm = o; });
   if (!sm || !B.leftarm || !B.rightarm) return null;
-  const g = sm.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = sm.skeleton.bones;
-  const cat = bones.map((b) => { for (let p = b; p && p !== m; p = p.parent) { const n = p.name.replace(/^mixamorig[:_]?/i, '').replace(/[\s_.:-]/g, '').toLowerCase(); if (n === 'leftshoulder' || n === 'leftarm') return 1; if (n === 'rightshoulder' || n === 'rightarm') return 2; } return /^(mixamorig[:_]?)?(hips|spine|(left|right)(up)?leg|(left|right)(foot|toe))/i.test(b.name.replace(/[\s_.:-]/g, '')) ? 3 : 0; });
+  const g = sm.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = sm.skeleton.bones, nv = pos.count;
+  const cat = bones.map((b) => { for (let p = b; p && p !== m; p = p.parent) { const n = nomHueso(p.name); if (n === 'leftarm') return 1; if (n === 'rightarm') return 2; } return /^(mixamorig[:_]?)?(hips|spine|(left|right)(up)?leg|(left|right)(foot|toe))/i.test(b.name.replace(/[\s_.:-]/g, '')) ? 3 : 0; });
+  const esCab = bones.map((b) => nomHueso(b.name) === 'head');
+  const bindY = (h) => { const i = h && bones.indexOf(h); return i >= 0 ? new THREE.Vector3().setFromMatrixPosition(sm.skeleton.boneInverses[i].clone().invert()) : null; };
+  const pNeck = bindY(B.neck || B.head), pSp = bindY(B.spine01 || B.spine02 || B.spine), pHand = bindY(B.lefthand);
   m.updateMatrixWorld(true); sm.skeleton.update();
-  const S = { sm, idx: [[], [], []], tol: 0, H: 1, yCut: 0, nb: 48, y0: 0, dy: 1, theta: 0, corr: [0, 0], largo: 0.3, lado: [1, -1] };
   const wp = new THREE.Vector3(); B.leftarm.getWorldPosition(wp); m.worldToLocal(wp);
-  const cuenta = [0, 0, 0];
-  for (let i = 0; i < pos.count; i++) {
-    let a = 0, b = 0, c3 = 0; for (let k = 0; k < 4; k++) { const c = cat[[si.getX, si.getY, si.getZ, si.getW][k].call(si, i)], w = [sw.getX, sw.getY, sw.getZ, sw.getW][k].call(sw, i); if (c === 1) a += w; else if (c === 2) b += w; else if (c === 3) c3 += w; }
-    const t = a > 0.6 ? 1 : b > 0.6 ? 2 : (a + b < 0.05 && c3 > 0.7 ? 0 : -1); // 0 = torso/cadera/piernas (sin cabeza ni orejas)
-    if (t < 0) continue;
-    cuenta[t]++; if (cuenta[t] % (t === 0 ? 14 : 7) === 0) S.idx[t].push(i);
+  const tcat = new Int8Array(nv), tv = new THREE.Vector3(), wa = [0, 0, 0, 0], ix = ['getX', 'getY', 'getZ', 'getW'];
+  let nCabBajo = 0;
+  for (let i = 0; i < nv; i++) { // 1ª pasada: categoría de cada vértice (1/2 brazo izq/der, 0 torso/cadera/piernas, 3 cabeza-cuerpo sin esqueleto propio, -1 nada)
+    let a = 0, b = 0, c3 = 0, hd = 0; for (let k = 0; k < 4; k++) { const j = si[ix[k]](i), w = sw[ix[k]](i), c = cat[j]; if (c === 1) a += w; else if (c === 2) b += w; else if (c === 3) c3 += w; else if (esCab[j]) hd += w; }
+    tcat[i] = a > 0.6 ? 1 : b > 0.6 ? 2 : (a + b < 0.05 && c3 > 0.7 ? 0 : (a + b < 0.05 && hd > 0.5 ? 3 : -1));
+    if (tcat[i] === 3 && pNeck) { tv.fromBufferAttribute(pos, i).applyMatrix4(sm.bindMatrix); if (tv.y < pNeck.y * 0.97) nCabBajo++; }
   }
-  let ymin = 1e9, ymax = -1e9;
-  for (const t of [0, 1, 2]) for (const i of S.idx[t]) { posSkin(S, m, i, _vs); ymin = Math.min(ymin, _vs.y); ymax = Math.max(ymax, _vs.y); }
-  S.H = ymax - ymin; S.yCut = wp.y - S.H * 0.05; S.tol = S.H * 0.006; S.largo = Math.max(S.H * 0.15, wp.y - (ymin + S.H * 0.35));
-  S.y0 = ymin - S.H * 0.02; S.dy = S.H * 1.1 / S.nb; S.mx = [new Float32Array(S.nb), new Float32Array(S.nb), new Float32Array(S.nb), new Float32Array(S.nb)];
+  // modelos "globo" (Cinnamoroll): el cuerpo entero está pesado al hueso de la cabeza; el torso es lo que está debajo del cuello y dentro del alcance de los brazos
+  const globo = nCabBajo > nv * 0.04 && pNeck && pHand;
+  const cuenta = [0, 0, 0];
+  for (let i = 0; i < nv; i++) {
+    let t = tcat[i];
+    if (t === 3) { t = -1; if (globo) { tv.fromBufferAttribute(pos, i).applyMatrix4(sm.bindMatrix); if (tv.y < pNeck.y - 1e-4 && Math.abs(tv.x) < Math.abs(pHand.x) * 0.8) t = 0; } }
+    tcat[i] = t; if (t >= 0) cuenta[t]++;
+  }
+  const S = { sm, idx: [[], [], []], tol: 0, H: 1, yCut: 0, theta: 0, corr: [0, 0], largo: 0.3, lado: [1, -1], globo: !!globo };
+  S.info = { nCabBajo, cuenta, pSp: pSp && pSp.toArray(), pNeck: pNeck && pNeck.toArray(), pHand: pHand && pHand.toArray() };
+  const paso = [Math.max(1, Math.ceil(cuenta[0] / 3200)), Math.max(1, Math.ceil(cuenta[1] / 800)), Math.max(1, Math.ceil(cuenta[2] / 800))], c2 = [0, 0, 0];
+  for (let i = 0; i < nv; i++) { const t = tcat[i]; if (t < 0) continue; if (c2[t]++ % paso[t] === 0) S.idx[t].push(i); }
+  // del brazo sólo cuenta la parte lejos del hombro (hombro y axila son una sola malla con el torso: siempre "están adentro")
+  if (B.leftforearm) {
+    const ja = [null, new THREE.Vector3(), new THREE.Vector3()]; B.leftarm.getWorldPosition(ja[1]); m.worldToLocal(ja[1]); B.rightarm.getWorldPosition(ja[2]); m.worldToLocal(ja[2]);
+    const fa = B.leftforearm.getWorldPosition(new THREE.Vector3()); m.worldToLocal(fa); const ua = fa.distanceTo(ja[1]);
+    for (const t of [1, 2]) S.idx[t] = S.idx[t].filter((i) => posSkin(S, m, i, _vs).distanceTo(ja[t]) > ua * 0.6);
+  }
+  // la parte alta de la manga/mangas del buzo suele estar pesada al torso: se la saca del torso (no es "cuerpo": es el propio brazo)
+  if (B.leftforearm && B.lefthand && B.rightforearm && B.righthand) {
+    const poly = [[B.leftarm, B.leftforearm, B.lefthand], [B.rightarm, B.rightforearm, B.righthand]].map((hs) => hs.map((h) => m.worldToLocal(h.getWorldPosition(new THREE.Vector3()))));
+    const rad = poly.map((p) => p[0].distanceTo(p[1]) * 0.3), a = new THREE.Vector3(), ab = new THREE.Vector3();
+    S.idx[0] = S.idx[0].filter((i) => { posSkin(S, m, i, _vs); for (let s2 = 0; s2 < 2; s2++) for (let k = 0; k < 2; k++) { a.copy(poly[s2][k]); ab.copy(poly[s2][k + 1]).sub(a); const t = clamp(tv.copy(_vs).sub(a).dot(ab) / Math.max(ab.lengthSq(), 1e-12), 0, k === 1 ? 1.25 : 1); if (tv.copy(_vs).sub(a).addScaledVector(ab, -t).length() < rad[s2]) return false; } return true; });
+  }
+  let ymin = 1e9, ymax = -1e9, zmin = 1e9, zmax = -1e9;
+  for (const t of [0, 1, 2]) for (const i of S.idx[t]) { posSkin(S, m, i, _vs); ymin = Math.min(ymin, _vs.y); ymax = Math.max(ymax, _vs.y); if (t === 0) { zmin = Math.min(zmin, _vs.z); zmax = Math.max(zmax, _vs.z); } }
+  S.H = ymax - ymin; S.yCut = wp.y - S.H * 0.05; S.tol = S.H * 0.006; S.gap = S.H * 0.003; S.tol2 = S.H * 0.012; S.largo = Math.max(S.H * 0.15, wp.y - (ymin + S.H * 0.35));
+  S.cs = S.H * 0.02; S.y0 = ymin - S.H * 0.02; S.ny = Math.ceil(S.H * 1.1 / S.cs) + 2; S.z0 = zmin - S.cs * 4; S.nz = Math.ceil((zmax - zmin) / S.cs) + 10;
+  S.rp = new Float32Array(2 * S.ny * NANG); S.rx = new Float32Array(2 * S.ny); S.rx2 = new Float32Array(2 * S.ny); S.rz = new Float32Array(2 * S.ny); S.rz2 = new Float32Array(2 * S.ny); S.tpos = new Float32Array(S.idx[0].length * 4);
+  S.n0 = [S.idx[1].length, S.idx[2].length]; medirBrazos(S, m, true); S.n1 = [S.idx[1].length, S.idx[2].length];
   return S;
 }
 function posSkin(S, m, i, out) { // posición del vértice i skineado, en coordenadas del modelo
   out.fromBufferAttribute(S.sm.geometry.attributes.position, i); S.sm.applyBoneTransform(i, out); out.applyMatrix4(S.sm.matrixWorld); return m.worldToLocal(out);
 }
-// profundidad (unidades del modelo) con que cada brazo está metido en el torso: [izq, der]; > 0 = atraviesa
-// (sólo cuenta si el vértice del brazo cae dentro de la caja del torso en ese alto: un brazo adelante del pecho no atraviesa)
-function medirBrazos(S, m) {
+// holgura (unidades del modelo) con que cada brazo está metido en el torso: [izq, der]; > 0 = atraviesa esa profundidad, < 0 = separación mínima
+// por cada franja de alto se arma el contorno del torso (radio máximo por ángulo alrededor del centro de la franja) y se compara con cada vértice del
+// brazo (antebrazo, mano y brazo salvo el hombro): lo que está más cerca del centro que el contorno está adentro
+const NANG = 24;
+function medirBrazos(S, m, limpiar) { // limpiar: (sólo al armar, con el modelo en su pose original) descarta los vértices del brazo que ya están pegados/adentro del torso (raíz de la manga, axila): siempre "tocan"
   m.updateMatrixWorld(true); S.sm.skeleton.update();
-  const mxP = S.mx[0].fill(0), mxN = S.mx[1].fill(0), zi = S.mx[2].fill(1e9), za = S.mx[3].fill(-1e9), nb = S.nb;
-  for (const i of S.idx[0]) { posSkin(S, m, i, _vs); const b = Math.floor((_vs.y - S.y0) / S.dy); if (b < 0 || b >= nb) continue; if (_vs.x > 0) mxP[b] = Math.max(mxP[b], _vs.x); else mxN[b] = Math.max(mxN[b], -_vs.x); zi[b] = Math.min(zi[b], _vs.z); za[b] = Math.max(za[b], _vs.z); }
-  const res = [0, 0], mz = S.H * 0.015;
+  const { cs, y0, ny } = S, rp = S.rp.fill(0), x0 = S.rx.fill(1e9), x1 = S.rx2.fill(-1e9), z0 = S.rz.fill(1e9), z1 = S.rz2.fill(-1e9), n = S.tpos; // cada lado (x>0 / x<0) tiene su propio contorno (las piernas son dos columnas)
+  let c = 0;
+  for (const i of S.idx[0]) { posSkin(S, m, i, _vs); const sd = _vs.x > 0 ? 0 : 1, b = Math.floor((_vs.y - y0) / cs); n[c++] = Math.abs(_vs.x); n[c++] = _vs.y; n[c++] = _vs.z; n[c++] = sd; if (b < 0 || b >= ny) continue; const o = sd * ny + b, ax = Math.abs(_vs.x); x0[o] = Math.min(x0[o], ax); x1[o] = Math.max(x1[o], ax); z0[o] = Math.min(z0[o], _vs.z); z1[o] = Math.max(z1[o], _vs.z); }
+  for (let k = 0; k < c; k += 4) { const b = Math.floor((n[k + 1] - y0) / cs); if (b < 0 || b >= ny) continue; const o = n[k + 3] * ny + b, dx = n[k] - (x0[o] + x1[o]) / 2, dz = n[k + 2] - (z0[o] + z1[o]) / 2, a = Math.floor((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI) * NANG) % NANG, q = o * NANG + a; rp[q] = Math.max(rp[q], Math.hypot(dx, dz)); }
+  const res = [-S.H, -S.H];
   for (const [t, k] of [[1, 0], [2, 1]]) {
+    const keep = [];
     for (const i of S.idx[t]) {
       posSkin(S, m, i, _vs); if (_vs.y > S.yCut) continue;
-      const b = Math.floor((_vs.y - S.y0) / S.dy), lat = Math.abs(_vs.x), sg = _vs.x > 0;
-      let lim = 0, z0 = 1e9, z1 = -1e9; for (let d = -1; d <= 1; d++) { const bb = b + d; if (bb >= 0 && bb < nb) { lim = Math.max(lim, sg ? mxP[bb] : mxN[bb]); z0 = Math.min(z0, zi[bb]); z1 = Math.max(z1, za[bb]); } }
-      if (_vs.z < z0 + mz || _vs.z > z1 - mz) continue;
-      res[k] = Math.max(res[k], lim - lat);
+      const b = Math.floor((_vs.y - y0) / cs), sd = _vs.x > 0 ? 0 : 1, o = sd * ny + b; if (b < 0 || b >= ny || x0[o] > x1[o]) { if (limpiar) keep.push(i); continue; }
+      const dx = Math.abs(_vs.x) - (x0[o] + x1[o]) / 2, dz = _vs.z - (z0[o] + z1[o]) / 2, a = Math.floor((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI) * NANG) % NANG;
+      let r = rp[o * NANG + a]; if (r <= 0) r = Math.max(rp[o * NANG + (a + 1) % NANG], rp[o * NANG + (a + NANG - 1) % NANG]);
+      if (r <= 0) { if (limpiar) keep.push(i); continue; }
+      const d = r - Math.hypot(dx, dz);
+      if (limpiar) { if (!(d > -S.H * 0.015)) keep.push(i); continue; }
+      if (d > res[k]) res[k] = d;
     }
+    if (limpiar) S.idx[t] = keep;
   }
   return res;
 }
 const _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion();
-function corregirBrazos(pet, dt) { // cada cuadro: si el brazo cuelga y se mete en el torso (clips, vaivén del reposo), lo abre lo justo
+function corregirBrazos(pet, dt) { // cada cuadro: si el brazo cuelga y se mete en el torso (clips, vaivén del reposo), lo abre lo justo (igual en los dos lados: se ven simétricos)
   const I = pet.idle, S = I && I.sonda; if (!S || S.nocorr) return;
-  const pens = medirBrazos(S, pet.model);
-  [['leftarm', 0], ['rightarm', 1]].forEach(([n, k]) => {
-    const e = I.L[n]; if (!e) return;
+  const pens = medirBrazos(S, pet.model), names = ['leftarm', 'rightarm'];
+  let want = 0;
+  for (let k = 0; k < 2; k++) {
+    const e = I.L[names[k]]; if (!e) continue;
     e.h.getWorldPosition(_va); const f = I.L[k ? 'rightforearm' : 'leftforearm']; let cuelga = false;
     if (f) { f.h.getWorldPosition(_vb); _vb.sub(_va).normalize(); cuelga = _vb.y < -0.6; }
-    const want = cuelga && pens[k] > S.tol ? Math.min(0.7, (pens[k] - S.tol) / S.largo * 1.25) : 0;
-    S.corr[k] += (want - S.corr[k]) * Math.min(1, dt * 14);
-    if (S.corr[k] < 0.003) return;
+    const base = Math.max(-S.gap, S.res0 ? S.res0[k] : -S.gap); // lo que ya tiene la pose de reposo (si no cabe del todo, no se abre más por eso)
+    if (cuelga && pens[k] > base) want = Math.max(want, Math.min(0.5, ((pens[k] - base) + S.gap * 0.5) / S.largo * 1.5)); // abre lo mínimo para volver al margen del reposo
+  }
+  const c = S.corr[0] += (want - S.corr[0]) * Math.min(1, dt * 14); S.corr[1] = c;
+  if (c < 0.003) return;
+  for (let k = 0; k < 2; k++) {
+    const e = I.L[names[k]]; if (!e) continue;
     const wq = e.h.parent.getWorldQuaternion(_qc), pqi = _qd.copy(wq).invert();
-    _q1.setFromAxisAngle(I.fw, S.corr[k] * S.lado[k]);
+    _q1.setFromAxisAngle(I.fw, c * S.lado[k]);
     e.h.quaternion.premultiply(_q2.copy(pqi).multiply(_q1).multiply(wq));
-  });
+  }
 }
-// deja el modelo en pose relajada (brazos abajo) y devuelve los datos para animar el reposo; null si no es un esqueleto humanoide
+// deja el modelo en pose relajada (brazos caídos al costado) y devuelve los datos para animar el reposo; null si no es un esqueleto humanoide
 function prepararIdle(m) {
   const B = huesosDe(m);
   const brI = B.leftarm, brD = B.rightarm, fI = B.leftforearm, fD = B.rightforearm, cab = B.head;
@@ -590,33 +668,50 @@ function prepararIdle(m) {
   if (B.headfront) { const pf = B.headfront.getWorldPosition(new THREE.Vector3()).sub(pc); pf.y = 0; if (pf.length() > 1e-4) fw = pf.normalize(); }
   const up = new THREE.Vector3(0, 1, 0);
   const lados = [[brI, fI, B.lefthand], [brD, fD, B.righthand]];
-  const sonda = sondaBrazos(m, B); // mide la malla real (torso y brazos) para abrir los brazos lo justo
-  const poner = (th, ph = 0) => { // th: ángulo (rad) del brazo respecto de la vertical; ph: apertura extra del antebrazo
-    for (const [br, fo, mano] of lados) {
-      const pb = br.getWorldPosition(new THREE.Vector3());
+  limpiarPesosBrazos(m, B); // orejas/pelo pesados a la mano no tienen que moverse con el brazo
+  const sonda = sondaBrazos(m, B); // mide la malla real (torso y brazos) para cerrar los brazos lo más posible sin atravesar
+  // P[i] = { th: brazo hacia afuera y be: brazo hacia adelante (rad, respecto de la vertical), fl: antebrazo hacia afuera y ff: antebrazo hacia adelante (rad, respecto de la vertical: codo flexionado) }
+  const poner = (P) => {
+    lados.forEach(([br, fo, mano], i) => {
+      const p = P[i], pb = br.getWorldPosition(new THREE.Vector3());
       const lado = Math.sign(pb.x - pc.x) || 1;
       // la malla del brazo está pesada a medias con la clavícula: si no se baja, queda en "A" aunque el hueso esté abajo
       const cla = br.parent && /shoulder|clavicle/i.test(br.parent.name) ? br.parent : null;
-      if (cla) apuntarHueso(m, cla, br, new THREE.Vector3(lado * 0.74, -0.67, 0).addScaledVector(fw, 0.05).normalize());
-      const dB = new THREE.Vector3(lado * Math.tan(th), -1, 0).addScaledVector(fw, 0.04).normalize();
+      const cd = p.cd === undefined ? 0.67 : p.cd; // cuánto se baja la clavícula (seno del ángulo): poco = hombros naturales
+      if (cla) apuntarHueso(m, cla, br, new THREE.Vector3(lado * Math.sqrt(1 - cd * cd), -cd, 0).addScaledVector(fw, 0.05).normalize());
+      const dB = new THREE.Vector3(lado * Math.tan(p.th), -1, 0).addScaledVector(fw, p.be).normalize();
       apuntarHueso(m, br, fo, dB);
-      if (mano) { const dF = dB.clone().addScaledVector(fw, 0.42).addScaledVector(new THREE.Vector3(lado, 0, 0), -0.05 + ph).normalize(); apuntarHueso(m, fo, mano, dF); }
-    }
+      if (mano) { const dF = new THREE.Vector3(lado * Math.tan(p.fl), -1, 0).addScaledVector(fw, Math.tan(p.ff)).normalize(); apuntarHueso(m, fo, mano, dF); }
+    });
     m.updateMatrixWorld(true);
   };
-  let theta = 0.14, fi = 0; // por defecto (~8°); con sonda se busca la pose más cerrada que deja brazos y manos afuera del cuerpo
+  if (sonda) sonda.poner = poner;
+  let P = [{ th: 0.1, be: 0.06, fl: 0.05, ff: 0.3 }, { th: 0.1, be: 0.06, fl: 0.05, ff: 0.3 }]; // por defecto (~6°); con sonda se busca la pose más cerrada que deja brazos y manos afuera del cuerpo
   if (sonda) {
-    poner(0.14); sonda.penAntes = Math.max(...medirBrazos(sonda, m)); // pose vieja (8°) para comparar
-    let mejor = 1e9, costo = 1e9;
-    for (let ph = 0; ph <= 0.4 + 1e-6; ph += 0.1) for (let th = 0.1; th <= 0.52 + 1e-6; th += 0.03) {
-      poner(th, ph); const p = Math.max(...medirBrazos(sonda, m)), c = th + ph * 0.5;
-      if (p <= sonda.tol ? c < costo : (costo === 1e9 && p < mejor)) { if (p <= sonda.tol) costo = c; mejor = p; theta = th; fi = ph; }
-      if (p <= sonda.tol) break; // con este antebrazo ya cabe: no hace falta abrir más
+    // un único objetivo espejado para los dos brazos (cada uno se apunta en el mundo, con su signo de lado): casi vertical, codo apenas flexionado.
+    // puntaje = apertura + penalización por penetración medida (la medida es conservadora: cuenta el contorno de ropa/piernas): gana la pose más cerrada que no atraviesa
+    let mejorP = 1e9, t0 = performance.now(); sonda.evals = 0;
+    poner([{ th: 0.14, be: 0.05, fl: 0.2, ff: 0.45 }, { th: 0.14, be: 0.05, fl: 0.2, ff: 0.45 }]); sonda.penAntes = Math.max(...medirBrazos(sonda, m)); // pose vieja para comparar
+    let pose = null;
+    for (let th = 0; th <= 0.4 + 1e-6; th += 0.05) for (const be of [0.05, 0.2]) for (const fl of [0, 0.12]) for (const ff of [0.1, 0.3]) for (const cd of [0.05, 0.35]) {
+      const c = { th, be, fl, ff, cd }; poner([c, c]); sonda.evals++;
+      const pen = Math.max(0, Math.max(...medirBrazos(sonda, m)) + sonda.gap) / sonda.H, sc = th + 0.6 * be + 0.5 * fl + 0.25 * ff + 0.35 * cd + 5 * pen;
+      if (sc < mejorP) { mejorP = sc; pose = c; }
     }
-    sonda.theta = theta; sonda.fi = fi; poner(theta, fi); sonda.pen = Math.max(...medirBrazos(sonda, m));
+    sonda.ms = performance.now() - t0; sonda.comun = true; P = [pose, pose];
+    // el rig de IA no es espejo (hombros a distinta distancia del eje): se iguala la distancia de las dos manos al eje del cuerpo abriendo un poco el brazo más pegado
+    const eje = B.spine || B.hips, Lb = fI.getWorldPosition(new THREE.Vector3()).distanceTo(brI.getWorldPosition(new THREE.Vector3())) * 2;
+    P = [{ ...pose }, { ...pose }];
+    for (let it = 0; it < 4; it++) {
+      poner(P); const ex = eje.getWorldPosition(new THREE.Vector3()).x, d = lados.map(([, , mano]) => Math.abs(mano.getWorldPosition(new THREE.Vector3()).x - ex)), mx = Math.max(d[0], d[1]);
+      for (let k = 0; k < 2; k++) P[k].th = clamp(P[k].th + Math.max(0, mx - d[k] - 0.006) / Math.max(Lb, 1e-3), 0, 0.6); // deja <~0,6 cm de diferencia (así el ángulo no se desparejan más de ~4°)
+      if (Math.abs(d[0] - d[1]) < 0.007) break;
+    }
+    sonda.P = P; sonda.theta = P.map((p) => p.th); sonda.fi = P.map((p) => p.fl);
+    poner(P); sonda.res0 = medirBrazos(sonda, m); sonda.pen = Math.max(...sonda.res0);
     sonda.lado = lados.map(([br]) => Math.sign(br.getWorldPosition(new THREE.Vector3()).x - pc.x) || 1);
   }
-  poner(theta, fi);
+  poner(P);
   m.updateMatrixWorld(true);
   const lista = {}; // por hueso: rotación en reposo y rotación mundial del padre en reposo
   for (const k of ['hips', 'spine', 'spine01', 'spine02', 'neck', 'head', 'leftarm', 'rightarm', 'leftforearm', 'rightforearm', 'lefthand', 'righthand', 'leftshoulder', 'rightshoulder']) {
@@ -2308,7 +2403,7 @@ if (TEST || Q.get('dbg')) window.__jb = {
   pedirFoto, repetirVoz, evento, asegurarTareas, pintarHUD, cargarPet, confeti, reclamar, anim, cola: colaEv, sfx, aplicarDeco, aplicarLuz, tickStats, abrirRegalo, bajarServidor, ADORNOS, refrescarAdornos,
   clips: () => Object.keys(P.clips), get cam() { return camera; }, get scene() { return scene; }, get rect() { return P && P.rect; }, esp: espuma, asegurarCuenta, 
   subirYa: async () => { syncPend = true; await subir(); },
-  corregirBrazos: (dt) => corregirBrazos(P, dt),
+  corregirBrazos: (dt) => corregirBrazos(P, dt), reproducir, detenerClip,
   medirBrazos: () => (P && P.idle && P.idle.sonda ? medirBrazos(P.idle.sonda, P.model) : null), // prueba: penetración (unid. del modelo) de [brazo izq, brazo der] en el torso
 };
 main().catch((e) => { console.error(e); const t = document.createElement('div'); t.className = 'toast mal'; t.textContent = 'Algo salió mal al arrancar: ' + e.message; $('#toasts').appendChild(t); ocultarSplash(); });
