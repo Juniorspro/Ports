@@ -75,9 +75,9 @@ impl Juego {
                 for (j, (fx, fy)) in [(0.12f32, 0.15f32), (0.55, 0.05), (0.9, 0.8), (0.3, 0.95)].iter().enumerate() {
                     let a = ((rl * 1.9 + j as f32 * 1.7).sin() * 0.5 + 0.5).powi(3); aero::dibujo::chispa(p, r[0] + bw * fx, r[1] + bh * fy, 7.0 * u, a); }
             });
-            z.push((r, Pieza::Jugar)); y_lista += 62.0 * u + 16.0 * u; 1 }
+            z.push((r, Pieza::Jugar)); y_lista += 62.0 * u + 16.0 * u; 0 }
         } else { 0 };
-        let ops: Vec<Op> = (desde..CL_TXT.len()).map(|i| Op { txt: CL_TXT[i], grupo: GRUPO[i], col: BLANCO, apretada: apr(Pieza::Op(i)), ico: ICO[i] }).collect();
+        let ops: Vec<Op> = (desde..CL_TXT.len()).map(|i| Op { txt: if i == 0 && self.lob.on { "Un jugador" } else { CL_TXT[i] }, grupo: GRUPO[i], col: BLANCO, apretada: apr(Pieza::Op(i)), ico: ICO[i] }).collect();
         let (rs, ancho_lista) = lista_gmod(p, u, x0, y_lista, y_tb - 8.0 * u - y_lista, &ops, &ent);
         for (i, r) in rs.into_iter().enumerate() { z.push((r, Pieza::Op(i + desde))); }
 

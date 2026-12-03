@@ -8,10 +8,12 @@ use super::*;
 pub struct EnVr {
     pub on: bool, pub sep: f32, rumbo_ant: Option<f32>,
     #[cfg(target_os = "android")] sensor: Option<sensor::Sensor>,
+    /// apuntar con el giroscopio (Ajustes → Sensibilidad): su sensor y el rumbo/inclinación del cuadro anterior
+    #[cfg(target_os = "android")] giro_s: Option<sensor::Sensor>, giro_ant: Option<(f32, f32)>,
     /// las dos cámaras del último cuadro (vista y proyección, y dónde está cada ojo)
     pub ojos: Option<[([f32; 16], [f32; 3]); 2]>,
 }
-impl Default for EnVr { fn default() -> Self { EnVr { on: false, sep: 0.063, rumbo_ant: None, #[cfg(target_os = "android")] sensor: None, ojos: None } } }
+impl Default for EnVr { fn default() -> Self { EnVr { on: false, sep: 0.063, rumbo_ant: None, #[cfg(target_os = "android")] sensor: None, #[cfg(target_os = "android")] giro_s: None, giro_ant: None, ojos: None } } }
 
 /// de un giro (x, y, z, w) del celular al mundo (este, norte, arriba), con el celular acostado (la pantalla apaisada): el rumbo
 /// (en el sentido de las agujas, rad) y cuánto mira para arriba (rad) de lo que ve la cámara (−z del celular)
@@ -72,6 +74,25 @@ impl Juego {
         self.avisar(if !self.vr.on { "Modo VR apagado".into() } else if giro { "Modo VR: poné el celular en el casco. La cabeza mira con el giroscopio; la pausa lo apaga".into() } else { "Modo VR (sin giroscopio: se mira con el dedo)".into() });
     }
     /// cada cuadro en VR: lo que giró la cabeza (el rumbo, sumado al del dedo) y para dónde mira (la inclinación)
+    /// apuntar moviendo el celular (como CoD Mobile): lo que giró desde el cuadro anterior se suma a la mirada; «Apuntando» sólo
+    /// mientras se apunta
+    pub(crate) fn giro_paso(&mut self) {
+        let activo = !self.vr.on && self.mapa.is_some() && (self.aj.giro == 2 || self.aj.giro == 1 && (self.armas.ap_k > 0.5 || self.armas.zoom));
+        #[cfg(target_os = "android")]
+        {
+            if self.aj.giro == 0 || self.vr.on { self.vr.giro_s = None; self.vr.giro_ant = None; return; }
+            if self.vr.giro_s.is_none() { self.vr.giro_s = sensor::Sensor::abrir(); }
+            let Some(q) = self.vr.giro_s.as_mut().and_then(|s| s.leer()) else { return };
+            let (rumbo, arriba) = cabeza(q);
+            if let (true, Some((r0, a0))) = (activo, self.vr.giro_ant) {
+                let mut d = rumbo - r0; if d > std::f32::consts::PI { d -= std::f32::consts::TAU; } if d < -std::f32::consts::PI { d += std::f32::consts::TAU; }
+                let k = self.aj.sens_giro as f32 / 100.0; let iy = if self.aj.inv_y { -1.0 } else { 1.0 };
+                self.jug.yaw -= d * k; self.jug.pitch = (self.jug.pitch - (arriba - a0) * k * iy).clamp(-1.5, 1.5);
+            }
+            self.vr.giro_ant = if activo || self.aj.giro == 1 { Some((rumbo, arriba)) } else { None };
+        }
+        #[cfg(not(target_os = "android"))] { let _ = activo; }
+    }
     pub(crate) fn vr_paso(&mut self) {
         if !self.vr.on { return; }
         #[cfg(target_os = "android")]

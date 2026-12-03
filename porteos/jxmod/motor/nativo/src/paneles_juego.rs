@@ -1004,55 +1004,89 @@ impl Juego {
     /// Motor, Mapa, Día), cada ajuste con su nombre a la izquierda y sus valores a la derecha, y abajo Aceptar, Cancelar y
     /// Aplicar
     fn pn_opciones(&mut self, p: &mut Pincel, m: &Pm, tab: usize, scroll: f32, t: f32, z: &mut Vec<([f32; 4], Acc)>) {
-        let pw = (m.w * 0.76).max(m.h * 1.5).min(m.w); let mo = Pm { x: m.x + (m.w - pw) / 2.0, w: pw, ..*m };
+        // (rediseño navideño: pestañas a la izquierda con su ícono y una cinta roja la elegida, una guirnalda de luces en pixel
+        // art arriba, copos pixel y los ajustes en tarjetas de vidrio en dos columnas —Sí/No con interruptor, los números
+        // con deslizador, lo demás con botones—)
+        let pw = (m.w * 0.86).max(m.h * 1.5).min(m.w); let mo = Pm { x: m.x + (m.w - pw) / 2.0, w: pw, ..*m };
+        let rl = aero::dibujo::reloj();
         let (alto, cont) = self.pn_marco(p, &mo, t, |p, c| {
-            // (las pestañas, en la barra de arriba; si no entran, sin los íconos y con la letra más chica)
-            let hc = m.ph * 0.86 + 8.0; let b = aero::camino(c[0], c[1], c[2], hc - 1.0, [0.0; 4]);
-            p.degrade(&b, true, c[1], c[1] + hc - 1.0, &[(0.0, blanco(0.12)), (0.5, blanco(0.05)), (0.5, negro(0.08)), (1.0, negro(0.2))]);
-            p.rect(c[0], c[1] + hc - 2.0, c[2], 1.0, negro(0.6)); p.rect(c[0], c[1] + hc - 1.0, c[2], 1.0, blanco(0.10));
-            let icos = ["ajustes", "video", "volumen", "mundo", "carpeta", "musica"];
-            let (mut f, pad, li) = (m.fs, m.u * 1.3, m.fs * 1.1); let disp = c[2] - m.u * 2.0;
-            let ancho = |p: &Pincel, f: f32, ico: bool| ajustes::PESTANAS.iter().map(|n| pad * 2.0 + if ico { li + m.u * 0.7 } else { 0.0 } + p.at.ancho(Cara::S7, f, 0.0, n)).collect::<Vec<f32>>();
-            let mut con_ico = true; let mut an = ancho(p, f, true);
-            if an.iter().sum::<f32>() > disp { con_ico = false; an = ancho(p, f, false); }
-            while an.iter().sum::<f32>() > disp && f > 10.0 { f *= 0.94; an = ancho(p, f, false); }
-            let mut x = c[0] + m.u;
+            let u = m.u; let px = (u * 0.42).max(1.5);
+            // (la barra de la izquierda)
+            let sw = (c[2] * 0.24).clamp(m.ft * 8.5, m.ft * 12.5); let sb = [c[0] + u, c[1] + u, sw, c[3] - u * 2.0];
+            let cs = aero::camino(sb[0], sb[1], sb[2], sb[3], [6.0 * m.au; 4]); p.degrade(&cs, true, sb[1], sb[1] + sb[3], &[(0.0, [0.10, 0.36, 0.66, 0.55]), (1.0, [0.03, 0.14, 0.32, 0.55])]);
+            p.contorno(sb[0], sb[1], sb[2], sb[3], [6.0 * m.au; 4], 1.0, blanco(0.22));
+            let ft = m.ft * 1.3; let base_t = sb[1] + u * 0.8 + ft; p.texto_sombra(Cara::S7, ft, sb[0] + u * 1.2, base_t, TX, "Ajustes", 1.0);
+            copo_px(p, sb[0] + sb[2] - u * 2.0, sb[1] + u * 2.0, px, blanco(0.85));
+            let yg = base_t + u * 1.0; luces_px(p, sb[0] + u * 0.6, sb[0] + sb[2] - u * 0.6, yg, px, u * 0.9, rl);
+            let icos = ["vista", "ajustes", "mira", "volumen", "rayo", "reloj"];
+            let th = (m.ph * 1.12).max(42.0); let mut y = yg + u * 2.2;
             for (k, n) in ajustes::PESTANAS.iter().enumerate() {
-                let r = [x, c[1] + 4.0, an[k], hc - 9.0]; let sel = k == tab;
-                if sel { aero::boton_azul(p, r, m.au, false); } else if self.ini.pn.apretado == Some(Acc::AjTab(k)) { aero::boton_vidrio(p, r, m.au, true, false); }
-                let mut tx = r[0] + pad; if con_ico { p.icono(icos[k % icos.len()], tx, r[1] + (r[3] - li) / 2.0, li, 2.2, if sel { TX } else { PN_T2 }); tx += li + m.u * 0.7; }
-                let base = p.at.base_centrada(Cara::S4, f, f, r[1], r[3]);
-                if sel { p.texto_sombra(Cara::S7, f, tx, base, TX, n, 1.0); } else { p.texto(Cara::S4, f, tx, base, PN_T2, 0.0, n); }
-                zona(p, z, r, Acc::AjTab(k)); x += an[k];
+                let r = [sb[0] + u * 0.5, y, sb[2] - u, th]; let sel = k == tab;
+                if sel { aero::boton_azul(p, r, m.au, false); p.rect(r[0] + 2.0, r[1] + 5.0, px * 2.0, r[3] - 10.0, [0.86, 0.12, 0.14, 0.95]); }
+                else if self.ini.pn.apretado == Some(Acc::AjTab(k)) { aero::boton_vidrio(p, r, m.au, true, false); }
+                let li = m.fs * 1.15; p.icono(icos[k % icos.len()], r[0] + u * 1.0, r[1] + (r[3] - li) / 2.0, li, 2.2, if sel { TX } else { PN_T2 });
+                let base = p.at.base_centrada(Cara::S4, m.fs, m.fs, r[1], r[3]); let tx = r[0] + u * 1.0 + li + u * 0.7;
+                if sel { p.texto_sombra(Cara::S7, m.fs, tx, base, TX, n, 1.0); } else { p.texto(Cara::S4, m.fs, tx, base, PN_T2, 0.0, n); }
+                zona(p, z, r, Acc::AjTab(k)); y += th + u * 0.35;
             }
-            // (abajo: Aceptar, Cancelar y Aplicar, a la derecha)
-            let pie_h = m.ph + 2.0 + m.u * 1.5 + 1.0; let y1 = c[1] + c[3] - pie_h; p.rect(c[0], y1, c[2], 1.0, PN_LIN); p.rect(c[0], y1 + 1.0, c[2], pie_h - 1.0, pn_pozo());
-            let bh = m.ph; let by = y1 + 1.0 + (pie_h - 1.0 - bh) / 2.0; let mut bx = c[0] + c[2] - m.u * 1.5;
+            // (copos pixel abajo de la barra)
+            for (k, (fx, fy)) in [(0.22, 0.9), (0.62, 0.84), (0.8, 0.95)].iter().enumerate() { let a = 0.45 + 0.35 * (rl * 1.3 + k as f32 * 2.0).sin().abs(); copo_px(p, sb[0] + sb[2] * fx, sb[1] + sb[3] * fy, px, blanco(a)); }
+            // (la derecha: el título de la pestaña con la guirnalda, las tarjetas y abajo Aplicar, Cancelar y Aceptar)
+            let rx = sb[0] + sb[2] + u; let rw = c[0] + c[2] - u - rx;
+            let titulo = ajustes::PESTANAS[tab.min(ajustes::PESTANAS.len() - 1)]; let fh = m.ft * 1.15; let bt = c[1] + u * 0.9 + fh;
+            p.texto_sombra(Cara::S7, fh, rx + u * 0.5, bt, TX, titulo, 1.0);
+            let xl = rx + p.at.ancho(Cara::S7, fh, 0.0, titulo) + u * 2.0; luces_px(p, xl, rx + rw - u, bt - fh * 0.55, px, u * 1.1, rl + 1.7);
+            let pie_h = m.ph + u * 1.4; let y1 = c[1] + c[3] - pie_h - u * 0.5;
+            let bh = m.ph; let by = y1 + (pie_h - bh) / 2.0; let mut bx = rx + rw;
             for (txt, a, azul) in [("Aplicar", Acc::AjAplicar, false), ("Cancelar", Acc::AjCancelar, false), ("Aceptar", Acc::Listo, true)] {
                 let bw = (p.at.ancho(if azul { Cara::S7 } else { Cara::S4 }, m.ft, 0.0, txt) + m.ft * 2.4 + 6.0).max(m.ft * 6.0); bx -= bw;
-                self.pn_boton(p, m, [bx, by, bw, bh], txt, None, azul, a, z); bx -= m.u;
+                self.pn_boton(p, m, [bx, by, bw, bh], txt, None, azul, a, z); bx -= u;
             }
-            // (los ajustes de la pestaña, en un recuadro)
-            let ca = [c[0] + m.u, c[1] + hc + m.u, c[2] - m.u * 2.0, y1 - c[1] - hc - m.u * 2.0];
-            let cc = aero::camino(ca[0], ca[1], ca[2], ca[3], [4.0 * m.au; 4]); p.relleno(&cc, negro(0.25)); p.contorno(ca[0], ca[1], ca[2], ca[3], [4.0 * m.au; 4], 1.0, blanco(0.14));
+            let ca = [rx, bt + u * 0.8, rw, y1 - bt - u * 1.4];
             let mut alto = 0.0;
             p.con_recorte(ca, |p| {
-                let x = ca[0] + m.u * 1.5; let mut y = ca[1] + m.u - scroll;
+                let cols = if ca[2] > m.ft * 30.0 { 2 } else { 1 }; let gap = u * 0.8; let cw = (ca[2] - gap * (cols as f32 - 1.0)) / cols as f32;
+                let mut ys = vec![ca[1] - scroll; cols]; let bh = m.ph.max(42.0) * 0.92;
                 for (f, cl) in ajustes::claves(tab).iter().enumerate() {
-                    let vals = self.valores_aj(*cl); let el = self.elegido_aj(*cl); let fh = m.ph + m.u * 0.6;
-                    let nombre = ajustes::nombre(*cl); let wnom = (ca[2] * 0.34).min(m.ft * 9.0);
-                    self.pn_parrafo(p, x, y + (fh - m.ft * 1.3) / 2.0, wnom, m.fs, m.fs * 1.3, TX, nombre, false);
-                    // (los valores como un segmento de botones: el elegido amarillo; si no entran, en dos renglones)
-                    let xv0 = x + wnom + m.u; let wv = ca[0] + ca[2] - m.u * 1.5 - xv0; let n = vals.len().max(1);
-                    let por = ((wv / (m.ft * 5.5)).floor() as usize).clamp(1, n); let filas = n.div_ceil(por); let bw = wv / por as f32;
-                    for (k, v) in vals.iter().enumerate() { let r = [xv0 + (k % por) as f32 * bw, y + (k / por) as f32 * (m.ph.max(44.0) + 3.0), bw - 3.0, m.ph.max(44.0)]; let sel = el == Some(k);
-                        if sel { aero::boton_azul(p, r, m.au, false); } else { aero::boton_vidrio(p, r, m.au, self.ini.pn.apretado == Some(Acc::Aj(f, k)), false); }
-                        let mut tt = m.fs; while p.at.ancho(Cara::S4, tt, 0.04, &v) > r[2] - 8.0 && tt > 9.0 { tt *= 0.92; }
-                        p.texto_c(if sel { Cara::S7 } else { Cara::S4 }, tt, r[0] + r[2] / 2.0, p.at.base_centrada(Cara::S4, tt, tt, r[1], r[3]), if sel { NEGRO } else { TX }, 0.04, &v);
-                        zona(p, z, r, Acc::Aj(f, k)); }
-                    y += (filas as f32 * (m.ph.max(44.0) + 3.0)).max(fh) + m.u * 0.6;
+                    let vals = self.valores_aj(*cl); let el = self.elegido_aj(*cl); let n = vals.len();
+                    let col = (0..cols).min_by(|a, b| ys[*a].partial_cmp(&ys[*b]).unwrap_or(std::cmp::Ordering::Equal)).unwrap_or(0);
+                    let x = ca[0] + col as f32 * (cw + gap); let y = ys[col];
+                    let si_no = n == 2 && ((vals[0] == "No" && vals[1] == "Sí") || (vals[0] == "Sí" && vals[1] == "No"));
+                    let num = n >= 5 && vals.iter().filter(|v| v.chars().next().is_some_and(|c| c.is_ascii_digit())).count() >= n - 1;
+                    let nh = m.fs * 1.9; let pad = u * 0.9; let wi = cw - pad * 2.0;
+                    let por = ((wi / (m.ft * 5.0)).floor() as usize).clamp(1, n.max(1)); let filas = n.max(1).div_ceil(por);
+                    let alto_c = if si_no { nh + pad * 1.2 } else if num { nh + bh * 0.75 + pad * 1.6 } else { nh + filas as f32 * (bh + 3.0) + pad * 1.3 };
+                    let r = [x, y, cw, alto_c]; aero::dibujo::tarjeta(p, r, m.au, false);
+                    let nombre = ajustes::nombre(*cl); let wn = if si_no { wi - m.ph * 2.0 } else { wi };
+                    let mut tt = m.fs; while p.at.ancho(Cara::S7, tt, 0.0, nombre) > wn && tt > 9.0 { tt *= 0.94; }
+                    let bn = p.at.base_centrada(Cara::S7, tt, tt, y + pad * 0.5, nh); p.texto(Cara::S7, tt, x + pad, bn, TINTA_AJ, 0.0, nombre);
+                    if si_no {
+                        // (interruptor: verde prendido, gris apagado; se toca toda la tarjeta)
+                        let on = el.is_some_and(|k| vals[k] == "Sí"); let (iw, ih) = (m.ph * 1.5, m.ph * 0.72); let ix = x + cw - pad - iw; let iy = y + (alto_c - ih) / 2.0;
+                        let ci = aero::camino(ix, iy, iw, ih, [ih / 2.0; 4]); p.relleno(&ci, if on { [0.22, 0.78, 0.36, 0.95] } else { [0.3, 0.36, 0.44, 0.8] }); p.contorno(ix, iy, iw, ih, [ih / 2.0; 4], 1.0, blanco(0.4));
+                        let kx = if on { ix + iw - ih / 2.0 } else { ix + ih / 2.0 }; p.disco(kx, iy + ih / 2.0, ih * 0.42, [1.0, 1.0, 1.0, 0.98]);
+                        let otro = vals.iter().position(|v| if on { v == "No" } else { v == "Sí" }).unwrap_or(0); zona(p, z, r, Acc::Aj(f, otro));
+                    } else if num {
+                        // (deslizador: la pista partida en tantos tramos como valores; el valor a la derecha)
+                        let k = el.unwrap_or(0); let vt = el.map(|k| vals[k].clone()).unwrap_or_else(|| "—".into()); let wv = p.at.ancho(Cara::S7, m.fs, 0.0, &vt).max(m.fs * 3.2);
+                        let tx0 = x + pad; let tw = wi - wv - u; let ty = y + nh + pad * 0.4 + bh * 0.375; let fr = k as f32 / (n - 1).max(1) as f32;
+                        let cp = aero::camino(tx0, ty - px * 1.5, tw, px * 3.0, [px * 1.5; 4]); p.relleno(&cp, negro(0.35));
+                        let cl2 = aero::camino(tx0, ty - px * 1.5, (tw * fr).max(px * 3.0), px * 3.0, [px * 1.5; 4]); p.relleno(&cl2, [0.35, 0.8, 1.0, 0.95]);
+                        for j in 0..n { let mx = tx0 + tw * j as f32 / (n - 1).max(1) as f32; p.rect(mx - 0.5, ty + px * 2.0, 1.0, px * 1.5, blanco(0.35)); }
+                        p.disco(tx0 + tw * fr, ty, bh * 0.3, [1.0, 1.0, 1.0, 0.98]); p.anillo(tx0 + tw * fr, ty, bh * 0.3, [0.1, 0.45, 0.85, 0.9]);
+                        p.texto(Cara::S7, m.fs, x + cw - pad - wv, p.at.base_centrada(Cara::S7, m.fs, m.fs, ty - bh * 0.4, bh * 0.8), [0.04, 0.36, 0.78, 1.0], 0.0, &vt);
+                        for j in 0..n { let a0 = tx0 + tw * (j as f32 - 0.5) / (n - 1).max(1) as f32; let a1 = tx0 + tw * (j as f32 + 0.5) / (n - 1).max(1) as f32; zona(p, z, [a0, ty - bh * 0.5, a1 - a0, bh], Acc::Aj(f, j)); }
+                    } else {
+                        let bw = wi / por as f32;
+                        for (k, v) in vals.iter().enumerate() { let rr = [x + pad + (k % por) as f32 * bw, y + nh + (k / por) as f32 * (bh + 3.0), bw - 3.0, bh]; let sel = el == Some(k);
+                            if sel { aero::boton_azul(p, rr, m.au, false); } else { aero::boton_vidrio(p, rr, m.au, self.ini.pn.apretado == Some(Acc::Aj(f, k)), false); }
+                            let mut tt = m.fs * 0.95; while p.at.ancho(Cara::S4, tt, 0.04, v) > rr[2] - 8.0 && tt > 9.0 { tt *= 0.92; }
+                            p.texto_c(if sel { Cara::S7 } else { Cara::S4 }, tt, rr[0] + rr[2] / 2.0, p.at.base_centrada(Cara::S4, tt, tt, rr[1], rr[3]), if sel { NEGRO } else { TX }, 0.04, v);
+                            zona(p, z, rr, Acc::Aj(f, k)); }
+                    }
+                    ys[col] = y + alto_c + gap;
                 }
-                alto = y + scroll - ca[1];
+                alto = ys.iter().cloned().fold(0.0, f32::max) + scroll - ca[1];
             });
             (alto, ca)
         });
@@ -1231,4 +1265,23 @@ fn partir_txt(p: &Pincel, cara: Cara, tam: f32, txt: &str, ancho: f32) -> Vec<St
     let mut v = vec![]; let mut r = String::new();
     for pal in txt.split_whitespace() { let c = if r.is_empty() { pal.to_string() } else { format!("{r} {pal}") }; if p.at.ancho(cara, tam, 0.0, &c) > ancho && !r.is_empty() { v.push(std::mem::replace(&mut r, pal.to_string())); } else { r = c; } }
     if !r.is_empty() { v.push(r); } v
+}
+
+/// el texto de las tarjetas de Ajustes (azul noche: van sobre vidrio claro)
+const TINTA_AJ: Col = [0.05, 0.16, 0.34, 1.0];
+/// una guirnalda de luces en pixel art (cable que cuelga y foquitos que titilan) de x0 a x1 a la altura y
+fn luces_px(p: &mut Pincel, x0: f32, x1: f32, y: f32, px: f32, caida: f32, t: f32) {
+    if x1 - x0 < px * 8.0 { return; }
+    let paso = px * 2.0; let n = ((x1 - x0) / paso) as usize; let tramo = px * 22.0;
+    for i in 0..=n { let x = x0 + i as f32 * paso; let f = ((x - x0) / tramo).fract(); let yy = y + caida * 4.0 * f * (1.0 - f); p.rect(x, yy, paso, px, [0.12, 0.32, 0.16, 0.9]); }
+    let cols = [[0.95, 0.18, 0.2], [1.0, 0.82, 0.2], [0.25, 0.85, 0.35], [0.3, 0.7, 1.0]];
+    let mut k = 0; let mut x = x0 + tramo * 0.5;
+    while x < x1 - px * 2.0 { let yy = y + caida + px; let c = cols[k % 4]; let a = 0.55 + 0.45 * (t * 3.1 + k as f32 * 1.7).sin().abs();
+        p.rect(x - px, yy, px * 2.0, px * 3.0, [c[0], c[1], c[2], a]); p.rect(x - px * 0.5, yy + px * 0.5, px * 0.7, px, [1.0, 1.0, 1.0, 0.7 * a]); p.rect(x - px * 0.5, yy - px, px, px, [0.85, 0.85, 0.8, 0.9]);
+        k += 1; x += tramo * 0.5; }
+}
+/// un copo de nieve en pixel art (cruz con puntas y diagonales)
+fn copo_px(p: &mut Pincel, cx: f32, cy: f32, px: f32, c: Col) {
+    for (dx, dy) in [(0, 0), (1, 0), (2, 0), (-1, 0), (-2, 0), (0, 1), (0, 2), (0, -1), (0, -2), (2, 2), (-2, 2), (2, -2), (-2, -2), (3, 1), (3, -1), (-3, 1), (-3, -1), (1, 3), (-1, 3), (1, -3), (-1, -3)] {
+        p.rect(cx + dx as f32 * px - px / 2.0, cy + dy as f32 * px - px / 2.0, px, px, c); }
 }

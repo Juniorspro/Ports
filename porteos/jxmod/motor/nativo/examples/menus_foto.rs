@@ -191,7 +191,7 @@ fn main() {
         }
         if hace("paneles") {
             // (cada opción del menú y lo de arriba, tocando en el centro; la foto con la entrada terminada; y volver)
-            let nombres = ["nueva", "multi", "social", "tienda", "crear", "personajes", "opciones"];
+            let nombres = ["nueva", "multi", "social", "tienda", "personajes", "opciones"];
             for (i, n) in nombres.iter().enumerate() {
                 let Some(b) = j.ini_zona(Pieza::Op(i)) else { continue }; let (x, y) = centro(b); tocar(&mut j, &mut m, x, y);
                 paso(&mut j, &mut m, 70); if *n == "multi" && _lan.is_some() { std::thread::sleep(std::time::Duration::from_millis(1500)); paso(&mut j, &mut m, 10); } foto(&mut m, n);
@@ -207,6 +207,7 @@ fn main() {
                         println!("crear server: {:?} · mapa {:?}", j.ini.pn.srv, j.ini.pn.mapa);
                         toca(&mut j, &mut m, Acc::Volver); paso(&mut j, &mut m, 40); }
                 }
+                if *n == "opciones" { use jxmod::comun::paneles_juego::Acc; for k in 1..6 { if let Some((r, _)) = j.ini.pn.zonas.iter().find(|z| z.1 == Acc::AjTab(k)).cloned() { let (x, y) = centro(r); tocar(&mut j, &mut m, x, y); paso(&mut j, &mut m, 12); foto(&mut m, &format!("opciones_{k}")); } } }
                 if *n == "nueva" { // (la pestaña de los bajados)
                     use jxmod::comun::paneles_juego::Acc;
                     if let Some((r, _)) = j.ini.pn.zonas.iter().find(|z| z.1 == Acc::Cat(1)).cloned() { let (x, y) = centro(r); tocar(&mut j, &mut m, x, y); paso(&mut j, &mut m, 40);

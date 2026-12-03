@@ -355,7 +355,7 @@ impl Juego {
             for t in mm.tris.chunks_exact(3) {
                 if tipo_l != 0 {
                     let en = |k: u32, inv: bool| { let uv = v.uv[k as usize]; let (du, dv) = (uv[0].rem_euclid(1.0) - 0.5977, if inv { 1.0 - uv[1].rem_euclid(1.0) } else { uv[1].rem_euclid(1.0) } - 0.3223); du * du + dv * dv < 0.122 * 0.122 };
-                    if tipo_l == 1 || t.iter().all(|&k| en(k, false)) || t.iter().all(|&k| en(k, true)) {
+                    if tipo_l == 1 || t.iter().all(|&k| en(k, false)) {
                         let o = [t[0], t[2], t[1]];
                         self.gmod.mods.lentes_tmp.push(Lente { tipo: tipo_l, p: o.map(|k| p[k as usize]), hb: o.map(|k| v.hb[k as usize]),
                             w: o.map(|k| { let w = v.w[k as usize]; let s = w.iter().sum::<f32>().max(1e-6); [w[0] / s, w[1] / s, w[2] / s] }) });

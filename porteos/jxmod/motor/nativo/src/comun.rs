@@ -581,7 +581,7 @@ impl Juego {
             if !d.palanca && d.boton.is_none() && self.armas.rotar && self.armas.agarre.is_some() { self.armas.rotar_por(x - d.x, y - d.y, h); }
             // (como en los shooters del celular: con un botón de acción apretado —disparar, apuntar, saltar, agacharse, recargar,
             // usar— arrastrar el mismo dedo también mira)
-            else if !d.palanca && (d.boton.is_none() || matches!(d.boton, Some(Boton::Disparo | Boton::Disparo2 | Boton::Recargar | Boton::Usar | Boton::Saltar | Boton::Agachar | Boton::Bajar | Boton::Jg(_)))) { self.mdx += (x - d.x) * 1080.0 / h.max(1.0) / 2.5; let s = 0.0045 * 1080.0 / h.max(1.0) * self.aj.sens as f32 / 12.0 * self.gmod.sens; self.jug.yaw -= (x - d.x) * s; self.jug.pitch = (self.jug.pitch - (y - d.y) * s).clamp(-1.5, 1.5); }
+            else if !d.palanca && (d.boton.is_none() || matches!(d.boton, Some(Boton::Disparo | Boton::Disparo2 | Boton::Recargar | Boton::Usar | Boton::Saltar | Boton::Agachar | Boton::Bajar | Boton::Jg(_)))) { self.mdx += (x - d.x) * 1080.0 / h.max(1.0) / 2.5; let ads = if self.armas.ap_k > 0.5 || self.armas.zoom { self.aj.sens_ads as f32 / 100.0 } else { 1.0 }; let s = 0.0045 * 1080.0 / h.max(1.0) * self.aj.sens as f32 / 12.0 * self.gmod.sens * ads; let iy = if self.aj.inv_y { -1.0 } else { 1.0 }; self.jug.yaw -= (x - d.x) * s; self.jug.pitch = (self.jug.pitch - (y - d.y) * s * iy).clamp(-1.5, 1.5); }
             d.x = x; d.y = y;
         }
     }
@@ -1308,7 +1308,7 @@ impl Juego {
         }
         let tj = [self.azar() - 0.5, self.azar() - 0.5, self.azar() - 0.5];
         let turbo = self.mapa.is_some() && !self.vr.on && self.turbo_n < self.turbo_max() && m.turbo_listo(w, h);
-        self.vr_paso();
+        self.vr_paso(); self.giro_paso();
         if let Some(mp) = &self.mapa { 'escena: {
             // (el campo de visión: el de Ajustes, más cerrado apuntando y 18° con la mira del francotirador; va de a poco)
             let z = if self.vr.on { (self.aj.fov as f32).max(80.0) } else if self.armas.zoom { 18.0 } else if let Some(f) = self.gmod.calc.as_ref().and_then(|c| c.fov).filter(|f| !(self.m9k_sin_zoom() && (*f as f32) < self.aj.fov as f32)) { f as f32 } else if let Some(f) = self.gmod.gm.as_ref().map(|g| g.fov_lua()).filter(|f| *f > 0.0 && !self.m9k_sin_zoom()) { f as f32 } else { self.aj.fov as f32 };

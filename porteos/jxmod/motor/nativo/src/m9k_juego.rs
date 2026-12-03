@@ -92,12 +92,15 @@ impl Juego {
     pub(crate) fn m9k_sin_zoom(&self) -> bool { self.m9k_clase().is_some_and(|c| !mira_optica(&c).is_some_and(|o| o.2)) }
     /// la segunda vista para el lente (con el mismo campo visual dividido por el aumento); true si la puso
     pub(crate) fn mira_rt(&mut self, m: &mut Motor3d, ojos: [f32; 3], yaw: f32, pitch: f32, lejos: f32) -> bool {
-        let Some((z, _, _, _)) = self.mira_activa() else { return false };
+        // (el punto rojo —la MP7—: el hueco muestra el mundo de verdad, sin aumento, así se ve del otro lado aunque el tubo del
+        // modelo tape)
+        let rojo = matches!(self.gmod.mods.lente_c.get(), Some((2, _, r)) if r > 2.0) && self.jg.ads_k >= 0.3 && self.camara_ef() == 0;
+        let z = if rojo { 1.0 } else { let Some((z, _, _, _)) = self.mira_activa() else { return false }; z };
         let id = self.gm_rt_id("__mira");
         // (con el vidrio de la mira a la vista: lo que abarca su círculo en la pantalla, dividido por el aumento —una lupa ahí
         // adentro—; si no, el campo visual entero dividido por el aumento)
         let hp = self.med.pantalla.1.max(1.0);
-        let parte = match self.gmod.mods.lente_c.get() { Some((1, _, r)) if r > hp * 0.02 => (2.0 * r / hp).min(1.0), _ => 1.0 };
+        let parte = match self.gmod.mods.lente_c.get() { Some((1 | 2, _, r)) if r > hp * 0.02 || rojo => (2.0 * r / hp).min(1.0), _ => 1.0 };
         let fovy = 2.0 * ((self.fov_b.max(20.0).to_radians() / 2.0).tan() * parte / z).atan();
         let p = crate::comun::persp(fovy, 1.0, 0.05, lejos.max(50.0));
         let f = [yaw.sin() * pitch.cos(), pitch.sin(), yaw.cos() * pitch.cos()];
@@ -108,7 +111,13 @@ impl Juego {
     /// el lente (la vista aumentada en un círculo, con el borde oscuro) y su retícula: en `extra` (con textura) y `u`
     pub(crate) fn mira_hud(&self, l: &Letras, extra: &mut Vec<(i64, Vec<f32>)>, wf: f32, hf: f32) {
         // (la del punto rojo —la MP7—: su vidrio es un hueco; el punto se ve en el centro, donde va el tiro, cuando cae adentro)
-        if let Some((2, _, _)) = self.gmod.mods.lente_c.get() {
+        if let Some((2, c, r)) = self.gmod.mods.lente_c.get() {
+            if self.jg.ads_k >= 0.3 && r > 2.0 { if let Some(&id) = self.gmod.mods.rt_ids.get("__mira") {
+                let a = ((self.jg.ads_k - 0.3) / 0.4).clamp(0.0, 1.0); let mut v = vec![];
+                for t in self.gmod.mods.lente_px.borrow().iter() { for p in t { v.extend_from_slice(&[p[0], p[1], 0.5 + (p[0] - c[0]) / (2.0 * r), 0.5 - (p[1] - c[1]) / (2.0 * r), 1.0, 1.0, 1.0, a]); } }
+                extra.push((id, v));
+                let mut uu: Vec<f32> = vec![]; for (dr, al) in [(0.0, 0.55), (0.05, 0.25)] { l.anillo(&mut uu, c[0], c[1], r * (1.0 - dr), [0.02, 0.02, 0.03, al * a]); } extra.push((TEX_LETRAS, uu));
+            } }
             let (cx, cy) = (wf / 2.0, hf / 2.0);
             let dentro = |t: &[[f32; 2]; 3]| { let s = |a: [f32; 2], b: [f32; 2]| (b[0] - a[0]) * (cy - a[1]) - (b[1] - a[1]) * (cx - a[0]); let (d0, d1, d2) = (s(t[0], t[1]), s(t[1], t[2]), s(t[2], t[0])); (d0 >= 0.0 && d1 >= 0.0 && d2 >= 0.0) || (d0 <= 0.0 && d1 <= 0.0 && d2 <= 0.0) };
             if self.gmod.mods.lente_px.borrow().iter().any(dentro) {

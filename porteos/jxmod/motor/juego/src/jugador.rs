@@ -282,12 +282,12 @@ impl Jugador {
         // apretado en el aire, al tocar el piso se desliza otra vez, una y otra vez: deslizar, saltar, deslizar…)
         let ag_sube = ent.agachar && !self.ag_ant; self.ag_ant = ent.agachar;
         let aterriza = self.suelo && !self.suelo_ant; self.suelo_ant = self.suelo;
-        let rapido = hv > if ent.apunta { 3.0 } else { self.vel_max * 1.12 };
+        let rapido = hv > 2.2; // (también caminando, no sólo corriendo)
         let pide = ent.deslizar || (rapido && !self.tumbado && (ag_sube || (aterriza && ent.agachar)));
-        if pide && self.suelo && !self.noclip && self.desliz <= 0.0 && hv > 3.0 {
+        if pide && self.suelo && !self.noclip && self.desliz <= 0.0 && hv > 2.2 {
             // (como CoD: un envión hacia donde se empuja la palanca —o hacia donde iba—, más largo; encadenados no se
             // acelera sin fin: hasta 13 m/s)
-            let s = (hv * 1.25).max(10.5).min(13.0); let d = if wl > 0.3 { wish } else { [self.vel[0] / hv, 0.0, self.vel[2] / hv] };
+            let s = if hv > self.vel_max * 1.12 { (hv * 1.25).max(10.5).min(13.0) } else { (hv * 1.7).max(7.5).min(9.5) }; let d = if wl > 0.3 { wish } else { [self.vel[0] / hv, 0.0, self.vel[2] / hv] };
             self.vel[0] = d[0] * s; self.vel[2] = d[2] * s; self.desliz = 1.05; self.tumbado = false; self.deslizados += 1;
         }
         // (zambullida, como CoD: cuerpo a tierra corriendo es tirarse para adelante y caer acostado)

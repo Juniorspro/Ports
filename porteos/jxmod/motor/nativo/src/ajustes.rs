@@ -14,7 +14,7 @@ pub const PERSONAL: usize = 6;
 pub const RES: [u32; 11] = [0, 10, 20, 30, 40, 50, 60, 67, 75, 85, 100];
 /// la resolución de cada calidad con la resolución en Automática (Patata, Bajo, Medio, Alto, Ultra, Definitivo, Personal)
 pub const RES_CALIDAD: [u32; 7] = [50, 67, 85, 100, 100, 100, 100];
-pub const SENS: [u32; 6] = [4, 8, 12, 16, 20, 26];
+pub const SENS: [u32; 12] = [4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 26, 30];
 /// el campo de visión (grados de alto de la imagen, como CAM.fov: 70 el de siempre; la web va de 50 a 110)
 pub const FOV: [u32; 6] = [60, 70, 80, 90, 100, 110];
 pub const VOL: [u32; 5] = [0, 25, 50, 80, 100];
@@ -100,35 +100,41 @@ pub struct Ajustes {
     /// el menú navideño (vidrio Frutiger Aero, el logo nuevo y los fondos en video con nieve): es el único estilo, siempre
     /// prendido (lo guardado de antes no cuenta)
     pub navidad: bool,
+    /// la sensibilidad apuntando (% de la normal), el giroscopio (0 apagado, 1 sólo apuntando, 2 siempre), su sensibilidad (%) y
+    /// mirar arriba/abajo al revés
+    pub sens_ads: u32, pub giro: u8, pub sens_giro: u32, pub inv_y: bool,
 }
 impl Default for Ajustes {
-    fn default() -> Self { Ajustes { m9k: true, calidad: 4, res: 0, sombras: true, ao: true, reflejo: true, retoque: true, sens: 12, fov: 70, fps: true, vol: 80, ambiente: true, espacial: true, voces: true, npc_max: 24, sin_ui: false, quien: true, ruleta: true, mun_lim: false, fps_max: 0, taa: true, cielo: 0, manos_cam: false, vr_brazos: 150, simple: false, dist: 100, hora: 12.0, ciclo: false, auto: true, medido: None, hud: 80, pal: 100, hud_pos: String::new(), tut: false, cont: false, dinamica: true, apuntar_mantener: false, turbo: true, idioma: None, musica: true, menus: 80, navidad: true } }
+    fn default() -> Self { Ajustes { m9k: true, calidad: 4, res: 0, sombras: true, ao: true, reflejo: true, retoque: true, sens: 12, fov: 70, fps: true, vol: 80, ambiente: true, espacial: true, voces: true, npc_max: 24, sin_ui: false, quien: true, ruleta: true, mun_lim: false, fps_max: 0, taa: true, cielo: 0, manos_cam: false, vr_brazos: 150, simple: false, dist: 100, hora: 12.0, ciclo: false, auto: true, medido: None, hud: 80, pal: 100, hud_pos: String::new(), tut: false, cont: false, dinamica: true, apuntar_mantener: false, turbo: true, idioma: None, musica: true, menus: 80, navidad: true, sens_ads: 70, giro: 0, sens_giro: 100, inv_y: false } }
 }
 
 /// lo que se puede tocar en el menú, un renglón cada uno
 /// el largo de los brazos en el VR con las manos (% de los de una persona)
 pub const VR_BRAZOS: [u32; 5] = [100, 125, 150, 175, 200];
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Clave { M9k, Calidad, Res, Taa, Dinamica, Turbo, FpsMax, Sombras, Ao, Reflejo, Retoque, Sens, Fov, Fps, Vol, Ambiente, Espacial, Voces, Quien, Ruleta, Logo, NpcMax, Dist, MiMusica, SinUi, Musica, TamMenus, Motor, Comparar, Mapa, Hora, Ciclo, TamBotones, TamPalanca, Botones, Cielo, ManosCam, VrBrazos, Apuntar }
+pub enum Clave { M9k, Calidad, Res, Taa, Dinamica, Turbo, FpsMax, Sombras, Ao, Reflejo, Retoque, Sens, Fov, Fps, Vol, Ambiente, Espacial, Voces, Quien, Ruleta, Logo, NpcMax, Dist, MiMusica, SinUi, Musica, TamMenus, Motor, Comparar, Mapa, Hora, Ciclo, TamBotones, TamPalanca, Botones, Cielo, ManosCam, VrBrazos, Apuntar, SensAds, Giro, SensGiro, InvY }
 /// las pestañas del menú y sus renglones
 pub const DIST: [u32; 4] = [50, 75, 100, 150];
 /// los límites de fps (0: el de la pantalla, sincronizado; 9999: sin límite)
 pub const FPS_MAX: [u32; 8] = [0, 30, 60, 90, 120, 144, 240, 9999];
-pub const PESTANAS: [&str; 6] = ["Gráficos", "Controles", "Sonido", "Motor", "Mapa", "Día"];
+pub const PESTANAS: [&str; 6] = ["Gráficos", "Controles", "Sensibilidad", "Sonido", "Motor", "Día"];
+/// la sensibilidad apuntando y la del giroscopio (%)
+pub const SENS_ADS: [u32; 8] = [30, 40, 50, 60, 70, 85, 100, 120];
+pub const SENS_GIRO: [u32; 8] = [25, 50, 75, 100, 125, 150, 200, 300];
 pub fn claves(pestana: usize) -> &'static [Clave] {
     match pestana {
         0 => &[Clave::Calidad, Clave::Res, Clave::Taa, Clave::Dinamica, Clave::Turbo, Clave::FpsMax, Clave::Sombras, Clave::Ao, Clave::Reflejo, Clave::Retoque, Clave::NpcMax, Clave::Dist, Clave::Cielo],
-        1 => &[Clave::Sens, Clave::Fov, Clave::Fps, Clave::SinUi, Clave::Ruleta, Clave::Logo, Clave::TamMenus, Clave::TamBotones, Clave::TamPalanca, Clave::Botones, Clave::Apuntar, Clave::M9k, Clave::ManosCam, Clave::VrBrazos],
-        2 => &[Clave::Vol, Clave::MiMusica, Clave::Ambiente, Clave::Espacial, Clave::Voces, Clave::Quien, Clave::Musica],
-        3 => &[Clave::Motor, Clave::Comparar],
-        5 => &[Clave::Hora, Clave::Ciclo],
-        _ => &[Clave::Mapa],
+        1 => &[Clave::Fov, Clave::Fps, Clave::SinUi, Clave::Ruleta, Clave::Logo, Clave::TamMenus, Clave::TamBotones, Clave::TamPalanca, Clave::Botones, Clave::Apuntar, Clave::M9k, Clave::ManosCam, Clave::VrBrazos],
+        2 => &[Clave::Sens, Clave::SensAds, Clave::InvY, Clave::Giro, Clave::SensGiro],
+        3 => &[Clave::Vol, Clave::MiMusica, Clave::Ambiente, Clave::Espacial, Clave::Voces, Clave::Quien, Clave::Musica],
+        4 => &[Clave::Motor, Clave::Comparar],
+        _ => &[Clave::Hora, Clave::Ciclo],
     }
 }
 pub fn nombre(c: Clave) -> &'static str {
     match c {
         Clave::Calidad => "Calidad", Clave::Res => "Resolución", Clave::Dinamica => "Resolución dinámica", Clave::Turbo => "JX Turbo (más fps)", Clave::Apuntar => "Apuntar con el arma", Clave::M9k => "Armas propias (M9K)", Clave::Sombras => "Sombras", Clave::Ao => "Oclusión ambiental", Clave::Reflejo => "Reflejos del agua",
-        Clave::Retoque => "Post-procesado (retoque de color)", Clave::Sens => "Sensibilidad", Clave::Fov => "Campo de visión", Clave::Fps => "Mostrar fps", Clave::Vol => "Volumen",
+        Clave::Retoque => "Post-procesado (retoque de color)", Clave::Sens => "Sensibilidad (con el dedo)", Clave::SensAds => "Sensibilidad apuntando", Clave::Giro => "Giroscopio", Clave::SensGiro => "Sensibilidad del giroscopio", Clave::InvY => "Invertir arriba y abajo", Clave::Fov => "Campo de visión", Clave::Fps => "Mostrar fps", Clave::Vol => "Volumen",
         Clave::Ambiente => "Sonido del ambiente", Clave::Espacial => "Sonido espacial (eco y paredes)", Clave::Voces => "Escuchar la voz de los demás", Clave::NpcMax => "Límite de NPC", Clave::Quien => "Mostrar quién habla", Clave::FpsMax => "Límite de fps", Clave::Taa => "Reconstrucción temporal (resolución baja nítida)", Clave::Cielo => "Cielo", Clave::ManosCam => "Manos con la cámara (arma Manos)", Clave::VrBrazos => "Largo de los brazos en VR", Clave::Logo => "Tu logo", Clave::Ruleta => "El botón de emotes abre la ruleta", Clave::Dist => "Distancia de dibujo", Clave::SinUi => "Ocultar la interfaz (queda la pausa)", Clave::MiMusica => "Mi música (tu lista de YouTube)", Clave::Musica => "Música del menú", Clave::Motor => "Motor", Clave::Comparar => "Comparar los motores", Clave::Mapa => "Mapa", Clave::Hora => "Hora", Clave::Ciclo => "Ciclo (2 horas por minuto)",
         Clave::TamMenus => "Tamaño de los menús", Clave::TamBotones => "Tamaño de los botones", Clave::TamPalanca => "Tamaño de la palanca", Clave::Botones => "Botones de la pantalla",
     }
@@ -154,6 +160,7 @@ impl Ajustes {
                 "fov" => if let Some(n) = n { a.fov = n.clamp(50, 110) },
                 "fps" => a.fps = b, "musica" => a.musica = b, "navidad" => {}, "menus" => if let Some(n) = n { a.menus = n.clamp(50, 120) }, "vol" => if let Some(n) = n { a.vol = n.min(100) }, "ambiente" => a.ambiente = b, "espacial" => a.espacial = b, "voces" => a.voces = b, "sinui" => a.sin_ui = b, "quien" => a.quien = b, "ruleta" => a.ruleta = b, "munlim" => a.mun_lim = b, "taa" => a.taa = b, "cielo" => if let Some(n) = n { a.cielo = n.min(2) as u8 }, "manoscam" => a.manos_cam = b, "vrbrazos" => if let Some(n) = n { a.vr_brazos = (n as u32).clamp(100, 220) }, "simple" => a.simple = b, "fpsmax" => if let Some(n) = n { a.fps_max = if FPS_MAX.contains(&n) { n } else { 0 } }, "dist" => if let Some(n) = n { a.dist = if DIST.contains(&n) { n } else { 100 } }, "npcmax" => if let Some(n) = n { a.npc_max = if [0, 24, 50, 100, 200].contains(&(n as usize)) { n as usize } else { 24 } },
                 "auto" => a.auto = b,
+                "sensads" => if let Some(n) = n { a.sens_ads = n.clamp(10, 200) }, "giro" => if let Some(n) = n { a.giro = n.min(2) as u8 }, "sensgiro" => if let Some(n) = n { a.sens_giro = n.clamp(10, 400) }, "invy" => a.inv_y = b,
                 "hud" => if let Some(n) = n { a.hud = n.clamp(60, 120) }, "pal" => if let Some(n) = n { a.pal = n.clamp(60, 160) },
                 "hudpos" => a.hud_pos = v.to_string(), "idioma" => if jxjuego::idiomas::de_codigo(v).is_some() { a.idioma = Some(v.to_string()) }, "tut" => a.tut = b, "apuntar" => a.apuntar_mantener = b, "m9k" => a.m9k = b, "cont" => a.cont = b, "din2" => a.dinamica = b, "turbo" => a.turbo = b,
                 "medido" => if let Some((q, g)) = v.split_once('|') { if let Ok(q) = q.parse::<usize>() { if q < 5 { a.medido = Some((q, g.to_string())) } } },
@@ -169,6 +176,7 @@ impl Ajustes {
         if let Some((q, g)) = &self.medido { t += &format!("medido={q}|{}\n", g.replace('\n', " ")); }
         t += &format!("hud={}\npal={}\ntut={}\ncont={}\ndin2={}\nturbo={}\nmusica={}\nmenus={}\nnavidad={}\n", self.hud, self.pal, b(self.tut), b(self.cont), b(self.dinamica), b(self.turbo), b(self.musica), self.menus, b(self.navidad)); t += &format!("espacial={}\nvoces={}\nnpcmax={}\nsinui={}\nquien={}\ndist={}\nruleta={}\nmunlim={}\nfpsmax={}\ntaa={}\ncielo={}\nsimple={}\n", b(self.espacial), b(self.voces), self.npc_max, b(self.sin_ui), b(self.quien), self.dist, b(self.ruleta), b(self.mun_lim), self.fps_max, b(self.taa), self.cielo, b(self.simple)); if !self.hud_pos.is_empty() { t += &format!("hudpos={}\n", self.hud_pos.replace('\n', "")); }
         t += &format!("apuntar={}\n", b(self.apuntar_mantener));
+        t += &format!("sensads={}\ngiro={}\nsensgiro={}\ninvy={}\n", self.sens_ads, self.giro, self.sens_giro, b(self.inv_y));
         t += &format!("m9k={}\n", b(self.m9k));
         if let Some(i) = &self.idioma { t += &format!("idioma={i}\n"); }
         // (la calidad con Definitivo: va al final para mandar sobre «calidad»; ésa queda para las versiones de antes —Personal en 5—)
@@ -211,6 +219,8 @@ impl Ajustes {
             Clave::Res => RES.iter().map(|x| if *x == 0 { "Automática".to_string() } else { format!("{x}%") }).collect(), Clave::Sens => num(&SENS, ""), Clave::Fov => num(&FOV, "°"), Clave::Vol => num(&VOL, "%"),
             Clave::Dinamica | Clave::Turbo | Clave::Sombras | Clave::Ao | Clave::Reflejo | Clave::Retoque | Clave::Fps | Clave::Ambiente | Clave::Espacial | Clave::Voces | Clave::Quien | Clave::Ruleta | Clave::Taa | Clave::SinUi | Clave::Musica | Clave::Ciclo => NO_SI.iter().map(|s| s.to_string()).collect(),
             Clave::Apuntar => vec!["Tocando".into(), "Manteniendo".into()],
+            Clave::SensAds => num(&SENS_ADS, "%"), Clave::SensGiro => num(&SENS_GIRO, "%"), Clave::InvY => NO_SI.iter().map(|s| s.to_string()).collect(),
+            Clave::Giro => vec!["Apagado".into(), "Apuntando".into(), "Siempre".into()],
             Clave::M9k => vec!["No".into(), "Sí".into()],
             Clave::Cielo => vec!["Automático".into(), "El del mapa".into(), "Frutiger".into()],
             Clave::ManosCam => NO_SI.iter().map(|s| s.to_string()).collect(),
@@ -235,6 +245,7 @@ impl Ajustes {
             Clave::Dinamica => Some(self.dinamica as usize), Clave::Turbo => Some(self.turbo as usize), Clave::Apuntar => Some(self.apuntar_mantener as usize), Clave::M9k => Some(self.m9k as usize), Clave::Sombras => Some(self.sombras as usize), Clave::Ao => Some(self.ao as usize), Clave::Reflejo => Some(self.reflejo as usize),
             Clave::Retoque => Some(self.retoque as usize), Clave::Fps => Some(self.fps as usize), Clave::Ambiente => Some(self.ambiente as usize), Clave::Espacial => Some(self.espacial as usize), Clave::Voces => Some(self.voces as usize), Clave::NpcMax => [24usize, 50, 100, 200, 0].iter().position(|x| *x == self.npc_max), Clave::SinUi => Some(self.sin_ui as usize), Clave::Quien => Some(self.quien as usize), Clave::Taa => Some(self.taa as usize), Clave::Cielo => Some(self.cielo.min(2) as usize), Clave::ManosCam => Some(self.manos_cam as usize), Clave::VrBrazos => VR_BRAZOS.iter().position(|x| *x == self.vr_brazos).or(Some(2)), Clave::FpsMax => FPS_MAX.iter().position(|x| *x == self.fps_max), Clave::Ruleta => Some(self.ruleta as usize), Clave::Dist => DIST.iter().position(|x| *x == self.dist), Clave::Musica => Some(self.musica as usize),
             Clave::Hora => HORAS.iter().position(|h| h.1 == self.hora), Clave::Ciclo => Some(self.ciclo as usize),
+            Clave::SensAds => pos(&SENS_ADS, self.sens_ads), Clave::SensGiro => pos(&SENS_GIRO, self.sens_giro), Clave::InvY => Some(self.inv_y as usize), Clave::Giro => Some(self.giro.min(2) as usize),
             Clave::TamMenus => pos(&TAM_MENUS, self.menus), Clave::TamBotones => pos(&TAM_HUD, self.hud), Clave::TamPalanca => pos(&TAM_PAL, self.pal),
             Clave::Motor | Clave::MiMusica | Clave::Logo | Clave::Mapa | Clave::Botones | Clave::Comparar => None,
         }
@@ -257,6 +268,7 @@ impl Ajustes {
             Clave::Sens => self.sens = toma(&SENS), Clave::Fov => self.fov = toma(&FOV), Clave::Vol => self.vol = toma(&VOL),
             Clave::Fps => self.fps = k == 1, Clave::Ambiente => self.ambiente = k == 1, Clave::Espacial => self.espacial = k == 1, Clave::Voces => self.voces = k == 1, Clave::NpcMax => self.npc_max = [24usize, 50, 100, 200, 0][k.min(4)], Clave::SinUi => self.sin_ui = k == 1, Clave::Quien => self.quien = k == 1, Clave::Taa => self.taa = k == 1, Clave::Cielo => self.cielo = k.min(2) as u8, Clave::ManosCam => self.manos_cam = k == 1, Clave::VrBrazos => self.vr_brazos = VR_BRAZOS[k.min(VR_BRAZOS.len() - 1)], Clave::FpsMax => self.fps_max = FPS_MAX[k.min(FPS_MAX.len() - 1)], Clave::Ruleta => self.ruleta = k == 1, Clave::Dist => self.dist = DIST[k.min(DIST.len() - 1)], Clave::Musica => self.musica = k == 1,
             Clave::Hora => self.hora = HORAS[k.min(HORAS.len() - 1)].1, Clave::Ciclo => self.ciclo = k == 1,
+            Clave::SensAds => self.sens_ads = toma(&SENS_ADS), Clave::SensGiro => self.sens_giro = toma(&SENS_GIRO), Clave::InvY => self.inv_y = k == 1, Clave::Giro => self.giro = k.min(2) as u8,
             Clave::TamMenus => self.menus = toma(&TAM_MENUS), Clave::TamBotones => self.hud = toma(&TAM_HUD), Clave::TamPalanca => self.pal = toma(&TAM_PAL),
             // (De fábrica: los lugares, el tamaño y la palanca como vienen —hudFab de la web—)
             Clave::Botones => if k == 1 { self.hud_pos.clear(); self.hud = 80; self.pal = 100; },
