@@ -772,7 +772,7 @@ impl Juego {
         // el vaivén (ARM.sway): de costado y arriba al caminar, y atrasado al girar
         let sp = (self.jug.vel[0] * self.jug.vel[0] + self.jug.vel[2] * self.jug.vel[2]).sqrt() * if self.jug.suelo { 1.0 } else { 0.2 };
         self.bob_arma += dt * sp * 1.6; let k = 1.0 - (-dt * 10.0).exp(); let s = &mut self.sway; let a = (sp / 6.0).min(1.0);
-        s[0] += (self.bob_arma.sin() * 0.012 * a + (-self.jg.vm_vel[0] * 0.0012).clamp(-0.012, 0.012) - s[0]) * k;
+        s[0] += (self.bob_arma.sin() * 0.012 * a + (-self.jg.vm_vel[0] * 0.003).clamp(-0.03, 0.03) - s[0]) * k;
         s[1] += (self.bob_arma.cos().abs() * 0.01 * a - s[0] * 0.1 - s[1]) * k;
         // (sprint táctico de Warzone: el arma levantada y girada hacia adentro; trepando, abajo)
         let (tk, tr) = (self.jug.tac_k, self.jug.trepa.is_some() as u8 as f32);
@@ -1993,7 +1993,7 @@ pub fn tumbar_base(b: &[f32; 16], k: f32, lado: u8) -> [f32; 16] {
         let l = [c, s, 0.0, 0.0, -s, c, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, s * pv, pv - pv * c - baja, 0.0, 1.0];
         return m4::mul(b, &l);
     }
-    let a = 1.42 * k * if lado == 1 { -1.0 } else { 1.0 }; let (c, s) = (a.cos(), a.sin()); let (pv, baja) = (0.95f32, 0.72 * k);
+    let a = 1.42 * k * if lado == 1 { -1.0 } else { 1.0 }; let (c, s) = (a.cos(), a.sin()); let (pv, baja) = (0.95f32, 0.82 * k);
     let l = [1.0, 0.0, 0.0, 0.0, 0.0, c, s, 0.0, 0.0, -s, c, 0.0, 0.0, pv - pv * c - baja, -pv * s, 1.0];
     m4::mul(b, &l)
 }

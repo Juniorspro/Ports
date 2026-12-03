@@ -329,8 +329,11 @@ fn main() {
         j.jg.desliz_pedido = true; paso(&mut j, &mut m, 2); let v1 = j.jug.vel; let hv1 = (v1[0] * v1[0] + v1[2] * v1[2]).sqrt(); let d1 = j.jug.desliz;
         paso(&mut j, &mut m, 30); let v2 = j.jug.vel; let hv2 = (v2[0] * v2[0] + v2[2] * v2[2]).sqrt(); caminar(&mut j, false); paso(&mut j, &mut m, 60);
         println!("deslizar: corriendo {hv0:.2} m/s → al deslizar {hv1:.2} (quedan {d1:.2} s) → medio segundo después {hv2:.2} · agachado {}", j.jug.agachado);
-        let o0 = j.jug.ojos(0.0).0[1]; j.jg.tumbado = true; paso(&mut j, &mut m, 60); let o1 = j.jug.ojos(0.0).0[1];
-        caminar(&mut j, true); paso(&mut j, &mut m, 40); let v3 = j.jug.vel; caminar(&mut j, false);
+        let lado = |j: &mut Juego| { let p = j.jug.pos; let y = j.jug.yaw; let r = [-y.cos(), 0.0, y.sin()]; let o = [p[0] + r[0] * 2.3, p[1] - 0.4, p[2] + r[2] * 2.3]; j.pjs.prueba_cam = Some((o, [p[0] - o[0], p[1] - 0.8 - o[1], p[2] - o[2]])); };
+        if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == "Akm") { j.armas.elegir(&mut j.fis, i); } paso(&mut j, &mut m, 20);
+        let o0 = j.jug.ojos(0.0).0[1]; j.camara = 2; j.jg.tumbado = true; paso(&mut j, &mut m, 3); lado(&mut j); paso(&mut j, &mut m, 1); foto(&mut m, "tumbado_cae"); j.pjs.prueba_cam = None; paso(&mut j, &mut m, 56); let o1 = j.jug.ojos(0.0).0[1];
+        lado(&mut j); paso(&mut j, &mut m, 1); foto(&mut m, "tumbado_lado"); j.pjs.prueba_cam = None;
+        caminar(&mut j, true); paso(&mut j, &mut m, 30); foto(&mut m, "tumbado_gatea"); lado(&mut j); paso(&mut j, &mut m, 1); foto(&mut m, "tumbado_gatea_lado"); j.pjs.prueba_cam = None; let v3 = j.jug.vel; caminar(&mut j, false);
         println!("cuerpo a tierra: ojos de {o0:.2} a {o1:.2} (bajan {:.2} m) · arrastrándose a {:.2} m/s · tumb_k {:.2}", o0 - o1, (v3[0] * v3[0] + v3[2] * v3[2]).sqrt(), j.jug.tumb_k);
         j.camara = 2; paso(&mut j, &mut m, 20); foto(&mut m, "tumbado_3p"); j.jg.tumbado = false; paso(&mut j, &mut m, 40); foto(&mut m, "parado_3p"); j.camara = 0;
     }

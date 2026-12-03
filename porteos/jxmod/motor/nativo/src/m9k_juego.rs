@@ -49,7 +49,8 @@ impl Juego {
         // 2°—: antes se corría hasta 6° y se iba del costado derecho al girar)
         let v = [-dy / dt.max(1e-3), -dp / dt.max(1e-3)];
         for i in 0..2 { self.jg.vm_vel[i] += (v[i].clamp(-12.0, 12.0) - self.jg.vm_vel[i]) * (dt * 7.0).min(1.0); }
-        let obj = [(self.jg.vm_vel[0] * 0.008).clamp(-0.035, 0.035), (self.jg.vm_vel[1] * 0.008).clamp(-0.025, 0.025)];
+        // (como el video de referencia: se atrasa bien al girar —hasta 3,5°— y se ladea; apuntando casi nada)
+        let obj = [(self.jg.vm_vel[0] * 0.013).clamp(-0.06, 0.06), (self.jg.vm_vel[1] * 0.011).clamp(-0.04, 0.04)];
         for i in 0..2 { self.jg.vm_lag[i] += (obj[i] - self.jg.vm_lag[i]) * (dt * 8.0).min(1.0); }
         let hv = (self.jug.vel[0].powi(2) + self.jug.vel[2].powi(2)).sqrt();
         if self.jug.suelo { self.jg.vm_bob = (self.jg.vm_bob + dt * hv.min(12.0) * 1.2) % (std::f32::consts::TAU * 64.0); }

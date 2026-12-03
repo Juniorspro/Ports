@@ -684,7 +684,7 @@ impl Juego {
         // (apuntando, la mira de hierro la pone el Lua del mod —IronSightsPos—: con el arma dibujada como en GMod queda en el centro)
         // (se queda atrás al girar y se mece al caminar; apuntando casi nada, así la mira no se va del centro)
         let sk = 1.0 - 0.92 * k; let (lx, ly) = (self.jg.vm_lag[0] * sk, self.jg.vm_lag[1] * sk);
-        if lx.abs() + ly.abs() > 1e-5 { let c1 = mapa::trs(ojos, qcam(yaw + lx, pitch + ly), [1.0; 3]); base = m4::mul(&m4::mul(&c1, &m4::inv(&c0)), &base); }
+        if lx.abs() + ly.abs() > 1e-5 { let r = lx * 0.9; let c1 = mapa::trs(ojos, qmul32(qcam(yaw + lx, pitch + ly), [0.0, 0.0, (r * 0.5).sin(), (r * 0.5).cos()]), [1.0; 3]); base = m4::mul(&m4::mul(&c1, &m4::inv(&c0)), &base); }
         let (t, bk) = (self.jg.vm_bob, self.jg.vm_bob_k * sk);
         let (ox, oy) = (t.sin() * 0.011 * bk, ((2.0 * t).cos() - 1.0) * 0.006 * bk + (self.jg.vm_t * 1.6).sin() * 0.0012 * sk);
         for i in 0..3 { base[12 + i] += r0[i] * ox + u0[i] * oy; }

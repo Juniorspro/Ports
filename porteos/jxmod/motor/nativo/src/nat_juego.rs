@@ -29,6 +29,8 @@ pub struct Nat {
     /// el SCP: arriba (la normal de la superficie), adelante, si está pegado y cuánto falta para volver a pegarse
     up: V, fw: V, pegado: bool, suelta: f32,
     vuelo: Vuelo, patas: Vec<Pata>,
+    /// cuerpo a tierra procedural: el paso del gateo (rad) y la pendiente del piso que sigue el cuerpo (rad, suavizada)
+    t_fase: f32, t_pend: f32,
 }
 /// cuánto se ve el muñeco al morir antes de reaparecer (s)
 pub const MUERTE_DURA: f32 = 3.2;
@@ -266,12 +268,89 @@ pub fn pose_jugador(jg: &mut Jugabilidad, pj: &mut Personaje, jug: &Jugador, mun
     // (en cuatro patas no lleva el arma: personas.js, P.arma && !P.cuad)
     if jg.nat.scp { pj.armar(None); if let Some(m) = mundo { scp_pose(jg, pj, jug, m, dt); cambio = true; } }
     if jg.cic.mia() || jg.cic.manos { cic_juego::pose(jg, pj, jug, mundo); cambio = true; }
+    if !jg.nat.volando && !jg.nat.scp && tierra_pose(jg, pj, jug, mundo, dt) { cambio = true; }
     // (pateando en primera persona: la cabeza y los brazos achicados a nada, se ve la pierna)
     if jg.pat.activa && camara == 0 {
         for n in ["Head", "LeftShoulder", "RightShoulder"] { if let Some(i) = pj.indice(n) { let s = pj.escala(i); jg.pat.escalas.push((i, s)); pj.poner_escala(i, esc(s, 0.001)); } }
         cambio = true;
     }
     if cambio { pj.rehacer(); }
+}
+/// del espacio del personaje dibujado con `base` al mundo
+fn del_pj(b: &M4, v: V) -> V { [b[0] * v[0] + b[4] * v[1] + b[8] * v[2] + b[12], b[1] * v[0] + b[5] * v[1] + b[9] * v[2] + b[13], b[2] * v[0] + b[6] * v[1] + b[10] * v[2] + b[14]] }
+/// cuerpo a tierra procedural (sobre el cuerpo ya acostado de `cuerpo_base`): al caer los brazos van al piso a frenar la
+/// caída; acostado, de panza los codos apoyados y las manos adelante con el arma, una pierna doblada y la cabeza levantada
+/// mirando adelante; de espalda el arma sobre el pecho y las rodillas arriba; de costado las piernas dobladas. Moviéndose,
+/// gatea (brazo y pierna contrarios) y todo el cuerpo sigue la pendiente del piso (rayos adelante y atrás de la cadera)
+fn tierra_pose(jg: &mut Jugabilidad, pj: &mut Personaje, jug: &Jugador, mundo: Option<&jxjuego::mundo::Mundo>, dt: f32) -> bool {
+    let k = jug.tumb_k; let n = &mut jg.nat;
+    if k < 0.03 || jug.noclip { n.t_fase = 0.0; n.t_pend = 0.0; return false; }
+    let (p, yaw, lado) = (jug.pos, jug.yaw, jug.tumb_lado);
+    let base = crate::comun::cuerpo_base(&personaje::base([p[0], p[1] - 0.95, p[2]], yaw), k, jug.desl_k, lado);
+    let (y_up, fw) = ([0.0, 1.0, 0.0], [yaw.sin(), 0.0, yaw.cos()]);
+    let suelo = |x: f32, z: f32, y0: f32| -> f32 { mundo.and_then(|m| m.rayo([x, y0 + 0.6, z], [0.0, -1.0, 0.0], 1.4)).map(|g| y0 + 0.6 - g.t).filter(|y| (y - y0).abs() < 0.5).unwrap_or(y0) };
+    let piso = suelo(p[0], p[2], p[1] - 0.95);
+    // (para dónde queda la cabeza acostado: el eje de arriba del cuerpo, en el piso)
+    let hb = [base[4], 0.0, base[6]]; let h = if largo(hb) > 0.2 { norm(hb) } else { fw };
+    let r = norm(cruz(h, y_up));
+    // la pendiente: el cuerpo gira sobre la cadera hasta quedar sobre el piso (sólo ya acostado)
+    let (yc, yp) = (suelo(p[0] + h[0] * 0.75, p[2] + h[2] * 0.75, piso), suelo(p[0] - h[0] * 0.75, p[2] - h[2] * 0.75, piso));
+    let pend = ((yc - yp) / 1.5).atan().clamp(-0.5, 0.5) * ((k - 0.5) * 2.0).clamp(0.0, 1.0);
+    n.t_pend += (pend - n.t_pend) * (dt * 8.0).min(1.0);
+    let hv = (jug.vel[0] * jug.vel[0] + jug.vel[2] * jug.vel[2]).sqrt();
+    let gat = (hv / 0.9).min(1.0) * ((k - 0.8) * 5.0).clamp(0.0, 1.0);
+    if gat > 0.01 { n.t_fase = (n.t_fase + dt * (3.0 + hv * 5.0)) % std::f32::consts::TAU; }
+    let (fase, tp) = (n.t_fase, n.t_pend);
+    let w = k * k * (3.0 - 2.0 * k);
+    if tp.abs() > 1e-3 { girar_mundo(pj, pj.indice("Hips"), dir_al_pj(&base, r), tp); }
+    // (de panza, el pecho levantado sobre los codos: la espalda se arquea un poco)
+    if lado == 0 { let e = dir_al_pj(&base, r); for b in ["Spine1", "Spine2"] { girar_mundo(pj, pj.indice(b), e, 0.11 * w); } }
+    pj.rehacer_matrices();
+    let mp = |pj: &Personaje, i: Option<usize>| i.map(|i| del_pj(&base, pos_de(&pj.mundo(i))));
+    let gy = |x: V| piso + dot(sub(x, p), h) * tp.tan();
+    let en_piso = |x: V, alto: f32| [x[0], gy(x) + alto, x[2]];
+    let ix = |pj: &Personaje, a: &str, b: &str, c: &str| (pj.indice(a), pj.indice(b), pj.indice(c));
+    let (bd, bi) = (ix(pj, "RightArm", "RightForeArm", "RightHand"), ix(pj, "LeftArm", "LeftForeArm", "LeftHand"));
+    let (pd, pi) = (ix(pj, "RightUpLeg", "RightLeg", "RightFoot"), ix(pj, "LeftUpLeg", "LeftLeg", "LeftFoot"));
+    let (Some(sd), Some(si), Some(cd), Some(ci)) = (mp(pj, bd.0), mp(pj, bi.0), mp(pj, pd.0), mp(pj, pi.0)) else { return true };
+    let m = esc(add(sd, si), 0.5);
+    // (afuera de cada lado, en el piso)
+    let afuera = |x: V| { let d = sub(x, m); let d = sub(d, esc(h, dot(d, h))); let d = [d[0], 0.0, d[2]]; if largo(d) > 1e-3 { norm(d) } else { r } };
+    let (od, oi) = (afuera(sd), afuera(si));
+    let (a, sube) = ((fase.sin()) * 0.11 * gat, fase.cos().max(0.0) * 0.05 * gat);
+    let (cdo, cio) = (gat * (-fase.sin()).max(0.0), gat * fase.sin().max(0.0));
+    // (las manos, los codos, los pies y las rodillas: dónde y para dónde)
+    let (md, mi, cod, coi, fd, fi, rd, ri) = match lado {
+        0 => {
+            let (bi_k, bd_k) = (0.35 + 0.65 * cio, 0.65 * cdo);
+            (en_piso(add(m, add(esc(h, 0.22 + a), esc(od, 0.04))), 0.12 + sube), en_piso(add(m, add(esc(h, 0.50 - a), esc(oi, 0.02))), 0.13 + (fase + 3.14).cos().max(0.0) * 0.05 * gat),
+             norm(add(esc(y_up, -1.0), esc(od, 0.9))), norm(add(esc(y_up, -1.0), esc(oi, 0.9))),
+             en_piso(add(cd, add(esc(h, -1.0 + 0.5 * bd_k), esc(od, 0.10 + 0.3 * bd_k))), 0.07), en_piso(add(ci, add(esc(h, -1.0 + 0.5 * bi_k), esc(oi, 0.10 + 0.3 * bi_k))), 0.07),
+             norm(add(esc(y_up, -1.0 + bd_k * 0.7), add(esc(od, bd_k), esc(h, 0.5 * bd_k)))), norm(add(esc(y_up, -1.0 + bi_k * 0.7), add(esc(oi, bi_k), esc(h, 0.5 * bi_k)))))
+        }
+        1 => (add(m, add(esc(h, -0.10), add(esc(y_up, 0.30), esc(od, 0.04)))), add(m, add(esc(h, -0.32), esc(y_up, 0.34))),
+              norm(add(esc(y_up, -0.6), od)), norm(add(esc(y_up, -0.6), oi)),
+              en_piso(add(cd, add(esc(h, -0.80 + 0.1 * cdo), esc(od, 0.12))), 0.07), en_piso(add(ci, add(esc(h, -0.55), esc(oi, 0.10))), 0.07),
+              norm(add(y_up, esc(h, 0.3))), norm(add(y_up, esc(h, 0.3)))),
+        _ => (en_piso(add(m, add(esc(fw, 0.40), esc(h, 0.05))), 0.32), en_piso(add(m, add(esc(fw, 0.62), esc(h, -0.02))), 0.30),
+              norm(add(esc(y_up, -1.0), esc(fw, -0.3))), norm(add(esc(y_up, -1.0), esc(fw, -0.3))),
+              en_piso(add(cd, add(esc(h, -0.62), esc(fw, 0.18))), 0.09), en_piso(add(ci, add(esc(h, -0.66), esc(fw, 0.10))), 0.22),
+              fw, fw),
+    };
+    // (de a poco con lo acostado: al caer, las manos que buscan el piso adelante frenan la caída)
+    for ((iu, ik, ia), t, polo) in [(bd, md, cod), (bi, mi, coi), (pd, fd, rd), (pi, fi, ri)] {
+        let Some(cur) = mp(pj, ia) else { continue };
+        let t = add(cur, esc(sub(t, cur), w));
+        ik2(pj, iu, ik, ia, al_pj(&base, t), dir_al_pj(&base, polo), None);
+    }
+    // la cabeza: levantada para mirar adelante (de panza) o hacia los pies (de espalda), y un poco con la mirada
+    if lado < 2 {
+        let mira = jug.pitch.clamp(-0.4, 0.6) * if lado == 0 { 0.5 } else { -0.3 };
+        let (cu, ca) = (pj.indice("Neck"), pj.indice("Head")); let eje = dir_al_pj(&base, r);
+        let (an, ah) = if lado == 0 { (0.55, 0.45) } else { (0.35, 0.25) };
+        girar_mundo(pj, cu, eje, an * w + mira * 0.5 * w); girar_mundo(pj, ca, eje, ah * w + mira * 0.5 * w);
+    }
+    true
 }
 /// natInclinar y natVueloPose: el cuerpo inclinado con resortes (pivote en la cadera) y, a toda velocidad, el brazo
 /// derecho adelante, el izquierdo pegado y las piernas juntas que se balancean
