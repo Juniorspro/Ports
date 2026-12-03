@@ -5,7 +5,7 @@ export async function jugar({ contenedor, mascota, sonido }) {
   const J = await crearBase({
     contenedor, mascota, sonido, id: 'torre', titulo: 'Torre de bloques',
     ayuda: 'Tocá la pantalla para soltar el bloque justo arriba del anterior. Lo que sobresale se cae. ¡Apilá lo más alto que puedas!',
-    fondo: 0xfde8d8, fov: 32, niebla: [0xe6f3f0, 55, 120], plataFn: (p) => Math.round(p * 1.4),
+    fondo: 0xfde8d8, fov: 32, plataFn: (p) => Math.round(p * 1.4),
   });
   const { scene, camera } = J;
   J.fondoDegradado('#cfe8ff', '#ffe9dc');
@@ -13,7 +13,7 @@ export async function jugar({ contenedor, mascota, sonido }) {
   const H = 0.5, BASE = 3, A = 3.1;
 
   // ---- escenario ----
-  const suelo = J.malla(new THREE.CircleGeometry(40, 48), J.mat(0xc6ecd8, 0.95), 0, -0.5, 0, { cast: false }); suelo.rotation.x = -Math.PI / 2;
+  const suelo = J.malla(new THREE.CircleGeometry(40, 48), J.mat(0xd5f3e2, 0.95), 0, -0.5, 0, { cast: false }); suelo.rotation.x = -Math.PI / 2;
   J.malla(new THREE.CylinderGeometry(2.7, 2.9, 0.5, 40), J.mat(0xc9b6ff, 0.6), 0, -0.25, 0);
   J.malla(new THREE.CylinderGeometry(2.4, 2.4, 0.02, 40), J.mat(0xe3d8ff, 0.7), 0, 0.012, 0, { cast: false });
 
@@ -21,7 +21,7 @@ export async function jugar({ contenedor, mascota, sonido }) {
   const nubes = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), J.mat(0xffffff, 0.9, 0, { transparent: true, opacity: 0.92 }), 150);
   const od = new THREE.Object3D();
   for (let i = 0; i < 50; i++) {
-    const ang = Math.PI * 0.55 + rnd(-0.9, 0.9) + Math.PI * (Math.random() < 0.25 ? 1.2 : 0), rad = rnd(9, 17), y = i * 1.4 + rnd(-1, 4);
+    const ang = 3.93 + rnd(-1.1, 1.1), rad = rnd(13, 22), y = 1 + i * 1.3 + rnd(-1, 3);
     for (let k = 0; k < 3; k++) { od.position.set(Math.cos(ang) * rad + (k - 1) * 1.1, y + (k === 1 ? 0.5 : 0), Math.sin(ang) * rad); od.scale.set(rnd(1, 1.6), rnd(0.7, 1), rnd(1, 1.4)); od.updateMatrix(); nubes.setMatrixAt(i * 3 + k, od.matrix); }
   }
   scene.add(nubes);
