@@ -127,6 +127,8 @@ impl Juego {
 
         // —— la barra de tareas ——
         aero::barra_tareas(p, [0.0, y_tb, w, h - y_tb], u);
+        // (los pixel amigos, parados arriba de la barra)
+        aero::dibujo::amigos(p, y_tb + 1.0 * u, ins[0] + 50.0 * u, w - ins[2] - 20.0 * u, 33.0 * u);
         let (ocx, ocy, ora) = (ins[0] + 25.0 * u, y_tb + tb / 2.0 - 1.5 * u, 17.0 * u);
         // (el orbe: las novedades)
         aero::orbe(p, ocx, ocy, ora, u, apr(Pieza::Novedades));

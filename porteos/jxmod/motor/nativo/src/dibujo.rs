@@ -11,7 +11,9 @@ use std::cell::RefCell;
 /// con gotas y borde azul marino, la cápsula con el acebo y la campana en la punta, la dorada, la burbuja, el botón chico, el
 /// panel con el acebo y el moño con la campana—, sin fondo. Se estiran por partes (las puntas y los adornos no se deforman).
 /// Sin ellas (todavía no subidas), el dibujo animado hecho a mano de abajo
-pub const PIEZAS: [(&str, &[u8]); 7] = [
+pub const PIEZAS: [(&str, &[u8]); 9] = [
+    ("barra", include_bytes!("../activos/navidad_ui/barra_px.png")),
+    ("amigos", include_bytes!("../activos/navidad_ui/amigos_px.png")),
     // (en pixel art —herramientas/ui_pixel.py—: el mismo armado que las de IA de antes, dibujadas chicas y agrandadas ×4)
     ("boton", include_bytes!("../activos/navidad_ui/boton_px.png")), ("oro", include_bytes!("../activos/navidad_ui/oro_px.png")),
     ("chico", include_bytes!("../activos/navidad_ui/chico_px.png")), ("burbuja", include_bytes!("../activos/navidad_ui/burbuja_px.png")),
@@ -313,6 +315,17 @@ pub fn campo(p: &mut Pincel, r: [f32; 4], u: f32, txt: &str, ayuda: &str, apreta
 /// la barra de abajo: azul hondo con la raya de tinta arriba y el brillo
 pub fn barra_tareas(p: &mut Pincel, r: [f32; 4], u: f32) {
     let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let g = grosor(u);
+    // (en pixel art: el vidrio de atrás y encima un tramo de 32x17 repetido —nieve con carámbanos y vidrio aqua—)
+    if let Some((tex, tw, th)) = pieza("barra") {
+        p.vidrio(&camino(x, y, w, h, [0.0; 4]), hexa(0x0b5b86, 0.0));
+        let tl = h * 32.0 / 17.0; let mut x0 = x;
+        while x0 < x + w {
+            let a = ((x + w - x0) / tl).min(1.0); let (u0, v0, u1, v1) = (0.5 / tw, 0.5 / th, (a * tw - 0.5).max(1.0) / tw, (th - 0.5) / th);
+            p.quad(tex, [[x0, y], [x0 + tl * a, y], [x0 + tl * a, y + h], [x0, y + h]], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [[1.0; 4]; 4]);
+            x0 += tl;
+        }
+        return;
+    }
     // (vidrio azul petróleo translúcido: se ve el fondo; el filo plateado arriba y el brillo)
     p.vidrio(&camino(x, y, w, h, [0.0; 4]), hexa(0x0b5b86, 0.0));
     p.rect(x, y, w, h, hexa(0x0b5b86, 0.58)); p.rect(x, y + h * 0.5, w, h * 0.5, hexa(0x063a5c, 0.28));
@@ -400,4 +413,71 @@ pub fn chispa(p: &mut Pincel, x: f32, y: f32, s: f32, a: f32) {
         p.quad(crate::pincel::TEX_MENUS, [[x - dx * s, y - dy * s], [x + px, y + py], [x + dx * s, y + dy * s], [x - px, y - py]], [uv; 4], [z, c, z, c]);
     }
     p.relleno(&circulo(x, y, g * 1.3), blanco(a));
+}
+
+// —— los pixel amigos (herramientas/pixel_amigos.py): personajitos propios que aparecen en una burbuja, caminan por arriba de
+// la barra de tareas, hacen cosas —construyen, regalan, pescan, patinan, tiran bolas de nieve— y se van en otra burbuja ——
+const AM_PJ: usize = 4; const AM_NF: usize = 6; const AM_COLS: usize = 32; const AM_FR: f32 = 36.0;
+const AM_APARECE: usize = 34; const AM_IRSE: usize = 35;
+/// (las que avanzan, en alturas del personaje por segundo: caminar, correr, la caja, la bola de nieve, patinar, el trineo, la voltereta)
+fn am_vel(a: usize) -> f32 { match a { 0 => 1.3, 1 => 3.0, 7 => 1.1, 8 => 0.9, 17 => 2.4, 18 => 2.8, 24 => 2.0, _ => 0.0 } }
+/// (las de una sola vez: el cuadro sale de cuánto pasó; las demás se repiten)
+fn am_una(a: usize) -> bool { matches!(a, 2 | 9 | 11 | 19 | 20 | 25 | 33 | 34 | 35) }
+#[derive(Clone, Copy)]
+struct Amigo { pj: usize, x: f32, dir: f32, acc: usize, t: f32, dur: f32, quedan: u8 }
+struct Amigos { v: Vec<Amigo>, t0: f32, prox: f32, rng: u32 }
+thread_local! { static AMIGOS: RefCell<Amigos> = RefCell::new(Amigos { v: vec![], t0: -1.0, prox: 0.0, rng: 0x9e37_79b9 }); }
+impl Amigos {
+    fn azar(&mut self) -> f32 { self.rng ^= self.rng << 13; self.rng ^= self.rng >> 17; self.rng ^= self.rng << 5; (self.rng >> 8) as f32 / (1u32 << 24) as f32 }
+    fn nuevo(&mut self, x0: f32, x1: f32, ya: bool) -> Amigo {
+        let pj = (self.azar() * AM_PJ as f32) as usize % AM_PJ; let x = x0 + (x1 - x0) * (0.08 + 0.84 * self.azar());
+        let dir = if self.azar() < 0.5 { -1.0 } else { 1.0 }; let quedan = 3 + (self.azar() * 4.0) as u8;
+        let mut a = Amigo { pj, x, dir, acc: AM_APARECE, t: 0.0, dur: 0.75, quedan };
+        // (los del principio ya están haciendo algo, a mitad de camino)
+        if ya { self.siguiente(&mut a); a.t = a.dur * self.azar() * 0.6; }
+        a
+    }
+    fn siguiente(&mut self, a: &mut Amigo) {
+        a.t = 0.0;
+        if a.quedan == 0 { a.acc = AM_IRSE; a.dur = 0.75; return; }
+        a.quedan -= 1;
+        if am_vel(a.acc) > 0.0 || a.acc == AM_APARECE {
+            loop { let k = (self.azar() * 34.0) as usize % 34; if am_vel(k) == 0.0 { a.acc = k; break; } }
+            a.dur = if am_una(a.acc) { if a.acc == 2 { 0.8 } else { 1.6 + self.azar() } } else { 2.0 + self.azar() * 2.5 };
+        } else {
+            const MUEVEN: [usize; 10] = [0, 0, 0, 0, 1, 7, 8, 17, 18, 24];
+            a.acc = MUEVEN[(self.azar() * 10.0) as usize % 10]; a.dur = 1.4 + self.azar() * 2.6;
+            if self.azar() < 0.35 { a.dir = -a.dir; }
+        }
+    }
+}
+/// los amigos parados en `piso` (el borde de arriba de la barra), andando entre `x0` y `x1`; `alto`: el tamaño del cuadro
+pub fn amigos(p: &mut Pincel, piso: f32, x0: f32, x1: f32, alto: f32) {
+    let Some((tex, tw, th)) = pieza("amigos") else { return };
+    let ahora = reloj();
+    AMIGOS.with(|am| {
+        let am = &mut *am.borrow_mut();
+        let primera = am.t0 < 0.0; let dt = if primera { 0.0 } else { (ahora - am.t0).clamp(0.0, 0.1) }; am.t0 = ahora;
+        let max = ((x1 - x0) / (alto * 8.0)).clamp(2.0, 6.0) as usize;
+        if primera { am.rng ^= ((ahora * 1000.0) as u32) | 1; for _ in 0..max.min(3) { let a = am.nuevo(x0, x1, true); am.v.push(a); } am.prox = 2.0 + am.azar() * 3.0; }
+        am.prox -= dt;
+        if am.prox <= 0.0 { if am.v.len() < max { let a = am.nuevo(x0, x1, false); am.v.push(a); } am.prox = 2.5 + am.azar() * 4.5; }
+        let mut i = 0;
+        while i < am.v.len() {
+            let mut a = am.v[i]; a.t += dt;
+            let vel = am_vel(a.acc) * alto * 0.8;
+            if vel > 0.0 { a.x += a.dir * vel * dt; if a.x < x0 + alto * 0.5 { a.dir = 1.0; } if a.x > x1 - alto * 0.5 { a.dir = -1.0; } }
+            a.x = a.x.clamp(x0 + alto * 0.4, x1 - alto * 0.4);
+            if a.t >= a.dur { if a.acc == AM_IRSE { am.v.remove(i); continue; } am.siguiente(&mut a); }
+            am.v[i] = a; i += 1;
+        }
+        for a in &am.v {
+            let f = if am_una(a.acc) { (((a.t / a.dur.max(0.01)) * AM_NF as f32) as usize).min(AM_NF - 1) } else { (a.t * if a.acc == 1 { 12.0 } else { 8.0 }) as usize % AM_NF };
+            let k = (a.acc * AM_PJ + a.pj) * AM_NF + f; let (sx, sy) = ((k % AM_COLS) as f32 * AM_FR, (k / AM_COLS) as f32 * AM_FR);
+            let (mut u0, v0, mut u1, v1) = ((sx + 0.5) / tw, (sy + 0.5) / th, (sx + AM_FR - 0.5) / tw, (sy + AM_FR - 0.5) / th);
+            if a.dir < 0.0 { std::mem::swap(&mut u0, &mut u1); }
+            let r = [a.x - alto / 2.0, piso - alto, alto, alto];
+            p.quad(tex, [[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [[1.0; 4]; 4]);
+        }
+    });
 }
