@@ -1237,7 +1237,7 @@ impl Juego {
                 if self.jg.nat.muerte.take().is_some() { self.jg.nat.fin_muerte = true; }
                 if self.jug.vida <= 0.0 && self.jg.nat.muerte.is_none() && self.aviso.is_none() { self.aviso = Some((if self.muerto { "Te moriste".into() } else { "Te ahogaste".into() }, Instant::now())); }
                 self.muerto = false;
-                let lob = if self.pvp.on { self.pvp_reaparecer() } else { lobby_juego::reaparecer_en(self.lob.estaba_pub(), self.lob.muerte_pvp, self.lob.t) }; self.lob.muerte_pvp = false;
+                let lob = if self.pvp.on { Self::pvp_reaparecer(&mut self.pvp) } else { lobby_juego::reaparecer_en(self.lob.estaba_pub(), self.lob.muerte_pvp, self.lob.t) }; self.lob.muerte_pvp = false;
                 let sp = lob.map(|x| x.0).or(self.her.spawn.map(|p| [p[0], p[1] + 0.2, p[2]])).or(mp.spawns.first().map(|s| s.0)).unwrap_or([0.0, 1.0, 0.0]); self.jug.aparecer(&mp.mundo, sp, None); if let Some((_, y)) = lob { self.jug.yaw = y; } self.jug.vida = 100.0; self.jug.aire = 12.0; self.armas.mun_reiniciar();
             }
         }
@@ -1992,9 +1992,11 @@ pub fn cuerpo_base(b: &[f32; 16], tumb_k: f32, desl_k: f32, lado: u8) -> [f32; 1
 pub fn tumbar_base(b: &[f32; 16], k: f32, lado: u8) -> [f32; 16] {
     if k <= 0.01 { return *b; }
     if lado >= 2 {
-        // (de costado: rueda sobre el eje z del cuerpo, con la cadera de pivote, y baja un poco menos que acostado)
-        let a = 1.42 * k * if lado == 2 { 1.0 } else { -1.0 }; let (c, s) = (a.cos(), a.sin()); let (pv, baja) = (0.95f32, 0.6 * k);
-        let l = [c, s, 0.0, 0.0, -s, c, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, s * pv, pv - pv * c - baja, 0.0, 1.0];
+        // (de costado: cae para adelante como de panza pero rodando sobre el eje de la cabeza —la cabeza sigue adelante—,
+        // con la cadera de pivote —ese giro no la mueve— y un poco más alta: el ancho de la cadera)
+        let a = 1.42 * k; let bb = 1.3 * k * if lado == 2 { 1.0 } else { -1.0 };
+        let (ca, sa, cb, sb) = (a.cos(), a.sin(), bb.cos(), bb.sin()); let (pv, baja) = (0.95f32, 0.76 * k);
+        let l = [cb, sa * sb, -ca * sb, 0.0, 0.0, ca, sa, 0.0, sb, -cb * sa, cb * ca, 0.0, 0.0, pv - pv * ca - baja, -pv * sa, 1.0];
         return m4::mul(b, &l);
     }
     let a = 1.42 * k * if lado == 1 { -1.0 } else { 1.0 }; let (c, s) = (a.cos(), a.sin()); let (pv, baja) = (0.95f32, 0.82 * k);

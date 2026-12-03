@@ -140,13 +140,13 @@ impl Juego {
         }
     }
     /// dónde reaparece al morir en el duelo (y si mira): en la ronda, arriba mirando; esperando, en su lado
-    pub(crate) fn pvp_reaparecer(&mut self) -> Option<([f32; 3], f32)> {
-        if !self.pvp.on { return None; }
-        let k = self.pvp.e.mapa.min(pm::MAPAS.len() - 1);
-        if matches!(self.pvp.e.fase, Fase::Jugando | Fase::Cuenta | Fase::FinRonda) && self.pvp.equipo.is_some() {
-            self.pvp.espectando = true; return Some(pm::espectador(k));
+    pub(crate) fn pvp_reaparecer(pv: &mut Pvp) -> Option<([f32; 3], f32)> {
+        if !pv.on { return None; }
+        let k = pv.e.mapa.min(pm::MAPAS.len() - 1);
+        if matches!(pv.e.fase, Fase::Jugando | Fase::Cuenta | Fase::FinRonda) && pv.equipo.is_some() {
+            pv.espectando = true; return Some(pm::espectador(k));
         }
-        let (p, y) = pm::spawns(k)[0][(self.pvp.t * 13.0) as usize % 3]; Some((p, y))
+        let (p, y) = pm::spawns(k)[0][(pv.t * 13.0) as usize % 3]; Some((p, y))
     }
     /// me morí: aviso a la sala (y si soy el anfitrión, me anoto)
     pub(crate) fn pvp_me_mori(&mut self) {

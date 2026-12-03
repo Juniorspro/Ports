@@ -293,6 +293,8 @@ fn tierra_pose(jg: &mut Jugabilidad, pj: &mut Personaje, jug: &Jugador, mundo: O
     // (para dónde queda la cabeza acostado: el eje de arriba del cuerpo, en el piso)
     let hb = [base[4], 0.0, base[6]]; let h = if largo(hb) > 0.2 { norm(hb) } else { fw };
     let r = norm(cruz(h, y_up));
+    // (para dónde mira el pecho, en el piso: de costado, hacia un lado)
+    let cb_ = [base[8], 0.0, base[10]]; let ch = if largo(cb_) > 0.2 { norm(cb_) } else { r };
     // la pendiente: el cuerpo gira sobre la cadera hasta quedar sobre el piso (sólo ya acostado)
     let (yc, yp) = (suelo(p[0] + h[0] * 0.75, p[2] + h[2] * 0.75, piso), suelo(p[0] - h[0] * 0.75, p[2] - h[2] * 0.75, piso));
     let pend = ((yc - yp) / 1.5).atan().clamp(-0.5, 0.5) * ((k - 0.5) * 2.0).clamp(0.0, 1.0);
@@ -328,27 +330,55 @@ fn tierra_pose(jg: &mut Jugabilidad, pj: &mut Personaje, jug: &Jugador, mundo: O
              en_piso(add(cd, add(esc(h, -1.0 + 0.5 * bd_k), esc(od, 0.10 + 0.3 * bd_k))), 0.07), en_piso(add(ci, add(esc(h, -1.0 + 0.5 * bi_k), esc(oi, 0.10 + 0.3 * bi_k))), 0.07),
              norm(add(esc(y_up, -1.0 + bd_k * 0.7), add(esc(od, bd_k), esc(h, 0.5 * bd_k)))), norm(add(esc(y_up, -1.0 + bi_k * 0.7), add(esc(oi, bi_k), esc(h, 0.5 * bi_k)))))
         }
-        1 => (add(m, add(esc(h, -0.10), add(esc(y_up, 0.30), esc(od, 0.04)))), add(m, add(esc(h, -0.32), esc(y_up, 0.34))),
+        1 => (add(m, add(esc(h, -0.28), add(esc(y_up, 0.17), esc(od, 0.03)))), add(m, add(esc(h, -0.50), esc(y_up, 0.19))),
               norm(add(esc(y_up, -0.6), od)), norm(add(esc(y_up, -0.6), oi)),
-              en_piso(add(cd, add(esc(h, -0.80 + 0.1 * cdo), esc(od, 0.12))), 0.07), en_piso(add(ci, add(esc(h, -0.55), esc(oi, 0.10))), 0.07),
-              norm(add(y_up, esc(h, 0.3))), norm(add(y_up, esc(h, 0.3)))),
-        _ => (en_piso(add(m, add(esc(fw, 0.40), esc(h, 0.05))), 0.32), en_piso(add(m, add(esc(fw, 0.62), esc(h, -0.02))), 0.30),
-              norm(add(esc(y_up, -1.0), esc(fw, -0.3))), norm(add(esc(y_up, -1.0), esc(fw, -0.3))),
-              en_piso(add(cd, add(esc(h, -0.62), esc(fw, 0.18))), 0.09), en_piso(add(ci, add(esc(h, -0.66), esc(fw, 0.10))), 0.22),
-              fw, fw),
+              en_piso(add(cd, add(esc(h, -0.80 + 0.1 * cdo), esc(od, 0.26))), 0.07), en_piso(add(ci, add(esc(h, -0.62), esc(oi, 0.24))), 0.07),
+              norm(add(esc(y_up, 0.6), add(esc(od, 0.8), esc(h, 0.2)))), norm(add(esc(y_up, 0.6), add(esc(oi, 0.8), esc(h, 0.2))))),
+        _ => {
+            // (de costado con la cabeza adelante: el arma frente a la cara, la pierna de abajo estirada y la de arriba
+            // doblada hacia el pecho; el pecho mira al costado)
+            let (pd_baja, cdir) = (lado == 2, ch);
+            let (fb, fa) = ((-0.86, 0.10, 0.08), (-0.58 + 0.25 * gat * fase.sin(), 0.28, 0.19));
+            let (pdd, pii) = if pd_baja { (fb, fa) } else { (fa, fb) };
+            (en_piso(add(m, add(esc(h, 0.30 + a), esc(cdir, 0.06))), 0.24 + sube), en_piso(add(m, add(esc(h, 0.52 - a), esc(cdir, 0.10))), 0.20),
+             norm(add(esc(y_up, -1.0), esc(h, -0.4))), norm(add(esc(y_up, -1.0), esc(h, -0.4))),
+             en_piso(add(cd, add(esc(h, pdd.0), esc(cdir, pdd.1))), pdd.2), en_piso(add(ci, add(esc(h, pii.0), esc(cdir, pii.1))), pii.2),
+             norm(add(cdir, esc(h, 0.4))), norm(add(cdir, esc(h, 0.4))))
+        }
     };
+    // (el arma apunta adonde se mira, en cualquier postura: la mano derecha gira lo mismo que tendría que girar el arma —que
+    // parado apunta al frente del cuerpo— y la izquierda va al guardamanos, adelante sobre la línea del arma; gateando, al piso)
+    let aim = mira_de(yaw, jug.pitch.clamp(-0.5, 0.6));
+    // (el cañón sale por el +Y de la mano —para donde van los dedos—: se gira ese eje hasta la mira)
+    // (y después gira sobre el cañón para que lo de arriba del arma quede casi arriba: de costado no queda tumbada)
+    let upj = norm(dir_al_pj(&base, y_up)); let wu0 = pj.arma_matriz().map(|am| norm([am[4], am[5], am[6]]));
+    let q_d = bd.2.map(|i| {
+        let mm = pj.mundo(i); let yh = norm([mm[4], mm[5], mm[6]]); let des = norm(dir_al_pj(&base, aim)); let d = norm(add(esc(yh, 1.0 - w), esc(des, w)));
+        let r1 = rot_entre(yh, d); let q1 = qmul(r1, m4quat(&mm));
+        let Some(wu) = wu0 else { return q1 };
+        let wu1 = qrot(r1, wu); let (a_, b_) = (sub(wu1, esc(d, dot(wu1, d))), sub(upj, esc(d, dot(upj, d))));
+        if largo(a_) < 1e-3 || largo(b_) < 1e-3 { return q1; }
+        let (a_, b_) = (norm(a_), norm(b_)); let ang = dot(cruz(a_, b_), d).atan2(dot(a_, b_));
+        qmul(qeje(d, ang * 0.85 * w), q1)
+    });
+    let mi = add(esc(add(md, esc(aim, 0.30)), 1.0 - gat), esc(mi, gat));
     // (de a poco con lo acostado: al caer, las manos que buscan el piso adelante frenan la caída)
-    for ((iu, ik, ia), t, polo) in [(bd, md, cod), (bi, mi, coi), (pd, fd, rd), (pi, fi, ri)] {
+    for ((iu, ik, ia), t, polo, qf) in [(bd, md, cod, q_d), (bi, mi, coi, None), (pd, fd, rd, None), (pi, fi, ri, None)] {
         let Some(cur) = mp(pj, ia) else { continue };
         let t = add(cur, esc(sub(t, cur), w));
-        ik2(pj, iu, ik, ia, al_pj(&base, t), dir_al_pj(&base, polo), None);
+        ik2(pj, iu, ik, ia, al_pj(&base, t), dir_al_pj(&base, polo), qf);
     }
     // la cabeza: levantada para mirar adelante (de panza) o hacia los pies (de espalda), y un poco con la mirada
+    let (cu, ca) = (pj.indice("Neck"), pj.indice("Head"));
     if lado < 2 {
         let mira = jug.pitch.clamp(-0.4, 0.6) * if lado == 0 { 0.5 } else { -0.3 };
-        let (cu, ca) = (pj.indice("Neck"), pj.indice("Head")); let eje = dir_al_pj(&base, r);
+        let eje = dir_al_pj(&base, r);
         let (an, ah) = if lado == 0 { (0.55, 0.45) } else { (0.35, 0.25) };
         girar_mundo(pj, cu, eje, an * w + mira * 0.5 * w); girar_mundo(pj, ca, eje, ah * w + mira * 0.5 * w);
+    } else {
+        // (de costado la cara gira del pecho hacia adelante, para mirar por la mira)
+        let eje = dir_al_pj(&base, norm(cruz(ch, h)));
+        girar_mundo(pj, cu, eje, 0.42 * w); girar_mundo(pj, ca, eje, 0.42 * w);
     }
     true
 }

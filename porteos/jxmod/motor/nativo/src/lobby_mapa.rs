@@ -12,6 +12,8 @@ use jxmotor::escena::{Caras, Cielo, ItemDin, Mat, Niebla, Tex};
 use std::collections::HashMap;
 use std::f32::consts::{PI, TAU};
 
+#[path = "lobby_mapa/pvp.rs"] pub mod pvp;
+
 /// el nombre interno del mapa del lobby (no está en la lista de mapas: se entra con «Jugar»)
 pub const LOBBY: &str = "LB_Navidad";
 const ID_LB: i64 = -8_600_000;
@@ -954,7 +956,7 @@ pub fn carteles_trofeos() -> Vec<[f32; 3]> {
 impl Juego {
     /// arma el lobby: las texturas y los materiales propios, las mallas en pedazos, el cielo de GMod y la luz de la tarde
     pub(crate) fn mapa_lobby(&mut self, _m: &mut Motor3d, nombre: &str) -> Result<Mapa, String> {
-        let o = armar();
+        let o = match pvp::indice(nombre) { Some(k) => pvp::armar(k), None => armar() };
         let mut datos: Vec<u8> = vec![]; let mut texs = vec![]; let mut mats = vec![];
         for (k, d) in MATS.iter().enumerate() {
             let (l, px) = textura(k); while datos.len() % 4 != 0 { datos.push(0); } let off = datos.len(); datos.extend_from_slice(&px);

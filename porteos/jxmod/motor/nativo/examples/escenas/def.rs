@@ -67,6 +67,25 @@ pub fn correr(j: &mut Juego, m: &mut Motor3d, modo: &str, quiero: &dyn Fn(&str) 
             for (n, o, mira) in vistas { if !quiero(n) { continue; } camara(j, o, [mira[0] - o[0], mira[1] - o[1], mira[2] - o[2]]); paso(j, m, 4); foto(m, n); }
             sin_camara(j);
         }
+        "pvp" => {
+            // (las 5 arenas del PvP por equipos: una vista alta y una a la altura de los ojos desde una salida del equipo 0)
+            use jxmod::comun::lobby_mapa::pvp;
+            for (k, (nom, _)) in pvp::MAPAS.iter().enumerate() {
+                if !quiero(&format!("pvp{}", k + 1)) { continue; }
+                if !j.mapas.iter().any(|x| x == nom) { j.mapas.push(nom.to_string()); }
+                j.pvp.e.mapa = k;   // (el duelo vuelve solo al mapa de la partida: se la pone en este)
+                if !mapa(j, m, nom, paso) { println!("no cargó {nom}: {:?}", j.error); continue; }
+                j.aj.hora = 15.5;
+                let (ep, ey) = pvp::espectador(k); let sp = pvp::spawns(k);
+                let alto = std::env::var("JXM_ALTO").ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
+                let _ = alto;
+                camara(j, [ep[0] + 14.0, ep[1] - 12.0, ep[2] + 10.0], [-(14.0f32), -30.0, 62.0 + ey]); paso(j, m, 6); foto(m, &format!("pvp{}_alto", k + 1));
+                camara(j, [-30.0, 36.0, 0.0], [1.0, -0.55, 0.0]); paso(j, m, 6); foto(m, &format!("pvp{}_lado", k + 1));
+                let (p, y) = sp[0][1]; camara(j, [p[0], p[1] + 0.6, p[2]], [y.sin(), -0.04, y.cos()]); paso(j, m, 6); foto(m, &format!("pvp{}_suelo", k + 1));
+                let (p, y) = sp[1][0]; camara(j, [p[0], p[1] + 0.6, p[2]], [y.sin(), -0.04, y.cos()]); paso(j, m, 6); foto(m, &format!("pvp{}_suelo2", k + 1));
+                sin_camara(j);
+            }
+        }
         "lobby_refl" => {
             // (el reflejo del piso: en cada lugar, 16 rumbos un poco hacia abajo; cuenta en cuántos está y saca foto de los que no)
             if !j.ir_al_lobby() { println!("no hay lobby"); return; }

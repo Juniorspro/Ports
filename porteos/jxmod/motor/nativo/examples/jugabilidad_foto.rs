@@ -333,7 +333,12 @@ fn main() {
         if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == "Akm") { j.armas.elegir(&mut j.fis, i); } paso(&mut j, &mut m, 20);
         let o0 = j.jug.ojos(0.0).0[1]; j.camara = 2; j.jg.tumbado = true; paso(&mut j, &mut m, 3); lado(&mut j); paso(&mut j, &mut m, 1); foto(&mut m, "tumbado_cae"); j.pjs.prueba_cam = None; paso(&mut j, &mut m, 56); let o1 = j.jug.ojos(0.0).0[1];
         lado(&mut j); paso(&mut j, &mut m, 1); foto(&mut m, "tumbado_lado"); j.pjs.prueba_cam = None;
-        caminar(&mut j, true); paso(&mut j, &mut m, 30); foto(&mut m, "tumbado_gatea"); lado(&mut j); paso(&mut j, &mut m, 1); foto(&mut m, "tumbado_gatea_lado"); j.pjs.prueba_cam = None; let v3 = j.jug.vel; caminar(&mut j, false);
+        caminar(&mut j, true); paso(&mut j, &mut m, 30); foto(&mut m, "tumbado_gatea"); lado(&mut j); paso(&mut j, &mut m, 1); foto(&mut m, "tumbado_gatea_lado"); j.pjs.prueba_cam = None;
+        // (de espalda y de los dos costados: cada uno desde el costado y de frente)
+        for (ld, n) in [(1u8, "espalda"), (2, "costado_izq"), (3, "costado_der")] {
+            j.jug.tumb_lado = ld; paso(&mut j, &mut m, 30); lado(&mut j); paso(&mut j, &mut m, 1); foto(&mut m, &format!("tumbado_{n}_lado")); j.pjs.prueba_cam = None; paso(&mut j, &mut m, 1); foto(&mut m, &format!("tumbado_{n}_frente"));
+        }
+        j.jug.tumb_lado = 0; let v3 = j.jug.vel; caminar(&mut j, false);
         println!("cuerpo a tierra: ojos de {o0:.2} a {o1:.2} (bajan {:.2} m) · arrastrándose a {:.2} m/s · tumb_k {:.2}", o0 - o1, (v3[0] * v3[0] + v3[2] * v3[2]).sqrt(), j.jug.tumb_k);
         j.camara = 2; paso(&mut j, &mut m, 20); foto(&mut m, "tumbado_3p"); j.jg.tumbado = false; paso(&mut j, &mut m, 40); foto(&mut m, "parado_3p"); j.camara = 0;
     }
