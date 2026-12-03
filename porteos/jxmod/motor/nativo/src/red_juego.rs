@@ -203,7 +203,7 @@ impl Juego {
         let j = &self.jug; let p64 = |v: [f32; 3]| [v[0] as f64, v[1] as f64, v[2] as f64];
         let mut l = std::mem::take(&mut self.en_red.local);
         l.jug = red::Jugador { skin: self.skin.clone(), gorro: self.pjs.prefs.gorro.clone(), gorro_aj: self.pjs.prefs.gorro_aj.as_ref().map(|g| g.json().to_string()).unwrap_or_default(), acc: self.pjs.prefs.acc.as_ref().map(|a| a.json().to_string()).unwrap_or_default(), pos: p64(j.pos), yaw: j.yaw as f64, pitch: -j.pitch as f64, vel: p64(j.vel),
-            suelo: j.suelo, agachado: j.agachado, vivo: !self.muerto, bits: if j.noclip { 16 } else { 0 } | if self.jg.lint { 128 } else { 0 }, arma: Some(self.armas.def().n.to_string()), emote: self.emote.clone(), vida: j.vida as f64,
+            suelo: j.suelo, agachado: j.agachado, vivo: !self.muerto && !self.pvp.espectando, bits: if j.noclip { 16 } else { 0 } | if self.jg.lint { 128 } else { 0 } | self.pvp_bits(), arma: Some(self.armas.def().n.to_string()), emote: self.emote.clone(), vida: j.vida as f64,
             vehiculo: veh, reloj: self.en_red.reloj, voz: self.aj.voces, musica: mu, ..Default::default() };
         // (mis entidades de las Opciones, para el que entra: ROOM/w/ID)
         l.entidades = self.ent_mias_json();
@@ -313,6 +313,7 @@ impl Juego {
             Evento::NpcAct { n, a, .. } => { let act = npc::Actitud::normal(&a, None); self.npcs.aplicar(n as u32, act); }
             Evento::NpcFin { clave } => { self.en_red.cuerpos.remove(&format!("npc:{clave}")); }
             Evento::Hecho { de, k, d } if matches!(k.as_str(), "ent" | "entb" | "radio") => self.ent_red(m, &de, Some(&k), &d),
+            Evento::Hecho { de, k, d } if k.starts_with("pvp") => { self.pvp_hecho(&de, &k, &d); }
             Evento::Hecho { de, k, d } => self.pjs_hecho(&de, &k, &d),
             Evento::Gmod { sub, de, d } => self.gms_mensaje(&sub, &de, &d),
             Evento::Entidades { de, e } => self.ent_red(m, &de, None, &e),

@@ -49,7 +49,7 @@ pub const CINE_ID: u32 = 0x0FFF_FC1E;
 /// lo que se puede usar en el lobby: dónde, qué dice el botón y qué contesta (por ahora, lo que viene)
 fn usables() -> Vec<([f32; 3], &'static str, &'static str)> {
     let mut v = vec![];
-    for (k, p) in lm::atriles().into_iter().enumerate() { v.push((p, "Entrar", ["Server 1: muy pronto", "Server 2: muy pronto", "Server 3: muy pronto"][k])); }
+    for (k, p) in lm::atriles().into_iter().enumerate() { v.push((p, "Entrar", ["Server 1: Duelo navideño", "Server 2: muy pronto", "Server 3: muy pronto"][k])); }
     let vm = (ZONAS[1].2 + ZONAS[1].3) / 2.0;
     for (u, dv, n) in [(-42.0f32, -36.0f32, "Fútbol"), (42.0, -36.0, "Básquet"), (-42.0, 36.0, "Tenis"), (42.0, 36.0, "Vóley")] {
         let txt: &'static str = match n { "Fútbol" => "Fútbol: jugar 1v1, 2v2, 3v3 o mirar — muy pronto", "Básquet" => "Básquet: jugar o mirar — muy pronto", "Tenis" => "Tenis: jugar o mirar — muy pronto", _ => "Vóley: jugar o mirar — muy pronto" };
@@ -80,13 +80,14 @@ impl Juego {
     /// ¿se puede volar? En tu mundo, sí; en un server, si es tuyo o si el dueño lo dejó; en el lobby, no
     pub fn puede_volar(&self) -> bool {
         if self.en_lobby() { return false; }
+        if self.pvp.on { return self.pvp.espectando || self.pvp.admin_vuela; }
         match self.en_red.red.sala.as_ref() { Some(s) if self.en_red.en_sala() => s.vl || (!s.du.is_empty() && s.du == self.en_red.red.id) || s.lan.is_some(), _ => true }
     }
     /// cada cuadro: la ráfaga, la llegada, la zona, las armas, volar, la nieve, lo usable y los personajes
     pub(super) fn lobby_paso(&mut self, m: &mut Motor3d, dt: f32) {
         self.lob.t += dt;
         let en = self.en_lobby();
-        if let Some(t) = self.lob.trans.as_mut() { if en { *t += dt; } if *t > 1.6 { self.lob.trans = None; } }
+        let en_pvp = self.en_pvp(); if let Some(t) = self.lob.trans.as_mut() { if en || en_pvp { *t += dt; } if *t > 1.6 { self.lob.trans = None; } }
         if en && !self.lob.estaba { self.lob.llego = true; self.lob.pjs_listos = false; self.lob.pjs.clear(); }
         self.lob.estaba = en;
         if !en { self.lob.zona = None; return; }
@@ -152,6 +153,7 @@ impl Juego {
         if !self.en_lobby() { return false; }
         let Some((k, _)) = self.lob.usable else { return false };
         // (el cine: el buscador de YouTube de las teles, y el video en la pantalla gigante)
+        if usables().into_iter().nth(k).is_some_and(|u| u.2.starts_with("Server 1")) { self.pvp_entrar(); return true; }
         if usables().into_iter().nth(k).is_some_and(|u| u.1 == "Poner video") { self.med_abrir(true, crate::comun::paneles_juego::medios::PANT_BIT | CINE_ID); return true; }
         if let Some((_, _, dice)) = usables().into_iter().nth(k) { self.avisar(dice.to_string()); }
         true
@@ -182,23 +184,26 @@ impl Juego {
     }
     /// el PvP: las casillas de las armas abajo al centro (como los shooters del celu: se toca la que se quiere; la elegida con borde
     /// rojo) y el botón de cambio rápido a su izquierda (x, y, radio). Un poco a la izquierda del centro para no pisar los botones
-    fn pvp_casillas(wf: f32, hf: f32) -> (Vec<[f32; 4]>, [f32; 3]) {
-        let h = hf * 0.115; let w = h * 1.65; let g = hf * 0.012; let n = PVP_ARMAS.len() as f32; let ancho = w * n + g * (n - 1.0);
+    fn pvp_casillas(wf: f32, hf: f32, cant: usize) -> (Vec<[f32; 4]>, [f32; 3]) {
+        let h = hf * 0.115; let w = h * 1.65; let g = hf * 0.012; let n = cant as f32; let ancho = w * n + g * (n - 1.0);
         let x0 = (wf * 0.455 - ancho / 2.0).max(wf * 0.2); let y = hf - h - hf * 0.06; let r = h * 0.4;
-        ((0..PVP_ARMAS.len()).map(|k| [x0 + k as f32 * (w + g), y, w, h]).collect(), [x0 - g * 1.5 - r, y + h / 2.0, r])
+        ((0..cant).map(|k| [x0 + k as f32 * (w + g), y, w, h]).collect(), [x0 - g * 1.5 - r, y + h / 2.0, r])
     }
+    /// las armas de las casillas: las del PvP del lobby, o en el duelo la de la ronda y la pistola
+    fn pvp_armas(&self) -> Vec<&'static str> { if self.pvp.on { self.pvp_lista() } else { PVP_ARMAS.to_vec() } }
     fn pvp_elegir(&mut self, k: usize) {
-        let Some(i) = ARMAS.iter().position(|a| a.n == PVP_ARMAS[k]) else { return };
+        let l = self.pvp_armas(); let Some(n) = l.get(k) else { return };
+        let Some(i) = ARMAS.iter().position(|a| a.n == *n) else { return };
         if self.armas.i == i { return; }
-        if let Some(a) = PVP_ARMAS.iter().position(|n| *n == self.armas.def().n) { self.lob.arma_ant = a; }
+        if let Some(a) = l.iter().position(|n| *n == self.armas.def().n) { self.lob.arma_ant = a; }
         self.armas.elegir(&mut self.fis, i); self.sonido.tocar("Click", 0.5, 1.0, None);
     }
     /// un toque en la barra (true: era de la barra)
     pub(super) fn lobby_toque(&mut self, x: f32, y: f32, w: f32, h: f32) -> bool {
-        if self.en_lobby() && self.lob.zona == Some(3) {
-            let (cas, b) = Self::pvp_casillas(w, h);
+        if (self.en_lobby() && self.lob.zona == Some(3)) || (self.pvp.on && !self.pvp.espectando && !self.pvp.admin_vuela) {
+            let n = self.pvp_armas().len(); let (cas, b) = Self::pvp_casillas(w, h, n);
             for (k, c) in cas.into_iter().enumerate() { if x >= c[0] && x <= c[0] + c[2] && y >= c[1] && y <= c[1] + c[3] { self.pvp_elegir(k); return true; } }
-            if (x - b[0]).powi(2) + (y - b[1]).powi(2) <= (b[2] * 1.15).powi(2) { let k = self.lob.arma_ant.min(PVP_ARMAS.len() - 1); self.pvp_elegir(k); return true; }
+            if (x - b[0]).powi(2) + (y - b[1]).powi(2) <= (b[2] * 1.15).powi(2) { let k = self.lob.arma_ant.min(n - 1); self.pvp_elegir(k); return true; }
             return false;
         }
         if !self.en_lobby() { return false; }
@@ -211,12 +216,32 @@ impl Juego {
         if c[2] <= 0.1 { return None; }
         Some(((c[0] / c[2] * 0.5 + 0.5) * wf, (0.5 - c[1] / c[2] * 0.5) * hf, c[2]))
     }
+    /// el PvP (la zona 4 del lobby y el duelo): las casillas de las armas, la vida debajo y el cambio rápido
+    pub(super) fn pvp_casillas_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
+            let l_ = self.pvp_armas(); let bl = [1.0, 1.0, 1.0, 1.0]; let (cas, b) = Self::pvp_casillas(wf, hf, l_.len());
+            for (k, c) in cas.iter().enumerate() {
+                let Some(i) = ARMAS.iter().position(|a| a.n == l_[k]) else { continue }; let el = self.armas.i == i; let d = &ARMAS[i];
+                l.caja(u, c[0], c[1], c[2], c[3], c[3] * 0.16, if el { [0.62, 0.86, 1.0, 0.5] } else { [0.04, 0.16, 0.32, 0.42] });
+                l.caja(u, c[0] + c[2] * 0.05, c[1] + c[3] * 0.06, c[2] * 0.9, c[3] * 0.28, c[3] * 0.12, [1.0, 1.0, 1.0, if el { 0.3 } else { 0.12 }]);
+                if el { let e = hf * 0.004; for (x, y, w, h) in [(c[0], c[1], c[2], e), (c[0], c[1] + c[3] - e, c[2], e), (c[0], c[1], e, c[3]), (c[0] + c[2] - e, c[1], e, c[3])] { l.caja(u, x, y, w, h, 0.0, [0.92, 0.16, 0.16, 0.95]); } }
+                let tn = c[3] * 0.2; l.texto(u, c[0] + c[2] * 0.07, c[1] + c[3] * 0.1, tn, [1.0, 1.0, 1.0, 0.75], &format!("{}", k + 1));
+                let tm = c[3] * 0.24; let nom = d.nom; let nom = if l.ancho(tm, nom) > c[2] * 0.9 { d.n } else { nom };
+                l.texto(u, c[0] + (c[2] - l.ancho(tm, nom)) / 2.0, c[1] + c[3] * 0.38, tm, bl, nom);
+                let bal = self.armas.balas.get(i).copied().unwrap_or(0); let tb = c[3] * 0.2; let tx = if d.car > 0 { format!("{bal} / {}", d.car) } else { "—".to_string() };
+                l.texto(u, c[0] + (c[2] - l.ancho(tb, &tx)) / 2.0, c[1] + c[3] * 0.7, tb, [1.0, 0.9, 0.55, 0.9], &tx);
+            }
+            // (la vida: una barra fina debajo de las armas)
+            if let (Some(a), Some(z)) = (cas.first(), cas.last()) { let x = a[0]; let w = z[0] + z[2] - x; let y = a[1] + a[3] + hf * 0.014; let hh = hf * 0.016; let f = (self.jug.vida / 100.0).clamp(0.0, 1.0);
+                l.caja(u, x, y, w, hh, hh * 0.5, [0.02, 0.08, 0.16, 0.55]); l.caja(u, x, y, w * f, hh, hh * 0.5, if f > 0.3 { [0.95, 0.97, 1.0, 0.92] } else { [0.95, 0.2, 0.2, 0.95] }); }
+            l.disco(u, b[0], b[1], b[2], [0.04, 0.16, 0.32, 0.45]); l.anillo(u, b[0], b[1], b[2], [1.0, 1.0, 1.0, 0.7]);
+            let tf = b[2] * 0.7; l.texto(u, b[0] - l.ancho(tf, "«»") / 2.0, b[1] - tf * 0.55, tf, bl, "«»");
+    }
     /// el HUD del lobby: la ráfaga de nieve, el cartel de la zona, los nombres arriba de los portales, los carteles de los
     /// trofeos y la barra de 5 casillas
     pub(super) fn lobby_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
         // (la ráfaga: blanco que tapa y después se va, con copos)
         if let Some(t) = self.lob.trans {
-            let a = if self.en_lobby() { (1.0 - t / 1.5).clamp(0.0, 1.0) } else { 1.0 };
+            let a = if self.en_lobby() || self.en_pvp() { (1.0 - t / 1.5).clamp(0.0, 1.0) } else { 1.0 };
             if a > 0.0 { l.caja(u, 0.0, 0.0, wf, hf, 0.0, [0.93, 0.97, 1.0, a]);
                 for k in 0..60 { let fx = lm_hash(k, 1); let fy = (lm_hash(k, 2) + t * (0.5 + lm_hash(k, 3))).fract(); let r = hf * (0.004 + lm_hash(k, 4) * 0.01);
                     l.disco(u, fx * wf + (t * 2.0 + k as f32).sin() * hf * 0.02, fy * hf, r, [0.75, 0.88, 1.0, a]); } }
@@ -246,25 +271,7 @@ impl Juego {
             for (j, linea) in ["1.  —", "2.  —", "3.  —", "Sin récords todavía"].iter().enumerate() { let tt = tam * 0.55; l.texto(u, x - l.ancho(tt, linea) / 2.0, y + j as f32 * tt * 1.4, tt, bl, linea); }
         } }
         // (el PvP: las casillas de las armas, la vida debajo y el cambio rápido)
-        if self.lob.zona == Some(3) {
-            let (cas, b) = Self::pvp_casillas(wf, hf);
-            for (k, c) in cas.iter().enumerate() {
-                let Some(i) = ARMAS.iter().position(|a| a.n == PVP_ARMAS[k]) else { continue }; let el = self.armas.i == i; let d = &ARMAS[i];
-                l.caja(u, c[0], c[1], c[2], c[3], c[3] * 0.16, if el { [0.62, 0.86, 1.0, 0.5] } else { [0.04, 0.16, 0.32, 0.42] });
-                l.caja(u, c[0] + c[2] * 0.05, c[1] + c[3] * 0.06, c[2] * 0.9, c[3] * 0.28, c[3] * 0.12, [1.0, 1.0, 1.0, if el { 0.3 } else { 0.12 }]);
-                if el { let e = hf * 0.004; for (x, y, w, h) in [(c[0], c[1], c[2], e), (c[0], c[1] + c[3] - e, c[2], e), (c[0], c[1], e, c[3]), (c[0] + c[2] - e, c[1], e, c[3])] { l.caja(u, x, y, w, h, 0.0, [0.92, 0.16, 0.16, 0.95]); } }
-                let tn = c[3] * 0.2; l.texto(u, c[0] + c[2] * 0.07, c[1] + c[3] * 0.1, tn, [1.0, 1.0, 1.0, 0.75], &format!("{}", k + 1));
-                let tm = c[3] * 0.24; let nom = d.nom; let nom = if l.ancho(tm, nom) > c[2] * 0.9 { d.n } else { nom };
-                l.texto(u, c[0] + (c[2] - l.ancho(tm, nom)) / 2.0, c[1] + c[3] * 0.38, tm, bl, nom);
-                let bal = self.armas.balas.get(i).copied().unwrap_or(0); let tb = c[3] * 0.2; let tx = if d.car > 0 { format!("{bal} / {}", d.car) } else { "—".to_string() };
-                l.texto(u, c[0] + (c[2] - l.ancho(tb, &tx)) / 2.0, c[1] + c[3] * 0.7, tb, [1.0, 0.9, 0.55, 0.9], &tx);
-            }
-            // (la vida: una barra fina debajo de las armas)
-            if let (Some(a), Some(z)) = (cas.first(), cas.last()) { let x = a[0]; let w = z[0] + z[2] - x; let y = a[1] + a[3] + hf * 0.014; let hh = hf * 0.016; let f = (self.jug.vida / 100.0).clamp(0.0, 1.0);
-                l.caja(u, x, y, w, hh, hh * 0.5, [0.02, 0.08, 0.16, 0.55]); l.caja(u, x, y, w * f, hh, hh * 0.5, if f > 0.3 { [0.95, 0.97, 1.0, 0.92] } else { [0.95, 0.2, 0.2, 0.95] }); }
-            l.disco(u, b[0], b[1], b[2], [0.04, 0.16, 0.32, 0.45]); l.anillo(u, b[0], b[1], b[2], [1.0, 1.0, 1.0, 0.7]);
-            let tf = b[2] * 0.7; l.texto(u, b[0] - l.ancho(tf, "«»") / 2.0, b[1] - tf * 0.55, tf, bl, "«»");
-        }
+        if self.lob.zona == Some(3) { self.pvp_casillas_hud(l, u, wf, hf); }
         // (la barra de 5 casillas: la elegida, más clara; la 1 tiene las manos)
         if self.lob.zona != Some(3) { for (k, c) in Self::lobby_barra(wf, hf).into_iter().enumerate() {
             let el = k == self.lob.sel;

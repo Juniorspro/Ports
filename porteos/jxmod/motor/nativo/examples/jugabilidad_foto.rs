@@ -337,6 +337,15 @@ fn main() {
         println!("cuerpo a tierra: ojos de {o0:.2} a {o1:.2} (bajan {:.2} m) · arrastrándose a {:.2} m/s · tumb_k {:.2}", o0 - o1, (v3[0] * v3[0] + v3[2] * v3[2]).sqrt(), j.jug.tumb_k);
         j.camara = 2; paso(&mut j, &mut m, 20); foto(&mut m, "tumbado_3p"); j.jg.tumbado = false; paso(&mut j, &mut m, 40); foto(&mut m, "parado_3p"); j.camara = 0;
     }
+    if std::env::var("JXM_SOLO").map(|s| s.split(',').any(|x| x == "pvp")).unwrap_or(false) {
+        // (el duelo: esperando, la cuenta con dos de mentira en la sala, jugando con las casillas, y muerto mirando volando)
+        j.camara = 0; j.pvp_entrar(); paso(&mut j, &mut m, 120); foto(&mut m, "pvp_espera");
+        j.pvp.prueba_ids = vec!["zzz_a".into(), "zzz_b".into()]; paso(&mut j, &mut m, 90); foto(&mut m, "pvp_cuenta");
+        paso(&mut j, &mut m, 200); foto(&mut m, "pvp_juega");
+        println!("duelo: fase {:?} ronda {} equipos {:?} mi equipo {:?}", j.pvp.e.fase, j.pvp.e.ronda, j.pvp.e.eq, j.pvp.equipo);
+        j.jug.vida = 0.0; paso(&mut j, &mut m, 260); foto(&mut m, "pvp_mira");
+        println!("duelo muerto: fase {:?} mirando {} muertos {:?} noclip {}", j.pvp.e.fase, j.pvp.espectando, j.pvp.e.muertos, j.jug.noclip);
+    }
     if hace("warzone") {
         // (Warzone: la placa con el botón, la vida que vuelve sola, el arma levantada en el sprint táctico y el HUD del blindaje)
         use jxmod::comun::{jugabilidad::Bj, Boton};

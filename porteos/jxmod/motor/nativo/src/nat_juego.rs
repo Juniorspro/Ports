@@ -131,7 +131,7 @@ impl Juego {
         if (self.jg.nat.rag.is_some() || self.jg.nat.pedir_rag) && self.jug.vida <= 0.0 && self.jg.nat.muerte.is_none() { self.nat_rag(false); }
         if let Some(t) = self.jg.nat.muerte.as_mut() { *t += dt; }
         // (morirse: el muñeco y la cámara de afuera; al reaparecer, se saca el muñeco sin llevar al jugador hasta él)
-        if self.jug.vida <= 0.0 && self.jg.nat.muerte.is_none() && !self.jg.nat.fin_muerte && !self.gmod_retiene_muerte() { self.nat_muerte(); }
+        if self.jug.vida <= 0.0 && self.jg.nat.muerte.is_none() && !self.jg.nat.fin_muerte && !self.gmod_retiene_muerte() { self.nat_muerte(); self.pvp_me_mori(); }
         if self.jg.nat.fin_muerte { self.jg.nat.fin_muerte = false; self.jg.nat.pedir_rag = false; if let Some(id) = self.jg.nat.rag.take() { self.npcs.quitar(id, &mut self.fis); } self.nat_tercera(false); }
         if self.jg.nat.scp && self.vehs.jugador.is_some() { self.nat_scp(false); }
         // (el muñeco: tu cuerpo, tirado con la velocidad que llevabas)
