@@ -117,7 +117,7 @@ pub enum Clave { M9k, Calidad, Res, Taa, Dinamica, Turbo, FpsMax, Sombras, Ao, R
 pub const DIST: [u32; 4] = [50, 75, 100, 150];
 /// los límites de fps (0: el de la pantalla, sincronizado; 9999: sin límite)
 pub const FPS_MAX: [u32; 8] = [0, 30, 60, 90, 120, 144, 240, 9999];
-pub const PESTANAS: [&str; 7] = ["Gráficos", "Controles", "Sensibilidad", "Sonido", "Motor", "Mapa", "Día"];
+pub const PESTANAS: [&str; 6] = ["Gráficos", "Controles", "Sensibilidad", "Sonido", "Motor", "Día"];
 /// la sensibilidad apuntando y la del giroscopio (%)
 pub const SENS_ADS: [u32; 8] = [30, 40, 50, 60, 70, 85, 100, 120];
 pub const SENS_GIRO: [u32; 8] = [25, 50, 75, 100, 125, 150, 200, 300];
@@ -128,7 +128,6 @@ pub fn claves(pestana: usize) -> &'static [Clave] {
         2 => &[Clave::Sens, Clave::SensAds, Clave::InvY, Clave::Giro, Clave::SensGiro],
         3 => &[Clave::Vol, Clave::MiMusica, Clave::Ambiente, Clave::Espacial, Clave::Voces, Clave::Quien, Clave::Musica],
         4 => &[Clave::Motor, Clave::Comparar],
-        5 => &[Clave::Mapa],
         _ => &[Clave::Hora, Clave::Ciclo],
     }
 }
