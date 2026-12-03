@@ -577,7 +577,7 @@ impl Juego {
         Some(m4::mul(&h, &m4::mul(&pb, &perm)))
     }
     /// el lugar del personaje del jugador en el mundo (parado o sentado)
-    pub(crate) fn gm_base_pj(&self, pj: &Personaje) -> M4 { let jp = self.jug.pos; pj.base_sentado().unwrap_or_else(|| crate::comun::cuerpo_base(&personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw), self.jug.tumb_k, self.jug.desl_k)) }
+    pub(crate) fn gm_base_pj(&self, pj: &Personaje) -> M4 { let jp = self.jug.pos; pj.base_sentado().unwrap_or_else(|| crate::comun::cuerpo_base(&personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw), self.jug.tumb_k, self.jug.desl_k, self.jug.tumb_lado)) }
     /// los huesos del personaje del jugador con los nombres de GMod (el Lua los pide: LookupBone, GetBonePosition...) y el
     /// arma en la mano (sus enganches: la hoja del sable). Los ejes de Source: adelante a lo largo del hueso —el Y de
     /// Mixamo—, izquierda y arriba

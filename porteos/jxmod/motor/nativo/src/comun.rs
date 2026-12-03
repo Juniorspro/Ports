@@ -1168,7 +1168,7 @@ impl Juego {
         let ent = self.entrada(wf, hf);
         let ent = self.jg_entrada(ent, dt);
         // (el deslizarse pedido va en este paso; saltar estando cuerpo a tierra te para)
-        let mut ent = ent; self.jg.desliz_pedido = false; if ent.saltar && self.jg.tumbado { self.jg.tumbado = false; ent.tumbado = false; ent.saltar = false; }
+        let mut ent = ent; if self.acum + dt >= PASO { self.jg.desliz_pedido = false; } if ent.saltar && self.jg.tumbado { self.jg.tumbado = false; ent.tumbado = false; ent.saltar = false; }
         // (un emote se corta al moverse o saltar, como en la web)
         if self.emote.is_some() && (ent.x.abs() + ent.y.abs() > 0.15 || ent.saltar) { self.hacer_emote(None); }
         // (lo de Ajustes, cada cuadro: la calidad al motor y el volumen al mezclador)
@@ -1399,7 +1399,7 @@ impl Juego {
                 mp.items.iter().zip(&mp.lejos_items).filter(|(it, (c, f))| (*c <= 0.0 && *f <= 0.0) || { let (dx, dy, dz) = (it.esf[0] - cam[0], it.esf[1] - cam[1], it.esf[2] - cam[2]); let d2 = dx * dx + dy * dy + dz * dz; d2 >= (c * k) * (c * k) && (*f <= 0.0 || d2 < (f * k) * (f * k)) }).map(|(it, _)| it.clone()).collect()
             } else { mp.items.clone() };
             // (el cuerpo con el arma en la mano; sentado, en el asiento)
-            if ver_cuerpo { if let Some(pj) = &self.pj { let jp = self.jug.pos; let b = pj.base_sentado().or_else(|| personajes::emotes_juego::base_escena(&self.pjs)).unwrap_or_else(|| personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw)); let b = cuerpo_base(&b, self.jug.tumb_k, self.jug.desl_k); if !self.gmp_items_jugador(&b, &mut items, cam, dt) { pj.items(&b, &mut items); } } }
+            if ver_cuerpo { if let Some(pj) = &self.pj { let jp = self.jug.pos; let b = pj.base_sentado().or_else(|| personajes::emotes_juego::base_escena(&self.pjs)).unwrap_or_else(|| personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw)); let b = cuerpo_base(&b, self.jug.tumb_k, self.jug.desl_k, self.jug.tumb_lado); if !self.gmp_items_jugador(&b, &mut items, cam, dt) { pj.items(&b, &mut items); } } }
             // (en primera persona, el arma delante de la cámara; y el rayo de la Physics Gun, de la boca a lo agarrado)
             let aj = self.arma_aj_matriz();
             let vr_m = if self.vr.on { self.vr_brazos_dibujo(ojos) } else { None };
@@ -1973,16 +1973,23 @@ impl Juego {
 /// cuerpo a tierra (`k` de 0 a 1): el cuerpo se acuesta boca abajo hacia adelante girando sobre la cadera y baja hasta el piso
 /// el cuerpo del jugador cuerpo a tierra (`tumb_k`) y deslizándose (`desl_k`: echado para atrás sobre la cadera, las
 /// piernas adelante y la cadera cerca del piso, como el deslizamiento de Warzone)
-pub fn cuerpo_base(b: &[f32; 16], tumb_k: f32, desl_k: f32) -> [f32; 16] {
-    let b = tumbar_base(b, tumb_k);
+pub fn cuerpo_base(b: &[f32; 16], tumb_k: f32, desl_k: f32, lado: u8) -> [f32; 16] {
+    let b = tumbar_base(b, tumb_k, lado);
     if desl_k <= 0.01 { return b; }
     let a = -0.95 * desl_k; let (c, s) = (a.cos(), a.sin()); let (pv, baja) = (0.95f32, 0.5 * desl_k);
     let l = [1.0, 0.0, 0.0, 0.0, 0.0, c, s, 0.0, 0.0, -s, c, 0.0, 0.0, pv - pv * c - baja, -pv * s, 1.0];
     m4::mul(&b, &l)
 }
-pub fn tumbar_base(b: &[f32; 16], k: f32) -> [f32; 16] {
+/// `lado`: 0 de panza (cae para adelante), 1 de espalda (para atrás), 2 y 3 de costado (gira sobre el eje de adelante)
+pub fn tumbar_base(b: &[f32; 16], k: f32, lado: u8) -> [f32; 16] {
     if k <= 0.01 { return *b; }
-    let a = 1.42 * k; let (c, s) = (a.cos(), a.sin()); let (pv, baja) = (0.95f32, 0.72 * k);
+    if lado >= 2 {
+        // (de costado: rueda sobre el eje z del cuerpo, con la cadera de pivote, y baja un poco menos que acostado)
+        let a = 1.42 * k * if lado == 2 { 1.0 } else { -1.0 }; let (c, s) = (a.cos(), a.sin()); let (pv, baja) = (0.95f32, 0.6 * k);
+        let l = [c, s, 0.0, 0.0, -s, c, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, s * pv, pv - pv * c - baja, 0.0, 1.0];
+        return m4::mul(b, &l);
+    }
+    let a = 1.42 * k * if lado == 1 { -1.0 } else { 1.0 }; let (c, s) = (a.cos(), a.sin()); let (pv, baja) = (0.95f32, 0.72 * k);
     let l = [1.0, 0.0, 0.0, 0.0, 0.0, c, s, 0.0, 0.0, -s, c, 0.0, 0.0, pv - pv * c - baja, -pv * s, 1.0];
     m4::mul(b, &l)
 }

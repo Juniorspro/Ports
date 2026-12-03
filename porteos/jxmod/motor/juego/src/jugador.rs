@@ -25,7 +25,7 @@ pub struct Jugador {
     tiempo_suelo: f32, t_aire: f32, reloj: f32, salto_t: f32,
     ag_col: bool, pub agachado: bool,
     /// deslizándose (lo que le queda, en segundos) y cuerpo a tierra (y cuánto: 0 a 1, suave)
-    pub desliz: f32, pub tumbado: bool, pub tumb_k: f32, /** deslizándose, suave (0 a 1): el cuerpo echado atrás */ pub desl_k: f32,
+    pub desliz: f32, pub tumbado: bool, pub tumb_k: f32, /** de qué lado se tiró cuerpo a tierra: 0 de panza (adelante), 1 de espalda (atrás), 2 de costado a la izquierda, 3 a la derecha */ pub tumb_lado: u8, /** agacharse del paso anterior y si estaba en el piso (para ver cuándo se aprieta y cuándo aterriza) */ pub ag_ant: bool, pub suelo_ant: bool, /** deslizándose, suave (0 a 1): el cuerpo echado atrás */ pub desl_k: f32,
     /// el sprint táctico (como Warzone): cuánto queda (segundos; se recarga solo o al cancelar un deslizamiento) y si va
     /// ahora (0 a 1, suave: el arma va levantada), los deslizamientos cancelados con un salto y el trepar a un borde
     /// (desde, hasta, de 0 a 1) con cuándo fue el último
@@ -57,7 +57,7 @@ impl Jugador {
     pub fn nuevo() -> Jugador {
         let mut j = Jugador { pos: [0.0, 5.0, 0.0], vel: [0.0; 3], yaw: 0.0, pitch: 0.0, suelo: false, suelo_n: [0.0, 1.0, 0.0], radio: 0.45, medio: 0.5,
             vel_max: 6.0, acel: 24.0, salto: 1.1, esf: vec![(-0.5, true), (0.0, false), (0.5, false)], esf_ag: vec![], ojo_alto: 1.67, ojo_ag: 0.0, tam: 1.0,
-            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, desl_k: 0.0, tac_carga: TAC_MAX, tac_k: 0.0, cancelados: 0, deslizados: 0, zambullidas: 0, trepa: None, trepa_t: -9.0, trepados: 0, suelo_y: 0.0, noclip: false,
+            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, tumb_lado: 0, ag_ant: false, suelo_ant: true, desl_k: 0.0, tac_carga: TAC_MAX, tac_k: 0.0, cancelados: 0, deslizados: 0, zambullidas: 0, trepa: None, trepa_t: -9.0, trepados: 0, suelo_y: 0.0, noclip: false,
             ojo_esc: 0.0, caida_v: 0.0, caida_p: 0.0, bob: 0.0, bob_k: 0.0, ag_k: 0.0, grav: 1.0, golpe: 0.0,
             aguas: vec![], nada: false, hondo: 0.0, vadeo: 1.0, aire: 12.0, ahogo_t: 0.0, tiempo_salida: 0.0, vida: 100.0, saltos: 0, ahogos: 0, blindaje: 150.0, placas: 5, sin_dano: 99.0 };
         j.ag_esf(); j
@@ -278,19 +278,32 @@ impl Jugador {
         // (deslizarse: corriendo en el piso, un envión para adelante que se frena solo, agachado; cuerpo a tierra: chocando como
         // agachado, despacio y con los ojos casi en el piso. Al terminar se para sólo si cabe)
         let hv = (self.vel[0] * self.vel[0] + self.vel[2] * self.vel[2]).sqrt();
-        if ent.deslizar && self.suelo && !self.noclip && self.desliz <= 0.0 && hv > 3.0 {
-            // (como CoD: un envión hacia donde se empuja la palanca —o hacia donde iba—, más largo)
-            let s = (hv * 1.25).max(10.5); let d = if wl > 0.3 { wish } else { [self.vel[0] / hv, 0.0, self.vel[2] / hv] };
+        // (también con el botón de agacharse: apretarlo corriendo —con la mira alcanza con moverse—; y si se lo mantiene
+        // apretado en el aire, al tocar el piso se desliza otra vez, una y otra vez: deslizar, saltar, deslizar…)
+        let ag_sube = ent.agachar && !self.ag_ant; self.ag_ant = ent.agachar;
+        let aterriza = self.suelo && !self.suelo_ant; self.suelo_ant = self.suelo;
+        let rapido = hv > if ent.apunta { 3.0 } else { self.vel_max * 1.12 };
+        let pide = ent.deslizar || (rapido && !self.tumbado && (ag_sube || (aterriza && ent.agachar)));
+        if pide && self.suelo && !self.noclip && self.desliz <= 0.0 && hv > 3.0 {
+            // (como CoD: un envión hacia donde se empuja la palanca —o hacia donde iba—, más largo; encadenados no se
+            // acelera sin fin: hasta 13 m/s)
+            let s = (hv * 1.25).max(10.5).min(13.0); let d = if wl > 0.3 { wish } else { [self.vel[0] / hv, 0.0, self.vel[2] / hv] };
             self.vel[0] = d[0] * s; self.vel[2] = d[2] * s; self.desliz = 1.05; self.tumbado = false; self.deslizados += 1;
         }
         // (zambullida, como CoD: cuerpo a tierra corriendo es tirarse para adelante y caer acostado)
-        if ent.tumbado && !self.tumbado && self.suelo && !self.noclip && hv > 6.5 {
+        // (de qué lado cae: hacia donde empuja la palanca —o hacia donde iba—; atrás de espalda, a los costados de costado)
+        if ent.tumbado && !self.tumbado {
+            let (lx, ly) = if wl > 0.3 { (ent.x, ent.y) } else if hv > 1.0 { ((self.vel[0] * rgt[0] + self.vel[2] * rgt[2]) / hv, (self.vel[0] * fw[0] + self.vel[2] * fw[2]) / hv) } else { (0.0, 1.0) };
+            self.tumb_lado = if ly < -0.5 && -ly >= lx.abs() { 1 } else if lx.abs() > 0.5 && lx.abs() > ly.abs() { if lx < 0.0 { 2 } else { 3 } } else { 0 };
+        }
+        if ent.tumbado && !self.tumbado && self.suelo && !self.noclip && hv > if self.tumb_lado == 0 { 6.5 } else { 3.5 } {
             let d = if wl > 0.3 { wish } else { [self.vel[0] / hv, 0.0, self.vel[2] / hv] }; let s = (hv * 1.1).max(8.0);
             self.vel = [d[0] * s, 3.4, d[2] * s]; self.suelo = false; self.tiempo_suelo = 0.0; self.salto_t = self.reloj; self.zambullidas += 1;
         }
         if self.desliz > 0.0 { self.desliz -= dt; if hv < 2.4 || !self.suelo && self.t_aire > 0.3 { self.desliz = 0.0; } }
         // (cancelar el deslizamiento saltando, como Warzone: sigue con el envión, se para y recarga el sprint táctico)
-        if self.desliz > 0.0 && ent.saltar && self.suelo { self.desliz = 0.0; self.ag_col = false; self.tac_carga = TAC_MAX; self.cancelados += 1; }
+        let mut cancela = false;
+        if self.desliz > 0.0 && ent.saltar && self.suelo { cancela = true; self.desliz = 0.0; self.ag_col = false; self.tac_carga = TAC_MAX; self.cancelados += 1; }
         self.tumbado = ent.tumbado && !self.noclip && self.desliz <= 0.0;
         if self.tumbado || self.desliz > 0.0 { self.ag_col = true; }
         else if ent.agachar || self.noclip { self.ag_col = !self.noclip && ent.agachar; } else if self.ag_col && self.cabe_parado(m, f) { self.ag_col = false; }
@@ -309,13 +322,17 @@ impl Jugador {
             // (deslizando se dobla un poco hacia la palanca)
             if wl > 0.3 { let hv2 = (self.vel[0] * self.vel[0] + self.vel[2] * self.vel[2]).sqrt(); let t = (dt * 2.0).min(1.0); let nx = self.vel[0] / hv2.max(1e-4) * (1.0 - t) + wish[0] * t; let nz = self.vel[2] / hv2.max(1e-4) * (1.0 - t) + wish[2] * t; let nl = (nx * nx + nz * nz).sqrt().max(1e-4); self.vel[0] = nx / nl * hv2; self.vel[2] = nz / nl * hv2; }
         }
-        let (tx, tz) = (wish[0] * vmax * wl, wish[2] * vmax * wl);
+        // (en el aire no se frena: si venía más rápido —saltando de un deslizamiento— conserva el envión y sólo dobla hacia
+        // la palanca; así se encadena deslizar, saltar y deslizar sin perder velocidad)
+        let va = if self.suelo { vmax * wl } else { (vmax * wl).max((self.vel[0] * self.vel[0] + self.vel[2] * self.vel[2]).sqrt().min(13.0) * wl.max(0.0)) };
+        let (tx, tz) = (wish[0] * va, wish[2] * va);
         let (dvx, dvz) = (tx - self.vel[0], tz - self.vel[2]); let dl = (dvx * dvx + dvz * dvz).sqrt();
         let mx = acel * dt * if self.suelo || wl > 0.0 { 1.0 } else { 0.2 };
         if dl > 0.0 { let k = (mx / dl).min(1.0); self.vel[0] += dvx * k; self.vel[2] += dvz * k; }
         let g = GRAV * m.gravedad * self.grav;
         // (también recién despegado del piso, 0,12 s: en una escalera el pie toca las puntas y no siempre está «en el piso»)
-        if ent.saltar && ((self.suelo && self.tiempo_suelo > 0.05) || (!self.suelo && self.t_aire < 0.12 && self.reloj - self.salto_t > 0.4 && self.vel[1] < 1.0)) {
+        // (saltando del deslizamiento sale en el mismo paso, sin esperar)
+        if ent.saltar && ((self.suelo && (self.tiempo_suelo > 0.05 || cancela)) || (!self.suelo && self.t_aire < 0.12 && self.reloj - self.salto_t > 0.4 && self.vel[1] < 1.0)) {
             self.vel[1] = (2.0 * g.abs() * self.salto).sqrt() * if g < 0.0 { -1.0 } else { 1.0 }; self.suelo = false; self.tiempo_suelo = 0.0; self.salto_t = self.reloj; self.saltos += 1;
         }
         if !self.suelo { self.vel[1] -= g * dt; } else if self.vel[1] < 0.0 { self.vel[1] = -0.5; }
