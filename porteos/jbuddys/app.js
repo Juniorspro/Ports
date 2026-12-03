@@ -498,8 +498,8 @@ function girarMundo(I, k, ax, ay, az) { // rotación de (ax,ay,az) rad sobre los
 }
 function animarIdle(pet, dt, t, dorm) {
   const I = pet.idle; if (!I) return;
-  if (pet.act) { I.w = 0; return; } // un clip manda: el mixer pone la pose (parte de la pose de reposo)
-  I.w = Math.min(1, I.w + dt / 0.25); // vuelve del clip al reposo en ~0.25 s
+  // mientras un clip entra o sale, el mixer mezcla con la pose original del GLB (en "A"): el reposo cubre esa parte
+  if (pet.act) { I.w = 1 - clamp(pet.act.action.getEffectiveWeight(), 0, 1); if (I.w < 0.01) return; } else I.w = 1;
   const tt = t + I.t0;
   const resp = Math.sin(tt * (dorm ? 1.2 : 1.9)), amp = dorm ? 1.5 : 1;
   const peso = Math.sin(tt * 0.5) * 0.03 + Math.sin(tt * 0.23 + 1) * 0.015; // cambio de apoyo

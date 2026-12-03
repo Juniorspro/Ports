@@ -23,6 +23,7 @@ export const PISOS = {
   baldosa: { n: 'Baldosas', precio: 50, bg: '#d7d2c6' },
 };
 // los GLB que se pueden agregar después en casa/<nombre>.glb (reemplazan al mueble propio con el mismo nombre)
+const GIRO_GLB = {}; // giro a mano por mueble si alguno queda mirando a la pared
 export const CASA_GLB = ['sofa', 'estante', 'ventana', 'alfombra', 'lampara', 'cama', 'baul', 'planta', 'cuadros'];
 
 /* ---------- texturas ---------- */
@@ -404,7 +405,7 @@ export function crearCasa({ scene, renderer, mobile = false }) {
   const tele = crearTelescopio(); tele.position.set(-1.9, 0, -0.7); tele.rotation.y = 0.5; raiz.add(tele);
   E.deco = { alfombra: alfG, planta: plantaG, lampara: lamp, posters: cuadros, cama, puf, pelota, cactus: cactusG, telescopio: tele };
   E.cama = { x: cama.position.x, z: cama.position.z };
-  Object.defineProperty(E, 'hayCama', { get: () => cama.visible });
+  Object.defineProperty(E, 'hayCama', { get: () => cama.visible || !!(E.glb && E.glb.cama && E.glb.cama.w.visible) }); // la propia o la 3D que la reemplaza
   const glowL = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: texGlow(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }));
   glowL.position.set(0, 1.47, 0.12); lamp.add(glowL);
   lampL.position.set(1.72, 1.45, -1.3);
@@ -439,19 +440,23 @@ export function crearCasa({ scene, renderer, mobile = false }) {
     if (res.piso) ponerPiso(E.piso); if (res.pared) ponerPared(E.pared);
     const map = { sofa, estante, ventana, alfombra: alfG, lampara: lamp, cama, baul, planta: plantaG, cuadros };
     const gl = new GLTFLoader();
-    for (const nombre of CASA_GLB) {
-      if (!(await existe(`casa/${nombre}.glb`))) continue;
+    await Promise.all(CASA_GLB.map(async (nombre) => { // en paralelo: uno por uno tardaba varios segundos
+      if (!(await existe(`casa/${nombre}.glb`))) return;
       try {
         const g = await gl.loadAsync(`casa/${nombre}.glb`), propio = map[nombre];
         const box0 = new THREE.Box3().setFromObject(propio), sz0 = box0.getSize(new THREE.Vector3()), c0 = box0.getCenter(new THREE.Vector3());
         const m = g.scene; m.updateMatrixWorld(true);
-        const b1 = new THREE.Box3().setFromObject(m), sz1 = b1.getSize(new THREE.Vector3()), c1 = b1.getCenter(new THREE.Vector3());
+        let b1 = new THREE.Box3().setFromObject(m), sz1 = b1.getSize(new THREE.Vector3());
+        // los GLB generados vienen mirando de costado: si el largo está en z y el mueble propio lo tiene en x, se gira 90°
+        const r0 = sz0.x / (sz0.z || 1), r1 = sz1.x / (sz1.z || 1);
+        if ((r0 - 1) * (r1 - 1) < 0 && Math.abs(r1 - 1) > 0.2) { m.rotation.y = GIRO_GLB[nombre] ?? -Math.PI / 2; m.updateMatrixWorld(true); b1 = new THREE.Box3().setFromObject(m); sz1 = b1.getSize(new THREE.Vector3()); }
+        const c1 = b1.getCenter(new THREE.Vector3());
         const s = Math.min(sz0.x / (sz1.x || 1), sz0.y / (sz1.y || 1), sz0.z / (sz1.z || 1)) * 1.0;
         const w = new THREE.Group(); w.add(m); m.scale.setScalar(s); m.position.set(-c1.x * s, -b1.min.y * s, -c1.z * s); w.position.set(c0.x, box0.min.y, c0.z);
         m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((mt) => { if (mt && mt.envMapIntensity !== undefined) mt.envMapIntensity = 0.4; }); } });
         propio.visible = false; propio.userData.reemplazado = true; w.userData.glbDe = nombre; raiz.add(w); E.glb[nombre] = { propio, w }; res.glb.push(nombre);
       } catch (e) { console.warn('[casa] glb', nombre, e && e.message); }
-    }
+    }));
     E.aplicar(E.estado);
     return res;
   };

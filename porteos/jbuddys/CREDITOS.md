@@ -8,3 +8,7 @@
 - Modelos 3D (glb/): hechos para este proyecto a partir de personajes conocidos (Rick y Morty, Steven Universe, Sanrio,
   Marshmello, Messi, MrBeast, Mr. Bean, Pusheen, Minecraft, Roblox y memes). Los personajes y las personas son de sus
   dueños; uso personal, sin fines de lucro.
+
+## Íconos, comida y muebles 3D (diciembre)
+- `ui/iconos/*.png` (20, versión sin adornos navideños), `comida/*.png` (12 íconos) — generados con Rezona Lab (propios).
+- `comida/*.glb` (12 modelos de comida) y `casa/{sofa,estante,lampara,planta,baul,cama}.glb` — generados con Rezona Lab (propios), achicados con una herramienta propia (sólo textura de color en JPEG).
