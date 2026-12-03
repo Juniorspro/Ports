@@ -473,7 +473,7 @@ function prepararModelo(model) {
     if (!(o.isMesh || o.isSkinnedMesh)) return;
     const cara = o.name.startsWith('cara_');
     if (!cara) try { suavizarNormales(o.geometry); } catch (e) { console.warn('normales', e); }
-    o.castShadow = !cara; o.receiveShadow = !cara;
+    o.castShadow = !cara; o.receiveShadow = false; // sin autosombras: en la cara quedaban manchas oscuras que parecían deformaciones
     (Array.isArray(o.material) ? o.material : [o.material]).forEach((mt) => {
       if (!mt) return;
       if (mt.envMapIntensity !== undefined) mt.envMapIntensity = 0.8;
@@ -1130,7 +1130,8 @@ function posBurbuja() {
 
 /* ====================== HUD, barra de abajo, paneles ====================== */
 const STATS = [['hambre', 'Hambre'], ['alegria', 'Alegría'], ['energia', 'Energía'], ['limpieza', 'Limpieza']];
-const TABS = [['casa', 'Casa', 'casa'], ['tareas', 'Tareas', 'tareas'], ['juegos', 'Juegos', 'juegos'], ['tienda', 'Tienda', 'tienda'], ['album', 'Álbum', 'album'], ['ajustes', 'Ajustes', 'ajustes']];
+const TAREAS_ON = false; // las tareas todavía no: sin pestaña ni avisos (el código queda para más adelante)
+const TABS = [['casa', 'Casa', 'casa'], ...(TAREAS_ON ? [['tareas', 'Tareas', 'tareas']] : []), ['juegos', 'Juegos', 'juegos'], ['tienda', 'Tienda', 'tienda'], ['album', 'Álbum', 'album'], ['ajustes', 'Ajustes', 'ajustes']];
 const ACC = [['comer', 'Comer', 'comer', 'hambre'], ['minijuegos', 'Minijuegos', 'minijuegos', 'alegria'], ['bailar', 'Bailar', 'bailar', null], ['dormir', 'Dormir', 'dormir', 'energia'], ['repetir', 'Repetir', 'repetir', null]];
 const SUP = [['regalo', 'Regalo', 'regalo'], ['calendario', 'Calendario', 'calendario'], ['ajustes', 'Ajustes', 'ajustes']];
 const DER = [['charla', 'Charla', 'charla'], ['mimos', 'Mimos', 'mimos'], ['banar', 'Bañar', 'banio']];
@@ -1204,7 +1205,7 @@ function pintarHUD() {
   const bb = $('#derecha .rd[data-d=banar]'), lv = clamp(S.stats.limpieza, 0, 100);
   bb.style.setProperty('--v', lv.toFixed(0)); bb.classList.toggle('bajo', lv < 25); bb.title = 'Limpieza: ' + Math.round(lv);
   const rl = regaloListo('diario') || regaloListo('semanal');
-  $('#barra .tab[data-t=tareas] .punto').classList.toggle('on', hayTareaLista());
+  const ptT = $('#barra .tab[data-t=tareas] .punto'); if (ptT) ptT.classList.toggle('on', hayTareaLista());
   $('#sup [data-ir=regalo] .punto').classList.toggle('on', rl);
   $('#sup [data-ir=calendario] .punto').classList.toggle('on', rl);
   cont.classList.toggle('dormido', dorm);
@@ -1729,7 +1730,7 @@ const hayTareaLista = () => !!S && S.tareas.lista.some(tareaLista);
 function evento(tipo, n = 1) {
   let hecho = false;
   S.tareas.lista.forEach((t) => { const d = defT(t.id); if (d && d.ev === tipo && !t.reclamada && t.progreso < t.meta) { t.progreso = Math.min(t.meta, t.progreso + n); if (t.progreso >= t.meta) hecho = true; } });
-  if (hecho) { toast('¡Tarea lista! Reclamá tus rayos'); sfx('moneda'); }
+  if (hecho && TAREAS_ON) { toast('¡Tarea lista! Reclamá tus rayos'); sfx('moneda'); }
   cambio(); pintarHUD();
   if (tabActual === 'tareas') pintarTareas();
 }
@@ -2008,7 +2009,7 @@ function pintarAjustes() {
   h += `<div class="card">${fila('musica', '#ffe0f0', '#e0629d', 'Música', 'La de la casa de tu JBuddy', 'tMusica', S.ajustes.musica)}${fila('altavoz', '#dcf1ff', '#4ba8e6', 'Sonidos', 'Efectos y voces divertidas', 'tSonido', S.ajustes.sonido)}${fila('estrella', '#fff1c9', '#e0a21d', 'Brillo y color', 'Más vistoso; apagalo si va lento', 'tPost', S.ajustes.post !== false)}</div>`;
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Vincular con JXMod</b><div class="codigo" id="codigoJX"></div><div style="text-align:center"><button class="btn cielo chico" data-act="copiar">${ic('copiar')}Copiar código</button></div>
     <p class="pasos"><b>Abrí JXMod</b>, entrá a <b>JBuddys</b> y poné este código. Así tu JBuddy te sigue a todos lados.<br><span id="codigoNota" style="color:var(--rosa-d)"></span></p></div>`;
-  h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div><div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div></div>`;
+  h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div><div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div><div class="fila"><div class="ic" style="background:#ffe0e0;color:#e5484d">${ic('repetir')}</div><div class="tx">Reiniciar juego<small>Empezá de cero: intro, cinemática y un huevo nuevo</small></div><button class="btn rojo chico" data-act="reiniciar">Reiniciar</button></div></div>`;
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Créditos</b><div class="creditos" id="creditos" style="margin-top:6px">Cargando...</div></div>`;
   h += `<p style="text-align:center;font-size:12px;color:var(--tinta2);margin:14px 0 4px">JBuddys v2</p>`;
   p.innerHTML = h; p.scrollTop = sc;
@@ -2033,6 +2034,12 @@ const ajusteAcc = {
   },
   intro: async () => { const e = entrada(); if (!e) return; const m = mascota(e.id); irTab('casa'); await cinematica({ ...m, nombre: e.nombre, fases: [m.fases[e.fase - 1], ...m.fases] }, false); encuadrar(); },
   visor: () => abrirVisor(),
+  reiniciar: async () => { // borra todo y vuelve a la intro; la cuenta queda y se pisa en el servidor con el estado nuevo
+    if (!confirm('¿Reiniciar el juego desde cero? Se borran tu JBuddy, tus monedas y tu casa, y vuelve la intro.')) return;
+    const cuenta = S.cuenta; S = estadoNuevo(); S.cuenta = cuenta; guardar(); lsDel(KEY_FOTOS);
+    try { syncPend = true; await Promise.race([subir(), new Promise((r) => setTimeout(r, 4000))]); } catch { /* sin conexión: igual se reinicia en este equipo */ }
+    location.reload();
+  },
 };
 for (const [id, tabla] of [['p-tareas', tareaAcc], ['p-tienda', tiendaAcc], ['p-juegos', juegosAcc], ['p-habs', habAcc], ['p-regalos', regaloAcc], ['p-album', { verPet: () => verPet() }], ['p-ajustes', ajusteAcc]]) {
   $('#' + id).addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b || !tabla[b.dataset.act]) return; if (b.dataset.act !== 'reclamar') sfx('boton'); tabla[b.dataset.act](b.dataset, b); });
