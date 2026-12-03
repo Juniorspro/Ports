@@ -94,7 +94,11 @@ impl Juego {
     pub(crate) fn mira_rt(&mut self, m: &mut Motor3d, ojos: [f32; 3], yaw: f32, pitch: f32, lejos: f32) -> bool {
         let Some((z, _, _, _)) = self.mira_activa() else { return false };
         let id = self.gm_rt_id("__mira");
-        let fovy = 2.0 * ((self.fov_b.max(20.0).to_radians() / 2.0).tan() / z).atan();
+        // (con el vidrio de la mira a la vista: lo que abarca su círculo en la pantalla, dividido por el aumento —una lupa ahí
+        // adentro—; si no, el campo visual entero dividido por el aumento)
+        let hp = self.med.pantalla.1.max(1.0);
+        let parte = match self.gmod.mods.lente_c.get() { Some((1, _, r)) if r > hp * 0.02 => (2.0 * r / hp).min(1.0), _ => 1.0 };
+        let fovy = 2.0 * ((self.fov_b.max(20.0).to_radians() / 2.0).tan() * parte / z).atan();
         let p = crate::comun::persp(fovy, 1.0, 0.05, lejos.max(50.0));
         let f = [yaw.sin() * pitch.cos(), pitch.sin(), yaw.cos() * pitch.cos()];
         let vista = jxmotor::mat::mirar(ojos, [ojos[0] + f[0], ojos[1] + f[1], ojos[2] + f[2]], [0.0, 1.0, 0.0]);
@@ -103,19 +107,37 @@ impl Juego {
     }
     /// el lente (la vista aumentada en un círculo, con el borde oscuro) y su retícula: en `extra` (con textura) y `u`
     pub(crate) fn mira_hud(&self, l: &Letras, extra: &mut Vec<(i64, Vec<f32>)>, wf: f32, hf: f32) {
+        // (la del punto rojo —la MP7—: su vidrio es un hueco; el punto se ve en el centro, donde va el tiro, cuando cae adentro)
+        if let Some((2, _, _)) = self.gmod.mods.lente_c.get() {
+            let (cx, cy) = (wf / 2.0, hf / 2.0);
+            let dentro = |t: &[[f32; 2]; 3]| { let s = |a: [f32; 2], b: [f32; 2]| (b[0] - a[0]) * (cy - a[1]) - (b[1] - a[1]) * (cx - a[0]); let (d0, d1, d2) = (s(t[0], t[1]), s(t[1], t[2]), s(t[2], t[0])); (d0 >= 0.0 && d1 >= 0.0 && d2 >= 0.0) || (d0 <= 0.0 && d1 <= 0.0 && d2 <= 0.0) };
+            if self.gmod.mods.lente_px.borrow().iter().any(dentro) {
+                let mut uu: Vec<f32> = vec![]; let fino = (hf * 0.0022).max(1.0);
+                l.disco(&mut uu, cx, cy, fino * 4.0, [1.0, 0.2, 0.12, 0.25]); l.disco(&mut uu, cx, cy, fino * 2.0, [1.0, 0.16, 0.1, 0.95]); extra.push((TEX_LETRAS, uu));
+            }
+            return;
+        }
         let Some((_, rr, franco, k)) = self.mira_activa() else { return };
         let Some(&id) = self.gmod.mods.rt_ids.get("__mira") else { return };
-        let (cx, cy, r) = (wf / 2.0, hf / 2.0, hf * rr * (0.75 + 0.25 * k)); let a = ((k - 0.3) / 0.5).clamp(0.0, 1.0);
+        let a = ((k - 0.3) / 0.5).clamp(0.0, 1.0);
+        // (la vista aumentada adentro del vidrio de la mira del modelo —se mueve con el arma—; sin vidrio, un círculo al centro)
+        let lente = match self.gmod.mods.lente_c.get() { Some((1, c, r)) if r > hf * 0.02 && !self.gmod.mods.lente_px.borrow().is_empty() => Some((c, r)), _ => None };
+        let (cx, cy, r) = match lente { Some((c, r)) => (c[0], c[1], r), None => (wf / 2.0, hf / 2.0, hf * rr * (0.75 + 0.25 * k)) };
         let n = 48; let mut v = Vec::with_capacity(n * 24);
-        for i in 0..n {
-            let (a0, a1) = (i as f32 / n as f32 * std::f32::consts::TAU, (i + 1) as f32 / n as f32 * std::f32::consts::TAU);
-            for (x, y) in [(0.0f32, 0.0f32), (a0.cos(), a0.sin()), (a1.cos(), a1.sin())] { v.extend_from_slice(&[cx + x * r, cy + y * r, 0.5 + x * 0.5, 0.5 - y * 0.5, 1.0, 1.0, 1.0, a]); }
+        if lente.is_some() {
+            for t in self.gmod.mods.lente_px.borrow().iter() { for p in t { v.extend_from_slice(&[p[0], p[1], 0.5 + (p[0] - cx) / (2.0 * r), 0.5 - (p[1] - cy) / (2.0 * r), 1.0, 1.0, 1.0, a]); } }
+        } else {
+            for i in 0..n {
+                let (a0, a1) = (i as f32 / n as f32 * std::f32::consts::TAU, (i + 1) as f32 / n as f32 * std::f32::consts::TAU);
+                for (x, y) in [(0.0f32, 0.0f32), (a0.cos(), a0.sin()), (a1.cos(), a1.sin())] { v.extend_from_slice(&[cx + x * r, cy + y * r, 0.5 + x * 0.5, 0.5 - y * 0.5, 1.0, 1.0, 1.0, a]); }
+            }
         }
         extra.push((id, v));
         // (encima del lente: el borde y la retícula, con las letras —donde está el blanco—)
         let mut uu: Vec<f32> = vec![]; let u = &mut uu;
-        // (el borde del lente: anillos oscuros hacia afuera, como el tubo de la mira)
-        for (dr, al) in [(0.0, 0.85), (0.03, 0.6), (0.07, 0.35)] { l.anillo(u, cx, cy, r * (1.0 + dr), [0.02, 0.02, 0.03, al * a]); }
+        // (el borde: en el vidrio, oscuro hacia adentro; el círculo suelto, anillos hacia afuera como el tubo)
+        if lente.is_some() { for (dr, al) in [(0.0, 0.7), (0.04, 0.4), (0.09, 0.18)] { l.anillo(u, cx, cy, r * (1.0 - dr), [0.02, 0.02, 0.03, al * a]); } }
+        else { for (dr, al) in [(0.0, 0.85), (0.03, 0.6), (0.07, 0.35)] { l.anillo(u, cx, cy, r * (1.0 + dr), [0.02, 0.02, 0.03, al * a]); } }
         let neg = [0.02, 0.02, 0.02, 0.9 * a]; let fino = (hf * 0.0022).max(1.0);
         if franco {
             // (francotirador: postes gruesos desde el borde y la cruz fina en el centro, con el punto)

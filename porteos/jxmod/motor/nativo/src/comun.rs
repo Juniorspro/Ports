@@ -1017,7 +1017,10 @@ impl Juego {
         if let Some(d) = self.dedos.iter().find(|d| d.palanca) {
             let r = hud_web::palanca(w, h).2 * 0.42; let (mut dx, mut dy) = ((d.x - d.x0) / r, (d.y - d.y0) / r); let l = (dx * dx + dy * dy).sqrt();
             if l > 1.0 { dx /= l; dy /= l; }
-            e.x = dx; e.y = -dy; e.correr = l > 1.6; e.tactico = l > 2.5;
+            // (se corre sólo para adelante —hasta unos 55° de costado—, como en los shooters: de costado al tope se camina; antes
+            // corría y el Lua de M9K, al ver IN_SPEED, subía el arma a su pose de correr y parecía que apuntaba)
+            let adelante = -dy > 0.55 * dx.abs().max(0.0) && -dy > 0.35;
+            e.x = dx; e.y = -dy; e.correr = l > 1.6 && adelante; e.tactico = l > 2.5 && adelante;
         }
         e.apunta = self.armas.ap_k > 0.5 || self.armas.zoom;
         // (apuntar corta el sprint, como Warzone: corriendo también se puede apuntar)
@@ -1438,7 +1441,7 @@ impl Juego {
             } }
             // los NPC: su animación (sólo los que se ven) y lo que se dibuja
             let vpm = m4::mul(&p, &vista); self.vp_ult = vpm; self.med.pantalla = (wf, hf);
-            self.npcs.animar(dt, cam, Some(&vpm), &self.fis); self.npcs.items(&mut items); self.gmp_items_npcs(&mut items, cam, dt); self.red_items(&mut items); self.mapas_items(&mut items); self.lobby_items(&mut items); self.jg_items(&mut items, cam); personajes::celu_juego::antes_items(&mut self.pjs.celu, self.ojos_ult, qcam(self.jug.yaw, self.jug.pitch), self.fov_b, wf / hf.max(1.0), self.sway); self.pjs_items(&mut items, cam, ver_cuerpo); self.gmod_items(ojos, yaw, pitch, &mut items);
+            self.npcs.animar(dt, cam, Some(&vpm), &self.fis); self.npcs.items(&mut items); self.gmp_items_npcs(&mut items, cam, dt); self.red_items(&mut items); self.mapas_items(&mut items); self.lobby_items(&mut items); self.jg_items(&mut items, cam); personajes::celu_juego::antes_items(&mut self.pjs.celu, self.ojos_ult, qcam(self.jug.yaw, self.jug.pitch), self.fov_b, wf / hf.max(1.0), self.sway); self.pjs_items(&mut items, cam, ver_cuerpo); self.gmod_items(ojos, yaw, pitch, &mut items); self.gm_lentes_cuadro(ojos, yaw, pitch, &vpm, wf, hf);
             // los efectos: avanzan, y sus bloques (partículas, trazas, marcas) y sus luces —primero: GL2 usa 4—
             self.ef.calidad(self.aj.calidad.min(4)); self.ef.alto_px = hf; self.ef.paso(dt, efx::GRAV);
             self.jg.nuk.vol = m.hongo_listo(); let mut efectos = self.ef.bloques(&vpm, cam); self.jg_efectos(&mut efectos, &vpm, cam); self.gmod_bloques(self.letras.as_ref(), &mut efectos, cam); self.agua_bloque(&mut efectos, &vpm, cam, &luz); if let Some(o) = &self.aguas.olas { efectos.push((jxmotor::escena::EF_OLAS, o.bloque())); }

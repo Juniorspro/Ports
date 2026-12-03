@@ -20,6 +20,10 @@ const GS: f32 = 0.0254;
 
 /// una malla subida: su número, sus partes (desde, cuántos, material) y, con piel, los huesos del modelo de cada lugar
 pub struct MallaGm { pub m: i64, pub partes: Vec<(u32, u32, i64)>, pub huesos: Vec<usize>, pub esf: [f32; 4] }
+/// un triángulo del vidrio de una mira, sacado de la malla del arma (en la pose de enlace, con sus huesos): 1 el de una mira
+/// telescópica —ahí adentro va la vista aumentada—, 2 el del punto rojo —queda un hueco: se ve a través—
+#[derive(Clone)]
+pub struct Lente { pub tipo: u8, pub p: [[f32; 3]; 3], pub hb: [[u8; 3]; 3], pub w: [[f32; 3]; 3] }
 pub struct ModeloGm { pub quieto: Vec<MallaGm>, pub piel: Option<Vec<MallaGm>>, pub caja: [f32; 6], pub fis: Option<Arc<PrefabFisica>>, mats: Vec<i64> }
 #[derive(Default)]
 pub struct GmModelos {
@@ -55,6 +59,12 @@ pub struct GmModelos {
     pub ms_max: (f32, String),
     /// lo que se junta para subir al motor de una vez (en Vulkan cada subida espera a la placa): texturas, materiales y sus datos
     lote: Option<(Vec<Tex>, Vec<Mat>, Vec<u8>)>,
+    /// los vidrios de las miras de cada modelo con piel (el de la vista del arma) y los del que se está armando
+    pub lentes: HashMap<String, Rc<Vec<Lente>>>, lentes_tmp: Vec<Lente>,
+    /// en este cuadro: los triángulos del vidrio más cercano en la pantalla (px), su centro y radio, y de qué tipo es
+    pub lente_px: std::cell::RefCell<Vec<[[f32; 2]; 3]>>, pub lente_c: std::cell::Cell<Option<(u8, [f32; 2], f32)>>,
+    /// lo que se corre el arma —a la derecha y arriba de la cámara, en metros— para que el vidrio quede en el centro al apuntar
+    pub lente_corr: std::cell::Cell<[f32; 3]>,
 }
 
 /// float → medio float (gmF2H)
@@ -276,6 +286,7 @@ impl Juego {
     fn gm_piel_armar(&mut self, m: &mut Motor3d, ruta: &str, md: Rc<ModeloGm>) -> Option<Rc<ModeloGm>> {
         let mdl = self.gmod.gm.as_ref()?.modelo(ruta)?.m.clone();
         let mallas = self.gm_piel_mallas(m, &mdl, &md.mats)?;
+        let ls = std::mem::take(&mut self.gmod.mods.lentes_tmp); if !ls.is_empty() { self.gmod.mods.lentes.insert(ruta.to_string(), Rc::new(ls)); }
         let nuevo = Rc::new(ModeloGm { quieto: vec![], piel: Some(mallas), caja: md.caja, fis: md.fis.clone(), mats: md.mats.clone() });
         // (se guarda el de antes con la piel: lo quieto queda en el de antes, que usa el objeto)
         let junto = Rc::new(ModeloGm { quieto: md.quieto.iter().map(|q| MallaGm { m: q.m, partes: q.partes.clone(), huesos: vec![], esf: q.esf }).collect(), piel: nuevo.piel.as_ref().map(|l| l.iter().map(|q| MallaGm { m: q.m, partes: q.partes.clone(), huesos: q.huesos.clone(), esf: q.esf }).collect()), caja: md.caja, fis: md.fis.clone(), mats: md.mats.clone() });
@@ -329,13 +340,28 @@ impl Juego {
         let piel0 = mdl.pieles.first().cloned().unwrap_or_default();
         // (grupo: huesos, vértices del modelo → del grupo, y las caras por material)
         struct Grupo { huesos: Vec<usize>, mapa: HashMap<u32, u32>, orig: Vec<u32>, partes: Vec<(i64, Vec<u32>)> }
-        let mut grupos: Vec<Grupo> = vec![]; let mut k_mat = 0;
+        let mut grupos: Vec<Grupo> = vec![]; let mut k_mat = 0; self.gmod.mods.lentes_tmp.clear();
         let hv = |k: u32| -> Vec<usize> { let k = k as usize; (0..3).filter(|&j| v.w[k][j] > 0.0 || j == 0).map(|j| v.hb[k][j] as usize).collect() };
         for mm in &mdl.mallas {
             if mm.modelo != 0 { continue; }
             let mat = md_mats.get(k_mat).copied().unwrap_or(-1); k_mat += 1;
-            let _ = piel0.len();
+            // (los vidrios de las miras: el material «lens» —el de la Intervention— entero; del Aimpoint de la MP7, las caras
+            // que caen en el círculo del vidrio de su textura)
+            let ti = piel0.get(mm.mat as usize).map(|&x| x as usize).unwrap_or(mm.mat as usize);
+            let tex = mdl.texturas.get(ti).or_else(|| mdl.texturas.get(mm.mat as usize)).map(|s| s.to_lowercase()).unwrap_or_default();
+            let hoja = tex.rsplit(|c| c == '/' || c == '\\').next().unwrap_or("");
+            let tipo_l: u8 = if hoja.contains("lens") && !hoja.contains("flare") { 1 } else if hoja == "aimpnt" { 2 } else { 0 };
+            if tipo_l != 0 && std::env::var_os("JXM_LENTES").is_some() { let (mut a, mut b) = ([9f32; 2], [-9f32; 2]); for &k in &mm.tris { let uv = v.uv[k as usize]; for c in 0..2 { a[c] = a[c].min(uv[c]); b[c] = b[c].max(uv[c]); } } eprintln!("lente? {hoja} tipo {tipo_l} caras {} uv {a:?}..{b:?}", mm.tris.len() / 3); if let Some(f) = std::env::var_os("JXM_LENTES_UV") { let s: String = mm.tris.iter().map(|&k| { let uv = v.uv[k as usize]; let q = p[k as usize]; format!("{} {} {} {} {}\n", uv[0], uv[1], q[0], q[1], q[2]) }).collect(); let _ = std::fs::write(format!("{}_{hoja}.txt", f.to_string_lossy()), s); } }
             for t in mm.tris.chunks_exact(3) {
+                if tipo_l != 0 {
+                    let en = |k: u32, inv: bool| { let uv = v.uv[k as usize]; let (du, dv) = (uv[0].rem_euclid(1.0) - 0.5977, if inv { 1.0 - uv[1].rem_euclid(1.0) } else { uv[1].rem_euclid(1.0) } - 0.3223); du * du + dv * dv < 0.122 * 0.122 };
+                    if tipo_l == 1 || t.iter().all(|&k| en(k, false)) || t.iter().all(|&k| en(k, true)) {
+                        let o = [t[0], t[2], t[1]];
+                        self.gmod.mods.lentes_tmp.push(Lente { tipo: tipo_l, p: o.map(|k| p[k as usize]), hb: o.map(|k| v.hb[k as usize]),
+                            w: o.map(|k| { let w = v.w[k as usize]; let s = w.iter().sum::<f32>().max(1e-6); [w[0] / s, w[1] / s, w[2] / s] }) });
+                        continue;
+                    }
+                }
                 let mut hs: Vec<usize> = t.iter().flat_map(|&k| hv(k)).collect(); hs.sort_unstable(); hs.dedup();
                 let cabe = |g: &Grupo| { let nuevos = hs.iter().filter(|h| !g.huesos.contains(h)).count(); g.huesos.len() + nuevos <= MAX_HUESOS };
                 if grupos.last().map(|g| !cabe(g)).unwrap_or(true) { grupos.push(Grupo { huesos: vec![], mapa: HashMap::new(), orig: vec![], partes: vec![] }); }
@@ -662,7 +688,52 @@ impl Juego {
         let (t, bk) = (self.jg.vm_bob, self.jg.vm_bob_k * sk);
         let (ox, oy) = (t.sin() * 0.011 * bk, ((2.0 * t).cos() - 1.0) * 0.006 * bk + (self.jg.vm_t * 1.6).sin() * 0.0012 * sk);
         for i in 0..3 { base[12 + i] += r0[i] * ox + u0[i] * oy; }
+        // (el vidrio de la mira al centro: se corre lo medido el cuadro anterior —gm_lentes_cuadro—)
+        let lc = self.gmod.mods.lente_corr.get(); for i in 0..3 { base[12 + i] += r0[i] * lc[0] + u0[i] * lc[1] + f0[i] * lc[2]; }
         Some((base, m4::inv(&lugar)))
+    }
+    /// los vidrios de la mira del arma en este cuadro: en la pantalla (para la lupa y el punto rojo) y lo que hay que correr el
+    /// arma para que, apuntando, el vidrio quede justo en el centro (se mira por el hueco de la mira, como de verdad)
+    pub(crate) fn gm_lentes_cuadro(&self, ojos: [f32; 3], yaw: f32, pitch: f32, vp: &M4, w: f32, h: f32) {
+        let mo = &self.gmod.mods; mo.lente_px.borrow_mut().clear(); mo.lente_c.set(None);
+        let ls = self.gmod.mods.dib.vista.as_ref().and_then(|v| self.gmod.mods.lentes.get(&v.modelo).cloned());
+        let (Some(ls), Some((base, _))) = (ls, self.gmod_vista_base(ojos, yaw, pitch)) else { mo.lente_corr.set([0.0; 3]); return };
+        let Some(v) = self.gmod.mods.dib.vista.as_ref() else { return };
+        let hs: Vec<Vec<f32>> = v.huesos.iter().map(|s| { let mut g = Vec::with_capacity(12); hueso_juego(s, &mut g); g }).collect();
+        let mundo = |l: &Lente, c: usize| {
+            let p = l.p[c]; let mut s = [0f32; 3];
+            for j in 0..3 { let wj = l.w[c][j]; if wj <= 0.0 { continue; } let Some(g) = hs.get(l.hb[c][j] as usize) else { continue };
+                for r in 0..3 { s[r] += wj * (g[r * 4] * p[0] + g[r * 4 + 1] * p[1] + g[r * 4 + 2] * p[2] + g[r * 4 + 3]); } }
+            [base[0] * s[0] + base[4] * s[1] + base[8] * s[2] + base[12], base[1] * s[0] + base[5] * s[1] + base[9] * s[2] + base[13], base[2] * s[0] + base[6] * s[1] + base[10] * s[2] + base[14]]
+        };
+        let c0 = mapa::trs(ojos, qcam(yaw, pitch), [1.0; 3]); let (r0, u0, f0) = ([-c0[0], -c0[1], -c0[2]], [c0[4], c0[5], c0[6]], [c0[8], c0[9], c0[10]]);
+        // (cada triángulo en el mundo y su hondura —delante de los ojos—; se queda el vidrio más cercano: el ocular)
+        let tris: Vec<([[f32; 3]; 3], f32, u8)> = ls.iter().map(|l| { let q = [mundo(l, 0), mundo(l, 1), mundo(l, 2)];
+            let d = q.iter().map(|x| (x[0] - ojos[0]) * f0[0] + (x[1] - ojos[1]) * f0[1] + (x[2] - ojos[2]) * f0[2]).sum::<f32>() / 3.0; (q, d, l.tipo) }).collect();
+        let Some(dmin) = tris.iter().filter(|t| t.1 > 0.005).map(|t| t.1).reduce(f32::min) else { mo.lente_corr.set([0.0; 3]); return };
+        let cerca: Vec<&([[f32; 3]; 3], f32, u8)> = tris.iter().filter(|t| t.1 > 0.005 && t.1 < dmin + 0.03).collect();
+        let tipo = cerca[0].2;
+        let (mut cw, mut n) = ([0f32; 3], 0.0f32); for t in &cerca { for x in &t.0 { for k in 0..3 { cw[k] += x[k]; } n += 1.0; } } for x in cw.iter_mut() { *x /= n.max(1.0); }
+        // (al centro apuntando: lo medido, sin lo que ya se había corrido, por lo que apunta)
+        let d = [cw[0] - ojos[0], cw[1] - ojos[1], cw[2] - ojos[2]]; let lc = mo.lente_corr.get();
+        let (lx, ly) = (d[0] * r0[0] + d[1] * r0[1] + d[2] * r0[2] - lc[0], d[0] * u0[0] + d[1] * u0[1] + d[2] * u0[2] - lc[1]);
+        let k = ((self.jg.ads_k - 0.05) / 0.9).clamp(0.0, 1.0); // (la mira telescópica, además, más cerca del ojo apuntando: que su vidrio ocupe un buen pedazo de la pantalla —una
+        // lupa grande, como mirar por la mira de verdad—)
+        let d0 = d[0] * f0[0] + d[1] * f0[1] + d[2] * f0[2] - lc[2];
+        let rw = cerca.iter().flat_map(|t| t.0.iter()).map(|x| ((x[0] - cw[0]).powi(2) + (x[1] - cw[1]).powi(2) + (x[2] - cw[2]).powi(2)).sqrt()).fold(0.0f32, f32::max);
+        let th = (self.fov_b.max(20.0).to_radians() / 2.0).tan(); let dt = (rw / (0.42 * th)).max(0.07);
+        let z = if tipo == 1 && dt < d0 { (dt - d0) * k } else { 0.0 };
+        let nc = if lx.abs() + ly.abs() < 0.3 { [-lx * k, -ly * k, z] } else { [0.0; 3] }; mo.lente_corr.set(nc);
+        // (en la pantalla, con lo corrido de ahora)
+        let dc: [f32; 3] = std::array::from_fn(|q| r0[q] * (nc[0] - lc[0]) + u0[q] * (nc[1] - lc[1]) + f0[q] * (nc[2] - lc[2]));
+        let px = |p: [f32; 3]| -> Option<[f32; 2]> { let p = [p[0] + dc[0], p[1] + dc[1], p[2] + dc[2]];
+            let c = [vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12], vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13], vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15]];
+            if c[2] < 0.01 { return None; } Some([(c[0] / c[2] * 0.5 + 0.5) * w, (0.5 - c[1] / c[2] * 0.5) * h]) };
+        let mut out = vec![]; for t in &cerca { if let (Some(a), Some(b), Some(c)) = (px(t.0[0]), px(t.0[1]), px(t.0[2])) { out.push([a, b, c]); } }
+        if out.is_empty() { return; }
+        let (mut cx, mut cy, mut m) = (0.0, 0.0, 0.0); for t in &out { for p in t { cx += p[0]; cy += p[1]; m += 1.0; } } cx /= m; cy /= m;
+        let r = out.iter().flat_map(|t| t.iter()).map(|p| ((p[0] - cx).powi(2) + (p[1] - cy).powi(2)).sqrt()).fold(0.0f32, f32::max);
+        *mo.lente_px.borrow_mut() = out; mo.lente_c.set(Some((tipo, [cx, cy], r)));
     }
 }
 /// (los sprites y la vista no hacen sombra)

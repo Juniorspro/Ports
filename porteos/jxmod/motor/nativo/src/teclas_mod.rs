@@ -154,7 +154,11 @@ impl Juego {
     pub fn teclas_mod_paso(&mut self) {
         let clase = self.gmod_clase_arma().unwrap_or_default();
         if clase == self.gmod.teclas_de { return; }
-        self.gmod.teclas = if clase.is_empty() { vec![] } else { self.gmod.gm.as_ref().map(|g| leer(&g.fuentes_arma(&clase))).unwrap_or_default() };
+        // (las de M9K no: sus teclas —E con R para el modo de fuego, correr— ya las hace el juego; quedaban dos burbujas vacías;
+        // correr tampoco en ninguna: lo hace la palanca)
+        let m9k = clase.trim_start_matches("gm:").trim_start_matches("gmswep:").starts_with("m9k_");
+        self.gmod.teclas = if clase.is_empty() || m9k { vec![] } else { self.gmod.gm.as_ref().map(|g| leer(&g.fuentes_arma(&clase))).unwrap_or_default() };
+        self.gmod.teclas.retain(|t| t.id != "IN_SPEED");
         self.gmod.teclas_de = clase;
     }
     /// lo que aprietan los botones de las teclas: los códigos de tecla y los bits IN_*
