@@ -1093,6 +1093,7 @@ impl Juego {
         // (cómo van las bajadas por SteamPipe)
         for it in self.gmod.tienda.iter_mut() { if let Some(p) = &it.prog { let (h, t) = (p.hecho.load(std::sync::atomic::Ordering::Relaxed), p.total.load(std::sync::atomic::Ordering::Relaxed)); if it.estado.starts_with("Bajando") && t > 0 { it.estado = format!("Bajando {}%", h * 100 / t); } } }
         while let Ok((k, r)) = self.gmod.rx.try_recv() {
+            if let Some(c) = k.strip_prefix("jb:") { self.jb_llego(c, r); continue; }
             if let Some(g) = k.strip_prefix("ws:") { self.ws_respuesta(g, r); continue; }
             if k == "gms:" { self.gms_de_tienda(r); continue; }
             if k.starts_with("req:") { self.ws_requeridos(r); continue; }

@@ -124,6 +124,40 @@ pub fn correr(j: &mut Juego, m: &mut Motor3d, modo: &str, quiero: &dyn Fn(&str) 
             let pv = jxmod::comun::lobby_mapa::zona_a_mundo(3, 0.0, 140.0, 1.7); j.poner_ojos(pv, 216f32.to_radians(), 0.0); paso(j, m, 60); println!("pvp: zona {:?} · arma {}", j.lob.zona, j.armas.def().n); foto(m, "j4_pvp");
             let tr = jxmod::comun::lobby_mapa::zona_a_mundo(4, 0.0, 140.0, 1.7); j.poner_ojos(tr, 288f32.to_radians(), 0.0); paso(j, m, 60); println!("trofeos: zona {:?}", j.lob.zona); foto(m, "j5_trofeos");
         }
+        // (JBuddy: las mascotas al lado del jugador en el lobby, andando, con globo y con regalo; JXM_JB: la carpeta de los GLB)
+        "jbuddy" => {
+            if !j.ir_al_lobby() { println!("no hay lobby"); return; }
+            for _ in 0..1200 { paso(j, m, 1); if j.en_lobby() { break; } }
+            j.aj.fps = false; j.aj.hora = 15.5; paso(j, m, 90);
+            let dir = std::env::var("JXM_JB").unwrap_or("/home/user/Ports/porteos/jbuddys/glb".into());
+            for (id, arch) in [("morty", "morty_2_normal"), ("pusheen", "pusheen_1_clasica"), ("keys", "keys_1_dorada"), ("gato_oiia", "gato_oiia_2_girando"), ("steve_minecraft", "steve_minecraft_2_actual")] {
+                if !quiero(id) { continue; }
+                println!("== {id}");
+                let t0 = std::time::Instant::now();
+                j.jb_poner_local(std::path::Path::new(&format!("{dir}/{arch}.glb")), id);
+                for _ in 0..3000 { paso(j, m, 1); if j.jb_puesta() { break; } }
+                println!("lista en {:.1} s · {}", t0.elapsed().as_secs_f32(), j.jb_estado());
+                let ver = |j: &mut Juego, d: f32, alt: f32| {
+                    let (y, p) = (j.jug.yaw, j.jug.pos); let (f, l) = ([y.sin(), y.cos()], [y.cos(), -y.sin()]);
+                    camara(j, [p[0] + f[0] * d + l[0] * 1.8, p[1] + alt, p[2] + f[1] * d + l[1] * 1.8], [-f[0] * d - l[0] * 1.8, -alt + 0.2, -f[1] * d - l[1] * 1.8]);
+                };
+                paso(j, m, 120); ver(j, 3.5, 1.2); paso(j, m, 2); println!("quieto: {} · piso {:?}", j.jb_estado(), j.jb_piso_medido()); foto(m, &format!("jb_{id}_quieto"));
+                // (el jugador camina 3,5 m/s)
+                for k in 0..300 {
+                    let y = j.jug.yaw; j.jug.pos[0] += y.sin() * 3.5 / 60.0; j.jug.pos[2] += y.cos() * 3.5 / 60.0; j.jug.vel = [0.0; 3];
+                    ver(j, 3.5, 1.2); paso(j, m, 1);
+                    if k == 70 { println!("andando: {} · piso {:?}", j.jb_estado(), j.jb_piso_medido()); foto(m, &format!("jb_{id}_andando")); }
+                    if k == 71 { foto(m, &format!("jb_{id}_andando2")); }
+                    if k == 150 { j.jug.yaw += 1.6; }
+                }
+                paso(j, m, 90); ver(j, 3.0, 1.0); j.jb_decir("¡Vamos, te sigo! ¿Jugamos?"); paso(j, m, 20); foto(m, &format!("jb_{id}_globo"));
+                j.jb_regalo_ya(); paso(j, m, 40); println!("regalo: {}", j.jb_estado()); foto(m, &format!("jb_{id}_regalo"));
+                let p = j.jug.pos; let y = j.jug.yaw; j.jug.pos = [p[0] + y.sin() * 2.2, p[1], p[2] + y.cos() * 2.2]; paso(j, m, 6); println!("abierto: {}", j.jb_estado()); foto(m, &format!("jb_{id}_confeti"));
+                // (lejos: lo teletransporta al lado)
+                let p = j.jug.pos; j.jug.pos = [p[0] + 60.0, p[1], p[2]]; paso(j, m, 30); println!("tras 60 m: {}", j.jb_estado());
+                j.jug.pos = p; paso(j, m, 30);
+            }
+        }
         _ => println!("modo {modo}: nada"),
     }
     let _ = sal;

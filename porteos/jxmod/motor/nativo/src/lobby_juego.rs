@@ -207,7 +207,7 @@ impl Juego {
             return false;
         }
         if !self.en_lobby() { return false; }
-        for (k, c) in Self::lobby_barra(w, h).into_iter().enumerate() { if x >= c[0] && x <= c[0] + c[2] && y >= c[1] && y <= c[1] + c[2] { self.lob.sel = k; return true; } }
+        for (k, c) in Self::lobby_barra(w, h).into_iter().enumerate() { if x >= c[0] && x <= c[0] + c[2] && y >= c[1] && y <= c[1] + c[2] { if k == 4 { self.jb_abrir_codigo(); } else { self.lob.sel = k; } return true; } }
         false
     }
     /// del mundo a la pantalla (None: atrás de la cámara)
@@ -278,6 +278,7 @@ impl Juego {
             l.caja(u, c[0], c[1], c[2], c[2], c[2] * 0.22, if el { [0.55, 0.85, 1.0, 0.75] } else { [0.05, 0.2, 0.4, 0.45] });
             if el { l.caja(u, c[0] + c[2] * 0.08, c[1] + c[2] * 0.06, c[2] * 0.84, c[2] * 0.2, c[2] * 0.1, [1.0, 1.0, 1.0, 0.35]); }
             let n = format!("{}", k + 1); let tn = c[2] * 0.2; l.texto(u, c[0] + c[2] * 0.1, c[1] + c[2] * 0.08, tn, [1.0, 1.0, 1.0, 0.8], &n);
+            if k == 4 { let mut tm = c[2] * 0.24; let txt = "JBuddy"; while l.ancho(tm, txt) > c[2] * 0.92 { tm *= 0.92; } l.texto(u, c[0] + (c[2] - l.ancho(tm, txt)) / 2.0, c[1] + c[2] * 0.55, tm, [1.0, 0.92, 0.55, 1.0], txt); }
             if k == 0 { let tm = c[2] * 0.24; let txt = "Manos"; l.texto(u, c[0] + (c[2] - l.ancho(tm, txt)) / 2.0, c[1] + c[2] * 0.55, tm, bl, txt); }
         } }
     }
