@@ -469,7 +469,10 @@ function prepararIdle(m) {
   for (const [br, fo, mano] of lados) {
     const pb = br.getWorldPosition(new THREE.Vector3());
     const lado = Math.sign(pb.x - pc.x) || 1;
-    const dB = new THREE.Vector3(lado * 0.2, -1, 0).addScaledVector(fw, 0.04).normalize();
+    // la malla del brazo está pesada a medias con la clavícula: si no se baja, queda en "A" aunque el hueso esté abajo
+    const cla = br.parent && /shoulder|clavicle/i.test(br.parent.name) ? br.parent : null;
+    if (cla) apuntarHueso(m, cla, br, new THREE.Vector3(lado * 0.74, -0.67, 0).addScaledVector(fw, 0.05).normalize());
+    const dB = new THREE.Vector3(lado * 0.14, -1, 0).addScaledVector(fw, 0.04).normalize();
     apuntarHueso(m, br, fo, dB);
     if (mano) { const dF = dB.clone().addScaledVector(fw, 0.42).addScaledVector(new THREE.Vector3(lado, 0, 0), -0.05).normalize(); apuntarHueso(m, fo, mano, dF); }
   }
@@ -1944,7 +1947,7 @@ function animarPet(dt, t) {
   pet.mixer.update(dt); animarIdle(pet, dt, t, dorm);
   pet.sqv += (-pet.sq * 230 - pet.sqv * 10) * dt; pet.sq += pet.sqv * dt;
   if (pet.jy > 0 || pet.jv > 0) { pet.jv -= 22 * dt; pet.jy += pet.jv * dt; if (pet.jy <= 0) { pet.jy = 0; pet.jv = 0; } }
-  pet.root.position.y = pet.jy + (dorm && casa.hayCama ? 0.1 * (pet.lie || 0) : 0);
+  pet.root.position.y = pet.jy + (dorm && casa.hayCama ? 0.13 * (pet.lie || 0) : 0);
   pet.wig *= 1 - Math.min(1, dt * 3.5);
   const bajo = st.energia < 20 || st.hambre < 15;
   const ritmo = dorm ? 1.1 : bajo ? 1.3 : 2.1, amp = dorm ? 0.024 : bajo ? 0.007 : 0.014;
@@ -1953,9 +1956,12 @@ function animarPet(dt, t) {
   pet.lean = (pet.lean || 0) + ((dorm ? 0.2 : bajo ? 0.06 : 0) - (pet.lean || 0)) * Math.min(1, dt * 2);
   // al dormir: va a su cama (si la tiene) y se acuesta de costado
   pet.lie = (pet.lie || 0) + ((dorm ? 1 : 0) - (pet.lie || 0)) * Math.min(1, dt * 2.2);
-  const th = pet.lean + (acto ? 0 : Math.sin(t * 0.9) * 0.012) - pet.lie * 1.4;
+  const hum = pet.tipo === 'humanoide'; // los humanoides se acuestan de costado; los demás se hacen bollito en la cama
+  const th = pet.lean * (1 - pet.lie) + (acto ? 0 : Math.sin(t * 0.9) * 0.012) - pet.lie * (hum ? 1.52 : 0.18);
   pet.bob.rotation.z = th;
-  pet.bob.position.set(Math.sin(th) * pet.alto * 0.5, (1 - Math.cos(th)) * pet.ancho * 0.5, 0);
+  const ks = 1 - (hum ? 0.27 : 0.3) * pet.lie; pet.bob.scale.multiplyScalar(ks); if (!hum) pet.bob.scale.y *= 1 - 0.12 * pet.lie; // dormido se achica para entrar en la cama y en pantalla
+  const grosor = hum ? pet.raw.size.x * pet.escala * 0.8 : pet.ancho; // acostado de costado apoya el ancho de hombros, no el máximo
+  pet.bob.position.set(Math.sin(th) * pet.alto * 0.5 * ks, (1 - Math.cos(th)) * grosor * 0.5 * ks, 0);
   const dest = dorm && casa.hayCama ? casa.cama : { x: POS_PET.x, z: POS_PET.z };
   pet.root.position.x += (dest.x - pet.root.position.x) * Math.min(1, dt * 2.6); pet.root.position.z += (dest.z - pet.root.position.z) * Math.min(1, dt * 2.6);
   pet.bob.rotation.y = Math.sin(t * 34) * pet.wig;
