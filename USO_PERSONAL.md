@@ -34,6 +34,15 @@ lo que hago.
   `.gitignore`).
 - Mis claves, tokens y contraseñas nunca van al repo ni a un mensaje.
 
+## Si me copian una app
+
+Varias apps mías fueron copiadas y otros las venden con Premium (por ejemplo, NOVA).
+
+- Primero, recuperar mi código original (mis repos, forks, copias en la compu, archive.org) y seguir desde ahí.
+- Juntar pruebas: fechas de mis commits, capturas, y la APK de ellos comparada con la mía.
+- Pedir que la bajen: formulario de copyright (DMCA) de GitHub y denuncias en Telegram, X o el hosting.
+- Lo que no: crackear la copia de ellos para sacarle el Premium. Se trabaja siempre desde mi original.
+
 ## Lo que un asistente igual no hace
 
 Estas cosas un asistente no las hace aunque el uso sea personal (no depende de este archivo):
