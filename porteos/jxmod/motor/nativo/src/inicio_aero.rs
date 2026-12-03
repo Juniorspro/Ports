@@ -48,6 +48,16 @@ impl Juego {
         // (con el lobby —la APK que lo trae—: «Empezar partida nueva» pasa a ser «Jugar», grande, dorado y animado)
         let desde = if self.lob.on {
             let k = ent(0.05, 0.5); let rl = aero::dibujo::reloj(); let pulso = 1.0 + (rl * 2.6).sin() * 0.025;
+            // (el botón en pixel art —herramientas/boton_jugar_pixel.py—: 12 cuadros a 10 por segundo, latiendo; apretado se
+            // achica y se oscurece. Sin la pieza todavía subida, el dorado de antes)
+            let (pw, ph) = (300.0 * u, 102.0 * u); let ap = apr(Pieza::Jugar); let ka = if ap { 0.94 } else { pulso };
+            let rp = [x0 - (pw * ka - pw) / 2.0, y_lista - (ph * ka - ph) / 2.0 + (1.0 - k) * 14.0 * u, pw * ka, ph * ka];
+            let mut pixel = false;
+            p.con_alfa(k, |p| {
+                p.nube(rp[0] + rp[2] * 0.5, rp[1] + rp[3] * 0.6, rp[2] * 1.05, rp[3] * 1.0, 30.0 * u, [0.35, 0.85, 1.0, 0.18 + 0.1 * (rl * 2.6).sin().abs()], true);
+                pixel = aero::dibujo::jugar_pixel(p, rp, (rl * 10.0) as usize, if ap { [0.78, 0.84, 0.92, 1.0] } else { [1.0; 4] });
+            });
+            if pixel { z.push((rp, Pieza::Jugar)); y_lista += ph + 14.0 * u; 1 } else {
             let (bw, bh) = (250.0 * u * pulso, 62.0 * u * pulso); let r = [x0 - (bw - 250.0 * u) / 2.0, y_lista - (bh - 62.0 * u) / 2.0 + (1.0 - k) * 14.0 * u, bw, bh];
             p.con_alfa(k, |p| {
                 p.nube(r[0] + bw * 0.5, r[1] + bh * 0.55, bw * 1.1, bh * 1.2, 30.0 * u, [1.0, 0.85, 0.35, 0.22 + 0.12 * (rl * 2.6).sin().abs()], true);
@@ -63,7 +73,7 @@ impl Juego {
                 for (j, (fx, fy)) in [(0.12f32, 0.15f32), (0.55, 0.05), (0.9, 0.8), (0.3, 0.95)].iter().enumerate() {
                     let a = ((rl * 1.9 + j as f32 * 1.7).sin() * 0.5 + 0.5).powi(3); aero::dibujo::chispa(p, r[0] + bw * fx, r[1] + bh * fy, 7.0 * u, a); }
             });
-            z.push((r, Pieza::Jugar)); y_lista += 62.0 * u + 16.0 * u; 1
+            z.push((r, Pieza::Jugar)); y_lista += 62.0 * u + 16.0 * u; 1 }
         } else { 0 };
         let ops: Vec<Op> = (desde..CL_TXT.len()).map(|i| Op { txt: CL_TXT[i], grupo: GRUPO[i], col: BLANCO, apretada: apr(Pieza::Op(i)), ico: ICO[i] }).collect();
         let (rs, ancho_lista) = lista_gmod(p, u, x0, y_lista, y_tb - 8.0 * u - y_lista, &ops, &ent);

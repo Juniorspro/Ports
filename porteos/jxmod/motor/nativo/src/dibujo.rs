@@ -11,11 +11,22 @@ use std::cell::RefCell;
 /// con gotas y borde azul marino, la cápsula con el acebo y la campana en la punta, la dorada, la burbuja, el botón chico, el
 /// panel con el acebo y el moño con la campana—, sin fondo. Se estiran por partes (las puntas y los adornos no se deforman).
 /// Sin ellas (todavía no subidas), el dibujo animado hecho a mano de abajo
-pub const PIEZAS: [(&str, &[u8]); 6] = [
+pub const PIEZAS: [(&str, &[u8]); 7] = [
     ("boton", include_bytes!("../activos/navidad_ui/boton.webp")), ("oro", include_bytes!("../activos/navidad_ui/oro.webp")),
     ("chico", include_bytes!("../activos/navidad_ui/chico.webp")), ("burbuja", include_bytes!("../activos/navidad_ui/burbuja.webp")),
     ("panel", include_bytes!("../activos/navidad_ui/panel.webp")), ("mono", include_bytes!("../activos/navidad_ui/mono.webp")),
+    // (el botón «JUGAR» en pixel art: 12 cuadros de 100 × 34 agrandados ×4 en una grilla de 3 × 4 —herramientas/boton_jugar_pixel.py—)
+    ("jugar_pixel", include_bytes!("../activos/navidad_ui/jugar_pixel_atlas.png")),
 ];
+/// el botón «JUGAR» en pixel art, el cuadro `f` (0..12) estirado en `r` (proporción 100:34); false si todavía no se subió
+pub fn jugar_pixel(p: &mut Pincel, r: [f32; 4], f: usize, c: Col) -> bool {
+    let Some((tex, tw, th)) = pieza("jugar_pixel") else { return false };
+    let (fw, fh) = (400.0, 136.0); let f = f % 12; let (sx, sy) = ((f % 3) as f32 * fw, (f / 3) as f32 * fh);
+    // (medio píxel de margen adentro: que el filtro no traiga el cuadro de al lado)
+    let (u0, v0, u1, v1) = ((sx + 0.5) / tw, (sy + 0.5) / th, (sx + fw - 0.5) / tw, (sy + fh - 0.5) / th);
+    p.quad(tex, [[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [c; 4]);
+    true
+}
 pub fn pieza_bytes(n: &str) -> Option<&'static [u8]> { PIEZAS.iter().find(|p| p.0 == n).map(|p| p.1) }
 thread_local! { static SUBIDAS: RefCell<Vec<(&'static str, i64, f32, f32)>> = RefCell::new(vec![]); }
 /// (el juego, cada cuadro) las piezas ya subidas: (nombre, textura, ancho, alto)

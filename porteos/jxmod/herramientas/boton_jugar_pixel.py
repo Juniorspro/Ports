@@ -116,6 +116,11 @@ def cuadro(f):
     return im
 
 sal = sys.argv[1]
+if sal.endswith("_atlas.png"):
+    # para el juego: los cuadros agrandados ×4 al píxel (sin suavizar) en una grilla de 3 × 4 (1200 × 544, entra en 1280)
+    E, C = 4, 3; at = Image.new("RGBA", (W * E * C, H * E * ((N + C - 1) // C)), (0, 0, 0, 0))
+    for f in range(N): at.paste(cuadro(f).resize((W * E, H * E), Image.NEAREST), ((f % C) * W * E, (f // C) * H * E))
+    at.save(sal, optimize=True); print(f"atlas {at.size} → {sal}"); sys.exit(0)
 tira = Image.new("RGBA", (W * N, H))
 for f in range(N): tira.paste(cuadro(f), (f * W, 0))
 tira.save(sal)
