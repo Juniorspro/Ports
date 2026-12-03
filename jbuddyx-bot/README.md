@@ -40,6 +40,7 @@ Además hay un tope de 200 mensajes contados por persona por día.
 | `/checkin` | El check-in diario |
 | `/leaderboard` | Los 10 que más misiones completaron |
 | `/unlink` | Deja de contarte y borra tus datos del bot |
+| `/ask pregunta` | Le preguntás cualquier cosa sobre JBuddys y contesta con el lore (también si lo mencionás en el canal de JBuddys) |
 
 ## Privacidad
 
@@ -47,6 +48,7 @@ Además hay un tope de 200 mensajes contados por persona por día.
 - El código se escribe en un comando de barra: nadie más del canal lo ve.
 - **Nunca guarda el texto de los mensajes.** Para detectar mensajes repetidos usa una huella corta, solo en memoria.
 - `/unlink` borra todo lo de esa persona.
+- `/ask` manda la pregunta al proveedor de IA (Cloudflare Workers AI) para contestarla. No se guardan preguntas ni respuestas.
 - Conviene sumar una línea en las reglas del canal de JBuddys explicando esto.
 
 ## 1. Crear el bot en Discord
@@ -151,6 +153,20 @@ Usá `completionId` para no sumar dos veces la misma tarea.
 > Los rayos premium que calcula el bot cuentan solo las misiones de Discord. Si el total de 30 misiones
 > tiene que sumar también las de Rezona, conviene que ese cálculo lo haga tu fuente de datos.
 
+## /ask: preguntas sobre el lore
+
+JBuddyX contesta preguntas sobre JBuddys usando **solo** lo que está en el lore. Si algo no está, dice que no lo sabe.
+
+1. Copiá `lore.example.md` como `lore.md` y completalo (o poné el texto en `LORE_TEXT`).
+   `lore.md` no se sube al repo: todo lo que pongas ahí el bot se lo puede contar a cualquiera del servidor.
+2. En Cloudflare: **My Profile → API Tokens → Create Token**, con permiso *Workers AI*. Copiá también tu *Account ID*.
+3. En el `.env`: `AI_PROVIDER=cloudflare`, `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`.
+4. `npm run register` (para que aparezca `/ask`) y `npm start`.
+
+La cuota gratis de Workers AI es de 10.000 *neurons* por día: alcanza para unas cuantas centenas de preguntas cortas.
+Por eso hay límites: 5 preguntas cada 10 minutos por persona y 300 por día en total (se cambian en el `.env`).
+En el canal de JBuddys la respuesta es pública; en otros canales la ve solo quien preguntó.
+
 ## Tu lista de misiones
 
 Las misiones se pueden poner en un archivo JSON, sin tocar el código: copiá `missions.example.json`,
@@ -174,6 +190,9 @@ Si el archivo tiene un error, el bot no arranca y dice qué misión está mal.
 | `src/index.js` | Arranca el bot y conecta los eventos de Discord |
 | `src/engine.js` | Cuenta los mensajes y decide qué misiones avanzan o se completan |
 | `src/attempts.js` | Frena a quien prueba códigos al azar en `/jxb` |
+| `src/assistant.js` | `/ask`: arma el prompt con el lore, recorta la respuesta y pone los límites |
+| `src/ai-providers.js` | Proveedores de IA (por ahora Cloudflare Workers AI) |
+| `lore.example.md` | Plantilla del lore |
 | `src/antispam.js` | Filtro contra spam |
 | `src/store.js` | Base de datos SQLite del bot |
 | `src/api.js` | Conexión con tu base de datos de JBuddys |
