@@ -12,16 +12,17 @@ use std::cell::RefCell;
 /// panel con el acebo y el moño con la campana—, sin fondo. Se estiran por partes (las puntas y los adornos no se deforman).
 /// Sin ellas (todavía no subidas), el dibujo animado hecho a mano de abajo
 pub const PIEZAS: [(&str, &[u8]); 7] = [
-    ("boton", include_bytes!("../activos/navidad_ui/boton.webp")), ("oro", include_bytes!("../activos/navidad_ui/oro.webp")),
-    ("chico", include_bytes!("../activos/navidad_ui/chico.webp")), ("burbuja", include_bytes!("../activos/navidad_ui/burbuja.webp")),
-    ("panel", include_bytes!("../activos/navidad_ui/panel.webp")), ("mono", include_bytes!("../activos/navidad_ui/mono.webp")),
-    // (el botón «JUGAR» en pixel art: 12 cuadros de 100 × 34 agrandados ×4 en una grilla de 3 × 4 —herramientas/boton_jugar_pixel.py—)
+    // (en pixel art —herramientas/ui_pixel.py—: el mismo armado que las de IA de antes, dibujadas chicas y agrandadas ×4)
+    ("boton", include_bytes!("../activos/navidad_ui/boton_px.png")), ("oro", include_bytes!("../activos/navidad_ui/oro_px.png")),
+    ("chico", include_bytes!("../activos/navidad_ui/chico_px.png")), ("burbuja", include_bytes!("../activos/navidad_ui/burbuja_px.png")),
+    ("panel", include_bytes!("../activos/navidad_ui/panel_px.png")), ("mono", include_bytes!("../activos/navidad_ui/mono_px.png")),
+    // (el botón «JUGAR» en pixel art, ancho como las barras: 12 cuadros de 180 × 26 agrandados ×4, uno abajo del otro)
     ("jugar_pixel", include_bytes!("../activos/navidad_ui/jugar_pixel_atlas.png")),
 ];
-/// el botón «JUGAR» en pixel art, el cuadro `f` (0..12) estirado en `r` (proporción 100:34); false si todavía no se subió
+/// el botón «JUGAR» en pixel art, el cuadro `f` (0..12) estirado en `r` (proporción 180:26); false si todavía no se subió
 pub fn jugar_pixel(p: &mut Pincel, r: [f32; 4], f: usize, c: Col) -> bool {
     let Some((tex, tw, th)) = pieza("jugar_pixel") else { return false };
-    let (fw, fh) = (400.0, 136.0); let f = f % 12; let (sx, sy) = ((f % 3) as f32 * fw, (f / 3) as f32 * fh);
+    let (fw, fh) = (720.0, 104.0); let f = f % 12; let (sx, sy) = (0.0, f as f32 * fh);
     // (medio píxel de margen adentro: que el filtro no traiga el cuadro de al lado)
     let (u0, v0, u1, v1) = ((sx + 0.5) / tw, (sy + 0.5) / th, (sx + fw - 0.5) / tw, (sy + fh - 0.5) / th);
     p.quad(tex, [[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [c; 4]);
@@ -338,7 +339,7 @@ pub fn opcion(p: &mut Pincel, r: [f32; 4], u: f32, apretado: bool, principal: bo
     let h = r[3];
     // (la cápsula de la maqueta: el cuerpo ocupa `r`; el acebo y la campana cuelgan afuera)
     if let Some(pz) = pieza(if principal { "oro" } else { "boton" }) {
-        let (y0, y1) = if principal { (0.014, 0.865) } else { (0.014, 0.914) }; let hd = h / (y1 - y0); let wd = r[2] / 0.987;
+        let (y0, y1) = (0.0, 16.0 / 18.0); let hd = h / (y1 - y0); let wd = r[2] / (177.0 / 180.0);
         nueve(p, pz, [r[0], r[1] - y0 * hd, wd, hd], [0.07, 0.0, 0.2, 0.0], hd / pz.2, tinte(apretado)); return;
     }
     bulto(p, r, [h * 0.5; 4], u, if principal { &ORO } else { &AGUA }, apretado);

@@ -634,7 +634,14 @@ impl Juego {
         let kf = (fov.to_radians() / 2.0).tan() / ((v.fov.clamp(20.0, 120.0) as f32).to_radians() / 2.0).tan() / 0.75;
         let fx = if v.flip { -1.0 } else { 1.0 };
         let (p0, q0) = match v.lugar { Some((p, q)) => ([p.x as f32, p.y as f32, p.z as f32], [q.x as f32, q.y as f32, q.z as f32, q.w as f32]), None => (ojos, qcam(yaw, pitch)) };
-        let lugar = mapa::trs(p0, q0, [1.0; 3]);
+        let mut lugar = mapa::trs(p0, q0, [1.0; 3]);
+        // (lo que dice GetViewModelPosition se calculó con la cámara del Lua, que puede ser la del cuadro anterior: girando,
+        // el arma quedaba atrás y saltaba —se iba a un costado y temblaba, más con JX Turbo—. Se pasa a la cámara de ahora:
+        // dónde queda respecto de aquella, puesto respecto de ésta)
+        if let (Some(_), Some((cp, cq))) = (v.lugar, v.cam) {
+            let antes = mapa::trs([cp.x as f32, cp.y as f32, cp.z as f32], [cq.x as f32, cq.y as f32, cq.z as f32, cq.w as f32], [1.0; 3]);
+            lugar = m4::mul(&mapa::trs(ojos, qcam(yaw, pitch), [1.0; 3]), &m4::mul(&m4::inv(&antes), &lugar));
+        }
         // (GMod dibuja el arma con su propio campo de visión —ViewModelFOV—: es lo mismo que estirar a lo ancho y a lo alto,
         // en los ejes de la cámara y desde los ojos, el arma y lo que la corre el Lua —la mira de hierro—; así se ve igual con
         // cualquier campo de visión. ViewModelFlip —los modelos de Counter-Strike, como las de M9K—: el espejo, también ahí)

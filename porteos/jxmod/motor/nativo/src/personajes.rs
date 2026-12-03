@@ -291,7 +291,7 @@ impl Juego {
     }
     /// la cabeza del jugador en el mundo (W[Head] con la raíz donde se dibuja)
     pub(crate) fn pj_cabeza_mundo(&self, pj: &Personaje) -> Option<M4> {
-        let jp = self.jug.pos; let b = pj.base_sentado().unwrap_or_else(|| personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw));
+        let jp = self.jug.pos_vista(); let b = pj.base_sentado().unwrap_or_else(|| personaje::base([jp[0], jp[1] - 0.95, jp[2]], self.jug.yaw));
         Some(m4::mul(&b, &pj.hueso("Head")?))
     }
     /// las luces de acá (la de la plaza, como luzPuntual(…, 12, [2.2, 1.5, 0.35]))
@@ -474,7 +474,7 @@ impl Juego {
         // (la cámara a nivel, a la distancia que hace falta y girada para que el personaje quede en el medio del escenario:
         // de frente igual, mirando desde donde dice MENU.yaw)
         let xc = nx * z * tv * asp; let dd = z.hypot(xc); let th = xc.atan2(z);
-        let jp = self.jug.pos; let pie_y = jp[1] - 0.95;
+        let jp = self.jug.pos_vista(); let pie_y = jp[1] - 0.95;
         let yaw = self.jug.yaw + p.yaw - std::f32::consts::PI; let f = [yaw.sin(), 0.0, yaw.cos()];
         let cam = [jp[0] + f[0] * dd, pie_y - ny * z * tv, jp[2] + f[2] * dd];
         let (s, c) = (th.sin(), th.cos()); let mira = [-f[0] * c - f[2] * s, 0.0, f[0] * s - f[2] * c];

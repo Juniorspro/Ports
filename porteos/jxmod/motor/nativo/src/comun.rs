@@ -1188,7 +1188,7 @@ impl Juego {
             let Some(mp) = &self.mapa else { unreachable!() };
             self.acum = (self.acum + dt).min(PASO * 12.0);
             if self.vehs.jugador.is_some() { self.acum = 0.0; self.jug.suelo = false; }
-            while self.acum >= PASO { if !self.jg.mueve_jugador() && !vr_mueve { self.jug.paso_con(&mp.mundo, Some(&mut self.fis), PASO, &ent); } self.golpe_max = self.golpe_max.max(self.jug.golpe); self.acum -= PASO; }
+            while self.acum >= PASO { self.jug.pos_ant = self.jug.pos; if !self.jg.mueve_jugador() && !vr_mueve { self.jug.paso_con(&mp.mundo, Some(&mut self.fis), PASO, &ent); } self.golpe_max = self.golpe_max.max(self.jug.golpe); self.acum -= PASO; }
             marca(&mut self.perf, &mut self.perf_t, 0);
             // la física de los objetos a 60 por segundo (como mucho 3 pasos por cuadro, como la web)
             self.fis.sub = SUB_FIS[self.aj.calidad.min(4)];
@@ -1245,6 +1245,7 @@ impl Juego {
         self.pjs.celu.pantalla = (wf, hf); unsafe { self.pjs_cuadro(m, dt); self.mjx_cuadro(m, dt); self.pri_cuadro(m, dt); self.med_minis_subir(m); }
         // manejando: el jugador va en el asiento y la cámara es la del vehículo (vehiculoCamara)
         let cam_veh = self.camara_vehiculo();
+        self.jug.interp = if self.vehs.jugador.is_some() { 1.0 } else { self.acum / PASO };
         let (ojos, _) = self.jug.ojos(dt); self.ojos_ult = ojos;
         // (¿hay un vehículo a la vista para subir?)
         let fm = self.mira();
@@ -1294,7 +1295,7 @@ impl Juego {
                     Some(personaje::Asiento { pos: self.jug.pos, veh: p, q, manejando, cab })
                 });
                 pj.sentar(paq, asiento);
-                let jp = self.jug.pos; let piso = [jp[0], jp[1] - 0.95, jp[2]];
+                let jp = self.jug.pos_vista(); let piso = [jp[0], jp[1] - 0.95, jp[2]];
                 let agua = if self.jug.nada { self.jug.aguas.iter().find(|v| jp[0] >= v[0] && jp[0] <= v[3] && jp[2] >= v[2] && jp[2] <= v[5] && piso[1] < v[4]).map(|v| v[4]) } else { None };
                 let e = personaje::Estado { piso, vel: self.jug.vel, yaw: self.jug.yaw, mira: -self.jug.pitch, en_suelo: self.jug.suelo || self.jug.noclip, agachado: self.jug.agachado && self.jug.tumb_k < 0.5, agua };
                 let e = jugabilidad::estado(&self.jg, e); pj.animar(dt, &e);
@@ -1307,7 +1308,7 @@ impl Juego {
         self.vr_paso();
         if let Some(mp) = &self.mapa { 'escena: {
             // (el campo de visión: el de Ajustes, más cerrado apuntando y 18° con la mira del francotirador; va de a poco)
-            let z = if self.vr.on { (self.aj.fov as f32).max(80.0) } else if self.armas.zoom { 18.0 } else if let Some(f) = self.gmod.calc.as_ref().and_then(|c| c.fov) { f as f32 } else if let Some(f) = self.gmod.gm.as_ref().map(|g| g.fov_lua()).filter(|f| *f > 0.0) { f as f32 } else { self.aj.fov as f32 * (1.0 - 0.27 * self.armas.ap_k) };
+            let z = if self.vr.on { (self.aj.fov as f32).max(80.0) } else if self.armas.zoom { 18.0 } else if let Some(f) = self.gmod.calc.as_ref().and_then(|c| c.fov).filter(|f| !(self.m9k_sin_zoom() && (*f as f32) < self.aj.fov as f32)) { f as f32 } else if let Some(f) = self.gmod.gm.as_ref().map(|g| g.fov_lua()).filter(|f| *f > 0.0 && !self.m9k_sin_zoom()) { f as f32 } else { self.aj.fov as f32 };
             // (la sensación de velocidad, como CoD: el campo visual se abre deslizando y en el sprint táctico)
             let z = if self.armas.zoom || self.vr.on { z } else { z + 8.0 * self.jug.desl_k + 6.0 * self.jug.tac_k };
             if self.fov_b == 0.0 { self.fov_b = z; } self.fov_b += (z - self.fov_b) * (dt * if (z - self.fov_b).abs() > 10.0 { 12.0 } else { 4.0 }).min(1.0);
@@ -1465,7 +1466,7 @@ impl Juego {
             // FOV no asoma la parte de atrás de los brazos ni se achica. Se escala en lo ancho y lo alto de la vista, alrededor de la
             // cámara: los intermedios de JX Turbo la mueven igual porque va pegada a la cámara)
             { let fv = (self.aj.fov as f32).clamp(40.0, 130.0);
-              if (fv - 70.0).abs() > 0.5 { let k = (fv.to_radians() / 2.0).tan() / (70f32.to_radians() / 2.0).tan();
+              if (fv - 70.0).abs() > 0.5 && !self.gmod_arma_activa() { let k = (fv.to_radians() / 2.0).tan() / (70f32.to_radians() / 2.0).tan();
                 let s = [k, 0.0, 0.0, 0.0, 0.0, k, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0]; let t = m4::mul(&m4::inv(&vista), &m4::mul(&s, &vista));
                 for it in items.iter_mut().filter(|it| it.fl & jxmotor::escena::FL_ARMA != 0) { it.mm = m4::mul(&t, &it.mm); } } }
             // (como CameraDrawDistance/DistanceLod de Hyper Sandbox: lo que en pantalla mide menos de unos pocos píxeles no se

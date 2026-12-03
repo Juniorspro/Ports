@@ -788,7 +788,7 @@ pub(crate) fn vista_act(e: &mut Estado, act: i32) -> bool {
     an(id, |x| { x.sec = Some(SecEnt { i, anim: ai, t: 0.0, lp: s.lp, dur }); x.rate = Some(1.0); }); true
 }
 /// lo que hace falta para dibujar la vista del arma del addon
-pub struct VistaArma { pub modelo: String, pub fov: f64, pub flip: bool, pub huesos: Vec<[f32; 12]>, pub piel: i32, pub lugar: Option<(V3, Quat)>, pub manos: Option<(String, Vec<[f32; 12]>, i32, String)>, pub boca: Option<[f32; 3]> }
+pub struct VistaArma { pub modelo: String, pub fov: f64, pub flip: bool, pub huesos: Vec<[f32; 12]>, pub piel: i32, pub lugar: Option<(V3, Quat)>, pub cam: Option<(V3, Quat)>, pub manos: Option<(String, Vec<[f32; 12]>, i32, String)>, pub boca: Option<[f32; 3]> }
 /// SWEP:AdjustMouseSensitivity del arma en la mano (gmaSensLua): cuánto se multiplica la sensibilidad (las miras la bajan);
 /// None si no la define o no da un número
 pub(crate) fn sens_arma(e: &mut Estado) -> Option<f64> {
@@ -825,7 +825,8 @@ fn vista_cuadro(e: &mut Estado, dt: f64) -> Option<VistaArma> {
     // (la boca del arma —el enganche «muzzle», «1» o el primero— en el espacio del modelo: para centrar la mira al apuntar)
     let boca = md.m.adjuntos.iter().position(|a| a.n.eq_ignore_ascii_case("muzzle") || a.n == "1").or(if md.m.adjuntos.is_empty() { None } else { Some(0) })
         .and_then(|k| { let a = &md.m.adjuntos[k]; let w = wv.get(a.hueso.max(0) as usize)?; let m = gmf::mul34(w, &a.m); Some([m[3], m[7], m[11]]) });
-    Some(VistaArma { modelo: r, fov, flip, huesos, piel, lugar, manos, boca })
+    let cam = lugar.map(|_| { let c = h(|h| h.cam().clone()); (c.pos, ang_quat(dir_ang(ds(c.fwd)))) });
+    Some(VistaArma { modelo: r, fov, flip, huesos, piel, lugar, cam, manos, boca })
 }
 fn t_(v: &Valor) -> bool { v.es_verdad() }
 pub(crate) fn mat_nombre(v: &Valor) -> String { match v { Valor::Udata(u) => u.con(|m: &crate::resto::Mat| m.n.clone()).unwrap_or_default(), Valor::Cad(_) => js_str(v), _ => String::new() } }
@@ -854,7 +855,7 @@ pub struct TramoLua { pub mat: String, pub sin_z: bool, pub v: Vec<[f32; 9]> }
 pub struct Plano2D { pub o: V3, pub ex: V3, pub ey: V3, pub cmds: Vec<Cmd2D>, pub sin_z: bool }
 /// (la vista, para el que dibuja)
 #[derive(Clone, Debug)]
-pub struct VistaArma2 { pub modelo: String, pub fov: f64, pub flip: bool, pub huesos: Vec<[f32; 12]>, pub piel: i32, /** de GetViewModelPosition (en el juego) */ pub lugar: Option<(V3, Quat)>, /** las manos (UseHands): su modelo, su pose, su piel y sus cuerpos (AddValidHands: «0100000») */ pub manos: Option<(String, Vec<[f32; 12]>, i32, String)>, /** la boca del arma en el espacio del modelo (unidades de Source) */ pub boca: Option<[f32; 3]> }
+pub struct VistaArma2 { pub modelo: String, pub fov: f64, pub flip: bool, pub huesos: Vec<[f32; 12]>, pub piel: i32, /** de GetViewModelPosition (en el juego) */ pub lugar: Option<(V3, Quat)>, /** la cámara con que se calculó `lugar` (para ponerlo en la de este cuadro) */ pub cam: Option<(V3, Quat)>, /** las manos (UseHands): su modelo, su pose, su piel y sus cuerpos (AddValidHands: «0100000») */ pub manos: Option<(String, Vec<[f32; 12]>, i32, String)>, /** la boca del arma en el espacio del modelo (unidades de Source) */ pub boca: Option<[f32; 3]> }
 pub(crate) struct Pasada { pub act: Option<i64>, pub dm: bool, pub mat: String, pub modc: [f32; 3], pub blend: f32, pub dib: Dib, pub vista: bool,
     /// cam.IgnoreZ, la matriz de modelo (cam.PushModelMatrix, en Source) y su pila
     pub ignz: bool, pub mm: Option<[f64; 16]>, pub pila: Vec<Option<[f64; 16]>> }
@@ -1073,7 +1074,7 @@ pub(crate) fn dibujar(e: &mut Estado, dt: f64) -> Dib {
     // (los objetos que DrawModel dibujó desde otra entidad se ven aunque su Draw no lo haya hecho)
     let vistos: HashSet<ObjId> = e3(|s| { let l: Vec<i64> = s.anim.iter().filter(|(_, a)| a.dm).map(|(k, _)| *k).collect(); for k in &l { if let Some(a) = s.anim.get_mut(k) { a.dm = false; } } l }).into_iter().filter_map(|id| ce(&ent_por_id(id), |y| y.o).flatten()).collect();
     if !vistos.is_empty() { d.ocultos.retain(|o| !vistos.contains(o)); }
-    d.vista = if tercera { None } else { vista_cuadro(e, dt) }.map(|v| std::rc::Rc::new(VistaArma2 { modelo: v.modelo, fov: v.fov, flip: v.flip, huesos: v.huesos, piel: v.piel, lugar: v.lugar, manos: v.manos, boca: v.boca }));
+    d.vista = if tercera { None } else { vista_cuadro(e, dt) }.map(|v| std::rc::Rc::new(VistaArma2 { modelo: v.modelo, fov: v.fov, flip: v.flip, huesos: v.huesos, piel: v.piel, lugar: v.lugar, cam: v.cam, manos: v.manos, boca: v.boca }));
     // la vista del arma: los ganchos de GMod alrededor del ViewModel (gmrVistaArma: PreDrawViewModel, ViewModelDrawn,
     // PostDrawViewModel), lo que dibujan va con la vista (las piezas del SWEP Construction Kit)
     if d.vista.is_some() {

@@ -84,8 +84,12 @@ impl Juego {
     /// la mira óptica de ahora (aumento, radio, retícula de francotirador, cuánto está apuntando)
     pub(crate) fn mira_activa(&self) -> Option<(f32, f32, bool, f32)> {
         if self.jg.ads_k < 0.3 || self.camara_ef() != 0 { return None; }
-        let (z, r, f) = mira_optica(&self.m9k_clase()?)?; Some((z, r, f, self.jg.ads_k))
+        // (sólo la del francotirador: las demás apuntan con su propia mira —la del modelo, IronSightsPos— y sin acercar, así
+        // se ven los tiros)
+        let (z, r, f) = mira_optica(&self.m9k_clase()?)?; if !f { return None; } Some((z, r, f, self.jg.ads_k))
     }
+    /// con un arma de M9K que no es de francotirador: apuntar no acerca la vista
+    pub(crate) fn m9k_sin_zoom(&self) -> bool { self.m9k_clase().is_some_and(|c| !mira_optica(&c).is_some_and(|o| o.2)) }
     /// la segunda vista para el lente (con el mismo campo visual dividido por el aumento); true si la puso
     pub(crate) fn mira_rt(&mut self, m: &mut Motor3d, ojos: [f32; 3], yaw: f32, pitch: f32, lejos: f32) -> bool {
         let Some((z, _, _, _)) = self.mira_activa() else { return false };

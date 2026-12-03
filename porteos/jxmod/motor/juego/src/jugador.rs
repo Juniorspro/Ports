@@ -25,7 +25,7 @@ pub struct Jugador {
     tiempo_suelo: f32, t_aire: f32, reloj: f32, salto_t: f32,
     ag_col: bool, pub agachado: bool,
     /// deslizándose (lo que le queda, en segundos) y cuerpo a tierra (y cuánto: 0 a 1, suave)
-    pub desliz: f32, pub tumbado: bool, pub tumb_k: f32, /** de qué lado se tiró cuerpo a tierra: 0 de panza (adelante), 1 de espalda (atrás), 2 de costado a la izquierda, 3 a la derecha */ pub tumb_lado: u8, /** agacharse del paso anterior y si estaba en el piso (para ver cuándo se aprieta y cuándo aterriza) */ pub ag_ant: bool, pub suelo_ant: bool, /** deslizándose, suave (0 a 1): el cuerpo echado atrás */ pub desl_k: f32,
+    pub desliz: f32, pub tumbado: bool, pub tumb_k: f32, /** de qué lado se tiró cuerpo a tierra: 0 de panza (adelante), 1 de espalda (atrás), 2 de costado a la izquierda, 3 a la derecha */ pub tumb_lado: u8, /** agacharse del paso anterior y si estaba en el piso (para ver cuándo se aprieta y cuándo aterriza) */ pub ag_ant: bool, pub suelo_ant: bool, /** dónde estaba antes del último paso fijo y cuánto del próximo ya pasó (0 a 1): los ojos se dibujan entre los dos, así la cámara no avanza a saltos cuando los cuadros no caen justo en los pasos */ pub pos_ant: V, pub interp: f32, /** deslizándose, suave (0 a 1): el cuerpo echado atrás */ pub desl_k: f32,
     /// el sprint táctico (como Warzone): cuánto queda (segundos; se recarga solo o al cancelar un deslizamiento) y si va
     /// ahora (0 a 1, suave: el arma va levantada), los deslizamientos cancelados con un salto y el trepar a un borde
     /// (desde, hasta, de 0 a 1) con cuándo fue el último
@@ -57,7 +57,7 @@ impl Jugador {
     pub fn nuevo() -> Jugador {
         let mut j = Jugador { pos: [0.0, 5.0, 0.0], vel: [0.0; 3], yaw: 0.0, pitch: 0.0, suelo: false, suelo_n: [0.0, 1.0, 0.0], radio: 0.45, medio: 0.5,
             vel_max: 6.0, acel: 24.0, salto: 1.1, esf: vec![(-0.5, true), (0.0, false), (0.5, false)], esf_ag: vec![], ojo_alto: 1.67, ojo_ag: 0.0, tam: 1.0,
-            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, tumb_lado: 0, ag_ant: false, suelo_ant: true, desl_k: 0.0, tac_carga: TAC_MAX, tac_k: 0.0, cancelados: 0, deslizados: 0, zambullidas: 0, trepa: None, trepa_t: -9.0, trepados: 0, suelo_y: 0.0, noclip: false,
+            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, tumb_lado: 0, ag_ant: false, suelo_ant: true, pos_ant: [0.0; 3], interp: 1.0, desl_k: 0.0, tac_carga: TAC_MAX, tac_k: 0.0, cancelados: 0, deslizados: 0, zambullidas: 0, trepa: None, trepa_t: -9.0, trepados: 0, suelo_y: 0.0, noclip: false,
             ojo_esc: 0.0, caida_v: 0.0, caida_p: 0.0, bob: 0.0, bob_k: 0.0, ag_k: 0.0, grav: 1.0, golpe: 0.0,
             aguas: vec![], nada: false, hondo: 0.0, vadeo: 1.0, aire: 12.0, ahogo_t: 0.0, tiempo_salida: 0.0, vida: 100.0, saltos: 0, ahogos: 0, blindaje: 150.0, placas: 5, sin_dano: 99.0 };
         j.ag_esf(); j
@@ -393,7 +393,14 @@ impl Jugador {
         self.tumb_k += ((self.tumbado as u8 as f32) - self.tumb_k) * (dt * 14.0).min(1.0);
         let tumb = (self.ojo_ag - 0.34).max(0.0) * self.tumb_k;
         let oy = self.pos[1] - 0.95 + self.ojo_alto + (self.ojo_ag - self.ojo_alto) * ag + dy - self.ojo_esc - tumb;
-        ([self.pos[0], oy, self.pos[2]], self.bob.sin() * 0.006 * self.bob_k)
+        let p = self.pos_vista();
+        ([p[0], oy + p[1] - self.pos[1], p[2]], self.bob.sin() * 0.006 * self.bob_k)
+    }
+    /// dónde se dibuja (entre el paso anterior y el último, según `interp`; si saltó lejos —un teletransporte—, donde está)
+    pub fn pos_vista(&self) -> V {
+        let d = [self.pos[0] - self.pos_ant[0], self.pos[1] - self.pos_ant[1], self.pos[2] - self.pos_ant[2]];
+        let a = if d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < 1.0 { self.interp.clamp(0.0, 1.0) - 1.0 } else { 0.0 };
+        [self.pos[0] + d[0] * a, self.pos[1] + d[1] * a, self.pos[2] + d[2] * a]
     }
 }
 

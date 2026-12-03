@@ -50,8 +50,10 @@ impl Juego {
             let k = ent(0.05, 0.5); let rl = aero::dibujo::reloj(); let pulso = 1.0 + (rl * 2.6).sin() * 0.025;
             // (el botón en pixel art —herramientas/boton_jugar_pixel.py—: 12 cuadros a 10 por segundo, latiendo; apretado se
             // achica y se oscurece. Sin la pieza todavía subida, el dorado de antes)
-            let (pw, ph) = (300.0 * u, 102.0 * u); let ap = apr(Pieza::Jugar); let ka = if ap { 0.94 } else { pulso };
-            let rp = [x0 - (pw * ka - pw) / 2.0, y_lista - (ph * ka - ph) / 2.0 + (1.0 - k) * 14.0 * u, pw * ka, ph * ka];
+            // (del mismo ancho que la columna de abajo —burbuja, cápsula y acebo, como en lista_gmod—)
+            let pw = { let tam = 18.5 * u; let an = (1..CL_TXT.len()).map(|i| p.at.ancho(Cara::S4, tam, 0.0, CL_TXT[i])).fold(0.0f32, f32::max); let bh = 30.0 * u; let ra = bh * 0.5 + 1.0 * u; an + 34.0 * u + bh * 0.9 + ra * 2.0 + 5.0 * u };
+            let ph = pw * 26.0 / 180.0; let ap = apr(Pieza::Jugar); let ka = if ap { 0.94 } else { pulso };
+            let rp = [x0 - 14.0 * u - (pw * ka - pw) / 2.0, y_lista - (ph * ka - ph) / 2.0 + (1.0 - k) * 14.0 * u, pw * ka, ph * ka];
             let mut pixel = false;
             p.con_alfa(k, |p| {
                 p.nube(rp[0] + rp[2] * 0.5, rp[1] + rp[3] * 0.6, rp[2] * 1.05, rp[3] * 1.0, 30.0 * u, [0.35, 0.85, 1.0, 0.18 + 0.1 * (rl * 2.6).sin().abs()], true);
