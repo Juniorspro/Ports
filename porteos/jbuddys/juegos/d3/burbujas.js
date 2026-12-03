@@ -24,7 +24,12 @@ export async function jugar({ contenedor, mascota, sonido }) {
 
   // ---- geometrías / materiales de burbujas ----
   const gN = new THREE.SphereGeometry(1, 22, 14);
-  const mN = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.5, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessRange: [180, 720], envMapIntensity: 2.2, clearcoat: 1, depthWrite: false });
+  const mN = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, metalness: 0, transparent: true, iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [250, 900], envMapIntensity: 2.4, clearcoat: 1, depthWrite: false });
+  mN.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      float fres = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 2.4);
+      gl_FragColor.a = clamp(0.05 + fres * 0.95, 0.0, 1.0);`);
+  };
   const mG = new THREE.MeshPhysicalMaterial({ color: 0xffcf4a, roughness: 0.18, metalness: 0.55, transparent: true, opacity: 0.88, iridescence: 0.6, envMapIntensity: 1.6, emissive: 0x8a5a00, emissiveIntensity: 0.45 });
   const ico0 = new THREE.IcosahedronGeometry(1, 0), p0 = ico0.attributes.position, base = [];
   for (let i = 0; i < p0.count; i++) base.push(new THREE.Vector3().fromBufferAttribute(p0, i));

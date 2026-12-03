@@ -81,8 +81,8 @@ export async function jugar({ contenedor, mascota, sonido }) {
   for (let i = 0; i < 3; i++) { const gg = new THREE.CircleGeometry(0.17, 3); gg.rotateZ(Math.PI / 2); gg.rotateX(-Math.PI / 2); const c = J.malla(gg, fm, 0, 0.03, -i * 0.42, { cast: false, recv: false }); flecha.add(c); }
 
   // ---- mascota ----
-  const pet = await J.cargarMascota({ alto: 1.1, anim: null });
-  pet.grupo.position.set(2.0, -0.34, 2.2); pet.grupo.rotation.y = -0.45;
+  const pet = await J.cargarMascota({ alto: 1.25, anim: null });
+  pet.grupo.position.set(1.95, -0.34, -0.6); pet.grupo.rotation.y = -0.5;
 
   // ---- estado del juego ----
   let ronda = 1, tiro = 1, fase = 'apuntar', espera = 0, derribadosRonda = 0, ultimo = 0, tCam = 9.2, primerTiro = true;
