@@ -1,0 +1,18 @@
+{
+  "name": "jbuddyx-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "JBuddyX: Discord bot that tracks JBuddys tasks in Rezona's server and rewards blue and premium rays",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "start": "node --env-file=.env src/index.js",
+    "register": "node --env-file=.env scripts/register-commands.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1"
+  }
+}
