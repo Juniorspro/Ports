@@ -826,7 +826,7 @@ function crearNavidad(scene, T, P) {
 
 /* ============================== JUGADOR EN PRIMERA PERSONA ============================== */
 // Diseño propio: buzo amarillo con puños naranjas y parche de estrella, jean y zapatillas menta/blancas.
-const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1);
+const _v4 = new THREE.Vector3(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1);
 
 function crearJugador(scene, cam) {
   const mk = (c, r = .9, em = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: c, emissiveIntensity: em * .5 });
@@ -903,7 +903,7 @@ function crearJugador(scene, cam) {
       y += .004 * Math.sin(st.t * 1.7 + s); x += .003 * Math.sin(st.t * 1.3 + s * 2);
       _v1.set(x, y, z);
       if (a.reachK > 0) {
-        _v2.copy(a.reach); cam.worldToLocal(_v2); _v3.set(s * SAx, SAy, SAz); _v3.copy(_v2).sub(_v3).normalize(); _v2.addScaledVector(_v3, -.095);
+        _v2.copy(a.reach); cam.worldToLocal(_v2); _v3.set(s * SAx, SAy, SAz); _v4.copy(_v2).sub(_v3).normalize(); _v2.addScaledVector(_v4, -.095);
         _v1.lerp(_v2, a.reachK);
       }
       _m4.lookAt(_v3.set(s * SAx, SAy, SAz), _v1, UP); a.g.quaternion.setFromRotationMatrix(_m4); a.g.position.copy(_v1);
@@ -969,7 +969,7 @@ function crearCaja(scene, T, P) {
   // huevo
   const map = texHuevo(); O.texs.push(map);
   const eggMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map, roughness: .36, emissive: new THREE.Color('#ffd9a8'), emissiveMap: map, emissiveIntensity: .3, envMapIntensity: 1 }); O.mats.push(eggMat); O.eggMat = eggMat;
-  const eg = G(eggGeo()); O.egg = new THREE.Group(); O.egg.position.set(0, .075, 0); inner.add(O.egg);
+  const eg = G(eggGeo()); O.egg = new THREE.Group(); O.egg.position.set(0, .0, 0); inner.add(O.egg);
   const eggMesh = new THREE.Mesh(eg, eggMat); eggMesh.castShadow = true; O.egg.add(eggMesh); O.eggMesh = eggMesh;
   // grietas
   O.cracks = genGrietas(); const cc = cv(512, 512); O.cctx = cc.getContext('2d'); O.ctex = new THREE.CanvasTexture(cc); O.ctex.colorSpace = THREE.SRGBColorSpace; O.texs.push(O.ctex);
@@ -989,8 +989,8 @@ function crearCaja(scene, T, P) {
   // marcadores de brillo
   const spr = (s, col) => { const m = new THREE.SpriteMaterial({ map: T.glow, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }); O.mats.push(m); const sp = new THREE.Sprite(m); sp.scale.setScalar(s); return sp; };
   O.glow = spr(1.1, new THREE.Color(1.4, .95, .6)); O.glow.position.set(0, .3, 0); O.glow.material.opacity = 0; inner.add(O.glow);
-  O.seam = spr(.8, new THREE.Color(1.6, 1.2, .7)); O.seam.position.set(0, H + .02, 0); O.seam.material.opacity = 0; inner.add(O.seam);
-  O.light = new THREE.PointLight('#ffc98a', 0, 3.2, 1.6); O.light.position.set(0, .45, 0); inner.add(O.light);
+  O.seam = spr(.4, new THREE.Color(1.3, .95, .55)); O.seam.position.set(0, H + .02, 0); O.seam.material.opacity = 0; inner.add(O.seam);
+  O.light = new THREE.PointLight('#ffc98a', 0, 2.2, 1.8); O.light.position.set(0, .45, 0); inner.add(O.light);
   O.dispose = () => { O.geos.forEach(g => g.dispose()); O.mats.forEach(m => m.dispose()); O.texs.forEach(t => t.dispose()); };
   return O;
 }
@@ -1194,8 +1194,9 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     }
   }
   function probar() { // solo pruebas: congela la simulación en momentos concretos para fotografiarlos
-    const q = window.__jbcQ; if (!q || !q.length) return; const t = q[0];
-    if (dbg.beat === t.beat) { if (t.s0 === undefined) t.s0 = time; if (time - t.s0 >= (t.after || 0)) { window.__jbcHold = t.name; dbg.held = t.name; q.shift(); } }
+    if (dbg._b !== dbg.beat) { dbg._b = dbg.beat; dbg._t0 = time; } const q = window.__jbcQ; if (!q || !q.length) return; const t = q[0];
+    if (dbg._b !== dbg.beat) { dbg._b = dbg.beat; dbg._t0 = time; }
+    if (dbg.beat === t.beat && time - dbg._t0 >= (t.after || 0)) { window.__jbcHold = t.name; dbg.held = t.name; q.shift(); }
   }
   function updCaja(dt) {
     const E = caja.egg, ez = Math.sin(time * 38) * eggShake * .16;
@@ -1210,9 +1211,9 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     const pul = idle ? .5 + .5 * Math.sin(eggPulse * 3.2) : 0;
     E.rotation.z = ez; E.rotation.x = Math.cos(time * 33) * eggShake * .1;
     const sq = eggShake * Math.sin(time * 40) * .035; E.scale.set(1 + sq, 1 - sq, 1 + sq);
-    caja.eggMat.emissiveIntensity = .3 + glowK * .45 + pul * .22 + eggShake * .8;
-    caja.glow.material.opacity = clamp(glowK * (.55 + pul * .25)); caja.glow.scale.setScalar(.8 + glowK * .5 + pul * .08 + eggShake * .25);
-    caja.light.intensity = glowK * (2.2 + pul * .8) + eggShake * 3;
+    caja.eggMat.emissiveIntensity = .12 + glowK * .16 + pul * .1 + eggShake * .5;
+    caja.glow.material.opacity = clamp(glowK * (.28 + pul * .1), 0, .6); caja.glow.scale.setScalar(.5 + glowK * .18 + pul * .04 + eggShake * .15);
+    caja.light.intensity = glowK * (.9 + pul * .3) + eggShake * 1.5;
     caja.egg.visible = eggState !== 'gone'; caja.glow.visible = eggState !== 'gone' || glowK > 0;
     // grietas crecen
     let dirty = false;
@@ -1264,15 +1265,15 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
       /* ---- agacharse ---- */
       setBeat('crouch'); A.whoosh(.2, .5, 200, 900);
       const cx0 = C.x, cz0 = C.z;
-      await tw(1.3, k => { const e = eio(k); C.y = lerp(1.62, .98, e); C.x = lerp(cx0, 2.72, e); C.z = lerp(cz0, -24.35, e); const [y1, p1] = lookAngles(C, V3(bx, .36, bz)); C.yaw = y1; C.pitch = p1 - .02; });
+      await tw(1.3, k => { const e = eio(k); C.y = lerp(1.62, 1.08, e); C.x = lerp(cx0, 2.38, e); C.z = lerp(cz0, -24.5, e); const [y1, p1] = lookAngles(C, V3(bx, .36, bz)); C.yaw = y1; C.pitch = p1 - .02; });
       chk();
       /* ---- abrir las solapas ---- */
       setBeat('open'); boxRattle = .5;
       const [L, Rr] = jug.arms; L.open = Rr.open = 1; L.setOpen(1); Rr.setOpen(1);
       caja.flaps.left.mark.getWorldPosition(L.reach); caja.flaps.right.mark.getWorldPosition(Rr.reach);
-      await tw(1.0, k => { const e = eio(k); L.reachK = Rr.reachK = e; caja.flaps.left.mark.getWorldPosition(L.reach); caja.flaps.right.mark.getWorldPosition(Rr.reach); const o = lerp(1, .35, sstep(.7, 1, k)); L.setOpen(o); Rr.setOpen(o); L.roll = Rr.roll = 0; glowK = Math.max(glowK, k * .25); caja.seam.material.opacity = k * .5; });
+      await tw(1.0, k => { const e = eio(k); L.reachK = Rr.reachK = e; caja.flaps.left.mark.getWorldPosition(L.reach); caja.flaps.right.mark.getWorldPosition(Rr.reach); const o = lerp(1, .35, sstep(.7, 1, k)); L.setOpen(o); Rr.setOpen(o); L.roll = Rr.roll = 0; glowK = Math.max(glowK, k * .25); caja.seam.material.opacity = k * .3; });
       chk(); A.pop(); boxRattle = 0; glowK = .3;
-      await tw(1.2, k => { const e = eback(k); caja.setFlap('left', e, Math.sin(k * 20) * (1 - k) * 3); caja.setFlap('right', e, Math.sin(k * 20 + 1) * (1 - k) * 3); caja.flaps.left.mark.getWorldPosition(L.reach); caja.flaps.right.mark.getWorldPosition(Rr.reach); glowK = lerp(.3, .6, k); caja.seam.material.opacity = .5 + k * .3; });
+      await tw(1.2, k => { const e = eback(k); caja.setFlap('left', e, Math.sin(k * 20) * (1 - k) * 3); caja.setFlap('right', e, Math.sin(k * 20 + 1) * (1 - k) * 3); caja.flaps.left.mark.getWorldPosition(L.reach); caja.flaps.right.mark.getWorldPosition(Rr.reach); glowK = lerp(.3, .6, k); caja.seam.material.opacity = .3 + k * .2; });
       chk(); A.poof(.2);
       const grab = tw(1.0, k => { const e = eout(k); caja.setFlap('front', e); caja.setFlap('back', eback(sstep(.15, 1, k))); });
       await tw(.6, k => { const e = eio(k); const o = lerp(.35, .9, e); L.setOpen(o); Rr.setOpen(o); L.reachK = Rr.reachK = 1 - e; });
@@ -1280,7 +1281,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
       setBeat('reveal-egg'); A.sparkle(.14, 8); caja.egg.visible = true; eggState = 'open';
       const eb = eggWorld(); chispas(eb, 26, 1.1); caja.seam.material.opacity = 0;
       const c1 = { x: C.x, y: C.y, z: C.z };
-      await tw(1.4, k => { const e = eio(k); C.x = lerp(c1.x, finalCam.x, e); C.y = lerp(c1.y, finalCam.y, e); C.z = lerp(c1.z, finalCam.z, e); const [y1, p1] = lookAngles(C, V3(bx, .3, bz)); C.yaw = y1; C.pitch = p1; glowK = lerp(.6, 1, e); caja.egg.position.y = .075 + .035 * eout(k); });
+      await tw(1.4, k => { const e = eio(k); C.x = lerp(c1.x, finalCam.x, e); C.y = lerp(c1.y, finalCam.y, e); C.z = lerp(c1.z, finalCam.z, e); const [y1, p1] = lookAngles(C, V3(bx, .3, bz)); C.yaw = y1; C.pitch = p1; glowK = lerp(.6, 1, e); caja.egg.position.y = .11 * eout(k); });
     } else {
       // solo huevo: caja abierta, primer plano directo
       for (const n of ['left', 'right', 'front', 'back']) caja.setFlap(n, 1); eggState = 'open'; glowK = 1; caja.egg.position.y = .11;
@@ -1320,7 +1321,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
   async function revelar() {
     setBeat('burst'); A.crack(3); A.whoosh(.5, .6, 200, 5000);
     const E = eggWorld(); boxRattle = 0; eggShake = 1.4;
-    await tw(.55, k => { glowK = lerp(1.5, 3, k); caja.light.intensity = 6 * k; bloom.strength = .5 + k * .6; eggShake = 1.2; if (k > .6) shake.a = 2; });
+    await tw(.55, k => { glowK = lerp(1.5, 3, k); caja.light.intensity = 3.5 * k; bloom.strength = .5 + k * .6; eggShake = 1.2; if (k > .6) shake.a = 2; });
     chk();
     // ¡flash!
     A.burst(); flash(1, 1100); caja.egg.visible = false; eggState = 'gone'; glowK = 0; caja.light.intensity = 0; bloom.strength = 1.1;

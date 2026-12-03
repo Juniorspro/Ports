@@ -563,6 +563,7 @@ const nieveV = (() => {
   ventana.add(p); return { p, pos, vel, n };
 })();
 function animarNavidad(dt, t) {
+  animarBurbujas3d(dt, t);
   const noche = 1 - luz;
   for (const l of lucesNav) {
     const k = l.estrella ? 0.8 + Math.sin(t * 2) * 0.2 : 0.55 + 0.45 * Math.max(0, Math.sin(t * 2.2 + l.ph));
@@ -572,6 +573,15 @@ function animarNavidad(dt, t) {
   for (let i = 0; i < n; i++) { pos[i * 3 + 1] -= vel[i] * dt; pos[i * 3] += Math.sin(t * 1.3 + i) * 0.01 * dt * 10; if (pos[i * 3 + 1] < -0.52) { pos[i * 3 + 1] = 0.52; pos[i * 3] = rnd(-0.52, 0.52); } }
   p.geometry.attributes.position.needsUpdate = true;
 }
+
+// burbujas de jabón de fondo: flotan detrás de la mascota (se ocultan tras ella y tras los paneles)
+const burbTex = new THREE.TextureLoader().load('ui/burbuja_px.png'); burbTex.colorSpace = THREE.SRGBColorSpace;
+const burbs3 = Array.from({ length: 5 }, () => {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: burbTex, transparent: true, opacity: 0.38, depthWrite: false, fog: false }));
+  const sc = rnd(0.2, 0.42); sp.scale.set(sc, sc, 1); sp.position.set(rnd(-1.5, 1.5), rnd(0.3, 3.2), rnd(-1.7, -1.1)); sp.renderOrder = -1;
+  sp.userData = { v: rnd(0.05, 0.12), ph: rnd(0, 6), x0: sp.position.x }; scene.add(sp); return sp;
+});
+function animarBurbujas3d(dt, t) { for (const b of burbs3) { b.position.y += b.userData.v * dt; if (b.position.y > 3.5) b.position.y = 0.1; b.position.x = b.userData.x0 + Math.sin(t * 0.6 + b.userData.ph) * 0.12; } }
 // mascota
 const sombraTex = lienzo(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(90,40,100,.5)'); r.addColorStop(0.6, 'rgba(90,40,100,.22)'); r.addColorStop(1, 'rgba(90,40,100,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
 const sombraPet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: sombraTex, transparent: true, depthWrite: false }));
@@ -597,6 +607,7 @@ let cargaId = 0;
 
 function armarPet(gltf, entrada) {
   const m = estilizar(gltf.scene);
+  const idle = entrada.tipo === 'humanoide' ? prepararIdle(m) : null;
   m.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(m, true);
   const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
@@ -615,6 +626,7 @@ function armarPet(gltf, entrada) {
   const mixer = new THREE.AnimationMixer(m);
   const pet = { entrada, root, bob, model: m, mixer, clips, bailes, ojos, boca, mats, raw: { size, ctr, minY: box.min.y }, tipo: entrada.tipo,
     act: null, gen: 0, sq: 0, sqv: 0, jy: 0, jv: 0, wig: 0, spin: 0, abrir: false, blink: rnd(1.5, 3), blinkT: 0, rect: { x0: 0, y0: 0, x1: 1, y1: 1, cx: 0, cy: 0, w: 1, h: 1 }, escala: 1, ancho: 1, alto: 1 };
+  pet.idle = idle;
   escalarPet(pet);
   calcularAnclas(pet); refrescarAdornos(pet);
   root.position.copy(POS_PET);
@@ -665,6 +677,89 @@ function estilizar(model) {
     if (o.isSkinnedMesh) om.bind(o.skeleton, o.bindMatrix);
   }
   return model;
+}
+/* ====================== reposo procedural para los humanoides (los GLB vienen en pose T y sin clip de reposo) ====================== */
+const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _va = new THREE.Vector3(), _vb = new THREE.Vector3();
+function huesosDe(m) { // nombres tipo Mixamo (con o sin prefijo "mixamorig:") o los del GLB (LeftArm, Spine02...)
+  const B = {};
+  m.traverse((o) => { if (o.isBone) B[o.name.replace(/^mixamorig[:_]?/i, '').replace(/[\s_.:-]/g, '').toLowerCase()] = o; });
+  return B;
+}
+function apuntarHueso(m, hueso, hijo, dir) { // gira el hueso para que hueso->hijo apunte a dir (en el mundo)
+  m.updateMatrixWorld(true);
+  hueso.getWorldPosition(_va); hijo.getWorldPosition(_vb);
+  const cur = _vb.sub(_va).normalize();
+  const d = _q1.setFromUnitVectors(cur, dir);
+  const wq = hueso.getWorldQuaternion(_q2), pq = hueso.parent.getWorldQuaternion(_q3).invert();
+  hueso.quaternion.copy(pq.multiply(d.multiply(wq)));
+  hueso.updateMatrixWorld(true);
+}
+// deja el modelo en pose relajada (brazos abajo) y devuelve los datos para animar el reposo; null si no es un esqueleto humanoide
+function prepararIdle(m) {
+  const B = huesosDe(m);
+  const brI = B.leftarm, brD = B.rightarm, fI = B.leftforearm, fD = B.rightforearm, cab = B.head;
+  if (!brI || !brD || !fI || !fD || !cab) return null;
+  m.updateMatrixWorld(true);
+  const pc = cab.getWorldPosition(new THREE.Vector3());
+  let fw = new THREE.Vector3(0, 0, 1);
+  if (B.headfront) { const pf = B.headfront.getWorldPosition(new THREE.Vector3()).sub(pc); pf.y = 0; if (pf.length() > 1e-4) fw = pf.normalize(); }
+  const up = new THREE.Vector3(0, 1, 0);
+  const lados = [[brI, fI, B.lefthand], [brD, fD, B.righthand]];
+  for (const [br, fo, mano] of lados) {
+    const pb = br.getWorldPosition(new THREE.Vector3());
+    const lado = Math.sign(pb.x - pc.x) || 1;
+    const dB = new THREE.Vector3(lado * 0.2, -1, 0).addScaledVector(fw, 0.04).normalize();
+    apuntarHueso(m, br, fo, dB);
+    if (mano) { const dF = dB.clone().addScaledVector(fw, 0.42).addScaledVector(new THREE.Vector3(lado, 0, 0), -0.05).normalize(); apuntarHueso(m, fo, mano, dF); }
+  }
+  m.updateMatrixWorld(true);
+  const lista = {}; // por hueso: rotación en reposo y rotación mundial del padre en reposo
+  for (const k of ['hips', 'spine', 'spine01', 'spine02', 'neck', 'head', 'leftarm', 'rightarm', 'leftforearm', 'rightforearm', 'lefthand', 'righthand', 'leftshoulder', 'rightshoulder']) {
+    const h = B[k]; if (!h || !h.parent) continue;
+    lista[k] = { h, rest: h.quaternion.clone(), pq: h.parent.getWorldQuaternion(new THREE.Quaternion()), pqi: null };
+    lista[k].pqi = lista[k].pq.clone().invert();
+  }
+  const right = new THREE.Vector3().crossVectors(up, fw).normalize(); // eje "derecha" del modelo
+  return { L: lista, up, fw, right, t0: Math.random() * 20, w: 1, look: { yaw: 0, pit: 0, ty: 0, tp: 0, next: 2.5 }, nod: { t: 0, next: 5 }, side: { dir: 1, v: 0 } };
+}
+const _eo = new THREE.Quaternion();
+function girarMundo(I, k, ax, ay, az) { // rotación de (ax,ay,az) rad sobre los ejes del modelo (derecha, arriba, frente), aplicada sobre el reposo
+  const e = I.L[k]; if (!e) return;
+  _eo.identity();
+  if (ax) _eo.multiply(_q1.setFromAxisAngle(I.right, ax));
+  if (ay) _eo.multiply(_q1.setFromAxisAngle(I.up, ay));
+  if (az) _eo.multiply(_q1.setFromAxisAngle(I.fw, az));
+  _q2.copy(e.pqi).multiply(_eo).multiply(e.pq).multiply(e.rest);
+  if (I.w >= 0.999) e.h.quaternion.copy(_q2); else e.h.quaternion.slerp(_q2, I.w);
+}
+function animarIdle(pet, dt, t, dorm) {
+  const I = pet.idle; if (!I) return;
+  if (pet.act) { I.w = 0; return; } // un clip manda: el mixer pone la pose (parte de la pose de reposo)
+  I.w = Math.min(1, I.w + dt / 0.25); // vuelve del clip al reposo en ~0.25 s
+  const tt = t + I.t0;
+  const resp = Math.sin(tt * (dorm ? 1.2 : 1.9)), amp = dorm ? 1.5 : 1;
+  const peso = Math.sin(tt * 0.5) * 0.03 + Math.sin(tt * 0.23 + 1) * 0.015; // cambio de apoyo
+  const L = I.look;
+  L.next -= dt;
+  if (L.next <= 0) { if (dorm) { L.ty = 0; L.tp = 0; L.next = 4; } else { const m = Math.random(); L.ty = m < 0.25 ? 0 : (Math.random() < 0.5 ? -1 : 1) * rnd(0.25, 0.55); L.tp = rnd(-0.08, 0.1); L.next = rnd(2.2, 5.5); } }
+  const k = Math.min(1, dt * 3.2); L.yaw += (L.ty - L.yaw) * k; L.pit += (L.tp - L.pit) * k;
+  const N = I.nod; N.next -= dt; let nod = 0;
+  if (N.next <= 0 && N.t <= 0) { N.t = 0.7; N.next = rnd(6, 12); }
+  if (N.t > 0) { N.t -= dt; nod = Math.sin((1 - Math.max(0, N.t) / 0.7) * Math.PI) * 0.16; }
+  const dc = dorm ? 0.38 : 0;
+  girarMundo(I, 'hips', 0, peso * 0.5, peso * 0.5);
+  girarMundo(I, 'spine', resp * 0.006 * amp, 0, -peso * 0.35);
+  girarMundo(I, 'spine01', resp * 0.008 * amp, L.yaw * 0.12, -peso * 0.3);
+  girarMundo(I, 'spine02', resp * 0.012 * amp, L.yaw * 0.15, -peso * 0.25);
+  girarMundo(I, 'neck', nod * 0.4 + dc * 0.4, L.yaw * 0.3, 0);
+  girarMundo(I, 'head', L.pit + nod * 0.6 + dc * 0.6 - resp * 0.004, L.yaw * 0.6, -peso * 0.3);
+  const sw = Math.sin(tt * 0.9) * 0.03;
+  girarMundo(I, 'leftshoulder', 0, 0, resp * 0.015);
+  girarMundo(I, 'rightshoulder', 0, 0, -resp * 0.015);
+  girarMundo(I, 'leftarm', sw + resp * 0.012, 0, resp * 0.02 + peso * 0.4);
+  girarMundo(I, 'rightarm', -sw + resp * 0.012, 0, -resp * 0.02 + peso * 0.4);
+  girarMundo(I, 'leftforearm', sw * 0.8, 0, 0);
+  girarMundo(I, 'rightforearm', -sw * 0.8, 0, 0);
 }
 async function cargarPet(id, fase) {
   const e = mascota(id); if (!e) return null;
@@ -799,7 +894,8 @@ function fotoDe(m, { out = 176, rotY = 0, rotX = 0, cubo = false } = {}) {
 async function sacarFoto(id, fase) {
   const e = mascota(id);
   const g = await loader.loadAsync(e.fases[fase - 1]);
-  return fotoDe(estilizar(g.scene), { out: 176 });
+  const mm = estilizar(g.scene); if (e.tipo === 'humanoide') prepararIdle(mm);
+  return fotoDe(mm, { out: 176 });
 }
 // foto lista ya (si no está, la saca ahora)
 async function obtenerFoto(id, fase) {
@@ -1068,7 +1164,7 @@ function fxDraw() {
 /* ---- nieve y burbujas flotando sobre toda la app + amigos pixel que caminan por la barra ---- */
 const cvN = $('#nieve'), gN = cvN.getContext('2d');
 const bubImg = new Image(); bubImg.src = 'ui/burbuja_px.png';
-const copos = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(22, 62), s: Math.random() < 0.3 ? 4 : 3, ph: rnd(0, 6), a: rnd(0.6, 1) }));
+const copos = Array.from({ length: 34 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(22, 62), s: Math.random() < 0.3 ? 4 : 3, ph: rnd(0, 6), a: rnd(0.6, 1) }));
 const burbs = Array.from({ length: 7 }, () => ({ x: Math.random(), y: Math.random(), v: rnd(8, 20), s: rnd(26, 64), ph: rnd(0, 6) }));
 function ajustarNieve() { cvN.width = cont.clientWidth; cvN.height = cont.clientHeight; }
 new ResizeObserver(ajustarNieve).observe(cont);
@@ -1082,11 +1178,6 @@ function bucleNieve(now) {
     c.y += (c.v * dt) / H; c.ph += dt; if (c.y > 1.02) { c.y = -0.02; c.x = Math.random(); }
     gN.globalAlpha = c.a; gN.fillStyle = '#fff'; const x = Math.round(c.x * W + Math.sin(c.ph) * 10), y = Math.round(c.y * H);
     gN.fillRect(x, y, c.s, c.s); gN.globalAlpha = c.a * 0.5; gN.fillRect(x - 1, y + 1, c.s + 2, c.s - 2); gN.fillRect(x + 1, y - 1, c.s - 2, c.s + 2);
-  }
-  gN.globalAlpha = 0.55;
-  for (const b of burbs) {
-    b.y -= (b.v * dt) / H; b.ph += dt * 0.8; if (b.y < -0.1) { b.y = 1.08; b.x = Math.random(); }
-    if (bubImg.complete && bubImg.naturalWidth) gN.drawImage(bubImg, b.x * W + Math.sin(b.ph) * 14 - b.s / 2, b.y * H, b.s, b.s);
   }
   gN.globalAlpha = 1;
 }
@@ -1122,10 +1213,19 @@ setInterval(() => {
 /* ====================== interfaz: utilidades ====================== */
 let tabActual = 'casa', bloqueo = false, cineActivo = false;
 const rel = (ev) => { const r = cont.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+const colaToast = []; let toastVivo = false;
 function toast(txt, mal = false) {
-  const t = document.createElement('div'); t.className = 'toast' + (mal ? ' mal' : ''); t.textContent = txt;
-  $('#toasts').appendChild(t); setTimeout(() => t.remove(), 3500);
-  while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
+  if (colaToast.length && colaToast[colaToast.length - 1][0] === txt) return;
+  colaToast.push([txt, mal]); if (colaToast.length > 4) colaToast.shift();
+  if (!toastVivo) sigToast();
+}
+function sigToast() {
+  const it = colaToast.shift(); if (!it) { toastVivo = false; return; }
+  toastVivo = true;
+  const box = $('#toasts'), t = document.createElement('div'); t.className = 'toast' + (it[1] ? ' mal' : ''); t.textContent = it[0];
+  const enCasa = tabActual === 'casa' && !minijugando; box.classList.toggle('abajo', !enCasa);
+  box.style.top = enCasa ? ($('#hud').offsetHeight + 8) + 'px' : ''; box.innerHTML = ''; box.appendChild(t);
+  setTimeout(() => { t.remove(); setTimeout(sigToast, 160); }, 2300);
 }
 let modalP = Promise.resolve();
 function modal(html, botones, { cerrarFuera = false } = {}) {
@@ -1778,6 +1878,53 @@ async function abrirRegalo(t) {
   await modal(`<div class="estrella-grande">${ic('regalo')}</div><h3>¡Regalo!</h3>${html}${extra}`, [{ t: '¡Gracias!', cls: '' }]);
 }
 const regaloAcc = { regalo: (d) => abrirRegalo(d.t) };
+/* ---- fondo navideño de los minijuegos: cielo, colinas nevadas, pinos con luces, nieve; parallax suave ---- */
+const fondoMj = (() => {
+  const cv = document.createElement('canvas'); cv.id = 'mjfondo'; $('#mj').insertBefore(cv, $('#mjc'));
+  const g = cv.getContext('2d'); let W = 0, H = 0, capas = [], raf = 0, t0 = 0, copos2 = [], estr = [];
+  const mk = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
+  const LUCES = ['#ff5a5a', '#ffd24a', '#6fe0ff', '#7dff9a', '#ff8ee0'];
+  function pino(x, y, s, g2, luces) { // y = base del tronco
+    g2.fillStyle = '#6b4226'; g2.fillRect(x - 4 * s, y - 10 * s, 8 * s, 12 * s);
+    const tiers = [[34, 38, 14], [27, 34, 38], [19, 30, 60]];
+    tiers.forEach(([hw, hh, yy], i) => {
+      const by = y - yy * s;
+      g2.fillStyle = '#1f7a4a'; g2.strokeStyle = '#10285a'; g2.lineWidth = Math.max(1.5, 2 * s);
+      g2.beginPath(); g2.moveTo(x - hw * s, by); g2.lineTo(x, by - hh * s); g2.lineTo(x + hw * s, by); g2.closePath(); g2.fill(); g2.stroke();
+      g2.fillStyle = '#fff'; g2.beginPath(); g2.moveTo(x - hw * 0.45 * s, by - hh * 0.55 * s); g2.lineTo(x, by - hh * s); g2.lineTo(x + hw * 0.45 * s, by - hh * 0.55 * s); g2.lineTo(x + hw * 0.2 * s, by - hh * 0.42 * s); g2.lineTo(x, by - hh * 0.58 * s); g2.lineTo(x - hw * 0.2 * s, by - hh * 0.42 * s); g2.closePath(); g2.fill();
+      if (luces) for (let k = 0; k < 3; k++) { g2.fillStyle = LUCES[(i * 3 + k) % 5]; g2.beginPath(); g2.arc(x + (k - 1) * hw * 0.5 * s, by - (0.18 + (k % 2) * 0.1) * hh * s, 2.6 * s, 0, 7); g2.fill(); }
+    });
+    g2.fillStyle = '#ffd24a'; g2.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - 1.57, r = i % 2 ? 3 * s : 7 * s; g2.lineTo(x + Math.cos(a) * r, y - 98 * s + Math.sin(a) * r); } g2.closePath(); g2.fill();
+  }
+  function colinas(g2, w, h, base, amp, per, fase, col, borde) {
+    g2.fillStyle = col; g2.beginPath(); g2.moveTo(0, h);
+    for (let x = 0; x <= w; x += 6) g2.lineTo(x, base + Math.sin(x / w * Math.PI * 2 * per + fase) * amp + Math.sin(x / w * Math.PI * 2 * per * 2 + fase * 2) * amp * 0.3);
+    g2.lineTo(w, h); g2.closePath(); g2.fill(); g2.strokeStyle = borde; g2.lineWidth = 3; g2.stroke();
+  }
+  function construir() {
+    W = cv.width = cont.clientWidth; H = cv.height = cont.clientHeight; const TW = Math.round(W * 1.6);
+    capas = [
+      { v: 5, c: mk(TW, H, (g2, w, h) => colinas(g2, w, h, h * 0.6, 20, 2, 0.5, '#dff1ff', '#9cc6ee')) },
+      { v: 10, c: mk(TW, H, (g2, w, h) => { colinas(g2, w, h, h * 0.69, 24, 3, 2, '#f4fbff', '#a9cff0'); for (let i = 0; i < 7; i++) pino((i + 0.5) * w / 7, h * 0.69 + Math.sin((i + 0.5) / 7 * 18.85 + 2) * 24, 0.55, g2, false); }) },
+      { v: 18, c: mk(TW, H, (g2, w, h) => { colinas(g2, w, h, h * 0.8, 16, 2, 4, '#ffffff', '#b7d7f5'); for (let i = 0; i < 5; i++) pino((i + 0.3 + (i % 2) * 0.3) * w / 5, h * 0.8 + 4, 0.95 + (i % 3) * 0.12, g2, true); }) },
+    ];
+    estr = Array.from({ length: 26 }, () => ({ x: Math.random() * W, y: Math.random() * H * 0.45, p: Math.random() * 6, s: Math.random() < 0.3 ? 3 : 2 }));
+    copos2 = Array.from({ length: 36 }, () => ({ x: Math.random() * W, y: Math.random() * H, v: 24 + Math.random() * 40, s: Math.random() < 0.3 ? 4 : 3, ph: Math.random() * 6 }));
+  }
+  function dibujar(now) {
+    raf = requestAnimationFrame(dibujar);
+    if (!capas.length || W !== cont.clientWidth || H !== cont.clientHeight) construir();
+    const t = (now - t0) / 1000;
+    const cielo = g.createLinearGradient(0, 0, 0, H); cielo.addColorStop(0, '#12327a'); cielo.addColorStop(0.45, '#2a79d0'); cielo.addColorStop(0.8, '#8fd4ff'); cielo.addColorStop(1, '#d8f1ff');
+    g.fillStyle = cielo; g.fillRect(0, 0, W, H);
+    for (const s of estr) { g.globalAlpha = 0.4 + 0.5 * Math.max(0, Math.sin(t * 1.6 + s.p)); g.fillStyle = '#fff'; g.fillRect(s.x, s.y, s.s, s.s); }
+    g.globalAlpha = 1;
+    for (const l of capas) { const o = (t * l.v) % l.c.width; g.drawImage(l.c, -o, 0); g.drawImage(l.c, l.c.width - o, 0); }
+    g.fillStyle = '#eaf6ff'; g.fillRect(0, H * 0.9, W, H * 0.1);
+    g.fillStyle = '#fff'; for (const c of copos2) { c.y += c.v / 60; if (c.y > H) { c.y = -4; c.x = Math.random() * W; } g.fillRect(Math.round(c.x + Math.sin(t + c.ph) * 8), Math.round(c.y), c.s, c.s); }
+  }
+  return { on() { if (raf) return; t0 = performance.now(); capas = []; raf = requestAnimationFrame(dibujar); }, off() { cancelAnimationFrame(raf); raf = 0; } };
+})();
 
 /* ====================== minijuegos ====================== */
 // Pagan Plata según el puntaje, con tope diario (TOPE_PLATA_DIA).
@@ -1813,7 +1960,7 @@ async function jugarMini(id) {
   if (bloqueo || minijugando || !S.mascota) return;
   if (S.stats.dormido) { toast('Tu JBuddy está durmiendo', true); sfx('no'); return; }
   minijugando = true; cancelarModo(); cont.classList.add('enjuego');
-  const mj = $('#mj'); mj.hidden = false; $('#mjdom').innerHTML = '';
+  const mj = $('#mj'); mj.hidden = false; $('#mjdom').innerHTML = ''; fondoMj.on();
   $('#mjtit').textContent = MINIJ[id].n;
   const foto = await obtenerFoto(S.mascota.id, S.mascota.fase);
   const img = new Image(); if (foto) { img.src = foto; try { await img.decode(); } catch { /* sin foto */ } }
@@ -1830,7 +1977,7 @@ async function jugarMini(id) {
     const r = await modal(`<div class="estrella-grande">${ic(dio ? 'plata' : 'estrella')}</div><h3>${res.titulo || '¡Muy bien!'}</h3><p>${res.detalle}${nuevo && res.score > 0 ? '<br><b>¡Nuevo récord!</b>' : ''}</p>${dio ? `<div class="recompensa">${ic('plata')} +${dio}</div>` : ''}<p class="chica">Hoy: ${plataHoy()}/${TOPE_PLATA_DIA} de Plata${tope ? '<br>Llegaste al tope diario' : ''}</p>`, [{ t: 'Jugar otra vez', cls: 'menta' }, { t: 'Salir', cls: 'gris' }]);
     seguir = r.i === 0;
   }
-  mj.hidden = true; $('#mjdom').innerHTML = ''; minijugando = false; cont.classList.remove('enjuego');
+  mj.hidden = true; fondoMj.off(); $('#mjdom').innerHTML = ''; minijugando = false; cont.classList.remove('enjuego');
   if (tabActual === 'juegos') pintarJuegos();
 }
 function mjHud(pts, tim, vid) { $('#mjpts').innerHTML = pts; $('#mjtim').innerHTML = tim; $('#mjvid').innerHTML = vid; }
@@ -1875,9 +2022,8 @@ async function juegoAtrapa({ img, W, H }) {
     for (let i = textos.length - 1; i >= 0; i--) { textos[i].t -= dt; textos[i].y -= 60 * dt; if (textos[i].t <= 0) textos.splice(i, 1); }
     // dibujo
     g.save(); g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-    const fondo = g.createLinearGradient(0, 0, 0, H); fondo.addColorStop(0, '#bfe6ff'); fondo.addColorStop(0.7, '#ffe3f0'); fondo.addColorStop(1, '#ffd0e6'); g.fillStyle = fondo; g.fillRect(-20, -20, W + 40, H + 40);
-    g.fillStyle = 'rgba(255,255,255,.8)'; [[0.2, 0.18, 1], [0.7, 0.28, 1.3], [0.45, 0.5, 0.8]].forEach(([a, b, s]) => { const x = a * W + Math.sin(t * 0.3 + a * 9) * 14, y = b * H; g.beginPath(); g.arc(x, y, 30 * s, 0, 7); g.arc(x + 32 * s, y + 6, 24 * s, 0, 7); g.arc(x - 30 * s, y + 8, 22 * s, 0, 7); g.fill(); });
-    g.fillStyle = '#9be8a8'; g.fillRect(-20, PY - 6, W + 40, H - PY + 30); g.fillStyle = '#7fd68f'; g.fillRect(-20, PY - 6, W + 40, 8);
+    g.clearRect(-20, -20, W + 40, H + 40);
+    g.fillStyle = '#ffffff'; g.fillRect(-20, PY - 6, W + 40, H - PY + 30); g.fillStyle = '#b7d7f5'; g.fillRect(-20, PY - 6, W + 40, 4);
     for (const it of items) {
       g.save(); g.translate(it.x, it.y); g.rotate(it.rot * 0.3);
       if (it.tipo === 'pincho') { g.fillStyle = '#4a3560'; g.strokeStyle = '#2a1c3a'; g.lineWidth = 3; g.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + it.rot, r = i % 2 ? 17 : 31; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ff5a7a'; g.beginPath(); g.arc(-6, -3, 4, 0, 7); g.arc(6, -3, 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(-7, 6, 14, 3); }
@@ -2110,7 +2256,7 @@ async function aparecerPet() {
 let idleT = rnd(6, 10);
 function animarPet(dt, t) {
   const pet = P, st = S.stats, dorm = !!st.dormido;
-  pet.mixer.update(dt);
+  pet.mixer.update(dt); animarIdle(pet, dt, t, dorm);
   pet.sqv += (-pet.sq * 230 - pet.sqv * 10) * dt; pet.sq += pet.sqv * dt;
   if (pet.jy > 0 || pet.jv > 0) { pet.jv -= 22 * dt; pet.jy += pet.jv * dt; if (pet.jy <= 0) { pet.jy = 0; pet.jv = 0; } }
   pet.root.position.y = pet.jy;

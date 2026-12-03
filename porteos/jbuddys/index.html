@@ -412,6 +412,7 @@ p.nota{margin:-4px 2px 10px;font-size:13.5px;color:var(--tinta2);line-height:1.2
 
 
 
+
 /* ====================== piel JXMod: Navidad + Frutiger Aero + pixel art ====================== */
 :root{
   --navy:#10285a; --aqua:#35b4f5; --aqua-d:#1b7fd0; --hielo:#e6f5ff;
@@ -569,7 +570,7 @@ h3.sec{color:#fff;text-shadow:var(--ol);font-weight:900}
 .toques i{border:2px solid var(--navy)}
 .toques i.on{background:#ffc933}
 /* nieve y burbujas sobre todo */
-#nieve{position:absolute;inset:0;width:100%;height:100%;z-index:55;pointer-events:none}
+#nieve{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 /* amigos pixel que caminan por la barra */
 #amigos{position:absolute;left:0;right:0;bottom:calc(var(--tabs) - 6px + env(safe-area-inset-bottom));height:74px;z-index:11;pointer-events:none;overflow:hidden}
 .amigo{position:absolute;bottom:0;width:72px;height:72px;background:url(ui/amigos_px.png) 0 0 no-repeat;background-size:2304px 1944px;image-rendering:pixelated;will-change:transform}
@@ -585,6 +586,13 @@ h3.sec{color:#fff;text-shadow:var(--ol);font-weight:900}
 #mjx{padding:4px 10px;font-size:14px}
 #mjtit{font-size:15px;line-height:1.05;text-align:center}
 .panel h2 svg{color:#ffd24a}
+
+#toasts{z-index:60}
+#toasts.abajo{top:auto!important;bottom:calc(var(--tabs) + 92px + env(safe-area-inset-bottom))}
+.toast{animation:toast 2.3s both}
+#dock{padding:10px 6px 12px}
+.acc span.t{display:block;margin-top:8px;line-height:1.1;padding-bottom:2px}
+#mjfondo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 </style>
 </head>
 <body>
