@@ -263,12 +263,12 @@ async function jbIA(req, env, r) {
   if (r === 'voz' && req.method === 'GET') {
     const m = jbLimpio(url.searchParams.get('m'), 40), t = jbLimpio(url.searchParams.get('t'), 300).trim();
     if (!t || !JB_PERSONAS[m]) return json({ error: 'pedido inválido' }, 400);
-    const c = caches.default, ck = new Request('https://cache.rezobox/jb/voz/' + m + '/' + (await huella(m + '|' + t)).slice(0, 40));
+    const c = caches.default, ck = new Request('https://cache.rezobox/jb/voz2/' + m + '/' + (await huella(m + '|' + t)).slice(0, 40));
     const hit = await c.match(ck); if (hit) return new Response(hit.body, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'public, max-age=604800', 'X-Voz': hit.headers.get('X-Voz') || 'propia', 'Access-Control-Expose-Headers': 'X-Voz', ...CORS } });
     const lim = await iaCupo(env, ip, 'v'); if (lim) return json({ error: 'sin voz por hoy' }, 429);
     let wav = null, cual = 'propia';
     if (env.GEMINI_KEY && VERITY_GEMINI_VOCES.some((mo) => GEM_AGOTADO.get(mo) !== hoy()) && (await gemCupo(env, 'gv'))) {
-      const p = jbPersona(m), cuerpo = { contents: [{ parts: [{ text: `Say it in Spanish, in the voice of ${p[1]}, like a cute cartoon pet: ` + t }] }],
+      const p = jbPersona(m), cuerpo = { contents: [{ parts: [{ text: `Say it like ${p[1]}: "${t}"` }] }],
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: p[0] } } } } };
       for (const mo of VERITY_GEMINI_VOCES) { try { const o = await gemini(env, mo, cuerpo, 25000); if (o && o.audio) { wav = wavLiviano(verityWav(o.audio.inlineData.data, o.audio.inlineData.mimeType)); break; } } catch (e) {} }
     }
