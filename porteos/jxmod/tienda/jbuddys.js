@@ -43,7 +43,16 @@ function resumen(datos) {
   const mascotas = (Array.isArray(d.mascotas) ? d.mascotas : []).slice(0, 64).map((m) => ({
     id: String(m.id || '').slice(0, 40), fase: Math.max(1, Math.min(3, m.fase | 0 || 1)), nombre: String(m.nombre || '').slice(0, 24), nivel: Math.max(1, m.nivel | 0 || 1),
   }));
-  return { activa: String(d.activa || (mascotas[0] && mascotas[0].id) || ''), mascotas, deco: d.deco && typeof d.deco === 'object' ? d.deco : {}, monedas: d.monedas | 0 };
+  // (cada uno tiene un solo JBuddy: «mascota»; las 6 habilidades van de 0 a 100, para las batallas en JXMod)
+  if (d.mascota && typeof d.mascota === 'object' && d.mascota.id) {
+    const m = d.mascota; const h = d.habilidades && typeof d.habilidades === 'object' ? d.habilidades : {};
+    const uno = { id: String(m.id).slice(0, 40), fase: Math.max(1, Math.min(3, m.fase | 0 || 1)), nombre: String(m.nombre || '').slice(0, 24), nivel: Math.max(1, m.nivel | 0 || 1) };
+    if (!mascotas.some((x) => x.id === uno.id)) mascotas.unshift(uno); else mascotas.splice(mascotas.findIndex((x) => x.id === uno.id), 1, uno);
+    d.activa = uno.id;
+    d.habilidades = Object.fromEntries(['fuerza', 'velocidad', 'defensa', 'energia', 'carisma', 'suerte'].map((k) => [k, Math.max(0, Math.min(100, h[k] | 0))]));
+  }
+  const adornos = d.adornos && Array.isArray(d.adornos.puestos) ? d.adornos.puestos.slice(0, 12).map((x) => String(x).slice(0, 40)) : [];
+  return { activa: String(d.activa || (mascotas[0] && mascotas[0].id) || ''), mascotas, habilidades: d.habilidades || null, adornos, deco: d.deco && typeof d.deco === 'object' ? d.deco : {}, oro: d.oro | 0, monedas: d.plata | 0 || d.monedas | 0 };
 }
 
 async function api(req, env, r) {
