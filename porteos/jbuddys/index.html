@@ -418,6 +418,8 @@ p.nota{margin:-4px 2px 10px;font-size:13.5px;color:var(--tinta2);line-height:1.2
 
 
 
+
+
 /* ====================== piel JXMod: Navidad + Frutiger Aero + pixel art ====================== */
 :root{
   --navy:#10285a; --aqua:#35b4f5; --aqua-d:#1b7fd0; --hielo:#e6f5ff;
@@ -636,6 +638,8 @@ html.ancho #juego{box-shadow:0 0 0 5px #10285a,0 0 0 8px rgba(255,255,255,.55),0
 #juego.visor #hud,#juego.visor #dock,#juego.visor #amigos,#juego.visor #tabs{visibility:hidden;pointer-events:none}
 
 
+
+
 /* ===== HUD de mascota virtual: botones redondos de vidrio con íconos propios ===== */
 #hud{height:150px;padding:0!important}
 #hud .stats{display:none!important}
@@ -710,6 +714,22 @@ html.ancho #juego{box-shadow:0 0 0 5px #10285a,0 0 0 8px rgba(255,255,255,.55),0
 #juego.enPanel #dock .acc,#juego.enPanel #derecha .acc{pointer-events:none}
 .panel{padding-top:calc(38px + env(safe-area-inset-top))}
 .panel.mitad{padding-top:calc(36px + env(safe-area-inset-top))}
+
+#hud .fila1{top:100px}
+#hud .chip.pet{height:52px;padding:0 8px 0 4px}
+#hud .chip.pet .info{gap:0;min-width:0}
+#hud .chip.pet .info b{font-size:15px;line-height:1.15}
+#hud .chip.pet .info small{font-size:11px;line-height:1.1}
+#hud .chip.pet .xp{height:8px;margin-top:3px}
+#dock,#derecha{top:160px}
+#juego.corto #dock,#juego.corto #derecha{gap:3px;top:156px}
+#juego.corto .acc .bola{width:48px;height:48px}
+#juego.corto .acc .bola svg{width:35px;height:35px}
+#juego.corto .acc{width:58px}
+#juego.corto .acc span.t{font-size:10.5px;margin-top:4px}
+#juego.corto .bd{top:-7px;right:-9px;min-width:22px;height:19px;font-size:10.5px}
+.panel::before{margin-top:calc(-38px - env(safe-area-inset-top))!important;margin-bottom:12px!important}
+.panel.mitad::before{margin-top:calc(-36px - env(safe-area-inset-top))!important;margin-bottom:10px!important}
 </style>
 </head>
 <body>

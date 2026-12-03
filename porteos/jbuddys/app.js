@@ -45,6 +45,7 @@ function ajustarEscala() {
   const s = el.style;
   s.position = 'absolute'; s.margin = '0'; s.width = '390px'; s.height = (H / k) + 'px'; s.top = '0'; s.left = ((W - Wf) / 2) + 'px';
   s.transformOrigin = '0 0'; s.transform = `scale(${Wf / 390})`; s.maxWidth = 'none';
+  el.classList.toggle('corto', ESC.H < 790);
   document.documentElement.classList.toggle('ancho', Wf < W - 8);
   try { encuadrar(); ajustarFx(); ajustarNieve(); } catch (e) { /* todavía no cargó la escena */ }
 }

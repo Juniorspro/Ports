@@ -1027,7 +1027,7 @@ function disposeTree(o) {
   });
 }
 
-export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, sonido = true, sinManga = false } = {}) {
+export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, sonido = true } = {}) {
   inyectarCSS();
   const dbg = typeof window !== 'undefined' && window.__jbcDebug ? (window.__jbc = { pet: null, beat: 'init', sim: 0, taps: 0, frames: 0, fps: 0, errors: [] }) : null;
   const cs = getComputedStyle(contenedor), oldPos = contenedor.style.position; if (cs.position === 'static') contenedor.style.position = 'relative';
@@ -1144,7 +1144,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
 
   /* ---------- manga ---------- */
   setBeat('manga');
-  if (!soloHuevo && !sinManga) {
+  if (!soloHuevo) {
     const mp = crearMangaIntro(root, A, mangaCtrl);
     mangaCtrl.layer.addEventListener('pointerdown', () => mangaCtrl.advance());
     await Promise.race([mp, fin$]);
@@ -1252,8 +1252,8 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
       await tw(9.4, k => {
         const e = lerp(k, eio(k), .45); C.z = lerp(z0, z1, e);
         const glance = sstep(.27, .34, k) * (1 - sstep(.5, .57, k)); if (dbg && glance > .5) dbg.beat = 'lookdown'; else if (dbg && k > .6 && !jumped) dbg.beat = 'walk2';
-        C.yaw = .07 * Math.sin(k * 5) - sstep(.5, .96, k) * .17; C.pitch = -.04 + .025 * Math.sin(k * 7) - glance * .92 + sstep(.6, .9, k) * -.04;
-        if (k > .86 && !jumped) { jumped = true; boxHop.t = 0; setBeat('jump'); }
+        C.yaw = .07 * Math.sin(k * 5) - sstep(.5, .9, k) * .1; C.pitch = -.04 + .025 * Math.sin(k * 7) - glance * .92 - sstep(.72, .92, k) * .17;
+        if (k > .84 && !jumped) { jumped = true; boxHop.t = 0; setBeat('jump'); }
       });
       chk();
       /* ---- 3) la caja salta, el jugador frena y se gira ---- */

@@ -97,6 +97,7 @@ fn main() {
             println!("{n} camina {:.2} m/s correr {} táctico {}: {}", hv(&j), j.jg.ent.correr, j.jg.ent.tactico, boca(&j)); foto(&mut m, &format!("{nn}_2_camina"));
             j.dedo_mueve(1, px, py - hf * 0.22, hf); paso(&mut j, &mut m, 50);
             println!("{n} corre {:.2} m/s correr {} táctico {} tac_k {:.2}: {}", hv(&j), j.jg.ent.correr, j.jg.ent.tactico, j.jug.tac_k, boca(&j)); foto(&mut m, &format!("{nn}_3_corre"));
+            println!("   lua: {}", j.gmod_lua_texto("local w = LocalPlayer():GetActiveWeapon() return tostring(w.RunSightsPos)..' run0 '..tostring(w.JXRun0)..' iron '..tostring(w:GetIronsights())..' pos '..tostring(w.IronSightsPos)..' ang '..tostring(w.IronSightsAng)"));
             for k in 0..4 { paso(&mut j, &mut m, 4); println!("   corre +{}: {}", (k + 1) * 4, boca(&j)); }
             j.dedo_mueve(1, px, py - hf * 0.42, hf); paso(&mut j, &mut m, 50);
             println!("{n} táctico {:.2} m/s correr {} táctico {} tac_k {:.2}: {}", hv(&j), j.jg.ent.correr, j.jg.ent.tactico, j.jug.tac_k, boca(&j)); foto(&mut m, &format!("{nn}_4_tactico"));
