@@ -73,7 +73,7 @@ function auto(c1) { return icono(38, 17, (g) => { g.forma((c) => { c.moveTo(1.5,
 export const jugar = (args) => ejecutar(args, {
   id: 'carrera', titulo: 'Carrera de vereda',
   ayuda: ['Tocá para saltar: mantené para saltar más alto.', 'Deslizá hacia abajo para agacharte. ¡Juntá monedas!'],
-  plata: (p) => p / 30,
+  plata: (p) => p / 25,
   crear(M) {
     const sky = cielo(), capas = [{ t: lejos(), f: .06, o: 0 }, { t: medio(), f: .16, o: 0 }, { t: cerca(), f: .42, o: 0 }, { t: props(), f: .8, o: 0 }];
     const cono_ = cono(), caja_ = caja(), cajas_ = cajas(), charco_ = charco(), pj = [pajaro(0), pajaro(1)];
@@ -108,8 +108,8 @@ export const jugar = (args) => ejecutar(args, {
         case 2: c(x0, 'cajas'); arco(x0 - 20, 5, 62); ancho = 56; break;
         case 3: c(x0, 'charco'); arco(x0 - 6, 4, 34); ancho = 44; break;
         case 4: S.obs.push({ x: x0, tipo: 'pajaro', w: 16, h: 12, y: GY - 24 }); hilo(x0 + 24, 3); ancho = 36; break;
-        case 5: c(x0, 'cono'); c(x0 + 22, 'cono'); arco(x0 - 8, 5, 44); ancho = 60; break;
-        case 6: c(x0, 'caja'); c(x0 + 30 + dif * 6, 'cono'); ancho = 56; break;
+        case 5: c(x0, 'cono'); c(x0 + 26, 'cono'); arco(x0 - 8, 5, 44); ancho = 64; break;
+        case 6: c(x0, 'caja'); c(x0 + 40 + dif * 8, 'cono'); ancho = 64; break;
         default: hilo(x0, 5); ancho = 56; break;
       }
       return ancho;

@@ -40,14 +40,14 @@ export async function jugar({ contenedor, mascota, sonido }) {
   [[1.6, 0xff8fc2, 0.4], [2.05, 0xffe27a, 0.3], [2.45, 0x8ad3ff, 0.5]].forEach(([x, c, h]) => J.malla(new THREE.BoxGeometry(0.34, h, 0.34), J.mat(c, 0.6), x, 3.44 + h / 2, BZ + 0.25));
 
   // ---- aro ----
-  const R = 0.5, RIM_DZ = 0.62;
+  const R = 0.55, RIM_DZ = 0.66;
   const aro = new THREE.Group(); scene.add(aro);
   J.malla(new THREE.BoxGeometry(1.9, 1.25, 0.08), J.mat(0xffffff, 0.35), 0, 0.3, 0, { padre: aro });
   J.malla(new THREE.BoxGeometry(1.9, 0.06, 0.1), J.mat(0xff7aa8, 0.4), 0, 0.93, 0, { padre: aro, cast: false });
   J.malla(new THREE.BoxGeometry(0.6, 0.42, 0.1), J.mat(0xff7aa8, 0.4), 0, 0.05, 0.03, { padre: aro, cast: false });
   J.malla(new THREE.BoxGeometry(0.1, 0.1, RIM_DZ - R + 0.05), J.mat(0xff7a3c, 0.4, 0.3), 0, 0, (RIM_DZ - R) / 2 + 0.03, { padre: aro, cast: false });
   const rim = J.malla(new THREE.TorusGeometry(R, 0.04, 8, 28), J.mat(0xff6a2c, 0.35, 0.3), 0, 0, RIM_DZ, { padre: aro, cast: false }); rim.rotation.x = Math.PI / 2;
-  const red = J.malla(new THREE.CylinderGeometry(R, 0.28, 0.55, 14, 3, true), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.85 }), 0, -0.28, RIM_DZ, { padre: aro, cast: false });
+  const red = J.malla(new THREE.CylinderGeometry(R, 0.3, 0.55, 14, 3, true), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.85 }), 0, -0.28, RIM_DZ, { padre: aro, cast: false });
   const H = { x: 0, y: 3.2, tx: 0, ty: 3.2 };
   const aplicarAro = () => aro.position.set(H.x, H.y, BZ + 0.06);
   aplicarAro();
@@ -83,14 +83,14 @@ export async function jugar({ contenedor, mascota, sonido }) {
       const subida = -p.vy;
       if (subida < 500 || p.dist < 30) { J.hud.toast('¡Deslizá hacia arriba!', 900); return; }
       const b = mano; b.estado = 'vuela'; b.rimHit = false; b.vida = 0;
-      const ang = 0.9; // elevación fija ~52 grados
+      const ang = 1.1; // elevación fija ~63 grados: entra en caída
       const pw = clamp((subida - 500) / 2400, 0, 1);
       const v0 = 8.5 + pw * 7;
       // dirección horizontal pedida y la ideal hacia el aro
       const dx = H.tx * 0 + H.x - b.p.x, dz = (BZ + 0.06 + RIM_DZ) - b.p.z, D = Math.hypot(dx, dz), dy = H.y - b.p.y;
       const den = 2 * Math.cos(ang) ** 2 * (D * Math.tan(ang) - dy);
       const vIdeal = den > 0 ? Math.sqrt(-G * D * D / den) : v0;
-      const vel = vIdeal + (v0 - vIdeal) * 0.5;
+      const vel = vIdeal + (v0 - vIdeal) * 0.3;
       const yawIdeal = Math.atan2(dx, -dz), yawPed = clamp(Math.atan2(p.vx, subida) * 1.1, -0.5, 0.5);
       const yaw = yawIdeal + (yawPed - yawIdeal) * 0.55 * 0 + (yawPed * 0.6);
       const vh = vel * Math.cos(ang);
@@ -128,6 +128,11 @@ export async function jugar({ contenedor, mascota, sonido }) {
           if (vn < 0) { b.v.addScaledVector(tmpN, -(1.55) * vn); b.v.multiplyScalar(0.96); J.sfx.tono(700 + Math.random() * 200, 0.08, { tipo: 'triangle', vol: 0.12 }); if (!b.rimHit) J.chispas(rimQ, 3, { vel: 1.5 }); b.rimHit = true; }
         }
       }
+    }
+    // imán suave: si baja cerca del aro, lo guía hacia el centro
+    if (b.v.y < 0 && b.p.y > H.y - 0.05 && b.p.y < H.y + 1.6) {
+      const dx = H.x - b.p.x, dz = BZ + 0.06 + RIM_DZ - b.p.z, d = Math.hypot(dx, dz);
+      if (d < 1.1 && d > 0.02) { const k = Math.min(1, d / 0.4) * 9 * dt; b.v.x += dx / d * k * Math.min(d, 1); b.v.z += dz / d * k * Math.min(d, 1); }
     }
     // puntaje: cruza el plano del aro hacia abajo estando adentro
     if (b.prevY > H.y && b.p.y <= H.y && !b.cruzo) { b.cruzo = true; (J.dbg ||= []).push([+(b.p.x - H.x).toFixed(2), +(b.p.z - (BZ + 0.06 + RIM_DZ)).toFixed(2), b.rimHit]); }
