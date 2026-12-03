@@ -963,12 +963,12 @@ function crearCaja(scene, T, P) {
   const fl = mkFlap('left', 0, -Wz / 2, 0, .1425, Wd, .285, 'x', -1, .007), fr = mkFlap('right', 0, Wz / 2, 0, -.1425, Wd, .285, 'x', 1, .007);
   fl.mark.position.set(0, .004, .1); fr.mark.position.set(0, .004, -.1);
   add(boxG(Wd * .9, .003, .075, 1), tape, 0, .0045, .12, fl.mesh);
-  const MAXA = { front: 200, back: 142, left: 120, right: 120 };
+  const MAXA = { front: 200, back: 142, left: 104, right: 104 };
   O.flaps = flaps; O.flapOpen = { front: 0, back: 0, left: 0, right: 0 };
   O.setFlap = (name, k, wob = 0) => { const f = flaps[name], a = (k * MAXA[name] + wob) * DEG * f.sgn; if (f.ax === 'z') f.piv.rotation.z = a; else f.piv.rotation.x = a; O.flapOpen[name] = k; };
   // huevo
   const map = texHuevo(); O.texs.push(map);
-  const eggMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map, roughness: .36, emissive: new THREE.Color('#ffd9a8'), emissiveMap: map, emissiveIntensity: .3, envMapIntensity: 1 }); O.mats.push(eggMat); O.eggMat = eggMat;
+  const eggMat = new THREE.MeshStandardMaterial({ color: '#efe4da', map, roughness: .45, emissive: new THREE.Color('#ffd9a8'), emissiveMap: map, emissiveIntensity: .3, envMapIntensity: 1 }); O.mats.push(eggMat); O.eggMat = eggMat;
   const eg = G(eggGeo()); O.egg = new THREE.Group(); O.egg.position.set(0, .0, 0); inner.add(O.egg);
   const eggMesh = new THREE.Mesh(eg, eggMat); eggMesh.castShadow = true; O.egg.add(eggMesh); O.eggMesh = eggMesh;
   // grietas
@@ -980,7 +980,7 @@ function crearCaja(scene, T, P) {
     for (const pass of [0, 1, 2]) for (const p of O.cracks) {
       if (p.cur <= .001) continue; const lim = p.cur * p.len; x.beginPath(); x.moveTo(p.pts[0][0], p.pts[0][1]); let acc = 0;
       for (let i = 1; i < p.pts.length; i++) { const a = p.pts[i - 1], b = p.pts[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (acc + d >= lim) { const f = (lim - acc) / d; x.lineTo(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f); break; } x.lineTo(b[0], b[1]); acc += d; }
-      if (pass === 0) { x.lineWidth = 13 * p.w; x.strokeStyle = 'rgba(255,225,150,.22)'; } else if (pass === 1) { x.lineWidth = 6.5 * p.w; x.strokeStyle = 'rgba(95,55,60,.95)'; } else { x.lineWidth = 2.6 * p.w; x.strokeStyle = 'rgba(255,244,190,1)'; }
+      if (pass === 0) { x.lineWidth = 13 * p.w; x.strokeStyle = 'rgba(255,225,150,.22)'; } else if (pass === 1) { x.lineWidth = 9 * p.w; x.strokeStyle = 'rgba(80,42,52,.95)'; } else { x.lineWidth = 3.2 * p.w; x.strokeStyle = 'rgba(255,244,190,1)'; }
       x.stroke();
     }
     O.ctex.needsUpdate = true;
@@ -1009,7 +1009,8 @@ const CSS2 = () => {
 .jbc-prompt .s{color:#fff;text-shadow:0 0 6px #19a6ff,0 2px 3px #06306e}
 .jbc-prompt .s i.on{text-shadow:0 0 10px #ffe36b,0 0 4px #fff}
 .jbc-btn{--h:calc(var(--u)*17);${pill('oro_px.png', 720, 72, 50, 144)}padding:0 calc(var(--h)*.2) 0 calc(var(--h)*.1);color:#fff;font:900 calc(var(--h)*.46) "Trebuchet MS","Segoe UI",system-ui,sans-serif;letter-spacing:.03em;text-shadow:0 2px 0 #8a4a00,0 0 6px rgba(120,60,0,.7);-webkit-text-stroke:calc(var(--u)*.35) #7a3d00;paint-order:stroke fill;box-shadow:none;filter:drop-shadow(0 4px 8px rgba(40,10,0,.5));white-space:nowrap}
-.jbc-btn.on{animation:jbcBtn .6s cubic-bezier(.2,1.6,.4,1) forwards,jbcPulse 1.3s .6s ease-in-out infinite}
+@keyframes jbcPulseB{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.06)}}
+.jbc-btn.on{animation:jbcBtn .6s cubic-bezier(.2,1.6,.4,1) forwards,jbcPulseB 1.3s .6s ease-in-out infinite}
 .jbc-title small{color:#fff;text-shadow:0 0 calc(var(--u)*3) #19a6ff,0 2px 0 #0b3b86,0 2px 6px rgba(0,0,0,.5);-webkit-text-stroke:calc(var(--u)*.3) #0b3b86;paint-order:stroke fill}
 .jbc-title b{color:#fff;-webkit-text-stroke:calc(var(--u)*1.2) #0b3b86;paint-order:stroke fill;text-shadow:0 calc(var(--u)*1.2) 0 #1479d6,0 calc(var(--u)*2.4) calc(var(--u)*4) rgba(0,20,60,.6),0 0 calc(var(--u)*8) rgba(110,220,255,.9)}
 `;
@@ -1026,9 +1027,9 @@ function disposeTree(o) {
   });
 }
 
-export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, sonido = true } = {}) {
+export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, sonido = true, sinManga = false } = {}) {
   inyectarCSS();
-  const dbg = typeof window !== 'undefined' && window.__jbcDebug ? (window.__jbc = { beat: 'init', sim: 0, taps: 0, frames: 0, fps: 0, errors: [] }) : null;
+  const dbg = typeof window !== 'undefined' && window.__jbcDebug ? (window.__jbc = { pet: null, beat: 'init', sim: 0, taps: 0, frames: 0, fps: 0, errors: [] }) : null;
   const cs = getComputedStyle(contenedor), oldPos = contenedor.style.position; if (cs.position === 'static') contenedor.style.position = 'relative';
   const root = document.createElement('div'); root.className = 'jbc-root'; contenedor.appendChild(root);
   const A = crearAudio(sonido); A.init();
@@ -1045,6 +1046,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
   const tweens = [];
   const tw = (dur, fn) => new Promise(res => { if (dead) return res(); tweens.push({ t: 0, dur, fn, res }); });
   const chk = () => { if (dead) throw END; };
+  const sw = s => tw(s, () => { });
   const lookAngles = (from, to) => { const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z; return [Math.atan2(-dx, -dz), Math.atan2(dy, Math.hypot(dx, dz))]; };
 
   /* ---------- UI base ---------- */
@@ -1097,12 +1099,12 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     scene.add(sun, sun.target);
     const fill = new THREE.DirectionalLight('#9aa6ff', .55); fill.position.set(30, 18, 10); scene.add(fill);
     const shopL = [-22, -27].map(z => { const l = new THREE.PointLight('#ffb25a', 3, 9, 1.4); l.position.set(3.9, 2.3, z); scene.add(l); return l; });
-    const reveL = new THREE.PointLight('#fff1dc', 0, 6, 1.4); reveL.position.set(1.7, 1.5, -24); scene.add(reveL);
+    const reveL = new THREE.PointLight('#fff1dc', 0, 5, 1.6); reveL.position.set(1.7, 1.5, -24); scene.add(reveL);
     // post
     const rt = new THREE.WebGLRenderTarget(W * dpr, H * dpr, { type: THREE.HalfFloatType, samples: 2 });
     const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(dpr); composer.setSize(W, H);
     composer.addPass(new RenderPass(scene, cam));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .42, .6, .95); composer.addPass(bloom);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .3, .55, .97); composer.addPass(bloom);
     composer.addPass(new OutputPass());
     const finalPass = new ShaderPass(FINAL_SHADER); composer.addPass(finalPass); finalPass.uniforms.uFade.value = 1;
     // actores
@@ -1142,7 +1144,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
 
   /* ---------- manga ---------- */
   setBeat('manga');
-  if (!soloHuevo) {
+  if (!soloHuevo && !sinManga) {
     const mp = crearMangaIntro(root, A, mangaCtrl);
     mangaCtrl.layer.addEventListener('pointerdown', () => mangaCtrl.advance());
     await Promise.race([mp, fin$]);
@@ -1156,7 +1158,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
   const skyU = sky.material.uniforms, palA = {}, palB = {};
   for (const k in PAL_ATARDECER) { palA[k] = new THREE.Color(...PAL_ATARDECER[k]); palB[k] = new THREE.Color(...PAL_PASTEL[k]); }
   const fogA = new THREE.Color('#c98468'), fogB = new THREE.Color('#ffc6d8'), sunA = new THREE.Color('#ffad62'), sunB = new THREE.Color('#ffe2c8');
-  const mixSky = k => { for (const n in palA) skyU[n].value.lerpColors(palA[n], palB[n], k); scene.fog.color.lerpColors(fogA, fogB, k); sun.color.lerpColors(sunA, sunB, k); hemi.intensity = lerp(.6, 1.1, k); renderer.toneMappingExposure = lerp(.9, 1.05, k); };
+  const mixSky = k => { for (const n in palA) skyU[n].value.lerpColors(palA[n], palB[n], k); scene.fog.color.lerpColors(fogA, fogB, k); sun.color.lerpColors(sunA, sunB, k); hemi.intensity = lerp(.6, .95, k); renderer.toneMappingExposure = lerp(.9, 1.05, k); };
   const focus = V3(), bobCam = V3(); let time = 0, lastStep = 0, eggShake = 0, eggPulse = 0, eggState = 'closed', crackStage = 0, glowK = 0, boxHop = { t: -1 }, boxRattle = 0, petState = null, conf = null, tapReady = false, lastTap = -9, last = performance.now(), frames = 0, fpsT = 0, adaptT = 0;
   const flashEl = mk('div', 'jbc-flash'), prompt = mk('div', 'jbc-prompt', root, '<span class="t">Tocá el huevo</span><span class="s"><i>●</i><i>●</i><i>●</i></span>'), handEl = mk('div', 'jbc-hand', root, '👆');
   const title = mk('div', 'jbc-title'), btn = mk('button', 'jbc-btn', root, '¡Es tuyo!'), confC = mk('canvas', 'jbc-confetti');
@@ -1187,7 +1189,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     fx.update(dt, ps); spk.update(dt, ps); dust.update(dt, ps); R.deco.update(dt, time, cam, ps);
     if (petState) updPet(dt);
     if (conf) updConf(dt);
-    if (R.rays) { R.rays.rotation.y += dt * .35; const k = R.raysK || 0; R.rays.children.forEach((r, i) => r.material.opacity = k * (.45 + .25 * Math.sin(time * 2 + i * 1.7))); }
+    if (R.rays) { R.rays.rotation.y += dt * .35; const k = R.raysK || 0; R.rays.children.forEach((r, i) => r.material.opacity = k * (.22 + .12 * Math.sin(time * 2 + i * 1.7))); }
     if (R.ring) { const k = clamp((time - R.ringT) / .9); R.ring.visible = k < 1; R.ring.scale.setScalar(.3 + k * 5.5); R.ring.material.opacity = (1 - k) * .9; }
     if (R.motes) {
       if (!(R.moteT > time)) { R.moteT = time + .09; _v1.set(cam.position.x + (Math.random() - .5) * 6, .6 + Math.random() * 3, cam.position.z - 1 - Math.random() * 7); spk.spawn(_v1.x, _v1.y, _v1.z, (Math.random() - .5) * .1, .05 + Math.random() * .1, (Math.random() - .5) * .1, [1.4, 1, .55], .05 + Math.random() * .05, 4, 0, 0, .45); }
@@ -1211,9 +1213,9 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     const pul = idle ? .5 + .5 * Math.sin(eggPulse * 3.2) : 0;
     E.rotation.z = ez; E.rotation.x = Math.cos(time * 33) * eggShake * .1;
     const sq = eggShake * Math.sin(time * 40) * .035; E.scale.set(1 + sq, 1 - sq, 1 + sq);
-    caja.eggMat.emissiveIntensity = .12 + glowK * .16 + pul * .1 + eggShake * .5;
-    caja.glow.material.opacity = clamp(glowK * (.28 + pul * .1), 0, .6); caja.glow.scale.setScalar(.5 + glowK * .18 + pul * .04 + eggShake * .15);
-    caja.light.intensity = glowK * (.9 + pul * .3) + eggShake * 1.5;
+    caja.eggMat.emissiveIntensity = .06 + glowK * .06 + pul * .05 + eggShake * .22;
+    caja.glow.material.opacity = clamp(glowK * (.13 + pul * .05), 0, .4); caja.glow.scale.setScalar(.42 + glowK * .1 + pul * .03 + eggShake * .1);
+    caja.light.intensity = glowK * (.22 + pul * .08) + eggShake * .6;
     caja.egg.visible = eggState !== 'gone'; caja.glow.visible = eggState !== 'gone' || glowK > 0;
     // grietas crecen
     let dirty = false;
@@ -1250,7 +1252,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
       await tw(9.4, k => {
         const e = lerp(k, eio(k), .45); C.z = lerp(z0, z1, e);
         const glance = sstep(.27, .34, k) * (1 - sstep(.5, .57, k)); if (dbg && glance > .5) dbg.beat = 'lookdown'; else if (dbg && k > .6 && !jumped) dbg.beat = 'walk2';
-        C.yaw = .07 * Math.sin(k * 5) - sstep(.5, .96, k) * .5; C.pitch = -.04 + .025 * Math.sin(k * 7) - glance * .92 + sstep(.6, .9, k) * -.04;
+        C.yaw = .07 * Math.sin(k * 5) - sstep(.5, .96, k) * .17; C.pitch = -.04 + .025 * Math.sin(k * 7) - glance * .92 + sstep(.6, .9, k) * -.04;
         if (k > .86 && !jumped) { jumped = true; boxHop.t = 0; setBeat('jump'); }
       });
       chk();
@@ -1261,11 +1263,11 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
       chk(); setBeat('approach'); Wk.target = .8;
       const ax0 = C.x, az0 = C.z, ax1 = 2.62, az1 = -23.0;
       await tw(2.2, k => { const e = eio(k); C.x = lerp(ax0, ax1, e); C.z = lerp(az0, az1, e); const [y1, p1] = lookAngles(C, V3(bx, .4, bz)); C.yaw = y1; C.pitch = p1 - .03; if (k > .8) Wk.target = lerp(.8, 0, (k - .8) / .2); });
-      chk(); Wk.target = 0; boxRattle = 1; await wait(250); chk();
+      chk(); Wk.target = 0; boxRattle = 1; await sw(.25); chk();
       /* ---- agacharse ---- */
       setBeat('crouch'); A.whoosh(.2, .5, 200, 900);
       const cx0 = C.x, cz0 = C.z;
-      await tw(1.3, k => { const e = eio(k); C.y = lerp(1.62, 1.08, e); C.x = lerp(cx0, 2.38, e); C.z = lerp(cz0, -24.5, e); const [y1, p1] = lookAngles(C, V3(bx, .36, bz)); C.yaw = y1; C.pitch = p1 - .02; });
+      await tw(1.3, k => { const e = eio(k); C.fov = lerp(64, 74, e); C.y = lerp(1.62, 1.08, e); C.x = lerp(cx0, 2.38, e); C.z = lerp(cz0, -24.5, e); const [y1, p1] = lookAngles(C, V3(bx, .36, bz)); C.yaw = y1; C.pitch = p1 - .02; });
       chk();
       /* ---- abrir las solapas ---- */
       setBeat('open'); boxRattle = .5;
@@ -1281,12 +1283,12 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
       setBeat('reveal-egg'); A.sparkle(.14, 8); caja.egg.visible = true; eggState = 'open';
       const eb = eggWorld(); chispas(eb, 26, 1.1); caja.seam.material.opacity = 0;
       const c1 = { x: C.x, y: C.y, z: C.z };
-      await tw(1.4, k => { const e = eio(k); C.x = lerp(c1.x, finalCam.x, e); C.y = lerp(c1.y, finalCam.y, e); C.z = lerp(c1.z, finalCam.z, e); const [y1, p1] = lookAngles(C, V3(bx, .3, bz)); C.yaw = y1; C.pitch = p1; glowK = lerp(.6, 1, e); caja.egg.position.y = .11 * eout(k); });
+      await tw(1.4, k => { const e = eio(k); C.x = lerp(c1.x, finalCam.x, e); C.y = lerp(c1.y, finalCam.y, e); C.z = lerp(c1.z, finalCam.z, e); C.fov = lerp(74, 62, e); const [y1, p1] = lookAngles(C, V3(bx, .3, bz)); C.yaw = y1; C.pitch = p1; glowK = lerp(.6, 1, e); caja.egg.position.y = .11 * eout(k); });
     } else {
       // solo huevo: caja abierta, primer plano directo
       for (const n of ['left', 'right', 'front', 'back']) caja.setFlap(n, 1); eggState = 'open'; glowK = 1; caja.egg.position.y = .11;
       Object.assign(C, { x: finalCam.x, y: finalCam.y, z: finalCam.z }); { const [y1, p1] = lookAngles(C, V3(bx, .3, bz)); C.yaw = y1; C.pitch = p1; }
-      A.play('misterio', .5, 2); fadeIn(.9); await wait(300);
+      A.play('misterio', .5, 2); fadeIn(.9); await sw(.3);
     }
     /* ---- 4) tocá el huevo ---- */
     chk(); setBeat('egg'); eggState = 'open'; Wk.target = 0;
@@ -1299,7 +1301,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     await revelar();
     chk();
     await new Promise(res => { btn.onclick = () => res(); });
-    A.pop(); tw(.5, k => finalPass.uniforms.uFade.value = k); await wait(520);
+    A.pop(); await tw(.5, k => finalPass.uniforms.uFade.value = k);
   } catch (e) { if (e !== END) { console.error(e); if (dbg) dbg.errors.push(String(e)); } }
   fin();
   return fin$;
@@ -1311,7 +1313,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     crackStage = tapsDone; const p = eggWorld(); chispas(p, 16 + tapsDone * 6, 1 + tapsDone * .3);
     for (let i = 0; i < 6 + tapsDone * 3; i++) { const a = rr(0, 6.28); dust.spawn(p.x - .05, p.y + rr(-.08, .1), p.z, -rr(.1, .4), rr(.1, .4), Math.cos(a) * .3, [1, .95, .85], rr(.02, .05), rr(.4, .9), 1.5, 2, .8); }
     glowK = Math.min(1.5, 1 + tapsDone * .15); const cc = { x: C.x, y: C.y, z: C.z };
-    const px = lerp(finalCam.x, 3.0, tapsDone / 3), py = lerp(finalCam.y, .72, tapsDone / 3);
+    const px = lerp(finalCam.x, 2.98, tapsDone / 3), py = lerp(finalCam.y, .8, tapsDone / 3);
     tw(.5, k => { const e2 = eout(k); C.x = lerp(cc.x, px, e2); C.y = lerp(cc.y, py, e2); const [y1, p1] = lookAngles(C, V3(bx, .3, bz)); C.yaw = y1; C.pitch = p1; });
     if (dbg) dbg.beat = 'crack' + tapsDone;
     if (tapsDone >= 3) { tapReady = false; tapResolve && tapResolve(); }
@@ -1329,14 +1331,15 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     A.stopTrack('misterio', 1.2); A.play('aparece', .85, .1);
     R.ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.T.glow, color: new THREE.Color(1.6, 1.3, .9), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); R.ring.position.copy(E); scene.add(R.ring); R.ringT = time;
     // corte de cámara al plano del reveal + cielo pastel
+    jug.root.visible = false; jug.arms.forEach(a => a.g.visible = false);
     const pet = await petP; if (dead) throw END; setupPet(pet);
-    const pp = petState.home; const camR = { x: 1.5, y: .92, z: -24.1 };
-    Object.assign(C, camR); C.roll = 0; const [y1, p1] = lookAngles(C, V3(pp.x, .5, pp.z)); C.yaw = y1; C.pitch = p1 + .02; C.fov = 58; crackStage = 3; setBeat('reveal');
-    const bl0 = bloom.strength; tw(1.6, k => { mixSky(eio(k)); reveL.intensity = 5 * k; bloom.strength = lerp(bl0, .45, k); });
+    const pp = petState.home; const camR = { x: .95, y: .82, z: -23.9 };
+    Object.assign(C, camR); C.roll = 0; const [y1, p1] = lookAngles(C, V3(pp.x, .42, pp.z)); C.yaw = y1; C.pitch = p1 + .03; C.fov = 58; crackStage = 3; setBeat('reveal');
+    const bl0 = bloom.strength; tw(1.6, k => { mixSky(eio(k)); reveL.intensity = 1.6 * k; bloom.strength = lerp(bl0, .45, k); });
     petState.t = 0; petState.on = true; spawnRays(pp);
-    await wait(1100); chk();
+    await sw(1.1); chk();
     title.innerHTML = `<small>¡Apareció!</small><b>${(mascota && mascota.nombre) || ''}</b>`; title.classList.add('on'); A.sparkle(.16, 10);
-    startConfetti(); await wait(1200); chk(); btn.classList.add('on'); if (dbg) dbg.beat = 'done';
+    startConfetti(); await sw(1.2); chk(); btn.classList.add('on'); if (dbg) dbg.beat = 'done';
   }
   function spawnShards(E) {
     const group = new THREE.Group(); scene.add(group); R.petFx = group;
@@ -1350,17 +1353,18 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
   }
   function setupPet(gltf) {
     const obj = gltf ? gltf.scene : new THREE.Group(); const holder = new THREE.Group(); holder.add(obj); scene.add(holder);
-    let mixer = null; if (gltf && gltf.animations && gltf.animations.length) { mixer = new THREE.AnimationMixer(obj); mixer.clipAction(gltf.animations[0]).play(); }
+    let mixer = null; if (gltf && gltf.animations && gltf.animations.length) { const an = gltf.animations.find(a => /salud|idle|quiet/i.test(a.name)); if (an) { mixer = new THREE.AnimationMixer(obj); mixer.clipAction(an).play(); } }
     obj.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = false; n.frustumCulled = false; const ms = Array.isArray(n.material) ? n.material : [n.material]; ms.forEach(m => { if (m && m.envMapIntensity !== undefined) m.envMapIntensity = .9; }); } });
     if (!gltf) { const q = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), new THREE.MeshStandardMaterial({ color: '#ff9fc0' })); q.position.y = .2; obj.add(q); }
     holder.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(obj), sz = bb.getSize(V3());
-    const tgt = mascota && mascota.tipo === 'humanoide' ? .62 : .42, s = tgt / Math.max(sz.y, sz.x * .9, sz.z * .9, .01);
+    const tgt = mascota && mascota.tipo === 'humanoide' ? .72 : .62, s = tgt / Math.max(sz.y, sz.x * .9, sz.z * .9, .01);
     obj.scale.setScalar(s); holder.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(obj), c2 = b2.getCenter(V3()); obj.position.set(-c2.x, -b2.min.y, -c2.z);
     const home = V3(2.8, C.floor, bz); holder.position.set(bx, .45, bz); holder.scale.setScalar(.01);
     const blob = new THREE.Mesh(new THREE.CircleGeometry(.5, 24), new THREE.MeshBasicMaterial({ map: R.T.glow, color: '#1a0f20', transparent: true, opacity: .0, depthWrite: false, blending: THREE.NormalBlending })); blob.rotation.x = -Math.PI / 2; blob.position.y = C.floor + .004; scene.add(blob);
+    if (dbg) dbg.pet = { sz: sz.toArray(), s, tgt };
     petState = { holder, obj, mixer, home, blob, t: 0, on: false, h: sz.y * s, size: tgt, hopT: 0 };
     R.pet = { obj: holder };
-    const [fy] = lookAngles({ x: 1.5, y: 0, z: -24.1 }, home); holder.rotation.y = Math.atan2(1.5 - home.x, -24.1 - home.z) + .2;
+    holder.rotation.y = Math.atan2(.95 - home.x, -23.9 - home.z) + .15;
     R.blob = blob;
   }
   function updPet(dt) {
@@ -1373,7 +1377,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     h.position.set(x, y, z); h.scale.set(sc * sx, sc * sy, sc * sx);
     S.blob.position.x = x; S.blob.position.z = z; const hh = Math.max(0, y - home.y); S.blob.material.opacity = (t > tPop + tFly * .8 ? .45 : 0) * (1 - hh * 1.5); S.blob.scale.setScalar(S.size * 1.3 * (1 - hh * .6) + .05);
     if (R.rays) R.rays.position.set(home.x, home.y, home.z);
-    R.reveL && (reveL.position.set(1.6, 1.5, -24.3));
+    R.reveL && (reveL.position.set(1.5, 1.4, -24.0));
     // chispitas continuas
     if (t > 1 && (S.sp = (S.sp || 0) - dt) < 0) { S.sp = .12; spk.spawn(home.x + rr(-.35, .35), home.y + rr(.1, .8), home.z + rr(-.35, .35), 0, rr(.1, .4), 0, [1.6, 1.3, .8], rr(.05, .09), rr(.9, 1.6), -.1, .2, .9); }
     // fragmentos de cáscara
@@ -1383,8 +1387,8 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     }
   }
   function spawnRays(p) {
-    const g = new THREE.Group(); const m0 = new THREE.MeshBasicMaterial({ map: R.T.beam, color: new THREE.Color(1.6, 1.35, .9), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, opacity: 0 });
-    for (let i = 0; i < 9; i++) { const pg = new THREE.PlaneGeometry(.55 + (i % 3) * .2, 2.8 + (i % 4) * .4); pg.translate(0, pg.parameters.height / 2, 0); const mm = m0.clone(); const pl = new THREE.Mesh(pg, mm); pl.rotation.y = i / 9 * Math.PI * 2; const ang = (i % 2 ? 1 : -1) * (.1 + (i % 3) * .08); pl.rotateZ(ang); pl.renderOrder = 19; g.add(pl); }
+    const g = new THREE.Group(); const m0 = new THREE.MeshBasicMaterial({ map: R.T.beam, color: new THREE.Color(1.1, .9, .6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, opacity: 0 });
+    for (let i = 0; i < 7; i++) { const pg = new THREE.PlaneGeometry(.45 + (i % 3) * .15, 2.4 + (i % 4) * .3); pg.translate(0, pg.parameters.height / 2, 0); const mm = m0.clone(); const pl = new THREE.Mesh(pg, mm); pl.rotation.y = i / 7 * Math.PI * 2; const ang = (i % 2 ? 1 : -1) * (.1 + (i % 3) * .08); pl.rotateZ(ang); pl.renderOrder = 19; g.add(pl); }
     g.position.copy(p); scene.add(g); R.rays = g; R.raysK = 0; tw(1.2, k => R.raysK = eout(k) * .9); const old = R.petFx; R.rayGroup = g;
   }
   // confeti 2D

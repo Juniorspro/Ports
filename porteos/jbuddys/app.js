@@ -33,6 +33,23 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
+
+/* ---- escenario lógico: la UI se diseña en 390 px de ancho y se escala parejo al ancho real (como un juego móvil) ---- */
+const ESC = { k: 1, W: 390, H: 844 };
+function ajustarEscala() {
+  const el = document.getElementById('juego'); if (!el) return;
+  const W = window.innerWidth || 390, H = window.innerHeight || 844;
+  const Wf = Math.min(W, H * 0.5625); // marco de celular: si la ventana es ancha queda centrado
+  const k = Math.max(0.8, Math.min(3.2, Wf / 390));
+  ESC.k = k; ESC.W = 390; ESC.H = H / k;
+  const s = el.style;
+  s.position = 'absolute'; s.margin = '0'; s.width = '390px'; s.height = (H / k) + 'px'; s.top = '0'; s.left = ((W - Wf) / 2) + 'px';
+  s.transformOrigin = '0 0'; s.transform = `scale(${Wf / 390})`; s.maxWidth = 'none';
+  document.documentElement.classList.toggle('ancho', Wf < W - 8);
+  try { encuadrar(); ajustarFx(); ajustarNieve(); } catch (e) { /* todavía no cargó la escena */ }
+}
+ajustarEscala();
+window.addEventListener('resize', ajustarEscala); window.addEventListener('orientationchange', () => setTimeout(ajustarEscala, 120));
 /* ====================== íconos propios (SVG) ====================== */
 const S2 = (b, vb = '0 0 32 32') => `<svg viewBox="${vb}" aria-hidden="true">${b}</svg>`;
 const ICON = {
@@ -108,6 +125,15 @@ ICON.manzana = ICON.hambre;
 const ic = (n, cls = '') => (ICON[n] || '').replace('<svg', cls ? `<svg class="${cls}"` : '<svg');
 const HUEVO_SVG = `<svg class="hv" viewBox="0 0 90 100" aria-hidden="true"><defs><linearGradient id="gh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffbe0"/><stop offset="1" stop-color="#ffd0e6"/></linearGradient></defs><path d="M45 5C22 5 7 44 7 64c0 20 16 32 38 32s38-12 38-32C83 44 68 5 45 5z" fill="url(#gh)" stroke="#e0629d" stroke-width="3"/><circle cx="30" cy="62" r="8" fill="#8ad3ff"/><circle cx="58" cy="72" r="9" fill="#c4b0ff"/><circle cx="52" cy="40" r="6" fill="#ff9ec9"/><circle cx="26" cy="40" r="4" fill="#ffe27a"/><path d="M24 30c3-8 8-14 14-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/></svg>`;
 
+
+/* ---- íconos propios en PNG (ui/iconos/*.png, generados con Rezona Lab): se usan dentro de un <svg> para conservar los tamaños de CSS ---- */
+(() => {
+  const png = (f) => `<svg viewBox="0 0 32 32" data-png="${f}"><image href="ui/iconos/${f}.png" width="32" height="32"/></svg>`;
+  for (const f of ['ajustes', 'album', 'armario', 'banio', 'casa', 'charla', 'cine', 'comida', 'dormir', 'jugar', 'microfono', 'mimos', 'oro', 'plata', 'rayo', 'regalo', 'salud', 'tareas', 'tienda']) ICON[f] = png(f);
+  ICON.rayoPremium = png('rayo_premium'); ICON.rayo_premium = ICON.rayoPremium;
+  const alias = { misiones: 'tareas', juegos: 'jugar', comer: 'comida', banar: 'banio', mic: 'microfono', hablar: 'charla' };
+  for (const [a, f] of Object.entries(alias)) ICON[a] = png(f);
+})();
 /* ====================== estado y persistencia ====================== */
 // Un solo JBuddy por usuario. 6 habilidades (0-100), 4 monedas, adornos, casa, tareas.
 const estadoNuevo = () => ({
@@ -308,7 +334,7 @@ document.addEventListener('visibilitychange', actualizarMusica);
 /* ====================== 3D: escena, cuarto, mascota ====================== */
 const cont = $('#juego'), canvas = $('#gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * ESC.k, 2.5));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#1d4a8c');
@@ -819,10 +845,10 @@ let topUI = 130, botUI = 200, enMitad = false;
 function encuadrar() {
   const w = cont.clientWidth, h = cont.clientHeight;
   if (!w || !h) return;
-  renderer.setSize(w, h, false);
+  renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * ESC.k, 2.5)); renderer.setSize(w, h, false);
   camera.aspect = w / h;
   const dock = $('#dock'), hud = $('#hud');
-  if (enMitad) { topUI = 46; botUI = h * 0.64 + 2; } else { botUI = h - dock.offsetTop + 8; topUI = hud.offsetHeight + 4; }
+  if (enMitad) { topUI = 46; botUI = h * 0.64 + 2; } else { botUI = 150; topUI = hud.offsetHeight + 4; }
   const libre = h - topUI - botUI;
   const petPx = Math.min(libre * 0.8, h * 0.5);
   const visH = (PET_H * h) / petPx;
@@ -1043,8 +1069,10 @@ function calcularAnclas(pet) {
   root.scale.setScalar(rs); root.updateMatrixWorld(true);
   pet.anclas = A;
 }
+let sinAdornos3d = false;
 function refrescarAdornos(pet) {
   if (!pet || !pet.anclas) return;
+  if (sinAdornos3d) { for (const g of pet.adGrupos || []) { g.parent && g.parent.remove(g); liberar(g); } pet.adGrupos = []; pet.adAnim = []; return; }
   const A = pet.anclas, root = pet.root, s = pet.escala;
   for (const g of pet.adGrupos || []) { g.parent && g.parent.remove(g); liberar(g); }
   pet.adGrupos = []; pet.adAnim = [];
@@ -1090,7 +1118,7 @@ async function pedirThumbsAdornos() {
 /* ====================== efectos 2D (confeti, burbujas, migas, zzz...) ====================== */
 const fx = $('#fx'), fctx = fx.getContext('2d');
 let fdpr = 1;
-function ajustarFx() { fdpr = Math.min(window.devicePixelRatio || 1, 1.5); fx.width = Math.round(cont.clientWidth * fdpr); fx.height = Math.round(cont.clientHeight * fdpr); }
+function ajustarFx() { fdpr = Math.min((window.devicePixelRatio || 1) * ESC.k, 2.2); fx.width = Math.round(cont.clientWidth * fdpr); fx.height = Math.round(cont.clientHeight * fdpr); }
 new ResizeObserver(ajustarFx).observe(cont);
 const parts = [];
 const push = (o) => { if (parts.length < 450) parts.push(o); };
@@ -1109,7 +1137,7 @@ const COL_VUELO = { plata: ['#d9dee8', '#7f8aa3'], oro: ['#ffc933', '#e39a0b'], 
 function volar(x, y, n = 6, k = 'plata') {
   const el = $(`.panel.on .mon[data-k="${k}"]`) || $(`#chip-${k}`); if (!el) return;
   const r = el.getBoundingClientRect(), c = cont.getBoundingClientRect(), [c1, c2] = COL_VUELO[k] || COL_VUELO.plata;
-  const tx = r.left - c.left + 24, ty = r.top - c.top + 22;
+  const tx = (r.left - c.left) / ESC.k + 24, ty = (r.top - c.top) / ESC.k + 22;
   for (let i = 0; i < n; i++) push({ k: 'vuelo', x, y, x0: x, y0: y, tx, ty, t: -i * 0.07, dur: 0.85, cx: rnd(-90, 90), cy: rnd(-120, -40), life: 5, max: 5, el, c1, c2 });
 }
 const espuma = []; let espumaA = 1;
@@ -1212,7 +1240,7 @@ setInterval(() => {
 }, 120);
 /* ====================== interfaz: utilidades ====================== */
 let tabActual = 'casa', bloqueo = false, cineActivo = false;
-const rel = (ev) => { const r = cont.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+const rel = (ev) => { const r = cont.getBoundingClientRect(); return [(ev.clientX - r.left) / ESC.k, (ev.clientY - r.top) / ESC.k]; };
 const colaToast = []; let toastVivo = false;
 function toast(txt, mal = false) {
   if (colaToast.length && colaToast[colaToast.length - 1][0] === txt) return;
@@ -1257,11 +1285,13 @@ function posBurbuja() {
 
 /* ====================== HUD, dock, tabs ====================== */
 const STATS = [['hambre', 'Hambre'], ['alegria', 'Alegría'], ['energia', 'Energía'], ['limpieza', 'Limpieza']];
-const ACCIONES = [['comer', 'Comer', 'comer'], ['jugar', 'Jugar', 'jugar'], ['banar', 'Bañar', 'banar'], ['dormir', 'Dormir', 'dormir'], ['hablar', 'Hablar', 'mic']];
+const ACCIONES = [['comer', 'Comer', 'comida'], ['jugar', 'Mimos', 'mimos'], ['banar', 'Bañar', 'banio'], ['dormir', 'Dormir', 'dormir'], ['hablar', 'Repetir', 'microfono']];
+const DER = [['charla', 'Charla', 'charla'], ['juegos', 'Juegos', 'jugar'], ['tienda', 'Tienda', 'tienda'], ['tareas', 'Tareas', 'tareas']];
+const STAT_ACC = { comer: 'hambre', jugar: 'alegria', banar: 'limpieza', dormir: 'energia' };
 const TABS = [['casa', 'Casa', 'casa'], ['tareas', 'Tareas', 'misiones'], ['juegos', 'Juegos', 'juegos'], ['tienda', 'Tienda', 'tienda'], ['album', 'Álbum', 'album'], ['ajustes', 'Ajustes', 'ajustes']];
 const MON = [['plata', 'Plata', 'plata', 'Se gana en los minijuegos'], ['oro', 'Oro', 'oro', 'Se gana peleando en JXMod'], ['rayos', 'Rayos', 'rayo', 'Se ganan completando tareas'], ['rayos_premium', 'Rayos premium', 'rayoPremium', 'Sirven para subir habilidades']];
-const PANELES = ['tareas', 'juegos', 'tienda', 'album', 'ajustes', 'habs', 'regalos'];
-const MITAD = ['tienda', 'habs']; // paneles que dejan ver a la mascota arriba
+const PANELES = ['tareas', 'juegos', 'tienda', 'album', 'ajustes', 'habs', 'regalos', 'charla'];
+const MITAD = ['tienda', 'habs', 'charla']; // paneles que dejan ver a la mascota arriba
 const monMostrada = { plata: 0, oro: 0, rayos: 0, rayos_premium: 0 };
 const chipMon = ([k, n, i], idAttr = '') => `<button class="chip mon" ${idAttr} data-k="${k}" aria-label="${n}">${ic(i)}<b data-mon="${k}">${monMostrada[k] | 0}</b></button>`;
 const chipsMon = () => `<div class="mons mini">${MON.map((m) => chipMon(m)).join('')}</div>`;
@@ -1269,10 +1299,12 @@ function construirUI() {
   $('#splashHuevo').innerHTML = HUEVO_SVG;
   $('#mons').innerHTML = MON.map((m) => chipMon(m, `id="chip-${m[0]}"`)).join('');
   $('#stats').innerHTML = STATS.map(([k, n]) => `<div class="st" data-k="${k}" title="${n}"><span class="ico">${ic(k)}</span><span class="bar"><i></i></span></div>`).join('');
-  $('#dock').innerHTML = ACCIONES.map(([k, n, i]) => `<button class="acc" data-a="${k}" aria-label="${n}"><span class="bola">${ic(i)}${k === 'hablar' ? '<svg id="anillo" viewBox="0 0 70 70"><circle cx="35" cy="35" r="33"/></svg>' : ''}</span><span class="t">${n}</span></button>`).join('');
+  $('#dock').innerHTML = ACCIONES.map(([k, n, i]) => `<button class="acc" data-a="${k}" aria-label="${n}"><span class="bola">${ic(i)}${k === 'hablar' ? '<svg id="anillo" viewBox="0 0 70 70"><circle cx="35" cy="35" r="33"/></svg>' : ''}${STAT_ACC[k] ? '<i class="bd"></i>' : ''}</span><span class="t">${n}</span></button>`).join('');
+  $('#derecha').innerHTML = DER.map(([k, n, i]) => `<button class="acc der" data-ir="${k}" aria-label="${n}"><span class="bola">${ic(i)}<i class="bd"></i></span><span class="t">${n}</span></button>`).join('');
+  $$('#derecha .acc').forEach((b) => b.addEventListener('click', () => { sfx('boton'); irTab(b.dataset.ir); }));
   $('#tabs').innerHTML = TABS.map(([k, n, i]) => `<button class="tab" data-t="${k}"><i class="bub">${ic(i)}</i><span>${n}</span><i class="punto"></i></button>`).join('');
-  $('#laterales').innerHTML = `<button class="lat" data-ir="habs" aria-label="Habilidades">${ic('fuerza')}<span>Habilidades</span><i class="num" id="numHab"></i></button><button class="lat" data-ir="regalos" aria-label="Regalos">${ic('regalo')}<span>Regalos</span><i class="punto" id="puntoReg"></i></button>`;
-  $$('#laterales .lat').forEach((b) => b.addEventListener('click', () => { sfx('boton'); irTab(b.dataset.ir); }));
+  $('#laterales').innerHTML = `<button class="lat" data-ir="regalos" aria-label="Regalos">${ic('regalo')}<i class="punto" id="puntoReg"></i></button><button class="lat" data-ir="habs" aria-label="Habilidades">${ic('salud')}<i class="num" id="numHab"></i></button><button class="lat" data-ir="tienda" data-sub="adornos" aria-label="Adornos">${ic('armario')}</button>`;
+  $$('#laterales .lat').forEach((b) => b.addEventListener('click', () => { sfx('boton'); irTab(b.dataset.ir); if (b.dataset.sub) { const t = $(`#p-tienda [data-v=${b.dataset.sub}]`); if (t) t.click(); } }));
   $$('#tabs .tab').forEach((b) => b.addEventListener('click', () => { sfx('boton'); irTab(b.dataset.t); }));
   $('#chipPet').addEventListener('click', () => { sfx('boton'); irTab('habs'); });
   document.addEventListener('click', (e) => { // tocar una moneda: qué es / ir a habilidades
@@ -1321,12 +1353,14 @@ function pintarHUD() {
   $$('#dock .acc').forEach((b) => b.classList.toggle('bloq', !!S.stats.dormido && b.dataset.a !== 'dormir'));
   const bd = $('#dock .acc[data-a=dormir]');
   bd.querySelector('.t').textContent = S.stats.dormido ? 'Despertar' : 'Dormir';
-  bd.querySelector('.bola').innerHTML = ic(S.stats.dormido ? 'sol' : 'dormir');
+  bd.classList.toggle('sol', !!S.stats.dormido);
+  for (const [a, k] of Object.entries(STAT_ACC)) { const e = $(`#dock .acc[data-a=${a}] .bd`), v = Math.round(clamp(S.stats[k], 0, 100)); if (e) { e.textContent = v; e.className = 'bd ' + (v < 25 ? 'mal' : v < 55 ? 'med' : 'bien'); } }
+  const bt = $('#derecha .acc[data-ir=tareas] .bd'); if (bt) { bt.textContent = '!'; bt.classList.toggle('on', hayTareaLista()); }
   $('#tabs .tab[data-t=tareas] .punto').classList.toggle('on', hayTareaLista());
   const nh = $('#numHab'); nh.textContent = S.rayos_premium; nh.classList.toggle('on', S.rayos_premium > 0);
   $('#puntoReg').classList.toggle('on', regaloListo('diario') || regaloListo('semanal'));
 }
-const PINTORES = () => ({ tareas: pintarTareas, juegos: pintarJuegos, tienda: pintarTienda, album: pintarAlbum, ajustes: pintarAjustes, habs: pintarHabs, regalos: pintarRegalos });
+const PINTORES = () => ({ charla: pintarCharla, tareas: pintarTareas, juegos: pintarJuegos, tienda: pintarTienda, album: pintarAlbum, ajustes: pintarAjustes, habs: pintarHabs, regalos: pintarRegalos });
 function repintar() { const f = PINTORES()[tabActual]; if (f) f(); }
 function irTab(t, forzar = false) {
   if (bloqueo && !forzar) return;
@@ -1340,11 +1374,94 @@ function irTab(t, forzar = false) {
     p.classList.toggle('on', on); p.classList.toggle('mitad', MITAD.includes(k)); p.setAttribute('aria-hidden', on ? 'false' : 'true');
   }
   const vistaCasa = t === 'casa';
+  cont.classList.toggle('enPanel', !vistaCasa);
   $('#hud').style.opacity = vistaCasa ? 1 : 0;
   $('#hud').style.pointerEvents = vistaCasa ? '' : 'none';
   enMitad = MITAD.includes(t);
   encuadrar();
   if (t === 'tienda') pedirThumbsAdornos();
+}
+
+/* ====================== charla con tu JBuddy (texto + voz propia) ====================== */
+// tono por JBuddy: [con voz propia, con voz base]. Propia 1.0-1.15, base 1.15-1.45 (más agudos arriba, más graves abajo)
+const TONO_VOZ = {
+  morty: [1.06, 1.24], rick: [1.0, 1.15], steven: [1.08, 1.28], hello_kitty: [1.13, 1.42], cinnamoroll: [1.12, 1.4], marshmello: [1.03, 1.2], my_melody: [1.14, 1.43], messi: [1.05, 1.22],
+  mrbeast: [1.02, 1.18], mr_bean: [1.07, 1.26], tung_tung_sahur: [1.0, 1.16], keys: [1.04, 1.3], pusheen: [1.14, 1.44], gato_oiia: [1.15, 1.45], steve_minecraft: [1.0, 1.15], no_signal: [1.02, 1.21],
+};
+const chatH = []; // { r: 'u' | 'b', t, err? }
+let charlando = false, hablaGen = 0;
+function pintarCharla() {
+  const p = $('#p-charla'), e = entrada(); if (!p || !e) return;
+  if (!p.querySelector('.chatLog')) {
+    p.innerHTML = `<div class="cab"><h2>${ic('charla')}<span id="chatTit"></span></h2></div><div class="chatLog" id="chatLog"></div><div class="chatSug" id="chatSug"></div><form class="chatIn" id="chatForm" autocomplete="off"><input id="chatIn" type="text" maxlength="160" placeholder="Escribile a tu JBuddy" enterkeyhint="send"><button class="btn limon chico" type="submit" id="chatBtn">Enviar</button></form>`;
+    $('#chatForm').addEventListener('submit', (ev) => { ev.preventDefault(); const i = $('#chatIn'); const t = i.value; i.value = ''; enviarCharla(t); });
+    $('#chatSug').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { sfx('boton'); enviarCharla(b.textContent); } });
+  }
+  $('#chatTit').textContent = 'Charla con ' + e.nombre;
+  $('#chatIn').placeholder = 'Escribile a ' + e.nombre;
+  $('#chatSug').innerHTML = ['Hola', '¿Cómo estás?', 'Contame un chiste', '¿Qué te gusta?'].map((t) => `<button class="btn chico cielo" type="button">${t}</button>`).join('');
+  pintarChatLog();
+}
+function pintarChatLog(pensando = false) {
+  const el = $('#chatLog'); if (!el) return;
+  const e = entrada();
+  let h = chatH.length ? '' : `<div class="msg b suave">Hola, soy ${esc(e ? e.nombre : 'tu JBuddy')}. Escribime lo que quieras.</div>`;
+  h += chatH.map((m) => `<div class="msg ${m.r}${m.err ? ' err' : ''}">${esc(m.t)}</div>`).join('');
+  if (pensando) h += '<div class="msg b pensando"><i></i><i></i><i></i></div>';
+  el.innerHTML = h; el.scrollTop = el.scrollHeight;
+}
+async function enviarCharla(texto) {
+  texto = String(texto || '').trim().slice(0, 160);
+  const e = entrada(); if (!texto || charlando || !e) return;
+  if (S.stats.dormido) { toast('Tu JBuddy está durmiendo', true); sfx('no'); return; }
+  charlando = true; $('#chatBtn').disabled = true;
+  const h = chatH.filter((m) => !m.err).slice(-8).map((m) => ({ r: m.r, t: m.t }));
+  chatH.push({ r: 'u', t: texto }); pintarChatLog(true); sfx('toque');
+  if (P) { P.sqv = 2.2; }
+  decir('...', 20000);
+  let resp = null;
+  try {
+    const c = new AbortController(), to = setTimeout(() => c.abort(), 25000);
+    const r = await fetch('api/charla', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ m: e.id, fase: e.fase, nombre: e.nombre, t: texto, h }), signal: c.signal });
+    clearTimeout(to); resp = await r.json();
+  } catch (err) { resp = { error: String(err && err.message || err) }; }
+  charlando = false; const bt = $('#chatBtn'); if (bt) bt.disabled = false;
+  if (!resp || resp.error || !resp.texto) {
+    chatH.push({ r: 'b', t: 'Uy, ahora no te puedo contestar. Probá de nuevo en un ratito.', err: true }); pintarChatLog();
+    decir('Uy, no te escuché bien...', 2600); sfx('no'); return;
+  }
+  const txt = String(resp.texto).trim().slice(0, 400);
+  chatH.push({ r: 'b', t: txt }); pintarChatLog();
+  evento('hablar'); addStat('alegria', 5); cambio(); pintarHUD();
+  await hablarPet(txt);
+}
+// dice el texto: burbuja sobre la mascota + voz (propia o base) con el tono de cada JBuddy + boca/clip mientras habla
+async function hablarPet(txt) {
+  const e = entrada(), gen = ++hablaGen; if (!e || !P) return;
+  const ms0 = Math.max(3200, txt.length * 70); decir(txt, ms0);
+  let buf = null, tipo = 'base';
+  if (S.ajustes.sonido) {
+    try {
+      const c = new AbortController(), to = setTimeout(() => c.abort(), 15000);
+      const r = await fetch('api/voz?m=' + encodeURIComponent(e.id) + '&t=' + encodeURIComponent(txt.slice(0, 240)), { signal: c.signal });
+      clearTimeout(to);
+      if (r.ok) { tipo = (r.headers.get('X-Voz') || 'base') === 'propia' ? 'propia' : 'base'; buf = await AC().decodeAudioData(await r.arrayBuffer()); }
+    } catch (err) { console.warn('[jbuddys] voz', err && err.message); }
+  }
+  if (gen !== hablaGen) return;
+  const tono = (TONO_VOZ[e.id] || [1.08, 1.3])[tipo === 'propia' ? 0 : 1];
+  let dur = Math.min(8, Math.max(1.6, txt.length * 0.06));
+  if (buf) {
+    const a = AC(); if (a.resume) a.resume();
+    const src = a.createBufferSource(); src.buffer = buf; src.playbackRate.value = tono;
+    const g = a.createGain(); g.gain.value = 1; src.connect(g).connect(a.destination); src.start();
+    dur = buf.duration / tono;
+  } else if (S.ajustes.sonido) sfx('toque');
+  decir(txt, Math.max(ms0, dur * 1000 + 900));
+  const pet = P;
+  if (pet.clips && (pet.clips.hablar || pet.clips.saludar)) reproducir(pet.clips.hablar ? 'hablar' : 'saludar', { dur: Math.min(dur + 0.3, 8) });
+  let k = 0; const iv = setInterval(() => { if (!P || gen !== hablaGen) return; k++; P.abrir = k % 2 === 0; if (k % 3 === 0) P.sqv = -1.6; }, 170);
+  await wait(dur * 1000 + 250); clearInterval(iv); if (P) P.abrir = false;
 }
 /* ====================== lógica del juego ====================== */
 const entrada = () => (S ? S.mascota : null);
@@ -1742,7 +1859,7 @@ async function reclamar(i, el) {
   const t = S.tareas.lista[i]; if (!t || t.reclamada || !tareaLista(t)) return;
   const d = defT(t.id); t.reclamada = true; if (d.auto) S.tareas.vcob[t.id] = hoyStr();
   const card = el.closest('.mision'); const r = card.getBoundingClientRect(), c = cont.getBoundingClientRect();
-  card.classList.add('pop'); volar(r.left - c.left + r.width - 50, r.top - c.top + 30, 5, 'rayos'); sfx('nivel');
+  card.classList.add('pop'); volar((r.left - c.left + r.width) / ESC.k - 50, (r.top - c.top) / ESC.k + 30, 5, 'rayos'); sfx('nivel');
   S.rayos += d.r; S.tareas_hechas++;
   let extra = '';
   if (S.tareas_hechas % 30 === 0) { S.rayos_premium += RAYOS_POR_30; extra = true; }
@@ -1993,7 +2110,7 @@ const mjFin = () => new Promise((res) => { $('#mjx').onclick = () => res(); });
 
 /* --- Atrapá la comida --- */
 async function juegoAtrapa({ img, W, H }) {
-  const c = $('#mjc'), dpr = Math.min(window.devicePixelRatio || 1, 2); c.width = W * dpr; c.height = H * dpr;
+  const c = $('#mjc'), dpr = Math.min((window.devicePixelRatio || 1) * ESC.k, 2.5); c.width = W * dpr; c.height = H * dpr;
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   let tiempo = 40, vidas = 3, score = 0, px = W / 2, tx = W / 2, items = [], spawn = 0.4, t = 0, shake = 0, sq = 0, textos = [], cortar = false, ultPts = -1, ultT = -1, ultV = -1;
   const PW = 124, PY = H - 36; // pie del JBuddy
@@ -2160,7 +2277,7 @@ function pintarAjustes() {
   h += `<div class="card">${fila('musica', '#ffe0f0', '#e0629d', 'Música', 'La de la casa de tu JBuddy', 'tMusica', S.ajustes.musica)}${fila('altavoz', '#dcf1ff', '#4ba8e6', 'Sonidos', 'Efectos y voces divertidas', 'tSonido', S.ajustes.sonido)}</div>`;
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Vincular con JXMod</b><div class="codigo" id="codigoJX"></div><div style="text-align:center"><button class="btn cielo chico" data-act="copiar">${ic('copiar')}Copiar código</button></div>
     <p class="pasos"><b>Abrí JXMod</b>, entrá a <b>JBuddys</b> y poné este código. Así tu JBuddy te sigue a todos lados.<br><span id="codigoNota" style="color:var(--rosa-d)"></span></p></div>`;
-  h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro de nuevo<small>La historia del huevo</small></div><button class="btn lila chico" data-act="intro">Ver</button></div></div>`;
+  h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div><div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los 16 en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div></div>`;
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Créditos</b><div class="creditos" id="creditos" style="margin-top:6px">Cargando...</div></div>`;
   h += `<p style="text-align:center;font-size:12px;color:var(--tinta2);margin:14px 0 4px">JBuddys v2</p>`;
   p.innerHTML = h; p.scrollTop = sc;
@@ -2182,22 +2299,18 @@ const ajusteAcc = {
     try { await navigator.clipboard.writeText(c); ok = true; } catch { try { const t = document.createElement('textarea'); t.value = c; t.style.position = 'fixed'; t.style.opacity = 0; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); } catch { /* nada */ } }
     toast(ok ? 'Código copiado' : 'No pude copiar, anotalo a mano', !ok); if (ok) sfx('moneda');
   },
-  intro: async () => { const e = entrada(); irTab('casa'); await cinematica(mascota(e.id), false); },
+  intro: async () => { const e = entrada(); if (!e) return; const m = mascota(e.id); irTab('casa'); await cinematica({ ...m, nombre: e.nombre, fases: [m.fases[e.fase - 1], ...m.fases] }, false); encuadrar(); },
+  visor: () => abrirVisor(),
 };
 for (const [id, tabla] of [['p-tareas', tareaAcc], ['p-tienda', tiendaAcc], ['p-juegos', juegosAcc], ['p-habs', habAcc], ['p-regalos', regaloAcc], ['p-album', { verPet: () => verPet() }], ['p-ajustes', ajusteAcc]]) {
   $('#' + id).addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b || !tabla[b.dataset.act]) return; if (b.dataset.act !== 'reclamar') sfx('boton'); tabla[b.dataset.act](b.dataset, b); });
 }
 
 /* ====================== cinemática, nombre, primera vez ====================== */
-// versión simple (si cine.js no está o falla): paneles de manga + huevo que se abre con 3 toques
+// versión simple (si cine.js no está o falla): solo el huevo (sin manga) que se abre con 3 toques
 async function revelarSimple(c, m) {
   c.style.background = '#000';
   const alTocar = (el) => new Promise((r) => el.addEventListener('pointerup', r, { once: true }));
-  for (let i = 1; i <= 6; i++) {
-    c.innerHTML = `<div class="manga"><img src="img/p${i}.jpg" alt=""><div class="pie"><span>${i}/6</span><b>Tocá para seguir</b></div></div>`;
-    const im = $('img', c); if (im.decode) { try { await im.decode(); } catch { /* sigue */ } }
-    sfx('boton'); await alTocar(c.firstChild);
-  }
   c.style.background = 'linear-gradient(180deg,#ffd6ea,#fff0c2)';
   c.innerHTML = `<div class="huevo-cine"><div class="hv-wrap" id="hv">${HUEVO_SVG}</div><div id="tx" class="tx">¡Un huevo! Tocalo 3 veces</div><div class="toques" id="toques"><i></i><i></i><i></i></div></div>`;
   const hv = $('#hv', c), tx = $('#tx', c), pts = $$('#toques i', c);
@@ -2225,7 +2338,7 @@ async function cinematica(m, soloHuevo) {
   $('#splash').classList.add('fuera');
   try {
     const mod = await import('./cine.js');
-    await mod.jugarCinematica({ contenedor: c, mascota: m, soloHuevo, sonido: !!S.ajustes.sonido });
+    await mod.jugarCinematica({ contenedor: c, mascota: m, soloHuevo, sinManga: true, sonido: !!S.ajustes.sonido });
   } catch (err) {
     console.warn('[jbuddys] cine.js no disponible o falló, uso una versión simple:', err && err.message);
     c.innerHTML = ''; await revelarSimple(c, m);
@@ -2316,6 +2429,45 @@ canvas.addEventListener('pointerdown', (ev) => {
   tocarPet(x, y);
 });
 
+
+/* ====================== visor de todos los JBuddys (16 x 3 fases) en la sala 3D ====================== */
+const visor = { on: false, i: 0, fase: 1, cargando: false, pend: false };
+(() => {
+  const d = document.createElement('div'); d.id = 'visor'; d.hidden = true;
+  d.innerHTML = `<div class="vtop"><b id="vNom"></b><small id="vSub"></small></div><div class="vbot"><div class="vfila"><button class="btn chico cielo" data-v="prev" aria-label="Anterior">&#9664;</button><div class="vcont" id="vCont"></div><button class="btn chico cielo" data-v="next" aria-label="Siguiente">&#9654;</button></div><div class="vfila vfases"><button class="btn chico" data-f="1">Fase 1</button><button class="btn chico" data-f="2">Fase 2</button><button class="btn chico" data-f="3">Fase 3</button></div><div class="vclips" id="vClips"></div><div class="vfila"><button class="btn chico lila" data-v="salir">Salir del visor</button></div></div>`;
+  $('#juego').appendChild(d);
+  d.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return; sfx('boton');
+    if (b.dataset.v === 'prev') visorIr(-1); else if (b.dataset.v === 'next') visorIr(1); else if (b.dataset.v === 'salir') cerrarVisor();
+    else if (b.dataset.f) visorFase(+b.dataset.f); else if (b.dataset.clip) { if (P) reproducir(b.dataset.clip, { veces: 1 }); }
+  });
+  window.addEventListener('keydown', (e) => { if (!visor.on) return; if (e.key === 'ArrowLeft') visorIr(-1); else if (e.key === 'ArrowRight') visorIr(1); else if (e.key === 'Escape') cerrarVisor(); });
+})();
+async function visorCargar() {
+  if (visor.cargando) { visor.pend = true; return; }
+  visor.cargando = true;
+  const m = MASCOTAS[visor.i];
+  $('#vNom').textContent = m.nombre; $('#vSub').textContent = `${visor.i + 1} / ${MASCOTAS.length} · Fase ${visor.fase}`;
+  $$('#visor [data-f]').forEach((b) => b.classList.toggle('limon', +b.dataset.f === visor.fase));
+  try { detenerClip(); await cargarPet(m.id, visor.fase); } catch (e) { console.warn('visor', e); }
+  visor.cargando = false;
+  if (visor.pend) { visor.pend = false; return visorCargar(); }
+  if (P) { const cl = Object.keys(P.clips); $('#vClips').innerHTML = cl.length ? cl.map((n) => `<button class="btn chico" data-clip="${n}">${esc(n.replace(/_/g, ' '))}</button>`).join('') : '<small>Sin animaciones: se mueve solo</small>'; }
+  const a = $('#vCont'); if (a) a.textContent = m.tipo === 'humanoide' ? 'Humanoide' : m.tipo === 'cubos' ? 'De cubos' : 'Objeto';
+}
+function visorIr(d) { visor.i = (visor.i + d + MASCOTAS.length) % MASCOTAS.length; visorCargar(); }
+function visorFase(f) { visor.fase = f; visorCargar(); }
+function abrirVisor() {
+  if (visor.on) return; visor.on = true; sinAdornos3d = true;
+  const e = entrada(); visor.i = Math.max(0, MASCOTAS.findIndex((m) => e && m.id === e.id)); visor.fase = e ? e.fase : 1;
+  irTab('casa'); cont.classList.add('visor'); $('#visor').hidden = false; visorCargar();
+}
+async function cerrarVisor() {
+  if (!visor.on) return; visor.on = false; sinAdornos3d = false;
+  cont.classList.remove('visor'); $('#visor').hidden = true; detenerClip();
+  const e = entrada(); if (e) await cargarPet(e.id, e.fase);
+  encuadrar(); irTab('ajustes');
+}
 /* ====================== arranque ====================== */
 // ?test=1 siembra un estado de prueba: pet, fase (o hab=fuerza:3,...), plata, oro, rayos, rp, adornos, puestos, verificadas, hecho, hambre...
 function sembrar() {

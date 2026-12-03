@@ -82,6 +82,36 @@ fn main() {
     let t = Instant::now(); paso(&mut j, &mut m, 2);
     let mut n = 0; while j.gmod.addons.iter().any(|a| a.prendido && a.idx.is_none()) && n < 200 { paso(&mut j, &mut m, 1); n += 1; }
     println!("addons montados: {} en {:.0} ms ({} cuadros)", j.gmod.addons.len(), t.elapsed().as_secs_f64() * 1000.0, n);
+    // (JXM_SPRINT=Shotgun,Akm,…: la pose de cada arma propia en primera persona —quieta, caminando, corriendo, sprint táctico, apuntando,
+    // agachada y deslizando— con la boca en los ejes de la cámara; JXM_SPRINT_ANTES=sufijo de los nombres de las fotos)
+    if let Ok(lista) = std::env::var("JXM_SPRINT") {
+        let suf = std::env::var("JXM_SPRINT_ANTES").unwrap_or_default();
+        let boca = |j: &Juego| j.gmod_boca_camara().map(|b| format!("boca der {:+.3} arr {:+.3} adelante {:.3} (x/z {:+.3} y/z {:+.3})", b[0], b[1], b[2], b[0] / b[2], b[1] / b[2])).unwrap_or("sin vista".into());
+        let hv = |j: &Juego| (j.jug.vel[0].powi(2) + j.jug.vel[2].powi(2)).sqrt();
+        j.jug.yaw = 0.0; j.jug.pitch = 0.0; j.jug.noclip = false; let (px, py) = (wf * 0.15, hf * 0.75);
+        for n in lista.split(',') {
+            j.gmod_guardar_arma(); if let Some(i) = jxmod::armas::ARMAS.iter().position(|a| a.n == n) { j.armas.elegir(&mut j.fis, i); }
+            j.camara = 0; j.jg.tumbado = false; paso(&mut j, &mut m, 90); let nn = format!("{n}{suf}");
+            foto(&mut m, &format!("{nn}_1_quieta")); println!("{n} quieta: {}", boca(&j));
+            j.dedo_abajo(1, px, py, wf, hf); j.dedo_mueve(1, px, py - hf * 0.1, hf); paso(&mut j, &mut m, 50);
+            println!("{n} camina {:.2} m/s correr {} táctico {}: {}", hv(&j), j.jg.ent.correr, j.jg.ent.tactico, boca(&j)); foto(&mut m, &format!("{nn}_2_camina"));
+            j.dedo_mueve(1, px, py - hf * 0.22, hf); paso(&mut j, &mut m, 50);
+            println!("{n} corre {:.2} m/s correr {} táctico {} tac_k {:.2}: {}", hv(&j), j.jg.ent.correr, j.jg.ent.tactico, j.jug.tac_k, boca(&j)); foto(&mut m, &format!("{nn}_3_corre"));
+            for k in 0..4 { paso(&mut j, &mut m, 4); println!("   corre +{}: {}", (k + 1) * 4, boca(&j)); }
+            j.dedo_mueve(1, px, py - hf * 0.42, hf); paso(&mut j, &mut m, 50);
+            println!("{n} táctico {:.2} m/s correr {} táctico {} tac_k {:.2}: {}", hv(&j), j.jg.ent.correr, j.jg.ent.tactico, j.jug.tac_k, boca(&j)); foto(&mut m, &format!("{nn}_4_tactico"));
+            j.dedo_arriba(1); paso(&mut j, &mut m, 40);
+            let (bx, by) = pos_boton(wf, hf, Boton::Disparo2); j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 40);
+            println!("{n} apuntando ads_k {:.2}: {}", j.jg.ads_k, boca(&j)); foto(&mut m, &format!("{nn}_5_ads"));
+            j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 40);
+            let (cx_, cy_) = pos_boton(wf, hf, Boton::Agachar); j.dedo_abajo(5, cx_, cy_, wf, hf); paso(&mut j, &mut m, 40);
+            println!("{n} agachada: {}", boca(&j)); foto(&mut m, &format!("{nn}_6_agacha")); j.dedo_arriba(5); paso(&mut j, &mut m, 30);
+            j.dedo_abajo(1, px, py, wf, hf); j.dedo_mueve(1, px, py - hf * 0.3, hf); paso(&mut j, &mut m, 60);
+            j.jg.desliz_pedido = true; paso(&mut j, &mut m, 8); println!("{n} deslizando {:.2} desl_k {:.2}: {}", hv(&j), j.jug.desl_k, boca(&j)); foto(&mut m, &format!("{nn}_7_desliza"));
+            paso(&mut j, &mut m, 40); j.dedo_arriba(1); paso(&mut j, &mut m, 30);
+        }
+        return;
+    }
     // (JXM_WS_ABRIR=id: lo que ofrece la ficha de la Workshop de ese addon instalado —Jugar, Probar, Ponérmelo—)
     if let Ok(id) = std::env::var("JXM_WS_ABRIR") { j.gmod_menu_armar(); println!("ficha {id}: {:?}", j.ws_abrir_de(&id).iter().map(|x| (x.0.clone(), format!("{:?}", x.2))).collect::<Vec<_>>()); }
     for a in &j.gmod.addons { println!("  {} · armas {:?} · entidades {:?} · errores {}", a.nombre, a.sweps.iter().map(|x| &x.0).collect::<Vec<_>>(), a.sents.iter().map(|x| &x.0).collect::<Vec<_>>(), a.errores); if let (true, Some(g), Some(i)) = (a.errores > 0, j.gmod.gm.as_ref(), a.idx) { for e in g.errores(i).iter().take(4) { println!("    error: {}", e.chars().take(240).collect::<String>()); } } }

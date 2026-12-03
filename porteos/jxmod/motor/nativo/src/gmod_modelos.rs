@@ -681,6 +681,24 @@ impl Juego {
         let c0 = mapa::trs(ojos, qcam(yaw, pitch), [1.0; 3]); let (r0, u0, f0) = ([-c0[0], -c0[1], -c0[2]], [c0[4], c0[5], c0[6]], [c0[8], c0[9], c0[10]]);
         let es_m9k = self.gmod_clase_arma().map(|c| c.trim_start_matches("gm:").starts_with("m9k_")).unwrap_or(false);
         if es_m9k { let (lejos, dx, dy) = vista_lejos(self.gmod_clase_arma().as_deref().unwrap_or("")); let (lj, x, y) = (lejos.0 * (1.0 - k) + lejos.1 * k, dx * (1.0 - k), dy * (1.0 - k)); for i in 0..3 { base[12 + i] += f0[i] * lj + r0[i] * x + u0[i] * y; } }
+        // (corriendo, la pose de correr del tirador —como CoD—: el arma baja, a la derecha y más lejos, girada con el cañón hacia la
+        // izquierda y abajo y algo ladeada, con su vaivén; el sprint táctico la sube al pecho. Se funde en ~0,2 s con `run_k`)
+        let rk = if es_m9k { self.jg.run_k } else { 0.0 };
+        if rk > 1e-3 {
+            let tk = self.jug.tac_k.clamp(0.0, 1.0); let (cb, rb) = { let c = self.jg.vm_bob; (c.sin(), (2.0 * c).cos()) };
+            let (clase, ang) = (self.gmod_clase_arma().unwrap_or_default(), std::f32::consts::PI / 180.0);
+            let (yaw, cab, rol, dx, dy, dz) = run_pose(clase.trim_start_matches("gm:"), tk);
+            let ev: Vec<f32> = std::env::var("JXM_RUNP").ok().map(|v| v.split(',').filter_map(|x| x.parse().ok()).collect()).unwrap_or_default(); // TMP
+            let (yaw, cab, rol, dx, dy, dz) = if ev.len() >= 6 { (ev[0], ev[1], ev[2], ev[3], ev[4], ev[5]) } else { (yaw, cab, rol, dx, dy, dz) }; // TMP
+            let p = |a: f32, b: f32, c: f32| -> [f32; 3] { std::array::from_fn(|i| ojos[i] + r0[i] * a + u0[i] * b + f0[i] * c) };
+            let piv = if ev.len() >= 9 { p(ev[6], ev[7], ev[8]) } else { p(0.14, -0.18, 0.50) };
+            // (el giro, en los ejes de la cámara y alrededor de la mano: el cañón a la izquierda —yaw—, abajo —cabeceo— y ladeado)
+            let g = m4::mul(&rot_eje(u0, -yaw * ang * rk), &m4::mul(&rot_eje(r0, cab * ang * rk), &rot_eje(f0, (rol + cb * 2.5) * ang * rk)));
+            let m = m4::mul(&mapa::trs(piv, [0.0, 0.0, 0.0, 1.0], [1.0; 3]), &m4::mul(&g, &mapa::trs([-piv[0], -piv[1], -piv[2]], [0.0, 0.0, 0.0, 1.0], [1.0; 3])));
+            base = m4::mul(&m, &base);
+            let (ox, oy) = (dx + cb * 0.018, dy + (rb - 1.0) * 0.012);
+            for i in 0..3 { base[12 + i] += (r0[i] * ox + u0[i] * oy + f0[i] * dz) * rk; }
+        }
         // (apuntando, la mira de hierro la pone el Lua del mod —IronSightsPos—: con el arma dibujada como en GMod queda en el centro)
         // (se queda atrás al girar y se mece al caminar; apuntando casi nada, así la mira no se va del centro)
         let sk = 1.0 - 0.92 * k; let (lx, ly) = (self.jg.vm_lag[0] * sk, self.jg.vm_lag[1] * sk);
@@ -745,4 +763,21 @@ fn _usar(_s: &Sprite3) {}
 /// a la derecha y abajo sin apuntar, en metros
 fn vista_lejos(clase: &str) -> ((f32, f32), f32, f32) {
     match clase.trim_start_matches("gm:") { "m9k_intervention" => ((0.09, 0.04), 0.0, -0.005), "m9k_mp7" => ((0.09, 0.06), 0.0, -0.005), _ => ((0.09, 0.02), 0.005, -0.008) }
+}
+
+/// la pose de correr de cada arma (M9K) a la altura de la cadera: giro del cañón a la izquierda, cabeceo abajo y ladeo (grados) y
+/// cuánto se corre a la derecha, arriba y adelante (m); con el sprint táctico (`tk`) más alta y más cerrada, al pecho
+fn run_pose(clase: &str, tk: f32) -> (f32, f32, f32, f32, f32, f32) {
+    let (yaw, cab, rol, dx, dy, dz) = match clase {
+        "m9k_m92beretta" | "m9k_coltpython" => (30.0, 10.0, -20.0, 0.04, -0.06, 0.08),
+        "m9k_intervention" | "m9k_remington870" => (42.0, 14.0, -24.0, 0.06, -0.10, 0.10),
+        "m9k_rpg7" => (36.0, 10.0, -20.0, 0.02, -0.06, 0.12),
+        _ => (40.0, 12.0, -22.0, 0.05, -0.08, 0.10),
+    };
+    (yaw + 6.0 * tk, cab - 6.0 * tk, rol - 4.0 * tk, dx - 0.02 * tk, dy + 0.07 * tk, dz - 0.02 * tk)
+}
+/// una rotación de `a` radianes alrededor del eje `e` (unitario), por la regla de la mano derecha
+fn rot_eje(e: [f32; 3], a: f32) -> M4 {
+    let (s, c) = a.sin_cos(); let t = 1.0 - c; let [x, y, z] = e;
+    [t * x * x + c, t * x * y + s * z, t * x * z - s * y, 0.0, t * x * y - s * z, t * y * y + c, t * y * z + s * x, 0.0, t * x * z + s * y, t * y * z - s * x, t * z * z + c, 0.0, 0.0, 0.0, 0.0, 1.0]
 }

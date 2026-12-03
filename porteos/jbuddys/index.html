@@ -413,6 +413,11 @@ p.nota{margin:-4px 2px 10px;font-size:13.5px;color:var(--tinta2);line-height:1.2
 
 
 
+
+
+
+
+
 /* ====================== piel JXMod: Navidad + Frutiger Aero + pixel art ====================== */
 :root{
   --navy:#10285a; --aqua:#35b4f5; --aqua-d:#1b7fd0; --hielo:#e6f5ff;
@@ -593,6 +598,118 @@ h3.sec{color:#fff;text-shadow:var(--ol);font-weight:900}
 #dock{padding:10px 6px 12px}
 .acc span.t{display:block;margin-top:8px;line-height:1.1;padding-bottom:2px}
 #mjfondo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* ====== decoración extra (guirnaldas, nieve, brillos) ====== */
+:root{--guir:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='28'%3E%3Cpath d='M-2 3 Q32 27 66 3' fill='none' stroke='%2310285a' stroke-width='6.4'/%3E%3Cpath d='M-2 3 Q32 27 66 3' fill='none' stroke='%232aa862' stroke-width='3.6'/%3E%3Cpath d='M-2 3 Q32 27 66 3' fill='none' stroke='%23b8f0c8' stroke-width='1' stroke-dasharray='3 5'/%3E%3Ccircle cx='15' cy='14' r='4.4' fill='%23ffd24a' stroke='%2310285a' stroke-width='1.6'/%3E%3Ccircle cx='32' cy='17' r='4.4' fill='%23ff5a5a' stroke='%2310285a' stroke-width='1.6'/%3E%3Ccircle cx='49' cy='14' r='4.4' fill='%236fe0ff' stroke='%2310285a' stroke-width='1.6'/%3E%3Cpath d='M0 0H64V3Q58 8 52 3Q44 9 36 3Q28 8 20 3Q12 9 6 3Q3 5 0 3Z' fill='%23fff'/%3E%3C/svg%3E");--estr:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0 12 8 20 10 12 12 10 20 8 12 0 10 8 8Z' fill='%23ffe27a' stroke='%2310285a' stroke-width='1'/%3E%3C/svg%3E")}
+.panel::before{content:"";position:sticky;top:0;display:block;height:28px;margin:-30px -14px 2px;background:var(--guir) repeat-x 0 0/64px 28px;z-index:6;pointer-events:none;animation:guir 3.2s ease-in-out infinite}
+.panel{padding-top:calc(30px + env(safe-area-inset-top))}
+.panel.mitad{padding-top:calc(24px + env(safe-area-inset-top))}
+@keyframes guir{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22) saturate(1.2)}}
+#hud{padding-top:calc(24px + env(safe-area-inset-top))}
+#hud::before{content:"";position:absolute;left:0;right:0;top:0;height:28px;background:var(--guir) repeat-x 0 0/64px 28px;pointer-events:none;animation:guir 3.2s ease-in-out infinite}
+.chip{position:relative;overflow:hidden}
+.chip::after{content:"";position:absolute;top:-4px;bottom:-4px;width:22px;left:-50px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.9),transparent);transform:skewX(-18deg);animation:brillo 5s ease-in-out infinite;pointer-events:none}
+.chip:nth-child(2)::after{animation-delay:.7s}.chip:nth-child(3)::after{animation-delay:1.4s}.chip:nth-child(4)::after{animation-delay:2.1s}
+@keyframes brillo{0%,60%{left:-50px}100%{left:130%}}
+.panel h2::after{content:"";width:16px;height:16px;background:var(--estr) center/contain no-repeat;animation:titila 1.8s ease-in-out infinite;margin-left:2px;align-self:flex-start;margin-top:2px}
+@keyframes titila{0%,100%{transform:scale(.6) rotate(0);opacity:.7}50%{transform:scale(1.15) rotate(25deg);opacity:1}}
+h3.sec::after{content:"";display:inline-block;width:12px;height:12px;margin-left:6px;vertical-align:-1px;background:var(--estr) center/contain no-repeat;animation:titila 2.2s ease-in-out infinite}
+.card,.hab,.slot,.item{outline:2px solid rgba(255,255,255,.5);outline-offset:-6px}
+#tabs::after{content:"";position:absolute;left:0;right:0;top:-8px;height:8px;background:radial-gradient(circle at 10px 4px,#ff5a5a 0 3px,transparent 4px) 0 0/48px 8px,radial-gradient(circle at 26px 4px,#ffd24a 0 3px,transparent 4px) 0 0/48px 8px,radial-gradient(circle at 42px 4px,#6fe0ff 0 3px,transparent 4px) 0 0/48px 8px;animation:guir 2.4s ease-in-out infinite;pointer-events:none}
+/* ventana ancha: marco de celular sobre fondo navideño */
+html.ancho body{background:radial-gradient(ellipse at 50% 110%,#1f6fc4,#12327a 55%,#071a45 100%)}
+html.ancho body::before,html.ancho body::after{content:"";position:fixed;bottom:0;width:min(22vw,260px);height:min(46vh,420px);background:#1f7a4a;clip-path:polygon(50% 0,64% 30%,56% 30%,76% 58%,64% 58%,92% 92%,58% 92%,58% 100%,42% 100%,42% 92%,8% 92%,36% 58%,24% 58%,44% 30%,36% 30%);filter:drop-shadow(0 0 0 #fff);opacity:.9;pointer-events:none}
+html.ancho body::before{left:4vw}html.ancho body::after{right:4vw}
+html.ancho #juego{box-shadow:0 0 0 5px #10285a,0 0 0 8px rgba(255,255,255,.55),0 0 80px rgba(120,200,255,.55)!important;border-radius:6px}
+
+/* visor de JBuddys */
+#visor{position:absolute;inset:0;z-index:14;pointer-events:none}
+#visor[hidden]{display:none}
+#visor button{pointer-events:auto}
+.vtop{position:absolute;top:14px;left:12px;right:12px;text-align:center;display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(190,225,255,.88));border:3px solid var(--navy);box-shadow:0 4px 0 rgba(8,24,64,.5)}
+.vtop b{font:900 22px var(--f-titulo);color:var(--navy);text-shadow:none}.vtop small{font-weight:800;color:#2a79d0}
+.vbot{position:absolute;left:8px;right:8px;bottom:calc(var(--tabs) + 8px);display:flex;flex-direction:column;gap:7px;padding:10px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(170,215,255,.88));border:3px solid var(--navy);box-shadow:0 5px 0 rgba(8,24,64,.5)}
+.vfila{display:flex;gap:8px;align-items:center;justify-content:center}
+.vcont{flex:1;text-align:center;font-weight:900;color:var(--navy)}
+.vclips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-height:96px;overflow-y:auto}
+.vclips small{color:var(--navy);font-weight:700}
+#juego.visor #hud,#juego.visor #dock,#juego.visor #amigos,#juego.visor #tabs{visibility:hidden;pointer-events:none}
+
+
+/* ===== HUD de mascota virtual: botones redondos de vidrio con íconos propios ===== */
+#hud{height:150px;padding:0!important}
+#hud .stats{display:none!important}
+#hud .fila1{position:absolute;left:10px;top:104px;width:178px;display:block;margin:0}
+#hud .chip.pet{width:100%;max-width:none;min-width:0;height:44px;padding:0 8px 0 4px}
+#hud .chip.pet .info b{font-size:15px;line-height:1.1}
+#hud .chip.pet .info small{font-size:11px}
+#hud #mons{position:absolute;left:10px;top:34px;width:178px;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}
+#hud #mons .chip.mon{height:30px;padding:0 6px 0 3px;border-radius:15px;gap:3px;justify-content:flex-start;min-width:0}
+#hud #mons .chip.mon svg{width:25px;height:25px;flex:none;filter:drop-shadow(0 1px 0 rgba(8,24,64,.35))}
+#hud #mons .chip.mon b{font-size:14px}
+#hud .laterales{position:absolute;right:10px;top:32px;display:flex;flex-direction:row;gap:9px;margin:0}
+.lat{width:46px;height:46px;min-width:0;padding:0;border-radius:50%;display:grid;place-items:center;position:relative;border:3px solid #fff;
+  background:radial-gradient(circle at 34% 22%,#fff 0,#cfeaff 38%,#5db4f2 100%);
+  box-shadow:0 0 0 3px var(--navy),0 5px 0 3px rgba(8,24,64,.55),inset 0 -6px 8px rgba(20,90,190,.28),inset 0 3px 4px rgba(255,255,255,.95);backdrop-filter:none;-webkit-backdrop-filter:none;
+  transition:transform .18s cubic-bezier(.3,1.8,.5,1)}
+.lat span{display:none}
+.lat svg{width:32px;height:32px;filter:drop-shadow(0 2px 1px rgba(8,24,64,.35))}
+.lat:active{transform:translateY(4px) scale(.92)}
+.lat .num,.lat .punto{position:absolute;top:-8px;right:-8px}
+/* columnas de botones grandes */
+#dock,#derecha{position:absolute;z-index:6;top:158px;width:66px;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0;
+  border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;outline:none;pointer-events:none;transition:transform .35s,opacity .35s}
+#dock{left:6px;right:auto;bottom:auto}
+#derecha{right:6px}
+#dock .acc,#derecha .acc{pointer-events:auto;flex:none;width:66px;gap:2px}
+#dock.oculto{transform:translateX(-140%);opacity:0}
+.acc .bola{width:58px;height:58px;border-radius:50%;position:relative;display:grid;place-items:center;border:3px solid #fff;
+  background:radial-gradient(circle at 34% 22%,#fff 0,var(--g1,#cfeaff) 40%,var(--g2,#5db4f2) 100%);
+  box-shadow:0 0 0 3px var(--navy),0 6px 0 3px rgba(8,24,64,.55),inset 0 -7px 10px rgba(20,90,190,.28),inset 0 3px 5px rgba(255,255,255,.95);
+  transition:transform .2s cubic-bezier(.3,1.8,.5,1),box-shadow .2s}
+.acc .bola::after{content:"";position:absolute;left:15%;right:15%;top:6%;height:32%;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,0));pointer-events:none}
+.acc .bola svg{width:43px;height:43px;position:relative;z-index:1;filter:drop-shadow(0 2px 1px rgba(8,24,64,.38))}
+.acc:active .bola{transform:translateY(5px) scale(.92);box-shadow:0 0 0 3px var(--navy),0 1px 0 3px rgba(8,24,64,.55),inset 0 3px 5px rgba(255,255,255,.7)}
+.acc span.t{color:#fff;text-shadow:var(--ol);font-weight:900;font-size:11.5px;line-height:1.1;margin-top:5px;padding-bottom:1px;display:block}
+.acc[data-ir=charla]{--g1:#c9f1ff;--g2:#63c0f5}
+.acc[data-ir=juegos]{--g1:#ffc9d0;--g2:#f46c86}
+.acc[data-ir=tienda]{--g1:#ffe9a6;--g2:#ffb937}
+.acc[data-ir=tareas]{--g1:#ffe0b8;--g2:#f0a050}
+.acc.sol .bola{animation:latido 1.4s infinite}
+.bd{position:absolute;top:-6px;right:-8px;min-width:25px;height:22px;padding:0 4px;border-radius:11px;border:2.5px solid var(--navy);color:#fff;font:900 11.5px/1 var(--f-titulo);text-shadow:var(--ol);
+  display:none;place-items:center;z-index:3;background:#3ccf6b;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 2px 0 rgba(8,24,64,.5)}
+#dock .bd{display:grid}
+.bd.med{background:#ffb02e}
+.bd.mal{background:#ff4f6d;animation:latido 1s infinite}
+#derecha .bd.on{display:grid;background:#ff4f6d;min-width:22px}
+#bandeja{left:80px;right:80px;bottom:calc(var(--tabs) + 62px + env(safe-area-inset-bottom))}
+#burbuja{max-width:250px;min-width:60px;text-align:center;z-index:9}
+/* charla */
+#p-charla{display:flex;flex-direction:column}
+#p-charla .cab{flex:none}
+.chatLog{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px 2px 8px;-webkit-overflow-scrolling:touch}
+.msg{max-width:84%;padding:8px 12px;border-radius:14px;border:3px solid var(--navy);font-weight:800;font-size:15px;line-height:1.25;color:var(--navy);box-shadow:0 3px 0 rgba(8,24,64,.45);word-break:break-word;animation:msgIn .25s cubic-bezier(.3,1.6,.5,1)}
+.msg.u{align-self:flex-end;background:linear-gradient(180deg,#fff2bd,#ffcb4a);border-bottom-right-radius:4px}
+.msg.b{align-self:flex-start;background:linear-gradient(180deg,#fff,#dff1ff);border-bottom-left-radius:4px}
+.msg.suave{opacity:.9}
+.msg.err{background:linear-gradient(180deg,#fff0f0,#ffc9d2);color:#8a1030}
+.msg.pensando{display:flex;gap:5px;padding:12px 14px}
+.msg.pensando i{width:9px;height:9px;border-radius:50%;background:var(--navy);animation:punt 1s infinite}
+.msg.pensando i:nth-child(2){animation-delay:.15s}.msg.pensando i:nth-child(3){animation-delay:.3s}
+@keyframes punt{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}
+.chatSug{flex:none;display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chatSug::-webkit-scrollbar{display:none}
+.chatSug .btn{flex:none;white-space:nowrap}
+.chatIn{flex:none;display:flex;gap:8px;align-items:center;padding:4px 0 6px}
+.chatIn input{flex:1;min-width:0;height:44px;border-radius:12px;border:3px solid var(--navy);padding:0 12px;font:800 16px var(--f-texto);color:var(--navy);background:linear-gradient(180deg,#fff,#e8f5ff);box-shadow:inset 0 3px 0 rgba(16,40,90,.12);outline:none;user-select:text;-webkit-user-select:text}
+.chatIn input:focus{border-color:#ffb02e}
+.chatIn .btn:disabled{opacity:.6}
+#burbuja{white-space:normal!important;width:max-content;max-width:250px;line-height:1.25;padding:8px 14px}
+#juego.enPanel #dock,#juego.enPanel #derecha{opacity:0;pointer-events:none;transform:scale(.8)}
+#juego.enPanel #dock .acc,#juego.enPanel #derecha .acc{pointer-events:none}
+.panel{padding-top:calc(38px + env(safe-area-inset-top))}
+.panel.mitad{padding-top:calc(36px + env(safe-area-inset-top))}
 </style>
 </head>
 <body>
@@ -619,6 +736,7 @@ h3.sec{color:#fff;text-shadow:var(--ol);font-weight:900}
 
   <div id="bandeja"></div>
   <div id="dock"></div>
+  <div id="derecha"></div>
 
   <section class="panel" id="p-tareas" aria-hidden="true"></section>
   <section class="panel" id="p-juegos" aria-hidden="true"></section>
@@ -627,6 +745,7 @@ h3.sec{color:#fff;text-shadow:var(--ol);font-weight:900}
   <section class="panel" id="p-regalos" aria-hidden="true"></section>
   <section class="panel" id="p-album" aria-hidden="true"></section>
   <section class="panel" id="p-ajustes" aria-hidden="true"></section>
+  <section class="panel" id="p-charla" aria-hidden="true"></section>
 
   <div id="amigos"></div>
   <nav id="tabs"></nav>
