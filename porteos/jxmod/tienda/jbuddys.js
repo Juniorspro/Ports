@@ -1,0 +1,102 @@
+// JBuddys (porteos/jbuddys): la app aparte de las mascotas. El Worker la sirve en /jb —los archivos salen del repo
+// (raw.githubusercontent) con su tipo correcto y quedan en la caché de Cloudflare— y guarda el estado de cada dueño en
+// /jb/api, para que JXMod lea sus mascotas con un código de 6 letras.
+//   POST /jb/api/crear            → { id, codigo, token }  (el token se guarda sólo en el celu; acá queda su hash)
+//   PUT  /jb/api/estado            Authorization: Bearer <token>, { datos }  (hasta 64 KB)
+//   GET  /jb/api/estado            Authorization: Bearer <token> → { datos }
+//   GET  /jb/api/codigo/<CODIGO>   → lo que JXMod necesita: la mascota activa, las que tiene y la decoración
+const RAMA = 'claude/ports-continuation-dm754a';
+const ORIGEN = `https://raw.githubusercontent.com/Juniorspro/Ports/${RAMA}/porteos/jbuddys/`;
+const TIPOS = {
+  html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json',
+  jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', mp3: 'audio/mpeg', ogg: 'audio/ogg', glb: 'model/gltf-binary',
+};
+const PESADOS = new Set(['jpg', 'png', 'webp', 'mp3', 'ogg', 'glb']);
+const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS' };
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS } });
+
+let tablaLista = false;
+async function tabla(env) {
+  if (tablaLista) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS jb_duenos (id TEXT PRIMARY KEY, codigo TEXT UNIQUE, token_h TEXT, datos TEXT, creado INTEGER, cambiado INTEGER, ip TEXT)').run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS jb_duenos_token ON jb_duenos (token_h)').run();
+  tablaLista = true;
+}
+async function sha(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const azar = (n) => crypto.getRandomValues(new Uint8Array(n));
+const codigoNuevo = () => [...azar(6)].map((x) => LETRAS[x % LETRAS.length]).join('');
+const tokenNuevo = () => btoa(String.fromCharCode(...azar(24))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+async function dueno(req, env) {
+  const a = req.headers.get('Authorization') || ''; const t = a.startsWith('Bearer ') ? a.slice(7).trim() : '';
+  if (t.length < 20 || t.length > 64) return null;
+  return await env.DB.prepare('SELECT id, codigo, datos FROM jb_duenos WHERE token_h = ?').bind(await sha(t)).first();
+}
+
+// (lo que ve JXMod: sin el token ni nada de la cuenta, sólo las mascotas)
+function resumen(datos) {
+  let d = {}; try { d = JSON.parse(datos || '{}') || {}; } catch (e) { d = {}; }
+  const mascotas = (Array.isArray(d.mascotas) ? d.mascotas : []).slice(0, 64).map((m) => ({
+    id: String(m.id || '').slice(0, 40), fase: Math.max(1, Math.min(3, m.fase | 0 || 1)), nombre: String(m.nombre || '').slice(0, 24), nivel: Math.max(1, m.nivel | 0 || 1),
+  }));
+  return { activa: String(d.activa || (mascotas[0] && mascotas[0].id) || ''), mascotas, deco: d.deco && typeof d.deco === 'object' ? d.deco : {}, monedas: d.monedas | 0 };
+}
+
+async function api(req, env, r) {
+  if (!env.DB) return json({ error: 'sin base' }, 503);
+  await tabla(env);
+  if (r === 'crear' && req.method === 'POST') {
+    const ip = await sha((req.headers.get('CF-Connecting-IP') || '') + (env.SAL || 'rezobox'));
+    const ahora = Date.now();
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM jb_duenos WHERE ip = ? AND creado > ?').bind(ip, ahora - 86400000).first();
+    if (n && n.n >= 30) return json({ error: 'demasiados' }, 429);
+    const token = tokenNuevo(); const h = await sha(token); const id = [...azar(8)].map((x) => x.toString(16).padStart(2, '0')).join('');
+    for (let i = 0; i < 6; i++) {
+      const codigo = codigoNuevo();
+      try {
+        await env.DB.prepare('INSERT INTO jb_duenos (id, codigo, token_h, datos, creado, cambiado, ip) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, codigo, h, '{}', ahora, ahora, ip).run();
+        return json({ id, codigo, token });
+      } catch (e) { /* (código repetido: otro) */ }
+    }
+    return json({ error: 'sin código' }, 500);
+  }
+  if (r === 'estado') {
+    const d = await dueno(req, env); if (!d) return json({ error: 'token' }, 401);
+    if (req.method === 'GET') { let datos = null; try { datos = JSON.parse(d.datos || 'null'); } catch (e) { datos = null; } return json({ datos, codigo: d.codigo }); }
+    if (req.method === 'PUT') {
+      const t = await req.text(); if (t.length > 65536) return json({ error: 'grande' }, 413);
+      let o; try { o = JSON.parse(t); } catch (e) { return json({ error: 'json' }, 400); }
+      if (!o || typeof o.datos !== 'object' || o.datos === null) return json({ error: 'datos' }, 400);
+      delete o.datos.cuenta;   // (el token no se guarda adentro de los datos)
+      await env.DB.prepare('UPDATE jb_duenos SET datos = ?, cambiado = ? WHERE id = ?').bind(JSON.stringify(o.datos), Date.now(), d.id).run();
+      return json({ ok: true });
+    }
+  }
+  const m = r.match(/^codigo\/([A-Za-z0-9]{6})$/);
+  if (m && req.method === 'GET') {
+    const d = await env.DB.prepare('SELECT datos FROM jb_duenos WHERE codigo = ?').bind(m[1].toUpperCase()).first();
+    if (!d) return json({ error: 'no existe' }, 404);
+    return json(resumen(d.datos));
+  }
+  return json({ error: 'ruta' }, 404);
+}
+
+export async function jbuddysRutas(req, env, ctx) {
+  const url = new URL(req.url); const p = url.pathname;
+  if (p === '/jb') return Response.redirect(url.origin + '/jb/' + url.search, 301);
+  if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+  if (p.startsWith('/jb/api/')) { try { return await api(req, env, p.slice(8).replace(/\/+$/, '')); } catch (e) { return json({ error: 'error' }, 500); } }
+  if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('no', { status: 405 });
+  let ruta = p.slice(4); if (ruta === '' || ruta.endsWith('/')) ruta += 'index.html';
+  if (!/^[A-Za-z0-9_\-./]+$/.test(ruta) || ruta.includes('..') || ruta.startsWith('/')) return new Response('no', { status: 400 });
+  const ext = (ruta.split('.').pop() || '').toLowerCase(); const tipo = TIPOS[ext];
+  if (!tipo) return new Response('no', { status: 404 });
+  const pesado = PESADOS.has(ext);
+  const res = await fetch(ORIGEN + ruta, { cf: { cacheEverything: true, cacheTtl: pesado ? 86400 : 60 } });
+  if (!res.ok) return new Response('no está', { status: res.status === 404 ? 404 : 502 });
+  return new Response(res.body, { headers: { 'Content-Type': tipo, 'Cache-Control': pesado ? 'public, max-age=86400' : 'public, max-age=60', 'X-Content-Type-Options': 'nosniff', ...CORS } });
+}

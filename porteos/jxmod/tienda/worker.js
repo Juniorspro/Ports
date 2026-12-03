@@ -27,6 +27,7 @@ import { connect } from 'cloudflare:sockets';
 import { correoConector } from './correo.js';
 correoConector(connect);
 import { validarRB as validar, ETIQUETAS_RB as ETIQUETAS, MAPAS_BASE_RB, verityMensajes, verityRespuesta, VERITY_VOCES, VERITY_GEMINI, VERITY_GEMINI_VOCES, verityAGemini, verityStream, verityLeerSSE, verityVozGemini, verityWav, verityCrearMensajes, verityCreacion, VERITY_GEMINI_CREA, VERITY_CLAVES, verityAbierto, verityTextoAbierto } from './formato.js';
+import { jbuddysRutas } from './jbuddys.js';
 const texto = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 async function huella(s) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); return [...h].map((b) => b.toString(16).padStart(2, '0')).join(''); }
@@ -393,6 +394,8 @@ async function ctlRutas(req, env, url, r, ip) {
 export default {
   async fetch(req, env, ctx) {
     { const p = new URL(req.url).pathname; if (p === '/sz' || p.startsWith('/sz/')) return stickerazoRutas(req, env, ctx, '/sz'); }
+    // JBuddys (porteos/jbuddys): la app de las mascotas y su estado, para que JXMod las lea con un código
+    { const p = new URL(req.url).pathname; if (p === '/jb' || p.startsWith('/jb/')) return jbuddysRutas(req, env, ctx); }
     // el bot de Discord de JXApps (discord.js): Discord firma cada pedido; va antes que el resto (sin CORS ni huella)
     { const p = new URL(req.url).pathname; if (p.startsWith('/api/discord/')) { try { return await discordRutas(req, env, new URL(req.url), p, ctx); } catch (e) { return new Response('error', { status: 500 }); } } }
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
