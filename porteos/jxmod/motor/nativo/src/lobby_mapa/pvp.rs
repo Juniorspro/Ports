@@ -359,7 +359,8 @@ mod pruebas {
             let u = if l2 < 1e-9 { 0.0 } else { ((e[0] * d[0] + e[1] * d[1]) / l2).clamp(0.0, 1.0) }; ((e[0] - d[0] * u).powi(2) + (e[1] - d[1] * u).powi(2)).sqrt() };
         let cr = |a: [f32; 2], b: [f32; 2]| (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
         let (c0, c1, c2) = (cr(t[0], t[1]), cr(t[1], t[2]), cr(t[2], t[0]));
-        if (c0 >= 0.0 && c1 >= 0.0 && c2 >= 0.0) || (c0 <= 0.0 && c1 <= 0.0 && c2 <= 0.0) { return 0.0; }
+        let plano = (c0.abs() + c1.abs() + c2.abs()) < 1e-6;   // (un triángulo vertical se ve de canto: un segmento)
+        if !plano && ((c0 >= 0.0 && c1 >= 0.0 && c2 >= 0.0) || (c0 <= 0.0 && c1 <= 0.0 && c2 <= 0.0)) { return 0.0; }
         lado(t[0], t[1]).min(lado(t[1], t[2])).min(lado(t[2], t[0]))
     }
     #[test]
