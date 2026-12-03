@@ -1,37 +1,50 @@
 # JBuddyX
 
-Bot de Discord para el evento JBuddys en el servidor de Rezona. Cuenta las tareas de los jugadores
-en Discord y les da **rayos azules**, y cada 30 tareas, **3 rayos premium**.
+Bot de Discord para el evento JBuddys en el servidor de Rezona. Cuenta los mensajes y las misiones
+de los jugadores en Discord y les da **rayos azules**, y cada 30 misiones, **3 rayos premium**.
 
-## Qué hace
+## Cómo se registra un jugador
 
-| Tarea | Dónde | Cada cuánto | Rayos azules (por defecto) |
+1. En **JBuddys** (en Rezona), toca **Misión de Discord** y el juego le da un código.
+2. En el servidor de Discord escribe `/jxb código`.
+3. El bot verifica el código con tu fuente de datos y lo registra. Desde ahí cuenta sus mensajes y misiones.
+
+Nadie se cuenta sin registrarse. Si alguien prueba 5 códigos malos, tiene que esperar 15 minutos.
+
+## Misiones por defecto
+
+| Misión | Dónde | Cada cuánto | Rayos azules |
 | --- | --- | --- | --- |
 | Mandar 20 mensajes de verdad | Cualquier canal (o los que elijas) | Diaria | 10 |
 | `/checkin` | Canal de JBuddys | Diaria | 5 |
 | Publicar una captura de tu JBuddy | Canal de JBuddys | Semanal | 30 |
 | Compartir un link de algo hecho en Rezona | Canal de JBuddys | Semanal | 30 |
 
-Todos los números se cambian en el `.env`, sin tocar el código.
+Todos los números se cambian en el `.env`, sin tocar el código. Para usar tu propia lista,
+mirá [Tu lista de misiones](#tu-lista-de-misiones).
+
+**Mensajes:** el bot cuenta cuántos mensajes de verdad manda cada jugador registrado: hoy, esta semana y en total.
+Se ven con `/jbuddy` y se mandan a tu fuente de datos cada minuto.
 
 **Filtro contra spam** (para que no llenen el Discord de Rezona): un mensaje cuenta solo si tiene al menos
 8 letras, no es una letra repetida, no es igual al anterior y pasaron 30 segundos desde el último que contó.
-Además hay un tope de 200 mensajes contados por día.
+Además hay un tope de 200 mensajes contados por persona por día.
 
 **Comandos:**
 
 | Comando | Qué hace |
 | --- | --- |
-| `/link código` | Vincula tu Discord con tu JBuddy (el código lo muestra el juego JBuddys) |
-| `/tasks` | Tus tareas de hoy y de la semana, con el progreso |
-| `/jbuddy` | Tus rayos y cuántas tareas faltan para los premium |
+| `/jxb código` | Te registra con el código de JBuddys (Misión de Discord) |
+| `/tasks` | Tus misiones de Discord, con el progreso |
+| `/jbuddy` | Tus mensajes (hoy, semana, total), tus rayos y cuántas misiones faltan para los premium |
 | `/checkin` | El check-in diario |
-| `/leaderboard` | Los 10 que más tareas completaron |
+| `/leaderboard` | Los 10 que más misiones completaron |
 | `/unlink` | Deja de contarte y borra tus datos del bot |
 
 ## Privacidad
 
-- Solo cuenta a quienes usan `/link`. A los demás miembros no los mira.
+- Solo cuenta a quienes se registran con `/jxb`. A los demás miembros no los mira.
+- El código se escribe en un comando de barra: nadie más del canal lo ve.
 - **Nunca guarda el texto de los mensajes.** Para detectar mensajes repetidos usa una huella corta, solo en memoria.
 - `/unlink` borra todo lo de esa persona.
 - Conviene sumar una línea en las reglas del canal de JBuddys explicando esto.
@@ -81,24 +94,44 @@ El bot tiene que estar siempre conectado a Discord, así que necesita una compu 
 - La base de datos queda en `data/jbuddyx.db`: el servidor que elijas tiene que guardar ese archivo
   entre reinicios (un disco persistente).
 
-## 5. Conectarlo con tu base de datos de JBuddys
+## 5. Conectarlo con tu fuente de datos de JBuddys
 
-Mientras `JBUDDYS_API_URL` esté vacío, el bot funciona en **modo prueba**: `/link` acepta cualquier código
-sin verificarlo y todo queda guardado solo en el bot. Cuando tengas tu base de datos, completá
-`JBUDDYS_API_URL` y `JBUDDYS_API_KEY`, y tu API tiene que responder estos dos llamados
+Mientras `JBUDDYS_API_URL` esté vacío, el bot funciona en **modo prueba**: `/jxb` acepta cualquier código
+sin verificarlo y todo queda guardado solo en el bot. Cuando tengas tu fuente de datos, completá
+`JBUDDYS_API_URL` y `JBUDDYS_API_KEY`, y tu API tiene que responder estos cuatro llamados
 (el bot manda la clave como `Authorization: Bearer <JBUDDYS_API_KEY>`):
 
-**`POST /discord/link`**: verifica el código de vinculación que muestra el juego.
+**`POST /discord/register`**: verifica el código que dio JBuddys al tocar *Misión de Discord*.
 
 ```json
 // el bot manda
 { "code": "AB12CD", "discordId": "123456789", "discordName": "junior" }
 // tu API responde
-{ "ok": true, "ownerName": "Junior" }        // código válido
-{ "ok": false, "error": "invalid-code" }     // código inválido (con estado 400)
+{ "ok": true, "ownerName": "Junior" }          // código bueno: queda registrado
+{ "ok": false, "error": "invalid-code" }       // no existe (con estado 400)
+{ "ok": false, "error": "used-code" }          // ya se usó
+{ "ok": false, "error": "expired-code" }       // venció
+{ "ok": false, "error": "already-linked" }     // esa cuenta de JBuddys ya tiene otro Discord
 ```
 
-**`POST /discord/task-completed`**: avisa que alguien completó una tarea, para sumar los rayos en su JBuddy.
+Conviene que cada código sirva **una sola vez** y venza en unos minutos.
+
+**`POST /discord/unregister`**: alguien usó `/unlink`. El bot manda `{ "discordId": "123456789" }`.
+
+**`POST /discord/activity`**: cada minuto, cuántos mensajes lleva cada jugador que escribió.
+
+```json
+{
+  "day": "2026-12-03",
+  "players": [
+    { "discordId": "123456789", "messagesToday": 12, "messagesWeek": 40, "messagesTotal": 310 }
+  ]
+}
+```
+
+Son totales, no sumas: si llega dos veces lo mismo, solo hay que guardar el último valor.
+
+**`POST /discord/task-completed`**: avisa que alguien completó una misión, para sumar los rayos en su JBuddy.
 
 ```json
 {
@@ -115,19 +148,37 @@ sin verificarlo y todo queda guardado solo en el bot. Cuando tengas tu base de d
 Si tu API no responde, el bot guarda las tareas pendientes y las vuelve a mandar cada minuto.
 Usá `completionId` para no sumar dos veces la misma tarea.
 
-> Los rayos premium que calcula el bot cuentan solo las tareas de Discord. Si el total de 30 tareas
-> tiene que sumar también las de Rezona, conviene que ese cálculo lo haga tu base de datos.
+> Los rayos premium que calcula el bot cuentan solo las misiones de Discord. Si el total de 30 misiones
+> tiene que sumar también las de Rezona, conviene que ese cálculo lo haga tu fuente de datos.
+
+## Tu lista de misiones
+
+Las misiones se pueden poner en un archivo JSON, sin tocar el código: copiá `missions.example.json`,
+cambialo y poné su ruta en `MISSIONS_FILE` en el `.env`. Cada misión tiene:
+
+| Campo | Qué es |
+| --- | --- |
+| `id` | Nombre interno, en minúsculas y con `_` (llega a tu API como `taskId`) |
+| `type` | `messages` (mandar mensajes), `checkin`, `image` (imagen en el canal de JBuddys) o `rezona_link` (link de rezona.ai en el canal de JBuddys) |
+| `period` | `day`, `week` u `once` (una sola vez) |
+| `goal` | Cuántas veces hay que hacerla |
+| `blueRays` | Rayos azules que da |
+| `title` y `how` | Lo que ve el jugador en `/tasks` (`{goal}` se reemplaza por la meta) |
+
+Si el archivo tiene un error, el bot no arranca y dice qué misión está mal.
 
 ## Archivos
 
 | Archivo | Para qué |
 | --- | --- |
 | `src/index.js` | Arranca el bot y conecta los eventos de Discord |
-| `src/engine.js` | Decide qué tareas avanzan o se completan |
+| `src/engine.js` | Cuenta los mensajes y decide qué misiones avanzan o se completan |
+| `src/attempts.js` | Frena a quien prueba códigos al azar en `/jxb` |
 | `src/antispam.js` | Filtro contra spam |
 | `src/store.js` | Base de datos SQLite del bot |
 | `src/api.js` | Conexión con tu base de datos de JBuddys |
 | `src/commands.js` | Comandos y sus respuestas |
-| `src/config.js` | Tareas, rayos y ajustes (desde el `.env`) |
+| `src/config.js` | Misiones, rayos y ajustes (desde el `.env` o `MISSIONS_FILE`) |
+| `missions.example.json` | Ejemplo de lista de misiones |
 | `scripts/register-commands.js` | Registra los comandos en el servidor |
 | `test/` | Pruebas (`npm test`) |

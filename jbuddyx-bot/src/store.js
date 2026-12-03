@@ -1,6 +1,6 @@
 // Base de datos local del bot (SQLite incluido en Node 22.5+).
-// Guarda quién se vinculó, el progreso de cada tarea por período y las tareas completadas.
-// Nunca guarda el texto de los mensajes.
+// Guarda quién se registró, cuántos mensajes mandó, el progreso de cada misión por período
+// y las misiones completadas. Nunca guarda el texto de los mensajes.
 
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -35,6 +35,13 @@ CREATE TABLE IF NOT EXISTS completions (
   synced       INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS completions_unsynced ON completions (synced, id);
+CREATE TABLE IF NOT EXISTS counters (
+  discord_id   TEXT NOT NULL,
+  metric       TEXT NOT NULL,
+  period_key   TEXT NOT NULL,
+  count        INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (discord_id, metric, period_key)
+);
 `;
 
 export class Store {
@@ -62,7 +69,7 @@ export class Store {
   // Borra todo lo de un usuario (comando /unlink).
   unlinkPlayer(discordId) {
     this.transaction(() => {
-      for (const table of ['progress', 'completions', 'players']) {
+      for (const table of ['progress', 'completions', 'counters', 'players']) {
         this.db.prepare(`DELETE FROM ${table} WHERE discord_id = ?`).run(discordId);
       }
     });
@@ -112,6 +119,24 @@ export class Store {
         )
         .run(discordId, taskId, periodKey, blueRays, premium, now);
       return { completionId: Number(lastInsertRowid), blueRays, premiumRays: premium, tasksTotal };
+    });
+  }
+
+  // Contadores (por ejemplo mensajes): una fila por período ('2026-12-03', '2026-W49' o 'all').
+  getCounter(discordId, metric, periodKey) {
+    const row = this.db
+      .prepare('SELECT count FROM counters WHERE discord_id = ? AND metric = ? AND period_key = ?')
+      .get(discordId, metric, periodKey);
+    return row ? row.count : 0;
+  }
+
+  bumpCounters(discordId, metric, periodKeys, amount = 1) {
+    const stmt = this.db.prepare(
+      `INSERT INTO counters (discord_id, metric, period_key, count) VALUES (?, ?, ?, ?)
+       ON CONFLICT(discord_id, metric, period_key) DO UPDATE SET count = count + excluded.count`,
+    );
+    this.transaction(() => {
+      for (const key of periodKeys) stmt.run(discordId, metric, key, amount);
     });
   }
 

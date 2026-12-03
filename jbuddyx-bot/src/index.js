@@ -1,4 +1,4 @@
-// JBuddyX: arranca el bot, escucha mensajes y comandos, y anuncia las tareas completadas.
+// JBuddyX: arranca el bot, escucha mensajes y comandos, y anuncia las misiones completadas.
 
 import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
 import { loadConfig } from './config.js';
@@ -6,6 +6,7 @@ import { Store } from './store.js';
 import { AntiSpam } from './antispam.js';
 import { TaskEngine } from './engine.js';
 import { createApi } from './api.js';
+import { CodeAttempts } from './attempts.js';
 import { handleCommand, completionLine } from './commands.js';
 
 const config = loadConfig();
@@ -17,6 +18,7 @@ if (!config.token) {
 const store = new Store(config.dbPath);
 const antispam = new AntiSpam(config.antispam);
 const api = createApi({ url: config.apiUrl, key: config.apiKey });
+const attempts = new CodeAttempts(config.codeAttempts);
 const announcements = [];
 const engine = new TaskEngine({ store, antispam, config, onCompleted: (c) => announcements.push(c) });
 
@@ -43,7 +45,7 @@ async function flushAnnouncements() {
   }
 }
 
-// Manda a tu API las tareas que todavía no se sincronizaron (reintenta cada minuto).
+// Manda a tu API las misiones que todavía no se sincronizaron (reintenta cada minuto).
 async function syncCompletions() {
   if (!api.enabled) return;
   for (const c of store.unsyncedCompletions(50)) {
@@ -52,9 +54,19 @@ async function syncCompletions() {
   }
 }
 
+// Manda a tu API cuántos mensajes lleva cada jugador que escribió en el último minuto.
+async function syncActivity() {
+  if (!api.enabled) return;
+  const activity = engine.takeActivity(Date.now());
+  if (activity.players.length && !(await api.reportActivity(activity))) engine.requeueActivity(activity);
+}
+
 client.once(Events.ClientReady, (c) => {
   console.log(`JBuddyX conectado como ${c.user.tag}. API ${api.enabled ? 'conectada' : 'en modo prueba'}.`);
-  setInterval(() => syncCompletions().catch((err) => console.error('Sync:', err.message)), 60000);
+  setInterval(() => {
+    syncCompletions().catch((err) => console.error('Sync:', err.message));
+    syncActivity().catch((err) => console.error('Actividad:', err.message));
+  }, 60000);
 });
 
 client.on(Events.MessageCreate, async (message) => {
@@ -84,7 +96,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       engine,
       store,
       api,
-      antispam,
+      attempts,
     });
     await interaction.reply({
       content: reply.content,

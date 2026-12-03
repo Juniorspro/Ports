@@ -18,6 +18,8 @@ export function weekKey(now, offsetMinutes = 0) {
   return `${year}-W${String(week).padStart(2, '0')}`;
 }
 
+// 'day' = hoy, 'week' = esta semana, 'once' = una sola vez (no se reinicia nunca).
 export function periodKey(period, now, offsetMinutes = 0) {
+  if (period === 'once') return 'once';
   return period === 'week' ? weekKey(now, offsetMinutes) : dayKey(now, offsetMinutes);
 }

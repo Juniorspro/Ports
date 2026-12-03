@@ -1,0 +1,12 @@
+[
+  { "id": "daily_messages", "type": "messages", "period": "day", "goal": 20, "blueRays": 10,
+    "title": "Chat in the community", "how": "Send {goal} real messages in the server today" },
+  { "id": "daily_checkin", "type": "checkin", "period": "day", "goal": 1, "blueRays": 5,
+    "title": "Daily check-in", "how": "Use /checkin in the JBuddys channel" },
+  { "id": "weekly_screenshot", "type": "image", "period": "week", "goal": 1, "blueRays": 30,
+    "title": "Show your JBuddy", "how": "Post a screenshot of your JBuddy in the JBuddys channel" },
+  { "id": "weekly_creation", "type": "rezona_link", "period": "week", "goal": 1, "blueRays": 30,
+    "title": "Share a Rezona creation", "how": "Post a link to something you made on Rezona in the JBuddys channel" },
+  { "id": "first_100_messages", "type": "messages", "period": "once", "goal": 100, "blueRays": 50,
+    "title": "100 messages", "how": "Send {goal} real messages in the server" }
+]
