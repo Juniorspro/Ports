@@ -5,11 +5,11 @@
   "type": "module",
   "description": "JBuddyX: Discord bot that tracks JBuddys tasks in Rezona's server and rewards blue and premium rays",
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.9"
   },
   "scripts": {
-    "start": "node --env-file=.env src/index.js",
-    "register": "node --env-file=.env scripts/register-commands.js",
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "register": "node --env-file-if-exists=.env scripts/register-commands.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

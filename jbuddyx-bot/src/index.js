@@ -7,6 +7,9 @@ import { AntiSpam } from './antispam.js';
 import { TaskEngine } from './engine.js';
 import { createApi } from './api.js';
 import { CodeAttempts } from './attempts.js';
+import { createAssistant, AskLimiter, questionFromMention } from './assistant.js';
+import { createProvider } from './ai-providers.js';
+import { readFileSync } from 'node:fs';
 import { handleCommand, completionLine } from './commands.js';
 
 const config = loadConfig();
@@ -19,6 +22,17 @@ const store = new Store(config.dbPath);
 const antispam = new AntiSpam(config.antispam);
 const api = createApi({ url: config.apiUrl, key: config.apiKey });
 const attempts = new CodeAttempts(config.codeAttempts);
+
+// /ask: solo se prende si hay proveedor de IA y archivo de lore.
+let assistant = null;
+if (config.ai.provider) {
+  const lore = config.ai.loreText || readFileSync(config.ai.loreFile, 'utf8');
+  assistant = createAssistant({
+    lore,
+    complete: createProvider(config.ai),
+    limiter: new AskLimiter(config.ai),
+  });
+}
 const announcements = [];
 const engine = new TaskEngine({ store, antispam, config, onCompleted: (c) => announcements.push(c) });
 
@@ -62,7 +76,10 @@ async function syncActivity() {
 }
 
 client.once(Events.ClientReady, (c) => {
-  console.log(`JBuddyX conectado como ${c.user.tag}. API ${api.enabled ? 'conectada' : 'en modo prueba'}.`);
+  console.log(
+    `JBuddyX conectado como ${c.user.tag}. API ${api.enabled ? 'conectada' : 'en modo prueba'}. ` +
+      `IA: ${assistant ? config.ai.provider : 'apagada'}.`,
+  );
   setInterval(() => {
     syncCompletions().catch((err) => console.error('Sync:', err.message));
     syncActivity().catch((err) => console.error('Actividad:', err.message));
@@ -83,26 +100,48 @@ client.on(Events.MessageCreate, async (message) => {
     await flushAnnouncements();
     syncCompletions().catch(() => {});
   }
+  // Si mencionan al bot en el canal de JBuddys, contesta como /ask.
+  if (assistant && message.channelId === config.jbuddysChannelId && message.mentions.users.has(client.user.id)) {
+    const question = questionFromMention(message.content, client.user.id);
+    await message.channel.sendTyping().catch(() => {});
+    const r = await assistant.ask(message.author.id, question);
+    await message.reply({ content: r.content, allowedMentions: { parse: [], repliedUser: false } }).catch(() => {});
+  }
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand() || !isOurGuild(interaction.guildId)) return;
   try {
+    // La IA tarda más de 3 segundos: se avisa a Discord que la respuesta viene en camino.
+    const slow = interaction.commandName === 'ask';
+    const inJbuddys = !config.jbuddysChannelId || interaction.channelId === config.jbuddysChannelId;
+    const deferredPublic = slow && Boolean(assistant) && inJbuddys;
+    if (slow) await interaction.deferReply({ flags: deferredPublic ? undefined : MessageFlags.Ephemeral });
     const reply = await handleCommand(interaction.commandName, {
       userId: interaction.user.id,
       userName: interaction.user.username,
       channelId: interaction.channelId,
-      options: { code: interaction.options.getString('code') },
+      options: { code: interaction.options.getString('code'), question: interaction.options.getString('question') },
       engine,
       store,
       api,
       attempts,
+      assistant,
+      config,
     });
-    await interaction.reply({
-      content: reply.content,
-      flags: reply.ephemeral ? MessageFlags.Ephemeral : undefined,
-      allowedMentions: { parse: [] },
-    });
+    if (slow && deferredPublic && reply.ephemeral) {
+      // Un aviso (límite, error) no hace falta que lo vea todo el canal.
+      await interaction.deleteReply().catch(() => {});
+      await interaction.followUp({ content: reply.content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+    } else if (slow) {
+      await interaction.editReply({ content: reply.content, allowedMentions: { parse: [] } });
+    } else {
+      await interaction.reply({
+        content: reply.content,
+        flags: reply.ephemeral ? MessageFlags.Ephemeral : undefined,
+        allowedMentions: { parse: [] },
+      });
+    }
     // /checkin ya muestra su propio mensaje: no se repite el anuncio.
     if (interaction.commandName === 'checkin') announcements.length = 0;
     await flushAnnouncements();

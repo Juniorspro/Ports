@@ -19,6 +19,12 @@ export const commandData = [
   new SlashCommandBuilder().setName('tasks').setDescription('See your Discord missions and progress'),
   new SlashCommandBuilder().setName('jbuddy').setDescription('See your rays and your message count'),
   new SlashCommandBuilder().setName('leaderboard').setDescription('Top JBuddys players by missions completed'),
+  new SlashCommandBuilder()
+    .setName('ask')
+    .setDescription('Ask JBuddyX anything about JBuddys')
+    .addStringOption((o) =>
+      o.setName('question').setDescription('Your question about JBuddys').setRequired(true).setMaxLength(500),
+    ),
 ].map((c) => c.toJSON());
 
 const HOW_TO_GET_CODE = 'Open **JBuddys** on Rezona, tap **Discord mission** to get your code, then use `/jxb code`.';
@@ -71,7 +77,7 @@ async function register(ctx) {
 }
 
 export async function handleCommand(name, ctx) {
-  const { userId, userName, channelId, now = Date.now(), engine, store, api } = ctx;
+  const { userId, userName, channelId, now = Date.now(), engine, store, api, assistant, config } = ctx;
   ctx = { ...ctx, now };
 
   switch (name) {
@@ -126,6 +132,14 @@ export async function handleCommand(name, ctx) {
       if (rows.length === 0) return { content: 'No JBuddys missions completed yet.', ephemeral: false };
       const lines = rows.map((r, i) => `${i + 1}. <@${r.discord_id}>: ${r.tasks_total} missions, ${r.blue_rays} blue rays`);
       return { content: ['**JBuddys leaderboard**', ...lines].join('\n'), ephemeral: false };
+    }
+
+    case 'ask': {
+      if (!assistant) return { content: 'Questions are not turned on yet.', ephemeral: true };
+      const r = await assistant.ask(userId, ctx.options?.question, now);
+      // En el canal de JBuddys la respuesta es pública (sirve para todos); en otros canales, solo para quien preguntó.
+      const inJbuddys = !config?.jbuddysChannelId || channelId === config.jbuddysChannelId;
+      return { content: r.content, ephemeral: !r.ok || !inJbuddys };
     }
 
     default:

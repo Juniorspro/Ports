@@ -116,6 +116,18 @@ export function loadConfig(env = process.env) {
       tasksPerReward: num(env.PREMIUM_EVERY_TASKS, 30),
       raysPerReward: num(env.PREMIUM_RAYS, 3),
     },
+    // /ask: la IA que contesta sobre el lore de JBuddys. Sin AI_PROVIDER, /ask queda apagado.
+    ai: {
+      provider: (env.AI_PROVIDER || '').toLowerCase(),
+      model: env.AI_MODEL || '',
+      loreFile: env.LORE_FILE || './lore.md',
+      loreText: env.LORE_TEXT || '', // el lore como texto, si no querés que esté en el repo
+      cloudflareAccountId: env.CLOUDFLARE_ACCOUNT_ID || '',
+      cloudflareApiToken: env.CLOUDFLARE_API_TOKEN || '',
+      perUser: num(env.ASK_PER_USER, 5),
+      perUserMinutes: num(env.ASK_PER_USER_MINUTES, 10),
+      perDay: num(env.ASK_PER_DAY, 300),
+    },
     tasks: loadMissions(env),
   };
 }
