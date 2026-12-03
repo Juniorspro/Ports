@@ -1,5 +1,5 @@
 //! El server de duelo del lobby (el atril «Server 1»): equipos rojo y verde de 1 a 3 jugadores, rondas a muerte (el que
-//! muere mira volando, invisible, hasta la ronda siguiente), gana la partida el primero que llega a 6 y se pasa al mapa
+//! muere mirá volando, invisible, hasta la ronda siguiente), gana la partida el primero que llega a 6 y se pasa al mapa
 //! siguiente de los 5 navideños (lobby_mapa/pvp.rs). Cada ronda toca un arma al azar (más la pistola).
 //!
 //! Por la red: todos están en la misma sala (la de «LB_PvP1», para los 5 mapas). Manda el anfitrión, que es el de número
