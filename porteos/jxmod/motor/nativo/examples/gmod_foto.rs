@@ -95,13 +95,12 @@ fn main() {
             foto(&mut m, &format!("{nn}_1_quieta")); println!("{n} quieta: {}", boca(&j));
             j.dedo_abajo(1, px, py, wf, hf); j.dedo_mueve(1, px, py - hf * 0.1, hf); paso(&mut j, &mut m, 50);
             println!("{n} camina {:.2} m/s correr {} táctico {}: {}", hv(&j), j.jg.ent.correr, j.jg.ent.tactico, boca(&j)); foto(&mut m, &format!("{nn}_2_camina"));
-            j.dedo_mueve(1, px, py - hf * 0.22, hf); paso(&mut j, &mut m, 50);
+            j.dedo_mueve(1, px, py - hf * 0.22, hf); { let mut v = vec![]; for _ in 0..5 { paso(&mut j, &mut m, 6); v.push(format!("{:.2}", j.jg.run_k)); } paso(&mut j, &mut m, 20); println!("{n} run_k cada 0,1 s al empezar a correr: {}", v.join(" ")); }
             println!("{n} corre {:.2} m/s correr {} táctico {} tac_k {:.2}: {}", hv(&j), j.jg.ent.correr, j.jg.ent.tactico, j.jug.tac_k, boca(&j)); foto(&mut m, &format!("{nn}_3_corre"));
-            println!("   lua: {}", j.gmod_lua_texto("local w = LocalPlayer():GetActiveWeapon() return tostring(w.RunSightsPos)..' run0 '..tostring(w.JXRun0)..' iron '..tostring(w:GetIronsights())..' pos '..tostring(w.IronSightsPos)..' ang '..tostring(w.IronSightsAng)"));
             for k in 0..4 { paso(&mut j, &mut m, 4); println!("   corre +{}: {}", (k + 1) * 4, boca(&j)); }
             j.dedo_mueve(1, px, py - hf * 0.42, hf); paso(&mut j, &mut m, 50);
             println!("{n} táctico {:.2} m/s correr {} táctico {} tac_k {:.2}: {}", hv(&j), j.jg.ent.correr, j.jg.ent.tactico, j.jug.tac_k, boca(&j)); foto(&mut m, &format!("{nn}_4_tactico"));
-            j.dedo_arriba(1); paso(&mut j, &mut m, 40);
+            j.dedo_arriba(1); { let mut v = vec![]; for _ in 0..5 { paso(&mut j, &mut m, 6); v.push(format!("{:.2}", j.jg.run_k)); } paso(&mut j, &mut m, 10); println!("{n} run_k cada 0,1 s al soltar: {}", v.join(" ")); }
             let (bx, by) = pos_boton(wf, hf, Boton::Disparo2); j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 40);
             println!("{n} apuntando ads_k {:.2}: {}", j.jg.ads_k, boca(&j)); foto(&mut m, &format!("{nn}_5_ads"));
             j.dedo_abajo(31, bx, by, wf, hf); paso(&mut j, &mut m, 2); j.dedo_arriba(31); paso(&mut j, &mut m, 40);

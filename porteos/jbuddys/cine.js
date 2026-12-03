@@ -1,4 +1,4 @@
-// cine.js - Intro manga + cinemática 3D en tiempo real (three.js) para JBuddys.
+// cine.js - Cinemática 3D en tiempo real (three.js) para JBuddys.
 // Uso: import { jugarCinematica } from './cine.js';  await jugarCinematica({ contenedor, mascota, soloHuevo, sonido });
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -247,14 +247,15 @@ const CSS = `
 .jbc-prompt .s{display:block;margin-top:calc(var(--u)*2);font-size:calc(var(--u)*5);letter-spacing:.35em;text-shadow:0 1px 4px #000}
 .jbc-prompt .s i{font-style:normal;opacity:.35;transition:opacity .2s,transform .2s;display:inline-block}
 .jbc-prompt .s i.on{opacity:1;transform:scale(1.25);text-shadow:0 0 8px #ffe36b}
-.jbc-hand{position:absolute;left:50%;bottom:calc(var(--u)*8);transform:translateX(-50%);font-size:calc(var(--u)*10);animation:jbcTap 1s ease-in-out infinite;z-index:9;opacity:0;transition:opacity .4s;filter:drop-shadow(0 2px 4px #000);pointer-events:none}
+.jbc-hand svg{display:block;width:calc(var(--u)*12);height:calc(var(--u)*12)}
+.jbc-hand{position:absolute;left:50%;bottom:calc(var(--u)*8);transform:translateX(-50%);animation:jbcTap 1s ease-in-out infinite;z-index:9;opacity:0;transition:opacity .4s;filter:drop-shadow(0 2px 4px #000);pointer-events:none}
 .jbc-hand.on{opacity:1}
 @keyframes jbcPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 @keyframes jbcTap{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(calc(var(--u)*-3))}}
 .jbc-start{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*5);background:radial-gradient(ellipse at 50% 40%,#ffb86b 0,#c2478a 55%,#2b1850 100%);pointer-events:auto;cursor:pointer;text-align:center}
 .jbc-start h1{margin:0;font:900 calc(var(--u)*17) Impact,"Arial Black",sans-serif;color:#fff;text-shadow:0 calc(var(--u)*1) 0 #7a2a6a,0 calc(var(--u)*2) calc(var(--u)*4) rgba(0,0,0,.5);letter-spacing:.03em}
 .jbc-start p{margin:0;font:800 calc(var(--u)*6.4) "Trebuchet MS",system-ui,sans-serif;color:#fff;animation:jbcPulse 1.2s ease-in-out infinite;text-shadow:0 2px 6px rgba(0,0,0,.5)}
-.jbc-start .egg{font-size:calc(var(--u)*26);animation:jbcTap 1.4s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.jbc-start .egg{width:calc(var(--u)*20);height:calc(var(--u)*26);border-radius:50% 50% 50% 50%/62% 62% 38% 38%;border:calc(var(--u)*.9) solid #10285a;background:radial-gradient(circle at 35% 28%,#fff 0 10%,transparent 11%),radial-gradient(circle at 30% 60%,#ff9fc0 0 9%,transparent 10%),radial-gradient(circle at 66% 48%,#9fe0c2 0 9%,transparent 10%),radial-gradient(circle at 55% 78%,#ffd878 0 8%,transparent 9%),linear-gradient(170deg,#fffefa,#fde8d6);animation:jbcTap 1.4s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
 .jbc-start .ld{font:700 calc(var(--u)*4) system-ui,sans-serif;opacity:.85}
 .jbc-title{position:absolute;left:0;right:0;top:calc(var(--u)*17);text-align:center;z-index:10;pointer-events:none;opacity:0;transform:scale(.3);padding:0 calc(var(--u)*4)}
 .jbc-title.on{animation:jbcPop .85s cubic-bezier(.2,1.6,.4,1) forwards}
@@ -265,64 +266,11 @@ const CSS = `
 .jbc-btn.on{opacity:1;pointer-events:auto;animation:jbcBtn .6s cubic-bezier(.2,1.6,.4,1) forwards,jbcPulse 1.3s .6s ease-in-out infinite}
 .jbc-btn:active{filter:brightness(.92)}
 @keyframes jbcBtn{0%{opacity:0;transform:translateX(-50%) scale(.5)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
+.jbc-load{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*4);color:#fff;font:800 calc(var(--u)*5) system-ui,sans-serif;background:radial-gradient(ellipse at 50% 40%,#ffb27a,#7b3f6e 70%,#1a1030);pointer-events:none}
+.jbc-load i{width:calc(var(--u)*12);height:calc(var(--u)*12);border-radius:50%;border:calc(var(--u)*1.4) solid rgba(255,255,255,.35);border-top-color:#fff;animation:jbcSpin 1s linear infinite}
+@keyframes jbcSpin{to{transform:rotate(360deg)}}
 .jbc-confetti{position:absolute;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
 `;
-
-function crearMangaIntro(root, audio, ctrl) {
-  const PANELS = [
-    { img: 'p1.jpg', cap: 'Otra tarde cualquiera...', pos: 'left:6%;top:7%', from: [1.04, 0, 3], to: [1.2, -2, -3], dur: 2.1, sfx: 'sparkle' },
-    { img: 'p2.jpg', cap: 'Volviendo a casa por la verdulería de siempre...', pos: 'left:7%;bottom:9%', from: [1.18, 3, 4], to: [1.04, -1, -3], dur: 2.3, sfx: 'whoosh' },
-    { img: 'p3.jpg', cap: '¿Eh? ¿Esa caja se movió?', pos: 'left:6%;top:6%', from: [1.0, 0, 0], to: [1.22, -3, 2], dur: 2.1, sfx: 'thump' },
-    { img: 'p4.jpg', shout: '¡¿QUÉ?!', from: [1.02, 0, 0], to: [1.3, 0, 2], dur: 1.7, sfx: 'whoosh', lines: true },
-    { img: 'p5.jpg', cap: 'Adentro había... ¡un huevo!', pos: 'left:8%;top:8%', cls: 'b', from: [1.12, 2, 3], to: [1.02, -1, -2], dur: 2.2, sfx: 'sparkle' },
-    { img: 'p6.jpg', cap: 'Y brillaba.', pos: 'right:8%;top:9%', from: [1.0, 0, 0], to: [1.2, -2, -2], dur: 2.1, sfx: 'sparkle' },
-  ];
-  const layer = document.createElement('div'); layer.className = 'jbc-layer jbc-manga'; root.appendChild(layer);
-  const flash = document.createElement('div'); flash.className = 'jbc-flash'; layer.appendChild(flash);
-  let idx = -1, timer = 0, done = false, cur = null, resolveFn;
-  const imgs = PANELS.map(p => { const i = new Image(); i.src = BASE + 'img/' + p.img; return i; });
-  const shake = (el, a = 10) => el.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${a}px,${-a * .6}px)` }, { transform: `translate(${-a}px,${a * .5}px)` }, { transform: `translate(${a * .6}px,${a * .4}px)` }, { transform: 'translate(0,0)' }], { duration: 320 });
-  function transitionFx(strong) {
-    flash.animate([{ opacity: strong ? .95 : .8 }, { opacity: 0 }], { duration: strong ? 420 : 300, easing: 'ease-out' });
-    const sp = document.createElement('div'); sp.className = 'jbc-speed'; layer.appendChild(sp);
-    sp.animate([{ opacity: .95, transform: 'scale(1.5) rotate(0deg)' }, { opacity: 0, transform: 'scale(.85) rotate(8deg)' }], { duration: 480, easing: 'ease-out' }).onfinish = () => sp.remove();
-    audio.whoosh(.32, .32);
-  }
-  function show(i) {
-    const p = PANELS[i], el = document.createElement('div'); el.className = 'jbc-panel'; const im = document.createElement('div'); im.className = 'jbc-img'; im.style.backgroundImage = `url(${BASE}img/${p.img})`;
-    el.appendChild(im); const ht = document.createElement('div'); ht.className = 'jbc-halftone'; el.appendChild(ht); const fr = document.createElement('div'); fr.className = 'jbc-frame'; el.appendChild(fr);
-    const tr = a => `translate(${a[1]}%,${a[2]}%) scale(${a[0]})`;
-    const ms = p.dur * 1000 + 500; im.animate([{ transform: tr(p.from) }, { transform: tr(p.to) }], { duration: ms, easing: 'cubic-bezier(.25,.6,.4,1)', fill: 'forwards' });
-    if (p.lines) { const sp = document.createElement('div'); sp.className = 'jbc-speed'; sp.style.opacity = '.85'; sp.animate([{ transform: 'rotate(0deg) scale(1)' }, { transform: 'rotate(20deg) scale(1.15)' }], { duration: ms, fill: 'forwards' }); el.appendChild(sp); }
-    layer.insertBefore(el, flash);
-    if (p.cap) {
-      const c = document.createElement('div'); c.className = 'jbc-cap ' + (p.cls || ''); c.style.cssText = p.pos; c.textContent = p.cap; el.appendChild(c);
-      c.animate([{ transform: 'scale(.4) rotate(-6deg)', opacity: 0 }, { transform: 'scale(1.1) rotate(-2deg)', opacity: 1, offset: .7 }, { transform: 'scale(1) rotate(-1.5deg)', opacity: 1 }], { duration: 420, delay: 160, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'both' });
-    }
-    if (p.shout) {
-      const s = document.createElement('div'); s.className = 'jbc-shout'; s.innerHTML = '<b>' + p.shout + '</b>'; el.appendChild(s);
-      s.animate([{ transform: 'translate(-50%,-50%) scale(.2) rotate(-12deg)' }, { transform: 'translate(-50%,-50%) scale(1.15) rotate(3deg)', offset: .6 }, { transform: 'translate(-50%,-50%) scale(1) rotate(0)' }], { duration: 380, delay: 120, fill: 'both', easing: 'ease-out' });
-      setTimeout(() => { if (!done) shake(s, 8); }, 700); shake(im.parentNode, 14);
-    }
-    el.animate([{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 240, easing: 'ease-out' });
-    transitionFx(i === 3 || i === 2);
-    if (p.sfx === 'sparkle') audio.sparkle(.13, 7); if (p.sfx === 'thump') audio.thump(.6);
-    if (cur) { const old = cur; setTimeout(() => old.remove(), 260); }
-    cur = el;
-  }
-  function next() {
-    if (done) return; clearTimeout(timer); idx++;
-    if (idx >= PANELS.length) return finish();
-    show(idx); timer = setTimeout(next, PANELS[idx].dur * 1000);
-  }
-  function finish() {
-    if (done) return; done = true; clearTimeout(timer);
-    const c = cur; if (c) c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, fill: 'forwards' });
-    setTimeout(() => { layer.remove(); resolveFn(); }, 470);
-  }
-  ctrl.advance = next; ctrl.finish = finish; ctrl.layer = layer;
-  return new Promise(res => { resolveFn = res; next(); });
-}
 
 /* ============================== MUNDO 3D ============================== */
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
@@ -643,11 +591,11 @@ const PAL_ATARDECER = { cTop: [.14, .13, .42], cMid: [.88, .36, .52], cHor: [1.9
 const PAL_PASTEL = { cTop: [.52, .7, 1.0], cMid: [1.0, .72, .86], cHor: [1.3, 1.05, .98], cSun: [1.4, 1.0, .8], cCloudLo: [.95, .82, .95], cCloudHi: [1.7, 1.5, 1.45] };
 
 const FINAL_SHADER = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 1.35 }, uGrain: { value: .045 }, uFade: { value: 0 }, uFadeCol: { value: new THREE.Color(0, 0, 0) }, uSat: { value: 1.12 }, uWarm: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 1.35 }, uGrain: { value: .045 }, uFade: { value: 0 }, uFadeCol: { value: new THREE.Color(0, 0, 0) }, uSat: { value: 1.3 }, uWarm: { value: 1 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uVig,uGrain,uFade,uSat,uWarm; uniform vec3 uFadeCol; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-  void main(){ vec4 c = texture2D(tDiffuse,vUv); float l = dot(c.rgb,vec3(.299,.587,.114)); c.rgb = mix(vec3(l),c.rgb,uSat);
+  void main(){ vec4 c = texture2D(tDiffuse,vUv); float l = dot(c.rgb,vec3(.299,.587,.114)); c.rgb = mix(vec3(l),c.rgb,uSat); c.rgb = (c.rgb-.5)*1.14+.5;
     c.rgb *= mix(vec3(1.0),vec3(1.04,1.0,.95),uWarm);
     vec2 q = vUv-.5; q.x*=.85; float v = 1.-dot(q,q)*uVig; c.rgb *= smoothstep(0.0,1.0,clamp(v,0.,1.))*.35+.65*clamp(v+.15,0.,1.);
     float g = h(vUv*vec2(1013.,677.)+fract(uTime*7.13)*97.)-.5; c.rgb += g*uGrain*(1.-l*.6);
@@ -898,7 +846,7 @@ function crearJugador(scene, cam) {
     const SAx = .22, SAy = -.78, SAz = .35;
     for (const a of J.arms) {
       const s = a.side, sw = Math.cos(st.phase + (s > 0 ? 0 : Math.PI));
-      let x = s * .09 + a.ox, y = -.16 + a.oy, z = -.5 + a.oz;
+      let x = s * .15 + a.ox, y = -.31 + a.oy, z = -.47 + a.oz;
       z += st.amt * .075 * sw; y += st.amt * (.014 * Math.cos(2 * st.phase) + .018 * sw); x -= st.amt * s * .012 * sw;
       y += .004 * Math.sin(st.t * 1.7 + s); x += .003 * Math.sin(st.t * 1.3 + s * 2);
       _v1.set(x, y, z);
@@ -1051,9 +999,8 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
 
   /* ---------- UI base ---------- */
   const skip = mk('button', 'jbc-skip', root, 'Saltar');
-  const mangaCtrl = {};
   skip.addEventListener('pointerdown', e => e.stopPropagation());
-  skip.addEventListener('click', e => { e.stopPropagation(); try { mangaCtrl.finish && mangaCtrl.finish(); } catch (_) { } fin(); });
+  skip.addEventListener('click', e => { e.stopPropagation(); fin(); });
   function fin() {
     if (dead) return; dead = true; cancelAnimationFrame(raf); if (ro) ro.disconnect();
     tweens.splice(0).forEach(t => t.res());
@@ -1067,7 +1014,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
   if (sonido) {
     for (let i = 0; i < 6 && A.ctx && A.ctx.state !== 'running'; i++) await wait(40);
     if (A.ctx && A.ctx.state !== 'running') {
-      const st = mk('div', 'jbc-start', root, '<div class="egg">🥚</div><h1>JBuddys</h1><p>Tocá para empezar</p>');
+      const st = mk('div', 'jbc-start', root, '<div class="egg"></div><h1>JBuddys</h1><p>Tocá para empezar</p>');
       await new Promise(r => { const go = () => { A.init(); r(); }; st.addEventListener('pointerdown', go, { once: true }); skip.addEventListener('click', r, { once: true }); });
       st.remove(); if (dead) return;
     }
@@ -1080,11 +1027,11 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false });
     let dpr = window.__jbcDpr || Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); renderer.domElement.className = 'jbc-gl'; root.insertBefore(renderer.domElement, root.firstChild);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .95;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene(); const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const cam = new THREE.PerspectiveCamera(C.fov, W / H, .05, 420); cam.rotation.order = 'YXZ'; scene.add(cam);
-    scene.fog = new THREE.FogExp2(new THREE.Color('#c98468'), .0085);
+    scene.fog = new THREE.FogExp2(new THREE.Color('#c27150'), .0042);
     await yieldUI();
     const T = crearTexturas(aniso); await yieldUI();
     // entorno (PMREM del cielo de atardecer)
@@ -1104,7 +1051,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     const rt = new THREE.WebGLRenderTarget(W * dpr, H * dpr, { type: THREE.HalfFloatType, samples: 2 });
     const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(dpr); composer.setSize(W, H);
     composer.addPass(new RenderPass(scene, cam));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .3, .55, .97); composer.addPass(bloom);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .17, .5, .98); composer.addPass(bloom);
     composer.addPass(new OutputPass());
     const finalPass = new ShaderPass(FINAL_SHADER); composer.addPass(finalPass); finalPass.uniforms.uFade.value = 1;
     // actores
@@ -1142,25 +1089,21 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     s.connect(f); f.connect(g); g.connect(A.master); s.start(t, Math.random()); s.stop(t + .12);
   }
 
-  /* ---------- manga ---------- */
-  setBeat('manga');
-  if (!soloHuevo) {
-    const mp = crearMangaIntro(root, A, mangaCtrl);
-    mangaCtrl.layer.addEventListener('pointerdown', () => mangaCtrl.advance());
-    await Promise.race([mp, fin$]);
-  }
-  if (dead) return fin$;
-  try { await buildP; } catch (e) { fin(); return fin$; }
+  /* ---------- carga del mundo 3D (la historia arranca directo en 3D) ---------- */
+  setBeat('carga');
+  const carga = mk('div', 'jbc-load', root, '<i></i><span>Cargando la historia...</span>');
+  try { await Promise.race([buildP, fin$]); } catch (e) { fin(); return fin$; }
+  carga.remove();
   if (dead) return fin$;
 
   /* ---------- bucle ---------- */
   const { renderer, scene, cam, caja, jug, fx, spk, dust, finalPass, bloom, sky, sun, hemi, fill, reveL, shopL, P } = R;
   const skyU = sky.material.uniforms, palA = {}, palB = {};
   for (const k in PAL_ATARDECER) { palA[k] = new THREE.Color(...PAL_ATARDECER[k]); palB[k] = new THREE.Color(...PAL_PASTEL[k]); }
-  const fogA = new THREE.Color('#c98468'), fogB = new THREE.Color('#ffc6d8'), sunA = new THREE.Color('#ffad62'), sunB = new THREE.Color('#ffe2c8');
+  const fogA = new THREE.Color('#c27150'), fogB = new THREE.Color('#ffc6d8'), sunA = new THREE.Color('#ffad62'), sunB = new THREE.Color('#ffe2c8');
   const mixSky = k => { for (const n in palA) skyU[n].value.lerpColors(palA[n], palB[n], k); scene.fog.color.lerpColors(fogA, fogB, k); sun.color.lerpColors(sunA, sunB, k); hemi.intensity = lerp(.6, .95, k); renderer.toneMappingExposure = lerp(.9, 1.05, k); };
   const focus = V3(), bobCam = V3(); let time = 0, lastStep = 0, eggShake = 0, eggPulse = 0, eggState = 'closed', crackStage = 0, glowK = 0, boxHop = { t: -1 }, boxRattle = 0, petState = null, conf = null, tapReady = false, lastTap = -9, last = performance.now(), frames = 0, fpsT = 0, adaptT = 0;
-  const flashEl = mk('div', 'jbc-flash'), prompt = mk('div', 'jbc-prompt', root, '<span class="t">Tocá el huevo</span><span class="s"><i>●</i><i>●</i><i>●</i></span>'), handEl = mk('div', 'jbc-hand', root, '👆');
+  const flashEl = mk('div', 'jbc-flash'), prompt = mk('div', 'jbc-prompt', root, '<span class="t">Tocá el huevo</span><span class="s"><i>●</i><i>●</i><i>●</i></span>'), handEl = mk('div', 'jbc-hand', root, '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M26 6c-3 0-5 2-5 5v26l-5-5c-2-2-6-2-8 0s-2 5 0 7l17 18c3 3 7 5 11 5h6c8 0 14-6 14-14V32c0-3-2-5-5-5-1 0-2 0-3 1-1-2-3-3-5-3-1 0-3 1-4 2-1-2-3-3-5-3-1 0-2 0-3 1V11c0-3-2-5-5-5z" fill="#fff" stroke="#10285a" stroke-width="3.5" stroke-linejoin="round"/><path d="M31 14v18M40 34v8M48 35v8" stroke="#10285a" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".45"/></svg>');
   const title = mk('div', 'jbc-title'), btn = mk('button', 'jbc-btn', root, '¡Es tuyo!'), confC = mk('canvas', 'jbc-confetti');
   const dots = [...prompt.querySelectorAll('i')];
   const flash = (a = 1, ms = 900) => flashEl.animate([{ opacity: a }, { opacity: 0 }], { duration: ms, easing: 'ease-out' });
@@ -1402,4 +1345,3 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
   }
 }
 
-export const __cine = { THREE, crearJugador, crearCaja, crearNavidad, crearTexturas, crearMats };

@@ -36,22 +36,17 @@ impl Juego {
         self.jg.m9k_iron_t -= dt;
         if apunta != self.jg.m9k_iron || (apunta && self.jg.m9k_iron_t <= 0.0) {
             self.jg.m9k_iron = apunta; self.jg.m9k_iron_t = 0.3;
-            let src = if apunta { "local w = LocalPlayer():GetActiveWeapon() if IsValid(w) and w.SetIronsights and w.GetIronsights and w.SightsPos and not w:GetIronsights() and not w:GetNWBool('Reloading') then w.IronSightsPos = w.SightsPos w.IronSightsAng = w.SightsAng w:SetIronsights(true, LocalPlayer()) end" }
+            let src = if apunta { "local w = LocalPlayer():GetActiveWeapon() if IsValid(w) and w.SetIronsights and w.GetIronsights and w.SightsPos and not w:GetNWBool('Reloading') then w.IronSightsPos = w.SightsPos w.IronSightsAng = w.SightsAng w:SetIronsights(true, LocalPlayer()) end" }
                 else { "local w = LocalPlayer():GetActiveWeapon() if IsValid(w) and w.GetIronsights and w:GetIronsights() and not LocalPlayer():KeyDown(IN_SPEED) then w:SetIronsights(false, LocalPlayer()) end" };
             if apunta || self.gmod_arma_activa() { let _ = self.gmod_lua_texto(src); }
         }
         self.cruz_paso(dt);
         // (la pose de correr la pone la nativa —gmod_vista_base—: el arma baja y girada, y se funde en ~0,2 s; la de M9K —RunSightsPos y
-        // Ang: el arma de costado y pegada a la cara, parecía apuntar— se anula en el Lua, así corriendo queda la de cadera)
+        // Ang: el arma de costado y pegada a la cara, parecía apuntar— se descarta ahí mismo, corriendo manda la nuestra)
         let es_m9k = self.gmod_clase_arma().map(|c| c.trim_start_matches("gm:").starts_with("m9k_")).unwrap_or(false);
         let hv0 = (self.jug.vel[0].powi(2) + self.jug.vel[2].powi(2)).sqrt();
         let corre = es_m9k && self.camara_ef() == 0 && (self.jg.ent.correr || self.jg.ent.tactico) && hv0 > 2.5 && self.jug.suelo && self.jg.ads_k < 0.05 && !self.jg.tumbado && !self.muerto;
         self.jg.run_k += ((corre as u8 as f32) - self.jg.run_k) * (1.0 - (-dt * 14.0).exp());
-        self.jg.m9k_run_t -= dt;
-        if es_m9k && self.jg.m9k_run_t <= 0.0 && self.gmod_arma_activa() {
-            self.jg.m9k_run_t = 0.2;
-            let _ = self.gmod_lua_texto("local w = LocalPlayer():GetActiveWeapon() if IsValid(w) and w.RunSightsPos and not w.JXRun0 then w.RunSightsPos = Vector(0, 0, 0) w.RunSightsAng = Vector(0, 0, 0) w.JXRun0 = true end");
-        }
         // (el arma se queda atrás al girar la cámara y vuelve, y se mece al caminar —más corriendo—, como Warzone)
         let (y, p) = (self.jug.yaw, self.jug.pitch);
         let (dy, dp) = match self.jg.vm_ant { Some((y0, p0)) => { let mut d = y - y0; while d > std::f32::consts::PI { d -= std::f32::consts::TAU; } while d < -std::f32::consts::PI { d += std::f32::consts::TAU; } (d, p - p0) } None => (0.0, 0.0) };

@@ -150,8 +150,8 @@ pub struct Jugabilidad {
     /// (la velocidad de giro de la cámara, suavizada: el dedo llega a saltos —un cuadro con movimiento, otro sin—)
     pub vm_vel: [f32; 2],
     pub vm_lag: [f32; 2], pub vm_ant: Option<(f32, f32)>, pub vm_bob: f32, pub vm_bob_k: f32, pub vm_t: f32,
-    /// la pose de correr del arma de primera persona (0 a 1, en ~0,2 s) y cada cuánto se le repasa al Lua de M9K su pose de correr
-    pub run_k: f32, pub m9k_run_t: f32,
+    /// la pose de correr del arma de primera persona (0 a 1, en ~0,2 s)
+    pub run_k: f32,
     /// lo que se le mandó al Lua el cuadro anterior: corriendo (para apuntar corriendo sin que el mod lo ignore)
     pub gm_corria: bool,
     /// (las de M9K) la mira del mod puesta desde el juego y cuándo se volvió a mirar
