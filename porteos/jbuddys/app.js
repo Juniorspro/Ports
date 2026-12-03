@@ -438,10 +438,41 @@ function escalarPet(pet) {
   if (pet.anclas) refrescarAdornos(pet);
 }
 /* ---- los GLB se muestran con sus materiales originales (PBR), con sombras suaves y sin contornos ---- */
+/* normales suaves por posición con ángulo de quiebre: borra las facetas y las líneas de luz en las costuras de UV (las "rayas" del cuerpo) */
+function suavizarNormales(geo, grados = 75) {
+  const pos = geo.attributes.position; if (!pos || geo.userData.suave) return; geo.userData.suave = true;
+  const nOrig = geo.attributes.normal, n = pos.count, idx = geo.index, nt = idx ? idx.count / 3 : n / 3, cosT = Math.cos(grados * Math.PI / 180);
+  const grupo = new Int32Array(n), mapa = new Map(); // vértices en la misma posición (duplicados por costuras de UV) = mismo grupo
+  for (let i = 0; i < n; i++) { const k = Math.round(pos.getX(i) * 2e4) + ',' + Math.round(pos.getY(i) * 2e4) + ',' + Math.round(pos.getZ(i) * 2e4); let g = mapa.get(k); if (g === undefined) { g = mapa.size; mapa.set(k, g); } grupo[i] = g; }
+  const ng = mapa.size, cuenta = new Int32Array(ng + 1), fn = new Float32Array(nt * 3), vi = (t, j) => (idx ? idx.getX(t * 3 + j) : t * 3 + j);
+  for (let t = 0; t < nt; t++) {
+    const a = vi(t, 0), b = vi(t, 1), c = vi(t, 2);
+    const ux = pos.getX(b) - pos.getX(a), uy = pos.getY(b) - pos.getY(a), uz = pos.getZ(b) - pos.getZ(a), wx = pos.getX(c) - pos.getX(a), wy = pos.getY(c) - pos.getY(a), wz = pos.getZ(c) - pos.getZ(a);
+    fn[t * 3] = uy * wz - uz * wy; fn[t * 3 + 1] = uz * wx - ux * wz; fn[t * 3 + 2] = ux * wy - uy * wx; // sin normalizar: pesa por área
+    cuenta[grupo[a] + 1]++; cuenta[grupo[b] + 1]++; cuenta[grupo[c] + 1]++;
+  }
+  for (let g = 0; g < ng; g++) cuenta[g + 1] += cuenta[g];
+  const caras = new Int32Array(cuenta[ng]), lleno = cuenta.slice(0, ng);
+  for (let t = 0; t < nt; t++) for (let j = 0; j < 3; j++) caras[lleno[grupo[vi(t, j)]]++] = t;
+  const out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    let rx, ry, rz; // referencia: la normal original del vértice (si no hay, la de la primera cara)
+    if (nOrig) { rx = nOrig.getX(i); ry = nOrig.getY(i); rz = nOrig.getZ(i); } else { const t = caras[cuenta[grupo[i]]]; rx = fn[t * 3]; ry = fn[t * 3 + 1]; rz = fn[t * 3 + 2]; }
+    const rl = Math.hypot(rx, ry, rz) || 1; rx /= rl; ry /= rl; rz /= rl;
+    let sx = 0, sy = 0, sz = 0;
+    for (let k = cuenta[grupo[i]], e = cuenta[grupo[i] + 1]; k < e; k++) {
+      const t = caras[k], fx = fn[t * 3], fy = fn[t * 3 + 1], fz = fn[t * 3 + 2], fl = Math.hypot(fx, fy, fz) || 1;
+      if ((fx * rx + fy * ry + fz * rz) / fl >= cosT) { sx += fx; sy += fy; sz += fz; }
+    }
+    const sl = Math.hypot(sx, sy, sz); if (sl > 1e-12) { out[i * 3] = sx / sl; out[i * 3 + 1] = sy / sl; out[i * 3 + 2] = sz / sl; } else { out[i * 3] = rx; out[i * 3 + 1] = ry; out[i * 3 + 2] = rz; }
+  }
+  geo.setAttribute('normal', new THREE.BufferAttribute(out, 3));
+}
 function prepararModelo(model) {
   model.traverse((o) => {
     if (!(o.isMesh || o.isSkinnedMesh)) return;
     const cara = o.name.startsWith('cara_');
+    if (!cara) try { suavizarNormales(o.geometry); } catch (e) { console.warn('normales', e); }
     o.castShadow = !cara; o.receiveShadow = !cara;
     (Array.isArray(o.material) ? o.material : [o.material]).forEach((mt) => {
       if (!mt) return;
