@@ -686,12 +686,150 @@ class Puntos {
   }
 }
 
+/* ============================== NAVIDAD: decoración, vida y atmósfera ============================== */
+function tuboEntre(a, b, r, seg = 6) {
+  const d = _v2.copy(b).sub(a), L = d.length(), g = new THREE.CylinderGeometry(r, r, L, seg);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return g.applyMatrix4(new THREE.Matrix4().compose(a.clone().add(b).multiplyScalar(.5), q, new THREE.Vector3(1, 1, 1)));
+}
+const catenaria = (a, b, sag, n = 14) => { const p = []; for (let i = 0; i <= n; i++) { const t = i / n; p.push(new THREE.Vector3(lerp(a.x, b.x, t), lerp(a.y, b.y, t) - sag * 4 * t * (1 - t), lerp(a.z, b.z, t))); } return p; };
+
+function crearNavidad(scene, T, P) {
+  const D = { tex: [], mats: [], update: null };
+  const rnd = mulberry(2024), B = new Batch(), M = (o) => { const m = new THREE.MeshStandardMaterial(o); m.envMapIntensity = .5; D.mats.push(m); return m; };
+  const BAS = (r, g, b) => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b) }); m.userData.noCast = true; D.mats.push(m); return m; };
+  const pine = M({ color: '#1c6a3c', roughness: .9 }), pine2 = M({ color: '#2a8049', roughness: .9 }), red = M({ color: '#d9262e', roughness: .3, metalness: .1 }), gold = M({ color: '#ffcb4a', roughness: .25, metalness: .8 }),
+    white = M({ color: '#f7f4ee', roughness: .6 }), brown = M({ color: '#5a3a24', roughness: 1 }), giftB = M({ color: '#3a7bd5', roughness: .5 }), giftG = M({ color: '#2fae6d', roughness: .5 }), giftP = M({ color: '#d85fa8', roughness: .5 });
+  const bulbM = [[3.4, .35, .3], [.4, 2.6, .7], [3.2, 2.5, .6], [.5, 1.2, 3.2]].map(c => BAS(...c)); D.bulbM = bulbM;
+  const halo = new Puntos(520, true, scene, false); D.halo = halo;
+  const H = (x, y, z, s, c = [1.5, 1.1, .7], a = .85) => { halo.spawn(x, y, z, 0, 0, 0, c, s, 1e7, 0, 0, a, 0); halo.age[Math.min(halo.n, halo.max) - 1] = 1.5e6; };
+  const bulbCols = [[1.8, .5, .45], [.6, 1.7, .9], [1.7, 1.5, .7], [.7, 1.1, 1.8]];
+  const bulbG = new THREE.SphereGeometry(.05, 6, 5); let nb = 0;
+  const bulb = (p, ci, ch, halos = true) => { B.add(bulbG, bulbM[ci % 4], M4(p.x, p.y - .03, p.z), ch); if (halos && (nb++ % 3) === 0) H(p.x, p.y - .03, p.z, .2, bulbCols[ci % 4], .8); };
+  const wireG = [];
+  const cuerda = (a, b, sag, step = .45, drop = .06) => {
+    const pts = catenaria(a, b, sag, 16), cur = new THREE.CatmullRomCurve3(pts); wireG.push(new THREE.TubeGeometry(cur, 16, .0065, 4, false));
+    const n = Math.max(2, Math.round(a.distanceTo(b) / step)); for (let i = 1; i < n; i++) { const p = cur.getPoint(i / n); bulb(p, i + ((rnd() * 4) | 0), chunkOf(p.z)); B.add(new THREE.CylinderGeometry(.004, .004, .07, 3), P.wire, M4(p.x, p.y, p.z), chunkOf(p.z)); }
+  };
+  // --- farolas bastón de caramelo + cuerdas cruzadas ---
+  const cv2 = cv(64, 256), cx = cv2.getContext('2d'); cx.fillStyle = '#f6f1e6'; cx.fillRect(0, 0, 64, 256); cx.fillStyle = '#d6262d';
+  for (let i = -2; i < 6; i++) { cx.beginPath(); cx.moveTo(0, i * 64); cx.lineTo(64, i * 64 - 32 + 0); cx.lineTo(64, i * 64 + 0); cx.lineTo(0, i * 64 + 32); cx.fill(); }
+  cx.fillStyle = 'rgba(255,255,255,.18)'; cx.fillRect(10, 0, 8, 256);
+  const candyT = mkTex(cv2, 1, 7, true, 4); D.tex.push(candyT); const candy = M({ color: '#fff', map: candyT, roughness: .35, metalness: .05 });
+  const lampMat = BAS(3.4, 2.5, 1.4);
+  const lampsZ = [-10, -20, -30, -40, -50, -62], LX = [1.66, -4.88];
+  for (const z of lampsZ) for (const x of LX) {
+    const ch = chunkOf(z), dirIn = x > 0 ? -1 : 1;
+    B.add(new THREE.CylinderGeometry(.055, .075, 5.0, 10), candy, M4(x, 2.65, z), ch);
+    B.add(new THREE.SphereGeometry(.1, 8, 6), red, M4(x, .3, z), ch);
+    B.add(new THREE.TorusGeometry(.13, .02, 5, 12), pine2, M4(x, 5.0, z, 0, Math.PI / 2), ch);
+    B.add(tuboEntre(V3(x, 5.1, z), V3(x + dirIn * .55, 5.35, z), .03), red, M4(0, 0, 0), ch);
+    B.add(new THREE.CylinderGeometry(.14, .1, .26, 8), P.dark, M4(x + dirIn * .55, 5.2, z), ch);
+    B.add(new THREE.SphereGeometry(.1, 8, 6), lampMat, M4(x + dirIn * .55, 5.05, z), ch);
+    B.add(new THREE.ConeGeometry(.2, .14, 8), red, M4(x + dirIn * .55, 5.4, z), ch);
+    H(x + dirIn * .55, 5.05, z, 1.3, [2.2, 1.5, .8], .9);
+    // charco de luz en el piso
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), new THREE.MeshBasicMaterial({ map: T.glow, color: new THREE.Color(1.1, .62, .3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .55, fog: false }));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(x + dirIn * .8, .17, z); pool.renderOrder = 3; scene.add(pool); D.mats.push(pool.material);
+  }
+  for (let i = 0; i < lampsZ.length; i++) {
+    const z = lampsZ[i]; const a = V3(LX[1] + .55, 5.3, z), b = V3(LX[0] - .55, 5.3, z); cuerda(a, b, .75);
+    if (i < lampsZ.length - 1) for (const x of LX) { const dirIn = x > 0 ? -1 : 1; cuerda(V3(x + dirIn * .55, 5.3, z), V3(x + dirIn * .55, 5.3, lampsZ[i + 1]), .55, .5); }
+  }
+  // --- fachada de la verdulería: luces en cornisa + toldo + guirnaldas ---
+  const zc = -24;
+  for (let z = zc - 6.4; z <= zc + 6.45; z += .5) bulb(V3(4.36, 7.38, z), Math.round((z + 40) / .5), chunkOf(zc), (nb % 2) === 0);
+  for (let z = zc - 5.9; z <= zc + 5.95; z += .42) { const j = (z + 40) / .42; bulb(V3(2.66, 2.28 - ((j | 0) % 2) * .12, z), j | 0, chunkOf(zc), false); }
+  wireG.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(catenaria(V3(2.66, 2.4, zc - 6.1), V3(2.66, 2.4, zc + 6.1), 0, 4)), 4, .006, 4));
+  const guirnalda = (a, b, sag, r = .05, baub = true) => {
+    const pts = catenaria(a, b, sag, 12), cur = new THREE.CatmullRomCurve3(pts); B.add(new THREE.TubeGeometry(cur, 14, r, 6, false), pine, M4(0, 0, 0), chunkOf(a.z));
+    const n = Math.round(a.distanceTo(b) / .32); for (let i = 1; i < n; i++) { const p = cur.getPoint(i / n); B.add(new THREE.SphereGeometry(r * .75, 6, 5), i % 3 ? red : gold, M4(p.x, p.y - r * .5, p.z), chunkOf(a.z)); if (i % 3 === 0) bulb(V3(p.x, p.y + .03, p.z + .1), i, chunkOf(a.z), false); }
+  };
+  for (let z = zc - 5.6; z < zc + 5.5; z += 2.8) guirnalda(V3(2.5, 2.2, z), V3(2.5, 2.2, z + 2.8), .28, .045);
+  guirnalda(V3(3.5, 5.62, zc - 1.65), V3(3.5, 5.62, zc + 1.65), .22, .05);
+  // coronas
+  const corona = (x, y, z, r) => {
+    const ch = chunkOf(z), mR = (rx) => M4(x, y, z, Math.PI / 2, 0, 0);
+    const tor = new THREE.TorusGeometry(r, r * .26, 7, 22); tor.rotateY(Math.PI / 2); B.add(tor, pine, M4(x, y, z), ch);
+    const tor2 = new THREE.TorusGeometry(r * 1.0, r * .18, 6, 20); tor2.rotateY(Math.PI / 2); tor2.translate(-.015, 0, 0); B.add(tor2, pine2, M4(x, y, z), ch);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + rnd() * .3; B.add(new THREE.SphereGeometry(r * .1, 5, 4), i % 2 ? red : gold, M4(x - r * .22, y + Math.sin(a) * r, z + Math.cos(a) * r), ch); }
+    B.add(new THREE.SphereGeometry(r * .2, 6, 5), red, M4(x - r * .1, y - r, z), ch);
+    for (const sg of [-1, 1]) { const cg = new THREE.ConeGeometry(r * .17, r * .5, 5); cg.rotateX(Math.PI / 2 * 0); cg.rotateZ(sg * 2.0); B.add(cg, red, M4(x - r * .12, y - r - r * .02, z + sg * r * .26), ch); B.add(new THREE.BoxGeometry(r * .05, r * .6, r * .08), red, M4(x - r * .12, y - r - r * .4, z + sg * r * .1, 0, 0, sg * .3), ch); }
+  };
+  corona(4.43, 6.45, zc, .5); for (const dz of [-4.4, 4.4]) corona(4.4, 5.95, zc + dz, .42); for (const dz of [-6, 6]) corona(4.58, 1.95, zc + dz, .33);
+  // cartel navideño en el balcón
+  const bc = cv(512, 112), bx = bc.getContext('2d'); bx.fillStyle = '#c8202a'; bx.fillRect(0, 0, 512, 112); bx.strokeStyle = '#ffd24a'; bx.lineWidth = 6; bx.strokeRect(8, 8, 496, 96);
+  bx.fillStyle = 'rgba(255,255,255,.12)'; bx.fillRect(0, 0, 512, 42); bx.font = '900 62px "Trebuchet MS",Arial,sans-serif'; bx.textAlign = 'center'; bx.textBaseline = 'middle'; bx.lineWidth = 8; bx.strokeStyle = '#6e0f16'; bx.strokeText('¡Felices Fiestas!', 256, 58); bx.fillStyle = '#fff6d8'; bx.fillText('¡Felices Fiestas!', 256, 58);
+  const banT = new THREE.CanvasTexture(bc); banT.colorSpace = THREE.SRGBColorSpace; banT.anisotropy = 4; D.tex.push(banT); const banM = M({ color: '#fff', map: banT, roughness: .8, side: THREE.DoubleSide });
+  B.add(new THREE.PlaneGeometry(3.0, .66), banM, M4(3.44, 5.25, zc, -Math.PI / 2), chunkOf(zc));
+  // gorro de Papá Noel sobre el cartel
+  { const x = 4.42, y = 4.7, z = zc + 2.55, ch = chunkOf(zc); B.add(new THREE.ConeGeometry(.3, .62, 10), red, M4(x, y + .3, z, 0, 0, -.45), ch); B.add(new THREE.TorusGeometry(.26, .09, 6, 14), white, M4(x - .02, y + .02, z, 0, Math.PI / 2 + .1, 0, 1, 1, 1), ch); B.add(new THREE.SphereGeometry(.1, 8, 6), white, M4(x, y + .68, z - .22), ch); }
+  // balanza colgante con bolsa de naranjas
+  { const x = 2.7, z = zc + 2.2, ch = chunkOf(zc), y = 2.38, dc = cv(128, 128), dx = dc.getContext('2d'); dx.fillStyle = '#f6f2e4'; dx.beginPath(); dx.arc(64, 64, 62, 0, 7); dx.fill(); dx.strokeStyle = '#222'; dx.lineWidth = 3; dx.stroke();
+    for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; dx.beginPath(); dx.moveTo(64 + Math.cos(a) * 52, 64 + Math.sin(a) * 52); dx.lineTo(64 + Math.cos(a) * 60, 64 + Math.sin(a) * 60); dx.stroke(); } dx.strokeStyle = '#d22'; dx.lineWidth = 4; dx.beginPath(); dx.moveTo(64, 64); dx.lineTo(90, 40); dx.stroke(); dx.font = 'bold 16px Arial'; dx.fillStyle = '#222'; dx.textAlign = 'center'; dx.fillText('KG', 64, 96);
+    const dT = new THREE.CanvasTexture(dc); dT.colorSpace = THREE.SRGBColorSpace; D.tex.push(dT); const dM = M({ color: '#fff', map: dT, roughness: .4 });
+    B.add(new THREE.CylinderGeometry(.008, .008, .5, 4), P.iron, M4(x, y - .25, z), ch); B.add(new THREE.CylinderGeometry(.17, .17, .08, 16), P.metal, M4(x, y - .55, z, 0, Math.PI / 2), ch);
+    B.add(new THREE.CircleGeometry(.155, 20), dM, M4(x - .045, y - .55, z, -Math.PI / 2), ch); B.add(new THREE.TorusGeometry(.03, .008, 5, 10), P.metal, M4(x, y - .27, z), ch);
+    B.add(tuboEntre(V3(x, y - .72, z), V3(x, y - .85, z), .006), P.iron, M4(0, 0, 0), ch);
+    B.add(new THREE.SphereGeometry(.17, 10, 8), P.straw, M4(x, y - 1.05, z, 0, 0, 0, 1, 1.15, 1), ch); for (let i = 0; i < 4; i++) B.add(new THREE.SphereGeometry(.07, 8, 6), red, M4(x - .1 + (i % 2) * .15, y - 1.02 + (i >> 1) * .06, z + (i % 3 - 1) * .08), ch);
+    for (let i = 0; i < 3; i++) B.add(new THREE.SphereGeometry(.075, 8, 6), P.paint[4], M4(x + .02, y - 1.1 + i * .01, z + (i - 1) * .11), ch); }
+  // --- árboles de Navidad ---
+  const arbolN = (x, z, sc = 1) => {
+    const ch = chunkOf(z); B.add(new THREE.CylinderGeometry(.09 * sc, .12 * sc, .45 * sc, 6), brown, M4(x, .2 + .22 * sc, z), ch); const tiers = [[.95, .95, .55], [.78, .85, 1.2], [.6, .8, 1.8], [.42, .75, 2.38]];
+    tiers.forEach(([r, h, y], k) => { B.add(new THREE.ConeGeometry(r * sc, h * sc, 11), k % 2 ? pine2 : pine, M4(x, .15 + y * sc, z), ch); B.add(new THREE.TorusGeometry(r * sc * .78, .03 * sc, 4, 14), white, M4(x, .15 + (y - h * .32) * sc, z, 0, Math.PI / 2), ch);
+      for (let i = 0; i < 7; i++) { const a = rnd() * 6.283, f = .35 + rnd() * .5, rr0 = r * f * sc, yy = .15 + (y + h * (.5 - f)) * sc * 1 - h * .0; B.add(new THREE.SphereGeometry(.055 * sc, 7, 6), i % 3 === 0 ? gold : red, M4(x + Math.cos(a) * rr0, .15 + (y - h * .5 + h * (1 - f) * .95) * sc, z + Math.sin(a) * rr0), ch); }
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + k, f = .55; const p = V3(x + Math.cos(a) * r * f * sc * .98, .15 + (y - h * .5 + h * (1 - f) * .95) * sc - .06, z + Math.sin(a) * r * f * sc * .98); bulb(p, i + k, ch, i % 2 === 0); } });
+    const star = new THREE.OctahedronGeometry(.16 * sc, 0); star.scale(1, 1.25, .4); B.add(star, BAS(3.2, 2.6, .9), M4(x, .15 + 3.05 * sc, z, 0, 0, .3), ch); H(x, .15 + 3.05 * sc, z, .9, [2, 1.6, .6], .9);
+    [[.55, giftB], [-.5, giftG], [.15, giftP]].forEach(([o, gm], i) => { const gx = x + o * 1.05, gz = z + (i - 1) * .55 + .6, s = .26 + (i % 2) * .1; B.add(boxG(s, s, s, 1), gm, M4(gx, .15 + s / 2, gz, i), ch); B.add(boxG(s + .01, s + .01, .04, 1), gold, M4(gx, .15 + s / 2, gz, i), ch); B.add(boxG(.04, s + .01, s + .01, 1), gold, M4(gx, .15 + s / 2, gz, i), ch); });
+  };
+  arbolN(4.0, -13.4, .92); arbolN(4.0, -33.2, .95);
+  // --- bicicleta estacionada ---
+  { const bm = M4(4.05, .15, -15.9, Math.PI / 2, .16, 0), ch = chunkOf(-15.9), rb = M({ color: '#d63a3a', roughness: .3, metalness: .5 }), chromeM = M({ color: '#c9ced6', roughness: .25, metalness: .9 });
+    const put = (g, m, loc) => B.add(g, m, _t.multiplyMatrices(bm, loc).clone(), ch);
+    for (const wx of [-.52, .52]) { const tg = new THREE.TorusGeometry(.33, .02, 5, 24); put(tg, P.tire, M4(wx, .33, 0)); put(new THREE.TorusGeometry(.3, .006, 3, 20), chromeM, M4(wx, .33, 0)); for (let i = 0; i < 6; i++) put(new THREE.BoxGeometry(.6, .004, .004), chromeM, M4(wx, .33, 0, 0, 0, i / 6 * Math.PI)); put(new THREE.CylinderGeometry(.03, .03, .08, 6).rotateX(Math.PI / 2), chromeM, M4(wx, .33, 0)); }
+    const tb = (a, b, r = .016, m = rb) => put(tuboEntre(V3(...a), V3(...b), r), m, M4(0, 0, 0));
+    tb([0, .3, 0], [-.12, .78, 0]); tb([-.1, .72, 0], [.38, .72, 0]); tb([0, .3, 0], [.38, .68, 0]); tb([0, .3, 0], [-.52, .33, .0], .012); tb([-.1, .72, 0], [-.52, .33, 0], .012); tb([.38, .72, 0], [.52, .33, 0], .014, chromeM);
+    tb([.38, .72, 0], [.42, .98, 0], .014, chromeM); tb([.42, .98, -.2], [.42, .98, .2], .011, chromeM); put(new THREE.BoxGeometry(.2, .035, .11), P.dark, M4(-.14, .81, 0)); tb([-.12, .78, 0], [-.13, .8, 0], .014, chromeM);
+    for (const sg of [-1, 1]) { put(new THREE.CylinderGeometry(.03, .03, .09, 6), P.dark, M4(.42, .98, sg * .21, 0, Math.PI / 2)); put(new THREE.BoxGeometry(.1, .012, .06), P.dark, M4(0, .3, sg * .1)); }
+    const bk = boxG(.26, .2, .32, 1.4); put(bk, P.straw, M4(.56, .78, 0)); for (let i = 0; i < 3; i++) put(new THREE.SphereGeometry(.06, 7, 6), i === 1 ? gold : red, M4(.56 + (i - 1) * .02, .92, (i - 1) * .09)); }
+  // charcos reflectantes
+  const pc = cv(256, 256), px = pc.getContext('2d'), rP = mulberry(8); px.clearRect(0, 0, 256, 256); px.fillStyle = '#fff'; px.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.283, r = 92 + Math.sin(a * 3 + 1) * 18 + Math.sin(a * 5) * 10 + rP() * 4; i ? px.lineTo(128 + Math.cos(a) * r * 1.2, 128 + Math.sin(a) * r * .8) : px.moveTo(128 + Math.cos(a) * r * 1.2, 128 + Math.sin(a) * r * .8); } px.fill();
+  const pg = px.createRadialGradient(128, 128, 60, 128, 128, 128); const alp = new THREE.CanvasTexture(pc); D.tex.push(alp);
+  const puddleM = new THREE.MeshStandardMaterial({ color: '#1b1822', roughness: .04, metalness: .92, envMapIntensity: 1.2, transparent: true, alphaMap: alp, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); D.mats.push(puddleM);
+  [[2.0, .152, -7.5, 1.1], [2.95, .152, -12.5, .9], [2.15, .152, -19.4, 1.2], [3.0, .152, -22.3, .8], [.4, .006, -6, 1.8], [-1.5, .006, -15, 2.2], [-2.6, .006, -26, 2.0], [-.3, .006, -36, 2.4], [-5.9, .152, -14, 1], [-6.2, .152, -25, 1.1], [-5.9, .152, -35, 1]].forEach(([x, y, z, s]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s * 1.7, s * 1.7), puddleM); m.rotation.x = -Math.PI / 2; m.rotation.z = rP() * 3; m.position.set(x, y, z); m.renderOrder = 2; scene.add(m); });
+  // alcantarilla con vapor
+  { const mh = new THREE.Mesh(new THREE.CylinderGeometry(.34, .34, .02, 18), P.iron); mh.position.set(-1.2, .012, -9); scene.add(mh); const rg = new THREE.Mesh(new THREE.TorusGeometry(.34, .02, 4, 18), P.metal); rg.rotation.x = Math.PI / 2; rg.position.set(-1.2, .02, -9); scene.add(rg); }
+  // construir geometría estática
+  const wm = wireG.length ? mergeGeometries(wireG) : null; if (wm) { const w = new THREE.Mesh(wm, P.wire); w.frustumCulled = false; scene.add(w); }
+  B.build(scene);
+  // --- burbujas (estilo Aero) ---
+  const bt = cv(128, 128), bq = bt.getContext('2d'); { const g = bq.createRadialGradient(64, 64, 30, 64, 64, 62); g.addColorStop(0, 'rgba(180,240,255,.02)'); g.addColorStop(.8, 'rgba(160,230,255,.18)'); g.addColorStop(.95, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); bq.fillStyle = g; bq.fillRect(0, 0, 128, 128);
+    bq.strokeStyle = 'rgba(255,255,255,.95)'; bq.lineWidth = 6; bq.lineCap = 'round'; bq.beginPath(); bq.arc(64, 64, 44, 3.6, 4.5); bq.stroke(); bq.fillStyle = 'rgba(255,255,255,.8)'; bq.beginPath(); bq.ellipse(46, 44, 8, 5, -.6, 0, 7); bq.fill(); bq.strokeStyle = 'rgba(255,170,230,.35)'; bq.lineWidth = 4; bq.beginPath(); bq.arc(64, 64, 52, .4, 1.4); bq.stroke(); }
+  const bTex = new THREE.CanvasTexture(bt); bTex.colorSpace = THREE.SRGBColorSpace; D.tex.push(bTex);
+  const bubbles = []; for (let i = 0; i < 16; i++) { const m = new THREE.SpriteMaterial({ map: bTex, transparent: true, depthWrite: false, opacity: .85, fog: false }); D.mats.push(m); const s = new THREE.Sprite(m); const sc = .14 + rnd() * .3; s.scale.setScalar(sc); s.userData = { b: V3(-4 + rnd() * 8, 1 + rnd() * 3.5, -2 - rnd() * 36), ph: rnd() * 6.28, sp: .3 + rnd() * .4, sc }; scene.add(s); bubbles.push(s); }
+  // --- pájaros ---
+  const birds = []; const bmat = new THREE.MeshBasicMaterial({ color: '#2b1f3a', side: THREE.DoubleSide, fog: false }); D.mats.push(bmat);
+  const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, -.25, 0, 0, -.55], 3)); wing.computeVertexNormals(); D.wing = wing;
+  for (let i = 0; i < 7; i++) { const g = new THREE.Group(), l = new THREE.Mesh(wing, bmat), r = new THREE.Mesh(wing, bmat); r.scale.x = -1; g.add(l, r); g.scale.setScalar(.7); g.userData = { c: V3(-2 + rnd() * 6, 14 + rnd() * 8, -50 - rnd() * 40), R: 8 + rnd() * 10, w: (.12 + rnd() * .08) * (i % 2 ? 1 : -1), ph: rnd() * 6, l, r }; scene.add(g); birds.push(g); }
+  const soft = new Puntos(420, false, scene); D.soft = soft; let steamT = 0, snowT = 0;
+  D.update = (dt, t, cam, ps) => {
+    halo.update(dt, ps); soft.update(dt, ps);
+    bulbM.forEach((m, i) => { const k = .75 + 1.5 * Math.max(0, Math.sin(t * 2.2 + i * 1.6)); m.color.setRGB(bulbCols[i][0] * k * .95, bulbCols[i][1] * k * .95, bulbCols[i][2] * k * .95); });
+    bubbles.forEach(s => { const u = s.userData, y = u.b.y + Math.sin(t * u.sp + u.ph) * .5 + ((t * .05 * u.sp * 3) % 3); s.position.set(u.b.x + Math.sin(t * .4 + u.ph) * .4, y, u.b.z); });
+    birds.forEach((g, i) => { const u = g.userData, a = t * u.w + u.ph; g.position.set(u.c.x + Math.cos(a) * u.R, u.c.y + Math.sin(a * 2 + i) * 1.2, u.c.z + Math.sin(a) * u.R * .6); g.rotation.y = -a + (u.w > 0 ? 0 : Math.PI) + Math.PI / 2; const f = Math.sin(t * 9 + u.ph * 3) * .6; u.l.rotation.z = f; u.r.rotation.z = -f; });
+    snowT -= dt; while (snowT < 0) { snowT += .016; const x = cam.position.x + (Math.random() - .5) * 11, z = cam.position.z - Math.random() * 9 + 1; soft.spawn(x, cam.position.y + 3 + Math.random() * 2.5, z, (Math.random() - .5) * .25, -.55 - Math.random() * .35, (Math.random() - .5) * .2, [1, .97, .95], .014 + Math.random() * .026, 8, 0, 0, .8); }
+    steamT -= dt; while (steamT < 0) { steamT += .17; soft.spawn(-1.2 + (Math.random() - .5) * .3, .1, -9 + (Math.random() - .5) * .3, .08 + Math.random() * .1, .55 + Math.random() * .3, (Math.random() - .5) * .1, [.95, .86, .85], .22, 3.2, 0, .6, .26, 2.4); }
+  };
+  D.dispose = () => { D.mats.forEach(m => m.dispose()); D.tex.forEach(t => t.dispose()); halo.geo.dispose(); halo.mat.dispose(); soft.geo.dispose(); soft.mat.dispose(); wing.dispose(); };
+  return D;
+}
+
 /* ============================== JUGADOR EN PRIMERA PERSONA ============================== */
 // Diseño propio: buzo amarillo con puños naranjas y parche de estrella, jean y zapatillas menta/blancas.
 const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m4 = new THREE.Matrix4(), _q2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1);
 
 function crearJugador(scene, cam) {
-  const mk = (c, r = .9, em = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: c, emissiveIntensity: em });
+  const mk = (c, r = .9, em = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, emissive: c, emissiveIntensity: em * .5 });
   const skin = mk('#e6b08c', .7, .2), hood = mk('#f7c61e', 1, .24), hoodD = mk('#e07a12', 1, .2), star = mk('#fff2b8', .9, .3),
     white = mk('#f4f1ea', .6, .1), teal = mk('#27b5a3', .7, .12), jean = mk('#3a67a6', .95, .1), dark = mk('#2b2b33', .8, 0);
   const J = { geos: [], mats: [skin, hood, hoodD, star, white, teal, jean, dark] };
@@ -759,7 +897,7 @@ function crearJugador(scene, cam) {
     const SAx = .22, SAy = -.78, SAz = .35;
     for (const a of J.arms) {
       const s = a.side, sw = Math.cos(st.phase + (s > 0 ? 0 : Math.PI));
-      let x = s * .13 + a.ox, y = -.24 + a.oy, z = -.4 + a.oz;
+      let x = s * .085 + a.ox, y = -.125 + a.oy, z = -.43 + a.oz;
       z += st.amt * .075 * sw; y += st.amt * (.014 * Math.cos(2 * st.phase) + .018 * sw); x -= st.amt * s * .012 * sw;
       y += .004 * Math.sin(st.t * 1.7 + s); x += .003 * Math.sin(st.t * 1.3 + s * 2);
       _v1.set(x, y, z);
@@ -860,8 +998,23 @@ function crearCaja(scene, T, P) {
 const END = { fin: true };
 const SUNL = new THREE.Vector3(-.5, .34, -.8).normalize();
 let _cssOk = null;
+// Estilo "JXMod": botones Frutiger Aero (aqua brillante) con bordes de píxel + acebo navideño
+const CSS2 = () => {
+  const U = f => BASE + 'ui/' + f;
+  const pill = (img, w, hh, capL, capR) => `border-style:solid;border-color:transparent;border-width:0 calc(var(--h)*${capR / hh}) 0 calc(var(--h)*${capL / hh});border-image:url(${U(img)}) 0 ${capR} 0 ${capL} fill / 0 calc(var(--h)*${capR / hh}) 0 calc(var(--h)*${capL / hh}) stretch;image-rendering:pixelated;background:none;box-sizing:border-box;height:var(--h);line-height:var(--h);padding:0 calc(var(--h)*.25);`;
+  return `
+.jbc-skip{--h:calc(var(--u)*9);${pill('chico_px.png', 184, 56, 14, 14)}color:#0b3a7e;font:900 calc(var(--h)*.46) "Trebuchet MS","Segoe UI",system-ui,sans-serif;text-shadow:0 1px 0 rgba(255,255,255,.9);backdrop-filter:none;-webkit-backdrop-filter:none;letter-spacing:.03em}
+.jbc-prompt .t{--h:calc(var(--u)*13);display:inline-block;${pill('chico_px.png', 184, 56, 14, 14)}padding:0 calc(var(--h)*.55);color:#0b3a7e;font:900 calc(var(--h)*.5) "Trebuchet MS","Segoe UI",system-ui,sans-serif;text-shadow:0 1px 0 #fff,0 0 8px rgba(120,220,255,.9);-webkit-text-stroke:0;filter:drop-shadow(0 3px 6px rgba(0,20,60,.55))}
+.jbc-prompt .s{color:#fff;text-shadow:0 0 6px #19a6ff,0 2px 3px #06306e}
+.jbc-prompt .s i.on{text-shadow:0 0 10px #ffe36b,0 0 4px #fff}
+.jbc-btn{--h:calc(var(--u)*17);${pill('oro_px.png', 720, 72, 50, 144)}padding:0 calc(var(--h)*.2) 0 calc(var(--h)*.1);color:#fff;font:900 calc(var(--h)*.46) "Trebuchet MS","Segoe UI",system-ui,sans-serif;letter-spacing:.03em;text-shadow:0 2px 0 #8a4a00,0 0 6px rgba(120,60,0,.7);-webkit-text-stroke:calc(var(--u)*.35) #7a3d00;paint-order:stroke fill;box-shadow:none;filter:drop-shadow(0 4px 8px rgba(40,10,0,.5));white-space:nowrap}
+.jbc-btn.on{animation:jbcBtn .6s cubic-bezier(.2,1.6,.4,1) forwards,jbcPulse 1.3s .6s ease-in-out infinite}
+.jbc-title small{color:#fff;text-shadow:0 0 calc(var(--u)*3) #19a6ff,0 2px 0 #0b3b86,0 2px 6px rgba(0,0,0,.5);-webkit-text-stroke:calc(var(--u)*.3) #0b3b86;paint-order:stroke fill}
+.jbc-title b{color:#fff;-webkit-text-stroke:calc(var(--u)*1.2) #0b3b86;paint-order:stroke fill;text-shadow:0 calc(var(--u)*1.2) 0 #1479d6,0 calc(var(--u)*2.4) calc(var(--u)*4) rgba(0,20,60,.6),0 0 calc(var(--u)*8) rgba(110,220,255,.9)}
+`;
+};
 function inyectarCSS() {
-  if (_cssOk && _cssOk.isConnected) return; const s = document.createElement('style'); s.setAttribute('data-jbc', ''); s.textContent = CSS; document.head.appendChild(s); _cssOk = s;
+  if (_cssOk && _cssOk.isConnected) return; const s = document.createElement('style'); s.setAttribute('data-jbc', ''); s.textContent = CSS + CSS2(); document.head.appendChild(s); _cssOk = s;
 }
 function disposeTree(o) {
   o.traverse(n => {
@@ -884,7 +1037,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
   const mk = (tag, cls, par = root, html) => { const e = document.createElement(tag); e.className = cls; if (html != null) e.innerHTML = html; par.appendChild(e); return e; };
 
   // ---- estado de cámara / juego ----
-  const C = { x: 2.5, y: 1.62, z: -3.5, yaw: .08, pitch: -.04, roll: 0, fov: 64, floor: .15 };
+  const C = { x: 2.85, y: 1.62, z: -3.5, yaw: .08, pitch: -.04, roll: 0, fov: 64, floor: .15 };
   const Wk = { amt: 0, target: 0, phase: 0, t: 0, steps: 0 };
   const shake = { a: 0, t: 0 };
   let R = null, R_env = null; // recursos 3D (se llena en construir)
@@ -922,13 +1075,13 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
   async function construir() {
     const W = root.clientWidth || 390, H = root.clientHeight || 844;
     const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', alpha: false });
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    let dpr = window.__jbcDpr || Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); renderer.domElement.className = 'jbc-gl'; root.insertBefore(renderer.domElement, root.firstChild);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const scene = new THREE.Scene(); const aniso = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const cam = new THREE.PerspectiveCamera(C.fov, W / H, .05, 420); scene.add(cam);
-    scene.fog = new THREE.FogExp2(new THREE.Color('#e39a78'), .0105);
+    scene.fog = new THREE.FogExp2(new THREE.Color('#c98468'), .0085);
     await yieldUI();
     const T = crearTexturas(aniso); await yieldUI();
     // entorno (PMREM del cielo de atardecer)
@@ -937,8 +1090,8 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     const P = crearMats(T, .55); const F = crearFrutas(scene, P); await yieldUI();
     const calle = crearCalle(scene, P, F, 11); await yieldUI();
     // luces
-    const hemi = new THREE.HemisphereLight('#ffb98f', '#7b5c7f', 1.0); scene.add(hemi);
-    const sun = new THREE.DirectionalLight('#ffad62', 3.3); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+    const hemi = new THREE.HemisphereLight('#ffb98f', '#7b5c7f', .6); scene.add(hemi);
+    const sun = new THREE.DirectionalLight('#ffad62', 2.7); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
     const sc = sun.shadow.camera; sc.left = -11; sc.right = 11; sc.top = 11; sc.bottom = -11; sc.near = 1; sc.far = 110; sun.shadow.bias = -.0004; sun.shadow.normalBias = .035;
     scene.add(sun, sun.target);
     const fill = new THREE.DirectionalLight('#9aa6ff', .55); fill.position.set(30, 18, 10); scene.add(fill);
@@ -948,18 +1101,18 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     const rt = new THREE.WebGLRenderTarget(W * dpr, H * dpr, { type: THREE.HalfFloatType, samples: 2 });
     const composer = new EffectComposer(renderer, rt); composer.setPixelRatio(dpr); composer.setSize(W, H);
     composer.addPass(new RenderPass(scene, cam));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .5, .7, .9); composer.addPass(bloom);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .42, .6, .95); composer.addPass(bloom);
     composer.addPass(new OutputPass());
     const finalPass = new ShaderPass(FINAL_SHADER); composer.addPass(finalPass); finalPass.uniforms.uFade.value = 1;
     // actores
-    const jug = crearJugador(scene, cam); const caja = crearCaja(scene, T, P);
+    const jug = crearJugador(scene, cam); const caja = crearCaja(scene, T, P); const deco = crearNavidad(scene, T, P);
     const fx = new Puntos(500, true, scene, false), spk = new Puntos(260, true, scene, true), dust = new Puntos(160, false, scene, false);
-    R = { renderer, scene, cam, T, P, F, calle, sky, hemi, sun, fill, shopL, reveL, composer, bloom, finalPass, jug, caja, fx, spk, dust, rt, dprBase: dpr, dpr, W, H };
+    R = { deco, renderer, scene, cam, T, P, F, calle, sky, hemi, sun, fill, shopL, reveL, composer, bloom, finalPass, jug, caja, fx, spk, dust, rt, dprBase: dpr, dpr, W, H };
     R.shakeUp = null;
     ro = new ResizeObserver(() => resize()); ro.observe(root);
     cleanups.push(() => {
       [fx, spk, dust].forEach(p => { p.geo.dispose(); p.mat.dispose(); });
-      jug.dispose(); caja.dispose(); disposeTree(scene); Object.values(T).forEach(t => Array.isArray(t) ? t.forEach(x => x.dispose()) : t.dispose && t.dispose());
+      jug.dispose(); caja.dispose(); deco.dispose(); disposeTree(scene); Object.values(T).forEach(t => Array.isArray(t) ? t.forEach(x => x.dispose()) : t.dispose && t.dispose());
       R_env.dispose(); composer.dispose(); rt.dispose(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
       if (R.pet) { disposeTree(R.pet.obj); } if (R.petFx) disposeTree(R.petFx);
     });
@@ -1001,8 +1154,8 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
   const { renderer, scene, cam, caja, jug, fx, spk, dust, finalPass, bloom, sky, sun, hemi, fill, reveL, shopL, P } = R;
   const skyU = sky.material.uniforms, palA = {}, palB = {};
   for (const k in PAL_ATARDECER) { palA[k] = new THREE.Color(...PAL_ATARDECER[k]); palB[k] = new THREE.Color(...PAL_PASTEL[k]); }
-  const fogA = new THREE.Color('#e39a78'), fogB = new THREE.Color('#ffc6d8'), sunA = new THREE.Color('#ffad62'), sunB = new THREE.Color('#ffe2c8');
-  const mixSky = k => { for (const n in palA) skyU[n].value.lerpColors(palA[n], palB[n], k); scene.fog.color.lerpColors(fogA, fogB, k); sun.color.lerpColors(sunA, sunB, k); hemi.intensity = lerp(1, 1.5, k); renderer.toneMappingExposure = lerp(1.05, 1.18, k); };
+  const fogA = new THREE.Color('#c98468'), fogB = new THREE.Color('#ffc6d8'), sunA = new THREE.Color('#ffad62'), sunB = new THREE.Color('#ffe2c8');
+  const mixSky = k => { for (const n in palA) skyU[n].value.lerpColors(palA[n], palB[n], k); scene.fog.color.lerpColors(fogA, fogB, k); sun.color.lerpColors(sunA, sunB, k); hemi.intensity = lerp(.6, 1.1, k); renderer.toneMappingExposure = lerp(.9, 1.05, k); };
   const focus = V3(), bobCam = V3(); let time = 0, lastStep = 0, eggShake = 0, eggPulse = 0, eggState = 'closed', crackStage = 0, glowK = 0, boxHop = { t: -1 }, boxRattle = 0, petState = null, conf = null, tapReady = false, lastTap = -9, last = performance.now(), frames = 0, fpsT = 0, adaptT = 0;
   const flashEl = mk('div', 'jbc-flash'), prompt = mk('div', 'jbc-prompt', root, '<span class="t">Tocá el huevo</span><span class="s"><i>●</i><i>●</i><i>●</i></span>'), handEl = mk('div', 'jbc-hand', root, '👆');
   const title = mk('div', 'jbc-title'), btn = mk('button', 'jbc-btn', root, '¡Es tuyo!'), confC = mk('canvas', 'jbc-confetti');
@@ -1030,7 +1183,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
     updCaja(dt);
     // partículas
     const ps = renderer.domElement.height / (2 * Math.tan(cam.fov * DEG / 2));
-    fx.update(dt, ps); spk.update(dt, ps); dust.update(dt, ps);
+    fx.update(dt, ps); spk.update(dt, ps); dust.update(dt, ps); R.deco.update(dt, time, cam, ps);
     if (petState) updPet(dt);
     if (conf) updConf(dt);
     if (R.rays) { R.rays.rotation.y += dt * .35; const k = R.raysK || 0; R.rays.children.forEach((r, i) => r.material.opacity = k * (.45 + .25 * Math.sin(time * 2 + i * 1.7))); }
@@ -1064,9 +1217,9 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
   function frame(now) {
     if (dead) return; raf = requestAnimationFrame(frame);
     let dt = Math.min((now - last) / 1000, .1); last = now; if (window.__jbcDt) dt = window.__jbcDt;
-    try { step(dt); finalPass.uniforms.uTime.value = time; R.composer.render(dt); } catch (e) { console.error(e); if (dbg) dbg.errors.push(String(e)); }
+    try { step(dt); finalPass.uniforms.uTime.value = time; renderer.info.autoReset = false; renderer.info.reset(); R.composer.render(dt); } catch (e) { console.error(e); if (dbg) dbg.errors.push(String(e)); }
     frames++; fpsT += (now - (frame._l || now)); frame._l = now; adaptT += dt;
-    if (fpsT > 1000) { const f = frames * 1000 / fpsT; if (dbg) { dbg.fps = f; dbg.frames += frames; } adaptT = 0; frames = 0; fpsT = 0; if (!window.__jbcNoAdapt && f < 22 && R.dpr > .8) { R.dpr = Math.max(.75, R.dpr * .8); resize(); } }
+    if (fpsT > 1000) { const f = frames * 1000 / fpsT; if (dbg) { dbg.fps = f; dbg.frames += frames; dbg.calls = renderer.info.render.calls; dbg.tris = renderer.info.render.triangles; } adaptT = 0; frames = 0; fpsT = 0; if (!window.__jbcNoAdapt && f < 22 && R.dpr > .8) { R.dpr = Math.max(.75, R.dpr * .8); resize(); } }
   }
   // helpers de efectos
   const rr = (a, b) => a + Math.random() * (b - a);
@@ -1089,7 +1242,7 @@ export async function jugarCinematica({ contenedor, mascota, soloHuevo = false, 
       const z0 = -3.5, z1 = -19.3; let jumped = false;
       await tw(9.4, k => {
         const e = lerp(k, eio(k), .45); C.z = lerp(z0, z1, e);
-        const glance = sstep(.27, .34, k) * (1 - sstep(.5, .57, k)); if (dbg && glance > .5) dbg.beat = 'lookdown'; else if (dbg && k > .6) dbg.beat = 'walk2';
+        const glance = sstep(.27, .34, k) * (1 - sstep(.5, .57, k)); if (dbg && glance > .5) dbg.beat = 'lookdown'; else if (dbg && k > .6 && !jumped) dbg.beat = 'walk2';
         C.yaw = .07 * Math.sin(k * 5) - sstep(.5, .96, k) * .5; C.pitch = -.04 + .025 * Math.sin(k * 7) - glance * .92 + sstep(.6, .9, k) * -.04;
         if (k > .86 && !jumped) { jumped = true; boxHop.t = 0; setBeat('jump'); }
       });

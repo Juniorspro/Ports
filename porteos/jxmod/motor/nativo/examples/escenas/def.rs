@@ -139,7 +139,7 @@ pub fn correr(j: &mut Juego, m: &mut Motor3d, modo: &str, quiero: &dyn Fn(&str) 
                 println!("lista en {:.1} s · {}", t0.elapsed().as_secs_f32(), j.jb_estado());
                 let ver = |j: &mut Juego, d: f32, alt: f32| {
                     let (y, p) = (j.jug.yaw, j.jug.pos); let (f, l) = ([y.sin(), y.cos()], [y.cos(), -y.sin()]);
-                    camara(j, [p[0] + f[0] * d + l[0] * 1.8, p[1] + alt, p[2] + f[1] * d + l[1] * 1.8], [-f[0] * d - l[0] * 1.8, -alt + 0.2, -f[1] * d - l[1] * 1.8]);
+                    camara(j, [p[0] + f[0] * d - l[0] * 2.2, p[1] + alt, p[2] + f[1] * d - l[1] * 2.2], [-f[0] * d + l[0] * 2.2, -alt + 0.2, -f[1] * d + l[1] * 2.2]);
                 };
                 paso(j, m, 120); ver(j, 3.5, 1.2); paso(j, m, 2); println!("quieto: {} · piso {:?}", j.jb_estado(), j.jb_piso_medido()); foto(m, &format!("jb_{id}_quieto"));
                 // (el jugador camina 3,5 m/s)
