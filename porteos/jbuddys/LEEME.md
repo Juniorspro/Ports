@@ -25,4 +25,4 @@ Uso personal y sin fines de lucro. Los personajes son de sus dueños (ver CREDIT
 - Sin login: `rezona/sin_login/index.html` abre `/jb/?sl=1` (no pide Google; la mascota queda en el aparato y en el servidor con su
   código). Los dos HTML son sólo la puerta: el juego vive en el servidor, así que todo lo que se agrega o se saca se ve solo, sin
   volver a subir el archivo a Rezona.
-- Portada 9:16 para Rezona: `rezona/portada_9x16.jpg` (1080 × 1920, captura del juego + caritas de los JBuddys).
+- Portada 9:16 para Rezona: `rezona/portada_9x16.jpg` (1080 × 1920). Fondo navideño original hecho con IA (Higgsfield, sin personajes) + las mascotas 3D del juego renderizadas con fondo transparente + logo y botón propios.
