@@ -628,7 +628,11 @@ impl Juego {
     }
     /// el corrimiento del arma de primera persona de ahora (armaAjDe), apagándose al apuntar: (posición, giro)
     pub fn arma_aj_matriz(&self) -> Option<M4> {
-        let base = self.arma_aj_base();
+        // (las manos sin arma, relajadas: más abajo y giradas con los dedos hacia adelante y abajo —comun.rs, manos_rel—)
+        let base = { let b = self.arma_aj_base(); let k = self.manos_rel;
+            if k < 0.002 || self.armas.def().n != "Hands" { b } else { let a = 0.15 * k;
+                let r = jxjuego::mapa::trs([0.0, -0.06 * k, 0.05 * k], [(a / 2.0).sin(), 0.0, 0.0, (a / 2.0).cos()], [1.0; 3]);
+                Some(match b { Some(b) => m4::mul(&b, &r), None => r }) } };
         // (la recarga: además del clip, el arma baja a sacar el cargador, se sacude al meterlo y sube al cerrar —así no queda
         // quieta de costado mientras dura—)
         let r = &self.armas; if r.recargando <= 0.0 || r.rec_total <= 0.0 || r.ap_k > 0.5 { return base; }

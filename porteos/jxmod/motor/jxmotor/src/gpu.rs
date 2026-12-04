@@ -1644,7 +1644,7 @@ impl Motor {
     unsafe fn dibujar_lista_con(&self, lista: &[usize], vp: &M4, clip: f32, de_sombra: bool, pre: bool) -> u32 {
         // (las copias de una misma cosa —la misma malla, parte y material, sin huesos— van juntas en la lista: de a 2 o más,
         // un solo dibujo con instancias; sus matrices, todas en un búfer)
-        let mismo = |a: &ItemDin, b: &ItemDin| a.m == b.m && a.s0 == b.s0 && a.sn == b.sn && a.mat == b.mat && a.h.is_empty() && b.h.is_empty() && (a.fl & FL_ARMA) == (b.fl & FL_ARMA);
+        let mismo = |a: &ItemDin, b: &ItemDin| a.m == b.m && a.s0 == b.s0 && a.sn == b.sn && a.mat == b.mat && a.h.is_empty() && b.h.is_empty() && (a.fl & FL_ARMA) == (b.fl & FL_ARMA) && espejado(&a.mm) == espejado(&b.mm);
         let recorte = clip > -1e8;
         let mut grupos: Vec<(usize, usize)> = Vec::new(); let mut mats: Vec<f32> = Vec::new();
         let mut k = 0;
@@ -1655,13 +1655,16 @@ impl Motor {
             grupos.push((k, e)); k = e;
         }
         if !mats.is_empty() { let gl = &self.gl; gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.inst_buf)); gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, f32_bytes(&mats), glow::STREAM_DRAW); }
-        let mut act: Option<u8> = None; let mut base = 0usize; let mut dibujos = 0; let mut en_franja = false;
+        let mut act: Option<u8> = None; let mut base = 0usize; let mut dibujos = 0; let mut en_franja = false; let mut en_espejo = false;
         *self.puesto.borrow_mut() = Some(Puesto3::default());
         for (k, e) in grupos {
             let it = &self.items[lista[k]]; let n = e - k;
             // (el arma en primera persona: en su franja de la profundidad —FL_ARMA—, salvo en las sombras)
             let franja = it.fl & FL_ARMA != 0 && (!de_sombra || pre);
             if franja != en_franja { self.gl.depth_range_f32(0.0, if franja { FRANJA_ARMA } else { 1.0 }); en_franja = franja; }
+            // (lo dibujado en espejo —las armas de Counter-Strike con ViewModelFlip, como las de M9K—: sus caras quedan al revés
+            // y el sombreador, que da vuelta la normal de lo que se ve de atrás, las dejaba negras; se cambia qué es el frente)
+            let espejo = espejado(&it.mm); if espejo != en_espejo { self.gl.front_face(if espejo { glow::CW } else { glow::CCW }); en_espejo = espejo; }
             let piel = !it.h.is_empty() && self.mallas.get(&it.m).map(|m| m.piel).unwrap_or(false);
             let corta = !de_sombra && (recorte || self.mats.get(&it.mat).map_or(false, |mt| mt.cut != 0));
             let tipo: u8 = (if n >= 2 { 2 } else if piel { 1 } else { 0 }) | if corta { 4 } else { 0 };
@@ -1694,6 +1697,7 @@ impl Motor {
             dibujos += 1;
         }
         if en_franja { self.gl.depth_range_f32(0.0, 1.0); }
+        if en_espejo { self.gl.front_face(glow::CCW); }
         *self.puesto.borrow_mut() = None;
         dibujos
     }
@@ -2361,7 +2365,9 @@ impl Motor {
             if add { self.gl.blend_func(glow::SRC_ALPHA, glow::ONE); self.niebla_suma(p, true); }
             // (lo transparente del arma, en su franja de la profundidad como lo demás del arma)
             let franja = it.fl & FL_ARMA != 0; if franja { self.gl.depth_range_f32(0.0, FRANJA_ARMA); }
+            let espejo = espejado(&it.mm); if espejo { self.gl.front_face(glow::CW); }
             self.dibujar_item(p, it, true); self.dibujos += 1;
+            if espejo { self.gl.front_face(glow::CCW); }
             if franja { self.gl.depth_range_f32(0.0, 1.0); }
             if add { self.gl.blend_func(glow::SRC_ALPHA, glow::ONE_MINUS_SRC_ALPHA); self.niebla_suma(p, false); }
         }
@@ -2647,4 +2653,9 @@ pub unsafe fn brillo_externa(gl: &glow::Context, tex: u32, es3: bool) -> Option<
     gl.delete_framebuffer(f); gl.delete_texture(ct); gl.delete_buffer(b); limpiar_p(gl);
     if !bien { return None; }
     Some(px.chunks_exact(4).map(|c| (c[0] as f32 + c[1] as f32 + c[2] as f32) / (3.0 * 255.0)).sum::<f32>() / 64.0)
+}
+
+/// ¿la matriz da vuelta lo que dibuja (un espejo: el determinante de su parte de giro y escala es negativo)?
+pub(crate) fn espejado(m: &[f32; 16]) -> bool {
+    m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]) < 0.0
 }

@@ -84,6 +84,13 @@ impl Juego {
         match self.en_red.red.sala.as_ref() { Some(s) if self.en_red.en_sala() => s.vl || (!s.du.is_empty() && s.du == self.en_red.red.id) || s.lan.is_some(), _ => true }
     }
     /// cada cuadro: la ráfaga, la llegada, la zona, las armas, volar, la nieve, lo usable y los personajes
+    /// entrar a la sala del lobby (una sola, la de todos): si estaba en la sala de otro mapa, salir de esa primero
+    fn lobby_unirse(&mut self) {
+        if self.en_red.puente.is_none() { return; }
+        if self.en_red.en_sala() { if self.en_red.red.sala.as_ref().map(|s| s.m == LOBBY).unwrap_or(true) { return; } self.en_red.red.dejar(); }
+        let mut s = jxjuego::red::Sala::oficial(LOBBY); s.n = "JXM Lobby".into(); s.pvp = false; s.vl = false;
+        if self.en_red.red.entrar(&s, None).is_ok() { self.en_red.empezar = true; }
+    }
     pub(super) fn lobby_paso(&mut self, m: &mut Motor3d, dt: f32) {
         self.lob.t += dt;
         let en = self.en_lobby();
@@ -96,11 +103,11 @@ impl Juego {
         if std::mem::take(&mut self.lob.llego) {
             if let Some((p, y)) = reaparecer_en(true, false, self.lob.t + self.azar() * 7.0) { if let Some(mp) = self.mapa.as_ref() { self.jug.aparecer(&mp.mundo, p, None); } self.jug.yaw = y; self.jug.pitch = 0.0; }
             self.jug.noclip = false;
-            if self.en_red.puente.is_some() && !self.en_red.en_sala() {
-                let mut s = jxjuego::red::Sala::oficial(LOBBY); s.n = "JXM Lobby".into(); s.pvp = false; s.vl = false;
-                if self.en_red.red.entrar(&s, None).is_ok() { self.en_red.empezar = true; }
-            }
+            self.lobby_unirse();
         }
+        // (el lobby es uno solo para todos, online: si no quedé en su sala —sin conexión al llegar, se cortó, o seguía en la
+        // sala del mapa de antes—, se reintenta cada 4 s)
+        if (self.lob.t / 4.0).floor() != ((self.lob.t - dt) / 4.0).floor() { self.lobby_unirse(); }
         // (la zona: el cartel cuando cambia)
         let z = Self::lobby_zona_de(self.jug.pos);
         if z != self.lob.zona {

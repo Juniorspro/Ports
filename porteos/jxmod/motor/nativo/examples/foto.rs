@@ -135,6 +135,8 @@ fn main() {
         if let Ok(z) = std::env::var("JXM_ZS") { if z == "autos" { j.aut_prueba(); } else { j.zs_prueba(&z); } }
         // (JXM_CARTELES: zona, sala o fin; JXM_AVISOS="texto|texto": una foto de cada aviso con su cartel)
         if let Ok(c) = std::env::var("JXM_CARTELES") { j.carteles_prueba(&c); }
+        // (JXM_CANCHA: jugar o mirar —la pantalla de las canchas del lobby—)
+        if let Ok(c) = std::env::var("JXM_CANCHA") { j.can_prueba(&c); }
         if let Ok(a) = std::env::var("JXM_AVISOS") { paso(&mut j, &mut m, 3); for (k, t) in a.split('|').enumerate() { j.avisar(t.into()); paso(&mut j, &mut m, 14); foto(&mut m, &format!("aviso_{k}")); } }
         let pre = std::env::var("JXM_PRE").unwrap_or("vista".into());
         for (k, v) in vs.split(';').enumerate() {

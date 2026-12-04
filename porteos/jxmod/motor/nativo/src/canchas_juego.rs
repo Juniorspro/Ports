@@ -32,7 +32,19 @@ pub struct Canchas {
     t: f32, envio_t: f32, ult_estado: [f32; 4],
     /// (anfitrión) cuándo tocó cada uno por última vez (para no repetir el toque en el mismo cuadro)
     toques: std::collections::HashMap<String, f32>,
+    /// la pantalla de la cancha (al acercarse o con «Usar»): de cuál, 0 la principal o 1 la lista para mirar, y de cuál
+    /// cancha estoy cerca (para abrirla una sola vez por vez que llego)
+    pub panel: Option<usize>, pub modo: u8, cerca: Option<usize>,
+    /// buscando partida: en qué cancha y desde cuándo; las filas de cada cancha (las publica el que manda)
+    pub busco: Option<usize>, busco_t: f32, pub cola: [Vec<String>; 4], cola_t: f32,
+    /// (pruebas en la compu) la pantalla queda abierta aunque esté lejos
+    pub prueba: bool,
 }
+/// cuántos juegan como mucho en cada cancha (tenis: uno contra uno)
+const MAX: [usize; 4] = [6, 6, 2, 6];
+/// qué hace cada botón de la pantalla de la cancha
+#[derive(Clone, Copy, PartialEq)]
+enum Acc { Jugar, Mirar, Solo, Cerrar, MirarEn(usize), Volver }
 
 fn vm() -> f32 { (ZONAS[ZONA].2 + ZONAS[ZONA].3) / 2.0 }
 fn centro(k: usize) -> (f32, f32) { (CANCHAS[k].1, vm() + CANCHAS[k].2) }
@@ -58,6 +70,13 @@ impl Juego {
     fn can_nombre(&self, id: &str) -> String { if id == self.en_red.red.id { return self.en_red.red.nombre.clone(); } self.en_red.red.remoto(id).map(|r| r.nombre.clone()).unwrap_or_else(|| "Alguien".into()) }
     /// «Usar» junto a una cancha: sumarse o salir
     pub(crate) fn can_usar(&mut self, k: usize) {
+        // (jugando en esa cancha: «Usar» te saca; si no, abre su pantalla —Jugar, Espectador, Practicar solo—)
+        let yo = self.en_red.red.id.clone();
+        if !self.can.c[k].jug.contains(&yo) { self.can.panel = Some(k); self.can.modo = 0; self.son_nav("abrir", Some("clic")); return; }
+        self.can_entrar_directo(k);
+    }
+    /// sumarse o salir ya (practicar solo, o salir de la que juego)
+    fn can_entrar_directo(&mut self, k: usize) {
         let yo = self.en_red.red.id.clone(); let entra = !self.can.c[k].jug.contains(&yo);
         if entra { if let Some(o) = self.can.mia.filter(|&o| o != k) { self.can_unirse(o, false); } }
         self.can_unirse(k, entra);
@@ -78,6 +97,17 @@ impl Juego {
     pub(super) fn can_paso(&mut self, dt: f32) {
         if !self.en_lobby() { if self.can.mia.is_some() { self.can = Default::default(); } return; }
         self.can.t += dt;
+        // (la pantalla de la cancha: se abre sola al llegar a una —si no estoy jugando ni buscando— y se cierra al irme)
+        if !self.can.prueba { let (u, v) = lm::mundo_a_zona(ZONA, self.jug.pos);
+          let cerca = (0..4).find(|&k| { let (cu, cv) = centro(k); (u - cu).abs() < CANCHAS[k].3 / 2.0 + 4.0 && (v - cv).abs() < CANCHAS[k].4 / 2.0 + 4.0 });
+          if cerca.is_some() && cerca != self.can.cerca && self.can.mia.is_none() && self.can.busco.is_none() { self.can.panel = cerca; self.can.modo = 0; }
+          if cerca.is_none() && self.can.modo == 0 { if let Some(k) = self.can.panel { let (cu, cv) = centro(k); if (u - cu).abs() > CANCHAS[k].3 / 2.0 + 14.0 || (v - cv).abs() > CANCHAS[k].4 / 2.0 + 14.0 { self.can.panel = None; } } }
+          self.can.cerca = cerca; }
+        // (buscando partida: cuando el que manda me pone en la cancha, ¡a jugar!)
+        if let Some(k) = self.can.busco { self.can.busco_t += dt; let yo = self.en_red.red.id.clone();
+            if self.can.c[k].jug.contains(&yo) { self.can.busco = None; self.can.mia = Some(k); self.can.panel = None; self.son_nav("jugar", Some("clic"));
+                let rivales: Vec<String> = self.can.c[k].jug.iter().filter(|x| **x != yo).map(|x| self.can_nombre(x)).collect();
+                self.avisar(format!("¡Partida encontrada! {} con {}", CANCHAS[k].0, if rivales.is_empty() { "nadie todavía".into() } else { rivales.join(", ") })); } }
         // (me alejé mucho de mi cancha: salgo)
         if let Some(k) = self.can.mia { let (cu, cv) = centro(k); let (u, v) = lm::mundo_a_zona(ZONA, self.jug.pos); if (u - cu).abs() > CANCHAS[k].3 / 2.0 + 20.0 || (v - cv).abs() > CANCHAS[k].4 / 2.0 + 20.0 { self.can_unirse(k, false); self.avisar(format!("Saliste de {}", CANCHAS[k].0)); } }
         let manda = self.can_manda();
@@ -85,10 +115,25 @@ impl Juego {
         // (los que juegan, con dónde están: yo y los demás de la sala)
         let mut pos: Vec<(String, [f32; 3], [f32; 3])> = vec![(self.en_red.red.id.clone(), self.jug.pos, self.jug.vel)];
         for r in self.en_red.red.remotos() { pos.push((r.id.clone(), [r.pos[0] as f32, r.pos[1] as f32, r.pos[2] as f32], [r.vel[0] as f32, r.vel[1] as f32, r.vel[2] as f32])); }
+        // (el que manda arma las partidas: con dos o más buscando en una cancha libre, empiezan; si ya se juega y hay lugar,
+        // se suman. Publica las filas cada segundo)
+        if manda {
+            for k in 0..4 { let jug = self.can.c[k].jug.clone(); self.can.cola[k].retain(|x| ids.contains(x) && !jug.contains(x)); }
+            for k in 0..4 {
+                let libre = self.can.c[k].jug.is_empty();
+                if (libre && self.can.cola[k].len() >= 2) || (!libre && !self.can.cola[k].is_empty() && self.can.c[k].jug.len() < MAX[k]) {
+                    let n = (MAX[k] - self.can.c[k].jug.len()).min(self.can.cola[k].len()); let van: Vec<String> = self.can.cola[k].drain(..n).collect();
+                    for id in van { self.can_anotar(&id, k, true); }
+                }
+            }
+            self.can.cola_t -= dt;
+            if self.can.cola_t <= 0.0 && self.en_red.en_sala() { self.can.cola_t = 1.0; let m = json!({"k": "cnchc", "q": self.can.cola}).to_string(); self.en_red.red.publicar("a", &m, false); }
+        }
+        let prueba = self.can.prueba;
         let t = self.can.t; let mia = self.can.mia; let mut toques = std::mem::take(&mut self.can.toques); let mut avisos: Vec<String> = vec![];
         for k in 0..4 {
             let c = &mut self.can.c[k];
-            if manda { c.jug.retain(|x| ids.contains(x)); }
+            if manda && !prueba { c.jug.retain(|x| ids.contains(x)); }
             if c.jug.is_empty() { continue; }
             let (cu, cv) = centro(k); let (nom, _, _, l, a, r, gana) = CANCHAS[k];
             if c.pausa > 0.0 { c.pausa -= dt; if c.pausa <= 0.0 && manda { c.b = pelota_inicial(k); c.v = [0.0; 3]; if c.gano.is_some() { c.gano = None; c.pts = [0, 0]; } } continue; }
@@ -141,7 +186,7 @@ impl Juego {
             if let Some((eq, n)) = tanto {
                 c.pts[eq] += n; c.pausa = 2.0; c.v = [0.0; 3];
                 if c.pts[eq] >= gana { c.gano = Some(eq); c.pausa = 6.0; }
-                let msg = match c.gano { Some(g) => format!("{nom}: ¡ganó el {}!", ["Rojo", "Verde"][g]), None => format!("{nom}: {} {} · Rojo {} – {} Verde", if k == 0 { "¡Gol del" } else { "Punto para el" }, ["Rojo", "Verde"][eq], c.pts[0], c.pts[1]) };
+                let msg = match c.gano { Some(g) => format!("{nom}: ¡ganó el {}!", ["Rojo", "Verde"][g]), None => format!("{nom}: {} {} · Rojo {} - {} Verde", if k == 0 { "¡Gol del" } else { "Punto para el" }, ["Rojo", "Verde"][eq], c.pts[0], c.pts[1]) };
                 if mia == Some(k) || ids.len() <= 1 { avisos.push(msg); }
             }
         }
@@ -162,6 +207,8 @@ impl Juego {
         let c = d["c"].as_u64().unwrap_or(0) as usize % 4;
         match k {
             "cnchj" => { if self.can_manda() { self.can_anotar(de, c, d["on"].as_bool().unwrap_or(false)); } }
+            "cnchq" => { if self.can_manda() { let on = d["on"].as_bool().unwrap_or(false); for q in self.can.cola.iter_mut() { q.retain(|x| x != de); } if on { self.can.cola[c].push(de.to_string()); } } }
+            "cnchc" => { if !self.can_manda() { for k in 0..4 { self.can.cola[k] = d["q"][k].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default(); } } }
             "cnch" => {
                 if self.can_manda() { return true; }
                 let f = |v: &Value| -> [f32; 3] { [v[0].as_f64().unwrap_or(0.0) as f32, v[1].as_f64().unwrap_or(0.0) as f32, v[2].as_f64().unwrap_or(0.0) as f32] };
@@ -169,7 +216,7 @@ impl Juego {
                 let pts = [d["p"][0].as_u64().unwrap_or(0) as u32, d["p"][1].as_u64().unwrap_or(0) as u32];
                 let x = &mut self.can.c[c];
                 if pts != x.pts && self.can.mia == Some(c) { let g = d["g"].as_i64().unwrap_or(-1);
-                    let msg = if g >= 0 { format!("{}: ¡ganó el {}!", CANCHAS[c].0, ["Rojo", "Verde"][g as usize]) } else { format!("{}: Rojo {} – {} Verde", CANCHAS[c].0, pts[0], pts[1]) };
+                    let msg = if g >= 0 { format!("{}: ¡ganó el {}!", CANCHAS[c].0, ["Rojo", "Verde"][g as usize]) } else { format!("{}: Rojo {} - {} Verde", CANCHAS[c].0, pts[0], pts[1]) };
                     self.avisar(msg); }
                 let x = &mut self.can.c[c];
                 x.jug = jug; x.pts = pts; x.b = f(&d["b"]); x.v = f(&d["v"]); x.pausa = d["pa"].as_f64().unwrap_or(0.0) as f32; x.gano = d["g"].as_i64().filter(|g| *g >= 0).map(|g| g as usize);
@@ -194,6 +241,7 @@ impl Juego {
     /// el tanteador: si juego, arriba; si miro de cerca, también
     pub(super) fn can_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
         if !self.en_lobby() { return; }
+        self.can_panel_hud(l, u, wf, hf);
         let (pu, pv) = lm::mundo_a_zona(ZONA, self.jug.pos);
         let k = self.can.mia.or_else(|| (0..4).find(|&k| { let (cu, cv) = centro(k); !self.can.c[k].jug.is_empty() && (pu - cu).abs() < CANCHAS[k].3 / 2.0 + 8.0 && (pv - cv).abs() < CANCHAS[k].4 / 2.0 + 10.0 }));
         let Some(k) = k else { return }; let c = &self.can.c[k];
@@ -205,5 +253,94 @@ impl Juego {
         let meta = format!("a {}", CANCHAS[k].6); let t2 = th * 0.28; l.texto(u, cx - l.ancho(t2, &meta) / 2.0, y + th * 0.56, t2, [0.8, 0.9, 1.0, 0.85], &meta);
         if let Some(i) = c.jug.iter().position(|x| *x == self.en_red.red.id) { let s = if i % 2 == 0 { "Sos del Rojo" } else { "Sos del Verde" }; let t = th * 0.32; l.texto(u, cx - l.ancho(t, s) / 2.0, y + th * 1.15, t, [1.0, 0.95, 0.7, 1.0], s); }
         else { let s = format!("Juegan: {}", c.jug.iter().map(|x| self.can_nombre(x)).collect::<Vec<_>>().join(", ")); let t = th * 0.3; l.texto(u, cx - l.ancho(t, &s) / 2.0, y + th * 1.15, t, [0.85, 0.94, 1.0, 1.0], &s); }
+    }
+
+    /// buscar partida (o dejar de buscar) en una cancha
+    fn can_buscar(&mut self, k: usize, on: bool) {
+        let yo = self.en_red.red.id.clone();
+        if self.en_red.en_sala() { let c = json!({"k": "cnchq", "c": k, "on": on}).to_string(); self.en_red.red.publicar("a", &c, false); }
+        if self.can_manda() { for q in self.can.cola.iter_mut() { q.retain(|x| *x != yo); } if on { self.can.cola[k].push(yo); } }
+        self.can.busco = if on { Some(k) } else { None }; self.can.busco_t = 0.0;
+    }
+    /// la pantalla de la cancha: el panel y sus botones (los mismos para dibujar y para tocar)
+    fn can_geo(&self, wf: f32, hf: f32) -> ([f32; 4], Vec<([f32; 4], Acc, String, [f32; 4])>) {
+        let w = (wf * 0.64).min(hf * 1.3); let h = hf * 0.6; let x = (wf - w) / 2.0; let y = hf * 0.24;
+        let mut b = vec![]; let bh = (h * 0.13).max(40.0); let (verde, azul, nar, rojo) = ([0.2, 0.72, 0.35, 1.0], [0.2, 0.5, 0.95, 1.0], [0.98, 0.55, 0.15, 1.0], [0.85, 0.25, 0.25, 1.0]);
+        let x_btn = [x + w - bh * 0.95, y + bh * 0.15, bh * 0.8, bh * 0.8]; b.push((x_btn, Acc::Cerrar, "X".to_string(), rojo));
+        let Some(k) = self.can.panel else { return ([x, y, w, h], b) };
+        if self.can.modo == 0 {
+            let bw = w * 0.7; let bx = x + (w - bw) / 2.0;
+            let buscando = self.can.busco == Some(k);
+            b.push(([bx, y + h * 0.40, bw, bh], Acc::Jugar, if buscando { "Cancelar la búsqueda".into() } else { "Jugar · buscar partida".into() }, if buscando { rojo } else { verde }));
+            b.push(([bx, y + h * 0.40 + bh * 1.35, bw, bh], Acc::Mirar, "Espectador".into(), azul));
+            b.push(([bx, y + h * 0.40 + bh * 2.7, bw, bh], Acc::Solo, format!("Practicar solo en {}", CANCHAS[k].0), nar));
+        } else {
+            let fh = bh * 1.05; let mut fy = y + h * 0.26;
+            for c in 0..4 { if self.can.c[c].jug.is_empty() { continue; } b.push(([x + w * 0.7, fy, w * 0.24, fh * 0.86], Acc::MirarEn(c), "Mirar".into(), azul)); fy += fh * 1.12; }
+            b.push(([x + w * 0.3, y + h - bh * 1.35, w * 0.4, bh], Acc::Volver, "Volver".into(), nar));
+        }
+        ([x, y, w, h], b)
+    }
+    /// tocar la pantalla de la cancha (true: era de ella)
+    pub(super) fn can_toque(&mut self, x: f32, y: f32, w: f32, h: f32) -> bool {
+        if !self.en_lobby() || self.can.panel.is_none() { return false; }
+        let (r, bs) = self.can_geo(w, h); let Some(k) = self.can.panel else { return false };
+        let Some(acc) = bs.iter().find(|b| x >= b.0[0] && x <= b.0[0] + b.0[2] && y >= b.0[1] && y <= b.0[1] + b.0[3]).map(|b| b.1) else {
+            return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3] };
+        self.son_nav("clic", Some("clic"));
+        match acc {
+            Acc::Cerrar => self.can.panel = None,
+            Acc::Jugar => { let on = self.can.busco != Some(k); self.can_buscar(k, on);
+                if on { self.avisar(format!("Buscando rival para {}… cuando otro también busque, empieza la partida", CANCHAS[k].0)); } }
+            Acc::Mirar => self.can.modo = 1,
+            Acc::Volver => self.can.modo = 0,
+            Acc::Solo => { if self.can.busco.is_some() { self.can_buscar(k, false); } self.can.panel = None; self.can_entrar_directo(k); }
+            Acc::MirarEn(c) => {
+                // (a la tribuna de esa cancha, mirando al medio)
+                let (cu, cv) = centro(c); let lado = CANCHAS[c].4 / 2.0 + 6.5; let p = lm::zona_a_mundo(ZONA, cu, cv - lado, 1.2); let m = lm::zona_a_mundo(ZONA, cu, cv, 1.2);
+                if let Some(mp) = self.mapa.as_ref() { self.jug.aparecer(&mp.mundo, p, None); }
+                self.jug.yaw = (m[0] - p[0]).atan2(m[2] - p[2]); self.jug.pitch = -0.12; self.can.panel = None; self.can.cerca = Some(c);
+                self.avisar(format!("Mirando {}: {}", CANCHAS[c].0, self.can.c[c].jug.iter().map(|x| self.can_nombre(x)).collect::<Vec<_>>().join(", ")));
+            }
+        }
+        true
+    }
+    /// dibujar la pantalla de la cancha
+    fn can_panel_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
+        let Some(k) = self.can.panel else { return }; let (r, bs) = self.can_geo(wf, hf); let (x, y, w, h) = (r[0], r[1], r[2], r[3]);
+        let bl = [1.0; 4]; let suave = [0.85, 0.93, 1.0, 1.0]; let oro = [1.0, 0.86, 0.3, 1.0];
+        adornos::cartel(l, u, x, y, w, h, self.can.t, [0.06, 0.2, 0.45], 0.97);
+        let t = h * 0.075;
+        if self.can.modo == 0 {
+            let (nom, .., gana) = CANCHAS[k]; adornos::titulo(l, u, x + w / 2.0, y + h * 0.06, t, oro, nom);
+            let c = &self.can.c[k];
+            let info = if c.jug.is_empty() { format!("Cancha libre · se gana a {gana}") } else { format!("Jugando: {} · Rojo {} - {} Verde", c.jug.iter().map(|x| self.can_nombre(x)).collect::<Vec<_>>().join(", "), c.pts[0], c.pts[1]) };
+            let ti = t * 0.5; let info = if l.ancho(ti, &info) > w * 0.9 { format!("Jugando: {} · Rojo {} - {} Verde", c.jug.len(), c.pts[0], c.pts[1]) } else { info }; l.texto(u, x + (w - l.ancho(ti, &info)) / 2.0, y + h * 0.2, ti, suave, &info);
+            let espera = self.can.cola[k].len();
+            let estado = if self.can.busco == Some(k) { let s = self.can.busco_t as u32; let extra = if self.can.busco_t > 20.0 && espera <= 1 { " · nadie más busca: probá Practicar solo" } else { "" };
+                format!("Buscando rival… {}:{:02} · {} en espera{}", s / 60, s % 60, espera.max(1), extra) } else if espera > 0 { format!("{espera} buscando partida acá") } else { "Tocá Jugar y te juntamos con otro que también busque".into() };
+            let te = t * 0.46; let estado = if l.ancho(te, &estado) > w * 0.92 { estado.split(" · nadie").next().unwrap_or(&estado).to_string() } else { estado };
+            l.texto(u, x + (w - l.ancho(te, &estado)) / 2.0, y + h * 0.3, te, if self.can.busco == Some(k) { oro } else { suave }, &estado);
+        } else {
+            adornos::titulo(l, u, x + w / 2.0, y + h * 0.06, t, oro, "Partidos en juego");
+            let hay: Vec<usize> = (0..4).filter(|&c| !self.can.c[c].jug.is_empty()).collect();
+            if hay.is_empty() { let s = "Ahora no se juega en ninguna cancha"; let ts = t * 0.42; l.texto(u, x + (w - l.ancho(ts, s)) / 2.0, y + h * 0.42, ts, suave, s); }
+            for (i, c) in hay.iter().enumerate() {
+                let Some(bt) = bs.iter().filter(|b| matches!(b.1, Acc::MirarEn(_))).nth(i) else { continue }; let fy = bt.0[1]; let fh = bt.0[3];
+                l.caja(u, x + w * 0.04, fy, w * 0.92, fh, fh * 0.3, [0.0, 0.05, 0.15, 0.45]);
+                let cc = &self.can.c[*c]; let a = format!("{} · Rojo {} - {} Verde", CANCHAS[*c].0, cc.pts[0], cc.pts[1]);
+                let nombres = cc.jug.iter().map(|x| self.can_nombre(x)).collect::<Vec<_>>().join(", ");
+                let (ta, tn) = (fh * 0.34, fh * 0.26); l.texto(u, x + w * 0.07, fy + fh * 0.1, ta, bl, &a);
+                let mut n = nombres.clone(); while l.ancho(tn, &n) > w * 0.6 && n.chars().count() > 4 { n = n.chars().take(n.chars().count() - 2).collect(); } if n != nombres { n.push('…'); }
+                l.texto(u, x + w * 0.07, fy + fh * 0.55, tn, suave, &n);
+            }
+        }
+        for (rb, _, txt, col) in &bs { adornos::boton(l, u, *rb, txt, *col); }
+    }
+    /// (pruebas en la compu) la pantalla de la cancha: «jugar» buscando partida en el fútbol, «mirar» con dos partidos
+    pub fn can_prueba(&mut self, modo: &str) {
+        self.can.prueba = true; self.can.panel = Some(0);
+        self.can.c[2].jug = vec!["a".into(), "b".into()]; self.can.c[2].pts = [3, 2]; self.can.c[1].jug = vec!["c".into(), "d".into(), "e".into()]; self.can.c[1].pts = [12, 9];
+        if modo == "mirar" { self.can.modo = 1; } else { self.can.busco = Some(0); self.can.busco_t = 14.0; self.can.cola[0] = vec![self.en_red.red.id.clone()]; }
     }
 }

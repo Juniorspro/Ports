@@ -63,6 +63,8 @@ struct Rigida { i: usize, m: i64, s0: u32, sn: u32, mat: i64, c: V, r: f32, arma
 pub struct Vista {
     pub nodo: String,
     pa: Vec<i32>, act: Vec<bool>, mesh: Vec<bool>, p: Vec<V>, r: Vec<Q>, s: Vec<V>, w: Vec<M4>, pub raiz: M4,
+    /// los giros de reposo (la pose del modelo: las manos abiertas), para relajar los dedos
+    r0: Vec<Q>,
     pieles: Vec<Piel>, rigidas: Vec<Rigida>, por_hash: HashMap<u32, usize>,
     /// la boca del arma (Muzzle…), para el rayo y los tiros
     pub mz: Option<usize>,
@@ -247,7 +249,7 @@ impl Vista {
         let mz = nombres.iter().position(|x| x == "Muzzle" || x == "MuzzlePoint" || x.contains("StartLinePoint") || x.contains("weapon_end"));
         if std::env::var_os("JXM_VISTA_NODOS").is_some() { eprintln!("vista {nodo}: {}", nombres.iter().enumerate().map(|(i, n)| format!("{i}:{n}{}{}", if mesh[i] { "*" } else { "" }, if pa[i] >= 0 { format!("<{}", pa[i]) } else { String::new() })).collect::<Vec<_>>().join(" ")); }
         let cab = Cabecera { mapa: String::new(), w: 0, h: 0, cam: None, luz: None, mallas, mats, texs, lms: vec![], items: vec![], agua: None, cielo: None };
-        Ok((Vista { nodo: nodo.to_string(), pa, act, mesh, p, r, s, w: vec![m4::id(); n], raiz: m4::id(), pieles, rigidas, por_hash, mz, clip: None, t: 0.0, vel: 1.0, bucle: false, mantener: false, ads: None, ads_tok: 0, nombres, ocultar_arma: false, manos: None }, Escena { c: cab, datos }))
+        Ok((Vista { nodo: nodo.to_string(), pa, act, mesh, p, r0: r.clone(), r, s, w: vec![m4::id(); n], raiz: m4::id(), pieles, rigidas, por_hash, mz, clip: None, t: 0.0, vel: 1.0, bucle: false, mantener: false, ads: None, ads_tok: 0, nombres, ocultar_arma: false, manos: None }, Escena { c: cab, datos }))
     }
 
     /// vistaTocar: empieza un clip (devuelve lo que dura)
@@ -255,6 +257,16 @@ impl Vista {
         let Some(c) = clip else { return 0.0 };
         let d = c.d; self.clip = Some(c); self.t = 0.0; self.vel = 1.0; self.bucle = bucle; self.mantener = false; d
     }
+    /// los dedos (los huesos «Finger» o «HandIndex…») hacia su pose de reposo —la mano abierta— en `k` (0 a 1), después de `aplicar`
+    pub fn relajar_dedos(&mut self, k: f32) {
+        if k <= 0.001 { return; }
+        for i in 0..self.r.len().min(self.nombres.len()).min(self.r0.len()) {
+            let n = &self.nombres[i]; let dedo = n.contains("Finger") || ["Index", "Middle", "Ring", "Pinky", "Thumb"].iter().any(|d| n.contains(&format!("Hand{d}")));
+            if dedo { self.r[i] = slerp(self.r[i], self.r0[i], k.min(1.0)); }
+        }
+    }
+    /// ¿está sonando todavía un clip de una sola vez (el de sacar, un golpe, un tiro, la recarga)?
+    pub fn una_vez(&self) -> bool { self.clip.as_ref().map(|c| !self.bucle && self.t < c.d).unwrap_or(false) }
     /// ¿terminó el clip (uno que no se repite)?
     pub fn termino(&self) -> bool { self.clip.as_ref().map(|c| !self.bucle && self.t >= c.d).unwrap_or(true) }
 

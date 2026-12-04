@@ -349,7 +349,7 @@ pub struct Juego {
     /// las tres armas de diseño nuevo (armas_aero.rs: Physics, Gravity y Tool Gun), su eje de arriba (arma, eje, signo), los
     /// segundos desde el último tiro y cuánto están abiertas las garras
     aero: Option<jxjuego::armas_aero::Aero>, aero_tiro: f32, aero_abre: f32,
-    pub vista: Option<Vista>, vista_cargados: vista::Cargados, clips: vista::Clips, clip_ya: &'static str, rec_vuelve: bool, sway: [f32; 5], bob_arma: f32, mdx: f32, tubo_ok: bool,
+    pub vista: Option<Vista>, vista_cargados: vista::Cargados, clips: vista::Clips, clip_ya: &'static str, rec_vuelve: bool, /** las manos sin arma relajadas, abajo (0 a 1) */ pub manos_rel: f32, sway: [f32; 5], bob_arma: f32, mdx: f32, tubo_ok: bool,
     // —— el sonido (como sonidos.js): pasos, golpes, agua, botones ——
     /// los ajustes (ajustes.txt) y la pestaña del menú de Ajustes, si está abierto (el juego queda en pausa)
     pub aj: Ajustes, pub ajustes: Option<usize>,
@@ -452,7 +452,7 @@ impl Juego {
             pj: None, pj_cargados: personaje::Cargados::default(), camara: 0, nado: None, skin: "Hero".into(),
             npcs: Npcs::nuevo(&serde_json::Value::Null, 1), npc_skins: Skins::nuevo(1, 512), vehs: Vehiculos::nuevo(), ondas: Vec::new(), onda_t: 0.0, gi: Default::default(), aguas: Aguas::de_cajas(&[]), usar_ve: false, pila: vec![], vp_ult: m4::id(), ef: Efectos::nuevo(0x0ef), ef_atlas: false,
             her: Herramientas::default(), lob: Default::default(), jb: Default::default(), pvp: Default::default(), obra: Default::default(), jbs: Default::default(), can: Default::default(), zs: Default::default(), aut: Default::default(), carga: Default::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), pri: Default::default(), emu: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
-            armas_ico: false, armas_ico_h: 256, hud_ico: false, aero: None, aero_tiro: 9.0, aero_abre: 0.0, vista: None, vista_cargados: vista::Cargados::default(), clips: vista::Clips::default(), rec_vuelve: false, clip_ya: "", sway: [0.0; 5], bob_arma: 0.0, mdx: 0.0, tubo_ok: false,
+            manos_rel: 0.0, armas_ico: false, armas_ico_h: 256, hud_ico: false, aero: None, aero_tiro: 9.0, aero_abre: 0.0, vista: None, vista_cargados: vista::Cargados::default(), clips: vista::Clips::default(), rec_vuelve: false, clip_ya: "", sway: [0.0; 5], bob_arma: 0.0, mdx: 0.0, tubo_ok: false,
             aj, ajustes: None, sonido: crate::sonido::Sonido::mudo(), amb_t: 3.0, paso_d: 0.0, aire_t: 0.0, vy_aire: 0.0, golpe_max: 0.0, saltos_vistos: 0, ahogos_vistos: 0, nadaba: false, brazada_t: 0.0, azar: 0x9e3779b9 };
         // los mapas: todos los de la web (DATA.esc), primero los RB (los de la versión personal); empieza en el último elegido
         if let Some(p) = &j.paq { if let Some(e) = p.d["esc"].as_object() {
@@ -512,7 +512,7 @@ impl Juego {
 
     // —— el tacto (coordenadas en píxeles de la pantalla) ——
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, w: f32, h: f32) {
-        if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && (self.aut_toque(x, y, w, h) || self.zs_toque(x, y, w, h) || self.lobby_toque(x, y, w, h) || self.obra_toque(x, y, w, h) || self.jbs_toque(x, y, w, h)) { return; }
+        if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && (self.can_toque(x, y, w, h) || self.aut_toque(x, y, w, h) || self.zs_toque(x, y, w, h) || self.lobby_toque(x, y, w, h) || self.obra_toque(x, y, w, h) || self.jbs_toque(x, y, w, h)) { return; }
         // (mientras se miden los gráficos o se precarga está la pantalla de carga: no se toca nada)
         if self.gfxa.midiendo() || self.carga.activa { return; }
         if self.banco_activo() { self.banco_toque(x, y, w, h); return; }
@@ -797,10 +797,17 @@ impl Juego {
         self.aero_tiro += dt; let quiere = if self.armas.agarre.is_some() || self.armas.grav.is_some() { 1.0 } else { 0.0 }; self.aero_abre += (quiere - self.aero_abre) * (dt * 7.0).min(1.0);
         // (terminó el de sacar o el de fuego: quieto, o sosteniendo si tiene algo)
         let quiero = if self.armas.agarre.is_some() || self.armas.grav.is_some() { d.sujeta } else { d.quieto };
-        let fijo = self.clip_ya == d.sacar || self.clip_ya == d.fuego;
+        // (cualquier clip de una sola vez —sacar, tiro, cada golpe de la palanca o el gancho de las manos— termina antes
+        // de volver al quieto; antes sólo «sacar» y «fuego»: los golpes de la palanca que no eran «fuego» se cortaban al instante)
+        let fijo = v.una_vez();
         if (!fijo || v.termino()) && self.clip_ya != quiero { let c = self.clips.de(&paq.d, quiero); v.tocar(c, true); self.clip_ya = quiero; }
         let fps = { let x = paq.d["an"]["fps"].as_f64().unwrap_or(30.0) as f32; if x > 0.0 { x } else { 30.0 } };
         v.aplicar(dt, fps);
+        // (las manos sin arma: relajadas, abajo y con los dedos abiertos; suben en puño sólo para pegar —rápido— y vuelven a
+        // bajar de a poco)
+        let quiere = if d.n == "Hands" && !v.una_vez() && self.armas.t <= 0.0 && self.armas.agarre.is_none() && self.armas.grav.is_none() { 1.0 } else { 0.0 };
+        self.manos_rel += (quiere - self.manos_rel) * (1.0 - (-dt * if quiere > self.manos_rel { 3.5 } else { 16.0 }).exp());
+        if d.n == "Hands" { v.relajar_dedos(self.manos_rel * 0.82); }
         // el vaivén (ARM.sway): de costado y arriba al caminar, y atrasado al girar
         let sp = (self.jug.vel[0] * self.jug.vel[0] + self.jug.vel[2] * self.jug.vel[2]).sqrt() * if self.jug.suelo { 1.0 } else { 0.2 };
         self.bob_arma += dt * sp * 1.6; let k = 1.0 - (-dt * 10.0).exp(); let s = &mut self.sway; let a = (sp / 6.0).min(1.0);

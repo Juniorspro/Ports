@@ -25,7 +25,7 @@ pub struct Jugador {
     tiempo_suelo: f32, t_aire: f32, reloj: f32, salto_t: f32,
     ag_col: bool, pub agachado: bool,
     /// deslizándose (lo que le queda, en segundos) y cuerpo a tierra (y cuánto: 0 a 1, suave)
-    pub desliz: f32, pub tumbado: bool, pub tumb_k: f32, /** de qué lado se tiró cuerpo a tierra: 0 de panza (adelante), 1 de espalda (atrás), 2 de costado a la izquierda, 3 a la derecha */ pub tumb_lado: u8, /** agacharse del paso anterior y si estaba en el piso (para ver cuándo se aprieta y cuándo aterriza) */ pub ag_ant: bool, pub suelo_ant: bool, /** dónde estaba antes del último paso fijo y cuánto del próximo ya pasó (0 a 1): los ojos se dibujan entre los dos, así la cámara no avanza a saltos cuando los cuadros no caen justo en los pasos */ pub pos_ant: V, pub interp: f32, /** deslizándose, suave (0 a 1): el cuerpo echado atrás */ pub desl_k: f32,
+    pub desliz: f32, pub tumbado: bool, pub tumb_k: f32, /** de qué lado se tiró cuerpo a tierra: 0 de panza (adelante), 1 de espalda (atrás), 2 de costado hacia la derecha (empujando a la derecha), 3 hacia la izquierda */ pub tumb_lado: u8, /** agacharse del paso anterior y si estaba en el piso (para ver cuándo se aprieta y cuándo aterriza) */ pub ag_ant: bool, pub suelo_ant: bool, /** dónde estaba antes del último paso fijo y cuánto del próximo ya pasó (0 a 1): los ojos se dibujan entre los dos, así la cámara no avanza a saltos cuando los cuadros no caen justo en los pasos */ pub pos_ant: V, pub interp: f32, /** deslizándose, suave (0 a 1): el cuerpo echado atrás */ pub desl_k: f32,
     /// el sprint táctico (como Warzone): cuánto queda (segundos; se recarga solo o al cancelar un deslizamiento) y si va
     /// ahora (0 a 1, suave: el arma va levantada), los deslizamientos cancelados con un salto y el trepar a un borde
     /// (desde, hasta, de 0 a 1) con cuándo fue el último
@@ -294,13 +294,14 @@ impl Jugador {
         // (de qué lado cae: hacia donde empuja la palanca —o hacia donde iba—; atrás de espalda, a los costados de costado)
         if ent.tumbado && !self.tumbado {
             let (lx, ly) = if wl > 0.3 { (ent.x, ent.y) } else if hv > 1.0 { ((self.vel[0] * rgt[0] + self.vel[2] * rgt[2]) / hv, (self.vel[0] * fw[0] + self.vel[2] * fw[2]) / hv) } else { (0.0, 1.0) };
-            self.tumb_lado = if ly < -0.5 && -ly >= lx.abs() { 1 } else if lx.abs() > 0.5 && lx.abs() > ly.abs() { if lx < 0.0 { 2 } else { 3 } } else { 0 };
+            self.tumb_lado = if ly < -0.5 && -ly >= lx.abs() { 1 } else if lx.abs() > 0.5 && lx.abs() > ly.abs() { if lx > 0.0 { 2 } else { 3 } } else { 0 };
         }
         if ent.tumbado && !self.tumbado && self.suelo && !self.noclip && hv > if self.tumb_lado == 0 { 6.5 } else { 3.5 } {
             let d = if wl > 0.3 { wish } else { [self.vel[0] / hv, 0.0, self.vel[2] / hv] }; let s = (hv * 1.1).max(8.0);
             self.vel = [d[0] * s, 3.4, d[2] * s]; self.suelo = false; self.tiempo_suelo = 0.0; self.salto_t = self.reloj; self.zambullidas += 1;
         }
-        if self.desliz > 0.0 { self.desliz -= dt; if hv < 2.4 || !self.suelo && self.t_aire > 0.3 { self.desliz = 0.0; } }
+        // (termina cuando ya va más lento que caminando: nunca queda «caminando agachado despacito»)
+        if self.desliz > 0.0 { self.desliz -= dt; if hv < (self.vel_max * 0.62).max(2.4) || !self.suelo && self.t_aire > 0.3 { self.desliz = 0.0; } }
         // (cancelar el deslizamiento saltando, como Warzone: sigue con el envión, se para y recarga el sprint táctico)
         let mut cancela = false;
         if self.desliz > 0.0 && ent.saltar && self.suelo { cancela = true; self.desliz = 0.0; self.ag_col = false; self.tac_carga = TAC_MAX; self.cancelados += 1; }
@@ -318,7 +319,8 @@ impl Jugador {
         }
         let acel = if self.desliz > 0.0 { 0.0 } else if self.suelo { self.acel } else { self.acel * 0.35 };
         if self.desliz > 0.0 && self.suelo {
-            let k = (-dt * 1.1).exp(); self.vel[0] *= k; self.vel[2] *= k;
+            // (como CoD: casi sin frenar al principio y frenando cada vez más al final)
+            let t = ((1.05 - self.desliz) / 1.05).clamp(0.0, 1.0); let k = (-dt * (0.25 + 2.4 * t * t)).exp(); self.vel[0] *= k; self.vel[2] *= k;
             // (deslizando se dobla un poco hacia la palanca)
             if wl > 0.3 { let hv2 = (self.vel[0] * self.vel[0] + self.vel[2] * self.vel[2]).sqrt(); let t = (dt * 2.0).min(1.0); let nx = self.vel[0] / hv2.max(1e-4) * (1.0 - t) + wish[0] * t; let nz = self.vel[2] / hv2.max(1e-4) * (1.0 - t) + wish[2] * t; let nl = (nx * nx + nz * nz).sqrt().max(1e-4); self.vel[0] = nx / nl * hv2; self.vel[2] = nz / nl * hv2; }
         }

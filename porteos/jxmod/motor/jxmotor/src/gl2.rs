@@ -1732,7 +1732,10 @@ impl Motor {
         // las paredes; la franja es más ancha que la de OpenGL 3 por las placas de 16 bits de profundidad)
         let franja = it.fl & FL_ARMA != 0 && !self.refl_activo;
         if franja { gl.depth_range_f32(0.0, FRANJA_ARMA2); }
+        // (lo dibujado en espejo —las armas con ViewModelFlip—: el frente al revés, como gpu.rs; si no, las caras salen negras)
+        let espejo = crate::gpu::espejado(&it.mm); if espejo { gl.front_face(glow::CW); }
         hace(1, true); gl.draw_elements(glow::TRIANGLES, it.sn as i32, tipo, (it.s0 * tam) as i32);
+        if espejo { gl.front_face(glow::CCW); }
         if franja { gl.depth_range_f32(0.0, 1.0); }
         self.dibujos += 1;
     }
