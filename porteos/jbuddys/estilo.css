@@ -457,3 +457,23 @@ p.nota{margin:-4px 2px 10px;font-size:13px;color:#d8e6ff;line-height:1.3}
 #juego.corto .tab img{width:34px;height:34px}
 #juego.corto .acc{height:58px}
 #juego.corto #izq{gap:6px;top:128px}
+/* rarezas, galería bloqueada y JBuddys al máximo */
+.rz{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;background:var(--rc);color:#fff;font:800 12px/1.2 var(--f);letter-spacing:.3px;text-transform:uppercase;box-shadow:0 2px 0 rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.35)}
+.rz small{font-weight:700;opacity:.85;text-transform:none}
+.rarezas{display:flex;flex-wrap:wrap;gap:6px;margin:4px 2px 12px}
+.galbloq{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.galbloq .gl-ico{flex:0 0 52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(180deg,#ffd76a,#ffab1a);box-shadow:0 3px 0 #b86b00}
+.galbloq .gl-ico svg,.galbloq .gl-ico img{width:30px;height:30px}
+.galbloq .gl-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.galbloq small{line-height:1.3}
+.gl-row{display:flex;align-items:center;gap:8px;font:800 12.5px var(--f)}
+.gl-row span{flex:0 0 86px}.gl-row .prog{flex:1;margin:0}
+.gl-pista{opacity:.75}
+.gl-incubar{width:100%;margin:0 0 12px;font-size:18px;padding:14px}
+.slot .rz{position:absolute;top:30px;left:50%;transform:translateX(-50%);font-size:9.5px;padding:2px 7px;z-index:2;white-space:nowrap}
+.slot.activo .rz,.slot.maxeado .rz{top:auto;bottom:44px}
+.slot{border-color:var(--rc,#fff)}
+.slot.maxeado{outline:3.5px solid #f5a300;outline-offset:-4px;background:linear-gradient(180deg,#fff8e1,#ffe7a8)}
+.slot.vacio{box-shadow:inset 0 3px 8px rgba(0,0,0,.35),0 0 0 2.5px var(--rc,transparent)}
+.agrid.cerrada .slot.bloq{opacity:.45;filter:saturate(.4)}
+.agrid.cerrada .slot.bloq .foto svg{width:38%;height:38%}

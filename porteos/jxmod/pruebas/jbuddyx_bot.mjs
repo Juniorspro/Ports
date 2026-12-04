@@ -283,7 +283,7 @@ db._db.prepare("INSERT INTO jbx_prog (did, tarea, periodo, n) VALUES ('z', 'dc_a
 await J.jbxCron(envB); await J.jbxCron({ ...env, JBUDDYX_TOKEN: '' });
 ok('10. el cron mantiene abierta la puerta (/asegurar) y limpia lo viejo; sin token, no hace nada', avisos.some(([u]) => /\/asegurar\?v=/.test(u)) && !db._db.prepare("SELECT * FROM jbx_prog WHERE did = 'z'").get());
 const nombres = J.COMANDOS.map((c) => c.name).join(' ');
-ok('10b. los comandos registrables: jxb tasks jbuddy checkin leaderboard unlink ask jbx-config jbx-lore (los de admin con permiso de gestionar el servidor)', nombres === 'jxb tasks jbuddy checkin leaderboard unlink ask jbx-config jbx-lore' && J.COMANDOS.filter((c) => /jbx-/.test(c.name)).every((c) => c.default_member_permissions === '32') && J.COMANDOS.every((c) => c.description.length <= 100 && c.dm_permission === false) && JSON.stringify(J.COMANDOS).length < 20000);
+ok('10b. los comandos registrables: jxb tasks jbuddy cap checkin leaderboard unlink ask jbx-config jbx-lore (los de admin con permiso de gestionar el servidor)', nombres === 'jxb tasks jbuddy cap checkin leaderboard unlink ask jbx-config jbx-lore' && J.COMANDOS.filter((c) => /jbx-/.test(c.name)).every((c) => c.default_member_permissions === '32') && J.COMANDOS.every((c) => c.description.length <= 100 && c.dm_permission === false) && JSON.stringify(J.COMANDOS).length < 20000);
 ok('10c. utilidades: barra ▰▱, semana ISO, normalizar', J.barra(3, 10, 10) === '▰▰▰▱▱▱▱▱▱▱' && J.claveSemana(Date.UTC(2026, 11, 3)) === '2026-W49' && J.normalizar('Hola <@12> https://x.y ¡Mundo!') === 'hola ¡mundo!');
 const falla = R.filter((x) => !x).length;
 console.log(falla ? `\n${falla} FALLAS de ${R.length}` : `\nTodo bien (${R.length})`); process.exit(falla ? 1 : 0);

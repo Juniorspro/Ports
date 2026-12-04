@@ -337,11 +337,15 @@ export async function jbuddyDe(env, ownerId) {
   try {
     const o = await env.DB.prepare('SELECT datos FROM jb_duenos WHERE id = ?').bind(ownerId).first();
     const d = JSON.parse((o && o.datos) || '{}') || {}, m = d.mascota || {}, l = (Array.isArray(d.mascotas) && d.mascotas[0]) || {};
-    return { id: String(m.id || l.id || ''), nombre: String(m.nombre || l.nombre || '').slice(0, 24), fase: Math.max(1, Math.min(3, (m.fase | 0) || (l.fase | 0) || 1)), nivel: Math.max(1, l.nivel | 0 || 1) };
-  } catch (e) { return { id: '', nombre: '', fase: 1, nivel: 1 }; }
+    let foto = null;
+    try { const c = await env.DB.prepare('SELECT clave, t FROM jb_caps WHERE id = ?').bind(ownerId).first(); if (c && c.clave) foto = `${JB_WEB}api/cap/${c.clave}.jpg?t=${c.t}`; } catch (e) { foto = null; }
+    return { id: String(m.id || l.id || ''), nombre: String(m.nombre || l.nombre || '').slice(0, 24), fase: Math.max(1, Math.min(3, (m.fase | 0) || (l.fase | 0) || 1)), nivel: Math.max(1, l.nivel | 0 || 1), rareza: String(l.rareza || ''), foto };
+  } catch (e) { return { id: '', nombre: '', fase: 1, nivel: 1, rareza: '', foto: null }; }
 }
-// la foto del JBuddy: sólo si la app las publica como PNG en /jb/img/mascotas/<id>_<fase>.png (hoy sólo hay GLB; Discord no los muestra)
-export const fotoJBuddy = (env, j) => (env && env.JBUDDYX_FOTOS === '1' && j && j.id ? `${JB_WEB}img/mascotas/${j.id}_${j.fase}.png` : null);
+// rarezas (las mismas de la app)
+export const RZ = { comun: { n: 'Común', e: '⚪', color: 0x8fa3b8 }, raro: { n: 'Raro', e: '🔵', color: 0x2f8cff }, epico: { n: 'Épico', e: '🟣', color: 0xa24dff }, legendario: { n: 'Legendario', e: '🌟', color: 0xf5a300 } };
+// la foto del JBuddy: la saca la app (Galería → tu JBuddy → «Mandar foto a Discord», y sola cada tanto) y queda en /jb/api/cap
+export const fotoJBuddy = (env, j) => (j && j.foto) || null;
 
 // ---------------- adornos de los mensajes ----------------
 const PIE = { text: 'JBuddyX · JBuddys 🐾' };
@@ -426,11 +430,20 @@ async function cmdJbuddy(env, it) {
   const j = await jbuddyDe(env, est.ownerId), c = alDia(await leerCont(env, u.id), ahora, conf.reinicio), resto = est.total % CADA_PREMIUM;
   const meta = misionesDe(conf).find((m) => m.type === 'messages');
   return privado([emb({ title: `${emojiDe(j.id)} ${est.nombre || j.nombre || u.username} ${FASES[j.fase - 1] || ''}`, color: PREMIUM, thumbnail: { url: fotoJBuddy(env, j) || ICONO('rayo_premium') },
-    description: `Nivel **${j.nivel}** · fase **${j.fase}** de 3${j.id ? '' : '\n_Abrí la app para elegir tu JBuddy._'}`,
+    description: `Nivel **${j.nivel}** · fase **${j.fase}** de 3${RZ[j.rareza] ? ` · ${RZ[j.rareza].e} **${RZ[j.rareza].n}**` : ''}${j.id ? '' : '\n_Abrí la app para elegir tu JBuddy._'}`,
     fields: [
       { name: '💬 Mensajes', value: `Hoy **${c.hoy}** · Semana **${c.semana}** · Total **${c.total}**${meta ? `\n${barra(c.hoy, meta.goal)} ${Math.min(c.hoy, meta.goal)}/${meta.goal} de la meta diaria` : ''}` },
       { name: '⚡ Rayos azules', value: `**${est.azules}**`, inline: true }, { name: '💎 Rayos premium', value: `**${est.premium}**`, inline: true }, { name: '🎯 Misiones hechas', value: `**${est.total}**`, inline: true },
       { name: '🎁 Próximo premium', value: `${barra(resto, CADA_PREMIUM)} faltan **${CADA_PREMIUM - resto}** misiones` }] })], BOTONES);
+}
+async function cmdCap(env, it) {
+  const u = usuarioDe(it), ahora = Date.now(), conf = await confDe(env, it.guild_id), key = claveDia(ahora, conf.reinicio);
+  const est = await estadoDiscord(env, u.id, ahora, key); if (!est) return NO_VINCULADO();
+  const j = await jbuddyDe(env, est.ownerId);
+  if (!j.foto) return privado([emb({ title: '📸 Todavía no hay foto de tu JBuddy', color: GRIS, description: 'Abrí **JBuddys** → **Álbum** → tocá tu JBuddy → **Mandar foto a Discord**. Después volvé a escribir `/cap`. ✨' })], fila(enlace('Abrir JBuddys', '🚀', JB_WEB)));
+  const rz = RZ[j.rareza];
+  return publico([emb({ title: `📸 ${emojiDe(j.id)} ${j.nombre || 'Mi JBuddy'} ${FASES[j.fase - 1] || ''}`, color: rz ? rz.color : PREMIUM,
+    description: `<@${u.id}> te presenta a su JBuddy 🐾\n⭐ Nivel **${j.nivel}** · fase **${j.fase}** de 3${rz ? ` · ${rz.e} **${rz.n}**` : ''}`, image: { url: j.foto } })], fila(enlace('Jugar JBuddys', '🚀', JB_WEB)));
 }
 async function cmdRanking(env) {
   const L = await rankingDiscord(env, 10);
@@ -514,6 +527,7 @@ async function comando(env, it, ctx) {
   if (n === 'checkin') return cmdCheckin(env, it);
   if (n === 'tasks') return cmdTasks(env, it);
   if (n === 'jbuddy') return cmdJbuddy(env, it);
+  if (n === 'cap') return cmdCap(env, it);
   if (n === 'leaderboard') return cmdRanking(env);
   if (n === 'ask') return cmdAsk(env, it, ctx, (t) => (hayPuerta ? puertaJB(env, '/ask', { method: 'POST', body: JSON.stringify(t) }) : contestarAsk(env, t)));
   return efimero('No conozco ese comando.');
@@ -565,6 +579,7 @@ export const COMANDOS = [
     { type: 3, name: 'codigo', description: 'En la app JBuddys tocá «Misión de Discord» para sacarlo', required: true, max_length: 64 }] },
   { name: 'tasks', description: '📋 Tus misiones de Discord de hoy, con el avance', dm_permission: false },
   { name: 'jbuddy', description: '🐾 Tu JBuddy: mensajes, rayos y misiones', dm_permission: false },
+  { name: 'cap', description: '📸 Mostrá en el canal la foto de tu JBuddy (la saca la app)', dm_permission: false },
   { name: 'checkin', description: '✅ El check-in diario (en el canal de JBuddys)', dm_permission: false },
   { name: 'leaderboard', description: '🏆 Los 10 que más misiones completaron', dm_permission: false },
   { name: 'unlink', description: '🚪 Dejar de contar tu actividad y borrar tus datos del bot', dm_permission: false },

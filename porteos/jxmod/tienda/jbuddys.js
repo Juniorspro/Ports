@@ -6,6 +6,8 @@
 //   PUT  /jb/api/estado            Authorization: Bearer <token>, { datos }  (hasta 64 KB)
 //   GET  /jb/api/estado            Authorization: Bearer <token> → { datos }
 //   GET  /jb/api/codigo/<CODIGO>   → lo que JXMod necesita: la mascota activa, las que tiene y la decoración
+//   PUT  /jb/api/cap               Authorization: Bearer <token>, cuerpo JPEG (hasta 300 KB) → la foto del JBuddy para el /cap del bot
+//   GET  /jb/api/cap/<clave>.jpg   → esa foto (la clave es al azar, no dice de quién es)
 import { misionesApi } from './jbmisiones.js';
 const RAMA = 'claude/ports-continuation-dm754a';
 const ORIGEN = `https://raw.githubusercontent.com/Juniorspro/Ports/${RAMA}/porteos/jbuddys/`;
@@ -23,6 +25,7 @@ async function tabla(env) {
   if (tablaLista) return;
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS jb_duenos (id TEXT PRIMARY KEY, codigo TEXT UNIQUE, token_h TEXT, datos TEXT, creado INTEGER, cambiado INTEGER, ip TEXT)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS jb_duenos_token ON jb_duenos (token_h)').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS jb_caps (id TEXT PRIMARY KEY, clave TEXT UNIQUE, img BLOB, t INTEGER)').run();
   tablaLista = true;
 }
 async function sha(t) {
@@ -61,6 +64,22 @@ async function api(req, env, r) {
   if (!env.DB) return json({ error: 'sin base' }, 503);
   await tabla(env);
   { const x = await misionesApi(req, env, r, dueno); if (x) return x; }   // misiones de Discord y de Rezona (jbmisiones.js)
+  if (r === 'cap' && req.method === 'PUT') {
+    const d = await dueno(req, env); if (!d) return json({ error: 'token' }, 401);
+    const b = new Uint8Array(await req.arrayBuffer());
+    if (b.length < 1000 || b.length > 300000 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return json({ error: 'imagen' }, 400);
+    const ahora = Date.now(), ya = await env.DB.prepare('SELECT clave, t FROM jb_caps WHERE id = ?').bind(d.id).first();
+    if (ya && ahora - ya.t < 15000) return json({ error: 'espera' }, 429);
+    const clave = (ya && ya.clave) || [...azar(10)].map((x) => x.toString(16).padStart(2, '0')).join('');
+    await env.DB.prepare('INSERT INTO jb_caps (id, clave, img, t) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(id) DO UPDATE SET img = ?3, t = ?4').bind(d.id, clave, b, ahora).run();
+    return json({ ok: true, url: `${new URL(req.url).origin}/jb/api/cap/${clave}.jpg?t=${ahora}` });
+  }
+  const mc = r.match(/^cap\/([0-9a-f]{20})\.jpg$/);
+  if (mc && (req.method === 'GET' || req.method === 'HEAD')) {
+    const f = await env.DB.prepare('SELECT img FROM jb_caps WHERE clave = ?').bind(mc[1]).first();
+    if (!f || !f.img) return new Response('no está', { status: 404, headers: CORS });
+    return new Response(new Uint8Array(f.img), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300', ...CORS } });
+  }
   if (r === 'crear' && req.method === 'POST') {
     const ip = await sha((req.headers.get('CF-Connecting-IP') || '') + (env.SAL || 'rezobox'));
     const ahora = Date.now();

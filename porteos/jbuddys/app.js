@@ -27,7 +27,19 @@ const HAB0 = () => ({ fuerza: 0, velocidad: 0, defensa: 0, energia: 0, carisma: 
 const sumaHab = (h) => HABS.reduce((a, [k]) => a + clamp(h[k] | 0, 0, TOPE_HAB), 0);
 const faseDeSuma = (n) => (n >= MEJORAS_FASE3 ? 3 : n >= MEJORAS_FASE2 ? 2 : 1);
 const BETA = true; // beta: todos los juegos abiertos sin importar el nivel
-const nivelDeSuma = (n) => Math.floor(n / 6) + 1;
+const nivelDeSuma = (n) => Math.floor(n / 6) + 1; // (viejo: el nivel salía de las habilidades; sólo para pasar la XP de los estados guardados)
+// Nivel del JBuddy por experiencia (XP): se gana cuidándolo, jugando, con tareas y regalos. Aparte de la fase (que sube con habilidades).
+const NIVEL_MAX = 30;
+const xpDeNivel = (n) => 40 + 20 * n; // XP para pasar del nivel n al n+1
+const xpTotal = (n) => { let t = 0; for (let k = 1; k < n; k++) t += xpDeNivel(k); return t; }; // XP acumulada para llegar al nivel n
+const nivelDeXp = (xp) => { let n = 1; while (n < NIVEL_MAX && xp >= xpTotal(n + 1)) n++; return n; };
+const XP_EV = { hablar: 2, comer: 6, bailar: 3, banar: 6, dormir: 8, comprar: 4, regalo: 15, minijuego: 12, tarea: 20 };
+const TOPE_XP_EV = { hablar: 40, bailar: 30 }; // por día: tocarlo sin parar no es la forma de subir
+// Rarezas: el huevo sale según estas chances (la rareza es de colección, no da ventaja)
+const RAREZAS = { comun: { n: 'Común', c: '#7f93a8', p: 55 }, raro: { n: 'Raro', c: '#2f8cff', p: 28 }, epico: { n: 'Épico', c: '#a24dff', p: 13 }, legendario: { n: 'Legendario', c: '#f5a300', p: 4 } };
+const RAREZA_DE = { messi: 'legendario', mrbeast: 'legendario', rick: 'legendario', hello_kitty: 'epico', steve_minecraft: 'epico', marshmello: 'epico', tung_tung_sahur: 'epico', morty: 'raro', cinnamoroll: 'raro', my_melody: 'raro', gato_oiia: 'raro', mr_bean: 'raro', steven: 'raro' };
+const rarezaDe = (id) => RAREZA_DE[id] || 'comun';
+const pildoraRz = (id) => { const r = RAREZAS[rarezaDe(id)]; return `<span class="rz" style="--rc:${r.c}">${r.n}</span>`; };
 const dStr = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const hoyStr = () => dStr(new Date());
 const semanaStr = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dStr(d); }; // lunes de esta semana
@@ -148,6 +160,7 @@ const estadoNuevo = () => ({
   v: 2, creado: Date.now(),
   mascota: null, // { id, nombre, fase }
   habilidades: HAB0(),
+  xp: 0, xpDia: { d: '' }, coleccion: [], capT: 0,
   plata: 100, oro: 0, rayos: 0, rayos_premium: 0,
   adornos: { tiene: [], puestos: [] },
   casa: { pared: 'crema', piso: 'madera', tengo: ['pared_crema', 'piso_madera', 'alfombra', 'planta', 'lampara', 'posters', 'cama'], off: [] },
@@ -169,6 +182,10 @@ function normalizar(o) {
   if (o.v === 2 && 'mascota' in o) {
     s.mascota = o.mascota && mascota(o.mascota.id) ? { id: o.mascota.id, nombre: String(o.mascota.nombre || mascota(o.mascota.id).nombre).slice(0, 16), fase: 1 } : null;
     for (const [k] of HABS) s.habilidades[k] = entero(o.habilidades && o.habilidades[k], 0, TOPE_HAB);
+    s.xp = o.xp == null ? xpTotal(nivelDeSuma(sumaHab(s.habilidades))) : entero(o.xp, 0, 1e9);
+    s.xpDia = o.xpDia && typeof o.xpDia === 'object' ? { ...o.xpDia } : { d: '' };
+    s.capT = entero(o.capT, 0, 1e15);
+    s.coleccion = Array.isArray(o.coleccion) ? o.coleccion.filter((c) => c && mascota(c.id)).slice(0, 64).map((c) => ({ id: c.id, nombre: String(c.nombre || mascota(c.id).nombre).slice(0, 16), hab: Object.fromEntries(HABS.map(([k]) => [k, entero(c.hab && c.hab[k], 0, TOPE_HAB)])) })) : [];
     s.plata = entero(o.plata, 0, 1e9, b.plata); s.oro = entero(o.oro, 0, 1e9); s.rayos = entero(o.rayos, 0, 1e9); s.rayos_premium = entero(o.rayos_premium, 0, 1e9);
     const ad = o.adornos || {};
     s.adornos = { tiene: Array.isArray(ad.tiene) ? ad.tiene.filter((x) => typeof x === 'string') : [], puestos: Array.isArray(ad.puestos) ? ad.puestos.filter((x) => typeof x === 'string') : [] };
@@ -204,11 +221,13 @@ function normalizar(o) {
   resumirMascotas(s);
   return s;
 }
-const nivelActual = (s = S) => nivelDeSuma(sumaHab(s.habilidades));
+const nivelActual = (s = S) => nivelDeXp(s.xp | 0);
+const alMaximo = (s = S) => !!(s && s.mascota) && nivelActual(s) >= NIVEL_MAX && faseDeSuma(sumaHab(s.habilidades)) >= 3;
 function resumirMascotas(s) { // lo que lee el resumen del servidor
   if (!s.mascota) { s.activa = null; s.mascotas = []; return; }
   s.activa = s.mascota.id;
-  s.mascotas = [{ id: s.mascota.id, fase: s.mascota.fase, nombre: s.mascota.nombre, nivel: nivelDeSuma(sumaHab(s.habilidades)) }];
+  s.mascotas = [{ id: s.mascota.id, fase: s.mascota.fase, nombre: s.mascota.nombre, nivel: nivelDeXp(s.xp | 0), rareza: rarezaDe(s.mascota.id) },
+    ...(s.coleccion || []).map((c) => ({ id: c.id, fase: 3, nombre: c.nombre, nivel: NIVEL_MAX, rareza: rarezaDe(c.id) }))];
 }
 let S = null;
 function cargarLocal() {
@@ -1302,11 +1321,11 @@ function pintarHUD() {
   if (!S) return;
   const e = entrada();
   if (e) {
-    const suma = sumaHab(S.habilidades), nv = nivelDeSuma(suma);
+    const nv = nivelActual(), xp = S.xp | 0, rz = RAREZAS[rarezaDe(e.id)];
     $('#petNombre').textContent = e.nombre;
     $('#lvl').textContent = nv;
-    $('#petFase').textContent = 'Fase ' + e.fase;
-    $('#xpFill').style.width = (((suma % 6) / 6) * 100).toFixed(1) + '%';
+    $('#petFase').innerHTML = `Fase ${e.fase} · <b style="color:${rz.c}">${rz.n}</b>`;
+    $('#xpFill').style.width = (nv >= NIVEL_MAX ? 100 : clamp((xp - xpTotal(nv)) / xpDeNivel(nv), 0, 1) * 100).toFixed(1) + '%';
   }
   animarMonedas(0, true);
   const dorm = !!S.stats.dormido;
@@ -1477,12 +1496,12 @@ function subirHab(k) { // 1 rayo premium = +1 punto a la habilidad elegida
   if (!S || !S.mascota || bloqueo || !(k in S.habilidades)) return false;
   if (S.habilidades[k] >= TOPE_HAB) return false;
   if (S.rayos_premium < 1) { toast('Necesitás un rayo premium', true); sfx('no'); return false; }
-  const nvAntes = nivelActual();
+  const maxAntes = alMaximo();
   S.rayos_premium--; S.habilidades[k]++;
   const fase = faseDeSuma(sumaHab(S.habilidades));
   sfx('toque'); cambio(); pintarHUD();
-  if (nivelActual() > nvAntes) { toast('¡Nivel ' + nivelActual() + '!'); sfx('nivel'); }
   if (fase > S.mascota.fase) { colaEv.push({ t: 'evo', fase }); procesarCola(); }
+  if (!maxAntes && alMaximo()) { colaEv.push({ t: 'maximo' }); procesarCola(); }
   return true;
 }
 async function procesarCola() {
@@ -1492,8 +1511,11 @@ async function procesarCola() {
     while (colaEv.length) {
       const ev = colaEv.shift();
       if (ev.t === 'evo') await evolucion(ev.fase);
+      else if (ev.t === 'nivel') await subioNivel(ev.desde, ev.nv);
+      else if (ev.t === 'maximo') await llegoMaximo();
     }
   } finally { procesando = false; }
+  subirCap(true);
 }
 const anim = (ms, fn) => new Promise((res) => { const t0 = performance.now(); const f = (n) => { const k = clamp((n - t0) / ms, 0, 1); fn(k); k < 1 ? requestAnimationFrame(f) : res(); }; requestAnimationFrame(f); });
 function setEmisivo(pet, k) { pet.mats.forEach((mt) => { if (mt.emissive) { if (k > 0.001) { mt.emissive.setRGB(1, 1, 1); mt.emissiveIntensity = k; } else { mt.emissive.copy(mt._emi0); mt.emissiveIntensity = mt._emiI0; } } }); }
@@ -1845,7 +1867,38 @@ const verificada = (id) => EXT.hecha(id) || S.tareas_verificadas.includes(id);
 function progresoTarea(t) { const d = defT(t.id); return d && d.auto ? (verificada(t.id) ? t.meta : EXT.progreso(t.id, t.meta)) : t.progreso; }
 const tareaLista = (t) => !t.reclamada && progresoTarea(t) >= t.meta;
 const hayTareaLista = () => !!S && S.tareas.lista.some(tareaLista);
+function darXP(n, tipo) {
+  if (!S || !S.mascota || !(n > 0)) return;
+  if (tipo && TOPE_XP_EV[tipo]) {
+    if (S.xpDia.d !== hoyStr()) S.xpDia = { d: hoyStr() };
+    n = Math.min(n, TOPE_XP_EV[tipo] - (S.xpDia[tipo] | 0)); if (n <= 0) return;
+    S.xpDia[tipo] = (S.xpDia[tipo] | 0) + n;
+  }
+  const antes = nivelActual(), maxAntes = alMaximo();
+  S.xp = Math.min(xpTotal(NIVEL_MAX), (S.xp | 0) + n);
+  const nv = nivelActual();
+  if (nv > antes) { colaEv.push({ t: 'nivel', desde: antes, nv }); procesarCola(); }
+  if (!maxAntes && alMaximo()) { colaEv.push({ t: 'maximo' }); procesarCola(); }
+}
+async function subioNivel(desde, nv) {
+  const e = entrada(); if (!e) return;
+  let plata = 0, prem = 0;
+  for (let k = desde + 1; k <= nv; k++) { plata += 10 * k; if (k % 5 === 0) prem++; }
+  S.plata += plata; S.rayos_premium += prem; cambio(); pintarHUD();
+  mostrarBanner('¡Subió de nivel!', `${e.nombre} ahora es nivel ${nv}`);
+  sfx('nivel'); lluviaConfeti(30);
+  if (P) { confeti(P.rect.cx, P.rect.cy, 36, 1.1); if (!S.stats.dormido && !bloqueo) reproducir('saludar', { dur: 2.2 }); }
+  toast(`+${plata} Plata${prem ? ` y +${prem} rayo premium` : ''}`);
+  await wait(1600);
+}
+async function llegoMaximo() {
+  const e = entrada(); if (!e) return;
+  sfx('flash'); lluviaConfeti(70);
+  const r = await modal(`<div class="estrella-grande">${ic('corona')}</div><h3>¡${esc(e.nombre)} llegó al máximo!</h3><p>Nivel ${NIVEL_MAX} y fase 3. Se destrabó la <b>Galería</b>: ahí podés guardarlo y abrir un huevo nuevo.</p>`, [{ t: 'Ir a la Galería', cls: 'limon' }, { t: 'Después', cls: 'gris' }]);
+  if (r.i === 0) irTab('album');
+}
 function evento(tipo, n = 1) {
+  if (XP_EV[tipo]) darXP(XP_EV[tipo] * n, tipo);
   let hecho = false;
   S.tareas.lista.forEach((t) => { const d = defT(t.id); if (d && d.ev === tipo && !t.reclamada && t.progreso < t.meta) { t.progreso = Math.min(t.meta, t.progreso + n); if (t.progreso >= t.meta) hecho = true; } });
   if (hecho && TAREAS_ON) { toast('¡Tarea lista! Reclamá tus rayos'); sfx('moneda'); }
@@ -1883,7 +1936,7 @@ async function reclamar(i, el) {
   const d = defT(t.id); t.reclamada = true; if (d.auto) S.tareas.vcob[t.id] = hoyStr();
   const card = el.closest('.mision'); const r = card.getBoundingClientRect(), c = cont.getBoundingClientRect();
   card.classList.add('pop'); volar((r.left - c.left + r.width) / ESC.k - 50, (r.top - c.top) / ESC.k + 30, 5, 'rayos'); sfx('nivel');
-  S.rayos += d.r; S.tareas_hechas++;
+  S.rayos += d.r; S.tareas_hechas++; darXP(XP_EV.tarea);
   let extra = '';
   if (S.tareas_hechas % 30 === 0) { S.rayos_premium += RAYOS_POR_30; extra = true; }
   toast(`+${d.r} ${d.r === 1 ? 'Rayo' : 'Rayos'}`);
@@ -1965,7 +2018,7 @@ const HAB_ICO = { fuerza: 'fuerza', velocidad: 'velocidad', defensa: 'defensa', 
 const HAB_COL = { fuerza: '#ff7a59', velocidad: '#3fc99a', defensa: '#4ba8e6', energia: '#8bd34a', carisma: '#ff6b9a', suerte: '#5ed17a' };
 function pintarHabs() {
   const p = $('#p-habs'), sc = p.scrollTop, e = entrada(); if (!e) return;
-  const suma = sumaHab(S.habilidades), fase = faseDeSuma(suma), nv = nivelDeSuma(suma);
+  const suma = sumaHab(S.habilidades), fase = faseDeSuma(suma), nv = nivelActual();
   const sig = fase === 1 ? MEJORAS_FASE2 : fase === 2 ? MEJORAS_FASE3 : 0;
   const base = fase === 1 ? 0 : fase === 2 ? MEJORAS_FASE2 : MEJORAS_FASE3;
   let h = `<div class="cab"><h2>${ic('fuerza')}Habilidades</h2>${chipsMon()}</div>`;
@@ -2086,7 +2139,7 @@ async function lanzarJuego(id) {
   const puntos = Math.max(0, Math.floor(+r.puntos || 0)), dio = pagarMini(Math.max(0, Math.floor(+r.plata || 0)));
   const mejor = S.minij.mejor[id] || 0, nuevo = puntos > mejor; if (nuevo) S.minij.mejor[id] = puntos;
   addStat('alegria', 14); addStat('energia', -6); addStat('hambre', -4);
-  if (puntos > 0 || dio > 0) evento('minijuego');
+  if (puntos > 0 || dio > 0) { evento('minijuego'); if (nuevo) darXP(8); }
   cambio(); pintarHUD();
   if (dio) { sfx('nivel'); volar(cont.clientWidth / 2, cont.clientHeight * 0.45, 7, 'plata'); }
   const tope = plataHoy() >= TOPE_PLATA_DIA;
@@ -2096,23 +2149,129 @@ async function lanzarJuego(id) {
 /* ====================== álbum ====================== */
 // Catálogo completo: el tuyo resaltado, los demás en silueta "???". Cada usuario tiene un solo JBuddy.
 const estrellasHtml = (f) => [1, 2, 3].map((i) => ic(i <= f ? 'estrella' : 'estrellaVacia')).join('');
-function pintarAlbum() {
-  const p = $('#p-album'), sc = p.scrollTop, e = entrada();
-  let h = `<div class="cab"><h2>${ic('album')}Álbum</h2><div class="chip mini"><b>1/${MASCOTAS.length}</b></div></div><p class="sub">Los ${MASCOTAS.length} JBuddys. A vos te tocó uno.</p><div class="agrid">`;
-  h += MASCOTAS.map((m) => {
-    if (!e || e.id !== m.id) return `<div class="slot vacio"><div class="foto">${ic('silueta')}</div><span class="nom">???</span><span class="niv">Sin descubrir</span></div>`;
+function pintarAlbum() { // la Galería: se destraba cuando llevás un JBuddy al máximo (nivel 30 y fase 3)
+  const p = $('#p-album'), sc = p.scrollTop, e = entrada(), col = S.coleccion || [];
+  const tengo = (e ? 1 : 0) + col.length, maxed = alMaximo(), abierta = maxed || col.length > 0;
+  let h = `<div class="cab"><h2>${ic('album')}Galería</h2><div class="chip mini"><b>${tengo}/${MASCOTAS.length}</b></div></div>`;
+  if (!maxed) {
+    const nv = nivelActual(), fase = e ? e.fase : 1, xp = S.xp | 0;
+    const kNv = nv >= NIVEL_MAX ? 1 : (nv - 1 + clamp((xp - xpTotal(nv)) / xpDeNivel(nv), 0, 1)) / (NIVEL_MAX - 1);
+    h += `<div class="card galbloq"><div class="gl-ico">${ic('candado')}</div><div class="gl-tx"><b>${abierta ? 'Huevo nuevo bloqueado' : 'Galería bloqueada'}</b>
+      <small>Llevá a ${esc(e ? e.nombre : 'tu JBuddy')} al <b>nivel ${NIVEL_MAX}</b> y a la <b>fase 3</b> para ${abierta ? 'abrir otro huevo' : 'destrabarla'}. Hasta entonces es tu único JBuddy.</small>
+      <div class="gl-row"><span>Nivel ${nv}/${NIVEL_MAX}</span><div class="prog"><i style="width:${(kNv * 100).toFixed(1)}%"></i></div></div>
+      <div class="gl-row"><span>Fase ${fase}/3</span><div class="prog fase"><i style="width:${((fase - 1) / 2) * 100}%"></i></div></div>
+      <small class="gl-pista">Subís de nivel cuidándolo, jugando, con tareas y regalos. La fase sube con los rayos premium en Habilidades.</small></div></div>`;
+  } else h += `<button class="btn limon brilla gl-incubar" data-act="incubar">Abrir un huevo nuevo</button>`;
+  h += `<div class="rarezas">${Object.values(RAREZAS).map((r) => `<span class="rz" style="--rc:${r.c}">${r.n} <small>${r.p}%</small></span>`).join('')}</div>`;
+  h += `<div class="agrid ${abierta ? '' : 'cerrada'}">`;
+  const slotMio = (m) => {
     const f = fotos[e.id + '_' + e.fase]; if (!f) pedirFoto(e.id, e.fase);
-    return `<div class="slot activo" data-act="verPet" data-id="${e.id}"><span class="corona">Tu JBuddy</span><div class="foto">${f ? `<img src="${f}" alt="${esc(e.nombre)}">` : `<span class="letra">${esc(e.nombre[0])}</span>`}</div><span class="nom">${esc(e.nombre)}</span><span class="niv">Nv ${nivelActual()} <span class="estrellas">${estrellasHtml(e.fase)}</span></span></div>`;
+    return `<div class="slot activo" data-act="verPet" data-id="${e.id}" style="--rc:${RAREZAS[rarezaDe(m.id)].c}"><span class="corona">Tu JBuddy</span><div class="foto">${f ? `<img src="${f}" alt="${esc(e.nombre)}">` : `<span class="letra">${esc(e.nombre[0])}</span>`}</div><span class="nom">${esc(e.nombre)}</span><span class="niv">Nv ${nivelActual()} <span class="estrellas">${estrellasHtml(e.fase)}</span></span>${pildoraRz(m.id)}</div>`;
+  };
+  const slotCol = (m, i) => {
+    const c = col[i], f = fotos[c.id + '_3']; if (!f) pedirFoto(c.id, 3);
+    return `<div class="slot maxeado" data-act="verCol" data-i="${i}" style="--rc:${RAREZAS[rarezaDe(m.id)].c}"><span class="corona">Al máximo</span><div class="foto">${f ? `<img src="${f}" alt="${esc(c.nombre)}">` : `<span class="letra">${esc(c.nombre[0])}</span>`}</div><span class="nom">${esc(c.nombre)}</span><span class="niv">Nv ${NIVEL_MAX} <span class="estrellas">${estrellasHtml(3)}</span></span>${pildoraRz(m.id)}</div>`;
+  };
+  const orden = e ? [MASCOTAS.find((m) => m.id === e.id), ...MASCOTAS.filter((m) => m.id !== e.id)] : MASCOTAS;
+  h += orden.map((m) => {
+    if (e && e.id === m.id) return slotMio(m);
+    const i = col.findIndex((c) => c.id === m.id); if (i >= 0) return slotCol(m, i);
+    return `<div class="slot vacio ${abierta ? '' : 'bloq'}" style="--rc:${abierta ? RAREZAS[rarezaDe(m.id)].c : 'transparent'}"><div class="foto">${ic(abierta ? 'silueta' : 'candado')}</div><span class="nom">???</span><span class="niv">${abierta ? RAREZAS[rarezaDe(m.id)].n : 'Bloqueado'}</span></div>`;
   }).join('') + '</div>';
   p.innerHTML = h; p.scrollTop = sc;
 }
 async function verPet() {
   const e = entrada(); if (!e) return;
-  const f = fotos[e.id + '_' + e.fase];
-  const suma = sumaHab(S.habilidades);
-  const r = await modal(`<div class="grande" style="width:130px;height:130px">${f ? `<img src="${f}" style="width:100%;height:100%;object-fit:contain">` : ''}</div><h3>${esc(mascota(e.id).nombre)}</h3><p>Nv ${nivelDeSuma(suma)} · Fase ${e.fase} de 3<br><span style="display:inline-flex;gap:3px;margin-top:6px">${estrellasHtml(e.fase).replace(/<svg/g, '<svg style="width:26px;height:26px"')}</span></p><input id="inNombre" maxlength="14" value="${esc(e.nombre)}" aria-label="Nombre">`,
-    [{ t: 'Guardar nombre', cls: 'menta' }, { t: 'Cerrar', cls: 'gris' }], { cerrarFuera: true });
+  const f = fotos[e.id + '_' + e.fase], nv = nivelActual(), xp = S.xp | 0;
+  const falta = nv >= NIVEL_MAX ? '¡Nivel máximo!' : `${xp - xpTotal(nv)}/${xpDeNivel(nv)} XP para el nivel ${nv + 1}`;
+  const r = await modal(`<div class="grande" style="width:130px;height:130px">${f ? `<img src="${f}" style="width:100%;height:100%;object-fit:contain">` : ''}</div><h3>${esc(mascota(e.id).nombre)}</h3><p>${pildoraRz(e.id)}<br>Nv ${nv} · Fase ${e.fase} de 3<br><small>${falta}</small><br><span style="display:inline-flex;gap:3px;margin-top:6px">${estrellasHtml(e.fase).replace(/<svg/g, '<svg style="width:26px;height:26px"')}</span></p><input id="inNombre" maxlength="14" value="${esc(e.nombre)}" aria-label="Nombre">`,
+    [{ t: 'Guardar nombre', cls: 'menta' }, { t: 'Mandar foto a Discord', cls: '' }, { t: 'Cerrar', cls: 'gris' }], { cerrarFuera: true });
   if (r.i === 0) { const nom = (r.valor || '').trim().slice(0, 14); if (nom) e.nombre = nom; cambio(); pintarHUD(); pintarAlbum(); }
+  if (r.i === 1) {
+    if (!S.cuenta.token) { toast('Sin conexión por ahora', true); return; }
+    toast('Sacando la foto...');
+    const ok = await subirCap(false);
+    if (ok) await modal(`<div class="estrella-grande">${ic('check')}</div><h3>¡Foto lista!</h3><p>En Discord escribí <b>/cap</b> y el bot JBuddyX la muestra en el canal.<br><small>Antes tenés que vincularte con <b>/jxb</b> y tu código.</small></p>`, [{ t: '¡Listo!', cls: '' }]);
+    else toast('No pude mandarla. Probá de nuevo en un ratito.', true);
+  }
+}
+async function verCol(i) {
+  const c = (S.coleccion || [])[i]; if (!c) return;
+  const f = fotos[c.id + '_3'];
+  await modal(`<div class="grande" style="width:130px;height:130px">${f ? `<img src="${f}" style="width:100%;height:100%;object-fit:contain">` : ''}</div><h3>${esc(c.nombre)}</h3><p>${pildoraRz(c.id)}<br>Nv ${NIVEL_MAX} · Fase 3 de 3 · al máximo</p>`, [{ t: 'Cerrar', cls: 'gris' }], { cerrarFuera: true });
+}
+async function incubarOtro() {
+  if (!alMaximo() || bloqueo) return;
+  const quedan = MASCOTAS.filter((m) => m.id !== S.mascota.id && !(S.coleccion || []).some((c) => c.id === m.id)).length;
+  if (!quedan) { toast('¡Ya tenés los ' + MASCOTAS.length + ' JBuddys!'); return; }
+  const r = await modal(`<div class="estrella-grande">${ic('corona')}</div><h3>¿Abrir un huevo nuevo?</h3><p>${esc(S.mascota.nombre)} queda guardado en tu Galería, al máximo. Empezás de cero con un JBuddy nuevo que sale al azar según la rareza (no se repiten).</p>`, [{ t: 'Abrir huevo', cls: 'limon' }, { t: 'Ahora no', cls: 'gris' }]);
+  if (r.i !== 0) return;
+  S.coleccion.push({ id: S.mascota.id, nombre: S.mascota.nombre, hab: { ...S.habilidades } });
+  cambio(); pintarAlbum();
+  await nuevoHuevo(elegirHuevo());
+}
+/* ====================== foto del JBuddy para Discord (/cap del bot JBuddyX) ====================== */
+let capPend = null;
+const capturarGL = () => new Promise((res) => { capPend = res; setTimeout(() => { if (capPend === res) { capPend = null; res(null); } }, 1500); });
+const cargarImg = (src) => new Promise((res) => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+function rrect(x, X, Y, W, H, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); }
+async function armarCap(enCasa) {
+  const e = entrada(); if (!e) return null;
+  const rz = RAREZAS[rarezaDe(e.id)], nv = nivelActual();
+  let src = null, recorte = null;
+  if (enCasa && P && tabActual === 'casa' && !document.hidden) {
+    src = await capturarGL();
+    if (src) { const k = canvas.width / cont.clientWidth, lado = Math.max(P.rect.h * 1.45, 300); recorte = { k, cx: P.rect.cx, cy: P.rect.y0 + P.rect.h * 0.52, lado }; }
+  }
+  if (!src) src = await obtenerFoto(e.id, e.fase);
+  const img = await cargarImg(src);
+  const W = 720, H = 960, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const ff = getComputedStyle($('#petNombre')).fontFamily || 'sans-serif';
+  let g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2a5bff'); g.addColorStop(1, '#0a1c63'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = rz.c; rrect(x, 16, 16, W - 32, H - 32, 40); x.fill();
+  x.fillStyle = '#fff'; rrect(x, 30, 30, W - 60, H - 60, 30); x.fill();
+  // foto
+  x.save(); rrect(x, 46, 46, W - 92, 600, 24); x.clip();
+  g = x.createLinearGradient(0, 46, 0, 646); g.addColorStop(0, '#dfeaff'); g.addColorStop(1, '#b8ccff'); x.fillStyle = g; x.fillRect(46, 46, W - 92, 600);
+  if (img) {
+    if (recorte) {
+      const { k, cx, cy, lado } = recorte, sw = lado * k * (628 / 600), sh = lado * k;
+      let sx = cx * k - sw / 2, sy = cy * k - sh / 2; sx = clamp(sx, 0, Math.max(0, img.width - sw)); sy = clamp(sy, 0, Math.max(0, img.height - sh));
+      x.drawImage(img, sx, sy, Math.min(sw, img.width), Math.min(sh, img.height), 46, 46, W - 92, 600);
+    } else { const s = Math.min(560 / img.width, 560 / img.height); x.drawImage(img, W / 2 - (img.width * s) / 2, 66, img.width * s, img.height * s); }
+  }
+  x.restore();
+  // nombre, rareza, nivel
+  x.fillStyle = '#0b2468'; x.textAlign = 'left'; x.font = `700 52px ${ff}`; x.fillText(e.nombre.slice(0, 16), 60, 712);
+  x.font = `800 26px ${ff}`; const t = rz.n.toUpperCase(), tw = x.measureText(t).width + 34;
+  x.fillStyle = rz.c; rrect(x, W - 60 - tw, 678, tw, 44, 22); x.fill(); x.fillStyle = '#fff'; x.fillText(t, W - 60 - tw + 17, 709);
+  x.fillStyle = '#3150a8'; x.font = `700 30px ${ff}`; x.fillText(`Nivel ${nv}  ·  Fase ${e.fase} de 3`, 60, 756);
+  // habilidades
+  HABS.forEach(([k, n], i) => {
+    const col = i % 3, fil = (i / 3) | 0, X = 60 + col * 205, Y = 790 + fil * 62, v = S.habilidades[k] | 0;
+    x.fillStyle = '#56679a'; x.font = `700 20px ${ff}`; x.fillText(`${n} ${v}`, X, Y + 16);
+    x.fillStyle = '#e3eaff'; rrect(x, X, Y + 26, 185, 14, 7); x.fill();
+    x.fillStyle = HAB_COL[k] || rz.c; rrect(x, X, Y + 26, Math.max(14, 185 * v / 100), 14, 7); x.fill();
+  });
+  x.fillStyle = '#9aa9d6'; x.font = `700 18px ${ff}`; x.textAlign = 'right'; x.fillText('JBuddys', W - 48, H - 44);
+  return c;
+}
+async function subirCap(auto) {
+  if (!S || !S.mascota || !S.cuenta.token) return false;
+  const ahora = Date.now(); if (auto && (ahora - (S.capT || 0) < 10 * 60e3 || bloqueo || minijugando)) return false;
+  let volver = null;
+  if (!auto && tabActual !== 'casa') { volver = tabActual; irTab('casa', true); await wait(900); }
+  if (!auto && P && !S.stats.dormido) { reproducir('saludar', { dur: 2.2 }); await wait(650); }
+  const c = await armarCap(!S.stats.dormido);
+  if (volver) irTab(volver);
+  if (!c) return false;
+  if (!auto) sfx('flash');
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86)); if (!blob) return false;
+  try {
+    const r = await fetch('api/cap', { method: 'PUT', headers: { Authorization: 'Bearer ' + S.cuenta.token, 'content-type': 'image/jpeg' }, body: blob });
+    if (!r.ok) throw new Error('http ' + r.status);
+    S.capT = ahora; guardar(); return true;
+  } catch (err) { console.warn('cap', err); return false; }
 }
 /* ====================== ajustes ====================== */
 let creditos = null;
@@ -2167,7 +2326,7 @@ const ajusteAcc = {
     location.reload();
   },
 };
-for (const [id, tabla] of [['p-tareas', tareaAcc], ['p-tienda', tiendaAcc], ['p-juegos', juegosAcc], ['p-habs', habAcc], ['p-regalos', regaloAcc], ['p-album', { verPet: () => verPet() }], ['p-ajustes', ajusteAcc]]) {
+for (const [id, tabla] of [['p-tareas', tareaAcc], ['p-tienda', tiendaAcc], ['p-juegos', juegosAcc], ['p-habs', habAcc], ['p-regalos', regaloAcc], ['p-album', { verPet: () => verPet(), verCol: (d) => verCol(+d.i), incubar: () => incubarOtro() }], ['p-ajustes', ajusteAcc]]) {
   $('#' + id).addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b || !tabla[b.dataset.act]) return; if (b.dataset.act !== 'reclamar') sfx('boton'); tabla[b.dataset.act](b.dataset, b); });
 }
 
@@ -2192,7 +2351,7 @@ async function revelarSimple(c, m) {
   await wait(500);
   hv.style.transform = 'scale(1)'; hv.style.opacity = 1; hv.className = 'hv-wrap salio';
   hv.innerHTML = foto ? `<img src="${foto}" alt="${esc(m.nombre)}">` : ic('estrella');
-  tx.textContent = `¡Salió ${m.nombre}!`; sfx('nivel'); lluviaConfeti(40);
+  tx.innerHTML = `¡Salió ${esc(m.nombre)}!<br>${pildoraRz(m.id)}`; sfx('nivel'); lluviaConfeti(rarezaDe(m.id) === 'legendario' ? 90 : rarezaDe(m.id) === 'epico' ? 60 : 40);
   await new Promise((r) => { const b = document.createElement('button'); b.className = 'btn'; b.style.marginTop = '20px'; b.textContent = 'Seguir'; b.onclick = r; $('.toques', c).replaceWith(b); });
   c.style.background = '';
 }
@@ -2215,8 +2374,16 @@ async function pedirNombre(m) {
   const r = await modal(`<div class="estrella-grande">${ic('huella').replace(/<svg/, '<svg style="width:90px;height:90px"')}</div><h3>¿Cómo lo vas a llamar?</h3><p>Elegí un nombre para tu nuevo JBuddy</p><input id="inNombre" maxlength="14" value="${esc(m.nombre)}" aria-label="Nombre">`, [{ t: 'Listo', cls: 'menta' }]);
   return (r.valor || '').trim().slice(0, 14) || m.nombre;
 }
+function elegirHuevo() { // al azar según la rareza, sin repetir los que ya tenés
+  const tengo = new Set([...(S.coleccion || []).map((c) => c.id), S.mascota && S.mascota.id]);
+  const libres = MASCOTAS.filter((m) => !tengo.has(m.id)), pool = libres.length ? libres : MASCOTAS;
+  const peso = (m) => { const rz = rarezaDe(m.id); return RAREZAS[rz].p / pool.filter((x) => rarezaDe(x.id) === rz).length; };
+  let t = Math.random() * pool.reduce((a, m) => a + peso(m), 0);
+  for (const m of pool) { t -= peso(m); if (t <= 0) return m; }
+  return pool[pool.length - 1];
+}
 async function nuevoHuevo(m) { // tu único JBuddy: sale al azar del huevo (fase 1)
-  S.mascota = { id: m.id, nombre: m.nombre, fase: 1 }; S.habilidades = HAB0(); cambio();
+  S.mascota = { id: m.id, nombre: m.nombre, fase: 1 }; S.habilidades = HAB0(); S.xp = 0; cambio();
   await cinematica(m, false);
   S.mascota.nombre = await pedirNombre(m);
   irTab('casa', true); pintarHUD(); cambio();
@@ -2290,6 +2457,7 @@ function bucle(now) {
   }
   casa.sombra(dt, !!(P.act || P.jy > 0 || P.spin || P.wig > 0.01 || Math.abs(P.sq) > 0.02 || Math.abs(P.root.scale.x - 1) > 0.002 || (P.lie > 0.01 && P.lie < 0.99))); // las sombras no se recalculan cada cuadro
   post.render(); if (!TEST || Q.get('adapt')) post.vigilar();
+  if (capPend) { const r = capPend; capPend = null; try { r(canvas.toDataURL('image/jpeg', 0.92)); } catch { r(null); } }
   fxDraw();
 }
 
@@ -2409,7 +2577,7 @@ async function main() {
   S.stats.t = S.stats.t || Date.now();
   actualizarMusica(); actualizarVoz();
   // precarga real (carga.js): GLB de las 3 fases de tu mascota (o la fase 1 + cine.js si es la primera vez); quedan en THREE.Cache y cargarPet no los vuelve a bajar
-  const nueva = S.mascota ? null : pick(MASCOTAS);
+  const nueva = S.mascota ? null : elegirHuevo();
   if (window.JBCarga) {
     const m0 = S.mascota ? mascota(S.mascota.id) : nueva, f0 = S.mascota ? clamp(S.mascota.fase, 1, 3) : 1;
     if (m0) { const us = S.mascota ? [m0.fases[f0 - 1], ...m0.fases.filter((_, i) => i !== f0 - 1)] : [m0.fases[0]]; window.JBCarga.precargar(us); }
@@ -2432,10 +2600,11 @@ async function main() {
   if (!S.mascota) { await ocultarSplash(); await nuevoHuevo(nueva); }
   else { try { await cargarPet(S.mascota.id, S.mascota.fase); } catch (e) { console.error(e); toast('No pude cargar a tu JBuddy. Revisá la conexión.', true); } ocultarSplash(); setTimeout(() => P && S.stats.energia > 0 && !S.stats.dormido && reproducir('saludar', { dur: 2.4 }), 700); }
   if (P) pedirFoto(S.mascota.id, S.mascota.fase);
+  setTimeout(() => { if (S && S.mascota && Date.now() - (S.capT || 0) > 6 * 3600e3) subirCap(true); }, 8000);
 }
 if (TEST || Q.get('dbg')) window.__jb = {
   get S() { return S; }, get P() { return P; }, subirHab, irTab, jugar, iniciarBano, enjuagar, dormir, despertar, evolucion, cinematica, decir, nuevoHuevo, comprarAd: (id) => tiendaAcc.comprarAd({ id }), equipar, desequipar, lanzarJuego, abrirJuegos, comerAnim, casa, renderer, post,
-  pedirFoto, repetirVoz, evento, asegurarTareas, pintarHUD, cargarPet, confeti, reclamar, anim, cola: colaEv, sfx, aplicarDeco, aplicarLuz, tickStats, abrirRegalo, bajarServidor, ADORNOS, refrescarAdornos,
+  pedirFoto, repetirVoz, evento, asegurarTareas, darXP, armarCap, alMaximo, pintarAlbum, pintarHUD, cargarPet, confeti, reclamar, anim, cola: colaEv, sfx, aplicarDeco, aplicarLuz, tickStats, abrirRegalo, bajarServidor, ADORNOS, refrescarAdornos,
   clips: () => Object.keys(P.clips), get cam() { return camera; }, get scene() { return scene; }, get rect() { return P && P.rect; }, esp: espuma, asegurarCuenta, 
   subirYa: async () => { syncPend = true; await subir(); },
   corregirBrazos: (dt) => corregirBrazos(P, dt, true), reproducir, detenerClip,
