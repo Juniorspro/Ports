@@ -1,5 +1,13 @@
 # Créditos
 
+En la app están todos juntos en Ajustes → Créditos (ventana con grupos que se abren).
+
+## Sobre JBuddys
+- Juego gratis y sin fines de lucro hecho por un usuario (JXApps). No es de Rezona: Rezona no lo distribuye, no lo publica como propio ni se hace cargo de él. No está afiliado ni aprobado por los dueños de los personajes. Nada se vende con plata real.
+- Personajes: Rick y Morty (Adult Swim), Steven Universe (Cartoon Network), Hello Kitty, Cinnamoroll y My Melody (Sanrio), Pusheen (Pusheen Co.), Steve (Minecraft, Mojang Studios), Marshmello, Lionel Messi, MrBeast, Mr. Bean, KreekCraft e IShowSpeed son de sus dueños. Tung Tung Tung Sahur, el gato OIIA, No Signal, Keys y la tripulación del «Jupiter Incident 2011» son memes de internet. Los JBuddys son muñequitos inspirados en ellos.
+- Código y letras: three.js (licencia MIT); Lilita One y Nunito (Google Fonts, SIL Open Font License 1.1).
+- Adornos, casa, minijuegos, partículas y animaciones: código propio (three.js y canvas), sin modelos bajados.
+
 - Música: Kevin MacLeod (incompetech.com), licencia Creative Commons Attribution 4.0
   (http://creativecommons.org/licenses/by/4.0/): "Carefree" (caminata.mp3), "Mining by Moonlight" (misterio.mp3),
   "Hyperfun" (aparece.mp3), "Easy Lemon" (casa.mp3).

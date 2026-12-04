@@ -2622,7 +2622,6 @@ async function subirCap(auto) {
   } catch (err) { console.warn('cap', err); return false; }
 }
 /* ====================== ajustes ====================== */
-let creditos = null;
 function pintarCodigo() {
   const el = $('#codigoJX'); if (!el) return;
   const c = S.cuenta.codigo;
@@ -2639,22 +2638,29 @@ function pintarAjustes() {
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Vincular con JXMod</b><div class="codigo" id="codigoJX"></div><div style="text-align:center"><button class="btn cielo chico" data-act="copiar">${ic('copiar')}Copiar código</button></div>
     <p class="pasos"><b>Abrí JXMod</b>, entrá a <b>JBuddys</b> y poné este código. Así tu JBuddy te sigue a todos lados.<br><span id="codigoNota" style="color:var(--rosa-d)"></span></p></div>`;
   h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div><div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div><div class="fila"><div class="ic" style="background:#ffe0e0;color:#e5484d">${ic('repetir')}</div><div class="tx">Reiniciar juego<small>Empezá de cero: intro, cinemática y un huevo nuevo</small></div><button class="btn rojo chico" data-act="reiniciar">Reiniciar</button></div></div>`;
-  h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Créditos</b><div class="creditos" id="creditos" style="margin-top:6px">Cargando...</div></div>`;
-  h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Créditos de música</b><div class="creditos" id="credMus" style="margin-top:6px">Cargando...</div></div>`;
+  h += `<div class="card"><div class="fila"><div class="ic" style="background:#fff1c9;color:#e0a100">${ic('estrella')}</div><div class="tx">Créditos<small>Personajes, música, modelos y licencias</small></div><button class="btn limon chico" data-act="creditos">Ver</button></div></div>`;
   h += `<p style="text-align:center;font-size:12px;color:var(--tinta2);margin:14px 0 4px">JBuddys v2</p>`;
   p.innerHTML = h; p.scrollTop = sc;
   const vm = $('#volMus'); if (vm) { vm.oninput = () => { S.ajustes.volMusica = +vm.value / 100; actualizarMusica(); }; vm.onchange = () => cambio(); }
-  const cm = $('#credMus'); if (cm && MusMod) cm.innerHTML = MusMod.CREDITOS.map((c) => `<p><b>${esc(c.donde)}</b><br>${esc(c.texto)}</p>`).join('');
-  pintarCodigo(); pintarCreditos();
+  pintarCodigo();
 }
-async function pintarCreditos() {
-  const el = $('#creditos'); if (!el) return;
-  if (creditos === null) { try { const r = await fetch('CREDITOS.md'); creditos = r.ok ? await r.text() : ''; } catch { creditos = ''; } if (!creditos) creditos = '- Música: Kevin MacLeod (incompetech.com), licencia Creative Commons Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).'; }
-  const limpio = creditos.replace(/^#.*$/gm, '').replace(/^\|.*$/gm, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|`/g, '').replace(/\n\s{2,}/g, ' ');
-  const items = limpio.split(/\n\s*-\s+/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  el.innerHTML = items.map((s) => `<p>${esc(s)}</p>`).join('');
+// todos los créditos en una sola ventana, por grupos que se abren (ver también CREDITOS.md)
+const CRED = [
+  ['Sobre JBuddys', ['Juego gratis y sin fines de lucro hecho por un usuario (JXApps). No es de Rezona: Rezona no lo distribuye, no lo publica como propio ni se hace cargo de él.', 'No está afiliado ni aprobado por los dueños de los personajes. Nada se vende con plata real.']],
+  ['Personajes', ['Rick y Morty (Adult Swim), Steven Universe (Cartoon Network), Hello Kitty, Cinnamoroll y My Melody (Sanrio), Pusheen (Pusheen Co.), Steve (Minecraft, Mojang Studios), Marshmello, Lionel Messi, MrBeast, Mr. Bean, KreekCraft e IShowSpeed: son de sus dueños.', 'Tung Tung Tung Sahur, el gato OIIA, No Signal, Keys y la tripulación del «Jupiter Incident 2011» (Mateo, El Traidor, Joe Bartolozzi y compañía): memes de internet.', 'Los JBuddys son muñequitos hechos para este juego, inspirados en ellos. La charla nunca dice ser la persona real.']],
+  ['Modelos, íconos y dibujos', ['Modelos 3D de los JBuddys, comida, muebles e íconos: generados con Rezona Lab para este juego.', 'Astronautas: modelos del dueño del juego, achicados con una herramienta propia.', 'Caritas con gorro de la charla y dibujos de la intro: generados con IA (Higgsfield) a partir de las fotos 3D de cada JBuddy.', 'Adornos, casa, minijuegos, partículas y animaciones: hechos con código propio (three.js y canvas).']],
+  ['Voces', ['Voces de la charla: voces prearmadas de Gemini (Google) dirigidas con la forma de hablar de cada personaje. No se clona la voz de nadie.', 'Sin conexión: la voz del navegador o un balbuceo sintetizado propio.']],
+  ['Código y letras', ['three.js (licencia MIT).', 'Letras Lilita One y Nunito (Google Fonts, SIL Open Font License 1.1).']],
+];
+function verCreditos() {
+  const mus = MusMod ? MusMod.CREDITOS : [];
+  const grupo = (t, items, abierto) => `<details class="cred"${abierto ? ' open' : ''}><summary>${t}</summary>${items.map((x) => `<p>${esc(x)}</p>`).join('')}</details>`;
+  let h = CRED.map(([t, it], i) => grupo(t, it, i === 0)).join('');
+  if (mus.length) h += `<details class="cred"><summary>Música (${mus.length} temas)</summary><p>Todos los temas: Kevin MacLeod (incompetech.com), licencia Creative Commons: By Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).</p><p class="temas">${mus.map((c) => `<b>${esc(c.titulo)}</b> · ${esc(c.donde)}`).join('<br>')}</p></details>`;
+  modal(`<h3>Créditos</h3><div class="cred-lista">${h}</div>`, [{ t: 'Cerrar', cls: 'cielo' }], { cerrarFuera: true });
 }
 const ajusteAcc = {
+  creditos: () => verCreditos(),
   tMusica: () => { S.ajustes.musica = !S.ajustes.musica; actualizarMusica(); cambio(); pintarAjustes(); },
   tSonido: () => { S.ajustes.sonido = !S.ajustes.sonido; actualizarVoz(); cambio(); pintarAjustes(); sfx('toque'); },
   tVoz: () => { S.ajustes.voz = S.ajustes.voz === false; actualizarVoz(); cambio(); pintarAjustes(); sfx('toque'); if (S.ajustes.voz !== false && Voz && S.mascota) setTimeout(() => decir(pick(['¡Hola!', 'Acá me escuchás', '¿Me oís bien?']), 1800), 250); },
