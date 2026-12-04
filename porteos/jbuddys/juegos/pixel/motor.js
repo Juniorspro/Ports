@@ -436,13 +436,17 @@ export async function ejecutar({ contenedor, mascota = {}, sonido = true }, def)
     const cssPrevio = contenedor.style.cssText;
     contenedor.style.cssText = cssPrevio + ';display:flex;align-items:center;justify-content:center;background:#1a1230;overflow:hidden;';
     contenedor.replaceChildren(cv);
-    // escala entera: cada pixel del juego mide un número entero de pixeles de pantalla (sin bordes desparejos)
+    // la escala: entera (cada pixel del juego, un número entero de pixeles de pantalla) si así casi llena la pantalla; si
+    // no, la que la llena justo —con pixelated se ve igual de nítido—, para que en celus de densidad rara no quede el juego
+    // al 70 % con bandas alrededor. Se vuelve a medir si cambia el tamaño del contenedor (al abrirse puede medir 0)
     function acomodar() {
-      const dpr = window.devicePixelRatio || 1, cw = contenedor.clientWidth || 390, ch = contenedor.clientHeight || 844;
-      const s = Math.max(1, Math.floor(Math.min(cw * dpr / W, ch * dpr / H) + 1e-6)) / dpr;
+      const dpr = window.devicePixelRatio || 1, cw = contenedor.clientWidth || innerWidth || 390, ch = contenedor.clientHeight || innerHeight || 844;
+      const f = Math.min(cw * dpr / W, ch * dpr / H), e = Math.floor(f + 1e-6);
+      const s = (e >= 1 && e / f >= 0.94 ? e : f) / dpr;
       cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
     }
     acomodar(); window.addEventListener('resize', acomodar);
+    const obsTam = typeof ResizeObserver === 'function' ? new ResizeObserver(() => acomodar()) : null; if (obsTam) obsTam.observe(contenedor);
     const ctx = cv.getContext('2d', { alpha: false }); ctx.imageSmoothingEnabled = false;
 
     const clave = 'jbuddys_mejor_' + def.id;
@@ -769,7 +773,7 @@ export async function ejecutar({ contenedor, mascota = {}, sonido = true }, def)
       cv.removeEventListener('pointerdown', onDown); cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerup', onUp);
       cv.removeEventListener('pointercancel', onUp); cv.removeEventListener('contextmenu', noCtx);
       window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur);
-      window.removeEventListener('resize', acomodar);
+      window.removeEventListener('resize', acomodar); if (obsTam) obsTam.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       if (juego && juego.destruir) { try { juego.destruir(); } catch (e) { /* ok */ } }
       if (ac) { try { ac.close(); } catch (e) { /* ok */ } ac = null; }
