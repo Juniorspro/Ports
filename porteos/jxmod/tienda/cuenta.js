@@ -98,8 +98,8 @@ const TX = {
   fr: ['Se connecter à JXMod', 'Avec ton compte Google, tu joues en multijoueur et ta progression est sauvegardée.', 'Si quelqu’un t’a envoyé ce lien, arrête-toi : il est pour l’appareil où tu as touché « Se connecter ».', 'C’est bon, {n} !', 'Tu peux retourner au jeu.', 'Retour à JXMod', 'Connexion impossible. Réessaie.', 'Le lien a expiré : touche « Se connecter » à nouveau dans le jeu.', 'La connexion n’est pas encore configurée.'],
   de: ['Bei JXMod anmelden', 'Mit deinem Google-Konto spielst du im Mehrspielermodus und dein Fortschritt wird gespeichert.', 'Wenn dir jemand diesen Link geschickt hat, mach nicht weiter: Er ist für das Gerät, auf dem du „Anmelden“ getippt hast.', 'Fertig, {n}!', 'Du kannst jetzt zum Spiel zurück.', 'Zurück zu JXMod', 'Anmeldung fehlgeschlagen. Versuch es noch einmal.', 'Der Link ist abgelaufen: Tippe im Spiel erneut auf „Anmelden“.', 'Die Anmeldung ist noch nicht eingerichtet.'],
 };
-function pagina(env, e, l, app) {
-  const X = TX[l] || TX.en, n = azarHex(16), esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function pagina(env, e, l, app, jb) {
+  const X = (TX[l] || TX.en).map((t) => (jb ? t.replace(/JXMod/g, 'JBuddys') : t)), n = azarHex(16), esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const datos = JSON.stringify({ c: env.GOOGLE_CLIENT_ID || '', e, l, app: !!app, X }).replace(/</g, '\\u003c');
   const html = `<!doctype html><html lang="${esc(l)}"${l === 'ar' ? ' dir="rtl"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
 <title>${esc(X[0])}</title><style>
@@ -107,7 +107,7 @@ function pagina(env, e, l, app) {
 .c{width:100%;max-width:420px;background:#1b1e25;border:1px solid #2b2f39;border-radius:14px;padding:26px 22px;text-align:center;box-shadow:0 8px 30px #0007}
 h1{font-size:21px;margin:0 0 8px}p{margin:8px 0;color:#c6cad3}.av{font-size:13px;color:#e8b04b;margin-top:16px}#g{display:flex;justify-content:center;margin:20px 0 6px;min-height:44px}
 .ok{color:#5fd38a;font-size:19px;font-weight:700}.mal{color:#ff8a80}a.b{display:inline-block;margin-top:14px;background:#2f86de;color:#fff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px}
-.logo{font:900 26px Roboto,Arial,sans-serif;letter-spacing:1px;margin-bottom:10px}.logo b{color:#2f86de}</style></head><body><div class="c"><div class="logo">JX<b>Mod</b></div>
+.logo{font:900 26px Roboto,Arial,sans-serif;letter-spacing:1px;margin-bottom:10px}.logo b{color:#2f86de}</style></head><body><div class="c"><div class="logo">${jb ? 'J<b>Buddys</b>' : 'JX<b>Mod</b>'}</div>
 <h1>${esc(X[0])}</h1><p id="s">${esc(X[1])}</p><div id="g"></div><p class="av" id="a">${esc(X[2])}</p></div>
 <script nonce="${n}">window.__D=${datos};</script>
 <script nonce="${n}">(function(){var D=window.__D,X=D.X,$=function(i){return document.getElementById(i)};
@@ -139,7 +139,7 @@ export async function cuentaRutas(req, env, url, r, ip, json) {
   if (req.method === 'GET' && r === '/api/cuenta/entrar') {
     const e = String(url.searchParams.get('e') || '').toLowerCase(), l = L.includes(url.searchParams.get('l')) ? url.searchParams.get('l') : 'en';
     if (!/^[a-f0-9]{64}$/.test(e)) return new Response('bad request', { status: 400 });
-    return pagina(env, e, l, url.searchParams.get('app') === '1');
+    return pagina(env, e, l, url.searchParams.get('app') === '1', url.searchParams.get('p') === 'jb');
   }
   if (req.method === 'POST' && r === '/api/cuenta/google') {
     const b = await req.json().catch(() => ({})), e = String(b.e || '').toLowerCase();

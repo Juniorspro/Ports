@@ -12,3 +12,13 @@ Uso personal y sin fines de lucro. Los personajes son de sus dueños (ver CREDIT
 - `img/p1..p6.jpg`: los paneles de la intro (generados con IA para este proyecto).
 - `musica/`: temas de Kevin MacLeod (CC BY 4.0), uno por lugar y por minijuego (ver CREDITOS.md).
 - `musica.js`: reproductor (crossfade, volumen, ducking, carga perezosa). `voz.js`: la voz de los JBuddys (speechSynthesis en español o balbuceo propio con WebAudio).
+
+## Publicar en Rezona
+
+- El archivo que se sube a Rezona es `rezona/index.html`: abre el juego (servido por el Worker en `/jb/`) a pantalla completa en
+  un iframe. Los juegos de Rezona se sirven desde `prod.cdn-rezona.com`.
+- El juego sólo arranca adentro de Rezona: el Worker devuelve el cartel «JBuddys se juega en Rezona» si `/jb/` se abre suelto o
+  dentro de otro sitio, y el cliente chequea `location.ancestorOrigins` / el referrer (en `localhost` y con `?test=1` no se chequea).
+- Entrar con Google es obligatorio (la misma página de Google que JXMod, `/api/cuenta/entrar?p=jb`). `/jb/api/google` ata la cuenta
+  de Google a un dueño de JBuddys: si ya tenía, vuelve su mascota; si no, se le ata la partida de ese aparato o una nueva. Cada
+  aparato tiene su token (`jb_tokens`). En Ajustes está «Salir».

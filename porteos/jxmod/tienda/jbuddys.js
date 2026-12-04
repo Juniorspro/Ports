@@ -8,7 +8,14 @@
 //   GET  /jb/api/codigo/<CODIGO>   → lo que JXMod necesita: la mascota activa, las que tiene y la decoración
 //   PUT  /jb/api/cap               Authorization: Bearer <token>, cuerpo JPEG (hasta 300 KB) → la foto del JBuddy para el /cap del bot
 //   GET  /jb/api/cap/<clave>.jpg   → esa foto (la clave es al azar, no dice de quién es)
+//   POST /jb/api/google           Authorization: Bearer <sesión de Google de /api/cuenta>, X-JB-Token: <token viejo de este
+//                                  aparato, si había> → { id, codigo, token, datos, mismo, nombre }. Cada cuenta de Google tiene UN dueño de
+//                                  JBuddys: si ya tenía, vuelve ese (con su mascota); si no, se le ata el de este aparato o uno nuevo.
+//                                  Cada aparato recibe su propio token (jb_tokens), así dos celulares de la misma cuenta no se pisan.
+// El juego sólo se abre adentro de Rezona (los juegos de Rezona se sirven desde prod.cdn-rezona.com): index.html pedido como página
+// suelta, o en un iframe de otro sitio, devuelve el cartel «JBuddys se juega en Rezona». El juego chequea lo mismo del lado del cliente.
 import { misionesApi } from './jbmisiones.js';
+import { cuentaUsuario } from './cuenta.js';
 const RAMA = 'claude/ports-continuation-dm754a';
 const ORIGEN = `https://raw.githubusercontent.com/Juniorspro/Ports/${RAMA}/porteos/jbuddys/`;
 const TIPOS = {
@@ -17,7 +24,7 @@ const TIPOS = {
 };
 const PESADOS = new Set(['jpg', 'png', 'webp', 'mp3', 'ogg', 'glb']);
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS' };
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-JB-Token', 'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS } });
 
 let tablaLista = false;
@@ -26,6 +33,8 @@ async function tabla(env) {
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS jb_duenos (id TEXT PRIMARY KEY, codigo TEXT UNIQUE, token_h TEXT, datos TEXT, creado INTEGER, cambiado INTEGER, ip TEXT)').run();
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS jb_duenos_token ON jb_duenos (token_h)').run();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS jb_caps (id TEXT PRIMARY KEY, clave TEXT UNIQUE, img BLOB, t INTEGER)').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS jb_google (usuario TEXT PRIMARY KEY, owner_id TEXT UNIQUE, creado INTEGER)').run();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS jb_tokens (h TEXT PRIMARY KEY, owner_id TEXT, creado INTEGER)').run();
   tablaLista = true;
 }
 async function sha(t) {
@@ -39,7 +48,19 @@ const tokenNuevo = () => btoa(String.fromCharCode(...azar(24))).replace(/\+/g, '
 async function dueno(req, env) {
   const a = req.headers.get('Authorization') || ''; const t = a.startsWith('Bearer ') ? a.slice(7).trim() : '';
   if (t.length < 20 || t.length > 64) return null;
-  return await env.DB.prepare('SELECT id, codigo, datos FROM jb_duenos WHERE token_h = ?').bind(await sha(t)).first();
+  const h = await sha(t);
+  return (await env.DB.prepare('SELECT id, codigo, datos FROM jb_duenos WHERE token_h = ?').bind(h).first())
+    || (await env.DB.prepare('SELECT d.id, d.codigo, d.datos FROM jb_tokens k JOIN jb_duenos d ON d.id = k.owner_id WHERE k.h = ?').bind(h).first());
+}
+// un dueño nuevo (código de 6 letras único); devuelve su id y código, o null
+async function duenoNuevo(env, ip, ahora) {
+  const id = [...azar(8)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  for (let i = 0; i < 6; i++) {
+    const codigo = codigoNuevo();
+    try { await env.DB.prepare('INSERT INTO jb_duenos (id, codigo, token_h, datos, creado, cambiado, ip) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, codigo, '', '{}', ahora, ahora, ip).run(); return { id, codigo }; }
+    catch (e) { /* (código repetido: otro) */ }
+  }
+  return null;
 }
 
 // (lo que ve JXMod: sin el token ni nada de la cuenta, sólo las mascotas)
@@ -80,6 +101,22 @@ async function api(req, env, r) {
     if (!f || !f.img) return new Response('no está', { status: 404, headers: CORS });
     return new Response(new Uint8Array(f.img), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=300', ...CORS } });
   }
+  if (r === 'google' && req.method === 'POST') {
+    const yo = await cuentaUsuario(req, env); if (!yo) return json({ error: 'sin sesión' }, 401);
+    const ip = await sha((req.headers.get('CF-Connecting-IP') || '') + (env.SAL || 'rezobox')), ahora = Date.now();
+    const viejoT = (req.headers.get('X-JB-Token') || '').trim();
+    const viejo = viejoT.length >= 20 && viejoT.length <= 64 ? await dueno(new Request(req.url, { headers: { Authorization: 'Bearer ' + viejoT } }), env) : null;
+    const ya = await env.DB.prepare('SELECT owner_id FROM jb_google WHERE usuario = ?').bind(yo.id).first();
+    let owner = ya && ya.owner_id;
+    if (!owner && viejo && !(await env.DB.prepare('SELECT 1 FROM jb_google WHERE owner_id = ?').bind(viejo.id).first())) owner = viejo.id;
+    if (!owner) { const n = await duenoNuevo(env, ip, ahora); if (!n) return json({ error: 'sin código' }, 500); owner = n.id; }
+    if (!ya) await env.DB.prepare('INSERT OR IGNORE INTO jb_google (usuario, owner_id, creado) VALUES (?, ?, ?)').bind(yo.id, owner, ahora).run();
+    const token = tokenNuevo();
+    await env.DB.prepare('INSERT INTO jb_tokens (h, owner_id, creado) VALUES (?, ?, ?)').bind(await sha(token), owner, ahora).run();
+    const d = await env.DB.prepare('SELECT id, codigo, datos FROM jb_duenos WHERE id = ?').bind(owner).first();
+    let datos = null; try { datos = JSON.parse((d && d.datos) || 'null'); } catch (e) { datos = null; }
+    return json({ id: owner, codigo: d ? d.codigo : '', token, datos, mismo: !!(viejo && viejo.id === owner), nombre: yo.nombre });
+  }
   if (r === 'crear' && req.method === 'POST') {
     const ip = await sha((req.headers.get('CF-Connecting-IP') || '') + (env.SAL || 'rezobox'));
     const ahora = Date.now();
@@ -116,6 +153,21 @@ async function api(req, env, r) {
   return json({ error: 'ruta' }, 404);
 }
 
+// ¿la página la pide un iframe adentro de Rezona? (los juegos de Rezona se sirven desde *.cdn-rezona.com, la app en rezona.ai)
+const REZONA_OK = /(^|\.)cdn-rezona\.com$|(^|\.)rezona\.ai$/;
+function desdeRezona(req) {
+  if ((req.headers.get('Sec-Fetch-Dest') || '') !== 'iframe') return false;
+  const ref = req.headers.get('Referer') || ''; if (!ref) return true;   // (sin Referer: lo decide el juego con location.ancestorOrigins)
+  try { return REZONA_OK.test(new URL(ref).hostname); } catch (e) { return false; }
+}
+function cartelFuera() {
+  const h = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JBuddys</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(#5fb8ff,#2a6fd6);font:700 17px/1.4 system-ui,Arial,sans-serif;color:#fff;text-align:center;padding:20px}
+.c{max-width:360px;background:rgba(255,255,255,.16);border:3px solid #fff;border-radius:26px;padding:26px 22px;box-shadow:0 6px 0 #0b2468}h1{margin:0 0 10px;font-size:30px}a{display:inline-block;margin-top:16px;background:#fff;color:#1f5fc4;padding:12px 22px;border-radius:999px;text-decoration:none}</style></head>
+<body><div class="c"><h1>JBuddys</h1><p>JBuddys se juega adentro de Rezona. Buscalo ahí para encontrar a tu mascota.</p><a href="https://rezona.ai">Ir a Rezona</a></div></body></html>`;
+  return new Response(h, { status: 403, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
 export async function jbuddysRutas(req, env, ctx) {
   const url = new URL(req.url); const p = url.pathname;
   if (p === '/jb') return Response.redirect(url.origin + '/jb/' + url.search, 301);
@@ -126,6 +178,7 @@ export async function jbuddysRutas(req, env, ctx) {
   if (!/^[A-Za-z0-9_\-./]+$/.test(ruta) || ruta.includes('..') || ruta.startsWith('/')) return new Response('no', { status: 400 });
   const ext = (ruta.split('.').pop() || '').toLowerCase(); const tipo = TIPOS[ext];
   if (!tipo) return new Response('no', { status: 404 });
+  if (ruta === 'index.html' && !desdeRezona(req)) return cartelFuera();
   const pesado = PESADOS.has(ext);
   // lo pesado se cachea un día: para cambiarlo, la app le pone ?v=… (también cambia la clave en el borde de Cloudflare)
   const v = pesado && /^\?v=[A-Za-z0-9]{1,12}$/.test(url.search) ? url.search : '';

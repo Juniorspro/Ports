@@ -609,3 +609,20 @@ p.falta{font-size:13px;color:var(--tinta2);margin:-4px 0 10px}
 #modal details.cred[open] summary::after{transform:rotate(45deg)}
 #modal details.cred p{font-size:12.5px;line-height:1.38;margin:0 0 8px}
 #modal details.cred p.temas{font-size:11.5px}
+
+/* entrar con Google (y el cartel de afuera de Rezona) */
+#login{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:radial-gradient(120% 90% at 50% 0%,#8fd3ff 0%,#3c8ff0 55%,#1d4fb4 100%);opacity:0;transition:opacity .35s}
+#login.on{opacity:1}
+#login .lg-caja{width:100%;max-width:340px;text-align:center;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.1));border:3px solid #fff;border-radius:30px;padding:24px 20px 20px;box-shadow:0 6px 0 #0b2468,0 18px 40px rgba(0,0,0,.35);transform:translateY(24px) scale(.94);transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+#login.on .lg-caja{transform:none}
+#login .lg-logo{font:400 46px/1 var(--ft);letter-spacing:1px;text-shadow:0 4px 0 #0b2468;margin-bottom:8px;animation:lgFlota 3s ease-in-out infinite}
+@keyframes lgFlota{50%{transform:translateY(-5px)}}
+#login h2{margin:6px 0 4px;font:400 26px/1.1 var(--ft)}
+#login p{margin:6px 0 14px;font-size:15px;line-height:1.35;font-weight:700;color:#eaf6ff}
+#login .lg-g{display:inline-flex;align-items:center;gap:10px;font-size:18px;padding:12px 22px}
+#login .lg-gi{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;color:#2f86de;font:900 17px Arial,sans-serif}
+#login .lg-est{min-height:20px;margin:12px 0 0;font-size:14px}
+#login .lg-est.mal{color:#ffe08a}
+#login .lg-link small{display:block;font-size:12px;font-weight:700;color:#dff1ff;margin:10px 0 6px}
+#login .lg-link input{width:100%;border:0;border-radius:12px;padding:9px 10px;font:600 12px monospace;color:#1d4fb4;margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){#login .lg-logo{animation:none}#login .lg-caja{transition:none}}

@@ -2635,6 +2635,7 @@ function pintarAjustes() {
   const fila = (ico, bg, col, t, sub, acc, on) => `<div class="fila"><div class="ic" style="background:${bg};color:${col}">${ic(ico)}</div><div class="tx">${t}${sub ? `<small>${sub}</small>` : ''}</div>${on === undefined ? acc : `<button class="sw2 ${on ? 'on' : ''}" data-act="${acc}" aria-label="${t}"></button>`}</div>`;
   let h = `<div class="cab"><h2>${ic('ajustes')}Ajustes</h2></div><p class="sub">&nbsp;</p>`;
   h += `<div class="card">${fila('musica', '#ffe0f0', '#e0629d', 'Música', 'Casa, tienda y minijuegos', 'tMusica', S.ajustes.musica)}<div class="fila"><div class="ic" style="background:#ffe0f0;color:#e0629d">${ic('altavoz')}</div><div class="tx">Volumen</div><input id="volMus" type="range" min="0" max="100" step="5" value="${Math.round((typeof S.ajustes.volMusica === 'number' ? S.ajustes.volMusica : 0.5) * 100)}" style="width:110px;accent-color:#e0629d" aria-label="Volumen de la música"></div>${fila('altavoz', '#dcf1ff', '#4ba8e6', 'Sonidos', 'Efectos y voces divertidas', 'tSonido', S.ajustes.sonido)}${fila('charla', '#e6dcff', '#8f76e0', 'Voz del JBuddy', 'Se escucha cuando te habla', 'tVoz', S.ajustes.voz !== false)}${fila('estrella', '#fff1c9', '#e0a21d', 'Brillo y color', 'Más vistoso; apagalo si va lento', 'tPost', S.ajustes.post !== false)}${fila('ajustes', '#dcf1ff', '#4ba8e6', 'Tu celular: ' + (perfil ? NIVELES_EQ[perfil.nivel] : '—'), perfil ? `Calidad elegida sola según la prueba (${perfil.ms} ms por cuadro)` : 'Se prueba al abrir', '<button class="btn cielo chico" data-act="reprobar">Probar</button>')}</div>`;
+  { const cg = cuentaGuardada(); if (cg) h += `<div class="card"><div class="fila"><div class="ic" style="background:#dff1ff;color:#2f86de">${ic('corona')}</div><div class="tx">${esc(cg.nombre || 'Tu cuenta')}<small>Cuenta de Google · tu JBuddy queda guardado ahí</small></div><button class="btn gris2 chico" data-act="salirCuenta">Salir</button></div></div>`; }
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Vincular con JXMod</b><div class="codigo" id="codigoJX"></div><div style="text-align:center"><button class="btn cielo chico" data-act="copiar">${ic('copiar')}Copiar código</button></div>
     <p class="pasos"><b>Abrí JXMod</b>, entrá a <b>JBuddys</b> y poné este código. Así tu JBuddy te sigue a todos lados.<br><span id="codigoNota" style="color:var(--rosa-d)"></span></p></div>`;
   h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div><div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div><div class="fila"><div class="ic" style="background:#ffe0e0;color:#e5484d">${ic('repetir')}</div><div class="tx">Reiniciar juego<small>Empezá de cero: intro, cinemática y un huevo nuevo</small></div><button class="btn rojo chico" data-act="reiniciar">Reiniciar</button></div></div>`;
@@ -2660,6 +2661,7 @@ function verCreditos() {
   modal(`<h3>Créditos</h3><div class="cred-lista">${h}</div>`, [{ t: 'Cerrar', cls: 'cielo' }], { cerrarFuera: true });
 }
 const ajusteAcc = {
+  salirCuenta: () => salirCuenta(),
   creditos: () => verCreditos(),
   tMusica: () => { S.ajustes.musica = !S.ajustes.musica; actualizarMusica(); cambio(); pintarAjustes(); },
   tSonido: () => { S.ajustes.sonido = !S.ajustes.sonido; actualizarVoz(); cambio(); pintarAjustes(); sfx('toque'); },
@@ -2959,13 +2961,100 @@ function sembrar() {
   return s;
 }
 const ocultarSplash = () => (window.JBCarga ? window.JBCarga.salir().catch(() => $('#splash').classList.add('fuera')) : Promise.resolve($('#splash').classList.add('fuera'))).finally(() => { enCarga = false; actualizarMusica(); }); // carga.js: barra a 100 %, salto del huevo, fade y libera la escena 3D
+/* ====================== entrar: sólo adentro de Rezona y con Google ====================== */
+// El juego se publica en Rezona (sus juegos se sirven desde prod.cdn-rezona.com) como un HTML que abre esta página en un iframe.
+// Afuera de Rezona no arranca. Adentro pide entrar con Google sí o sí: la mascota queda atada a esa cuenta y vuelve cada vez que se
+// abre el juego, en cualquier aparato (el servidor: /jb/api/google; la página de Google es la misma de JXMod, /api/cuenta/entrar).
+const REZONA_OK = /(^|\.)cdn-rezona\.com$|(^|\.)rezona\.ai$/;
+const hostDe = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+function enRezona() {
+  if (TEST || ['localhost', '127.0.0.1'].includes(location.hostname)) return true;
+  if (window.top === window) return false;
+  const ao = location.ancestorOrigins;
+  if (ao && ao.length) return [...ao].some((o) => REZONA_OK.test(hostDe(o)));
+  return REZONA_OK.test(hostDe(document.referrer));
+}
+function bloqueoFuera() {
+  const d = document.createElement('div'); d.id = 'login'; d.className = 'on';
+  d.innerHTML = `<div class="lg-caja"><div class="lg-logo">JBuddys</div><p>JBuddys se juega adentro de <b>Rezona</b>. Buscalo ahí para encontrar a tu mascota.</p><a class="btn limon" href="https://rezona.ai" target="_top" rel="noopener">Ir a Rezona</a></div>`;
+  document.body.appendChild(d);
+}
+const azar64 = (n) => { const b = crypto.getRandomValues(new Uint8Array(n)); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const sha256hex = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, '0')).join('');
+// la cuenta guardada en este aparato (si ya entró con Google, no pregunta más)
+function cuentaGuardada() { try { const c = JSON.parse(lsGet(KEY_CUENTA) || 'null'); return c && c.google && c.token ? c : null; } catch { return null; } }
+// la pantalla de entrar: botón de Google (abre la página de Google en otra pestaña) y espera a que vuelva la sesión
+function entrarGoogle() {
+  return new Promise((listo) => {
+    const viejo = (() => { try { const c = JSON.parse(lsGet(KEY_CUENTA) || 'null'); return (c && c.token) || ''; } catch { return ''; } })();
+    const d = document.createElement('div'); d.id = 'login';
+    d.innerHTML = `<div class="lg-caja"><div class="lg-logo">JBuddys</div><h2>Entrá para jugar</h2>
+      <p>Tu JBuddy queda guardado en tu cuenta de Google: está ahí cada vez que vuelvas a abrir el juego, en cualquier celular.</p>
+      <button class="btn cielo lg-g" id="lgIr"><span class="lg-gi">G</span>Entrar con Google</button>
+      <p class="lg-est" id="lgEst"></p><div class="lg-link" id="lgLink"></div></div>`;
+    document.body.appendChild(d); requestAnimationFrame(() => d.classList.add('on'));
+    let v = '', pide = 0, vivo = true;
+    const est = (t, mal) => { const e = $('#lgEst'); e.textContent = t; e.classList.toggle('mal', !!mal); };
+    const preguntar = async () => {
+      if (!vivo || !v) return;
+      try {
+        const r = await fetch('/api/cuenta/listo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ v }) });
+        const j = await r.json().catch(() => ({}));
+        if (j.vencido) { est('Se venció: tocá «Entrar con Google» otra vez.', true); v = ''; return; }
+        if (j.token) {
+          est('Buscando tu JBuddy…');
+          const h = { Authorization: 'Bearer ' + j.token }; if (viejo) h['X-JB-Token'] = viejo;
+          const g = await (await fetch('api/google', { method: 'POST', headers: h })).json();
+          if (!g || !g.token) throw new Error('google');
+          const c = { codigo: String(g.codigo || ''), token: String(g.token), id: g.id || '', google: true, nombre: String(g.nombre || '') };
+          lsSet(KEY_CUENTA, JSON.stringify(c)); vivo = false;
+          d.classList.remove('on'); setTimeout(() => d.remove(), 400);
+          sfx('moneda'); listo({ ...c, datos: g.datos, mismo: !!g.mismo }); return;
+        }
+      } catch { est('Sin conexión: reintentando…', true); }
+      if (vivo && v) pide = setTimeout(preguntar, 1500);
+    };
+    $('#lgIr').onclick = async () => {
+      sfx('boton'); clearTimeout(pide);
+      v = azar64(36); const e = await sha256hex(v);
+      const url = location.origin + '/api/cuenta/entrar?e=' + e + '&l=es&p=jb';
+      let w = null; try { w = window.open(url, '_blank'); if (w) try { w.opener = null; } catch { /* nada */ } } catch { w = null; }
+      est('Esperando que entres con Google…');
+      $('#lgLink').innerHTML = `<small>¿No se abrió? Copiá este link y abrilo en Chrome:</small><input readonly value="${url}"><button class="btn gris2 chico" id="lgCopia">Copiar link</button>`;
+      $('#lgCopia').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link copiado'); } catch { $('#lgLink input').select(); } };
+      if (w === null) est('Abrí el link de abajo en tu navegador para entrar.');
+      pide = setTimeout(preguntar, 2000);
+    };
+  });
+}
+// qué partida se usa después de entrar: la de la cuenta; la de este aparato sólo si es de la misma cuenta y tiene mascota
+function partidaDe(g) {
+  const local = cargarLocal(), nube = normalizar(g.datos);
+  let s = g.mismo && local && local.mascota ? local : (nube && nube.mascota ? nube : null);
+  if (!s && g.mismo && local) s = local;
+  if (s) s.cuenta = { codigo: g.codigo, token: g.token };
+  return s;
+}
+async function salirCuenta() {
+  const r = await modal('<h3>Salir de la cuenta</h3><p>Tu JBuddy queda guardado en tu cuenta de Google. Para volver a verlo, entrá otra vez con la misma cuenta.</p>', [{ t: 'Salir', cls: 'rojo' }, { t: 'Cancelar', cls: 'gris2' }], { cerrarFuera: true });
+  if (r.i !== 0) return;
+  try { await subir(); } catch { /* nada */ }
+  lsDel(KEY_CUENTA); lsDel(KEY); lsDel(KEY_FOTOS); location.reload();
+}
+
 async function main() {
   construirUI(); ajustarFx(); encuadrar();
   casa.precalentar(camera); // shaders en paralelo y texturas a la GPU de a poco
   sondearComida(); casa.cargarExternos().then(() => { try { aplicarDeco(); casa.precalentar(camera); } catch (e) { console.error(e); } }).catch(() => {});
   cargarCatalogo();
-  S = TEST ? sembrar() : cargarLocal();
-  if (!S) { const r = await restaurarDelServidor(); if (r) { S = r; guardar(); } }
+  try { if (window.parent !== window) window.parent.postMessage({ jb: 'listo' }, '*'); } catch { /* nada */ }
+  if (TEST) S = sembrar();
+  else {
+    if (!enRezona()) { bloqueoFuera(); ocultarSplash(); return; }
+    const c = cuentaGuardada();
+    if (c) { S = cargarLocal(); if (!S || !S.mascota) { const r = await restaurarDelServidor(); if (r) S = r; } if (S) S.cuenta = { codigo: c.codigo, token: c.token }; }
+    else { const g = await entrarGoogle(); S = partidaDe(g); if (!S) { S = estadoNuevo(); S.cuenta = { codigo: g.codigo, token: g.token }; } guardar(); programarSync(); }
+  }
   if (!S) S = estadoNuevo();
   S.stats.t = S.stats.t || Date.now();
   actualizarMusica(); actualizarVoz();
