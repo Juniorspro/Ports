@@ -4,7 +4,7 @@ export const MASCOTAS = {
   marshmello: ['Marshmello', '🍡'], my_melody: ['My Melody', '🐰'], messi: ['Messi', '⚽'], mrbeast: ['MrBeast', '💰'], mr_bean: ['Mr. Bean', '🤪'],
   tung_tung_sahur: ['Tung Tung Sahur', '🪵'], keys: ['Keys', '🔑'], pusheen: ['Pusheen', '🐱'], gato_oiia: ['Gato OIIA', '😹'],
   steve_minecraft: ['Steve', '⛏️'], no_signal: ['No Signal', '📺'], astronauta_pelado: ['Mateo', '🧑‍🚀'],
-  astronauta_serio: ['Comandante', '🧑‍🚀'], astronauta_colorado: ['Joe Bartolozzi', '🧑‍🚀'], astronauta_lentes: ['KreekCraft', '🧑‍🚀'],
+  astronauta_serio: ['El Traidor', '🧑‍🚀'], astronauta_colorado: ['Joe Bartolozzi', '🧑‍🚀'], astronauta_lentes: ['KreekCraft', '🧑‍🚀'],
   astronauta_sonriente: ['IShowSpeed', '🧑‍🚀'],
 };
 export const MASCOTAS_NOMBRES = Object.values(MASCOTAS).map((m) => m[0]);

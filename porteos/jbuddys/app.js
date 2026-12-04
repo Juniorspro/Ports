@@ -7,6 +7,7 @@ import { crearCasa, PAREDES, PISOS } from './casa.js';
 import { crearPost } from './post.js';
 import { POOL, defT, crearExt } from './misiones.js';
 import { crearAdornos } from './adornos.js';
+import { GESTOS, gestoSolo, GESTOS_TOQUE } from './gestos.js';
 import { COMIDAS, IDS_COMIDA, sondear as sondearComida, iconoHtml, modelo3D } from './comida.js';
 
 /* ====================== utilidades ====================== */
@@ -170,7 +171,7 @@ const estadoNuevo = () => ({
   activa: null, mascotas: [],
   stats: { hambre: 80, alegria: 80, energia: 90, limpieza: 90, t: Date.now(), dormido: false },
   tareas: { dia: '', lista: [], vcob: {} },
-  regalos: { diario: '', semanal: '' },
+  regalos: { diario: '', semanal: '', dia: 0, vueltas: 0, adCal: '' },
   minij: { dia: '', plata: 0, mejor: {} },
   ajustes: { musica: true, sonido: true },
   cuenta: { codigo: '', token: '' },
@@ -1282,6 +1283,13 @@ function confeti(x, y, n = 30, fuerza = 1) {
 function lluviaConfeti(n = 40) { const w = cont.clientWidth; for (let i = 0; i < n; i++) push({ k: 'rect', x: rnd(0, w), y: rnd(-80, -10), vx: rnd(-40, 40), vy: rnd(80, 220), g: 120, rot: rnd(0, 6), vr: rnd(-8, 8), c: pick(COL), w: rnd(6, 11), h: rnd(4, 7), life: rnd(2.5, 4), max: 4 }); }
 function migas(x, y, n = 5) { for (let i = 0; i < n; i++) push({ k: 'circ', x: x + rnd(-14, 14), y, vx: rnd(-110, 110), vy: rnd(-200, -40), g: 800, r: rnd(2.5, 5), c: pick(['#e8b36a', '#f2c98a', '#d99a55', '#ffd9a8']), life: rnd(0.5, 0.9), max: 0.9 }); }
 function burbujas(x, y, n = 3, r0 = 8) { for (let i = 0; i < n; i++) push({ k: 'bub', x: x + rnd(-16, 16), y: y + rnd(-12, 12), vx: rnd(-20, 20), vy: rnd(-60, -20), r: rnd(r0 * 0.6, r0 * 1.6), ph: rnd(0, 6), life: rnd(0.9, 1.7), max: 1.7 }); }
+function reventar(x, y, r) { // la burbuja no desaparece: revienta en un aro y unas gotitas
+  push({ k: 'aro', x, y, r: r * 0.8, vr: r * 9, c: 'rgba(255,255,255,', life: 0.18, max: 0.18 });
+  for (let i = 0; i < 3; i++) { const a = rnd(0, 6.28); push({ k: 'circ', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: Math.cos(a) * rnd(40, 90), vy: Math.sin(a) * rnd(40, 90) - 20, g: 500, r: rnd(1, 2), c: '#ffffff', life: 0.3, max: 0.3 }); }
+}
+function textoFx(x, y, t, c = '#fff', s = 24) { push({ k: 'txt', x, y, vx: rnd(-10, 10), vy: -46, t, c, s, life: 1.25, max: 1.25, ph: rnd(0, 6) }); }
+function nubecitas(x, y, n = 6, dir = 1) { for (let i = 0; i < n; i++) push({ k: 'nube', x, y, vx: dir * rnd(40, 140), vy: rnd(-50, 20), r: rnd(5, 10), life: rnd(0.5, 0.8), max: 0.8 }); }
+function orbitar(x, y, n = 3, r = 34) { for (let i = 0; i < n; i++) push({ k: 'orbita', x, y, cx: x, cy: y, ang: (i / n) * 6.28, va: 5.5, rad: r, s: rnd(7, 10), c: pick(['#ffd23f', '#fff3a0', '#ffffff']), life: 1.8, max: 1.8 }); }
 function corazones(x, y, n = 3) { for (let i = 0; i < n; i++) push({ k: 'cor', x: x + rnd(-22, 22), y, vx: rnd(-25, 25), vy: rnd(-110, -60), s: rnd(10, 17), ph: rnd(0, 6), life: rnd(1, 1.5), max: 1.5 }); }
 function chispas(x, y, n = 6, spread = 60) { for (let i = 0; i < n; i++) push({ k: 'est', x: x + rnd(-spread, spread), y: y + rnd(-spread, spread), vx: rnd(-20, 20), vy: rnd(-90, -20), s: rnd(6, 13), rot: rnd(0, 3), vr: rnd(-3, 3), c: pick(['#fff3a0', '#ffffff', '#ffd23f', '#ffc0ec']), life: rnd(0.7, 1.3), max: 1.3 }); }
 function zzz(x, y) { push({ k: 'z', x, y, vx: rnd(10, 26), vy: -rnd(26, 40), s: rnd(18, 28), life: 2.6, max: 2.6, ph: rnd(0, 6) }); }
@@ -1301,12 +1309,16 @@ function fxUpdate(dt) {
     const p = parts[i];
     if (p.k === 'vuelo') { p.t += dt; if (p.t >= p.dur) { parts.splice(i, 1); const ch = p.el; if (ch) { ch.classList.remove('rebota'); void ch.offsetWidth; ch.classList.add('rebota'); } sfx('moneda'); } else if (p.t > 0) { const u = p.t / p.dur, e = u * u * (3 - 2 * u); p.x = lerp(p.x0, p.tx, e) + p.cx * Math.sin(u * Math.PI); p.y = lerp(p.y0, p.ty, e) + p.cy * Math.sin(u * Math.PI); } continue; }
     p.life -= dt;
-    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    if (p.life <= 0) { parts.splice(i, 1); if (p.k === 'bub') reventar(p.x + Math.sin(p.ph) * 4, p.y, p.r); continue; }
+    if (p.k === 'orbita') { p.ang += p.va * dt; p.x = p.cx + Math.cos(p.ang) * p.rad; p.y = p.cy + Math.sin(p.ang) * p.rad * 0.32; continue; }
+    if (p.k === 'brillo') { p.t += dt; continue; }
+    if (p.k === 'aro') { p.r += p.vr * dt; continue; }
     if (p.g) p.vy += p.g * dt;
     if (p.vx !== undefined) p.x += p.vx * dt;
     if (p.vy !== undefined) p.y += p.vy * dt;
     if (p.vr) p.rot += p.vr * dt;
     if (p.ph !== undefined) p.ph += dt * 4;
+    if (p.k === 'agua' && pegaAgua(p)) { salpicar(p.x, p.y, P && p.y >= P.rect.y1); parts.splice(i, 1); }
   }
 }
 let fxSucio = true;
@@ -1319,13 +1331,16 @@ function fxDraw() {
   if (!hay) return;
   g.setTransform(fdpr, 0, 0, fdpr, 0, 0);
   if (espuma.length && P) {
-    const r = P.rect; g.globalAlpha = clamp(espumaA, 0, 1);
+    const r = P.rect;
     for (const e of espuma) {
-      const x = r.x0 + e.u * r.w, y = r.y0 + e.v * r.h + Math.sin(e.ph) * 1.2;
-      g.fillStyle = 'rgba(255,255,255,.96)'; g.strokeStyle = 'rgba(140,200,255,.9)'; g.lineWidth = 1.6;
-      g.beginPath(); g.arc(x, y, e.r, 0, 7); g.fill(); g.stroke();
-      g.fillStyle = 'rgba(160,215,255,.5)'; g.beginPath(); g.arc(x + e.r * 0.25, y + e.r * 0.3, e.r * 0.5, 0, 7); g.fill();
-      g.fillStyle = '#fff'; g.beginPath(); g.arc(x - e.r * 0.35, y - e.r * 0.35, e.r * 0.28, 0, 7); g.fill();
+      const x = r.x0 + e.u * r.w, y = r.y0 + e.v * r.h + Math.sin(e.ph) * 0.8, k = e.k < 1 ? 1 + 2.7 * (e.k - 1) ** 3 + 1.7 * (e.k - 1) ** 2 : 1, al = clamp(espumaA * e.a, 0, 1);
+      if (al <= 0.01 || k <= 0.01) continue;
+      g.globalAlpha = al;
+      g.fillStyle = '#bcdcff'; g.beginPath(); for (const [dx, dy, rr] of e.sub) { g.moveTo(x + dx * k + rr * k + 1.6, y + dy * k); g.arc(x + dx * k, y + dy * k, rr * k + 1.6, 0, 7); } g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); for (const [dx, dy, rr] of e.sub) { g.moveTo(x + dx * k + rr * k, y + dy * k); g.arc(x + dx * k, y + dy * k, rr * k, 0, 7); } g.fill();
+      g.fillStyle = 'rgba(196,226,255,.75)'; g.beginPath(); for (const [dx, dy, rr] of e.sub) { g.moveTo(x + (dx + rr * 0.3) * k + rr * 0.45 * k, y + (dy + rr * 0.3) * k); g.arc(x + (dx + rr * 0.3) * k, y + (dy + rr * 0.3) * k, rr * 0.45 * k, 0, 7); } g.fill();
+      g.fillStyle = '#ffffff'; const [hx, hy, hr] = e.sub[0]; g.beginPath(); g.arc(x + (hx - hr * 0.35) * k, y + (hy - hr * 0.4) * k, hr * 0.26 * k, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,160,220,.55)'; g.lineWidth = 1; g.beginPath(); g.arc(x + e.sub[1][0] * k, y + e.sub[1][1] * k, 2.6 * k, 0, 7); g.stroke();
     }
     g.globalAlpha = 1;
   }
@@ -1335,43 +1350,29 @@ function fxDraw() {
     g.globalAlpha = a;
     if (p.k === 'rect') { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.cos(p.rot * 1.7)); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); }
     else if (p.k === 'circ') { g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
-    else if (p.k === 'bub') { const r = p.r; g.fillStyle = 'rgba(255,255,255,.55)'; g.strokeStyle = 'rgba(120,190,255,.95)'; g.lineWidth = 1.6; g.beginPath(); g.arc(p.x + Math.sin(p.ph) * 4, p.y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x + Math.sin(p.ph) * 4 - r * 0.35, p.y - r * 0.35, r * 0.28, 0, 7); g.fill(); }
+    else if (p.k === 'bub') { const r = p.r * (p.life > p.max - 0.15 ? 0.4 + 0.6 * (1 - (p.life - p.max + 0.15) / 0.15) : 1), bx = p.x + Math.sin(p.ph) * 4, w = 1 + Math.sin(p.ph * 1.3) * 0.07;
+      g.globalAlpha = Math.max(a, 0.85); g.save(); g.translate(bx, p.y); g.scale(w, 2 - w);
+      g.fillStyle = 'rgba(220,240,255,.16)'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+      g.lineWidth = 1.7; g.strokeStyle = 'rgba(255,150,220,.85)'; g.beginPath(); g.arc(0, 0, r, 2.4, 5.6); g.stroke();
+      g.strokeStyle = 'rgba(110,215,255,.95)'; g.beginPath(); g.arc(0, 0, r, 5.6, 8.7); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(-r * 0.38, -r * 0.4, r * 0.3, r * 0.17, -0.7, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(r * 0.42, r * 0.38, r * 0.1, 0, 7); g.fill(); g.restore(); }
     else if (p.k === 'cor') { g.fillStyle = '#ff6b9a'; dibujarCorazon(g, p.x + Math.sin(p.ph) * 5, p.y, p.s * 0.55); }
     else if (p.k === 'est') { g.fillStyle = p.c; dibujarEstrella(g, p.x, p.y, p.s, p.rot); }
     else if (p.k === 'z') { g.fillStyle = '#fff'; g.strokeStyle = '#8f76e0'; g.lineWidth = 4; g.lineJoin = 'round'; g.font = `800 ${p.s * (1 + (2.6 - p.life) * 0.25)}px "Baloo 2",sans-serif`; g.save(); g.translate(p.x + Math.sin(p.ph) * 6, p.y); g.rotate(-0.2); g.strokeText('Z', 0, 0); g.fillText('Z', 0, 0); g.restore(); }
+    else if (p.k === 'agua') { const vx = p.vx * 0.024, vy = p.vy * 0.024; g.lineCap = 'round'; g.strokeStyle = 'rgba(150,212,255,.9)'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - vx, p.y - vy); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - vx * 0.6, p.y - vy * 0.6); g.stroke(); }
+    else if (p.k === 'vapor') { const k = 1 - p.life / p.max, rr = p.r * (1 + k * 0.8), gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr); gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = 0.45 * Math.sin(k * Math.PI); g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, rr, 0, 7); g.fill(); }
+    else if (p.k === 'nube') { const k = 1 - p.life / p.max; g.globalAlpha = 0.85 * (1 - k); g.fillStyle = '#f4f8ff'; g.beginPath(); g.arc(p.x, p.y, p.r * (1 + k * 1.6), 0, 7); g.fill(); }
+    else if (p.k === 'aro') { const k = 1 - p.life / p.max; g.globalAlpha = 1 - k; g.strokeStyle = p.c + '0.9)'; g.lineWidth = 1.6; g.beginPath(); g.ellipse(p.x, p.y, p.r, p.r * (p.plano || 1), 0, 0, 7); g.stroke(); }
+    else if (p.k === 'orbita') { g.globalAlpha = Math.min(1, p.life / 0.4); g.fillStyle = p.c; dibujarEstrella(g, p.x, p.y, p.s * (Math.sin(p.ang) > 0 ? 1 : 0.7), p.ang); }
+    else if (p.k === 'brillo') { if (p.t <= 0) continue; const k = clamp(p.t / 0.9, 0, 1), sc = Math.sin(k * Math.PI); g.globalAlpha = sc; g.fillStyle = '#ffffff'; g.save(); g.translate(p.x, p.y); g.rotate(k * 0.8); g.beginPath(); for (let j = 0; j < 8; j++) { const rr = j % 2 ? p.s * 0.18 * sc : p.s * sc; const an = (j / 8) * Math.PI * 2; g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); g.fill(); g.restore(); }
+    else if (p.k === 'txt') { const k = 1 - p.life / p.max, sc = k < 0.15 ? 1 + 2.7 * (k / 0.15 - 1) ** 3 + 1.7 * (k / 0.15 - 1) ** 2 : 1; g.globalAlpha = clamp(p.life / 0.35, 0, 1); g.save(); g.translate(p.x + Math.sin(p.ph) * 3, p.y); g.rotate(Math.sin(p.ph * 0.7) * 0.08); g.scale(sc, sc); g.font = `400 ${p.s}px "Lilita One",sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#0d2a73'; g.strokeText(p.t, 0, 0); g.fillStyle = p.c; g.fillText(p.t, 0, 0); g.restore(); }
     else if (p.k === 'gota') { g.strokeStyle = 'rgba(120,200,255,.9)'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - 1, p.y + p.len); g.stroke(); }
     g.globalAlpha = 1;
   }
 }
 
 
-// amigos de pixeles: hoja de 36x36 por cuadro, 32 columnas; acción a, personaje c (elfo, muñeco, arbolito, robot), cuadro f
-const AM_ACC = { caminar: 1, dormir: 5, martillar: 6, bolas: 8, regalo: 19, plantar: 20, trompeta: 21, tambor: 22, barrer: 27, regar: 28, pintar: 29, burbujas: 34 };
-const AM_EXTRA = ['dormir', 'martillar', 'bolas', 'regalo', 'plantar', 'trompeta', 'tambor', 'barrer', 'regar', 'pintar', 'burbujas'];
-const amigosEl = $('#amigos');
-const AMIGOS = [0, 1, 3, 2].map((ch, i) => {
-  const el = document.createElement('div'); el.className = 'amigo'; amigosEl.appendChild(el);
-  return { el, ch, x: 30 + i * 85, dir: i % 2 ? -1 : 1, est: 'caminar', act: AM_ACC.caminar, f: i, t: rnd(2, 6), v: rnd(16, 26) };
-});
-function pintarAmigo(a) {
-  const idx = (a.act * 4 + a.ch) * 6 + (a.f % 6), col = idx % 32, fila = Math.floor(idx / 32);
-  a.el.style.backgroundPosition = `${-col * 72}px ${-fila * 72}px`;
-  a.el.style.transform = `translateX(${a.x}px) scaleX(${a.dir})`;
-}
-let amT = 0;
-setInterval(() => {
-  if (document.hidden) return;
-  const W = amigosEl.clientWidth || 390; amT += 0.12;
-  for (const a of AMIGOS) {
-    a.f++; a.t -= 0.12;
-    if (a.est === 'caminar') { a.x += a.dir * a.v * 0.12 * 1.2; if (a.x > W - 56) a.dir = -1; if (a.x < -16) a.dir = 1; }
-    if (a.t <= 0) {
-      if (a.est === 'caminar' && Math.random() < 0.6) { a.est = 'accion'; a.act = AM_ACC[pick(AM_EXTRA)]; a.t = rnd(2.4, 4.2); a.f = 0; }
-      else { a.est = 'caminar'; a.act = AM_ACC.caminar; a.t = rnd(4, 9); if (Math.random() < 0.4) a.dir *= -1; }
-    }
-    pintarAmigo(a);
-  }
-}, 120);
 /* ====================== interfaz: utilidades ====================== */
 let tabActual = 'casa', bloqueo = false, cineActivo = false;
 const rel = (ev) => { const r = cont.getBoundingClientRect(); return [(ev.clientX - r.left) / ESC.k, (ev.clientY - r.top) / ESC.k]; };
@@ -1821,6 +1822,7 @@ async function comerAnim(id) {
   quitarComida3d(); if (P) { P.abrir = false; P.sqv = 2.4; }
   const [mx, my] = bocaPos(); corazones(mx, my - 30, 4); chispas(mx, my - 20, 4, 50); decir(pick(['¡Qué rico!', '¡Mmm, gracias!', '¡Delicioso!']), 1800);
   evento('comer'); cambio(); pintarHUD();
+  setTimeout(() => { if (P && !P.gesto && !S.stats.dormido) gesto(Math.random() < 0.5 ? 'gelatina' : 'orgullo'); }, 500);
 }
 async function jugar() {
   if (bloqueo || S.stats.dormido || !P) return;
@@ -1851,61 +1853,162 @@ function tocarPet(x, y) {
     chispas(x, y, 6, 40); pintarHUD(); return;
   }
   corazones(x, y - 10, 2);
-  if (!ocupado()) { reproducir('saludar', { dur: 2.4 }); addStat('alegria', 1.5); pintarHUD(); }
+  if (!ocupado() && !P.gesto) { if (Math.random() < 0.55) gesto(pick(GESTOS_TOQUE.filter((n) => n !== ultGesto))); else reproducir('saludar', { dur: 2.4 }); addStat('alegria', 1.5); pintarHUD(); }
 }
 
-// bañar
+// bañar: 1) frotarlo con el jabón (la espuma se pega donde frotás y el jabón se gasta), 2) la ducha baja y la movés con el
+// dedo (o sola, si no la tocás) y el agua se lleva la espuma, 3) se sacude el agua y queda brillando.
 let banoEtapa = null, bano = null, ducharIv = 0;
+const JABON_SVG = `<svg viewBox="0 0 100 84" aria-hidden="true"><defs><linearGradient id="jbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0f0"/><stop offset=".5" stop-color="#ff9fce"/><stop offset="1" stop-color="#f06aa8"/></linearGradient></defs>
+<rect x="8" y="34" width="84" height="44" rx="20" fill="#c2427f"/><rect x="8" y="26" width="84" height="44" rx="20" fill="url(#jbg)" stroke="#c2427f" stroke-width="3"/>
+<path d="M22 37q16-7 38-5" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".8" fill="none"/><circle cx="76" cy="36" r="3" fill="#fff" opacity=".8"/>
+<text x="50" y="60" font-family="Lilita One,sans-serif" font-size="19" text-anchor="middle" fill="#d9579a" opacity=".85">JB</text>
+<g class="espJ"><g fill="#cfe7ff"><circle cx="30" cy="27" r="12.5"/><circle cx="47" cy="20" r="14.5"/><circle cx="65" cy="25" r="12.5"/><circle cx="79" cy="31" r="9.5"/></g>
+<g fill="#fff"><circle cx="30" cy="27" r="11"/><circle cx="47" cy="20" r="13"/><circle cx="65" cy="25" r="11"/><circle cx="79" cy="31" r="8"/></g>
+<g fill="#e3f1ff"><circle cx="34" cy="31" r="5"/><circle cx="52" cy="25" r="6"/><circle cx="68" cy="29" r="5"/></g><g fill="#fff"><circle cx="43" cy="14" r="3"/><circle cx="26" cy="22" r="2.2"/><circle cx="62" cy="19" r="2.4"/></g></g></svg>`;
+const DUCHA_SVG = `<div class="tubo"></div><svg class="cabeza" viewBox="0 0 140 92" aria-hidden="true"><defs><linearGradient id="dch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#cfdcf2"/><stop offset="1" stop-color="#7f93bd"/></linearGradient><linearGradient id="dch2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8ea2c9"/><stop offset=".5" stop-color="#f4f8ff"/><stop offset="1" stop-color="#8ea2c9"/></linearGradient></defs>
+<rect x="60" y="0" width="20" height="26" rx="5" fill="url(#dch2)" stroke="#5d72a0" stroke-width="2.5"/><path d="M16 58C16 30 40 20 70 20s54 10 54 38z" fill="url(#dch)" stroke="#5d72a0" stroke-width="3"/>
+<path d="M28 44c10-12 26-16 42-16" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".9"/><ellipse cx="70" cy="60" rx="56" ry="11" fill="#5d72a0"/><ellipse cx="70" cy="58" rx="52" ry="8.5" fill="#9fb2d8"/>
+<g fill="#3a4f7f">${[-40, -28, -16, -4, 8, 20, 32, 44].map((d) => `<circle cx="${70 + d}" cy="58" r="2.4"/>`).join('')}${[-34, -22, -10, 2, 14, 26, 38].map((d) => `<circle cx="${70 + d}" cy="62.5" r="2"/>`).join('')}</g></svg>`;
 function iniciarBano() {
   if (bloqueo || S.stats.dormido || !P) return;
   if (modo === 'banar') return finBano(true);
   cerrarBandeja(); if (ocupado() && P.act.nombre !== 'saludar') return;
-  modo = 'banar'; banoEtapa = 'frotar'; bano = { scrub: 0, ult: null, espuma: 0 };
+  modo = 'banar'; banoEtapa = 'frotar'; bano = { scrub: 0, ult: null, espuma: 0, vx: 0, vy: 0, giro: 0, gasto: 0, risa: 0, amb: 0, ini: 0 };
   espuma.length = 0; espumaA = 1;
-  const es = $('#esponja'); es.innerHTML = ic('esponja'); es.style.left = cont.clientWidth * 0.8 + 'px'; es.style.top = (botUI > 0 ? cont.clientHeight - botUI - 70 : 700) + 'px'; es.classList.add('on');
-  mostrarHint('Frotalo con la esponja<br><button class="cancelar" id="cancelBano">Cancelar</button>');
+  const es = $('#esponja'); es.innerHTML = JABON_SVG; es.style.left = cont.clientWidth * 0.8 + 'px'; es.style.top = (botUI > 0 ? cont.clientHeight - botUI - 70 : 700) + 'px'; es.style.transform = ''; es.style.setProperty('--esp', 0);
+  es.classList.remove('on'); void es.offsetWidth; es.classList.add('on');
+  mostrarHint('<span class="hb">Frotalo con el jabón</span><span class="medidor"><i style="width:0%"></i></span><br><button class="cancelar" id="cancelBano">Cancelar</button>');
   $('#cancelBano').onclick = () => finBano(true);
   $('#derecha .rd[data-d=banar]').classList.add('on');
 }
 function mostrarHint(h) { const e = $('#hint'); if (h) { e.innerHTML = h; e.classList.add('on'); } else e.classList.remove('on'); }
+const medirBano = (k, txt) => { const m = $('#hint .medidor i'); if (m) m.style.width = (clamp(k, 0, 1) * 100).toFixed(0) + '%'; const t = $('#hint .hb'); if (t && txt) t.textContent = txt; };
+// un copo de espuma: 4-6 burbujitas pegadas que se arman en el lugar (crecen con rebote)
+function copoEspuma(x, y) {
+  const r = P.rect, n = 4 + Math.floor(Math.random() * 3), R = rnd(7, 12), sub = [];
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + rnd(-0.4, 0.4), d = i ? rnd(R * 0.5, R * 0.95) : 0; sub.push([Math.cos(a) * d, Math.sin(a) * d * 0.8, R * rnd(0.55, 0.95)]); }
+  espuma.push({ u: clamp((x - r.x0) / r.w + rnd(-0.05, 0.05), 0.03, 0.97), v: clamp((y - r.y0) / r.h + rnd(-0.05, 0.05), 0.03, 0.97), sub, k: 0, ph: rnd(0, 6), lav: 0, vv: 0, a: 1 });
+}
 (() => {
   const es = $('#esponja'); let arr = false;
-  es.addEventListener('pointerdown', (e) => { if (banoEtapa !== 'frotar') return; arr = true; es.setPointerCapture(e.pointerId); bano.ult = rel(e); e.preventDefault(); });
+  es.addEventListener('pointerdown', (e) => { if (banoEtapa !== 'frotar') return; arr = true; es.setPointerCapture(e.pointerId); bano.ult = rel(e); bano.t = performance.now(); es.classList.add('agarrado'); e.preventDefault(); });
   es.addEventListener('pointermove', (e) => {
     if (!arr || banoEtapa !== 'frotar') return;
-    const [x, y] = rel(e); es.style.left = x + 'px'; es.style.top = y + 'px';
-    const d = Math.hypot(x - bano.ult[0], y - bano.ult[1]); bano.ult = [x, y];
+    const [x, y] = rel(e), n = performance.now(), dtm = Math.max(8, n - bano.t); bano.t = n;
+    es.style.left = x + 'px'; es.style.top = y + 'px';
+    const dx = x - bano.ult[0], dy = y - bano.ult[1], d = Math.hypot(dx, dy); bano.ult = [x, y];
+    bano.vx += (dx / dtm * 1000 - bano.vx) * 0.35; bano.vy += (dy / dtm * 1000 - bano.vy) * 0.35;
     if (sobrePet(x, y, 0)) {
-      bano.scrub += d; bano.espuma += d;
-      P.wig = Math.max(P.wig, 0.03);
-      if (bano.espuma > 22) {
-        bano.espuma = 0; burbujas(x, y, 2, 9);
-        if (espuma.length < 70) { const r = P.rect; espuma.push({ u: clamp((x - r.x0) / r.w + rnd(-0.07, 0.07), 0.02, 0.98), v: clamp((y - r.y0) / r.h + rnd(-0.07, 0.07), 0.02, 0.98), r: rnd(9, 17), ph: rnd(0, 6) }); }
-        if (Math.random() < 0.5) sfx('burbuja');
+      bano.scrub += d; bano.espuma += d; bano.gasto = clamp(bano.scrub / 700, 0, 1);
+      P.wig = Math.max(P.wig, 0.035); P.sqv += rnd(-0.6, 0.6);
+      if (bano.espuma > 20) {
+        bano.espuma = 0; burbujas(x, y - 6, 2, 7);
+        if (espuma.length < 80) copoEspuma(x, y);
+        if (Math.random() < 0.45) sfx('burbuja');
       }
-      const pr = clamp(bano.scrub / 700, 0, 1);
-      if (bano.scrub >= 700) enjuagar();
-      else $('#hint').firstChild && ($('#hint').firstChild.textContent = pr < 0.5 ? 'Frotalo con la esponja' : '¡Ya casi! Seguí frotando');
-    }
+      if (n - bano.risa > 3800 && Math.random() < 0.05) { bano.risa = n; textoFx(P.rect.cx + rnd(-40, 40), P.rect.y0 + 6, pick(['¡Jiji!', '¡Cosquillas!', 'jaja']), '#ffffff', 22); if (!P.gesto && Math.random() < 0.6) gesto('risa'); }
+      es.style.setProperty('--esp', bano.gasto.toFixed(2));
+      medirBano(bano.gasto, bano.gasto < 0.5 ? 'Frotalo con el jabón' : bano.gasto < 0.85 ? '¡Mucha espuma! Seguí' : '¡Ya casi!');
+      if (bano.scrub >= 700) { arr = false; es.classList.remove('agarrado'); enjuagar(); }
+    } else if (d > 6 && Math.random() < 0.15) burbujas(x, y, 1, 6);
   });
-  const fin = () => { arr = false; };
+  const fin = () => { arr = false; es.classList.remove('agarrado'); };
   es.addEventListener('pointerup', fin); es.addEventListener('pointercancel', fin);
+  // la ducha se mueve con el dedo (tocando en cualquier lado de la casa)
+  let dArr = null;
+  const tomar = (e) => { if (banoEtapa !== 'enjuagar' || !bano) return false; dArr = e.pointerId; bano.dx = rel(e)[0]; bano.toque = performance.now(); return true; };
+  $('#ducha').addEventListener('pointerdown', (e) => { if (tomar(e)) { try { $('#ducha').setPointerCapture(e.pointerId); } catch {} e.preventDefault(); } });
+  canvas.addEventListener('pointerdown', (e) => { if (tomar(e)) { try { canvas.setPointerCapture(e.pointerId); } catch {} } }, true);
+  const mover = (e) => { if (dArr !== e.pointerId || !bano) return; bano.dx = rel(e)[0]; bano.toque = performance.now(); };
+  $('#ducha').addEventListener('pointermove', mover); canvas.addEventListener('pointermove', mover);
+  const soltar = (e) => { if (dArr === e.pointerId) dArr = null; };
+  for (const el of [$('#ducha'), canvas]) { el.addEventListener('pointerup', soltar); el.addEventListener('pointercancel', soltar); }
 })();
+// cada cuadro del baño: el jabón se inclina y se aplasta según cómo lo movés (y vuelve con resorte), la ducha se balancea,
+// el agua cae en chorritos, salpica donde pega y se lleva la espuma
+function animarBano(dt, t) {
+  if (!bano || !P) return;
+  const es = $('#esponja');
+  if (banoEtapa === 'frotar') {
+    bano.vx *= 1 - Math.min(1, dt * 7); bano.vy *= 1 - Math.min(1, dt * 7);
+    const sp = Math.hypot(bano.vx, bano.vy), st = clamp(sp / 2600, 0, 0.2), ang = clamp(bano.vx / 2200, -0.45, 0.45);
+    bano.giro += (ang - bano.giro) * Math.min(1, dt * 12);
+    const tam = 1 - bano.gasto * 0.2, mov = Math.atan2(bano.vy, bano.vx);
+    es.style.transform = `rotate(${(bano.giro).toFixed(3)}rad) rotate(${mov.toFixed(3)}rad) scale(${(tam * (1 + st)).toFixed(3)},${(tam * (1 - st * 0.8)).toFixed(3)}) rotate(${(-mov).toFixed(3)}rad)`;
+    bano.amb -= dt; if (bano.amb <= 0 && espuma.length > 6) { bano.amb = rnd(0.25, 0.5); const r = P.rect; burbujas(r.cx + rnd(-r.w * 0.4, r.w * 0.4), r.y0 + r.h * rnd(0.2, 0.7), 1, rnd(6, 12)); }
+  }
+  for (const e of espuma) { e.k = Math.min(1, e.k + dt * 3.2); e.ph += dt * 2.2; }
+  if (banoEtapa !== 'enjuagar' || !bano.duchaOn) return;
+  // —— la ducha ——
+  const r = P.rect, du = $('#ducha');
+  if (performance.now() - (bano.toque || 0) > 1400) bano.dx = r.cx + Math.sin(t * 1.7) * r.w * 0.42; // sola, de lado a lado
+  const x0 = bano.hx; bano.hx += (clamp(bano.dx, r.x0 - 20, r.x1 + 20) - bano.hx) * Math.min(1, dt * 9);
+  const v = (bano.hx - x0) / Math.max(dt, 0.001); bano.av += (-(bano.ang) * 60 - v * 0.0035 * 60 - bano.av * 7) * dt; bano.ang += bano.av * dt; bano.ang = clamp(bano.ang, -0.5, 0.5);
+  du.style.left = bano.hx + 'px'; du.style.setProperty('--ang', bano.ang.toFixed(3) + 'rad');
+  const hy = bano.hy + 50, ancho = 44;
+  bano.gota -= dt;
+  while (bano.gota <= 0) {
+    bano.gota += 0.012;
+    const off = rnd(-ancho, ancho), sx = bano.hx + off * Math.cos(bano.ang) - 6 * Math.sin(bano.ang), sy = hy + off * Math.sin(bano.ang);
+    push({ k: 'agua', x: sx, y: sy, vx: -Math.sin(bano.ang) * 520 + rnd(-25, 25), vy: Math.cos(bano.ang) * 520 + rnd(0, 120), g: 900, life: 1.4, max: 1.4, len: rnd(10, 18) });
+  }
+  bano.vap -= dt; if (bano.vap <= 0) { bano.vap = 0.18; push({ k: 'vapor', x: rnd(r.x0, r.x1), y: r.y1 - rnd(0, r.h * 0.6), vx: rnd(-12, 12), vy: rnd(-30, -14), r: rnd(16, 30), life: 2.2, max: 2.2 }); }
+  // la espuma bajo el chorro se derrite y resbala
+  let quedan = 0;
+  for (let i = espuma.length - 1; i >= 0; i--) {
+    const e = espuma[i], ex = r.x0 + e.u * r.w, ey = r.y0 + e.v * r.h, cx = bano.hx - Math.tan(bano.ang) * (ey - hy);
+    if (Math.abs(ex - cx) < ancho + 14) e.lav = Math.min(1.6, e.lav + dt * 2.2);
+    if (e.lav > 0) {
+      e.vv += dt * 0.5 * e.lav; e.v += e.vv * dt; e.a -= dt * 0.55 * e.lav;
+      if (Math.random() < dt * 6 * e.lav) push({ k: 'circ', x: ex + rnd(-8, 8), y: ey + 6, vx: rnd(-20, 20), vy: rnd(20, 80), g: 700, r: rnd(2, 4), c: '#ffffff', life: 0.6, max: 0.6 });
+      if (e.a <= 0 || e.v > 1.05) { espuma.splice(i, 1); burbujas(ex, ey, 1, 5); continue; }
+    }
+    quedan++;
+  }
+  const hecho = 1 - quedan / Math.max(1, bano.ini);
+  medirBano(hecho, hecho < 0.6 ? 'Mové la ducha con el dedo' : '¡Ya casi está limpito!');
+  if ((quedan === 0 || performance.now() - bano.tDucha > 11000) && !bano.fin) { bano.fin = true; terminarDucha(); }
+}
+// dónde pega el agua: arriba del JBuddy (una cúpula) o en el piso
+function pegaAgua(p) {
+  if (!P) return false;
+  const r = P.rect, dx = (p.x - r.cx) / (r.w * 0.46);
+  const techo = Math.abs(dx) < 1 ? r.y0 + r.h * 0.05 + dx * dx * r.h * 0.22 : Infinity;
+  if (p.y >= techo && p.y < techo + 40 && Math.random() < 0.55) return true;
+  return p.y >= r.y1 + 4;
+}
+function salpicar(x, y, piso) {
+  for (let i = 0; i < (piso ? 3 : 2); i++) push({ k: 'circ', x, y, vx: rnd(-130, 130), vy: rnd(-200, -60), g: 900, r: rnd(1.6, 3.2), c: pick(['#bfe6ff', '#e8f6ff', '#9fd6ff']), life: 0.45, max: 0.45 });
+  if (piso && Math.random() < 0.3) push({ k: 'aro', x, y, r: 3, vr: 60, plano: 0.3, c: 'rgba(170,220,255,', life: 0.4, max: 0.4 });
+}
 async function enjuagar() {
+  if (banoEtapa !== 'frotar' || !bano) return;
   banoEtapa = 'enjuagar';
-  const es = $('#esponja'); es.classList.remove('on');
-  mostrarHint('¡A enjuagar!');
-  const du = $('#ducha'); du.innerHTML = ic('ducha'); du.classList.add('on'); sfx('agua');
-  await wait(600);
-  const r0 = P.rect; let t = 0;
-  ducharIv = setInterval(() => { t += 0.05; if (!P) return; gotas(P.rect.x0 + P.rect.w * 0.15, P.rect.x1 - P.rect.w * 0.15, 70, 5); P.wig = 0.05; if (Math.random() < 0.3) sfx('agua'); }, 50);
-  await anim(2300, (k) => { espumaA = 1 - k; espuma.forEach((e) => { e.v += 0.0015; }); });
-  clearInterval(ducharIv); ducharIv = 0;
-  du.classList.remove('on'); mostrarHint('');
-  espuma.length = 0; espumaA = 1;
+  const es = $('#esponja'); es.classList.add('vuela'); setTimeout(() => es.classList.remove('on', 'vuela'), 380);
+  if (!espuma.length) for (let i = 0; i < 24; i++) copoEspuma(rnd(P.rect.x0 + 20, P.rect.x1 - 20), rnd(P.rect.y0 + 20, P.rect.y1 - 20));
+  bano.ini = espuma.length;
+  mostrarHint('<span class="hb">¡A enjuagar!</span><span class="medidor agua"><i style="width:0%"></i></span><br><button class="cancelar" id="cancelBano">Cancelar</button>');
+  $('#cancelBano').onclick = () => finBano(true);
+  const du = $('#ducha'), r = P.rect;
+  bano.hx = bano.dx = r.cx; bano.hy = Math.max(topUI + 10, r.y0 - 170); bano.ang = 0; bano.av = 0; bano.gota = 0; bano.vap = 0; bano.toque = 0;
+  du.innerHTML = DUCHA_SVG; du.style.left = bano.hx + 'px'; du.style.top = bano.hy + 'px'; du.style.setProperty('--ang', '0rad');
+  du.classList.remove('on'); void du.offsetWidth; du.classList.add('on'); sfx('agua');
+  await wait(650); if (banoEtapa !== 'enjuagar') return;
+  bano.duchaOn = true; bano.tDucha = performance.now(); du.classList.add('moja');
+  ducharIv = setInterval(() => { if (Math.random() < 0.5) sfx('agua'); if (P && Math.random() < 0.3) P.wig = Math.max(P.wig, 0.04); }, 260);
+}
+async function terminarDucha() {
+  clearInterval(ducharIv); ducharIv = 0; bano.duchaOn = false;
+  const du = $('#ducha'); du.classList.remove('moja'); await wait(250); du.classList.remove('on');
+  espuma.length = 0; espumaA = 1; mostrarHint('');
+  // se sacude como un perrito y después queda brillando
+  if (P) { gesto('sacudirse'); textoFx(P.rect.cx, P.rect.y0 - 4, '¡Brrr!', '#bfe6ff', 26); }
+  await wait(1250); if (!P || banoEtapa !== 'enjuagar') return;
   addStat('limpieza', 55); addStat('alegria', 6);
-  sfx('nivel'); chispas(P.rect.cx, P.rect.cy, 14, 90); corazones(P.rect.cx, P.rect.y0 + 30, 4);
-  P.wig = 0.15; reproducir('saludar', { dur: 2 });
+  sfx('nivel'); chispas(P.rect.cx, P.rect.cy, 18, 95); corazones(P.rect.cx, P.rect.y0 + 30, 4);
+  for (let i = 0; i < 6; i++) push({ k: 'brillo', x: rnd(P.rect.x0 + 10, P.rect.x1 - 10), y: rnd(P.rect.y0 + 10, P.rect.y1 - 20), s: rnd(8, 15), t: -i * 0.12, life: 1.3 + i * 0.12, max: 1.3 + i * 0.12 });
+  P.wig = 0.12; reproducir('saludar', { dur: 2 });
   decir('¡Qué limpio!');
   banoEtapa = null; modo = null; bano = null;
   $('#derecha .rd[data-d=banar]').classList.remove('on');
@@ -1913,7 +2016,7 @@ async function enjuagar() {
 }
 function finBano(cancel) {
   clearInterval(ducharIv); ducharIv = 0;
-  $('#esponja').classList.remove('on'); $('#ducha').classList.remove('on'); mostrarHint('');
+  $('#esponja').classList.remove('on', 'agarrado', 'vuela'); $('#ducha').classList.remove('on', 'moja'); mostrarHint('');
   espuma.length = 0; espumaA = 1; banoEtapa = null; bano = null; if (modo === 'banar') modo = null;
   $('#derecha .rd[data-d=banar]').classList.remove('on');
 }
@@ -2037,7 +2140,7 @@ async function subioNivel(desde, nv) {
 async function llegoMaximo() {
   const e = entrada(); if (!e) return;
   sfx('flash'); lluviaConfeti(70);
-  const r = await modal(`<div class="estrella-grande">${ic('corona')}</div><h3>¡${esc(e.nombre)} llegó al máximo!</h3><p>Nivel ${NIVEL_MAX} y fase 3. Se destrabó la <b>Galería</b>: ahí podés guardarlo y abrir un huevo nuevo.</p>`, [{ t: 'Ir a la Galería', cls: 'limon' }, { t: 'Después', cls: 'gris' }]);
+  const r = await modal(`<div class="estrella-grande">${ic('corona')}</div><h3>¡${esc(e.nombre)} llegó al máximo!</h3><p>Nivel ${NIVEL_MAX} y fase 3. Se destrabó la <b>Galería</b>: ahí podés guardarlo y abrir un huevo nuevo.</p>`, [{ t: 'Ir a la Galería', cls: 'limon' }, { t: 'Después', cls: 'gris2' }]);
   if (r.i === 0) irTab('album');
 }
 function evento(tipo, n = 1) {
@@ -2190,43 +2293,114 @@ const habAcc = {
   irTareas: () => irTab('tareas'),
 };
 
-/* ====================== regalos ====================== */
+/* ====================== regalos: calendario de 7 días + el de la semana ====================== */
+// Un regalo por día. Los días 1 a 6 dan Plata o Rayos y el día 7 un adorno que todavía no tengas (el mismo que se ve en el
+// calendario desde el día 1). Si faltás un día no se pierde nada: seguís desde donde quedaste. Después del 7 empieza otra
+// vuelta con otro adorno. S.regalos: diario (fecha del último), dia (abiertos en esta vuelta, 0–7), vueltas, adCal.
+const CAL = [['plata', 50], ['plata', 80], ['rayos', 2], ['plata', 120], ['rayos', 3], ['plata', 200], ['adorno', 1]];
 const regaloListo = (t) => !!S && (t === 'diario' ? S.regalos.diario !== hoyStr() : S.regalos.semanal !== semanaStr());
 const exclusivosLibres = () => Object.keys(ADORNOS).filter((id) => ADORNOS[id].exclusivo && !S.adornos.tiene.includes(id));
+const calHechos = () => { const d = S.regalos.dia || 0; return d >= 7 && regaloListo('diario') ? 0 : d; };
+function adornoCal() { // el adorno del día 7 de esta vuelta: fijo hasta que lo abras (los exclusivos y los más valiosos primero)
+  const r = S.regalos;
+  if (r.adCal && ADORNOS[r.adCal] && !S.adornos.tiene.includes(r.adCal)) return r.adCal;
+  const libres = Object.keys(ADORNOS).filter((id) => !S.adornos.tiene.includes(id));
+  if (!libres.length) return (r.adCal = '');
+  libres.sort((a, b) => valorAd(ADORNOS[b]) - valorAd(ADORNOS[a]));
+  const top = libres.slice(0, 14), rng = mulberry(hash('cal' + (r.vueltas || 0) + (S.cuenta.codigo || 'x')));
+  return (r.adCal = top[Math.floor(rng() * top.length)]);
+}
+function thumbUno(id) { // miniatura 3D de un solo adorno (sin esperar a que se armen las ~100 de la tienda)
+  if (thumbAd[id]) return thumbAd[id];
+  try {
+    const d = ADORNOS[id], g = new THREE.Group(), an = [];
+    d.build({ h: 1, w: 1, wc: 1, zf: 0.42, H: 2.2, zb: 0.3, R: 0.55 }, g, an); for (const a of an) if (a.f) try { a.f(0.6, a.obj); } catch {}
+    return (thumbAd[id] = fotoDe(g, { out: 112, rotY: d.slot === 'esp' ? Math.PI : 0.5, rotX: 0.2 }));
+  } catch { return ''; }
+}
+const RAREZA_TXT = { legendario: 'Legendario', epico: 'Épico', raro: 'Raro', comun: 'Común' };
+let calRecien = -1, calAbriendo = false, calBarraDe = -1;
 function pintarRegalos() {
-  const p = $('#p-regalos'), sc = p.scrollTop;
-  let h = `<div class="cab"><h2>${ic('regalo')}Regalos</h2>${chipsMon()}</div><p class="sub">Uno por día y uno por semana</p>`;
-  const card = (t, tit, sub, ico) => {
-    const ok = regaloListo(t);
-    return `<div class="card regalo ${ok ? '' : 'listo'}"><div class="rg">${ic(ico)}</div><div style="flex:1"><b>${tit}</b><small>${sub}</small></div>${ok ? `<button class="btn limon brilla" data-act="regalo" data-t="${t}">Abrir</button>` : `<span class="btn chico gris">${ic('check')}</span>`}</div>`;
+  const p = $('#p-regalos'), sc = p.scrollTop, listo = regaloListo('diario'), hechos = calHechos(), ad = hechos >= 7 ? (S.regalos.adHecho || '') : adornoCal();
+  const luces = Array.from({ length: 13 }, (_, i) => `<i style="--i:${i}"></i>`).join('');
+  const copos = Array.from({ length: 16 }, (_, i) => `<b style="--x:${(i * 37 + 11) % 100}%;--d:${5 + (i % 5) * 1.4}s;--r:${-i * 0.9}s;--s:${0.5 + (i % 4) * 0.22}"></b>`).join('');
+  const dia = (i) => {
+    const [m, n] = CAL[i], est = i < hechos ? 'hecho' : i === hechos ? (listo ? 'hoy' : 'manana') : 'luego';
+    const cls = `dia ${est}${i === calRecien ? ' recien' : ''}${i === 6 ? ' d7' : ''}`, act = est === 'hoy' ? 'data-act="calAbrir"' : '';
+    const etq = est === 'hoy' ? '<span class="etq">¡Hoy!</span>' : est === 'manana' ? '<span class="etq">Mañana</span>' : '';
+    const sello = est === 'hecho' ? `<span class="sello">${ic('check')}</span>` : '';
+    if (i < 6) return `<button class="${cls}" ${act} style="--i:${i}"><span class="moño"></span><span class="dn">Día ${i + 1}</span><span class="dic">${ic(m === 'plata' ? 'plata' : 'rayo')}</span><span class="dv">+${n}</span>${etq}${sello}</button>`;
+    const d = ad ? ADORNOS[ad] : null, img = ad ? thumbUno(ad) : '';
+    const brillos = [0, 1, 2, 3, 4].map((k) => `<em style="--k:${k}">${ic('estrella')}</em>`).join('');
+    return `<button class="${cls}" ${act} style="--i:${i}"><span class="sol"></span><span class="moño"></span><span class="dn">Día 7</span>
+      <span class="ad7">${img ? `<img src="${img}" alt="">` : ic(ad ? 'regalo' : 'rayo')}${brillos}</span>
+      <span class="t7"><b>${d ? d.n : '+10 Rayos'}</b><small>${d ? '¡Un adorno nuevo para tu JBuddy!' : 'Ya tenés todos los adornos'}</small>${d ? `<span class="rz ${rarezaAd(d)}">${RAREZA_TXT[rarezaAd(d)] || ''}</span>` : ''}</span>${etq}${sello}</button>`;
   };
-  h += card('diario', 'Regalo del día', regaloListo('diario') ? 'Plata o unos Rayos' : '¡Ya lo abriste! Volvé mañana', 'regalo');
-  h += card('semanal', 'Regalo de la semana', regaloListo('semanal') ? 'Rayos, y a veces un adorno exclusivo' : '¡Ya lo abriste! Volvé el lunes', 'corona');
+  const pct = (hechos / 7) * 100, de = calBarraDe >= 0 ? calBarraDe : pct;
+  const sub = hechos >= 7 && !listo ? '¡Completaste la semana! Mañana arranca otra con un adorno nuevo' : listo ? `Hoy toca el día ${hechos + 1} · si faltás un día no perdés nada` : `¡Ya abriste el de hoy! Volvé mañana por el día ${hechos + 1}`;
+  let h = `<div class="cab"><h2>${ic('regalo')}Regalos</h2>${chipsMon()}</div>
+  <div class="cal"><div class="cal-nieve">${copos}</div><div class="cal-luces">${luces}</div>
+    <div class="cal-tit"><span class="cinta">Calendario de regalos</span><small>${sub}</small></div>
+    <div class="cal-barra"><i style="width:${de}%"></i>${CAL.map((_, i) => `<s class="${i < hechos ? 'si' : ''}" style="left:${((i + 1) / 7) * 100}%"></s>`).join('')}</div>
+    <div class="cal-grid">${CAL.map((_, i) => dia(i)).join('')}</div></div>`;
+  const ok = regaloListo('semanal');
+  h += `<div class="card regalo ${ok ? '' : 'listo'}"><div class="rg">${ic('corona')}</div><div style="flex:1"><b>Regalo de la semana</b><small>${ok ? 'Rayos, y a veces un adorno exclusivo' : '¡Ya lo abriste! Volvé el lunes'}</small></div>${ok ? `<button class="btn limon brilla" data-act="regalo" data-t="semanal">Abrir</button>` : `<span class="btn chico gris">${ic('check')}</span>`}</div>`;
   p.innerHTML = h; p.scrollTop = sc;
+  if (de !== pct) requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('#p-regalos .cal-barra i'); if (b) b.style.width = pct + '%'; }));
+  calRecien = -1; calBarraDe = -1;
+}
+const enCont = (el) => { const r = el.getBoundingClientRect(), c = cont.getBoundingClientRect(); return [(r.left + r.width / 2 - c.left) / ESC.k, (r.top + r.height / 2 - c.top) / ESC.k]; };
+async function abrirCalendario(el) {
+  if (calAbriendo || !S || !regaloListo('diario')) return;
+  el = el || $('#p-regalos .dia.hoy'); calAbriendo = true;
+  try {
+    const r = S.regalos; if ((r.dia || 0) >= 7) r.dia = 0;
+    const i = r.dia || 0, [m, n] = CAL[i], ad = m === 'adorno' ? adornoCal() : '';
+    // 1) expectativa: el paquete tiembla y brilla
+    if (el) { el.classList.add('abre'); sfx('pop'); await wait(260); sfx('pop'); await wait(320); }
+    // 2) estallido: se abre, confeti y lo que ganaste vuela a tus monedas
+    evento('regalo'); r.diario = hoyStr(); r.dia = i + 1; calBarraDe = (i / 7) * 100; calRecien = i;
+    let html = '', extra = '', ico = 'regalo', btn = [{ t: '¡Gracias!', cls: '' }];
+    if (m === 'plata') { S.plata += n; ico = 'plata'; html = `<div class="recompensa">${ic('plata')} +${n}</div>`; }
+    else if (m === 'rayos') { S.rayos += n; ico = 'rayo'; html = `<div class="recompensa">${ic('rayo')} +${n}</div>`; }
+    else if (ad) {
+      S.adornos.tiene.push(ad); r.vueltas = (r.vueltas || 0) + 1; r.adCal = ''; r.adHecho = ad;
+      const img = thumbUno(ad); html = `<p><b>${ADORNOS[ad].n}</b> ya es tuyo</p>`; ico = img ? `<img src="${img}" alt="">` : ic('regalo');
+      btn = [{ t: '¡Ponérselo!', cls: 'limon' }, { t: 'Después', cls: 'gris2' }];
+    } else { S.rayos += 10; ico = 'rayo'; r.vueltas = (r.vueltas || 0) + 1; r.adHecho = ''; html = `<div class="recompensa">${ic('rayo')} +10</div>`; extra = '<p>¡Ya tenés todos los adornos!</p>'; }
+    if (el) {
+      el.classList.remove('abre'); el.classList.add('pum');
+      const [x, y] = enCont(el); confeti(x, y, 46, 1.1); chispas(x, y, 14, 46);
+      if (m === 'plata' || m === 'rayos') volar(x, y, Math.min(10, 4 + i), m === 'plata' ? 'plata' : 'rayos');
+    }
+    sfx(i === 6 ? 'evo' : 'nivel'); lluviaConfeti(i === 6 ? 90 : 36);
+    cambio(); pintarHUD();
+    await wait(380);
+    // 3) el premio grande y, al cerrar, el sello de "hecho" cae sobre el día
+    const tit = i === 6 ? '¡Semana completa!' : `¡Día ${i + 1}!`;
+    const res = await modal(`<div class="premio-cal ${ad ? 'ad' : ''}"><span class="giro"></span><span class="pi">${ad ? ico : ic(ico)}</span></div><h3>${tit}</h3>${html}${extra}${i < 6 ? `<p class="falta">Faltan ${6 - i} para el adorno del día 7</p>` : ''}`, btn);
+    if (ad && res.i === 0) equipar(ad);
+    pintarRegalos();
+  } finally { calAbriendo = false; }
 }
 async function abrirRegalo(t) {
+  if (t === 'diario') return abrirCalendario();
   if (!regaloListo(t)) return;
   evento('regalo');
-  const rng = mulberry(hash((t === 'diario' ? hoyStr() : semanaStr()) + (S.cuenta.codigo || 'x')));
-  let html = '', extra = '';
-  if (t === 'diario') {
-    S.regalos.diario = hoyStr();
-    if (rng() < 0.6) { const n = 40 + 10 * Math.floor(rng() * 9); S.plata += n; html = `<div class="recompensa">${ic('plata')} +${n}</div>`; sfx('moneda'); }
-    else { const n = 1 + Math.floor(rng() * 3); S.rayos += n; html = `<div class="recompensa">${ic('rayo')} +${n}</div>`; sfx('moneda'); }
-  } else {
-    S.regalos.semanal = semanaStr();
-    S.rayos += 5; html = `<div class="recompensa">${ic('rayo')} +5</div>`;
-    const libres = exclusivosLibres();
-    if (libres.length && rng() < 0.5) {
-      const id = libres[Math.floor(rng() * libres.length)];
-      S.adornos.tiene.push(id); extra = `<p>¡Y un adorno exclusivo: <b>${ADORNOS[id].n}</b>!</p>`; equipar(id);
-    }
-    sfx('nivel');
+  const rng = mulberry(hash(semanaStr() + (S.cuenta.codigo || 'x')));
+  let extra = '';
+  S.regalos.semanal = semanaStr();
+  S.rayos += 5; const html = `<div class="recompensa">${ic('rayo')} +5</div>`;
+  const libres = exclusivosLibres();
+  if (libres.length && rng() < 0.5) {
+    const id = libres[Math.floor(rng() * libres.length)];
+    S.adornos.tiene.push(id); extra = `<p>¡Y un adorno exclusivo: <b>${ADORNOS[id].n}</b>!</p>`; equipar(id);
   }
+  sfx('nivel');
   cambio(); pintarHUD(); pintarRegalos(); lluviaConfeti(40);
   await modal(`<div class="estrella-grande">${ic('regalo')}</div><h3>¡Regalo!</h3>${html}${extra}`, [{ t: '¡Gracias!', cls: '' }]);
 }
-const regaloAcc = { regalo: (d) => abrirRegalo(d.t) };
+const regaloAcc = { regalo: (d) => abrirRegalo(d.t), calAbrir: (d, el) => abrirCalendario(el) };
 /* ====================== juegos (15: 7 en pixel art y 8 en 3D, el catálogo está en juegos/indice.js) ====================== */
 // Pagan Plata según el puntaje, con tope diario (TOPE_PLATA_DIA). Los juegos nuevos se destraban con el nivel del JBuddy.
 let minijugando = false;
@@ -2574,6 +2748,42 @@ async function aparecerPet() {
 }
 /* ====================== animación de la mascota y bucle principal ====================== */
 let idleT = rnd(6, 10);
+// gestos (gestos.js): animaciones procedurales encima del cuerpo, con sus efectos (partículas, textos y sonidos)
+let ultGesto = '';
+function gesto(n) {
+  if (!P || !GESTOS[n] || (P.lie || 0) > 0.1 || S.stats.dormido) return false;
+  if (P.gesto && P.gesto.g.boca) P.abrir = false;
+  P.gesto = { g: GESTOS[n], n, t: 0, ev: 0 }; ultGesto = n; return true;
+}
+const EFECTO_GESTO = {
+  chispas: (r) => chispas(r.cx, r.y0 + r.h * 0.3, 8, 50),
+  confeti: (r) => { confeti(r.cx, r.y0 + r.h * 0.2, 34); sfx('pop'); },
+  jaja: (r) => { textoFx(r.cx - 28, r.y0, 'ja', '#ffe27a', 22); setTimeout(() => P && textoFx(P.rect.cx + 26, P.rect.y0 - 10, 'ja', '#ffe27a', 24), 220); },
+  sorpresa: (r) => { textoFx(r.cx + r.w * 0.3, r.y0 - 6, '!', '#ffd23f', 34); sfx('pop'); },
+  estira: (r) => textoFx(r.cx, r.y0 - 4, 'Mmmm', '#ffffff', 20),
+  bostezo: () => { const [x, y] = bocaPos(); textoFx(x + 30, y - 10, 'Aaah...', '#e8e0ff', 20); },
+  corazon: (r) => corazones(r.cx + r.w * 0.25, r.y0 + 20, 2),
+  achis: () => { const [x, y] = bocaPos(); nubecitas(x, y + 6, 8, Math.random() < 0.5 ? -1 : 1); textoFx(x, y - 22, '¡Achís!', '#ffffff', 26); sfx('patada'); },
+  brr: (r) => textoFx(r.cx, r.y0 - 4, 'Brrr', '#bfe6ff', 22),
+  mareo: (r) => orbitar(r.cx, r.y0 + 4, 3, Math.min(46, r.w * 0.45)),
+  gotas: (r) => { for (let i = 0; i < 12; i++) { const l = i % 2 ? 1 : -1; push({ k: 'circ', x: r.cx + l * r.w * rnd(0.25, 0.45), y: r.y0 + r.h * rnd(0.15, 0.7), vx: l * rnd(150, 340), vy: rnd(-230, -60), g: 950, r: rnd(2, 4), c: pick(['#bfe6ff', '#e8f6ff', '#9fd6ff']), life: 0.7, max: 0.7 }); } sfx('agua'); },
+};
+function aplicarGesto(pet, dt) {
+  const G = pet.gesto; pet.bob.rotation.x = 0; pet.gy = 0;
+  if (!G) return;
+  if (!G.pausa) G.t += dt; const u = Math.min(1, G.t / G.g.dur);
+  const o = { rx: 0, ry: 0, rz: 0, px: 0, py: 0, sx: 1, sy: 1 };
+  G.g.f(u, o);
+  const evs = G.g.ev || [];
+  while (G.ev < evs.length && u >= evs[G.ev][0]) { const f = EFECTO_GESTO[evs[G.ev][1]]; if (f && pet.rect) try { f(pet.rect); } catch { /* nada */ } G.ev++; }
+  if (G.g.boca && pet.boca) pet.abrir = u >= G.g.boca[0] && u < G.g.boca[1];
+  const a = pet.alto || 1;
+  pet.bob.rotation.x = o.rx; pet.bob.rotation.y += o.ry; pet.bob.rotation.z += o.rz;
+  pet.bob.position.x += o.px * a; pet.bob.position.y += o.py * a; pet.gy = o.py * a;
+  if (G.g.centro) { const c = a * 0.5; pet.bob.position.y += c * (1 - Math.cos(o.rx)); pet.bob.position.z -= c * Math.sin(o.rx); }
+  pet.bob.scale.x *= o.sx; pet.bob.scale.z *= o.sx; pet.bob.scale.y *= o.sy;
+  if (u >= 1) { pet.gesto = null; if (G.g.boca) pet.abrir = false; }
+}
 function animarPet(dt, t) {
   const pet = P, st = S.stats, dorm = !!st.dormido;
   pet.mixer.update(dt); animarIdle(pet, dt, t, dorm); corregirBrazos(pet, dt);
@@ -2597,6 +2807,7 @@ function animarPet(dt, t) {
   const dest = dorm && casa.hayCama ? casa.cama : { x: POS_PET.x, z: POS_PET.z };
   pet.root.position.x += (dest.x - pet.root.position.x) * Math.min(1, dt * 2.6); pet.root.position.z += (dest.z - pet.root.position.z) * Math.min(1, dt * 2.6);
   pet.bob.rotation.y = Math.sin(t * 34) * pet.wig;
+  aplicarGesto(pet, dt);
   if (pet.spin) pet.root.rotation.y += pet.spin * dt;
   else if (!bloqueo) { const ob = enMitad ? Math.sin(t * 0.8) * 0.55 : 0; pet.root.rotation.y += (ob - pet.root.rotation.y) * Math.min(1, dt * 3); }
   animarAdornos(pet, t);
@@ -2606,7 +2817,7 @@ function animarPet(dt, t) {
     if (pet.boca) pet.boca.scale.setScalar(pet.abrir ? 1 : 0);
   }
   sombraPet.position.set(pet.root.position.x + pet.lie * pet.alto * 0.12, 0.02 + (dorm && casa.hayCama ? 0.1 * pet.lie : 0), pet.root.position.z);
-  const k = 1 - clamp(pet.jy / 1.2, 0, 0.6), ex = 1 + pet.lie * (pet.alto / pet.ancho - 1) * 0.7;
+  const k = 1 - clamp((pet.jy + (pet.gy || 0)) / 1.2, 0, 0.6), ex = 1 + pet.lie * (pet.alto / pet.ancho - 1) * 0.7;
   sombraPet.scale.set(pet.ancho * 1.3 * k * ex * pet.root.scale.x, pet.ancho * 1.0 * k * pet.root.scale.x * (1 + pet.lie * 0.3), 1);
 }
 let tPrev = performance.now(), tSeg = 0;
@@ -2616,6 +2827,7 @@ function bucle(now) {
   if (document.hidden || !S || minijugando) return; // en un minijuego la casa queda quieta del todo: sólo dibuja el juego
   tSeg += dt;
   fxUpdate(dt);
+  if (bano) animarBano(dt, tSeg);
   const enCasa = (tabActual === 'casa' || enMitad) && !cineActivo && !minijugando;
   animarMonedas(dt);
   if (!enCasa || !P) { fxDraw(); post.ocioso(dt); return; }
@@ -2628,9 +2840,9 @@ function bucle(now) {
   if (dorm) { zzzT -= dt; if (zzzT <= 0) { zzzT = 1.3; zzz(P.rect.cx + P.rect.w * 0.15, P.rect.y0 + P.rect.h * 0.22); } }
   else if (!ocupado() && !modo && !bloqueo && !cineActivo) {
     idleT -= dt;
-    if (idleT <= 0) { idleT = rnd(9, 17); const q = Math.random(); if (q < 0.4) reproducir('saludar', { dur: 2.2 }); else if (q < 0.75) { P.jv = 4.2; P.jy = 0.001; P.sqv = 3; } else P.wig = 0.08; }
+    if (idleT <= 0 && !P.gesto) { idleT = rnd(7, 13); const q = Math.random(); if (q < 0.18) reproducir('saludar', { dur: 2.2 }); else if (q < 0.26) { P.jv = 4.2; P.jy = 0.001; P.sqv = 3; } else gesto(gestoSolo(S.stats, ultGesto)); }
   }
-  casa.sombra(dt, !!(P.act || P.jy > 0 || P.spin || P.wig > 0.01 || Math.abs(P.sq) > 0.02 || Math.abs(P.root.scale.x - 1) > 0.002 || (P.lie > 0.01 && P.lie < 0.99))); // las sombras no se recalculan cada cuadro
+  casa.sombra(dt, !!(P.act || P.gesto || P.jy > 0 || P.spin || P.wig > 0.01 || Math.abs(P.sq) > 0.02 || Math.abs(P.root.scale.x - 1) > 0.002 || (P.lie > 0.01 && P.lie < 0.99))); // las sombras no se recalculan cada cuadro
   post.render(); if (!TEST || Q.get('adapt')) post.vigilar();
   if (capPend) { const r = capPend; capPend = null; try { r(canvas.toDataURL('image/jpeg', 0.92)); } catch { r(null); } }
   fxDraw();
@@ -2652,7 +2864,7 @@ function mimosBoton() {
 }
 function regaloRapido() { // botón Regalo: abre el del día (o el de la semana); si ya están los dos, muestra el calendario
   if (bloqueo) return;
-  if (regaloListo('diario')) abrirRegalo('diario'); else if (regaloListo('semanal')) abrirRegalo('semanal'); else irTab('regalos');
+  if (regaloListo('diario')) { irTab('regalos'); setTimeout(() => abrirCalendario(), 450); } else if (regaloListo('semanal')) abrirRegalo('semanal'); else irTab('regalos');
 }
 canvas.addEventListener('pointerdown', (ev) => {
   if (bloqueo || !S || !P) return;
@@ -2780,7 +2992,7 @@ async function main() {
 }
 if (TEST || Q.get('dbg')) window.__jb = {
   get S() { return S; }, get P() { return P; }, subirHab, irTab, jugar, iniciarBano, enjuagar, dormir, despertar, evolucion, cinematica, decir, nuevoHuevo, comprarAd: (id) => tiendaAcc.comprarAd({ id }), equipar, desequipar, lanzarJuego, abrirJuegos, comerAnim, casa, renderer, post,
-  pedirFoto, repetirVoz, cara: (n, gorro) => caraNavidad(n, gorro), evento, asegurarTareas, darXP, armarCap, alMaximo, pintarAlbum, pintarHUD, cargarPet, confeti, reclamar, anim, cola: colaEv, sfx, aplicarDeco, aplicarLuz, tickStats, abrirRegalo, bajarServidor, ADORNOS, refrescarAdornos,
+  pedirFoto, repetirVoz, gesto, pose: (n, u) => { if (gesto(n)) { P.gesto.t = u * GESTOS[n].dur; P.gesto.pausa = true; P.gesto.ev = 99; } }, gestos: () => Object.keys(GESTOS), cara: (n, gorro) => caraNavidad(n, gorro), evento, asegurarTareas, darXP, armarCap, alMaximo, pintarAlbum, pintarHUD, cargarPet, confeti, reclamar, anim, cola: colaEv, sfx, aplicarDeco, aplicarLuz, tickStats, abrirRegalo, bajarServidor, ADORNOS, refrescarAdornos,
   clips: () => Object.keys(P.clips), get cam() { return camera; }, get scene() { return scene; }, get rect() { return P && P.rect; }, esp: espuma, asegurarCuenta, 
   subirYa: async () => { syncPend = true; await subir(); },
   corregirBrazos: (dt) => corregirBrazos(P, dt, true), reproducir, detenerClip,

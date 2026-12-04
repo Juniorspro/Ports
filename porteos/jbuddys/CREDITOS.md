@@ -12,7 +12,7 @@
 ## Íconos, comida y muebles 3D (diciembre)
 - `ui/iconos/*.png` (20, versión sin adornos navideños), `comida/*.png` (12 íconos) — generados con Rezona Lab (propios).
 - `comida/*.glb` (12 modelos de comida) y `casa/{sofa,estante,lampara,planta,baul,cama}.glb` — generados con Rezona Lab (propios), achicados con una herramienta propia (sólo textura de color en JPEG).
-- astronautas (`glb/astronauta_*.glb`, 5 JBuddys mini): del dueño (repo te-quiero-mucho), achicados con herramienta propia. Son la tripulación del meme «Jupiter Incident 2011» (Mateo O. Algo, el Comandante, Joe Bartolozzi, KreekCraft e IShowSpeed): muñequitos inspirados en ellos, uso personal.
+- astronautas (`glb/astronauta_*.glb`, 5 JBuddys mini): del dueño (repo te-quiero-mucho), achicados con herramienta propia. Son la tripulación del meme «Jupiter Incident 2011» (Mateo O. Algo, El Traidor, Joe Bartolozzi, KreekCraft e IShowSpeed): muñequitos inspirados en ellos, uso personal.
 - Voces de la charla y de lo que dicen solos: voces prearmadas de Gemini dirigidas con la forma de hablar de cada personaje (no se clona la voz de nadie).
 
 ## Música (diciembre): temas de Kevin MacLeod

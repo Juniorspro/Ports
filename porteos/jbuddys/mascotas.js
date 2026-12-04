@@ -173,7 +173,7 @@ export const MASCOTAS = [
  },
  {
   "id": "astronauta_serio",
-  "nombre": "Comandante",
+  "nombre": "El Traidor",
   "tipo": "humanoide",
   "fases": [
    "glb/astronauta_serio.glb",
