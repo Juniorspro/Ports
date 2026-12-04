@@ -82,7 +82,7 @@ function vozDe(id, txt) {
 function sonarBuf(o, id, g) {
   const c = ctx(); if (!c) return 0; if (c.resume) c.resume();
   const src = c.createBufferSource(), gn = c.createGain(), rate = tonoFn(id, o.tipo) || 1;
-  src.buffer = o.b; src.playbackRate.value = rate; gn.gain.value = 1; src.connect(gn).connect(c.destination); src.start();
+  src.buffer = o.b; src.playbackRate.value = rate; gn.gain.value = 1; src.connect(gn).connect(salida(c)); src.start();
   nodos.push(src); const d = o.b.duration / rate; empezar(g, d); return d;
 }
 let voces = [], vocesListas = false;
@@ -112,6 +112,13 @@ function elegirVoz(p) {
 
 const limpiar = (t) => String(t == null ? '' : t).replace(/<[^>]*>/g, ' ').replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 220);
 
+// salida de la voz: compresor + ganancia (la voz queda bien por encima de la música aunque el tema sea fuerte)
+const _bus = new WeakMap();
+function salida(c) {
+  let b = _bus.get(c); if (b) return b;
+  try { const comp = c.createDynamicsCompressor(), g = c.createGain(); comp.threshold.value = -22; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18; g.gain.value = 2.0; comp.connect(g).connect(c.destination); b = comp; } catch { b = c.destination; }
+  _bus.set(c, b); return b;
+}
 function ctx() {
   let c = null;
   try { c = ctxFn ? ctxFn() : null; } catch { c = null; }
@@ -126,7 +133,7 @@ const quitarTilde = (c) => ({ á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u', ü: '
 function balbucear(txt, p, mia) {
   const c = ctx(); if (!c) return 0;
   const sil = (txt.toLowerCase().match(/[aeiouáéíóúü]+|[.,;:!?¿¡…]+/g) || []).slice(0, 32);
-  const master = c.createGain(); master.gain.value = 0.55; master.connect(c.destination);
+  const master = c.createGain(); master.gain.value = 0.6; master.connect(salida(c));
   let t = c.currentTime + 0.03;
   const dur = 0.115 / p.vel, paso = 0.145 / p.vel;
   for (const s of sil) {

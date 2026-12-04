@@ -42,7 +42,7 @@ export const CREDITOS = [...Object.values(TEMAS), ...TEMAS_CINE].map((t) => ({ t
 
 const FADE = 1.6;     // segundos de crossfade entre temas
 const MAXV = 0.6;     // el volumen general 100 % equivale a esto (los temas vienen fuertes)
-const DUCK = 0.3;     // nivel de la música mientras habla el JBuddy
+const DUCK = 0.12;    // nivel de la música mientras habla el JBuddy (la voz siempre por encima)
 const MAX_PISTAS = 5; // audios cargados a la vez; los que no suenan se sueltan
 const pistas = new Map(); // id -> { id, a: Audio, v: 0..1 (mezcla actual), obj: 0|1, orden }
 let activa = true, volumen = 0.5, gesto = false, visible = typeof document === 'undefined' || !document.hidden, pausada = false;
