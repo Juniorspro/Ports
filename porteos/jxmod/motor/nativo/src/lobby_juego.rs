@@ -52,7 +52,7 @@ fn usables() -> Vec<([f32; 3], &'static str, &'static str)> {
     for (k, p) in lm::atriles().into_iter().enumerate() { v.push((p, "Entrar", ["Server 1: Duelo navideño", "Server 2: Build Battle navideño", "Server 3: Sala de los JBuddys"][k])); }
     let vm = (ZONAS[1].2 + ZONAS[1].3) / 2.0;
     for (u, dv, n) in [(-42.0f32, -36.0f32, "Fútbol"), (42.0, -36.0, "Básquet"), (-42.0, 36.0, "Tenis"), (42.0, 36.0, "Vóley")] {
-        let txt: &'static str = match n { "Fútbol" => "Fútbol: jugar 1v1, 2v2, 3v3 o mirar — muy pronto", "Básquet" => "Básquet: jugar o mirar — muy pronto", "Tenis" => "Tenis: jugar o mirar — muy pronto", _ => "Vóley: jugar o mirar — muy pronto" };
+        let txt: &'static str = match n { "Fútbol" => "Fútbol: jugar (1v1, 2v2, 3v3) o mirar", "Básquet" => "Básquet: jugar o mirar", "Tenis" => "Tenis: jugar o mirar", _ => "Vóley: jugar o mirar" };
         v.push((lm::zona_a_mundo(1, if u < 0.0 { -5.5 } else { 5.5 }, vm + dv, 0.0), "Cancha", txt)); }
     v.push((lm::zona_a_mundo(2, -86.0, 214.0, -10.4), "Poner video", "Cine: elegí un video de YouTube para la pantalla"));
     v.push((lm::zona_a_mundo(2, 62.0, 222.0 - 12.0, 0.0), "Pintar", "Casa de arte: pintar o competir — muy pronto"));
@@ -156,6 +156,7 @@ impl Juego {
         if usables().into_iter().nth(k).is_some_and(|u| u.2.starts_with("Server 1")) { self.pvp_entrar(); return true; }
         if usables().into_iter().nth(k).is_some_and(|u| u.2.starts_with("Server 2")) { self.obra_entrar(); return true; }
         if usables().into_iter().nth(k).is_some_and(|u| u.2.starts_with("Server 3")) { self.jbs_entrar(); return true; }
+        if let Some(c) = usables().into_iter().nth(k).filter(|u| u.1 == "Cancha").and_then(|u| ["Fútbol", "Básquet", "Tenis", "Vóley"].iter().position(|n| u.2.starts_with(n))) { self.can_usar(c); return true; }
         if usables().into_iter().nth(k).is_some_and(|u| u.1 == "Poner video") { self.med_abrir(true, crate::comun::paneles_juego::medios::PANT_BIT | CINE_ID); return true; }
         if let Some((_, _, dice)) = usables().into_iter().nth(k) { self.avisar(dice.to_string()); }
         true
