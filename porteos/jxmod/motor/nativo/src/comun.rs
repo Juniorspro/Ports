@@ -77,6 +77,7 @@ use herramientas::{Herramientas, Logica, Valor};
 #[path = "carga_juego.rs"] pub mod carga_juego;
 #[path = "arte_juego.rs"] pub mod arte_juego;
 #[path = "adornos.rs"] pub mod adornos;
+#[path = "carteles.rs"] pub mod carteles;
 // (JBuddy: la mascota que te sigue, con el código de la web)
 #[path = "jbuddy.rs"] pub mod jbuddy;
 #[path = "jb_voz.rs"] pub mod jb_voz;
@@ -1175,7 +1176,7 @@ impl Juego {
         aero::ESCALA.store(self.aj.menus, std::sync::atomic::Ordering::Relaxed);
         aero::dibujo::NAVIDAD.store(self.aj.navidad, std::sync::atomic::Ordering::Relaxed);
         unsafe { self.fv_paso(m); }
-        self.nav_piezas(); aero::dibujo::poner_reloj(self.ini.reloj);
+        self.nav_piezas(); self.carteles_piezas(); aero::dibujo::poner_reloj(self.ini.reloj);
         // (lo que llega de la tienda y de la Workshop también con el menú abierto)
         if self.ini.abierto { self.gmod_tienda_paso(); return self.ini_cuadro(m, w, h); }
         // (al cargar: primero un cuadro con el cartel de «Cargando…», y en el siguiente se arma el mapa, que tarda)
@@ -1920,7 +1921,8 @@ impl Juego {
         // (el aviso, arriba de los menús: lo que se acaba de elegir se ve)
         if let Some((a, ta)) = &self.aviso {
             // (como #aviso de la web: arriba, al 22 % del alto, letras de 13 px en una caja negra transparente)
-            if ta.elapsed().as_secs_f32() < 4.0 { let c = hud_web::css(wf, hf); let tt = 13.0 * c * 1.15; let an = l.ancho(tt, a); let (px, py) = (14.0 * c, 6.0 * c); let y = hf * 0.22;
+            let te = ta.elapsed().as_secs_f32();
+            if te < 4.0 && !carteles::aviso(l, a, wf / 2.0, hf * 0.28, hf * 0.125, wf * 0.92, te, 4.0) { let c = hud_web::css(wf, hf); let tt = 13.0 * c * 1.15; let an = l.ancho(tt, a); let (px, py) = (14.0 * c, 6.0 * c); let y = hf * 0.22;
                 l.caja(&mut u, (wf - an) / 2.0 - px, y, an + 2.0 * px, tt * 1.25 + 2.0 * py, 4.0 * c, [0.0, 0.0, 0.0, 0.55]); l.texto(&mut u, (wf - an) / 2.0, y + py + tt * 0.1, tt, bl, a); }
         }
         self.banco_hud(l, &mut u, wf, hf);
@@ -1939,7 +1941,7 @@ impl Juego {
         if self.mapa.is_some() { self.mjx_hud(l, &mut u, wf, hf, t); }
         let jg_tex = self.jg_hud(l, &mut u, wf, hf, t);
         let pj_tex = self.pjs_hud(l, &mut u, wf, hf, t);
-        let mut r = vec![(hud_web::TEX_HUD, ih), (TEX_LETRAS, u), (TEX_ICONOS, ic), (TEX_ARMAS, ia)]; r.extend(gm_tex); r.extend(jg_tex); r.extend(pj_tex); r.extend(self.arte_tandas(l, wf, hf)); r
+        let mut r = vec![(hud_web::TEX_HUD, ih), (TEX_LETRAS, u), (TEX_ICONOS, ic), (TEX_ARMAS, ia)]; r.extend(gm_tex); r.extend(jg_tex); r.extend(pj_tex); r.extend(self.arte_tandas(l, wf, hf)); r.extend(carteles::tandas()); r
     }
 
     /// la calidad, para el HUD

@@ -35,6 +35,12 @@ impl Juego {
         if self.aj.navidad { for (n, _) in aero::dibujo::PIEZAS.iter() { let k = format!("n:{n}"); match self.ini_foto(&k) { Some((id, w, h)) => v.push((*n, id, w, h)), None => { self.ini_pedir_foto(&k); } } } }
         aero::dibujo::poner_piezas(v);
     }
+    /// (cada cuadro) las piezas de los carteles (carteles.rs): pide las que faltan y le pasa las ya subidas
+    pub(crate) fn carteles_piezas(&mut self) {
+        let mut v = vec![];
+        for (n, ..) in carteles::CARTELES.iter() { let k = format!("c:{n}"); match self.ini_foto(&k) { Some((id, ..)) => v.push((*n, id)), None => { self.ini_pedir_foto(&k); } } }
+        carteles::poner_subidos(v);
+    }
     /// (cada cuadro, con el menú o jugando) arranca, cambia o suelta el video del fondo y trae su último cuadro
     pub(crate) unsafe fn fv_paso(&mut self, m: &mut Motor3d) {
         let ver = self.aj.navidad && self.ini.abierto && !self.ini.quieto && self.ini.nivel != Nivel::Quieto

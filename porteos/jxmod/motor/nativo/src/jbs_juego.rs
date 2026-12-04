@@ -80,6 +80,8 @@ pub struct Jbs {
     forzar: bool,
     /// cuándo mandé mi JBuddy (para que los demás lo vean)
     jb_env: f32,
+    /// la última ronda que se cobró (el oro y la victoria van una vez por ronda)
+    premio_ronda: u32,
 }
 
 fn hash(k: u32, s: u32) -> f32 { let mut h = k.wrapping_mul(2654435761) ^ s.wrapping_mul(40503); h ^= h >> 15; h = h.wrapping_mul(2246822519); h ^= h >> 13; (h & 0xffff) as f32 / 65536.0 }
@@ -158,6 +160,14 @@ impl Juego {
             self.avisar(format!("{}: {}", JUEGOS[e.juego].0, JUEGOS[e.juego].1));
         }
         if e.fase == FaseJ::Cuenta && yo.is_some() { self.jug.vel[0] = 0.0; self.jug.vel[2] = 0.0; }
+        // (terminó: mi puesto; con JBuddy vinculado, el oro y la victoria en el servidor —una vez por ronda—)
+        if e.fase == FaseJ::Fin && e.ronda != self.jbs.premio_ronda {
+            self.jbs.premio_ronda = e.ronda;
+            if let Some(i) = yo { let mio = e.pts.get(i).copied().unwrap_or(0); let puesto = 1 + e.pts.iter().filter(|&&q| q > mio).count();
+                if mio > 0 || e.jug.len() >= 2 { self.jb_partida(puesto, e.jug.len(), e.juego); } }
+        }
+        // (el ranking de la sala: al entrar y cada minuto; sin conexión, cada 15 s)
+        self.jb.rank_t += dt; if (self.jb.rank.is_empty() && self.jb.rank_t > 15.0) || self.jb.rank_t > 60.0 || (self.jb.rank.is_empty() && self.jb.rank_t > 1.0 && self.jb.rank_t - dt <= 1.0) { self.jb_pedir_rank(); }
         if e.fase == FaseJ::Jugando { if let Some(i) = yo { self.jbs_jugar(i, dt); } }
         self.jbs.empuje_cd = (self.jbs.empuje_cd - dt).max(0.0);
         // (sin armas: las manos)
@@ -363,7 +373,26 @@ impl Juego {
             FaseJ::Cuenta | FaseJ::Jugando => (format!("{}  ·  {}", JUEGOS[e.juego].0, { let s = (if e.fase == FaseJ::Cuenta { DURA[e.juego] } else { DURA[e.juego] - e.t }).max(0.0).ceil() as i32; format!("{}:{:02}", s / 60, s % 60) }), JUEGOS[e.juego].1.into()),
             FaseJ::Fin => ("Resultados".into(), JUEGOS[e.juego].0.into()),
         };
-        adornos::cartel_titulo(l, u, cx, y + hf * 0.015, th, &arriba, &sub, self.jbs.t, [0.36, 0.12, 0.5], 1.0);
+        if !carteles::dibujar(l, "jbuddy", cx, y + hf * 0.07, hf * 0.13, wf * 0.8, &[(arriba.as_str(), 0.46, bl), (sub.as_str(), 0.25, [1.0, 0.9, 0.97, 1.0])], 1.0, 1.0) {
+            adornos::cartel_titulo(l, u, cx, y + hf * 0.015, th, &arriba, &sub, self.jbs.t, [0.36, 0.12, 0.5], 1.0); }
+        // (el ranking de la sala, a la izquierda mientras no se juega)
+        if e.fase == FaseJ::Libre && !self.jb.rank.is_empty() {
+            let (x0, w) = (wf * 0.015, (wf * 0.3).min(hf * 0.75)); let hb = hf * 0.1; let y0 = hf * 0.27;
+            let fila = hf * 0.042; let n = self.jb.rank.len().min(8); let alto = fila * n as f32 + fila * 0.6;
+            adornos::cartel(l, u, x0, y0 + hb * 0.55, w, alto + hb * 0.45, self.jbs.t, [0.12, 0.08, 0.3], 0.92);
+            for (k, (nom, _m, nv, v, _p)) in self.jb.rank.iter().take(n).enumerate() {
+                let yy = y0 + hb * 0.95 + k as f32 * fila; let tt = fila * 0.62;
+                let medalla = [[1.0, 0.82, 0.2, 1.0], [0.85, 0.9, 1.0, 1.0], [0.95, 0.6, 0.35, 1.0]];
+                if k < 3 { l.disco(u, x0 + fila * 0.65, yy + fila * 0.42, fila * 0.34, medalla[k]); }
+                let pos = format!("{}", k + 1); l.texto(u, x0 + fila * 0.65 - l.ancho(tt * 0.9, &pos) / 2.0, yy + fila * 0.12, tt * 0.9, if k < 3 { [0.1, 0.05, 0.2, 1.0] } else { bl }, &pos);
+                let mut s = format!("{nom} · Nv {nv}"); while l.ancho(tt, &s) > w * 0.62 && s.chars().count() > 4 { s.pop(); }
+                l.texto(u, x0 + fila * 1.3, yy + fila * 0.12, tt, bl, &s);
+                let vs = format!("{v}"); l.texto(u, x0 + w - l.ancho(tt, &vs) - fila * 0.4, yy + fila * 0.12, tt, oro, &vs);
+            }
+            let sub2 = match self.jb.jx { Some((hoy, tope, vict)) => format!("Tu oro de hoy {hoy}/{tope} · ganaste {vict}"), None => "Ganá juegos: oro para tu JBuddy".into() };
+            if !carteles::dibujar(l, "logro", x0 + w / 2.0, y0 + hb * 0.3, hb, w * 1.05, &[("Ranking JBuddys", 0.46, oro), (sub2.as_str(), 0.24, bl)], 1.0, 1.0) {
+                adornos::titulo(l, u, x0 + w / 2.0, y0, hb * 0.3, oro, "Ranking JBuddys"); }
+        }
         // (los puntos, a la derecha)
         if e.fase != FaseJ::Libre {
             let t = hf * 0.03; let x0 = wf - wf * 0.22; let y0 = hf * 0.16;
@@ -377,11 +406,29 @@ impl Juego {
             FaseJ::Fin => Some((match e.gano { Some(g) => format!("¡Ganó {}!", e.jug.get(g).map(|x| self.jbs_nombre(x)).unwrap_or_default()), None => "Fin".into() }, "Volvés a la sala en unos segundos".into())),
             _ => None,
         };
+        let grande = match grande { Some((a, b)) if e.fase == FaseJ::Fin && carteles::dibujar(l, "logro", cx, hf * 0.38, hf * 0.2, wf * 0.85, &[(a.as_str(), 0.5, oro), (b.as_str(), 0.24, bl)], (e.t / 0.2).min(1.0) * ((FIN - e.t) / 0.4).clamp(0.0, 1.0), carteles::pop(e.t)) => None, g => g };
         if let Some((a, b)) = grande { let t = hf * if e.fase == FaseJ::Cuenta { 0.13 } else { 0.07 }; let yy = hf * 0.3; let an = l.ancho(t, &a).max(l.ancho(t * 0.32, &b));
             adornos::cartel(l, u, cx - an / 2.0 - t * 0.5, yy - t * 0.2, an + t, t * 1.9, self.jbs.t, [0.36, 0.12, 0.5], 1.0); adornos::titulo(l, u, cx, yy, t, oro, &a); l.texto(u, cx - l.ancho(t * 0.32, &b) / 2.0, yy + t * 1.08, t * 0.32, bl, &b); }
         // (el botón grande)
         let txt = if let Some(k) = self.jbs.cerca { Some(format!("Entrar: {}", JUEGOS[k].0)) } else if e.fase == FaseJ::Jugando && e.juego == 2 && self.jbs_yo().is_some() { Some(if self.jbs.empuje_cd > 0.0 { "…".into() } else { "Empujar".into() }) } else { None };
         if let Some(s) = txt { let r = Self::jbs_boton_geo(wf, hf); let t = r[3] * 0.36; let s = if l.ancho(t, &s) > r[2] * 0.92 { s.replace("Entrar: ", "") } else { s }; adornos::boton(l, u, r, &s, [0.2, 0.7, 0.3, 0.95]);
             if let Some(k) = self.jbs.cerca { let d = JUEGOS[k].1; let t2 = hf * 0.026; l.texto(u, cx - l.ancho(t2, d) / 2.0, r[1] - t2 * 1.6, t2, [1.0, 1.0, 0.85, 1.0], d); } }
+    }
+}
+
+impl Juego {
+    /// (pruebas en la compu) poner en escena los carteles: «zona» (entrar a la zona Social del lobby), «sala» (la sala de los
+    /// JBuddys con el ranking) o «fin» (el final de un juego que ganaste)
+    pub fn carteles_prueba(&mut self, modo: &str) {
+        match modo {
+            "zona" => { let p = super::lobby_mapa::zona_a_mundo(2, 0.0, super::lobby_mapa::ZONAS[2].2 + 12.0, 1.2); if let Some(mp) = self.mapa.as_ref() { self.jug.aparecer(&mp.mundo, p, None); } }
+            "sala" | "fin" => {
+                self.jbs.on = true;
+                self.jb.rank = vec![("Messi".into(), "messi".into(), 7, 12, 20), ("Kitty".into(), "hello_kitty".into(), 5, 9, 15), ("Pusheen".into(), "pusheen".into(), 4, 6, 11), ("Rick".into(), "rick".into(), 3, 4, 9), ("Steve".into(), "steve_minecraft".into(), 2, 2, 6)];
+                self.jb.jx = Some((9, 20, 4)); self.jb.rank_t = 0.0;
+                if modo == "fin" { self.jbs.e = EstadoJ { ronda: 7, fase: FaseJ::Fin, t: 0.6, jug: vec![self.en_red.red.id.clone(), "beto".into()], pts: vec![14, 8], gano: Some(0), ..Default::default() }; self.jbs.premio_ronda = 7; }
+            }
+            _ => {}
+        }
     }
 }

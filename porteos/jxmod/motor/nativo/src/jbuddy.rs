@@ -87,6 +87,10 @@ const PREMIOS: [&str; 6] = ["una pegatina exclusiva", "un abrazo", "una foto jun
 pub struct Jb {
     /// ya se leyó jbuddy.json
     cargado: bool,
+    /// el ranking de la sala de los JBuddys (nombre, mascota, nivel, victorias, partidas) y hace cuánto se pidió
+    pub rank: Vec<(String, String, u32, u32, u32)>, pub rank_t: f32,
+    /// lo último que ganó en JXMod (oro de hoy, el tope y las victorias), para el cartel de la sala
+    pub jx: Option<(u32, u32, u32)>,
     /// el código vinculado (guardado) y el que se está probando (todavía no se sabe si existe)
     pub codigo: String, tentativa: String,
     pub regalos: u32,
@@ -189,6 +193,21 @@ impl Juego {
         let tx = self.gmod.tx.clone();
         std::thread::spawn(move || { let r = h(&url).and_then(|(c, b)| if c == 200 { Ok(b) } else { Err(format!("HTTP {c}")) }); let _ = tx.send((clave, r)); });
     }
+    /// un POST en otro hilo (con el http de la red); la respuesta vuelve por `jb_llego` con esa clave
+    fn jb_post(&mut self, clave: String, url: String, cuerpo: String) {
+        let Some(h) = self.soc.http.clone().or_else(|| self.en_red.puente.as_ref().and_then(|p| p.http.clone())) else { self.avisar("Sin conexión: probá de nuevo".into()); return };
+        let tx = self.gmod.tx.clone();
+        std::thread::spawn(move || { let r = h("POST", &url, &[("Content-Type".to_string(), "application/json".to_string())], Some(&cuerpo)).and_then(|(c, b)| if c == 200 { Ok(b.into_bytes()) } else { Err(format!("HTTP {c}")) }); let _ = tx.send((clave, r)); });
+    }
+    /// el ranking de la sala (los que más ganaron con su JBuddy en JXMod)
+    pub(crate) fn jb_pedir_rank(&mut self) { self.jb.rank_t = 0.0; self.jb_get("jb:rank".into(), format!("{URL_JB}api/ranking")); }
+    /// terminó un juego de la sala de los JBuddys: el puesto (1 = ganó) entre `n` jugadores. Con JBuddy vinculado, el servidor le
+    /// da oro (3, 2 o 1 a los tres primeros si eran 2 o más; 1 al que juega solo y suma algo; hasta 20 por día) y anota la victoria
+    pub(crate) fn jb_partida(&mut self, puesto: usize, n: usize, juego: usize) {
+        if self.jb.codigo.is_empty() { if puesto == 1 && n >= 2 { self.avisar("¡Ganaste! Vinculá tu JBuddy (barra de abajo) y gana oro para la app".into()); } return; }
+        let c = self.jb.codigo.clone();
+        self.jb_post("jb:jx".into(), format!("{URL_JB}api/jx/{c}"), json!({ "p": puesto, "n": n, "j": juego }).to_string());
+    }
     /// el botón «JBuddy» de la barra: pedir el código (el de ahora de entrada)
     pub(crate) fn jb_abrir_codigo(&mut self) {
         let ini = self.jb.codigo.clone();
@@ -212,6 +231,26 @@ impl Juego {
     }
     /// lo que llegó del servidor: la info (jb:info:CÓDIGO) o un GLB (jb:glb:ARCHIVO)
     pub(crate) fn jb_llego(&mut self, c: &str, r: Result<Vec<u8>, String>) {
+        if c == "rank" {
+            if let Some(v) = r.ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
+                self.jb.rank = v["top"].as_array().map(|a| a.iter().take(10).map(|x| (x["n"].as_str().unwrap_or("JBuddy").chars().take(18).collect(), x["m"].as_str().unwrap_or("").to_string(), x["nv"].as_u64().unwrap_or(1) as u32, x["v"].as_u64().unwrap_or(0) as u32, x["p"].as_u64().unwrap_or(0) as u32)).collect()).unwrap_or_default();
+            }
+            return;
+        }
+        if c == "jx" {
+            match r.ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
+                Some(v) => {
+                    let (g, hoy, tope, vict) = (v["ganado"].as_u64().unwrap_or(0) as u32, v["hoy"].as_u64().unwrap_or(0) as u32, v["tope"].as_u64().unwrap_or(20) as u32, v["vict"].as_u64().unwrap_or(0) as u32);
+                    self.jb.jx = Some((hoy, tope, vict));
+                    let n = if self.jb.nombre.is_empty() { "Tu JBuddy".to_string() } else { self.jb.nombre.clone() };
+                    if g > 0 { self.avisar(format!("¡{n} ganó +{g} de oro! Hoy: {hoy}/{tope} · lo ves en la app JBuddys")); }
+                    else if hoy >= tope { self.avisar(format!("{n} ya juntó el oro de hoy ({tope}): mañana hay más")); }
+                    self.jb_pedir_rank();
+                }
+                None => self.avisar("Sin conexión: el oro de esta partida no se pudo guardar".into()),
+            }
+            return;
+        }
         if let Some(cod) = c.strip_prefix("info:") {
             let nuevo = cod == self.jb.tentativa; if !nuevo && cod != self.jb.codigo { return; }
             let b = match r { Ok(b) => b, Err(e) => { self.avisar(if e == "HTTP 404" { "Ese código no existe".into() } else { "Sin conexión: probá de nuevo".into() }); if nuevo { self.jb.tentativa.clear(); } return; } };
@@ -611,14 +650,15 @@ impl Juego {
         // (el nombre: cada vez más chico con la distancia)
         let tam = (hf * 0.045 * (4.5 / d.max(2.0))).clamp(hf * 0.02, hf * 0.04); let txt = format!("{} · Nv {}", self.jb.nombre, self.jb.nivel); let an = l.ancho(tam, &txt);
         let fade = ((12.0 - d) / 3.0).clamp(0.0, 1.0);
-        l.caja(u, x - an / 2.0 - tam * 0.6, y - tam * 1.45, an + tam * 1.2, tam * 1.4, tam * 0.7, [0.04, 0.12, 0.3, 0.55 * fade]);
-        l.texto(u, x - an / 2.0, y - tam * 1.37, tam, [1.0, 1.0, 1.0, fade], &txt);
+        if !carteles::dibujar(l, "jbuddy", x, y - tam * 0.9, tam * 2.7, wf * 0.7, &[(txt.as_str(), 0.55, [1.0, 1.0, 1.0, 1.0])], fade, 1.0) {
+            l.caja(u, x - an / 2.0 - tam * 0.6, y - tam * 1.45, an + tam * 1.2, tam * 1.4, tam * 0.7, [0.04, 0.12, 0.3, 0.55 * fade]);
+            l.texto(u, x - an / 2.0, y - tam * 1.37, tam, [1.0, 1.0, 1.0, fade], &txt); }
         // (el globo: aparece con un saltito y se va de a poco)
         let Some((t, seg)) = self.jb.dice.as_ref() else { return };
         let a = ((4.0 - seg) / 0.4).clamp(0.0, 1.0); let pop = (seg / 0.18).min(1.0); let pop = 1.0 + (1.0 - pop) * -0.35;
         let tb = (hf * 0.036 * pop).max(8.0); let maxw = (wf * 0.34).max(tb * 8.0); let ls = renglones(l, tb, t, maxw);
         let an = ls.iter().map(|s| l.ancho(tb, s)).fold(0.0f32, f32::max); let h = tb * 1.25 * ls.len() as f32 + tb * 0.7; let w = an + tb * 1.2;
-        let (bx, by) = ((x - w / 2.0).clamp(4.0, (wf - w - 4.0).max(4.0)), y - tam * 1.6 - tb * 0.55 - h);
+        let (bx, by) = ((x - w / 2.0).clamp(4.0, (wf - w - 4.0).max(4.0)), y - tam * 2.4 - tb * 0.55 - h);
         l.caja(u, bx - 2.0, by - 2.0, w + 4.0, h + 4.0, tb * 0.65, [0.1, 0.25, 0.55, 0.55 * a]);
         l.caja(u, bx, by, w, h, tb * 0.6, [1.0, 1.0, 1.0, 0.96 * a]);
         // (la colita: una punta que baja hacia la mascota)

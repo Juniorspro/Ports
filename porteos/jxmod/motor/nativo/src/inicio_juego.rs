@@ -163,6 +163,7 @@ impl Juego {
         if let Some(o) = k.strip_prefix("b:") { let (w, h, px) = self.ini_foto_px(o)?; return Some(aero::desenfocar(w, h, px)); }
         let b = if let Some(n) = k.strip_prefix("a:") { self.ini_leer(n)? }
             else if let Some(n) = k.strip_prefix("n:") { aero::dibujo::pieza_bytes(n)?.to_vec() }
+            else if let Some(n) = k.strip_prefix("c:") { carteles::bytes(n)?.to_vec() }
             else if let Some(n) = k.strip_prefix("i:") { let p = self.paq.as_ref()?; let id = p.d["ico"][n].as_str()?; p.parte(&format!("i:{id}"))?.to_vec() }
             // (el logo: el tuyo —Ajustes → Tu logo, logo.png en los datos— o el de JXMod)
             else if k == "logo" { self.datos.as_ref().and_then(|d| std::fs::read(d.join("logo.png")).ok()).unwrap_or_else(|| include_bytes!("../activos/logo_jxm_nuevo.webp").to_vec()) }
@@ -372,7 +373,7 @@ impl Juego {
         let mut r = r;
         if let Some(at) = self.ini.rec.atlas.take() { let mut ico = std::mem::take(&mut self.ini.rec.ico); let mut gl = std::mem::take(&mut self.ini.rec.gl);
             { let mut p = Pincel::nuevo(&at, &mut ico, &mut gl); let f = (0.034 * h).clamp(14.0, 18.0);
-              if let Some((a, ta)) = &self.aviso { let t = ta.elapsed().as_secs_f32(); if t < 4.0 { let k = (t / 0.2).min(1.0) * ((4.0 - t) / 0.3).min(1.0);
+              if let Some((a, ta)) = &self.aviso { let t = ta.elapsed().as_secs_f32(); if t < 4.0 && !carteles::aviso_pincel(&mut p, a, w / 2.0, h * 0.66, (h * 0.11).min(w * 0.09), (w * 0.92).min(1100.0), t, 4.0) { let k = (t / 0.2).min(1.0) * ((4.0 - t) / 0.3).min(1.0);
                   let rs = at.renglones(Cara::S4, f, 0.0, a, (w * 0.7).min(620.0)); let ancho = rs.iter().map(|x| at.ancho(Cara::S4, f, 0.0, x)).fold(0.0f32, f32::max); let lh = f * 1.4;
                   let (cw, ch) = (ancho + f * 3.0, rs.len() as f32 * lh + f * 1.4); let (x0, y0) = ((w - cw) / 2.0, h * 0.62);
                   // (como los globos de aviso de Vista: blanco a celeste, el borde gris, la sombra suave y el texto oscuro)

@@ -269,3 +269,5 @@ Los mapas (`RB_Flatgrass`, `RB_Construct`) son los de la sección de Garry's Mod
 |---|---|
 | Mapas de Half-Life 2 Deathmatch (`dm_resistance`, `dm_lostvillage`) con sus materiales y modelos de HL2 para probar la calidad Definitivo y para uso personal del dueño (un `.gma` que no se publica) | rip: Half-Life 2 / HL2 Deathmatch (Valve), de la copia de Garry's Mod 10 en archive.org (`herramientas/hl2_addon.py` baja sólo lo que usa cada mapa; `herramientas/armar_gma.py` arma el addon); fuera del repo (`/tmp/claude-0/hl2_addons`) |
 | La tabla de física de los materiales (fricción, elasticidad y densidad de cada `$surfaceprop`) en `motor/juego/src/superficies.rs` | Los números de `scripts/surfaceproperties.txt` y `surfaceproperties_hl2.txt` de Half-Life 2 (Valve), de la misma copia de GMod 10 |
+
+- Carteles del juego (motor/nativo/activos/carteles: aviso, alerta, regalo, misión, listo, error, logro, nuevo, chat, zona, mod y JBuddy): hechos con Rezona AI para JXMod (propios).

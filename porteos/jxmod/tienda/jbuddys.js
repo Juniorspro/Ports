@@ -6,6 +6,8 @@
 //   PUT  /jb/api/estado            Authorization: Bearer <token>, { datos }  (hasta 64 KB)
 //   GET  /jb/api/estado            Authorization: Bearer <token> → { datos }
 //   GET  /jb/api/codigo/<CODIGO>   → lo que JXMod necesita: la mascota activa, las que tiene y la decoración
+//   POST /jb/api/jx/<CODIGO>       { p: puesto, n: jugadores, j: juego } → oro ganado en la sala de los JBuddys de JXMod (tope diario)
+//   GET  /jb/api/ranking           → { top: [{ n, m, nv, v, p, o }] } los 10 con más victorias en JXMod
 //   PUT  /jb/api/cap               Authorization: Bearer <token>, cuerpo JPEG (hasta 300 KB) → la foto del JBuddy para el /cap del bot
 //   GET  /jb/api/cap/<clave>.jpg   → esa foto (la clave es al azar, no dice de quién es)
 //   POST /jb/api/google           Authorization: Bearer <sesión de Google de /api/cuenta>, X-JB-Token: <token viejo de este
@@ -27,6 +29,13 @@ const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-JB-Token', 'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS } });
 
+const TOPE_JX = 20;
+let tablaJxLista = false;
+async function tablaJx(env) {
+  if (tablaJxLista) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS jb_jx (codigo TEXT PRIMARY KEY, dia TEXT, hoy INTEGER, vict INTEGER, part INTEGER, oro INTEGER, t INTEGER)').run();
+  tablaJxLista = true;
+}
 let tablaLista = false;
 async function tabla(env) {
   if (tablaLista) return;
@@ -143,6 +152,34 @@ async function api(req, env, r) {
       await env.DB.prepare('UPDATE jb_duenos SET datos = ?, cambiado = ? WHERE id = ?').bind(JSON.stringify(o.datos), Date.now(), d.id).run();
       return json({ ok: true });
     }
+  }
+  // JXMod: lo que gana el JBuddy en la sala de los JBuddys del lobby (puesto p entre n jugadores, juego j): oro para la app
+  // (3, 2 y 1 a los tres primeros si eran 2 o más; 1 al que juega solo; hasta TOPE_JX por día y una partida por minuto) y la
+  // cuenta de victorias para el ranking. El oro se suma en sus datos (la app lo trae con bajarServidor)
+  const mj = r.match(/^jx\/([A-Za-z0-9]{6})$/);
+  if (mj && req.method === 'POST') {
+    const cod = mj[1].toUpperCase(); let b = {}; try { b = await req.json(); } catch (e) { b = {}; }
+    const n = Math.max(1, Math.min(8, b.n | 0 || 1)), p = Math.max(1, Math.min(9, b.p | 0 || 9));
+    const d = await env.DB.prepare('SELECT id FROM jb_duenos WHERE codigo = ?').bind(cod).first(); if (!d) return json({ error: 'codigo' }, 404);
+    await tablaJx(env);
+    const ahora = Date.now(), dia = new Date(ahora).toISOString().slice(0, 10);
+    const f = (await env.DB.prepare('SELECT * FROM jb_jx WHERE codigo = ?').bind(cod).first()) || { dia, hoy: 0, vict: 0, part: 0, oro: 0, t: 0 };
+    const hoy = f.dia === dia ? f.hoy | 0 : 0;
+    if (ahora - (f.t | 0) < 45000) return json({ ganado: 0, hoy, tope: TOPE_JX, vict: f.vict | 0, part: f.part | 0, espera: true });
+    const gana = n >= 2 ? [0, 3, 2, 1][p] || 0 : (p === 1 ? 1 : 0), dar = Math.max(0, Math.min(gana, TOPE_JX - hoy));
+    const vict = (f.vict | 0) + (n >= 2 && p === 1 ? 1 : 0), part = (f.part | 0) + 1;
+    await env.DB.prepare('INSERT INTO jb_jx (codigo, dia, hoy, vict, part, oro, t) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(codigo) DO UPDATE SET dia = excluded.dia, hoy = excluded.hoy, vict = excluded.vict, part = excluded.part, oro = excluded.oro, t = excluded.t')
+      .bind(cod, dia, hoy + dar, vict, part, (f.oro | 0) + dar, ahora).run();
+    if (dar) await env.DB.prepare("UPDATE jb_duenos SET datos = json_set(CASE WHEN json_valid(datos) THEN datos ELSE '{}' END, '$.oro', COALESCE(json_extract(CASE WHEN json_valid(datos) THEN datos ELSE '{}' END, '$.oro'), 0) + ?), cambiado = ? WHERE codigo = ?").bind(dar, ahora, cod).run();
+    return json({ ganado: dar, hoy: hoy + dar, tope: TOPE_JX, vict, part });
+  }
+  // el ranking de la sala de los JBuddys: los 10 con más victorias (el nombre y el nivel de su mascota; nada de la cuenta)
+  if (r === 'ranking') {
+    await tablaJx(env);
+    const { results } = await env.DB.prepare('SELECT j.vict, j.part, j.oro, d.datos FROM jb_jx j JOIN jb_duenos d ON d.codigo = j.codigo WHERE j.part > 0 ORDER BY j.vict DESC, j.oro DESC, j.part ASC LIMIT 10').all();
+    const top = (results || []).map((x) => { const s = resumen(x.datos), m = s.mascotas.find((q) => q.id === s.activa) || s.mascotas[0] || {};
+      return { n: m.nombre || 'JBuddy', m: m.id || '', nv: m.nivel || 1, v: x.vict | 0, p: x.part | 0, o: x.oro | 0 }; });
+    return new Response(JSON.stringify({ top }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=30', ...CORS } });
   }
   const m = r.match(/^codigo\/([A-Za-z0-9]{6})$/);
   if (m && req.method === 'GET') {

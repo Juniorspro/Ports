@@ -265,7 +265,9 @@ impl Juego {
         let (nombre, sub) = match self.lob.zona { Some(z) => (ZONAS[z].0, ["Subí la colina: los servers", "Fútbol, básquet, tenis y vóley", "Cine, arte, juegos, escuela y música", "Armas y construcción: todos contra todos", "Los mejores de cada juego"][z]), None => ("JXM Lobby", "Elegí un portal") };
         let ct = self.lob.zona_t; let a = if ct < 0.4 { ct / 0.4 } else if ct < 3.2 { 1.0 } else { (1.0 - (ct - 3.2) / 0.6).max(0.0) };
         if a > 0.0 { let tam = hf * 0.065; let an = l.ancho(tam, nombre).max(l.ancho(tam * 0.45, sub)); let y = hf * 0.1 - (1.0 - a) * hf * 0.05;
-            let _ = an; adornos::cartel_titulo(l, u, wf / 2.0, y, tam, nombre, sub, self.lob.t, [0.07, 0.3, 0.6], a); }
+            let _ = an; let (aa, esc, _) = carteles::vida(ct, 3.8);
+            if !carteles::dibujar(l, "zona", wf / 2.0, hf * 0.15, hf * 0.15, wf * 0.9, &[(nombre, 0.5, [1.0, 1.0, 1.0, 1.0]), (sub, 0.27, [0.78, 1.0, 0.96, 1.0])], aa, esc) {
+                adornos::cartel_titulo(l, u, wf / 2.0, y, tam, nombre, sub, self.lob.t, [0.07, 0.3, 0.6], a); } }
         // (los carteles de los trofeos)
         if self.lob.zona == Some(4) { for (k, p) in lm::carteles_trofeos().into_iter().enumerate() {
             let Some((x, y, d)) = self.lobby_a_pantalla(p, wf, hf) else { continue }; if d > 40.0 { continue; }

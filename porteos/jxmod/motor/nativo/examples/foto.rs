@@ -133,6 +133,9 @@ fn main() {
         // (JXM_ZS: la zona Social del lobby —arte, votar, piano, guitarra, bateria, instrumentos, autos—)
         if let Ok(t) = std::env::var("JXM_CARGA") { j.carga_prueba(t.parse().unwrap()); }
         if let Ok(z) = std::env::var("JXM_ZS") { if z == "autos" { j.aut_prueba(); } else { j.zs_prueba(&z); } }
+        // (JXM_CARTELES: zona, sala o fin; JXM_AVISOS="texto|texto": una foto de cada aviso con su cartel)
+        if let Ok(c) = std::env::var("JXM_CARTELES") { j.carteles_prueba(&c); }
+        if let Ok(a) = std::env::var("JXM_AVISOS") { paso(&mut j, &mut m, 3); for (k, t) in a.split('|').enumerate() { j.avisar(t.into()); paso(&mut j, &mut m, 14); foto(&mut m, &format!("aviso_{k}")); } }
         let pre = std::env::var("JXM_PRE").unwrap_or("vista".into());
         for (k, v) in vs.split(';').enumerate() {
             let n: Vec<f32> = v.split(',').map(|x| x.trim().parse().unwrap()).collect();
