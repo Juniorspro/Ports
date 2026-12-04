@@ -393,6 +393,7 @@ impl Juego {
             }
             None => {}
         }
+        self.arte_pantallas(m, &mut v);
         m.poner_pantallas(v);
     }
     /// se sale de la partida o se arma otro mapa: se apagan todas las teles y las radios de la partida (la música del menú

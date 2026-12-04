@@ -27,6 +27,8 @@ impl Motor3d {
     /// (la tele) el brillo del centro de una textura externa (None: no se pudo medir)
     pub unsafe fn brillo_externa(&mut self, tex: u32) -> Option<f32> { match self { Motor3d::Gl(m, _) => jxmotor::gpu::brillo_externa(&m.gl, tex, true), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = tex; None }, Motor3d::Gl2(m, _) => jxmotor::gpu::brillo_externa(&m.gl, tex, false) } }
     pub unsafe fn textura_externa(&mut self) -> u32 { match self { Motor3d::Gl(m, _) => m.textura_externa(), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => 0, Motor3d::Gl2(m, _) => m.textura_externa() } }
+    /// el nombre de GL de una textura cargada (subir_tex) con su id, para una Pantalla (0: no está o Vulkan)
+    pub fn tex_nombre(&self, id: i64) -> u32 { match self { Motor3d::Gl(m, _) => m.tex_nombre(id), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = id; 0 }, Motor3d::Gl2(m, _) => m.tex_nombre(id) } }
     /// (pruebas) una textura común con la primera fila arriba
     pub unsafe fn textura_comun(&mut self, w: u32, h: u32, px: &[u8]) -> u32 { match self { Motor3d::Gl(m, _) => m.textura_comun(w, h, px), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => 0, Motor3d::Gl2(m, _) => m.textura_comun(w, h, px) } }
     /// una vista a textura (render targets de GMod; OpenGL 3 y 2, Vulkan no la dibuja)

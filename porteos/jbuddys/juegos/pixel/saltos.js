@@ -52,6 +52,7 @@ export const jugar = (args) => ejecutar(args, {
   ayuda: ['Rebotás solo. Arrastrá el dedo para moverte de lado.', 'Las nubes grises se rompen y los resortes te lanzan muy alto.'],
   plata: (p) => p / 26,
   metas: [90, 260, 520],
+  luz: { sol: [150, 60], radio: 170, tono: '#fff6d8', rayos: 8, largo: 360 },
   crear(M) {
     const sN = nubeG('w', 'l'), sM = nubeG('l', 's', false, 'b'), sR = nubeG('e', 'a', true, 'm'), sRes = resorte(), sResC = resorteC();
     const banco1 = bancoNubes(M, 7, 420, [40, 70]), banco2 = bancoNubes(M, 19, 520, [70, 110]);

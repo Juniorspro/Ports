@@ -1856,6 +1856,8 @@ impl Motor {
         gl.bind_texture(0x8D65, None); t.0.get()
     }
     /// (pruebas) una textura común con la primera fila arriba
+    /// el nombre de GL de una textura cargada con su id (0 si no está): para ponerla en una Pantalla
+    pub fn tex_nombre(&self, id: i64) -> u32 { self.texs.get(&id).map(|t| t.t.0.get()).unwrap_or(0) }
     pub unsafe fn textura_comun(&mut self, w: u32, h: u32, px: &[u8]) -> u32 { textura(&self.gl, w, h, px, false, false).0.get() }
     /// las pantallas con video: un rectángulo con su textura, sin luz, un pelito adelante de la cara de la pantalla
     unsafe fn dibujar_pantallas(&mut self, vp: &M4) {

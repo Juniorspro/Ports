@@ -57,6 +57,7 @@ export const jugar = (args) => ejecutar(args, {
   ayuda: ['Mantené apretado para bajar el anzuelo, soltá para subirlo.', 'Cuando pique un pez, tocá justo en lo verde de la barra.'],
   plata: (p) => p / 10,
   metas: [110, 280, 560],
+  luz: { sol: [132, 42], radio: 150, tono: '#fff1d6', rayos: 7, largo: 280, bruma: [150, 18, '#e8f6ff'] },
   crear(M) {
     const cieloD = cielo(['s', mezcla('s', 'l', .2), mezcla('s', 'l', .4), mezcla('s', 'l', .6), mezcla('s', 'l', .8), 'l', mezcla('l', 'c', .4), mezcla('l', 'c', .7), mezcla('l', 'c', .9)]);
     const cieloT = cielo([mezcla('B', 'p', .3), mezcla('m', 'b', .3), 'm', mezcla('m', 'i', .5), 'i', mezcla('i', 'o', .5), 'o', mezcla('o', 'y', .4), mezcla('y', 'c', .5)]);

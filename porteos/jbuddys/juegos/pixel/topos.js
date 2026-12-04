@@ -18,7 +18,21 @@ function suelo(amanecer) {
   for (let i = 0; i < W; i++) { const h = 16 + Math.sin(i / 21) * 8 + Math.sin(i / 8) * 2; R(x, tn(mezcla('f', 's', .5)), i, Math.round(104 - h), 1, h); R(x, tn(mezcla('f', 's', .2), .2), i, Math.round(104 - h * .55), 1, h * .55); }
   for (let k = 0; k < 8; k++) { const tx = 8 + k * 23 + Math.floor(r() * 8); R(x, 'k', tx - 1, 85, 10, 14); R(x, tn(PAL.G, .2), tx, 90, 8, 12); R(x, tn(PAL.g, .2), tx + 1, 86, 6, 5); R(x, tn(PAL.g, .2), tx - 1, 91, 10, 6); if (k % 3 === 0) { R(x, 'r', tx + 2, 92, 2, 2); R(x, 'r', tx + 6, 95, 2, 2); } }
   R(x, tn(PAL.f, .12), 0, 104, W, H - 104);
-  for (let j = 104; j < H; j += 16) { x.fillStyle = (j / 16) % 2 ? mezcla('f', 'n', .25) : PAL.f; if (amanecer) x.fillStyle = tn(x.fillStyle, .12); x.fillRect(0, j, W, 16); }
+  // (el pasto con profundidad: más claro y con bruma al fondo, más saturado adelante; franjas de cortadora en diagonal y
+  // tramado de píxel entre los tonos)
+  { const hx = (c0) => { const h = (PAL[c0] || c0).replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16)); };
+    const lejos = hx(tn(mezcla('n', 'l', .35), .12)), cercaC = hx(tn(mezcla('f', 'g', .45), .12)), claro = hx(tn(mezcla('n', 'f', .4), .12));
+    const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], y0 = 104, img = x.createImageData(W, H - y0), d = img.data;
+    for (let y = y0; y < H; y++) for (let i = 0; i < W; i++) { const k = (y - y0) / (H - y0), b = (B[(y & 3) * 4 + (i & 3)] + .5) / 16;
+      const q = Math.min(1, Math.floor(k * 6 + b) / 6), fr = Math.floor((i + (y - y0) * .55) / 18) % 2, base = lejos.map((v, n) => v + (cercaC[n] - v) * q);
+      const col = fr && b < .55 ? base.map((v, n) => v + (claro[n] - v) * .35) : base; const o = ((y - y0) * W + i) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; }
+    x.putImageData(img, 0, y0);
+    // (matas de pasto que crecen hacia adelante, piedritas y tréboles)
+    for (let k = 0; k < 320; k++) { const py = 110 + Math.floor(r() * (H - 112)), px = Math.floor(r() * W), e = (py - 104) / (H - 104), al = 1 + Math.round(e * 3);
+      for (let b2 = -1; b2 <= 1; b2++) R(x, b2 ? tn(PAL.g, .12) : tn(PAL.G, .12), px + b2 * (e > .5 ? 2 : 1), py - al + Math.abs(b2), 1, al); R(x, tn(PAL.n, .12), px, py - al, 1, 1); }
+    for (let k = 0; k < 26; k++) { const py = 116 + Math.floor(r() * (H - 122)), px = Math.floor(r() * W), e = (py - 104) / (H - 104); if (e > .4) { R(x, 'a', px, py, 2 + Math.round(e), 1); R(x, 'e', px, py - 1, 1 + Math.round(e), 1); } }
+    // (la sombra de la cerca sobre el pasto)
+    x.globalAlpha = .22; R(x, 'G', 0, 108, W, 5); x.globalAlpha = 1; }
   // cerca
   R(x, 'k', 0, 94, W, 14); for (let i = 0; i < W; i += 12) { R(x, 'k', i, 93, 11, 1); R(x, 'c', i + 1, 95, 9, 12); R(x, 't', i + 8, 95, 2, 12); R(x, 'w', i + 1, 95, 9, 1); }
   R(x, 'd', 0, 99, W, 2); R(x, 'd', 0, 105, W, 1); R(x, 'G', 0, 108, W, 2);
@@ -65,6 +79,7 @@ export const jugar = (args) => ejecutar(args, {
   ayuda: ['Tocá a los bichitos antes de que se escondan.', '¡No despiertes al dormilón del gorrito! El dorado vale más.'],
   plata: (p) => p / 20,
   metas: [130, 330, 620],
+  luz: { sol: [40, 70], radio: 170, tono: '#ffd9a0', rayos: 7, largo: 330, abajo: '#d8f5a0', bruma: [120, 20, '#ffe0d0'] },
   crear(M) {
     const cieloD = cielo(['s', mezcla('s', 'l', .2), mezcla('s', 'l', .4), mezcla('s', 'l', .6), mezcla('s', 'l', .8), 'l', mezcla('l', 'c', .4), mezcla('l', 'c', .7), mezcla('l', 'c', .9)]);
     const cieloA = cielo([mezcla('B', 'm', .4), mezcla('m', 'b', .3), 'm', mezcla('m', 'i', .5), 'i', mezcla('i', 'o', .5), 'o', mezcla('o', 'y', .4), mezcla('y', 'c', .5)]);

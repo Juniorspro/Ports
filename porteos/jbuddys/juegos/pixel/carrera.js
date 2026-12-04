@@ -45,10 +45,12 @@ function cerca() {
       const nv = r() < .5 ? 2 : 3, ww = Math.floor((w - 6) / nv);
       for (let i = 0; i < nv; i++) { const wx = px + 4 + i * ww; R(x, 'k', wx, top + 8, ww - 4, 15); R(x, 'l', wx + 1, top + 9, ww - 6, 13); R(x, 'w', wx + 2, top + 10, 2, 5); if (r() < .6) { R(xl, 'y', wx + 1, top + 9, ww - 6, 13); R(xl, 'c', wx + 1, top + 9, ww - 6, 2); } R(x, 'k', wx - 1, top + 23, ww - 2, 2); }
       // planta baja: puerta + toldo + vidriera
-      const dx = px + 5 + Math.floor(r() * (w - 28)); R(x, 'k', dx, 268 - 24, 16, 24); R(x, 'D', dx + 1, 268 - 23, 14, 23); R(x, 'y', dx + 11, 268 - 12, 2, 2); R(xl, 'y', dx + 3, 268 - 21, 10, 14); R(xl, 'o', dx + 3, 268 - 21, 10, 2);
+      const dx = px + 5 + Math.floor(r() * Math.max(1, w - 32)); R(x, 'k', dx, 268 - 36, 20, 36); R(x, 'D', dx + 1, 268 - 35, 18, 35); R(x, 'd', dx + 3, 268 - 32, 14, 12); R(x, 'd', dx + 3, 268 - 17, 14, 13); R(x, 'y', dx + 15, 268 - 19, 2, 2); R(x, mezcla(c, '#000000', .35), dx - 2, 268 - 2, 24, 2); R(xl, 'y', dx + 3, 268 - 32, 14, 12); R(xl, 'o', dx + 3, 268 - 32, 14, 2);
+      // (la vidriera al lado de la puerta, a la altura de la gente)
+      const vx = dx + 26 + 24 < px + w ? dx + 26 : dx - 28; if (vx >= px + 2) { R(x, 'k', vx, 268 - 30, 24, 22); R(x, 'l', vx + 1, 268 - 29, 22, 20); R(x, 'w', vx + 3, 268 - 27, 2, 9); R(x, 's', vx + 1, 268 - 12, 22, 4); R(xl, 'y', vx + 1, 268 - 29, 22, 20); R(x, 'k', vx - 1, 268 - 8, 26, 2); }
       const tc = toldos[n % toldos.length];
-      for (let k = 0; k < w; k += 4) { R(x, k % 8 ? 'w' : tc, px + k, top + 30, Math.min(4, w - k), 7); }
-      R(x, 'k', px, top + 37, w, 1); R(xl, ['r', 'i', 's', 'n'][n & 3], px + 4, top + 39, w - 8, 1); R(xl, ['r', 'i', 's', 'n'][n & 3], px + 2, top + 29, w - 4, 1);
+      const ta = 268 - 47; for (let k = 0; k < w; k += 4) { R(x, k % 8 ? 'w' : tc, px + k, ta, Math.min(4, w - k), 7); } for (let k = 0; k < w; k += 8) R(x, tc, px + k + 1, ta + 7, 3, 2);
+      R(x, 'k', px, ta + 9, w, 1); R(xl, ['r', 'i', 's', 'n'][n & 3], px + 4, ta + 11, w - 8, 1); R(xl, ['r', 'i', 's', 'n'][n & 3], px + 2, ta - 1, w - 4, 1);
       px += w + 2;
     }
   });
@@ -91,6 +93,7 @@ export const jugar = (args) => ejecutar(args, {
   ayuda: ['Tocá para saltar: mantené para saltar más alto.', 'Deslizá hacia abajo para agacharte. ¡Juntá monedas!'],
   plata: (p) => p / 25,
   metas: [150, 380, 750],
+  luz: { sol: [128, 120], radio: 140, tono: '#ffe7b0', rayos: 6, largo: 260, bruma: [262, 22, '#f0e6ff'] },
   crear(M) {
     const skyD = cielo(mezcla('s', 'l', .1), mezcla('i', 'c', .55)), skyO = cielo(mezcla('B', 'm', .5), mezcla('o', 'y', .55)), skyN = cielo(mezcla('k', 'p', .35), mezcla('p', 'm', .45));
     const capas = [{ ...lejos(), f: .06, o: 0, y: 12 }, { ...medio(), f: .16, o: 0, y: 10 }, { ...cerca(), f: .42, o: 0, y: 8 }], capaProps = { ...props(), f: 1, o: 0 };
@@ -211,9 +214,12 @@ export const jugar = (args) => ejecutar(args, {
         if (noche > .01) { ctx.globalAlpha = noche; ctx.drawImage(skyN, 0, 0); ctx.globalAlpha = 1; }
         // sol que baja detrás de la ciudad y luna que sube
         const sd = sm(.16, .44, ph), sy = Math.round(110 + sd * 150);
-        if (noche < .98 && ph < .6) { ctx.globalAlpha = 1 - noche; ctx.drawImage(sol, 128 - sol.width / 2, sy - sol.height / 2); ctx.globalAlpha = 1; }
+        if (noche < .98 && ph < .6 && lluv < .98) { ctx.globalAlpha = (1 - noche) * (1 - lluv); ctx.drawImage(sol, 128 - sol.width / 2, sy - sol.height / 2); ctx.globalAlpha = 1; }
         if (noche > .02) { const my = Math.round(250 - 180 * sm(.36, .62, ph) + 90 * sm(.74, .95, ph)); ctx.globalAlpha = noche; ctx.drawImage(luna_, 44 + Math.round(Math.sin(ph * 6) * 6) - 17, my - 17); ctx.globalAlpha = 1; }
-        cfgEstr.alpha = noche * .95; cfgFugaz.alpha = noche;
+        // (con lluvia el cielo se tapa de nubes grises: nada de sol con lluvia) y la luz del escenario se apaga
+        if (lluv > .02) { ctx.globalAlpha = lluv * .62; ctx.fillStyle = mezcla('a', 'p', .45); ctx.fillRect(0, 0, W, 272); ctx.globalAlpha = 1; }
+        this.luzAlfa = (1 - noche) * (1 - lluv) * (1 - ocaso * .3);
+        cfgEstr.alpha = noche * .95 * (1 - lluv); cfgFugaz.alpha = noche * (1 - lluv);
         am.dibujar(ctx, 0);
         // dirigible que cruza
         const bx = Math.round(W + 60 - ((t * 7) % 360)); if (bx > -50 && bx < W + 10) { M.dib(blimp, bx, Math.round(48 + Math.sin(t * .8) * 3)); M.rect(bx + 43 + (Math.floor(t * 20) & 1), 57, 1, 3, 'e'); }
@@ -226,7 +232,11 @@ export const jugar = (args) => ejecutar(args, {
         M.rect(0, CALLE, W, 2, '#3a2952');
         // props de vereda (farola, árbol, banco) a la misma velocidad que el suelo
         M.capaH(capaProps.c, S.off, 8);
-        for (const c of coches) if (c.on) { M.sombraE(c.x, c.y + 8, 18, .3); M.dib(c.dir > 0 ? autos[c.k] : autosI[c.k], c.x - 19, c.y - 8); }
+        // (los autos a escala de la gente —el doble—: primero el carril de atrás)
+        ctx.imageSmoothingEnabled = false;
+        for (const fila of [1, -1]) for (const c of coches) if (c.on && c.dir === fila) { M.sombraE(c.x, c.y + 9, 34, .32); const s = c.dir > 0 ? autos[c.k] : autosI[c.k]; ctx.drawImage(s, Math.round(c.x - s.width), Math.round(c.y - s.height * 2 + 10), s.width * 2, s.height * 2); }
+        // (la calle mojada: reflejos que corren)
+        if (lluv > .02) { ctx.globalAlpha = lluv * .35; const o = Math.floor(S.off * 1.2) % 60; for (let k = 0; k < 6; k++) for (let x0 = -o + k * 13; x0 < W; x0 += 60) M.rect(x0, CALLE + 6 + k * 10, 16 + (k % 3) * 6, 1, 'l'); ctx.globalAlpha = 1; }
         // tinte del momento del día sobre todo el escenario
         if (ocaso > .01) { ctx.globalAlpha = ocaso * .16; ctx.fillStyle = PAL.o; ctx.fillRect(0, 0, W, H); }
         if (noche > .01) { ctx.globalAlpha = noche * .46; ctx.fillStyle = PAL.p; ctx.fillRect(0, 0, W, H); }

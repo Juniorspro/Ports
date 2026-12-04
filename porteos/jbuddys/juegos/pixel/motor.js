@@ -15,6 +15,7 @@
 import { t as tr, idiomaActual } from '../../idioma.js';
 
 import { crearAdorno } from './adorno.js';
+import { capaLuz } from './luz.js';
 
 export const W = 180, H = 390, DT = 1 / 60;
 
@@ -427,6 +428,7 @@ const MAXP = 360, MAXF = 24, MAXR = 14, MAXPOLVO = 64, T_CUENTA = .62;
 const CALIF = [['¡A PRACTICAR!', 'm', 'p'], ['¡BIEN!', 's', 'b'], ['¡MUY BIEN!', 'n', 'f'], ['¡GENIAL!', 'y', 'o']];
 
 export async function ejecutar({ contenedor, mascota = {}, sonido = true }, def) {
+  let luzC = null;
   const pet = await crearMascota(mascota);
   return new Promise((resolver) => {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -920,6 +922,8 @@ export async function ejecutar({ contenedor, mascota = {}, sonido = true }, def)
       ctx.save(); ctx.translate(ox, oy);
       juego.dibujar(ctx);
       dibPolvo();
+      // (la luz del escenario: resplandor, rayos y bruma; el juego puede apagarla —noche, lluvia— con luzAlfa)
+      if (luzC) { const la = juego.luzAlfa == null ? 1 : juego.luzAlfa; if (la > .01) { ctx.globalAlpha = la; ctx.drawImage(luzC, 0, 0); ctx.globalAlpha = 1; } }
       ctx.restore();
       ctx.globalAlpha = .38; ctx.drawImage(vig, 0, 0); ctx.globalAlpha = 1;
       ctx.save(); ctx.translate(ox, oy);
@@ -1039,7 +1043,7 @@ export async function ejecutar({ contenedor, mascota = {}, sonido = true }, def)
       dibujar();
     }
 
-    juego = def.crear(M);
+    juego = def.crear(M); luzC = def.luz ? capaLuz(def.luz) : null;
     cv.__M = M; cv.__J = juego;
     ultimo = performance.now(); raf = requestAnimationFrame(frame);
   });

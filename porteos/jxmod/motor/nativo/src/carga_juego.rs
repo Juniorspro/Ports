@@ -150,34 +150,54 @@ impl Juego {
                 p.quad(tex, [[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [[1.0; 4]; 4]); }
         }
     }
-    /// el cielo de noche: degradé, estrellas que titilan, tres cortinas de aurora (verde, turquesa y violeta) y colinas con pinos
+    /// el cielo de noche de verdad: degradé profundo, estrellas que titilan y una estrella fugaz, tres cortinas de aurora con sus
+    /// rayos que tiemblan (verde abajo, turquesa y violeta arriba) y su resplandor, montañas lejanas, un lago helado que las
+    /// refleja ondulando, la orilla nevada con pinos y nieve que cae adelante
     fn carga_auroras(&self, p: &mut Pincel, w: f32, h: f32, t: f32, k: f32) {
-        let u = w.min(h) / 100.0;
-        p.degrade_v(0.0, 0.0, w, h, &[(0.0, [0.01, 0.03, 0.09, 1.0]), (0.6, [0.03, 0.1, 0.21, 1.0]), (1.0, [0.02, 0.06, 0.14, 1.0])]);
-        for i in 0..80 { let a = 0.25 + 0.55 * (0.5 + 0.5 * (t * (1.0 + 2.5 * hs(i, 13)) + i as f32).sin());
-            p.disco(hs(i, 11) * w, hs(i, 12) * h * 0.8, u * (0.12 + 0.28 * hs(i, 14)), [0.9, 0.95, 1.0, a]); }
-        let b = p.uv_liso(); let nv = 72;
-        let cols = [[0.25f32, 1.0, 0.55], [0.15, 0.85, 0.95], [0.7, 0.4, 1.0]];
-        for r in 0..3 { let rf = r as f32; let a0 = [0.42f32, 0.34, 0.3][r] * k;
-            let en = |x: f32| -> (f32, f32, f32, [f32; 3]) { let q = x / w;
-                let yb = h * (0.3 + 0.09 * rf) + h * 0.06 * (q * TAU * 0.8 + t * 0.35 + rf * 1.7).sin() + h * 0.025 * (q * TAU * 2.3 - t * 0.6 + rf).sin();
-                let alto = h * (0.2 + 0.07 * (q * TAU * 1.3 + t * 0.5 + rf * 2.0).sin());
-                let i = (0.55 + 0.45 * (q * TAU * 3.0 + t * 1.1 + rf * 3.0).sin()) * (0.65 + 0.35 * (q * TAU * 7.0 - t * 1.7 + rf).sin());
-                (yb, alto, i, mezcla(cols[r], cols[(r + 1) % 3], 0.5 + 0.5 * (q * TAU * 0.5 + t * 0.2 + rf).sin())) };
-            for j in 0..nv { let (x0, x1) = (w * j as f32 / nv as f32, w * (j + 1) as f32 / nv as f32); let (y0, h0, i0, c0) = en(x0); let (y1, h1, i1, c1) = en(x1);
-                let ca = |c: [f32; 3], a: f32| -> Col { [c[0], c[1], c[2], a] };
-                p.quad(TEX_MENUS, [[x0, y0 - h0], [x1, y1 - h1], [x1, y1], [x0, y0]], [b; 4], [ca(c0, 0.0), ca(c1, 0.0), ca(c1, a0 * i1), ca(c0, a0 * i0)]);
-                p.quad(TEX_MENUS, [[x0, y0], [x1, y1], [x1, y1 + h1 * 0.16], [x0, y0 + h0 * 0.16]], [b; 4], [ca(c0, a0 * i0 * 1.2), ca(c1, a0 * i1 * 1.2), ca(c1, 0.0), ca(c0, 0.0)]);
-                let e = u * 0.35; p.quad(TEX_MENUS, [[x0, y0 - e], [x1, y1 - e], [x1, y1 + e], [x0, y0 + e]], [b; 4], [ca(mezcla(c0, [1.0; 3], 0.5), a0 * i0 * 0.9), ca(mezcla(c1, [1.0; 3], 0.5), a0 * i1 * 0.9), ca(c1, 0.0), ca(c0, 0.0)]); }
+        let u = w.min(h) / 100.0; let b = p.uv_liso(); let hz = h * 0.74;
+        p.degrade_v(0.0, 0.0, w, h, &[(0.0, [0.0, 0.01, 0.05, 1.0]), (0.45, [0.02, 0.06, 0.16, 1.0]), (0.74, [0.04, 0.12, 0.24, 1.0]), (1.0, [0.01, 0.03, 0.08, 1.0])]);
+        for i in 0..140 { let a = 0.2 + 0.6 * (0.5 + 0.5 * (t * (0.8 + 2.5 * hs(i, 13)) + i as f32).sin()); let r = u * (0.08 + 0.26 * hs(i, 14)).powf(1.2);
+            let (x, y) = (hs(i, 11) * w, hs(i, 12) * hz * 0.95); p.disco(x, y, r, [0.85, 0.92, 1.0, a]); if hs(i, 15) > 0.93 { p.disco(x, y, r * 4.0, [0.6, 0.8, 1.0, 0.08 * a]); } }
+        // (la estrella fugaz, cada tanto)
+        let ciclo = (t / 4.5).floor() as usize; let f = (t / 4.5).fract() / 0.16;
+        if f < 1.0 { let (x0, y0) = (w * (0.15 + 0.6 * hs(ciclo, 31)), h * (0.08 + 0.2 * hs(ciclo, 32))); let (dx, dy) = (w * 0.22, h * 0.12);
+            for q in 0..14 { let e = (f - q as f32 * 0.025).clamp(0.0, 1.0); p.disco(x0 + dx * e, y0 + dy * e, u * 0.35 * (1.0 - q as f32 / 14.0), [1.0, 1.0, 1.0, (1.0 - q as f32 / 14.0) * (1.0 - f) * 0.9]); } }
+        // (las cortinas: cada franja con su rayo; el borde de abajo brilla casi blanco)
+        let nv = 96; let cols = [([0.3f32, 1.0, 0.55], [0.55, 0.25, 0.95]), ([0.2, 0.95, 0.8], [0.35, 0.3, 1.0]), ([0.45, 1.0, 0.45], [0.9, 0.3, 0.7])];
+        let curva = |r: usize, x: f32| -> (f32, f32, f32) { let q = x / w; let rf = r as f32;
+            let yb = h * (0.36 + 0.09 * rf) + h * 0.07 * (q * TAU * 0.7 + t * 0.28 + rf * 1.7).sin() + h * 0.03 * (q * TAU * 2.1 - t * 0.5 + rf).sin();
+            let n = 0.5 + 0.5 * (q * TAU * 9.0 + t * 0.9 + rf * 2.0).sin() * (0.6 + 0.4 * (q * TAU * 23.0 - t * 1.7 + rf).sin()); let rayo = n * n;
+            let alto = h * (0.22 + 0.16 * rayo + 0.06 * (q * TAU * 1.3 + t * 0.4 + rf * 2.0).sin());
+            let i = (0.5 + 0.5 * rayo) * (0.75 + 0.25 * (q * TAU * 3.0 + t * 1.1 + rf * 3.0).sin()) * (q * 4.0).min(1.0).min((1.0 - q) * 4.0).max(0.25); (yb, alto, i) };
+        for refl in [false, true] { for r in 0..3 { let a0 = [0.85f32, 0.62, 0.48][r] * k * if refl { 0.4 } else { 1.0 }; let (cb, ca) = cols[r];
+            for j in 0..nv { let (x0, x1) = (w * j as f32 / nv as f32, w * (j + 1) as f32 / nv as f32); let (y0, h0, i0) = curva(r, x0); let (y1, h1, i1) = curva(r, x1);
+                let ca_ = |c: [f32; 3], a: f32| -> Col { [c[0], c[1], c[2], a] }; let mid = |c: [f32; 3]| mezcla(c, ca, 0.45);
+                let ry = |y: f32| if refl { hz + (hz - y) * 0.42 + (y * 0.15 + t * 2.0).sin() * u * 0.35 } else { y };
+                // (abajo → medio: verde fuerte; medio → arriba: al violeta que se apaga)
+                let (m0, m1) = (y0 - h0 * 0.42, y1 - h1 * 0.42);
+                p.quad(TEX_MENUS, [[x0, ry(m0)], [x1, ry(m1)], [x1, ry(y1)], [x0, ry(y0)]], [b; 4], [ca_(mid(cb), a0 * i0 * 0.8), ca_(mid(cb), a0 * i1 * 0.8), ca_(cb, a0 * i1), ca_(cb, a0 * i0)]);
+                p.quad(TEX_MENUS, [[x0, ry(y0 - h0)], [x1, ry(y1 - h1)], [x1, ry(m1)], [x0, ry(m0)]], [b; 4], [ca_(ca, 0.0), ca_(ca, 0.0), ca_(mid(cb), a0 * i1 * 0.8), ca_(mid(cb), a0 * i0 * 0.8)]);
+                if !refl { let e = u * 0.45; p.quad(TEX_MENUS, [[x0, y0 - e], [x1, y1 - e], [x1, y1 + e], [x0, y0 + e]], [b; 4], [ca_(mezcla(cb, [1.0; 3], 0.6), a0 * i0), ca_(mezcla(cb, [1.0; 3], 0.6), a0 * i1), ca_(cb, 0.0), ca_(cb, 0.0)]);
+                    p.quad(TEX_MENUS, [[x0, y0], [x1, y1], [x1, y1 + h1 * 0.2], [x0, y0 + h0 * 0.2]], [b; 4], [ca_(cb, a0 * i0 * 0.5), ca_(cb, a0 * i1 * 0.5), ca_(cb, 0.0), ca_(cb, 0.0)]); } } }
+            if !refl {
+                // (las montañas lejanas, recortadas contra el resplandor, con nieve en las puntas)
+                let mt = |x: f32| hz - h * (0.05 + 0.06 * ((x / w) * TAU * 1.6 + 0.7).sin().abs() + 0.03 * ((x / w) * TAU * 5.3).sin());
+                let mut pts = vec![[0.0, hz + 1.0]]; for j in 0..=60 { let x = w * j as f32 / 60.0; pts.push([x, mt(x)]); } pts.push([w, hz + 1.0]);
+                p.poli(&pts, [0.03, 0.07, 0.15, 1.0]);
+                for j in 0..60 { let (xa, xb) = (w * j as f32 / 60.0, w * (j + 1) as f32 / 60.0); let (ya, yb) = (mt(xa), mt(xb)); p.poli(&[[xa, ya], [xb, yb], [xb, yb + 2.0], [xa, ya + 2.0]], [0.4, 0.9, 0.75, 0.18]); }
+                // (el lago helado)
+                p.degrade_v(0.0, hz, w, h - hz, &[(0.0, [0.05, 0.14, 0.26, 1.0]), (1.0, [0.02, 0.05, 0.12, 1.0])]);
+            }
         }
-        // (dos filas de colinas nevadas con pinos, la de atrás más clara)
-        for (fila, (base, amp, col)) in [(0.8f32, 0.035f32, [0.04f32, 0.1, 0.2]), (0.88, 0.03, [0.015, 0.04, 0.09])].iter().enumerate() {
-            let y = |x: f32| h * base + h * amp * ((x / w) * TAU * (1.2 + fila as f32 * 0.7) + fila as f32 * 2.0).sin();
-            let mut pts = vec![[0.0, h]]; for j in 0..=40 { let x = w * j as f32 / 40.0; pts.push([x, y(x)]); } pts.push([w, h]);
-            p.poli(&pts, [col[0], col[1], col[2], 1.0]);
-            for j in 0..(9 + fila * 5) { let x = w * hs(j + fila * 40, 21); let a = h * (0.05 + 0.04 * hs(j + fila * 40, 22)) * (1.0 + fila as f32 * 0.3); let yb = y(x) + a * 0.15;
-                p.poli(&[[x, yb - a], [x + a * 0.32, yb], [x - a * 0.32, yb]], [col[0] * 0.8, col[1] * 0.8, col[2] * 0.8, 1.0]);
-                p.poli(&[[x, yb - a], [x + a * 0.12, yb - a * 0.62], [x - a * 0.12, yb - a * 0.62]], [0.85, 0.92, 1.0, 0.55]); }
-        }
+        for j in 0..10 { let y = hz + (h - hz) * (0.08 + j as f32 * 0.07); let x = (hs(j, 41) * w + t * 12.0 * (1.0 + hs(j, 42))) % (w * 1.2) - w * 0.1; p.rect(x, y, w * (0.08 + 0.12 * hs(j, 43)), 1.5, [0.6, 0.9, 1.0, 0.12]); }
+        // (la orilla nevada con pinos, adelante)
+        let y = |x: f32| h * 0.9 + h * 0.025 * ((x / w) * TAU * 1.4 + 1.0).sin();
+        let mut pts = vec![[0.0, h]]; for j in 0..=40 { let x = w * j as f32 / 40.0; pts.push([x, y(x)]); } pts.push([w, h]); p.poli(&pts, [0.012, 0.03, 0.07, 1.0]);
+        for j in 0..18 { let x = w * hs(j, 21); let a = h * (0.08 + 0.07 * hs(j, 22)); let yb = y(x) + a * 0.1;
+            for (q, s) in [(0.0f32, 1.0f32), (0.28, 0.78), (0.52, 0.55)] { let yy = yb - a * q; let an = a * 0.3 * s;
+                p.poli(&[[x, yy - a * 0.5 * s], [x + an, yy], [x - an, yy]], [0.01, 0.025, 0.06, 1.0]); p.poli(&[[x, yy - a * 0.5 * s], [x + an * 0.35, yy - a * 0.32 * s], [x - an * 0.35, yy - a * 0.32 * s]], [0.7, 0.8, 0.92, 0.45]); } }
+        // (la nieve que cae adelante)
+        for i in 0..70 { let sp = 0.04 + 0.06 * hs(i, 51); let yy = ((hs(i, 52) + t * sp).fract()) * h; let x = hs(i, 53) * w + (t * 0.8 + i as f32).sin() * u * 2.0;
+            p.disco(x, yy, u * (0.15 + 0.3 * hs(i, 54)), [1.0, 1.0, 1.0, 0.55 * k]); }
     }
 }

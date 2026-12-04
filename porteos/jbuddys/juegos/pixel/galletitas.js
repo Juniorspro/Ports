@@ -26,6 +26,9 @@ function fondo() {
     const px = X0 + i * C, py = Y0 + j * C, par = (i + j) % 2; R(x, par ? a : b, px, py, C, C);
     if (par) { R(x, cc, px, py, C, 2); R(x, cc, px, py, 2, C); x.globalAlpha = .35; R(x, 'w', px + 3, py + 3, 3, 1); x.globalAlpha = 1; }
   }
+  // (la trama de la tela: hilos más oscuros cada 3 px y un brillo suave; y la sombra del borde de la bandeja sobre el mantel)
+  x.globalAlpha = .1; for (let j = Y0; j < Y0 + bh; j += 3) R(x, 'R', X0, j, bw, 1); for (let i = X0 + 1; i < X0 + bw; i += 3) R(x, 'w', i, Y0, 1, bh); x.globalAlpha = 1;
+  for (let k = 0; k < 4; k++) { x.globalAlpha = .26 - k * .06; R(x, 'D', X0, Y0 + k, bw, 1); R(x, 'D', X0 + k, Y0, 1, bh); x.globalAlpha = 1; }
   // migas y granitos de azúcar sueltos sobre el mantel
   for (let k = 0; k < 70; k++) { const px = X0 + Math.floor(r() * (bw - 2)), py = Y0 + Math.floor(r() * (bh - 2)); R(x, [PAL.t, PAL.T, PAL.w, PAL.y, PAL.i][k % 5], px, py, 1 + (k % 7 === 0 ? 1 : 0), 1); }
   // cuadrícula sutil
@@ -64,6 +67,7 @@ export const jugar = (args) => ejecutar(args, {
   ayuda: ['Deslizá el dedo para girar a tu JBuddy.', 'Juntá galletitas para alargar el tren. ¡La leche te frena el tiempo!'],
   plata: (p) => p / 9,
   metas: [90, 240, 480],
+  luz: { sol: [10, -10], radio: 260, tono: '#fff1d6', rayos: 5, largo: 460, fuerza: .75, giro: -.35 },
   crear(M) {
     const bg = fondo(), leche = spr('leche'), gal = spr('galleta'), tz = taza(), utens = [tenedor(), cuchara(), espatula(), batidor(), cuchara(), tenedor()];
     const galMini = icono(9, 9, (g) => { g.bola(4, 4, 4, 't', 'T', 'c'); g.p(3, 3, 'D'); g.p(5, 5, 'D'); });

@@ -73,6 +73,7 @@ export const jugar = (args) => ejecutar(args, {
   ayuda: ['Dá vuelta dos cartas y encontrá las parejas.', 'Con cada pareja seguida sube el combo. ¡Mirá bien al principio!'],
   plata: (p) => p / 22,
   metas: [350, 900, 1700],
+  luz: { sol: [90, -30], radio: 200, tono: '#fff1d6', rayos: 4, largo: 420, fuerza: .8, abajo: '#ffb0c8' },
   crear(M) {
     const cDorso = carta('dorso'), cFrente = carta('frente'), cFrenteH = carta('hecha'), cFrenteE = carta('error');
     const ventanaC = ventana(), bg = paredYSuelo(), os = osito(), bl = bloques(), tr = [trompo(0), trompo(1)], rl = reloj(), pl = planta(), lunaS = luna();

@@ -109,6 +109,7 @@ export const jugar = (args) => ejecutar(args, {
   ayuda: ['Arrastrá el dedo para mover a tu JBuddy.', 'Atrapá lo rico. ¡Esquivá las piedras y lo podrido!'],
   plata: (p) => p / 22,
   metas: [180, 450, 900],
+  luz: { sol: [138, 54], radio: 150, tono: '#fff1d6', rayos: 7, largo: 300, abajo: '#d8f5a0', bruma: [262, 26, '#e8f6ff'] },
   crear(M) {
     const dia = cielo([mezcla('s', 'b', .25), mezcla('s', 'b', .1), 's', mezcla('s', 'l', .35), mezcla('s', 'l', .7), 'l', mezcla('l', 'c', .5), mezcla('l', 'c', .8), mezcla('l', 'c', .9)], 300);
     const tarde = cielo([mezcla('B', 'p', .2), mezcla('m', 'b', .3), 'm', mezcla('m', 'i', .45), 'i', mezcla('i', 'o', .4), 'o', mezcla('o', 'y', .4), mezcla('y', 'c', .5), mezcla('y', 'c', .75)], 300);
