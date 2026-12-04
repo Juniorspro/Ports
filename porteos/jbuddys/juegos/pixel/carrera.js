@@ -1,7 +1,7 @@
 // «Carrera de vereda»: corredor infinito por una vereda de ciudad. Tocá = saltar (mantené = más alto), deslizá hacia abajo = agacharse.
 import { ejecutar, W, H, spr, icono, mezcla, lienzo, PAL } from './motor.js';
 
-const GY = 292, PX = 46, ASFALTO = mezcla('p', 'k', .35);
+const GY = 302, PX = 46, VER = 276, CORD = 318, CALLE = 324, ASFALTO = mezcla('p', 'k', .35);
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 function cielo(c0, c1, n = 10) {
@@ -73,111 +73,138 @@ const pajaro = (f) => icono(16, 12, (g) => {
 });
 function auto(c1) { return icono(38, 17, (g) => { g.forma((c) => { c.moveTo(1.5, 12); c.lineTo(3, 7); c.lineTo(11, 5.5); c.lineTo(16, 1.5); c.lineTo(28, 1.5); c.lineTo(32, 6); c.lineTo(36.5, 8); c.lineTo(36.5, 12); c.closePath(); }, c1); g.r(14, 3, 6, 4, 'l'); g.r(21, 3, 6, 4, 'l'); g.r(7, 8, 28, 1, mezcla(c1, '#ffffff', .3)); g.d(9, 13, 3, 'k'); g.d(9, 13, 1, 'e'); g.d(29, 13, 3, 'k'); g.d(29, 13, 1, 'e'); g.r(35, 8, 2, 2, 'y'); }); }
 
+// bancos de la vereda: baldosas con luz arriba y junta oscura (pre-renderizada, se repite cada 30 px)
+function vereda() {
+  const c = lienzo(W + 30, CORD - VER + 8), x = c.getContext('2d'), h = CORD - VER;
+  R(x, 'e', 0, 0, W + 30, h); R(x, 'w', 0, 0, W + 30, 2); R(x, 'a', 0, 3, W + 30, 1);
+  for (let i = 0; i < W + 30; i += 30) { R(x, 'a', i, 4, 1, h - 4); R(x, 'w', i + 1, 4, 1, h - 4); R(x, mezcla('e', 'a', .35), i + 2, h - 6, 27, 1); }
+  R(x, mezcla('e', 'a', .5), 0, 22, W + 30, 1); R(x, 'w', 0, 23, W + 30, 1);
+  for (let k = 0; k < 26; k++) R(x, 'a', (k * 37) % (W + 30), 6 + (k * 13) % (h - 10), 1, 1);
+  // cordón
+  R(x, 'w', 0, h, W + 30, 1); R(x, 'a', 0, h + 1, W + 30, 3); R(x, 'm', 0, h + 4, W + 30, 2); R(x, 'k', 0, h + 6, W + 30, 2);
+  return c;
+}
+const OBS = { cono: [14, 18], caja: [18, 18], cajas: [18, 36], charco: [32, 6], pajaro: [16, 12] };
+
 export const jugar = (args) => ejecutar(args, {
   id: 'carrera', titulo: 'Carrera de vereda',
   ayuda: ['Tocá para saltar: mantené para saltar más alto.', 'Deslizá hacia abajo para agacharte. ¡Juntá monedas!'],
   plata: (p) => p / 25,
+  metas: [150, 380, 750],
   crear(M) {
     const skyD = cielo(mezcla('s', 'l', .1), mezcla('i', 'c', .55)), skyO = cielo(mezcla('B', 'm', .5), mezcla('o', 'y', .55)), skyN = cielo(mezcla('k', 'p', .35), mezcla('p', 'm', .45));
-    const capas = [{ ...lejos(), f: .06, o: 0 }, { ...medio(), f: .16, o: 0 }, { ...cerca(), f: .42, o: 0 }], capaProps = { ...props(), f: 1, o: 0 };
-    const sol = astro('y', 'c', mezcla('y', 'l', .5), 13), luna_ = luna(), blimp = dirigible();
+    const capas = [{ ...lejos(), f: .06, o: 0, y: 12 }, { ...medio(), f: .16, o: 0, y: 10 }, { ...cerca(), f: .42, o: 0, y: 8 }], capaProps = { ...props(), f: 1, o: 0 };
+    const sol = astro('y', 'c', mezcla('y', 'l', .5), 13), luna_ = luna(), blimp = dirigible(), ver = vereda();
     const cfgEstr = { tipo: 'estrellas', n: 46, rect: [0, 4, W, 190], col: ['w', 'l', 'y'], alpha: 0 }, cfgLluvia = { tipo: 'lluvia', n: 40, col: 'l', alpha: 0 }, cfgFugaz = { tipo: 'fugaz', n: 1, rect: [0, 10, W, 120], col: 'w', alpha: 0 };
     const am = M.ambiente([cfgEstr, cfgFugaz, { tipo: 'nubes', n: 4, y: [14, 120], vel: [3, 7], w: [22, 40], par: .1, alpha: .92 }, { tipo: 'pajaros', n: 3, y: [30, 150], vel: [26, 40], col: 'k', pausa: 4 }]);
     const amLluvia = M.ambiente([cfgLluvia]);
     const lin = Array.from({ length: 9 }, (_, i) => ({ x: (i * 53) % W, y: 30 + (i * 37) % 230, l: 14 + (i * 11) % 18 }));
-    const campo = { ocaso: 0, noche: 0, lluvia: 0 };
     const cono_ = cono(), caja_ = caja(), cajas_ = cajas(), charco_ = charco(), pj = [pajaro(0), pajaro(1)];
-    const autos = ['r', 'b', 'y', 'f'].map(auto);
-    const S = { y: GY, vy: 0, suelo: true, aguanta: false, pend: -1, saltoT: -1, agach: 0, v: 90, dist: 0, prox: 120, obs: [], monedas: [], muerto: 0, nmon: 0, off: 0, coy: 0, buf: 0, cochesT: 2, coches: [], px: PX, rot: 0 };
+    const autos = ['r', 'b', 'y', 'f'].map(auto), autosI = autos.map(M.espejo);
+    // el JBuddy: celda 64 (32×2 o 64×1); la caja de choque sale de su tamaño real
+    const A = M.actor(64), med = A.med, HW = Math.min(11, Math.max(7, Math.round(med.w * .3))), HH = Math.round(med.h * .84), HA = Math.round(med.h * .48);
+    A.polvoCol = 'w'; A.polvoCol2 = 'a';
+    const PAJ_Y = GY - Math.round(med.h * .78); // pájaros a la altura de la cabeza: hay que agacharse
+    // pools fijos
+    const obs = Array.from({ length: 12 }, () => ({ on: false, x: 0, tipo: 'cono', w: 14, h: 18, y: 0 }));
+    const monedas = Array.from({ length: 30 }, () => ({ on: false, x: 0, y: 0, t: 0 }));
+    const coches = Array.from({ length: 6 }, () => ({ on: false, x: 0, y: 0, k: 0, v: 0, dir: 1 }));
+    const S = { y: GY, vy: 0, suelo: true, aguanta: false, pend: -1, agach: 0, v: 90, dist: 0, prox: 120, obs, monedas, muerto: 0, nmon: 0, off: 0, coy: 0, buf: 0, cochesT: 2, px: PX, polvoT: 0, avisoVel: 0, racha: 0 };
+    const libre = (arr) => { for (const o of arr) if (!o.on) return o; return null; };
 
-    function saltar() { // salto real
-      S.vy = -315; S.suelo = false; S.aguanta = true; S.saltoT = M.t; S.agach = 0; M.sfx('salto'); M.pet.golpe(.74, 1.3); M.anillo(PX, GY, 'e', 12, .25); M.chispas(PX, GY, ['e', 'w', 'a'], 7, { vel: 34, ang: -1.57, abre: 2.4, grav: 60 });
+    function saltar() {
+      S.vy = -340; S.suelo = false; S.aguanta = true; S.agach = 0; M.sfx('salto'); A.golpe(.72, 1.32);
+      M.polvo(PX, GY, 3, { col: 'w', col2: 'a', vel: 30 }); M.anillo(PX, GY, 'e', 12, .25);
     }
-    function presionar() {
-      if (S.muerto) return;
-      if (S.suelo || S.coy > 0) S.pend = .04; else S.buf = .12;
-      S.aguanta = true;
-    }
-    function soltarSalto() { S.aguanta = false; if (S.pend >= 0 && S.suelo) { /* tap muy corto antes del despegue: salto corto */ } if (!S.suelo && S.vy < -130) S.vy = -130; }
+    function presionar() { if (S.muerto) return; if (S.suelo || S.coy > 0) S.pend = .04; else S.buf = .14; S.aguanta = true; }
+    function soltarSalto() { S.aguanta = false; if (!S.suelo && S.vy < -140) S.vy = -140; }
     function agacharse() {
       if (S.muerto) return;
       S.pend = -1; S.buf = 0;
-      if (S.suelo) { S.agach = .6; } else { S.vy = Math.max(S.vy, 520); S.agach = .6; }
+      if (S.suelo) { if (S.agach <= 0) { A.golpe(1.25, .8); M.polvo(PX + 6, GY, 2, { col: 'w', col2: 'a', dir: 1, vel: 26 }); } S.agach = .6; } else { S.vy = Math.max(S.vy, 520); S.agach = .6; }
     }
+    function obst(X, tipo, y) { const o = libre(obs); if (!o) return; const d = OBS[tipo]; o.on = true; o.x = X; o.tipo = tipo; o.w = d[0]; o.h = d[1]; o.y = y || 0; }
+    function moneda(X, Y) { const m = libre(monedas); if (!m) return; m.on = true; m.x = X; m.y = Y; m.t = Math.random(); }
     function patron() {
-      const x0 = W + 24, v = S.v; let ancho = 20;
-      const c = (X, tipo) => { const dim = { cono: [14, 18], caja: [18, 18], cajas: [18, 36], charco: [32, 6] }[tipo]; S.obs.push({ x: X, tipo, w: dim[0], h: dim[1] }); };
-      const arco = (X, n, alto) => { for (let i = 0; i < n; i++) S.monedas.push({ x: X + i * 11, y: GY - 12 - Math.sin(Math.PI * (i + .5) / n) * alto, t: Math.random() }); };
-      const hilo = (X, n) => { for (let i = 0; i < n; i++) S.monedas.push({ x: X + i * 12, y: GY - 12, t: Math.random() }); };
+      const x0 = W + 24; let ancho = 20;
+      const arco = (X, n, alto) => { for (let i = 0; i < n; i++) moneda(X + i * 11, GY - 14 - Math.sin(Math.PI * (i + .5) / n) * alto); };
+      const hilo = (X, n, y = GY - 14) => { for (let i = 0; i < n; i++) moneda(X + i * 12, y); };
       const dif = Math.min(1, S.dist / 3500), r = Math.random(), op = r < .16 ? 0 : r < .32 ? 1 : r < .44 ? 2 : r < .6 ? 3 : r < .74 ? 4 : r < .85 ? 5 : r < .93 ? 6 : 7;
-      if (S.dist < 150) { c(x0, 'cono'); return 20; }
+      if (S.dist < 150) { obst(x0, 'cono'); return 20; }
       switch (op) {
-        case 0: c(x0, 'cono'); arco(x0 - 14, 4, 34); ancho = 40; break;
-        case 1: c(x0, 'caja'); arco(x0 - 16, 4, 40); ancho = 44; break;
-        case 2: c(x0, 'cajas'); arco(x0 - 20, 5, 62); ancho = 56; break;
-        case 3: c(x0, 'charco'); arco(x0 - 6, 4, 34); ancho = 44; break;
-        case 4: S.obs.push({ x: x0, tipo: 'pajaro', w: 16, h: 12, y: GY - 24 }); hilo(x0 + 24, 3); ancho = 36; break;
-        case 5: c(x0, 'cono'); c(x0 + 26, 'cono'); arco(x0 - 8, 5, 44); ancho = 64; break;
-        case 6: c(x0, 'caja'); c(x0 + 40 + dif * 8, 'cono'); ancho = 64; break;
+        case 0: obst(x0, 'cono'); arco(x0 - 14, 4, 40); ancho = 40; break;
+        case 1: obst(x0, 'caja'); arco(x0 - 16, 4, 46); ancho = 44; break;
+        case 2: obst(x0, 'cajas'); arco(x0 - 20, 5, 66); ancho = 56; break;
+        case 3: obst(x0, 'charco'); arco(x0 - 6, 4, 36); ancho = 44; break;
+        case 4: obst(x0, 'pajaro', PAJ_Y); hilo(x0 + 26, 3, GY - 10); ancho = 40; break;
+        case 5: obst(x0, 'cono'); obst(x0 + 26, 'cono'); arco(x0 - 8, 5, 50); ancho = 64; break;
+        case 6: obst(x0, 'caja'); obst(x0 + 46 + dif * 8, 'cono'); ancho = 70; break;
         default: hilo(x0, 5); ancho = 56; break;
       }
       return ancho;
     }
     function morir(causa) {
-      S.muerto = .01; M.sfx(causa === 'charco' ? 'splash' : 'golpe'); M.sfx('error'); M.sacudir(4, .4);
-      M.chispas(PX, S.y - 14, causa === 'charco' ? ['s', 'l', 'w'] : ['y', 'o', 'e', 'w'], 16, { vel: 90, arriba: 30 });
-      S.vy = -200; S.suelo = false;
+      S.muerto = .01; M.sfx(causa === 'charco' ? 'splash' : 'golpe'); M.sfx('mareo'); M.sacudir(4, .4); M.frenar(.08);
+      M.chispas(PX, S.y - med.h * .5, causa === 'charco' ? ['s', 'l', 'w'] : ['y', 'o', 'e', 'w'], 16, { vel: 90, arriba: 30 });
+      S.vy = -220; S.suelo = false; A.reaccion('mareo', 2.5); A.modo = 'aire';
     }
     return {
-      S,
+      S, A,
       bajar() { presionar(); },
       soltar() { soltarSalto(); },
       deslizar(d) { if (d === 'abajo') agacharse(); },
       tecla(k, on) { if (k === 'arr' || k === 'accion') { if (on) presionar(); else soltarSalto(); } else if (k === 'abajo' && on) agacharse(); },
       actualizar(dt) {
+        const mueve = (v) => { for (const o of obs) if (o.on) o.x -= v * dt; for (const m of monedas) if (m.on) m.x -= v * dt; for (const l of capas) l.o += v * l.f * dt; S.off += v * dt; };
         if (S.muerto) {
-          S.muerto += dt; S.vy += 1100 * dt; S.y = Math.min(GY, S.y + S.vy * dt); if (S.y >= GY) { S.y = GY; S.vy = 0; S.suelo = true; }
-          S.v = Math.max(0, S.v - 220 * dt); S.rot += dt; for (const o of S.obs) o.x -= S.v * dt; for (const m of S.monedas) m.x -= S.v * dt;
-          for (const l of capas) l.o += S.v * l.f * dt; S.off += S.v * dt;
-          if (S.muerto > .75) M.terminar(); return;
+          S.muerto += dt; S.vy += 1100 * dt; S.y = Math.min(GY, S.y + S.vy * dt);
+          if (S.y >= GY && !S.suelo) { S.y = GY; S.vy = 0; S.suelo = true; A.modo = 'quieto'; A.golpe(1.35, .65); M.polvo(PX, GY, 4, { col: 'w', col2: 'a', vel: 34 }); M.sfx('aterriza'); }
+          S.v = Math.max(0, S.v - 220 * dt); mueve(S.v);
+          if (S.muerto > 1.1) M.terminar(); return;
         }
-        S.v = Math.min(215, 92 + M.t * 2.3); const v = S.v; S.dist += v * dt; S.off += v * dt;
-        for (const l of capas) l.o += v * l.f * dt;
+        S.v = Math.min(215, 92 + M.t * 2.2); const v = S.v; S.dist += v * dt; mueve(v);
         // entrada diferida (para poder distinguir el salto del gesto de agacharse)
-        if (S.pend >= 0) { S.pend -= dt; if (S.pend <= 0) { S.pend = -1; if (S.suelo || S.coy > 0) saltar(); else S.buf = .12; } }
+        if (S.pend >= 0) { S.pend -= dt; if (S.pend <= 0) { S.pend = -1; if (S.suelo || S.coy > 0) saltar(); else S.buf = .14; } }
         if (M.teclas.abajo) S.agach = Math.max(S.agach, .1);
         if (S.agach > 0) S.agach -= dt;
         // física
         if (!S.suelo) {
           S.vy += (S.aguanta && S.vy < 0 ? 720 : 1080) * dt; S.y += S.vy * dt;
-          if (S.y >= GY) { S.y = GY; S.vy = 0; S.suelo = true; M.pet.golpe(1.32, .66); M.sfx('rebote'); M.chispas(PX, GY, ['e', 'w', 'a'], 7, { vel: 40, ang: -1.57, abre: 2.4, grav: 60 }); if (S.buf > 0 && S.aguanta) { saltar(); } }
+          if (S.y >= GY) {
+            S.y = GY; S.vy = 0; S.suelo = true; A.reaccion('aterriza'); M.sfx('aterriza');
+            M.polvo(PX, GY, 4, { col: 'w', col2: 'a', vel: 30 });
+            if (S.buf > 0 && S.aguanta) saltar();
+          }
         } else S.coy = 0;
         if (S.buf > 0) S.buf -= dt;
+        const agach = S.agach > 0 && S.suelo;
+        A.modo = !S.suelo ? 'aire' : agach ? 'agachado' : 'corre'; A.ritmo = v / 120;
         // generar
         if (S.dist >= S.prox) { const a = patron(); S.prox = S.dist + a + Math.max(150, v * 1.0) + M.azar(0, 70); }
-        // caja del JBuddy
-        const alto = S.agach > 0 && S.suelo ? 13 : 26, caja = { x: PX - 6, y: S.y - alto, w: 12, h: alto };
-        for (let i = S.obs.length - 1; i >= 0; i--) {
-          const o = S.obs[i]; o.x -= v * dt; if (o.x < -60) { S.obs.splice(i, 1); continue; }
-          const oy = o.tipo === 'pajaro' ? o.y - o.h / 2 : GY - o.h, inset = o.tipo === 'pajaro' ? 3 : 3;
-          if (M.choca(caja, { x: o.x - o.w / 2 + inset, y: oy + (o.tipo === 'charco' ? 0 : inset), w: o.w - inset * 2, h: o.h - (o.tipo === 'charco' ? 0 : inset) })) { morir(o.tipo); return; }
+        // choque con la caja real del JBuddy
+        const alto = agach ? HA : HH, bx0 = PX - HW, bx1 = PX + HW, by0 = S.y - alto, by1 = S.y;
+        for (const o of obs) {
+          if (!o.on) continue; if (o.x < -60) { o.on = false; continue; }
+          const oy = o.tipo === 'pajaro' ? o.y - o.h / 2 : GY - o.h, ins = 3, ox0 = o.x - o.w / 2 + ins, ox1 = o.x + o.w / 2 - ins, oy0 = oy + (o.tipo === 'charco' ? 1 : ins), oy1 = oy + o.h - (o.tipo === 'pajaro' ? ins : 0);
+          if (bx0 < ox1 && bx1 > ox0 && by0 < oy1 && by1 > oy0) { morir(o.tipo); return; }
+          // casi: pasó rozando → festejo chiquito
+          if (!o.paso && o.x < PX - 14) { o.paso = true; S.racha++; if (S.racha % 5 === 0) { A.emote('nota', .8); M.flota('¡BIEN!', PX + 10, S.y - med.h - 10, 'n'); } }
         }
-        for (let i = S.monedas.length - 1; i >= 0; i--) {
-          const m = S.monedas[i]; m.x -= v * dt; if (m.x < -10) { S.monedas.splice(i, 1); continue; }
-          if (Math.abs(m.x - PX) < 11 && Math.abs(m.y - (S.y - 13)) < 17) { S.monedas.splice(i, 1); S.nmon++; M.sfx('moneda'); M.chispas(m.x, m.y, ['y', 'c'], 6, { vel: 50 }); M.flota('+10', m.x, m.y - 6, 'y'); }
+        for (const m of monedas) {
+          if (!m.on) continue; if (m.x < -10) { m.on = false; continue; }
+          if (Math.abs(m.x - PX) < HW + 5 && m.y > by0 - 5 && m.y < by1 + 2) { m.on = false; S.nmon++; M.sfx('moneda', 1 + Math.min(.4, (S.nmon % 10) * .04)); M.chispas(m.x, m.y, ['y', 'c'], 6, { vel: 50 }); M.flota('+10', m.x, m.y - 6, 'y'); }
         }
         M.puntos = Math.floor(S.dist / 12) + S.nmon * 10;
-        S.polvoT = (S.polvoT || 0) - dt; if (S.suelo && S.polvoT <= 0) { S.polvoT = .09; M.chispas(PX - 4, GY, ['e', 'a', 'w'], 1, { vel: 20, ang: 3.4, abre: .8, grav: -8, vida: .35 }); }
+        S.polvoT -= dt * v / 120; if (S.suelo && !agach && S.polvoT <= 0) { S.polvoT = .16; M.polvo(PX - 6, GY, 1, { col: 'w', col2: 'a', dir: -1, vel: 18, r1: 2 }); }
         for (const l of lin) { l.x -= v * 2.4 * dt; if (l.x < -30) { l.x = W + M.azar(0, 40); l.y = M.azar(20, 262); } }
-        if (v > 160 && !S.avisoVel) { S.avisoVel = 1; M.anunciar('¡MÁS RÁPIDO!', 'o'); M.sfx('alerta'); }
-                S.cochesT -= dt; if (S.cochesT <= 0) { S.cochesT = M.azar(2.2, 5); const k = M.entero(0, 3); S.coches.push({ x: W + 10, y: M.elegir([318, 330, 356, 368]), k, v: M.azar(60, 120) }); }
-        for (let i = S.coches.length - 1; i >= 0; i--) { const c = S.coches[i]; c.x -= (v + c.v) * dt; if (c.x < -50) S.coches.splice(i, 1); }
+        if (v > 160 && !S.avisoVel) { S.avisoVel = 1; M.anunciar('¡MÁS RÁPIDO!', 'o'); M.sfx('alerta'); A.reaccion('susto', .5); }
+        S.cochesT -= dt; if (S.cochesT <= 0) { S.cochesT = M.azar(2.2, 5); const c = libre(coches); if (c) { c.on = true; c.dir = Math.random() < .5 ? 1 : -1; c.k = M.entero(0, 3); c.y = c.dir > 0 ? 350 : 376; c.x = c.dir > 0 ? W + 30 : -40; c.v = M.azar(50, 110); } }
+        for (const c of coches) { if (!c.on) continue; c.x -= (c.dir > 0 ? v + c.v : v - c.v - 160) * dt; if (c.x < -60 || c.x > W + 60) c.on = false; }
       },
       dibujar(ctx) {
         const t = M.reloj, ph = ((S.dist / 3600 + .02) % 1);
         const bump = (c, w) => Math.max(0, 1 - Math.abs(ph - c) / w), sm = (a, b2, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b2 - a))); return q * q * (3 - 2 * q); };
         const noche = ph < .5 ? sm(.36, .46, ph) : 1 - sm(.74, .9, ph), ocaso = Math.max(bump(.34, .11), .7 * bump(.93, .06)) * (1 - noche * .8);
-        campo.noche = noche; campo.ocaso = ocaso;
         const lluv = Math.max(0, Math.min(1, (Math.sin(S.dist / 1500 + 1.2) - .6) * 4)); cfgLluvia.alpha = lluv * .7;
         ctx.drawImage(skyD, 0, 0);
         if (ocaso > .01) { ctx.globalAlpha = ocaso; ctx.drawImage(skyO, 0, 0); ctx.globalAlpha = 1; }
@@ -189,20 +216,17 @@ export const jugar = (args) => ejecutar(args, {
         cfgEstr.alpha = noche * .95; cfgFugaz.alpha = noche;
         am.dibujar(ctx, 0);
         // dirigible que cruza
-        const bx = Math.round(W + 60 - ((t * 7) % 360)); if (bx > -50 && bx < W + 10) { ctx.globalAlpha = .95; M.dib(blimp, bx, Math.round(48 + Math.sin(t * .8) * 3)); ctx.globalAlpha = 1; M.rect(bx + 43 + (Math.floor(t * 20) & 1), 49 + 8, 1, 3, 'e'); }
-        capas.forEach((l, i) => { M.capaH(l.c, l.o); if (i === 2) M.rect(0, 268, W, 3, 'k'); });
-        // vereda
-        M.rect(0, 268, W, 34, 'e'); M.rect(0, 268, W, 2, 'w'); M.rect(0, 271, W, 1, 'a');
-        const off = Math.floor(S.off) % 30; for (let x = -off; x < W; x += 30) { M.rect(x, 272, 1, 28, 'a'); M.rect(x + 1, 272, 1, 28, 'w'); }
-        M.rect(0, 286, W, 1, 'a');
-        M.rect(0, 300, W, 3, 'a'); M.rect(0, 300, W, 1, 'w'); M.rect(0, 303, W, 3, 'm');
-        // calle
-        M.rect(0, 306, W, H - 306, 'p'); for (let y = 306; y < H; y += 4) M.rect(0, y, W, 1, ASFALTO);
-        const d = Math.floor(S.off * 1.0) % 40; for (let x = -d; x < W; x += 40) M.rect(x, 346, 22, 3, 'y');
-        M.rect(0, 382, W, 8, 'k');
+        const bx = Math.round(W + 60 - ((t * 7) % 360)); if (bx > -50 && bx < W + 10) { M.dib(blimp, bx, Math.round(48 + Math.sin(t * .8) * 3)); M.rect(bx + 43 + (Math.floor(t * 20) & 1), 57, 1, 3, 'e'); }
+        capas.forEach((l) => M.capaH(l.c, l.o, l.y));
+        M.rect(0, VER - 1, W, 1, 'k');
+        // vereda (baldosas que corren) + calle
+        M.capaH(ver, S.off, VER);
+        M.rect(0, CALLE, W, H - CALLE, 'p'); for (let y = CALLE; y < H; y += 4) M.rect(0, y, W, 1, ASFALTO);
+        const d = Math.floor(S.off) % 40; for (let x = -d; x < W; x += 40) M.rect(x, 362, 22, 3, 'y');
+        M.rect(0, CALLE, W, 2, '#3a2952');
         // props de vereda (farola, árbol, banco) a la misma velocidad que el suelo
-        M.capaH(capaProps.c, S.off);
-        for (const c of S.coches) M.dib(autos[c.k], c.x - 19, c.y - 8);
+        M.capaH(capaProps.c, S.off, 8);
+        for (const c of coches) if (c.on) { M.sombraE(c.x, c.y + 8, 18, .3); M.dib(c.dir > 0 ? autos[c.k] : autosI[c.k], c.x - 19, c.y - 8); }
         // tinte del momento del día sobre todo el escenario
         if (ocaso > .01) { ctx.globalAlpha = ocaso * .16; ctx.fillStyle = PAL.o; ctx.fillRect(0, 0, W, H); }
         if (noche > .01) { ctx.globalAlpha = noche * .46; ctx.fillStyle = PAL.p; ctx.fillRect(0, 0, W, H); }
@@ -211,39 +235,41 @@ export const jugar = (args) => ejecutar(args, {
         // luces de ventanas, carteles, farolas y faros (de noche)
         if (noche > .02) {
           ctx.globalAlpha = noche * (.9 + .1 * Math.sin(t * 9));
-          capas[1].l && M.capaH(capas[1].l, capas[1].o); capas[2].l && M.capaH(capas[2].l, capas[2].o); M.capaH(capaProps.l, S.off);
+          M.capaH(capas[1].l, capas[1].o, capas[1].y); M.capaH(capas[2].l, capas[2].o, capas[2].y); M.capaH(capaProps.l, S.off, 8);
           ctx.globalAlpha = 1;
           const po = Math.floor(S.off) % 300;
           for (let k = 0; k < 3; k++) {
             const lx = 60 - po + k * 300; if (lx < -40 || lx > W + 40) continue;
-            ctx.globalAlpha = noche * .16; for (let j = 0; j < 58; j += 1) ctx.fillRect(Math.round(lx - j * .45 - 2), 228 + j, Math.round(j * .9 + 5), 1);
-            ctx.fillStyle = PAL.y; ctx.globalAlpha = noche * .3; M.disco(lx, 226, 11, 'y'); ctx.globalAlpha = noche * .5; M.disco(lx, 226, 6, 'c'); ctx.globalAlpha = 1;
+            ctx.globalAlpha = noche * .16; ctx.fillStyle = PAL.y; for (let j = 0; j < 66; j += 1) ctx.fillRect(Math.round(lx - j * .45 - 2), 236 + j, Math.round(j * .9 + 5), 1);
+            ctx.globalAlpha = noche * .3; M.disco(lx, 234, 11, 'y'); ctx.globalAlpha = noche * .5; M.disco(lx, 234, 6, 'c'); ctx.globalAlpha = 1;
           }
-          for (const c of S.coches) { ctx.globalAlpha = noche * .35; M.rect(c.x - 19 - 26, c.y - 5, 26, 6, 'y'); ctx.globalAlpha = noche * .55; M.rect(c.x - 19 - 12, c.y - 4, 12, 4, 'c'); ctx.globalAlpha = 1; }
+          for (const c of coches) { if (!c.on) continue; const fx = c.dir > 0 ? c.x - 19 - 26 : c.x + 19; ctx.globalAlpha = noche * .35; M.rect(fx, c.y - 5, 26, 6, 'y'); ctx.globalAlpha = 1; }
         }
         if (lluv > .02) amLluvia.dibujar(ctx, 0);
         // líneas de velocidad
         if (S.v > 120) { ctx.globalAlpha = Math.min(.5, (S.v - 120) / 160); ctx.fillStyle = PAL.w; for (const l of lin) ctx.fillRect(Math.round(l.x), Math.round(l.y), l.l, 1); ctx.globalAlpha = 1; }
-        // obstáculos
-        for (const o of S.obs) {
-          if (o.tipo === 'cono') M.dib(cono_, o.x - 7, GY - 18 + 0);
+        // obstáculos y monedas
+        for (const o of obs) {
+          if (!o.on) continue;
+          if (o.tipo !== 'pajaro' && o.tipo !== 'charco') M.sombraE(o.x, GY, o.w / 2 + 1, .3);
+          if (o.tipo === 'cono') M.dib(cono_, o.x - 7, GY - 18);
           else if (o.tipo === 'caja') M.dib(caja_, o.x - 9, GY - 18);
           else if (o.tipo === 'cajas') M.dib(cajas_, o.x - 9, GY - 36);
           else if (o.tipo === 'charco') { M.dib(charco_, o.x - 16, GY - 4); if (Math.floor(t * 3) % 2) M.rect(o.x - 6 + Math.floor(t * 9) % 10, GY - 2, 2, 1, 'w'); }
-          else M.dib(pj[Math.floor(M.reloj * 8) & 1], o.x - 8, o.y - 8 - Math.sin(M.reloj * 8) * 1);
-          if (o.tipo !== 'pajaro' && o.tipo !== 'charco') { ctx.fillStyle = 'rgba(42,31,61,.25)'; ctx.fillRect(Math.round(o.x - o.w / 2), GY, o.w, 2); }
+          else { M.sombraE(o.x, GY, 6, .18); M.dib(pj[Math.floor(t * 8) & 1], o.x - 8, o.y - 6 - Math.round(Math.sin(t * 8))); }
         }
-        for (const m of S.monedas) { ctx.globalAlpha = .25 * (.6 + .4 * Math.sin(t * 8 + m.t * 6)); M.disco(m.x, m.y, 8, 'y'); ctx.globalAlpha = 1; M.moneda(m.x, m.y, M.reloj + m.t); }
+        for (const m of monedas) { if (!m.on) continue; ctx.globalAlpha = .25 * (.6 + .4 * Math.sin(t * 8 + m.t * 6)); M.disco(m.x, m.y, 8, 'y'); ctx.globalAlpha = 1; M.moneda(m.x, m.y, t + m.t); }
         // JBuddy
-        const alto = S.y - GY; M.sombra(PX, GY - 1, Math.max(6, 18 + alto / 6));
-        let anim = !S.suelo ? (S.vy < 0 ? 'salta' : 'cae') : 'corre';
-        if (S.muerto) anim = 'cae';
-        const agach = S.agach > 0 && S.suelo && !S.muerto;
-        M.pet.dibujar(ctx, M.pet.f(anim, M.reloj * (S.v / 140)), PX, S.y, false, 1, 1, agach ? 1.18 : 1, agach ? .62 : 1);
+        if (M.petEnJuego) {
+          const agach = S.agach > 0 && S.suelo && !S.muerto;
+          A.sombra(ctx, PX, GY, GY - S.y);
+          A.dibujar(ctx, PX, Math.round(S.y), agach ? { sx: 1.08, sy: .72 } : undefined);
+        }
         // HUD
-        M.panel(3, 4, 74, 30); M.puntaje(7, 8, 2);
-        M.moneda(11, 27, M.reloj); M.texto('X' + S.nmon, 19, 24, { color: 'y' });
-        if (M.t < 5 && M.estado === 'jugando') { M.panel(14, 214, W - 28, 28, .7); M.texto('TOCÁ: SALTAR', W / 2, 219, { alinear: 'centro', color: 'c' }); M.texto('DESLIZÁ ABAJO: AGACHARSE', W / 2, 230, { alinear: 'centro', color: 'c' }); }
+        if (!M.conHud) return;
+        M.hudPuntos(); M.hudChip(3, 26, 'moneda', 'X' + S.nmon, 'y');
+        const vel = Math.min(1, (S.v - 90) / 125); M.panel(W - 64, 3, 42, 21); M.texto('VEL', W - 60, 6, { color: 'l' }); M.barra(W - 60, 15, 34, 5, vel, vel > .7 ? 'r' : vel > .4 ? 'o' : 'f');
+        if (M.t < 5 && M.estado === 'jugando') { M.panel(14, 196, W - 28, 30, .9); M.texto('TOCÁ: SALTAR', W / 2, 202, { alinear: 'centro', color: 'c' }); M.texto('DESLIZÁ ABAJO: AGACHARSE', W / 2, 214, { alinear: 'centro', color: 'c' }); }
       },
     };
   },

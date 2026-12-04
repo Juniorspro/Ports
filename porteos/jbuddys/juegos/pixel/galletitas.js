@@ -1,7 +1,7 @@
 // «Tren de galletitas»: cocina vista desde arriba. Deslizá para girar. Tu JBuddy lidera una fila de galletitas que crece; no choques con las paredes ni con tu propio tren. La leche te frena el tiempo.
 import { ejecutar, W, H, spr, icono, mezcla, lienzo, contorno, PAL } from './motor.js';
 
-const C = 16, COLS = 10, ROWS = 19, X0 = 10, Y0 = 50;
+const C = 18, COLS = 9, ROWS = 15, X0 = 9, Y0 = 56;
 const DIRS = { izq: [-1, 0], der: [1, 0], arr: [0, -1], abajo: [0, 1] };
 const rngDe = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const R = (x, c, X, Y, w, h) => { x.fillStyle = PAL[c] || c; x.fillRect(Math.round(X), Math.round(Y), Math.round(w), Math.round(h)); };
@@ -66,57 +66,65 @@ export const jugar = (args) => ejecutar(args, {
   metas: [90, 240, 480],
   crear(M) {
     const bg = fondo(), leche = spr('leche'), gal = spr('galleta'), tz = taza(), utens = [tenedor(), cuchara(), espatula(), batidor(), cuchara(), tenedor()];
+    const galMini = icono(9, 9, (g) => { g.bola(4, 4, 4, 't', 'T', 'c'); g.p(3, 3, 'D'); g.p(5, 5, 'D'); });
+    const lecheMini = icono(7, 10, (g) => { g.r(0, 2, 7, 8, 'k'); g.r(1, 3, 5, 6, 'w'); g.r(1, 6, 5, 2, 'b'); g.r(2, 0, 3, 3, 'k'); g.r(3, 1, 1, 2, 's'); });
     const am = M.ambiente([
       { tipo: 'polvo', n: 16, rect: [X0, Y0, COLS * C, ROWS * C], col: ['w', 'c'], alpha: .5 },
-      { tipo: 'polvo', n: 8, rect: [0, 296, 36, 54], col: 'w', alpha: .9, capa: 'frente' },
+      { tipo: 'polvo', n: 8, rect: [0, 300, 36, 54], col: 'w', alpha: .9, capa: 'frente' },
     ]);
     const yb = Y0 + ROWS * C + 6;
-    const S = { cuerpo: [{ x: 5, y: 10 }, { x: 4, y: 10 }, { x: 3, y: 10 }], prev: null, dir: [1, 0], cola: [], crece: 0, t: 0, paso: .22, comidas: 0, galleta: null, leche: null, lecheT: 12, lento: 0, muerto: 0, empezo: false, giro: 0, pulso: -9, racha: 0, ultima: -99, edad: 0, fase: 0 };
-    S.prev = S.cuerpo.map((c) => ({ ...c }));
-    const ocupada = (x, y) => S.cuerpo.some((c) => c.x === x && c.y === y) || (S.galleta && S.galleta.x === x && S.galleta.y === y) || (S.leche && S.leche.x === x && S.leche.y === y);
-    function libre() { for (let n = 0; n < 200; n++) { const x = M.entero(0, COLS - 1), y = M.entero(0, ROWS - 1); if (!ocupada(x, y)) return { x, y }; } return { x: 0, y: 0 }; }
-    S.galleta = { x: 8, y: 10, ph: 0 };
-    const centro = (c) => [X0 + c.x * C + C / 2, Y0 + c.y * C + C / 2];
+    // la cabeza del tren es el JBuddy (celda 32: 1× con las skins de 32 px, versión reducida con las de 64)
+    const A = M.actor(32); A.polvoCol = 'c'; A.polvoCol2 = 't';
+    const MAXN = COLS * ROWS + 2;
+    const S = { cuerpo: [{ x: 4, y: 9 }, { x: 3, y: 9 }, { x: 2, y: 9 }], prev: Array.from({ length: MAXN }, () => ({ x: 0, y: 0 })), prevN: 3, dir: [1, 0], cola: [], crece: 0, t: 0, paso: .22, comidas: 0, galleta: { x: 7, y: 9 }, leche: null, lecheV: { x: 0, y: 0, vida: 0 }, lecheT: 12, lento: 0, muerto: 0, giro: 0, pulso: -9, racha: 0, ultima: -99, edad: 0, mira: false };
+    for (let i = 0; i < 3; i++) { S.prev[i].x = S.cuerpo[i].x; S.prev[i].y = S.cuerpo[i].y; }
+    const ocupada = (x, y) => { for (const c of S.cuerpo) if (c.x === x && c.y === y) return true; return (S.galleta.x === x && S.galleta.y === y) || (S.leche && S.leche.x === x && S.leche.y === y); };
+    function libre(o) { for (let n = 0; n < 300; n++) { const x = M.entero(0, COLS - 1), y = M.entero(0, ROWS - 1); if (!ocupada(x, y)) { o.x = x; o.y = y; return o; } } o.x = 0; o.y = 0; return o; }
+    const cx_ = (c) => X0 + c.x * C + C / 2, cy_ = (c) => Y0 + c.y * C + C / 2;
     function girar(d) {
-      const v = DIRS[d]; if (!v) return;
+      const v = DIRS[d]; if (!v || S.muerto) return;
       const ult = S.cola.length ? S.cola[S.cola.length - 1] : S.dir; if (ult[0] === v[0] && ult[1] === v[1]) return; if (ult[0] === -v[0] && ult[1] === -v[1]) return;
-      if (S.cola.length < 2) { S.cola.push(v); S.giro = .12; M.sfx('tic'); M.pet.golpe(.82, 1.15); }
+      if (S.cola.length < 2) { S.cola.push(v); S.giro = .12; M.sfx('tic'); A.golpe(.84, 1.14); }
     }
     function morir() {
-      S.muerto = .01; M.sfx('golpe'); M.sfx('error'); M.sacudir(5, .45); M.flash('#e5566b', .3); M.frenar(.08);
-      const [cx, cy] = centro(S.cuerpo[0]); M.estallido(cx, cy, ['t', 'T', 'D', 'c'], 18, 100, 22);
-      for (let i = 1; i < S.cuerpo.length; i++) { const [px, py] = centro(S.cuerpo[i]); M.chispas(px, py, ['t', 'T', 'c'], 3, { vel: 90, tam: 2, grav: 160 }); }
+      S.muerto = .01; M.sfx('golpe'); M.sfx('mareo'); M.sacudir(5, .45); M.flash('#e5566b', .3); M.frenar(.08);
+      const h = S.cuerpo[0]; M.estallido(cx_(h), cy_(h), ['t', 'T', 'D', 'c'], 18, 100, 22); A.modo = 'quieto'; A.reaccion('mareo', 1.4);
+      for (let i = 1; i < S.cuerpo.length; i++) { const c = S.cuerpo[i]; M.chispas(cx_(c), cy_(c), ['t', 'T', 'c'], 3, { vel: 90, tam: 2, grav: 160 }); }
     }
     function paso() {
       if (S.cola.length) S.dir = S.cola.shift();
+      if (S.dir[0]) S.mira = S.dir[0] < 0;
       const h = S.cuerpo[0], nx = h.x + S.dir[0], ny = h.y + S.dir[1];
       if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) { morir(); return; }
       const lim = S.crece > 0 ? S.cuerpo.length : S.cuerpo.length - 1;
       for (let i = 0; i < lim; i++) if (S.cuerpo[i].x === nx && S.cuerpo[i].y === ny) { morir(); return; }
-      S.prev = S.cuerpo.map((c) => ({ ...c }));
-      S.cuerpo.unshift({ x: nx, y: ny }); if (S.crece > 0) S.crece--; else S.cuerpo.pop();
-      const [cx, cy] = centro(S.cuerpo[0]);
-      M.chispas(cx - S.dir[0] * 7, cy - S.dir[1] * 7 + 7, ['c', 't'], 1, { vel: 10, grav: -6, vida: .3 });
-      if (S.galleta && nx === S.galleta.x && ny === S.galleta.y) {
+      S.prevN = S.cuerpo.length; for (let i = 0; i < S.prevN; i++) { S.prev[i].x = S.cuerpo[i].x; S.prev[i].y = S.cuerpo[i].y; }
+      let seg; if (S.crece > 0) { seg = { x: nx, y: ny }; S.crece--; } else { seg = S.cuerpo.pop(); seg.x = nx; seg.y = ny; }
+      S.cuerpo.unshift(seg);
+      const cx = cx_(seg), cy = cy_(seg);
+      if (Math.random() < .5) M.polvo(cx - S.dir[0] * 6, cy + C / 2 - 1, 1, { col: 'c', col2: 't', vel: 10 });
+      if (nx === S.galleta.x && ny === S.galleta.y) {
         S.crece++; S.comidas++; S.pulso = 0;
         const rapido = M.t - S.ultima < 2.4; S.racha = rapido ? S.racha + 1 : 1; S.ultima = M.t;
-        const pts = 10 + Math.floor(S.cuerpo.length / 8) * 2 + Math.min(5, S.racha - 1) * 2; M.puntos += pts; M.sfx('comer', 1 + Math.min(.5, S.racha * .06)); M.flota('+' + pts, cx, cy - 10, S.racha > 2 ? 'c' : 'y', S.racha > 3 ? 2 : 1);
-        M.estallido(cx, cy, ['t', 'T', 'c', 'y'], 10, 64, 16); M.pet.golpe(1.25, .78);
-        if (S.racha === 3 || S.racha === 6 || S.racha === 10) { M.anunciar('¡RACHA X' + S.racha + '!', 'y'); M.sfx('combo'); }
-        S.galleta = libre(); S.edad = 0; S.paso = Math.max(.095, .21 - S.comidas * .0035);
-        if (!S.leche && S.comidas >= 4 && S.lecheT <= 0) { S.leche = { ...libre(), vida: 7 }; S.lecheT = M.azar(10, 18); M.sfx('campana'); }
+        const pts = 10 + Math.floor(S.cuerpo.length / 8) * 2 + Math.min(5, S.racha - 1) * 2; M.puntos += pts; M.sfx('comer', 1 + Math.min(.5, S.racha * .06)); M.flota('+' + pts, cx, cy - 22, S.racha > 2 ? 'c' : 'y', S.racha > 3 ? 2 : 1);
+        M.estallido(cx, cy, ['t', 'T', 'c', 'y'], 10, 64, 16); A.reaccion('comer');
+        if (S.racha === 3 || S.racha === 6 || S.racha === 10) { M.anunciar('¡RACHA X' + S.racha + '!', 'y', cy < 200 ? 262 : 84); M.sfx('combo'); A.emote('nota', .9); }
+        libre(S.galleta); S.edad = 0; S.paso = Math.max(.095, .21 - S.comidas * .0035);
+        if (!S.leche && S.comidas >= 4 && S.lecheT <= 0) { S.leche = libre(S.lecheV); S.leche.vida = 7; S.lecheT = M.azar(10, 18); M.sfx('campana'); }
       } else if (S.leche && nx === S.leche.x && ny === S.leche.y) {
-        S.leche = null; S.lento = 6; M.puntos += 50; M.sfx('ganar'); M.flota('¡LECHE! +50', cx, cy - 10, 'l'); M.estallido(cx, cy, ['w', 'l', 's'], 16, 85, 26); M.flash('#bfe8f2', .3); M.anunciar('¡LECHE: SÚPER LENTO!', 'l');
+        S.leche = null; S.lento = 6; M.puntos += 50; M.sfx('ganar'); M.flota('¡LECHE! +50', cx, cy - 22, 'l'); M.estallido(cx, cy, ['w', 'l', 's'], 16, 85, 26); M.flash('#bfe8f2', .3); M.anunciar('¡LECHE: SÚPER LENTO!', 'l', cy < 200 ? 262 : 84);
+        A.reaccion('festejo', .6); A.emote('corazon', .9);
       }
     }
     return {
-      S,
+      S, A, COLS, ROWS,
       deslizar(d) { girar(d); },
       tecla(k, on) { if (on) girar(k); },
       actualizar(dt) {
-        S.fase += dt; S.edad += dt;
+        S.edad += dt;
         if (S.pulso > -5) { S.pulso += 26 * dt; if (S.pulso > S.cuerpo.length + 3) S.pulso = -9; }
-        if (S.muerto) { S.muerto += dt; if (S.muerto > .7) M.terminar(); return; }
+        if (S.muerto) { S.muerto += dt; if (S.muerto > 1) M.terminar(); return; }
+        A.modo = 'corre'; A.ritmo = .22 / (S.paso * (S.lento > 0 ? 1.7 : 1)) * .8;
         if (S.giro > 0) S.giro -= dt;
         if (S.lento > 0) S.lento -= dt;
         S.lecheT -= dt; if (S.leche) { S.leche.vida -= dt; if (S.leche.vida <= 0) S.leche = null; }
@@ -126,41 +134,37 @@ export const jugar = (args) => ejecutar(args, {
       dibujar(ctx) {
         const t = M.reloj;
         ctx.drawImage(bg, 0, 0);
-        // reloj de pared que marca los segundos, utensilios colgados que se mecen
-        const cxr = 90, cyr = 20; M.disco(cxr, cyr, 12, 'k'); M.disco(cxr, cyr, 10, 'w'); M.disco(cxr, cyr, 9, 'c');
+        // reloj de pared, utensilios colgados que se mecen
+        const cxr = 112, cyr = 17; M.disco(cxr, cyr, 12, 'k'); M.disco(cxr, cyr, 10, 'w'); M.disco(cxr, cyr, 9, 'c');
         for (let q = 0; q < 12; q++) { const a = q / 12 * 6.283; M.rect(cxr + Math.cos(a) * 8, cyr + Math.sin(a) * 8, 1, 1, 'k'); }
         const am_ = t * 6.283 / 60 - 1.5708, ah = t * 6.283 / 720 - 1.5708; M.linea(cxr, cyr, cxr + Math.cos(ah) * 5, cyr + Math.sin(ah) * 5, 'k'); M.linea(cxr, cyr, cxr + Math.cos(am_ * 12) * 7, cyr + Math.sin(am_ * 12) * 7, 'k'); M.linea(cxr, cyr, cxr + Math.cos(t * 6.283 - 1.5708) * 8, cyr + Math.sin(t * 6.283 - 1.5708) * 8, 'r');
-        M.rect(0, 37, W, 2, 'a'); M.rect(0, 37, W, 1, 'e'); for (let q = 0; q < 6; q++) { const ux = 24 + q * 26, sw = Math.round(Math.sin(t * 1.6 + q * 1.3) * 1.4); M.rect(ux + 2, 38, 1, 2, 'k'); M.dib(utens[q], ux + sw - 1, 39); }
+        M.rect(0, 31, W, 2, 'a'); M.rect(0, 31, W, 1, 'e'); for (let q = 0; q < 6; q++) { const ux = 24 + q * 26, sw = Math.round(Math.sin(t * 1.6 + q * 1.3) * 1.4); M.rect(ux + 2, 32, 1, 2, 'k'); M.dib(utens[q], ux + sw - 1, 33); }
         am.dibujar(ctx, 0);
-        // luz de la ventana que cruza la mesa
-        ctx.globalAlpha = .07 + .02 * Math.sin(t * .6); ctx.fillStyle = '#fff1d6'; for (let q = 0; q < 3; q++) for (let j = 0; j < 12; j++) ctx.fillRect(Math.round(30 + q * 56 + j * 12 + Math.sin(t * .3) * 6), 52 + j * 25, 20, 28);
+        ctx.globalAlpha = .07 + .02 * Math.sin(t * .6); ctx.fillStyle = '#fff1d6'; for (let q = 0; q < 3; q++) for (let j = 0; j < 12; j++) ctx.fillRect(Math.round(30 + q * 56 + j * 12 + Math.sin(t * .3) * 6), 58 + j * 23, 20, 26);
         ctx.globalAlpha = 1;
-        // taza con vapor
         M.dib(tz, 62, yb + 8); ctx.globalAlpha = .6; for (let q = 0; q < 3; q++) { const k2 = (t * .8 + q * .33) % 1; M.rect(68 + Math.round(Math.sin(t * 3 + q * 2) * 2), yb + 6 - Math.round(k2 * 14), 1, 2, 'w'); } ctx.globalAlpha = 1;
         const st = S.paso * (S.lento > 0 ? 1.7 : 1), p = S.muerto ? 1 : Math.min(1, S.t / st);
-        if (S.galleta) { const [cx, cy] = centro(S.galleta), b = Math.round(Math.sin(t * 5) * 1.2), pop = S.edad < .25 ? S.edad / .25 * 1.25 : 1 + Math.max(0, (.4 - S.edad)) * .5; M.sombra(cx, cy + 6, 10, .22); ctx.globalAlpha = .18 + .08 * Math.sin(t * 6); M.disco(cx, cy, 9, 'y'); ctx.globalAlpha = 1; M.dibSS(gal, cx, cy + b + 7, pop, pop); if (Math.floor(t * 3) % 3 === 0) { M.rect(cx + 5, cy - 7, 1, 1, 'w'); M.rect(cx + 4, cy - 6, 3, 1, 'w'); M.rect(cx + 5, cy - 5, 1, 1, 'w'); } }
-        if (S.leche) { const [cx, cy] = centro(S.leche); if (S.leche.vida > 2 || Math.floor(t * 8) % 2) { M.sombra(cx, cy + 6, 10, .22); ctx.globalAlpha = .25; M.disco(cx, cy, 10, 'l'); ctx.globalAlpha = 1; M.dibC(leche, cx, cy - 1 + Math.round(Math.sin(t * 6) * 1.5)); } }
+        { const g = S.galleta, cx = cx_(g), cy = cy_(g), b = Math.round(Math.sin(t * 5) * 1.2), pop = S.edad < .25 ? S.edad / .25 * 1.25 : 1 + Math.max(0, (.4 - S.edad)) * .5; M.sombra(cx, cy + 6, 10, .22); ctx.globalAlpha = .18 + .08 * Math.sin(t * 6); M.disco(cx, cy, 9, 'y'); ctx.globalAlpha = 1; M.dibSS(gal, cx, cy + b + 7, pop, pop); if (Math.floor(t * 3) % 3 === 0) { M.rect(cx + 5, cy - 7, 1, 1, 'w'); M.rect(cx + 4, cy - 6, 3, 1, 'w'); M.rect(cx + 5, cy - 5, 1, 1, 'w'); } }
+        if (S.leche) { const cx = cx_(S.leche), cy = cy_(S.leche); if (S.leche.vida > 2 || Math.floor(t * 8) % 2) { M.sombra(cx, cy + 6, 10, .22); ctx.globalAlpha = .25; M.disco(cx, cy, 10, 'l'); ctx.globalAlpha = 1; M.dibC(leche, cx, cy - 1 + Math.round(Math.sin(t * 6) * 1.5)); } }
         // tren: de la cola a la cabeza, con una onda que lo recorre al comer
         const n = S.cuerpo.length;
         for (let i = n - 1; i >= 1; i--) {
-          const a = S.prev[Math.min(i, S.prev.length - 1)], b = S.cuerpo[i], x = M.lerp(a.x, b.x, p), y = M.lerp(a.y, b.y, p);
+          const a = S.prev[Math.min(i, S.prevN - 1)], b = S.cuerpo[i], x = M.lerp(a.x, b.x, p), y = M.lerp(a.y, b.y, p);
           const cx = X0 + x * C + C / 2, cy = Y0 + y * C + C / 2 + Math.round(Math.sin(t * 9 - i * .9) * 1), dp = Math.abs(i - S.pulso), g = dp < 1.6 ? 1.28 - dp * .15 : 1;
           M.sombra(cx, cy + 6, 10, .2);
           M.dibSS(galletas[(n - i) % 4], Math.round(cx), Math.round(cy + 7), g, g);
         }
-        const a = S.prev[0], b = S.cuerpo[0], x = M.lerp(a.x, b.x, p), y = M.lerp(a.y, b.y, p), cx = X0 + x * C + C / 2, cy = Y0 + y * C + C / 2;
-        const flip = S.dir[0] < 0, anim = S.muerto ? 'cae' : 'corre';
-        M.sombra(cx, cy + 6, 12, .25);
-        M.pet.dibujar(ctx, M.pet.f(anim, t), cx, cy + 11, flip, .75, 1, 1, 1 - .07 * Math.sin(p * Math.PI));
-        // tinte frío mientras dura la leche
+        const a = S.prev[0], b = S.cuerpo[0], x = M.lerp(a.x, b.x, p), y = M.lerp(a.y, b.y, p), cx = Math.round(X0 + x * C + C / 2), cy = Math.round(Y0 + y * C + C / 2);
+        if (M.petEnJuego) { A.flip = S.mira; A.sombra(ctx, cx, cy + C / 2 - 2, 0, .3); A.dibujar(ctx, cx, cy + C / 2 - 2); }
         if (S.lento > 0) { ctx.globalAlpha = Math.min(.14, S.lento * .06); ctx.fillStyle = PAL.s; ctx.fillRect(X0, Y0, COLS * C, ROWS * C); ctx.globalAlpha = 1; for (let q = 0; q < 4; q++) M.rect(X0 + ((t * 30 + q * 41) % (COLS * C)), Y0 + ((t * 20 + q * 67) % (ROWS * C)), 1, 1, 'w'); }
         am.dibujar(ctx, 0, 'frente');
         // HUD
-        M.panel(3, 4, 72, 30); M.puntaje(7, 9, 2);
-        M.dibC(gal, 11, 29, 1, false, 1); M.texto('X' + S.comidas, 21, 26, { color: 'y' });
-        if (S.racha >= 2 && M.t - S.ultima < 2.4) { M.panel(W - 70, 4, 67, 14); M.texto('RACHA X' + S.racha, W - 66, 8, { color: 'y' }); M.rect(W - 67, 16, Math.round(61 * (1 - (M.t - S.ultima) / 2.4)), 1, 'o'); }
-        if (S.lento > 0) { M.panel(W - 70, 20, 67, 14); M.dibC(leche, W - 62, 27); M.rect(W - 54, 24, Math.round(46 * S.lento / 6), 6, 'l'); M.rect(W - 54, 24, Math.round(46 * S.lento / 6), 1, 'w'); }
-        if (M.t < 5 && M.estado === 'jugando') { const sw = Math.sin(t * 6) * 5; M.panel(22, Y0 + ROWS * C - 24, W - 44, 13, .7); M.texto('DESLIZÁ PARA GIRAR', W / 2, Y0 + ROWS * C - 21, { alinear: 'centro', color: 'c' }); M.texto('>', cx + 14 + sw, cy - 3, { color: 'w' }); }
+        if (!M.conHud) return;
+        M.hudPuntos();
+        let hx = 3; hx += M.hudChip(hx, 27, galMini, 'X' + S.comidas, 'y') + 2;
+        if (S.racha >= 2 && M.t - S.ultima < 2.4) { const w = M.hudChip(hx, 27, null, 'RACHA X' + S.racha, 'c'); M.rect(hx + 2, 38, Math.round((w - 4) * (1 - (M.t - S.ultima) / 2.4)), 1, 'o'); }
+        if (S.lento > 0) { M.panel(W - 54, 27, 51, 13); M.dib(lecheMini, W - 51, 28); M.barra(W - 42, 30, 36, 7, S.lento / 6, 'l'); }
+        if (M.t < 5 && M.estado === 'jugando') { const sw = Math.round(Math.sin(t * 6) * 3), w = M.ancho('DESLIZÁ PARA GIRAR') + 10; M.panel(W / 2 - w / 2, Y0 + ROWS * C - 24, w, 13, .9); M.texto('DESLIZÁ PARA GIRAR', W / 2, Y0 + ROWS * C - 21, { alinear: 'centro', color: 'c' }); M.dib(spr('flecha'), cx + 12 + sw, cy - 4); }
       },
     };
   },

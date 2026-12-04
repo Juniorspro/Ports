@@ -2,7 +2,7 @@
 // El sol sale mientras jugás: molino, globo aerostático, espantapájaros, flores que se mecen, abejas y mariposas.
 import { ejecutar, W, H, icono, mezcla, lienzo, contorno, PAL } from './motor.js';
 
-const COLX = [32, 90, 148], FILY = [158, 240, 322], RX = 24, RY = 9, DUR = 45;
+const COLX = [32, 90, 148], FILY = [148, 228, 308], RX = 24, RY = 9, DUR = 45, PISO = 386;
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const R = (x, c, X, Y, w, h) => { x.fillStyle = PAL[c] || c; x.fillRect(Math.round(X), Math.round(Y), Math.round(w), Math.round(h)); };
 const disco = (x, cx, cy, r, c) => { x.fillStyle = PAL[c] || c; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r + r) x.fillRect(cx + i, cy + j, 1, 1); };
@@ -81,7 +81,10 @@ export const jugar = (args) => ejecutar(args, {
     ]);
     const flores = Array.from({ length: 16 }, (_, i) => ({ x: 6 + ((i * 53) % 168), y: 118 + ((i * 97) % 236), c: [PAL.i, PAL.y, PAL.w, PAL.o][i & 3], ph: i * .7 })).filter((f) => !FILY.some((fy) => Math.abs(f.y - fy) < 22) || !COLX.some((cx) => Math.abs(f.x - cx) < 30));
     const abejas = [{ ph: 0, cx: 60, cy: 190 }, { ph: 2, cx: 130, cy: 280 }];
-    const S = { h: Array.from({ length: 9 }, (_, i) => ({ i, cx: COLX[i % 3], cy: FILY[Math.floor(i / 3)], est: 'vacio', t: 0, vida: 0, alt: 0, tipo: 'n', sk: 0 })), tiempo: DUR, spawn: .6, combo: 0, mult: 1, anim: '', animT: 0, mart: null, golpes: 0, fallos: 0, tick: 99, urg: 0 };
+    const S = { h: Array.from({ length: 9 }, (_, i) => ({ i, cx: COLX[i % 3], cy: FILY[Math.floor(i / 3)], est: 'vacio', t: 0, vida: 0, alt: 0, tipo: 'n', sk: 0 })), tiempo: DUR, spawn: .6, combo: 0, mult: 1, mart: { on: false, x: 0, y: 0, t: 0 }, golpes: 0, fallos: 0, tick: 99, urg: 0, px: 90, ptx: 90, aviso: false, escapes: 0 };
+    // el JBuddy alienta desde abajo y corre hacia la columna donde pegaste
+    const A = M.actor(64), med = A.med; A.polvoCol = 'n'; A.polvoCol2 = 'g';
+    const martillo = (x, y) => { const m = S.mart; m.on = true; m.x = x; m.y = y; m.t = 0; };
     const dif = () => Math.min(1, M.t / 38);
     function aparecer() {
       let n = 0, h = null; for (const q of S.h) if (q.est === 'vacio') { n++; if (Math.random() < 1 / n) h = q; }
@@ -92,22 +95,22 @@ export const jugar = (args) => ejecutar(args, {
       if (h.tipo === 'dorado') { M.sfx('campana'); M.anunciar('¡DORADO!', 'y'); }
     }
     function golpear(h) {
-      S.mart = { x: h.cx, y: h.cy - 8, t: 0 };
+      martillo(h.cx, h.cy - 8); S.ptx = M.clamp(h.cx, Math.max(26, Math.ceil(med.w / 2) + 2), W - Math.max(26, Math.ceil(med.w / 2) + 2));
       M.anillo(h.cx, h.cy - 4, 'w', 24, .3); M.chispas(h.cx, h.cy + 2, ['d', 'D', 't', 'g'], 9, { vel: 70, ang: -1.57, abre: 2.6, grav: 200, vida: .45 });
       if (h.tipo === 'dormi') {
-        M.puntos = Math.max(0, M.puntos - 15); S.tiempo = Math.max(0, S.tiempo - 2); S.combo = 0; S.mult = 1; M.sfx('error'); M.sacudir(4, .3); M.flash('#e5566b', .25); S.anim = 'cae'; S.animT = .8; M.pet.golpe(1.25, .78);
+        M.puntos = Math.max(0, M.puntos - 15); S.tiempo = Math.max(0, S.tiempo - 2); S.combo = 0; S.mult = 1; M.sfx('error'); M.sacudir(4, .3); M.flash('#e5566b', .25); A.reaccion('susto', .7); M.sfx('susto');
         M.flota('-15  -2 SEG', h.cx, h.cy - 40, 'r', 2); M.estallido(h.cx, h.cy - 14, ['m', 'a', 'e'], 12, 75, 18); S.fallos++;
       } else {
         S.combo++; S.mult = Math.min(4, 1 + Math.floor(S.combo / 4)); const rapido = h.t < .5 ? 5 : 0;
         const pts = h.tipo === 'dorado' ? 50 : (10 + rapido) * S.mult; M.puntos += pts; S.golpes++; M.frenar(.035); M.sacudir(h.tipo === 'dorado' ? 3 : 1.2, .15);
-        M.sfx(h.tipo === 'dorado' ? 'ganar' : 'pop', 1 + Math.min(.4, S.combo * .03)); if (h.tipo === 'dorado') { M.sfx('moneda'); M.flash('#fff1d6', .3); } S.anim = 'salta'; S.animT = .5; M.pet.golpe(1.25, .78);
+        M.sfx(h.tipo === 'dorado' ? 'ganar' : 'pop', 1 + Math.min(.4, S.combo * .03)); if (h.tipo === 'dorado') { M.sfx('moneda'); M.flash('#fff1d6', .3); A.reaccion('festejo', .9); A.emote('corazon', .9); } else A.golpe(1.2, .82);
         M.flota('+' + pts, h.cx, h.cy - 42, h.tipo === 'dorado' ? 'c' : 'y', h.tipo === 'dorado' || S.mult > 2 ? 2 : 1); M.estallido(h.cx, h.cy - 16, h.tipo === 'dorado' ? ['y', 'c', 'w'] : ['y', 'w', 'i', 's'], 12, 90, 20);
-        if (S.combo > 0 && S.combo % 4 === 0) { M.anunciar('¡COMBO X' + S.mult + '!', 'y'); M.sfx('combo'); }
+        if (S.combo > 0 && S.combo % 4 === 0) { M.anunciar('¡COMBO X' + S.mult + '!', 'y'); M.sfx('combo'); if (h.tipo !== 'dorado') A.reaccion('festejo', .7); }
       }
       h.est = 'golpeado'; h.t = 0;
     }
     return {
-      S,
+      S, A,
       bajar(x, y) {
         let mejor = null, md = 1e9;
         for (const h of S.h) {
@@ -117,12 +120,15 @@ export const jugar = (args) => ejecutar(args, {
         if (mejor) { golpear(mejor); return; }
         // tocó en vacío
         let cerca = null, cd = 1e9; for (const h of S.h) { const d = Math.abs(x - h.cx) + Math.abs(y - h.cy); if (d < cd && Math.abs(x - h.cx) < 32 && y > h.cy - 52 && y < h.cy + 24) { cd = d; cerca = h; } }
-        if (cerca) { S.mart = { x: cerca.cx, y: cerca.cy - 8, t: 0 }; M.sfx('clic'); }
-        if (S.combo > 0) { S.combo = 0; S.mult = 1; M.flota('FALLASTE', x, y - 8, 'e'); }
+        if (cerca) { martillo(cerca.cx, cerca.cy - 8); M.sfx('clic'); }
+        if (S.combo > 0) { S.combo = 0; S.mult = 1; M.flota('FALLASTE', x, y - 8, 'e'); A.emote('gota', .7); }
         M.chispas(x, y, ['g', 'n', 'd'], 5, { vel: 36 });
       },
       actualizar(dt) {
-        S.tiempo -= dt; if (S.animT > 0) S.animT -= dt; if (S.mart) { S.mart.t += dt; if (S.mart.t > .3) S.mart = null; }
+        S.tiempo -= dt; if (S.mart.on) { S.mart.t += dt; if (S.mart.t > .3) S.mart.on = false; }
+        const dx = S.ptx - S.px;
+        if (Math.abs(dx) > 1.5 && !A.reac) { A.modo = 'corre'; A.flip = dx < 0; S.px += Math.sign(dx) * Math.min(Math.abs(dx), 120 * dt); if (Math.random() < dt * 9) M.polvo(S.px - Math.sign(dx) * med.w * .3, PISO, 1, { col: 'n', col2: 'g', vel: 14 }); }
+        else { if (A.modo === 'corre') A.golpe(1.12, .9); A.modo = 'quieto'; }
         S.spawn -= dt; const d = dif();
         let activos = 0; for (const q of S.h) if (q.est !== 'vacio') activos++; const maxS = 1 + Math.floor(d * 2.6);
         if (S.spawn <= 0 && activos < maxS) { aparecer(); S.spawn = M.lerp(.85, .34, d) * M.azar(.75, 1.25); }
@@ -131,11 +137,11 @@ export const jugar = (args) => ejecutar(args, {
           if (h.est === 'vacio') continue; h.t += dt;
           if (h.tipo === 'dorado' && h.est === 'arriba' && Math.random() < dt * 16) M.chispas(h.cx + M.azar(-12, 12), h.cy - M.azar(10, 36), ['y', 'w'], 1, { vel: 6, grav: -14, vida: .4, forma: 'cruz' });
           if (h.est === 'sube') { h.alt = Math.min(1, h.t / .13); if (h.alt >= 1) { h.est = 'arriba'; h.t = 0; } }
-          else if (h.est === 'arriba') { h.alt = 1; if (h.t >= h.vida) { h.est = 'baja'; h.t = 0; if (h.tipo === 'n') { if (S.combo > 0) { S.combo = 0; S.mult = 1; } } } }
+          else if (h.est === 'arriba') { h.alt = 1; if (h.t >= h.vida) { h.est = 'baja'; h.t = 0; if (h.tipo === 'n') { if (S.combo > 0) { S.combo = 0; S.mult = 1; } if (++S.escapes % 3 === 0 && !A.reac && !A.emo) A.emote('pregunta', .7); } } }
           else if (h.est === 'baja') { h.alt = Math.max(0, 1 - h.t / .16); if (h.alt <= 0) { h.est = 'vacio'; } }
           else if (h.est === 'golpeado') { h.alt = Math.max(0, 1 - Math.max(0, h.t - .12) / .2); if (h.t > .32) h.est = 'vacio'; }
         }
-        if (S.tiempo < 8 && S.tiempo > 0) { const sg = Math.ceil(S.tiempo); if (sg !== S.tick) { S.tick = sg; M.sfx('alerta'); } S.urg = Math.min(1, S.urg + dt * 3); } else S.urg = Math.max(0, S.urg - dt * 3);
+        if (S.tiempo < 8 && S.tiempo > 0) { const sg = Math.ceil(S.tiempo); if (sg !== S.tick) { S.tick = sg; M.sfx('alerta'); } if (!S.aviso) { S.aviso = true; A.emote('exclama', .7); } S.urg = Math.min(1, S.urg + dt * 3); } else S.urg = Math.max(0, S.urg - dt * 3);
         if (S.tiempo <= 0) { S.tiempo = 0; M.sfx('ganar'); M.terminar(); }
       },
       dibujar(ctx) {
@@ -173,20 +179,19 @@ export const jugar = (args) => ejecutar(args, {
           ctx.drawImage(lab, h.cx - 32, h.cy);
         }
         // martillo
-        if (S.mart) { const m = S.mart, k = Math.min(1, m.t / .08); ctx.globalAlpha = m.t > .2 ? 1 - (m.t - .2) / .1 : 1; const hx = m.x + 8 - k * 8, hy = m.y - 46 + k * 36;
+        if (S.mart.on) { const m = S.mart, k = Math.min(1, m.t / .08); ctx.globalAlpha = m.t > .2 ? 1 - (m.t - .2) / .1 : 1; const hx = m.x + 8 - k * 8, hy = m.y - 46 + k * 36;
           M.linea(hx + 6, hy + 2, hx + 18 - k * 4, hy - 26, 'k'); M.linea(hx + 7, hy + 2, hx + 19 - k * 4, hy - 26, 'D'); M.linea(hx + 8, hy + 2, hx + 20 - k * 4, hy - 26, 'd');
           M.rect(hx - 12, hy - 8, 26, 16, 'k'); M.rect(hx - 11, hy - 7, 24, 14, 'r'); M.rect(hx - 11, hy - 7, 24, 3, 'i'); M.rect(hx - 11, hy + 4, 24, 3, 'R'); ctx.globalAlpha = 1;
           if (k >= 1 && m.t < .2) { ctx.fillStyle = PAL.w; for (let q = 0; q < 5; q++) { const a = -2.6 + q * .55; ctx.fillRect(Math.round(m.x + Math.cos(a) * 20), Math.round(m.y - 4 + Math.sin(a) * 10), 3, 1); } } }
-        // mascota
-        const anim = S.animT > 0 ? S.anim : 'quieto'; M.sombra(90, 385, 20); M.pet.dibujar(ctx, M.pet.f(anim, M.reloj), 90, 384, false);
+        // JBuddy
+        if (M.petEnJuego) { const px = Math.round(S.px); A.sombra(ctx, px, PISO); A.dibujar(ctx, px, PISO); }
         if (kd < .6) { ctx.globalAlpha = (1 - kd / .6) * .1; ctx.fillStyle = PAL.o; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
         if (S.urg > 0) { ctx.globalAlpha = S.urg * (.25 + .2 * Math.sin(t * 10)); ctx.strokeStyle = PAL.r; ctx.lineWidth = 3; ctx.strokeRect(1, 1, W - 2, H - 2); ctx.globalAlpha = 1; }
         // HUD
-        M.panel(3, 4, 70, 22); M.puntaje(7, 9, 2);
-        const tc = S.tiempo < 8 && Math.floor(M.reloj * 4) % 2 ? 'r' : S.tiempo < 15 ? 'o' : 'y'; M.panel(W - 60, 4, 36, 22); M.texto(Math.ceil(S.tiempo), W - 28, 9, { esc: 2, color: tc, alinear: 'der' });
-        const fr = Math.max(0, S.tiempo / DUR); M.rect(6, 29, 134, 7, 'k'); M.rect(7, 30, 132, 5, 'p'); M.rect(7, 30, Math.round(132 * fr), 5, S.tiempo < 8 ? 'r' : S.tiempo < 15 ? 'o' : 'f'); M.rect(7, 30, Math.round(132 * fr), 1, 'w');
-        if (S.combo >= 2) { M.panel(3, 40, 80, 13); M.texto('COMBO ' + S.combo + (S.mult > 1 ? ' X' + S.mult : ''), 7, 43, { color: 'y' }); }
-        if (M.t < 5 && M.estado === 'jugando') M.texto('TOCÁ A LOS BICHITOS', W / 2, 372, { alinear: 'centro', color: 'c' });
+        if (!M.conHud) return;
+        M.hudPuntos(); M.hudTiempo(S.tiempo, DUR, 8);
+        if (S.combo >= 2) { const w = M.hudChip(3, 27, null, 'COMBO ' + S.combo + (S.mult > 1 ? ' X' + S.mult : ''), S.mult > 1 ? 'y' : 'c'); M.rect(5, 38, Math.round((w - 4) * ((S.combo % 4) / 4)), 1, 'o'); }
+        if (M.t < 5 && M.estado === 'jugando') { const w = M.ancho('TOCÁ A LOS BICHITOS') + 10; M.panel(W / 2 - w / 2, 46, w, 13, .9, 'y'); M.texto('TOCÁ A LOS BICHITOS', W / 2, 49, { alinear: 'centro', color: 'k' }); }
       },
     };
   },

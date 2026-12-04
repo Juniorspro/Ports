@@ -2,7 +2,7 @@
 // La tarde avanza del sol de mediodía al atardecer; el lago tiene patos, velero, lirios, medusas, tortuga, cangrejo y un cofre.
 import { ejecutar, W, H, pezSprite, icono, spr, mezcla, lienzo, contorno, PAL } from './motor.js';
 
-const AGUA = 98, RX = 66, RY = 58, DUR = 60;
+const AGUA = 98, DUR = 60, PIE = AGUA - 1;
 const TIPOS = {
   sardina: { w: 13, h: 8, c: ['s', 'l', 'b'], v: [42, 62], y: [124, 205], pts: 10, zona: 38, sp: 105 },
   perca: { w: 19, h: 11, c: ['f', 'n', 'g'], v: [26, 40], y: [190, 290], pts: 25, zona: 28, sp: 135 },
@@ -60,177 +60,181 @@ export const jugar = (args) => ejecutar(args, {
   crear(M) {
     const cieloD = cielo(['s', mezcla('s', 'l', .2), mezcla('s', 'l', .4), mezcla('s', 'l', .6), mezcla('s', 'l', .8), 'l', mezcla('l', 'c', .4), mezcla('l', 'c', .7), mezcla('l', 'c', .9)]);
     const cieloT = cielo([mezcla('B', 'p', .3), mezcla('m', 'b', .3), 'm', mezcla('m', 'i', .5), 'i', mezcla('i', 'o', .5), 'o', mezcla('o', 'y', .4), mezcla('y', 'c', .5)]);
-    const tD = tierra(false), tT = tierra(true), mu = muelle(), flot = flotador(), vel = velero(), lir = lirio(), med = medusa(), tor = tortuga(), can = cangrejo(), est = estrellaMar(), pato = spr('patito');
+    const tD = tierra(false), tT = tierra(true), mu = muelle(), flot = flotador(), vel = velero(), lir = lirio(), med_ = medusa(), tor = tortuga(), can = cangrejo(), est = estrellaMar(), pato = spr('patito');
     const sp = {}; for (const k in TIPOS) { const t = TIPOS[k]; sp[k] = pezSprite(t.w, t.h, ...t.c); }
+    const icPez = contorno(pezSprite(10, 6, 's', 'l', 'b'), 'k');
     const franja = (per, w, fn) => { const c = lienzo(w + per, 4), x = c.getContext('2d'); for (let i = 0; i < w + per; i++) fn(x, i, Math.round(Math.sin(i * 6.2832 / per))); return c; };
     const olasA = franja(56, W, (x, i, o) => { x.fillStyle = PAL.l; x.fillRect(i, 1 + o, 1, 1); x.fillStyle = PAL.s; x.fillRect(i, 2 + o, 1, 1); });
     const olasB = franja(30, W, (x, i, o) => { if (i % 5 < 3) { x.fillStyle = PAL.l; x.fillRect(i, 1 + o, 1, 1); } });
     const escuelaF = molde('k'), escuelaV = (() => { const c = lienzo(escuelaF.width, escuelaF.height), x = c.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(escuelaF, 0, 0); return c; })();
     const rayosC = (() => { const c = lienzo(W + 16, 260), x = c.getContext('2d'); x.fillStyle = 'rgba(255,255,255,.1)'; for (let q = 0; q < 4; q++) { const bx = 30 + q * 44; for (let y = AGUA + 2; y < 250; y++) x.fillRect(Math.round(bx + (y - AGUA) * .3), y, 6 + Math.floor((y - AGUA) / 25), 1); } return c; })();
-    const cfgLuci = { tipo: 'luciernagas', n: 9, rect: [70, 60, 110, 50], col: ['y', 'w'], capa: 'frente' }, cfgBrilloAgua = { tipo: 'brillos', n: 16, rect: [0, AGUA + 1, W, 7], col: 'w', alpha: .85 };
+    const cfgLuci = { tipo: 'luciernagas', n: 9, rect: [70, 60, 110, 50], col: ['y', 'w'], capa: 'frente' };
     const am = M.ambiente([
       { tipo: 'nubes', n: 4, y: [6, 52], vel: [2, 5], w: [24, 42], par: 0, alpha: .95 },
       { tipo: 'pajaros', n: 4, y: [16, 70], vel: [18, 30], col: 'k', pausa: 3 },
       { tipo: 'mariposas', n: 3, rect: [70, 70, 110, 24], col: ['s', 'l', 'f'] },
-      cfgBrilloAgua,
+      { tipo: 'brillos', n: 16, rect: [0, AGUA + 1, W, 7], col: 'w', alpha: .85 },
       { tipo: 'burbujas', n: 16, rect: [0, AGUA + 10, W, H - AGUA - 24], col: 'l', alpha: .8 },
       { tipo: 'polvo', n: 20, rect: [0, AGUA + 6, W, 220], col: ['l', 's', 'c'], alpha: .4 },
     ]);
     const amFrente = M.ambiente([cfgLuci]);
-    const S = { hx: 100, hy: AGUA + 4, vy: 0, peces: [], tiempo: DUR, spawn: 0, bite: null, subiendo: null, atrapados: 0, anim: '', animT: 0, mant: false, nuevo: 1.2, ondas: [], vuelo: null, dentro: false, racha: 0, tick: 99, dorM: 0 };
+    // el JBuddy en la punta del muelle con la caña; la mano y la punta de la caña salen de su tamaño real
+    const A = M.actor(64), med = A.med; A.polvoCol = 't'; A.polvoCol2 = 'T';
+    const PX = Math.max(28, Math.ceil(med.w / 2) + 3); // los anchos no se salen de la pantalla
+    const MX = Math.round(PX + med.w * .36), MY = Math.round(PIE - med.h * .42);
+    const RX = Math.max(74, MX + 26), RY = Math.max(30, MY - 22), HX0 = RX + 2;
+    const peces = Array.from({ length: 10 }, () => ({ on: false, tipo: 'sardina', T: TIPOS.sardina, x: 0, y: 0, by: 0, dir: 1, v: 0, ph: 0, est: 'nada', t: 0 }));
+    const ondas = Array.from({ length: 6 }, () => ({ on: false, x: 0, t: 0 })); let ondaI = 0;
+    const onda = (x) => { const o = ondas[ondaI]; ondaI = (ondaI + 1) % ondas.length; o.on = true; o.x = x; o.t = 0; };
+    const S = { hx: 100, hy: AGUA + 4, vy: 0, peces, tiempo: DUR, spawn: 0, bite: null, subiendo: null, atrapados: 0, mant: false, vuelo: null, dentro: false, racha: 0, tick: 99, ocio: 0, aviso: false };
+    const vivos = () => { let n = 0; for (const p of peces) if (p.on) n++; return n; };
     const nuevoPez = () => {
-      const r = Math.random(); const tipo = M.t > 6 && r > .91 ? 'dorado' : r < .4 ? 'sardina' : r < .72 ? 'perca' : 'carpa', T = TIPOS[tipo];
-      const dir = Math.random() < .5 ? 1 : -1;
-      S.peces.push({ tipo, T, x: dir > 0 ? -T.w : W + T.w, y: M.azar(T.y[0], T.y[1]), by: 0, dir, v: M.azar(T.v[0], T.v[1]), ph: M.azar(6.28), est: 'nada', t: 0 });
-      S.peces[S.peces.length - 1].by = S.peces[S.peces.length - 1].y;
+      const p = peces.find((q) => !q.on); if (!p) return null;
+      const r = Math.random(), tipo = M.t > 6 && r > .91 ? 'dorado' : r < .4 ? 'sardina' : r < .72 ? 'perca' : 'carpa', T = TIPOS[tipo], dir = Math.random() < .5 ? 1 : -1;
+      p.on = true; p.tipo = tipo; p.T = T; p.dir = dir; p.x = dir > 0 ? -T.w : W + T.w; p.y = p.by = M.azar(T.y[0], T.y[1]); p.v = M.azar(T.v[0], T.v[1]); p.ph = M.azar(6.28); p.est = 'nada'; p.t = 0;
+      return p;
     };
-    for (let i = 0; i < 4; i++) { nuevoPez(); const p = S.peces[i]; p.x = M.azar(20, W - 20); }
+    for (let i = 0; i < 4; i++) { const p = nuevoPez(); p.x = M.azar(20, W - 20); }
     const mantiene = () => S.mant || M.teclas.accion || M.teclas.abajo;
     function fallar() {
-      const p = S.bite.pez; p.est = 'huye'; S.bite = null; M.sfx('error'); S.anim = 'cae'; S.animT = .7; M.sacudir(1.5, .2); M.flota('¡SE ESCAPÓ!', S.hx, S.hy - 12, 'r'); S.racha = 0; M.pet.golpe(1.2, .8);
+      const p = S.bite.pez; p.est = 'huye'; S.bite = null; M.sfx('error'); M.sacudir(1.5, .2); M.flota('¡SE ESCAPÓ!', S.hx, S.hy - 12, 'r'); S.racha = 0;
+      A.modo = 'quieto'; A.reaccion('triste', .9); M.sfx('triste');
       M.chispas(S.hx, S.hy, ['s', 'l', 'w'], 8, { vel: 40 });
     }
     function acertar() {
-      const b = S.bite, p = b.pez, c = b.c, zc = b.zc, perfecto = Math.abs(c - zc) < 3.2;
+      const b = S.bite, p = b.pez, perfecto = Math.abs(b.c - b.zc) < 3.2;
       p.est = 'colgado'; S.subiendo = { pez: p, perfecto }; S.bite = null; M.sfx('pop');
+      A.modo = 'quieto'; A.golpe(.8, 1.22); A.emote('exclama', .5);
       M.estallido(S.hx, S.hy, ['s', 'l', 'w'], 10, 50, 14); if (perfecto) { M.flash('#ffffff', .2); M.flota('¡PERFECTO!', S.hx, S.hy - 18, 'c'); }
     }
+    const tocar = () => { if (S.bite.t < .25) return; const b = S.bite; if (Math.abs(b.c - b.zc) <= b.zw / 2) acertar(); else fallar(); };
     return {
-      S,
-      bajar() {
-        if (S.bite) { if (S.bite.t < .25) return; const b = S.bite; if (Math.abs(b.c - b.zc) <= b.zw / 2) acertar(); else fallar(); return; }
-        S.mant = true;
-      },
+      S, A,
+      bajar() { if (S.bite) { tocar(); return; } S.mant = true; },
       soltar() { S.mant = false; },
-      tecla(k, on) { if (k === 'accion' && on && S.bite) { if (S.bite.t < .25) return; const b = S.bite; if (Math.abs(b.c - b.zc) <= b.zw / 2) acertar(); else fallar(); } },
+      tecla(k, on) { if (k === 'accion' && on && S.bite) tocar(); },
       actualizar(dt) {
-        if (S.animT > 0) S.animT -= dt;
         if (!S.bite) S.tiempo -= dt;
         const t = M.t;
         // peces
-        S.spawn -= dt; if (S.spawn <= 0 && S.peces.length < 6 + Math.min(2, t / 25)) { nuevoPez(); S.spawn = M.azar(.8, 1.8); }
-        for (let i = S.peces.length - 1; i >= 0; i--) {
-          const p = S.peces[i]; p.t += dt;
+        S.spawn -= dt; if (S.spawn <= 0 && vivos() < 6 + Math.min(2, t / 25)) { nuevoPez(); S.spawn = M.azar(.8, 1.8); }
+        for (const p of peces) {
+          if (!p.on) continue; p.t += dt;
           if (p.est === 'nada') {
             p.x += p.dir * p.v * dt; p.y = p.by + Math.sin(p.t * 1.6 + p.ph) * 5;
             if (p.tipo === 'dorado' && Math.random() < dt * 14) M.chispas(p.x - p.dir * 8, p.y, ['y', 'w'], 1, { vel: 6, grav: -10, vida: .45, forma: 'cruz' });
             if (Math.abs(p.x - S.hx) < 46 && Math.abs(p.by - S.hy) < 70 && !S.subiendo) p.by += Math.sign(S.hy - p.by) * 16 * dt; // curiosidad
-            if ((p.dir > 0 && p.x > W + 40) || (p.dir < 0 && p.x < -40)) { S.peces.splice(i, 1); continue; }
+            if ((p.dir > 0 && p.x > W + 40) || (p.dir < 0 && p.x < -40)) { p.on = false; continue; }
             if (!S.bite && !S.subiendo && S.hy > AGUA + 8) {
               const hx = S.hx + 1, hy = S.hy + 5;
               if (Math.abs(p.x - p.dir * p.T.w * .35 - hx) < p.T.w * .5 + 3 && Math.abs(p.y - hy) < p.T.h * .5 + 4) {
                 p.est = 'pica'; const zw = p.T.zona; S.bite = { pez: p, c: 0, d: 1, t: 0, zw, zc: M.azar(24 + zw / 2, 100 - 24 - zw / 2), sp: p.T.sp * (1 + Math.min(.3, M.t / 200)) };
-                M.sfx('alerta'); M.flota('¡PICÓ!', S.hx, S.hy - 12, 'c', 2); M.estallido(S.hx, S.hy, ['w', 'l'], 6, 36, 12); M.pet.golpe(.8, 1.25); if (p.tipo === 'dorado') M.anunciar('¡PEZ DORADO!', 'y');
+                M.sfx('alerta'); M.flota('¡PICÓ!', S.hx, S.hy - 12, 'c', 2); M.estallido(S.hx, S.hy, ['w', 'l'], 6, 36, 12);
+                A.reaccion('susto', .45); if (p.tipo === 'dorado') M.anunciar('¡PEZ DORADO!', 'y', 150);
               }
             }
           } else if (p.est === 'pica') { p.x += (S.hx - p.dir * p.T.w * .35 - p.x) * 8 * dt; p.y += (S.hy + 3 - p.y) * 8 * dt + Math.sin(M.reloj * 40) * .15; }
-          else if (p.est === 'huye') { p.x += p.dir * 200 * dt; if (p.x < -50 || p.x > W + 50) S.peces.splice(i, 1); }
+          else if (p.est === 'huye') { p.x += p.dir * 200 * dt; if (p.x < -50 || p.x > W + 50) p.on = false; }
         }
         // anzuelo
         if (S.bite) {
           const b = S.bite; b.t += dt; b.c += b.d * b.sp * dt; if (b.c > 100) { b.c = 100; b.d = -1; } else if (b.c < 0) { b.c = 0; b.d = 1; }
-          S.vy = 0; if (b.t > 3.2) fallar();
+          S.vy = 0; if (!A.reac) A.modo = 'agachado'; // se planta y tira
+          if (b.t > 3.2) fallar();
         } else if (S.subiendo) {
           S.vy = -230; S.hy += S.vy * dt; const p = S.subiendo.pez; p.x += (S.hx - p.dir * p.T.w * .35 - p.x) * 10 * dt; p.y = S.hy + 3;
           if (S.hy <= AGUA + 3) {
             S.hy = AGUA + 3;
-            // el pez sale del agua en arco hacia el muelle
-            S.vuelo = { p, x0: p.x, y0: AGUA, t: 0, perfecto: S.subiendo.perfecto, tipo: p.tipo, dir: p.dir };
+            S.vuelo = { x0: p.x, y0: AGUA, t: 0, perfecto: S.subiendo.perfecto, tipo: p.tipo };
             M.sfx('splash'); M.estallido(S.hx, AGUA, ['s', 'l', 'w'], 14, 70, 16); M.chispas(S.hx, AGUA, ['w', 'l'], 10, { vel: 80, ang: -1.57, abre: 1.4, grav: 240, vida: .6 });
-            S.ondas.push({ x: S.hx, t: 0 }); S.peces.splice(S.peces.indexOf(p), 1); S.subiendo = null;
+            onda(S.hx); p.on = false; S.subiendo = null;
           }
         } else {
           const ob = mantiene() ? 88 : -165; S.vy += (ob - S.vy) * Math.min(1, 10 * dt); S.hy = Math.max(AGUA + 4, Math.min(H - 14, S.hy + S.vy * dt));
-          if (M.ptr.abajo) S.hx += (Math.max(76, Math.min(W - 12, M.ptr.x)) - S.hx) * Math.min(1, 3.5 * dt);
-          const dir = (M.teclas.der ? 1 : 0) - (M.teclas.izq ? 1 : 0); S.hx = Math.max(76, Math.min(W - 12, S.hx + dir * 70 * dt));
+          if (M.ptr.abajo) S.hx += (Math.max(HX0, Math.min(W - 12, M.ptr.x)) - S.hx) * Math.min(1, 3.5 * dt);
+          const dir = (M.teclas.der ? 1 : 0) - (M.teclas.izq ? 1 : 0); S.hx = Math.max(HX0, Math.min(W - 12, S.hx + dir * 70 * dt));
         }
-        // vuelo del pez capturado hasta el JBuddy
+        // vuelo del pez capturado hasta las manos del JBuddy
+        const DX = PX + 4, DY = PIE - Math.round(med.h * .5);
         if (S.vuelo) {
           const v = S.vuelo; v.t += dt; const k = Math.min(1, v.t / .55);
-          if (Math.random() < dt * 30) M.chispas(v.x0 + (34 - v.x0) * k, v.y0 + (AGUA - 16 - v.y0) * k - Math.sin(k * Math.PI) * 40, ['w', 'l'], 1, { vel: 8, grav: 40, vida: .3 });
+          if (Math.random() < dt * 30) M.chispas(v.x0 + (DX - v.x0) * k, v.y0 + (DY - v.y0) * k - Math.sin(k * Math.PI) * 40, ['w', 'l'], 1, { vel: 8, grav: 40, vida: .3 });
           if (k >= 1) {
-            const base = TIPOS[v.tipo].pts, pts = base * (v.perfecto ? 2 : 1); M.puntos += pts; S.atrapados++; S.racha++;
-            M.sfx(v.tipo === 'dorado' ? 'ganar' : 'moneda'); S.anim = 'salta'; S.animT = .8; M.pet.golpe(1.3, .75);
-            M.flota('+' + pts + (v.perfecto ? ' X2' : ''), 30, AGUA - 40, v.perfecto ? 'c' : 'y', 2);
-            M.estallido(34, AGUA - 16, v.tipo === 'dorado' ? ['y', 'c', 'w'] : ['y', 'c', 'w', 's'], 14, 80, 24); if (v.tipo === 'dorado') { M.flash('#fff1d6', .35); M.confeti(24); }
-            if (S.racha >= 3 && S.racha % 3 === 0) { M.anunciar('¡RACHA X' + S.racha + '!', 'y'); M.sfx('combo'); }
+            const base = TIPOS[v.tipo].pts, pts = base * (v.perfecto ? 2 : 1); M.puntos += pts; S.atrapados++; S.racha++; S.ocio = 0;
+            M.sfx(v.tipo === 'dorado' ? 'ganar' : 'moneda'); A.reaccion('festejo', v.tipo === 'dorado' || v.perfecto ? 1.1 : .6); if (v.tipo === 'dorado') A.emote('corazon', 1.1);
+            M.flota('+' + pts + (v.perfecto ? ' X2' : ''), Math.max(DX + med.w * .5 + 22, 74), DY - 8, v.perfecto ? 'c' : 'y', 2);
+            M.estallido(DX, DY, v.tipo === 'dorado' ? ['y', 'c', 'w'] : ['y', 'c', 'w', 's'], 14, 80, 24); if (v.tipo === 'dorado') { M.flash('#fff1d6', .35); M.confeti(24); M.sfx('festejo'); }
+            if (S.racha >= 3 && S.racha % 3 === 0) { M.anunciar('¡RACHA X' + S.racha + '!', 'y', 150); M.sfx('combo'); }
             S.vuelo = null;
           }
         }
+        if (!S.bite && A.modo === 'agachado') A.modo = 'quieto';
+        // espera: silba de vez en cuando
+        S.ocio += dt; if (S.ocio > 6 && !S.bite && !S.vuelo && !A.reac) { S.ocio = 0; A.emote(Math.random() < .7 ? 'nota' : 'zeta', 1.1); }
         // chapuzón al entrar y al salir
-        const dentro = S.hy > AGUA + 6; if (dentro !== S.dentro) { S.dentro = dentro; M.sfx('agua'); M.chispas(S.hx, AGUA, ['w', 'l'], 7, { vel: 55, ang: -1.57, abre: 1.6, grav: 220, vida: .5 }); S.ondas.push({ x: S.hx, t: 0 }); }
-        for (let i = S.ondas.length - 1; i >= 0; i--) { S.ondas[i].t += dt; if (S.ondas[i].t > .7) S.ondas.splice(i, 1); }
-        if (S.tiempo < 10 && S.tiempo > 0) { const sg = Math.ceil(S.tiempo); if (sg !== S.tick) { S.tick = sg; M.sfx('alerta'); } }
+        const dentro = S.hy > AGUA + 6; if (dentro !== S.dentro) { S.dentro = dentro; M.sfx('agua'); M.chispas(S.hx, AGUA, ['w', 'l'], 7, { vel: 55, ang: -1.57, abre: 1.6, grav: 220, vida: .5 }); onda(S.hx); }
+        for (const o of ondas) if (o.on) { o.t += dt; if (o.t > .7) o.on = false; }
+        if (S.tiempo < 10 && S.tiempo > 0) { const sg = Math.ceil(S.tiempo); if (sg !== S.tick) { S.tick = sg; M.sfx('alerta'); } if (!S.aviso) { S.aviso = true; A.emote('exclama', .7); } }
         if (S.tiempo <= 0) { S.tiempo = 0; M.sfx('ganar'); M.terminar(); }
       },
       dibujar(ctx) {
         const t = M.reloj, k = Math.max(0, Math.min(1, (M.t - 6) / 52));
         ctx.drawImage(cieloD, 0, 0); if (k > 0) { ctx.globalAlpha = k; ctx.drawImage(cieloT, 0, 0); ctx.globalAlpha = 1; }
-        // sol que baja y se vuelve naranja
         const sx = 142, sy = Math.round(30 + k * 52);
         ctx.globalAlpha = .22 + .06 * Math.sin(t * 2); M.disco(sx, sy, 17, k > .5 ? 'o' : 'y'); ctx.globalAlpha = 1;
         M.disco(sx, sy, 11, k > .5 ? 'o' : 'y'); M.disco(sx, sy, 8, k > .5 ? 'y' : 'c'); M.disco(sx - 3, sy - 3, 3, 'w');
         am.dibujar(ctx, 0);
         ctx.drawImage(tD, 0, 0); if (k > 0) { ctx.globalAlpha = k; ctx.drawImage(tT, 0, 0); ctx.globalAlpha = 1; }
-        // velero lejano
         const vx = Math.round(((t * 3.2) % (W + 60)) - 30); M.dib(vel, vx, AGUA - 22 + Math.round(Math.sin(t * 1.3)));
-        // ondas de la superficie en dos capas (tiras pre-renderizadas que corren de costado)
         ctx.drawImage(olasA, -(Math.floor(t * 22) % 56), AGUA - 1); ctx.globalAlpha = .45; ctx.drawImage(olasB, -(Math.floor(t * -14 + 600) % 30), AGUA + 3); ctx.globalAlpha = 1;
-        // reflejo del sol: hilera de destellos que ondulan
         if (sy < 88) { for (let j = 0; j < 14; j++) { const hw = 3 + j * .8; for (let i = 0; i < 4; i++) { const dx = Math.sin(t * 2 + j * 1.7 + i * 2.1) * hw; ctx.globalAlpha = Math.max(0, .55 - j * .035) * (.6 + .4 * Math.sin(t * 5 + i + j)); M.rect(sx + dx - 2, AGUA + 3 + j * 3, 2 + (i & 1) * 2, 1, k > .5 ? 'y' : 'c'); } } ctx.globalAlpha = 1; }
-        // patos, lirios
-        for (let i = 0; i < 2; i++) { const px = Math.round(((t * (5 + i * 2) + i * 90) % (W + 40)) - 20), pdir = i ? 1 : 1; ctx.globalAlpha = .35; M.rect(px - 10, AGUA + 1, 10, 1, 'w'); M.rect(px - 16, AGUA + 2, 8, 1, 'l'); ctx.globalAlpha = 1; M.dib(pato, px - 8, AGUA - 14 + Math.round(Math.sin(t * 3 + i * 2)), 1, false); void pdir; }
+        for (let i = 0; i < 2; i++) { const px = Math.round(((t * (5 + i * 2) + i * 90) % (W + 40)) - 20); ctx.globalAlpha = .35; M.rect(px - 10, AGUA + 1, 10, 1, 'w'); M.rect(px - 16, AGUA + 2, 8, 1, 'l'); ctx.globalAlpha = 1; M.dib(pato, px - 8, AGUA - 14 + Math.round(Math.sin(t * 3 + i * 2)), 1, false); }
         for (let i = 0; i < 3; i++) M.dib(lir, 88 + i * 34, AGUA - 5 + Math.round(Math.sin(t * 1.4 + i * 2)));
-        // luz de rayos animada (pre-renderizada, solo cambia la opacidad y el corrimiento)
         ctx.globalAlpha = .55 + .35 * Math.sin(t * 1.1); ctx.drawImage(rayosC, Math.round(Math.sin(t * .5) * 6), 0); ctx.globalAlpha = 1;
-        // algas
         for (const a of algas) for (let q = 0; q < a.h; q += 3) { const sw = Math.round(Math.sin(t * 1.6 + a.f + q / 9) * (1 + q / 12)); M.rect(a.x + sw, H - 8 - q, 3, 3, q % 6 ? 'g' : 'f'); }
-        // criaturas del fondo: medusas, tortuga, cangrejo, estrella de mar, cardumen lejano, destello del cofre
-        for (let i = 0; i < 2; i++) { const mx = 40 + i * 70 + Math.round(Math.sin(t * .4 + i * 3) * 14), my = 180 + i * 80 + Math.round(Math.sin(t * .9 + i) * 8), pul = .85 + .2 * Math.sin(t * 2.6 + i * 2); ctx.globalAlpha = .16; M.disco(mx, my + 2, 12, 'i'); ctx.globalAlpha = 1; M.dibSS(med, mx, my + 18 * pul, 1, pul); }
+        for (let i = 0; i < 2; i++) { const mx = 40 + i * 70 + Math.round(Math.sin(t * .4 + i * 3) * 14), my = 180 + i * 80 + Math.round(Math.sin(t * .9 + i) * 8), pul = .85 + .2 * Math.sin(t * 2.6 + i * 2); ctx.globalAlpha = .16; M.disco(mx, my + 2, 12, 'i'); ctx.globalAlpha = 1; M.dibSS(med_, mx, my + 18 * pul, 1, pul); }
         const tx = Math.round(W + 40 - ((t * 7) % (W + 120))); M.dib(tor, tx, 262 + Math.round(Math.sin(t * 1.5) * 3), 1, false); if (tx > -30 && tx < W) M.rect(tx + 24, 262 + 7 + (Math.floor(t * 4) & 1) * 2, 4, 1, 'f');
         const cx = 40 + Math.round(Math.sin(t * .5) * 34), cf = Math.floor(t * 6) & 1; M.dib(can, cx, H - 17 + cf, 1, Math.cos(t * .5) < 0); M.dib(est, 112, H - 17);
-        for (let g = 0; g < 3; g++) for (let q = 0; q < 4; q++) { const fx = Math.round(((t * (10 + g * 4) + g * 70 + q * 12) % (W + 40)) - 20), fy = 150 + g * 80 + Math.round(Math.sin(t * 1.5 + q + g) * 4) + (q & 1) * 6; ctx.globalAlpha = .22; ctx.drawImage(escuelaV, fx, fy); ctx.globalAlpha = 1; }
+        ctx.globalAlpha = .22; for (let g = 0; g < 3; g++) for (let q = 0; q < 4; q++) { const fx = Math.round(((t * (10 + g * 4) + g * 70 + q * 12) % (W + 40)) - 20), fy = 150 + g * 80 + Math.round(Math.sin(t * 1.5 + q + g) * 4) + (q & 1) * 6; ctx.drawImage(escuelaV, fx, fy); } ctx.globalAlpha = 1;
         if (Math.floor(t * 1.2) % 2 === 0) { const q = Math.floor(t * 1.2) % 3; M.rect(143 + q * 4, H - 24 - q, 1, 3, 'w'); M.rect(142 + q * 4, H - 23 - q, 3, 1, 'w'); }
         // peces
-        for (const p of S.peces) { const im = sp[p.tipo], tilt = p.est === 'pica' ? Math.round(Math.sin(M.reloj * 30) * 1) : 0; if (p.tipo === 'dorado') { ctx.globalAlpha = .2 + .1 * Math.sin(t * 8); M.disco(p.x, p.y, 10, 'y'); ctx.globalAlpha = 1; } M.dib(im, p.x - im.width / 2, p.y - im.height / 2 + tilt, 1, p.dir > 0, 1); }
-        for (const o of S.ondas) { ctx.globalAlpha = 1 - o.t / .7; M.rect(o.x - o.t * 30, AGUA - 1, o.t * 60, 1, 'w'); M.rect(o.x - o.t * 18, AGUA + 1, o.t * 36, 1, 'l'); ctx.globalAlpha = 1; }
-        // muelle (la parte bajo el agua va oscurecida)
+        for (const p of peces) { if (!p.on) continue; const im = sp[p.tipo], tilt = p.est === 'pica' ? Math.round(Math.sin(M.reloj * 30) * 1) : 0; if (p.tipo === 'dorado') { ctx.globalAlpha = .2 + .1 * Math.sin(t * 8); M.disco(p.x, p.y, 10, 'y'); ctx.globalAlpha = 1; } M.dib(im, p.x - im.width / 2, p.y - im.height / 2 + tilt, 1, p.dir > 0, 1); }
+        for (const o of ondas) { if (!o.on) continue; ctx.globalAlpha = 1 - o.t / .7; M.rect(o.x - o.t * 30, AGUA - 1, o.t * 60, 1, 'w'); M.rect(o.x - o.t * 18, AGUA + 1, o.t * 36, 1, 'l'); ctx.globalAlpha = 1; }
+        // muelle (la parte bajo el agua va oscurecida), farol
         M.dib(mu, 0, AGUA - 2); ctx.globalAlpha = .35; M.rect(4, AGUA + 6, 5, 32, 'k'); M.rect(52, AGUA + 6, 5, 32, 'k'); ctx.globalAlpha = 1;
-        // farol y soga del muelle
-        M.rect(58, AGUA - 14, 2, 12, 'k'); M.rect(56, AGUA - 18, 6, 5, 'k'); M.rect(57, AGUA - 17, 4, 3, 'y'); ctx.globalAlpha = .25 + .1 * Math.sin(t * 4); M.disco(59, AGUA - 15, 8, 'y'); ctx.globalAlpha = 1;
-        // JBuddy + caña
-        const anim = S.animT > 0 ? S.anim : 'quieto';
-        M.sombra(28, AGUA - 1, 20, .3);
-        M.pet.dibujar(ctx, M.pet.f(anim, t), 28, AGUA - 1, false);
+        M.rect(60, AGUA - 14, 2, 12, 'k'); M.rect(58, AGUA - 18, 6, 5, 'k'); M.rect(59, AGUA - 17, 4, 3, 'y'); ctx.globalAlpha = .25 + .1 * Math.sin(t * 4); M.disco(61, AGUA - 15, 8, 'y'); ctx.globalAlpha = 1;
         const hx = Math.round(S.hx), hy = Math.round(S.hy);
-        const tension = S.bite ? Math.sin(t * 40) * 1 : 0;
-        M.linea(40, 82, RX, RY + (S.bite ? Math.round(tension) : 0), 'D'); M.linea(40, 83, RX, RY + 1 + (S.bite ? Math.round(tension) : 0), 'd'); M.rect(RX - 1, RY - 1, 2, 2, 'k');
+        // JBuddy con la caña (la caña se dobla cuando pica)
+        const tiro = S.bite ? 5 + Math.round(Math.sin(t * 40)) : 0, rx = RX - Math.round(tiro * .6), ry = RY + tiro;
+        if (M.petEnJuego) { A.sombra(ctx, PX, PIE, 0, .3); A.dibujar(ctx, PX, PIE); }
+        const mx = MX + (A.ox || 0), my = MY - Math.round(A.hop || 0);
+        if (M.petEnJuego) {
+        M.linea(mx, my, rx, ry, 'D'); M.linea(mx, my + 1, rx, ry + 1, 'd'); M.rect(mx - 1, my - 1, 3, 3, 'k'); M.rect(mx, my, 1, 1, 'r'); M.rect(rx - 1, ry - 1, 2, 2, 'k');
         // hilo
-        const sag = Math.min(8, Math.abs(hx - RX) / 8);
-        let px = RX, py = RY;
-        for (let i = 1; i <= 12; i++) { const q = i / 12, X = RX + (hx - RX) * q, Y = RY + (hy - RY) * q + Math.sin(q * Math.PI) * sag * (hy < AGUA + 10 ? 1 : .3); M.linea(px, py, X, Y, 'e'); px = Math.round(X); py = Math.round(Y); }
-        // anzuelo
+        const sag = Math.min(8, Math.abs(hx - rx) / 8);
+        let px = rx, py = ry;
+        for (let i = 1; i <= 12; i++) { const q = i / 12, X = rx + (hx - rx) * q, Y = ry + (hy - ry) * q + Math.sin(q * Math.PI) * sag * (hy < AGUA + 10 ? 1 : .3); M.linea(px, py, X, Y, 'e'); px = Math.round(X); py = Math.round(Y); }
+        // anzuelo y flotador
         M.rect(hx, hy, 1, 4, 'e'); M.rect(hx + 1, hy + 4, 1, 1, 'e'); M.rect(hx + 2, hy + 3, 1, 1, 'e'); M.rect(hx - 1, hy + 4, 1, 1, 'e'); M.rect(hx + 3, hy + 2, 1, 1, 'e'); M.rect(hx, hy + 5, 2, 1, 'e'); M.rect(hx - 1, hy + 6, 1, 2, 'r');
-        if (S.hy < AGUA + 16) { M.dib(flot, hx - 3, AGUA - 6 + (S.bite ? 3 : Math.round(Math.sin(t * 3)))); if (S.bite && Math.floor(t * 8) % 2) { M.rect(hx - 1, AGUA - 22, 3, 9, 'k'); M.rect(hx, AGUA - 21, 1, 5, 'r'); M.rect(hx, AGUA - 14, 1, 1, 'r'); } }
-        // pez volando hacia el muelle
-        if (S.vuelo) { const v = S.vuelo, q = Math.min(1, v.t / .55), fx = v.x0 + (34 - v.x0) * q, fy = v.y0 + (AGUA - 16 - v.y0) * q - Math.sin(q * Math.PI) * 40, im = sp[v.tipo]; ctx.globalAlpha = 1; M.dib(im, fx - im.width / 2, fy - im.height / 2 + Math.round(Math.sin(q * 40) * 1), 1, false); if (v.tipo === 'dorado') { ctx.globalAlpha = .3; M.disco(fx, fy, 10, 'y'); ctx.globalAlpha = 1; } }
-        // atardecer: calidez, luciérnagas
+        }
+        if (S.hy < AGUA + 16) { M.dib(flot, hx - 3, AGUA - 6 + (S.bite ? 3 : Math.round(Math.sin(t * 3)))); }
+        // pez volando hacia el JBuddy
+        if (S.vuelo) { const v = S.vuelo, q = Math.min(1, v.t / .55), DX = PX + 4, DY = PIE - Math.round(med.h * .5), fx = v.x0 + (DX - v.x0) * q, fy = v.y0 + (DY - v.y0) * q - Math.sin(q * Math.PI) * 40, im = sp[v.tipo]; M.dib(im, fx - im.width / 2, fy - im.height / 2 + Math.round(Math.sin(q * 40) * 1), 1, false); if (v.tipo === 'dorado') { ctx.globalAlpha = .3; M.disco(fx, fy, 10, 'y'); ctx.globalAlpha = 1; } }
         if (k > 0) { ctx.globalAlpha = k * .12; ctx.fillStyle = PAL.o; ctx.fillRect(0, 0, W, AGUA + 1); ctx.globalAlpha = 1; }
         if (k > .5) { ctx.globalAlpha = (k - .5) * 2; amFrente.dibujar(ctx, 0, 'frente'); ctx.globalAlpha = 1; }
         // HUD
-        M.panel(3, 4, 80, 22); M.puntaje(7, 9, 2);
-        const tc = S.tiempo < 10 && Math.floor(t * 4) % 2 ? 'r' : S.tiempo < 20 ? 'o' : 'y';
-        M.panel(W - 56, 4, 33, 22); M.texto(Math.ceil(S.tiempo), W - 27, 9, { esc: 2, color: tc, alinear: 'der' });
-        const fr = Math.max(0, S.tiempo / DUR); M.rect(6, 29, 134, 7, 'k'); M.rect(7, 30, 132, 5, 'p'); M.rect(7, 30, Math.round(132 * fr), 5, S.tiempo < 10 ? 'r' : S.tiempo < 20 ? 'o' : 'f'); M.rect(7, 30, Math.round(132 * fr), 1, 'w');
+        if (!M.conHud) return;
+        M.hudPuntos(); M.hudTiempo(S.tiempo, DUR);
+        if (S.atrapados > 0) M.hudChip(W - 3, 27, icPez, 'X' + S.atrapados, 'c', 'der');
         // barra de timing
         if (S.bite) {
-          const b = S.bite, bx = 30, by = 336; M.panel(bx - 8, by - 24, 136, 46, .7);
+          const b = S.bite, bx = 30, by = 336; M.panel(bx - 8, by - 24, 136, 46, .9);
           M.texto('¡TOCÁ EN LO VERDE!', W / 2, by - 17, { alinear: 'centro', color: Math.floor(t * 6) % 2 ? 'c' : 'y' });
-          M.rect(bx - 1, by - 1, 122, 16, 'k'); M.rect(bx, by, 120, 14, 'p');
+          M.rect(bx - 1, by - 1, 122, 16, 'k'); M.rect(bx, by, 120, 14, '#3a2952');
           const sc = 1.2, zx = bx + (b.zc - b.zw / 2) * sc; M.rect(zx, by, b.zw * sc, 14, 'f'); M.rect(zx, by, b.zw * sc, 3, 'n'); M.rect(bx + b.zc * sc - 1, by, 2, 14, 'y');
           const cx2 = Math.round(bx + b.c * sc); M.rect(cx2 - 2, by - 3, 5, 20, 'k'); M.rect(cx2 - 1, by - 2, 3, 18, 'w');
-        } else if (M.t < 7 && M.estado === 'jugando' && S.hy < AGUA + 30) M.texto('MANTENÉ PARA BAJAR', W / 2, 150, { alinear: 'centro', color: 'c' });
-        if (S.atrapados > 0) { M.panel(3, 40, 58, 13, .6); M.texto('PECES ' + S.atrapados, 7, 43, { color: 'c' }); }
+          if (Math.floor(t * 8) % 2) M.dib(spr('exclama'), hx - 2, AGUA - 24);
+        } else if (M.t < 7 && M.estado === 'jugando' && S.hy < AGUA + 30) M.texto('MANTENÉ PARA BAJAR', W / 2, 150, { alinear: 'centro', color: 'c', borde: 'k' });
       },
     };
   },

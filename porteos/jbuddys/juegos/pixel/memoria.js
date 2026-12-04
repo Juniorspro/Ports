@@ -1,7 +1,8 @@
 // «Memoria pixel»: cuarto de juegos de noche. Tablero de 4×4 con comidas y juguetes: dalos vuelta de a dos y encontrá las parejas; el combo suma puntos.
 import { ejecutar, W, H, spr, icono, NOMBRES_ICONOS, mezcla, lienzo, PAL } from './motor.js';
 
-const CW = 38, CH = 46, GX = 6, GY_ = 6, X0 = 5, Y0 = 94, DUR = 75;
+const LUCES = ['r', 'y', 'b'];
+const CW = 38, CH = 46, GX = 6, GY_ = 6, X0 = 5, Y0 = 92, DUR = 75, PISO = 381;
 const rng = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const R = (x, c, X, Y, w, h) => { x.fillStyle = PAL[c] || c; x.fillRect(Math.round(X), Math.round(Y), Math.round(w), Math.round(h)); };
 const elip = (x, cx, cy, rx, ry, col) => { x.fillStyle = PAL[col] || col; for (let y = -ry; y <= ry; y++) { const dx = Math.round(rx * Math.sqrt(1 - (y / ry) ** 2)); x.fillRect(cx - dx, cy + y, dx * 2, 1); } };
@@ -26,7 +27,7 @@ function paredYSuelo() {
   const c = lienzo(W, H), x = c.getContext('2d'), r = rng(9);
   // pared con papel de rayas finas y estrellitas
   const a = mezcla('i', 'c', .55), b = mezcla('i', 'c', .72);
-  for (let i = 0; i < W; i += 12) { x.fillStyle = (i / 12) % 2 ? a : b; x.fillRect(i, 70, 12, 266 - 70); }
+  for (let i = 0; i < W; i += 12) { x.fillStyle = (i / 12) % 2 ? a : b; x.fillRect(i, 70, 12, 266); }
   x.fillStyle = mezcla('i', 'c', .3); for (let j = 70; j < 336; j += 14) for (let i = (j / 14) % 2 ? 6 : 0; i < W; i += 12) x.fillRect(i + 5, j + 4, 2, 2);
   // alféizar
   R(x, 'k', 0, 66, W, 8); R(x, 'T', 0, 67, W, 5); R(x, 't', 0, 67, W, 1); R(x, 'D', 0, 72, W, 2);
@@ -37,9 +38,9 @@ function paredYSuelo() {
   elip(x, 90, 372, 66, 14, 'R'); elip(x, 90, 372, 63, 12, 'r'); elip(x, 90, 372, 50, 9, 'i'); elip(x, 90, 372, 47, 8, 'r'); elip(x, 90, 372, 30, 5, 'y');
   x.fillStyle = PAL.R; for (let i = -64; i <= 64; i += 4) { R(x, 'R', 90 + i, 372 + Math.round(14 * Math.sqrt(Math.max(0, 1 - (i / 66) ** 2))), 1, 2); }
   // tapete de juego (fieltro verde con borde de madera)
-  x.fillStyle = PAL.D; x.fillRect(0, 84, W, 226); x.fillStyle = PAL.d; x.fillRect(0, 85, W, 224); x.fillStyle = PAL.g; x.fillRect(2, 88, W - 4, 218); x.fillStyle = PAL.G;
-  for (let j = 88; j < 306; j += 4) for (let i = (j / 4) % 2 ? 0 : 2; i < W; i += 4) x.fillRect(i + 2, j, 1, 1);
-  R(x, 'f', 2, 88, W - 4, 1); R(x, 'G', 2, 304, W - 4, 2);
+  x.fillStyle = PAL.D; x.fillRect(0, 82, W, 222); x.fillStyle = PAL.d; x.fillRect(0, 83, W, 220); x.fillStyle = PAL.g; x.fillRect(2, 86, W - 4, 214); x.fillStyle = PAL.G;
+  for (let j = 86; j < 300; j += 4) for (let i = (j / 4) % 2 ? 0 : 2; i < W; i += 4) x.fillRect(i + 2, j, 1, 1);
+  R(x, 'f', 2, 86, W - 4, 1); R(x, 'G', 2, 298, W - 4, 2); R(x, 'k', 0, 304, W, 1);
   // lámpara de pie (a la izquierda, sobre el piso)
   R(x, 'k', 6, 318, 4, 62); R(x, 'a', 7, 318, 2, 62); R(x, 'k', 1, 378, 14, 5); R(x, 'a', 2, 378, 12, 2);
   return c;
@@ -81,119 +82,128 @@ export const jugar = (args) => ejecutar(args, {
       { tipo: 'polvo', n: 14, rect: [0, 300, 70, 70], col: ['y', 'c'], alpha: .9 },
       { tipo: 'polvo', n: 8, rect: [70, 90, 100, 200], col: ['c', 'w'], alpha: .35 },
     ]);
-    const S = { cartas: [], sel: [], lock: 0, tiempo: DUR, combo: 0, mejorCombo: 0, parejas: 0, tablero: 0, peek: 0, anim: '', animT: 0, repart: 0, limpio: 0, tick: 99, baile: 0, urg: 0, shine: 0 };
-
+    // el JBuddy mira el tablero desde la alfombra y corre debajo de la carta que tocás
+    const A = M.actor(64), med = A.med; A.polvoCol = 'R'; A.polvoCol2 = 'i';
+    const S = { cartas: [], sel: [], lock: 0, tiempo: DUR, combo: 0, mejorCombo: 0, parejas: 0, tablero: 0, peek: 0, repart: 0, limpio: 0, tick: 99, urg: 0, shine: 0, px: W / 2, ptx: W / 2, aviso: false, ociosoT: 0 };
+    const cartas = Array.from({ length: 16 }, () => ({ ic: '', c: 0, f: 0, p: 1, obj: 1, hecha: false, salto: 0, nac: 0, sacude: 0, brillo: 0, caeY: -120, aterrizo: false }));
+    const RECT = { x: 0, y: 0, w: CW, h: CH };
+    const rect = (k) => { RECT.x = X0 + k.c * (CW + GX); RECT.y = Y0 + k.f * (CH + GY_); return RECT; };
     function repartir() {
       const nombres = [...NOMBRES_ICONOS].sort(() => Math.random() - .5).slice(0, 8), mazo = nombres.concat(nombres).sort(() => Math.random() - .5);
-      S.cartas = mazo.map((ic, i) => ({ ic, c: i % 4, f: Math.floor(i / 4), p: 1, obj: 1, hecha: false, salto: 0, nac: -i * .045 - .1, sacude: 0, brillo: 0, caeY: -120, aterrizo: false }));
-      S.sel = []; S.parejas = 0; S.peek = 1.8 + (S.tablero ? 0 : .3); S.lock = S.peek; S.tablero++; S.limpio = 0;
+      for (let i = 0; i < 16; i++) { const k = cartas[i]; k.ic = mazo[i]; k.c = i % 4; k.f = Math.floor(i / 4); k.p = 1; k.obj = 1; k.hecha = false; k.salto = 0; k.nac = -i * .045 - .1; k.sacude = 0; k.brillo = 0; k.caeY = -120; k.aterrizo = false; }
+      S.cartas = cartas; S.sel.length = 0; S.parejas = 0; S.peek = 1.8 + (S.tablero ? 0 : .3); S.lock = S.peek; S.tablero++; S.limpio = 0;
+      A.emote('exclama', .8); S.ptx = W / 2;
     }
     repartir();
-    const rect = (k) => ({ x: X0 + k.c * (CW + GX), y: Y0 + k.f * (CH + GY_), w: CW, h: CH });
+    const LIM = Math.max(26, Math.ceil(med.w / 2) + 2), mirar = (k) => { const r = rect(k); S.ptx = M.clamp(r.x + CW / 2, LIM, W - LIM); };
     function resolver() {
       const [a, b] = S.sel;
       if (a.ic === b.ic) {
         a.hecha = b.hecha = true; a.salto = b.salto = .45; S.combo++; S.mejorCombo = Math.max(S.mejorCombo, S.combo); S.parejas++;
         const pts = Math.min(150, 50 + 25 * (S.combo - 1)); M.puntos += pts; S.tiempo += 2;
-        M.sfx('moneda'); M.flota('+' + pts, W / 2, 84, 'y', 2); M.flota('+2 SEG', W - 30, 34, 'n');
+        S.tiempo = Math.min(99, S.tiempo); M.sfx('moneda'); const ra = rect(a), cx = ra.x + CW / 2, cy = ra.y; M.flota('+' + pts, cx, cy - 4, 'y', 2); M.flota('+2', W - 43, 28, 'n');
         for (const k of [a, b]) { const r = rect(k); k.brillo = .6; M.estallido(r.x + CW / 2, r.y + CH / 2, ['y', 'c', 'i', 'n'], 12, 74, 22); }
-        S.anim = 'salta'; S.animT = .6; S.baile = .7; M.pet.golpe(1.25, .78); S.sel = []; S.lock = .15;
+        A.reaccion('festejo', S.combo >= 3 ? 1 : .6); S.sel.length = 0; S.lock = .15;
         if (S.combo >= 3) { M.anunciar('¡COMBO X' + S.combo + '!', 'y', 52); M.sfx('combo'); }
         if (S.parejas === 8) {
-          M.puntos += 200; S.tiempo += 15; M.sfx('ganar'); M.anunciar('¡TABLERO!', 'c', 52); M.flota('+200', W / 2, 62, 'c', 2); S.limpio = 1.5; S.lock = 9; M.confeti(40); M.flash('#fff1d6', .35);
+          M.puntos += 200; S.tiempo = Math.min(99, S.tiempo + 15); M.sfx('ganar'); M.anunciar('¡TABLERO!', 'c', 52); M.flota('+200', W / 2, 62, 'c', 2); S.limpio = 1.5; S.lock = 9; M.confeti(40); M.flash('#fff1d6', .35);
           for (const k of S.cartas) k.salto = .5 + k.c * .05 + k.f * .05;
+          A.reaccion('festejo', 1.5); M.sfx('festejo'); S.ptx = W / 2;
         }
       } else {
-        S.combo = 0; M.sfx('error'); a.obj = b.obj = 0; a.sacude = b.sacude = .4; S.sel = []; S.lock = .12; S.anim = 'cae'; S.animT = .6; M.sacudir(1.5, .15); M.pet.golpe(1.2, .8);
+        const perdio = S.combo >= 3; S.combo = 0; M.sfx('error'); a.obj = b.obj = 0; a.sacude = b.sacude = .4; S.sel.length = 0; S.lock = .12; M.sacudir(1.5, .15);
+        if (perdio) { A.reaccion('triste', .9); M.sfx('triste'); } else { A.golpe(1.2, .8); A.emote('pregunta', .8); }
         for (const k of [a, b]) { const r = rect(k); M.chispas(r.x + CW / 2, r.y + CH / 2, ['r', 'R', 'a'], 6, { vel: 40 }); }
       }
     }
     return {
-      S,
+      S, A, rect,
       bajar(x, y) {
         if (S.lock > 0 || S.sel.length >= 2) return;
         for (const k of S.cartas) {
           const r = rect(k);
-          if (!k.hecha && k.obj === 0 && k.nac >= 0 && x >= r.x - 2 && x < r.x + r.w + 2 && y >= r.y - 2 && y < r.y + r.h + 2) { k.obj = 1; S.sel.push(k); M.sfx('flip'); M.chispas(r.x + CW / 2, r.y + 4, ['w', 'c'], 4, { vel: 30, ang: -1.57, abre: 2 }); if (S.sel.length === 2) S.lock = .55; break; }
+          if (!k.hecha && k.obj === 0 && k.nac >= 0 && x >= r.x - 2 && x < r.x + r.w + 2 && y >= r.y - 2 && y < r.y + r.h + 2) {
+            k.obj = 1; S.sel.push(k); M.sfx('carta'); M.chispas(r.x + CW / 2, r.y + 4, ['w', 'c'], 4, { vel: 30, ang: -1.57, abre: 2 }); mirar(k); S.ociosoT = 0;
+            if (S.sel.length === 2) S.lock = .55; else A.golpe(.9, 1.1);
+            break;
+          }
         }
       },
       actualizar(dt) {
         if (S.peek > 0) { S.peek -= dt; if (S.peek <= 0) { for (const k of S.cartas) k.obj = 0; S.lock = .3; M.sfx('whoosh'); } }
         else S.tiempo -= dt;
-        if (S.animT > 0) S.animT -= dt; if (S.baile > 0) S.baile -= dt;
         S.shine += dt; if (S.lock > 0 && !S.limpio) { S.lock -= dt; }
-        if (S.sel.length === 2 && S.lock <= 0 && S.sel.every((k) => k.p >= 1)) resolver();
+        if (S.sel.length === 2 && S.lock <= 0 && S.sel[0].p >= 1 && S.sel[1].p >= 1) resolver();
         for (const k of S.cartas) {
           if (k.nac < 0) { k.nac += dt; if (k.nac >= 0) { k.caeY = -120; } }
-          else if (k.caeY < 0 || !k.aterrizo) { k.caeY = Math.min(0, k.caeY + 520 * dt); if (k.caeY >= 0) { k.caeY = 0; if (!k.aterrizo) { k.aterrizo = true; const r = rect(k); M.chispas(r.x + CW / 2, r.y + CH, ['G', 'g'], 2, { vel: 20, ang: -1.57, abre: 2, grav: 60, vida: .25 }); } } }
-          const d = (k.obj - k.p) * 1; if (d) k.p = Math.max(0, Math.min(1, k.p + Math.sign(d) * dt / .16)); if (k.salto > 0) k.salto -= dt; if (k.sacude > 0) k.sacude -= dt; if (k.brillo > 0) k.brillo -= dt;
+          else if (k.caeY < 0 || !k.aterrizo) { k.caeY = Math.min(0, k.caeY + 520 * dt); if (k.caeY >= 0) { k.caeY = 0; if (!k.aterrizo) { k.aterrizo = true; const r = rect(k); M.chispas(r.x + CW / 2, r.y + CH, ['G', 'g'], 2, { vel: 20, ang: -1.57, abre: 2, grav: 60, vida: .25 }); if (k.c === 0) M.sfx('tic', 1.2 + k.f * .1); } } }
+          const d = k.obj - k.p; if (d) k.p = Math.max(0, Math.min(1, k.p + Math.sign(d) * dt / .16)); if (k.salto > 0) k.salto -= dt; if (k.sacude > 0) k.sacude -= dt; if (k.brillo > 0) k.brillo -= dt;
         }
         if (S.limpio > 0) { S.limpio -= dt; if (S.limpio <= 0) { S.lock = 0; repartir(); M.sfx('whoosh'); } }
-        // cuenta final: tic cada segundo y borde rojo
-        if (S.peek <= 0 && S.tiempo < 10 && S.tiempo > 0) { const sg = Math.ceil(S.tiempo); if (sg !== S.tick) { S.tick = sg; M.sfx('alerta'); } S.urg = Math.min(1, S.urg + dt * 3); } else S.urg = Math.max(0, S.urg - dt * 3);
-        if (S.tiempo <= 0) { S.tiempo = 0; M.sfx('error'); M.terminar(); }
+        // el JBuddy corre hasta debajo de la carta elegida
+        const dx = S.ptx - S.px;
+        if (Math.abs(dx) > 1.5 && !A.reac) { A.modo = 'corre'; A.flip = dx < 0; S.px += Math.sign(dx) * Math.min(Math.abs(dx), 110 * dt); if (Math.random() < dt * 9) M.polvo(S.px - Math.sign(dx) * med.w * .3, PISO, 1, { col: 'R', col2: 'i', vel: 14 }); }
+        else { if (A.modo === 'corre') A.golpe(1.12, .9); A.modo = 'quieto'; }
+        // si no tocás nada un rato, mira para los costados
+        S.ociosoT += dt; if (S.ociosoT > 3.5 && S.peek <= 0 && !S.limpio) { S.ociosoT = 0; A.flip = !A.flip; if (Math.random() < .4) A.emote('pregunta', .7); }
+        // cuenta final: tic cada segundo, borde rojo, el JBuddy se asusta una vez
+        if (S.peek <= 0 && S.tiempo < 10 && S.tiempo > 0) {
+          const sg = Math.ceil(S.tiempo); if (sg !== S.tick) { S.tick = sg; M.sfx('alerta'); }
+          if (!S.aviso) { S.aviso = true; A.reaccion('susto', .6); M.sfx('susto'); }
+          S.urg = Math.min(1, S.urg + dt * 3);
+        } else S.urg = Math.max(0, S.urg - dt * 3);
+        if (S.tiempo <= 0) { S.tiempo = 0; M.sfx('error'); A.reaccion('triste', 2); M.terminar(); }
       },
       dibujar(ctx) {
         const t = M.reloj;
         ctx.drawImage(ventanaC, 0, 0);
-        // luna que se mueve despacio (detrás de los travesaños)
         M.dib(lunaS, 112 + Math.round(Math.sin(t * .07) * 4), 8);
         am.dibujar(ctx, 0);
-        // marco de la ventana otra vez (los travesaños tapan la luna)
         M.rect(88, 0, 4, 66, 'k'); M.rect(89, 0, 2, 66, 'D'); M.rect(0, 32, W, 3, 'k'); M.rect(0, 33, W, 1, 'D');
-        ctx.drawImage(bg, 0, 0, W, H, 0, 0, W, H);
+        ctx.drawImage(bg, 0, 0);
         // hilo de luces colgado + foquitos
         for (let i = 0; i <= 12; i++) {
-          const bx = 4 + i * 14, by = 38 + Math.round(Math.sin(i / 12 * Math.PI) * 5 + 2), k = Math.floor(t * 2.4 + i) % 3, cc = ['r', 'y', 'b'][(i + k) % 3];
+          const bx = 4 + i * 14, by = 38 + Math.round(Math.sin(i / 12 * Math.PI) * 5 + 2), k = Math.floor(t * 2.4 + i) % 3, cc = LUCES[(i + k) % 3];
           M.rect(bx, by - 1, 1, 2, 'k'); ctx.globalAlpha = .28 + .12 * Math.sin(t * 6 + i); M.disco(bx, by + 3, 5, cc); ctx.globalAlpha = 1; M.rect(bx - 1, by + 1, 3, 4, 'k'); M.rect(bx, by + 2, 1, 2, cc); M.rect(bx, by + 2, 1, 1, 'w');
         }
-        // juguetes sobre el alféizar
         M.dib(bl, 24, 44); M.dib(os, 62, 46); M.dib(tr[Math.floor(t * 3) & 1], 104, 48 + Math.round(Math.abs(Math.sin(t * 2.4)) * -1)); M.dib(rl, 128, 50); M.dib(pl, 150, 44);
-        // reflejo y brillo de la mesa de juego
-        ctx.globalAlpha = .06; ctx.fillStyle = '#ffffff'; const sx = ((S.shine * 30) % 300) - 60; for (let j = 0; j < 4; j++) ctx.fillRect(Math.round(sx + j * 6), 90, 5, 214); ctx.globalAlpha = 1;
+        ctx.globalAlpha = .06; ctx.fillStyle = '#ffffff'; const sx = ((S.shine * 30) % 300) - 60; for (let j = 0; j < 4; j++) ctx.fillRect(Math.round(sx + j * 6), 86, 5, 214); ctx.globalAlpha = 1;
         // cartas
-        for (let n = 0; n < S.cartas.length; n++) {
-          const k = S.cartas[n];
+        for (let n = 0; n < 16; n++) {
+          const k = cartas[n];
           if (k.nac < 0) continue;
-          const r = rect(k), cx = r.x + CW / 2;
+          const r = rect(k), cx = r.x + CW / 2, ry = r.y;
           const sc = Math.abs(Math.cos(Math.PI * k.p)), w = Math.max(2, Math.round(CW * sc)), arriba = k.p > .5;
           const sal = k.salto > 0 ? -Math.round(Math.sin(Math.min(1, k.salto / .45) * Math.PI) * 6) : 0, shk = k.sacude > 0 ? Math.round(Math.sin(k.sacude * 70) * 2 * (k.sacude / .4)) : 0;
-          const x = Math.round(cx - w / 2) + shk, y = r.y + sal + Math.round(k.caeY);
-          M.sombra(cx, r.y + CH + 1, w * .9 + 4, .35);
+          const x = Math.round(cx - w / 2) + shk, y = ry + sal + Math.round(k.caeY);
+          M.sombra(cx, ry + CH + 1, w * .9 + 4, .35);
           M.rect(x, y + 2, w, CH, 'G');
           if (w > 4) {
             if (arriba) {
               ctx.drawImage(k.hecha ? cFrenteH : k.sacude > 0 ? cFrenteE : cFrente, 0, 0, CW, CH, x, y, w, CH);
               const ic = spr(k.ic), iw = Math.max(2, Math.round(32 * sc)); ctx.drawImage(ic, 0, 0, 16, 16, Math.round(cx - iw / 2) + shk, y + 7 + (k.hecha ? Math.round(Math.sin(t * 5 + n) * 1) : 0), iw, 32);
-              if (k.hecha && w > 20) { ctx.globalAlpha = .55 + .45 * Math.sin(t * 6 + n); M.rect(x, y, w, 1, 'y'); M.rect(x, y + CH - 1, w, 1, 'y'); M.rect(x, y, 1, CH, 'y'); M.rect(x + w - 1, y, 1, CH, 'y'); ctx.globalAlpha = 1; for (const [i, j] of [[0, 2], [1, 3], [2, 2], [3, 1], [4, 0]]) M.rect(x + w - 10 + i * 1.5, y + 4 + j * 1.5, 2, 2, 'g'); }
+              if (k.hecha && w > 20) { ctx.globalAlpha = .55 + .45 * Math.sin(t * 6 + n); M.rect(x, y, w, 1, 'y'); M.rect(x, y + CH - 1, w, 1, 'y'); M.rect(x, y, 1, CH, 'y'); M.rect(x + w - 1, y, 1, CH, 'y'); ctx.globalAlpha = 1; for (let q = 0; q < 5; q++) M.rect(x + w - 10 + Math.round(q * 1.5), y + 4 + Math.round([2, 3, 2, 1, 0][q] * 1.5), 2, 2, 'g'); }
               if (k.brillo > 0) { ctx.globalAlpha = k.brillo / .6 * .6; M.rect(x + 1, y + 1, w - 2, CH - 2, 'w'); ctx.globalAlpha = 1; }
             } else {
               ctx.drawImage(cDorso, 0, 0, CW, CH, x, y, w, CH);
-              // reflejo que cruza las cartas boca abajo una a una
-              const ph = (S.shine * 1.2 - (k.c + k.f) * .22) % 3; if (ph > 0 && ph < .35 && sc > .7) { ctx.globalAlpha = .5; const gx = x + 2 + Math.round(ph / .35 * (w - 8)); for (let j = 0; j < CH - 6; j += 2) ctx.fillRect(gx + (CH - j) / 10 | 0, y + 3 + j, 2, 2); ctx.globalAlpha = 1; }
+              const ph = (S.shine * 1.2 - (k.c + k.f) * .22) % 3; if (ph > 0 && ph < .35 && sc > .7) { ctx.globalAlpha = .5; ctx.fillStyle = '#ffffff'; const gx = x + 2 + Math.round(ph / .35 * (w - 8)); for (let j = 0; j < CH - 6; j += 2) ctx.fillRect(gx + (CH - j) / 10 | 0, y + 3 + j, 2, 2); ctx.globalAlpha = 1; }
             }
           }
         }
-        // luz cálida de la lámpara + brillos
+        // luz cálida de la lámpara
         ctx.globalAlpha = .1 + .02 * Math.sin(t * 2.2); M.disco(8, 330, 54, 'y'); ctx.globalAlpha = .1; M.disco(8, 330, 30, 'c'); ctx.globalAlpha = 1;
         M.rect(0, 312, 17, 8, 'k'); M.rect(1, 313, 15, 6, 'y'); M.rect(1, 313, 15, 1, 'c'); M.rect(3, 311, 11, 1, 'k');
-        // mascota: baila cuando acertás
-        const anim = S.animT > 0 ? S.anim : 'quieto';
-        const bx = 90 + (S.baile > 0 ? Math.round(Math.sin(S.baile * 30) * 3) : 0), by = 376 - (S.baile > 0 ? Math.round(Math.abs(Math.sin(S.baile * 12)) * 6) : 0);
-        M.sombra(90, 378, 20);
-        M.pet.dibujar(ctx, M.pet.f(anim, t), bx, by, S.baile > 0 && Math.floor(S.baile * 10) % 2 === 0);
-        // borde rojo cuando queda poco tiempo
+        // JBuddy sobre la alfombra
+        if (M.petEnJuego) { const px = Math.round(S.px); A.sombra(ctx, px, PISO); A.dibujar(ctx, px, PISO); }
         if (S.urg > 0) { ctx.globalAlpha = S.urg * (.25 + .2 * Math.sin(t * 10)); ctx.strokeStyle = PAL.r; ctx.lineWidth = 3; ctx.strokeRect(1, 1, W - 2, H - 2); ctx.globalAlpha = 1; }
         // HUD
-        M.panel(3, 4, 66, 22); M.puntaje(7, 9, 2);
-        const tc = S.tiempo < 10 && Math.floor(t * 4) % 2 ? 'r' : S.tiempo < 20 ? 'o' : 'y';
-        M.panel(W - 60, 4, 36, 22); M.texto(Math.ceil(S.tiempo), W - 28, 9, { esc: 2, color: tc, alinear: 'der' });
-        const frac = Math.max(0, Math.min(1, S.tiempo / DUR)); M.rect(6, 29, 168, 6, 'k'); M.rect(7, 30, 166, 4, 'p'); M.rect(7, 30, Math.round(166 * frac), 4, S.tiempo < 10 ? 'r' : S.tiempo < 20 ? 'o' : 'f'); M.rect(7, 30, Math.round(166 * frac), 1, 'w');
-        M.panel(3, 314, W - 6, 14, .6);
-        M.texto('PAREJAS ' + S.parejas + '/8', 8, 318, { color: 'c' });
-        if (S.combo > 1) M.texto('COMBO X' + S.combo, W - 8, 318, { color: 'y', alinear: 'der' });
-        if (S.peek > 0 && M.estado === 'jugando') { M.panel(W / 2 - 40, 78, 80, 12); M.texto('¡MEMORIZÁ!', W / 2, 81, { alinear: 'centro', color: 'w', esc: 1 }); }
-        if (S.peek <= 0 && S.sel.length === 0 && M.t < 7 && S.parejas === 0 && M.estado === 'jugando') M.texto('TOCÁ UNA CARTA', W / 2, 332, { alinear: 'centro', color: 'c' });
+        if (!M.conHud) return;
+        M.hudPuntos(); M.hudTiempo(S.tiempo, DUR);
+        const tuto = S.peek <= 0 && S.sel.length === 0 && M.t < 7 && S.parejas === 0 && M.estado === 'jugando';
+        if (tuto) { const w = M.ancho('TOCÁ UNA CARTA') + 10; M.panel(W / 2 - w / 2, 69, w, 13, .9, 'y'); M.texto('TOCÁ UNA CARTA', W / 2, 72, { alinear: 'centro', color: 'k' }); }
+        M.hudChip(3, 27, null, 'PAREJAS ' + S.parejas + '/8', 'c');
+        if (S.combo > 1) M.hudChip(W - 3, 27, null, 'COMBO X' + S.combo, Math.floor(t * 6) % 2 && S.combo >= 3 ? 'w' : 'y', 'der');
+        if (S.peek > 0 && M.estado === 'jugando') { const w = M.ancho('¡MEMORIZÁ!') + 10; M.panel(W / 2 - w / 2, 69, w, 13); M.texto('¡MEMORIZÁ!', W / 2, 72, { alinear: 'centro', color: Math.floor(t * 4) % 2 ? 'y' : 'w' }); }
       },
     };
   },
