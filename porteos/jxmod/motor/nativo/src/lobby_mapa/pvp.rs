@@ -434,3 +434,44 @@ pub(crate) fn armar_obra() -> Obra {
     for k in 0..PARCELAS { let c = parcela_centro(k); o.spawns.push(([c[0], 1.1, c[2]], Some(if c[0] < 0.0 { PI / 2.0 } else { -PI / 2.0 }))); }
     o
 }
+
+// ---------------- Server 3: la sala de los JBuddys ----------------
+/// el nombre interno de la sala de los JBuddys (también el de su sala de red)
+pub const JBS: &str = "LB_JBuddys";
+/// las cuatro cajas gigantes de los minijuegos: dónde está el centro de cada una (en el piso)
+pub fn cajas() -> [[f32; 3]; 4] { [[-15.0, 0.0, -27.0], [15.0, 0.0, -27.0], [-15.0, 0.0, 27.0], [15.0, 0.0, 27.0]] }
+/// medio lado y alto de las cajas
+pub const CAJA_MEDIA: f32 = 4.2; pub const CAJA_ALTO: f32 = 5.6;
+/// la sala: el recinto nevado, el campo de juego despejado en el medio (20 × 28 m, con su borde) y las cuatro cajas de
+/// regalo gigantes sin tapa (la tapa se dibuja aparte y se abre cuando uno se acerca) con el nombre de su juego
+pub(crate) fn armar_jbs() -> Obra {
+    let mut o = Obra::default();
+    terreno(&mut o);
+    recinto(&mut o, "hielo_bloque", "nieve", 5.0);
+    placa(&mut o, "suelo_hielo", -10.0, -14.0, 10.0, 14.0, 0.05);
+    for (a, b) in [([-10.2f32, -14.2f32], [10.2f32, -14.2f32]), ([-10.2, 14.2], [10.2, 14.2]), ([-10.2, -14.2], [-10.2, 14.2]), ([10.2, -14.2], [10.2, 14.2])] { placa(&mut o, "oro", a[0].min(b[0]) - 0.1, a[1].min(b[1]) - 0.1, a[0].max(b[0]) + 0.1, a[1].max(b[1]) + 0.1, 0.06); }
+    let nombres = ["REGALOS", "TRINEOS", "IGLU", "PINTURA"];
+    let colores = [("caramelo", "luz_roja"), ("cesped", "luz_verde"), ("techo_azul", "luz_azul"), ("madera_roja", "luz_calida")];
+    for (k, c) in cajas().iter().enumerate() {
+        let (h, a) = (CAJA_MEDIA, CAJA_ALTO); let t = 0.35; let (lado, luz) = colores[k];
+        // (las cuatro paredes de la caja, huecas; la del frente —hacia el medio— más baja: se ve adentro)
+        let frente = if c[2] < 0.0 { 1.0 } else { -1.0 };
+        pared(&mut o, lado, "oro", [c[0] - h, c[2] - h], [c[0] - h, c[2] + h], 0.0, a, t);
+        pared(&mut o, lado, "oro", [c[0] + h, c[2] - h], [c[0] + h, c[2] + h], 0.0, a, t);
+        pared(&mut o, lado, "oro", [c[0] - h, c[2] - frente * h], [c[0] + h, c[2] - frente * h], 0.0, a, t);
+        pared(&mut o, lado, "oro", [c[0] - h, c[2] + frente * h], [c[0] + h, c[2] + frente * h], 0.0, 1.2, t);
+        // (la cinta dorada que cruza las paredes y el nombre del juego en el frente)
+        o.detalle = true;
+        pared(&mut o, "oro", "oro", [c[0] - 0.4, c[2] - frente * (h + 0.2)], [c[0] + 0.4, c[2] - frente * (h + 0.2)], 0.0, a + 0.05, 0.1);
+        o.letrero(nombres[k], [c[0], 1.6, c[2] + frente * (h + 0.6)], if frente > 0.0 { 0.0 } else { PI }, 0.22, luz);
+        o.luz([c[0], 3.0, c[2]], 14.0, [1.5, 1.2, 0.8]); o.regalos([c[0] + if c[0] < 0.0 { 6.2 } else { -6.2 }, 0.0, c[2]], 4, 70 + k as u32);
+        o.detalle = false;
+    }
+    o.detalle = true;
+    for z in [-20.0f32, 20.0] { for x in [-20.0f32, 20.0] { o.farol([x, 0.0, z], true); } }
+    o.luz([0.0, 7.0, 0.0], 26.0, [1.5, 1.3, 1.0]);
+    o.detalle = false;
+    bosque(&mut o, 95);
+    for k in 0..8 { let a = k as f32 / 8.0 * TAU; o.spawns.push(([a.sin() * 12.0, 1.1, a.cos() * 18.0], Some(a + PI))); }
+    o
+}

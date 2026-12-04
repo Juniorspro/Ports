@@ -315,6 +315,7 @@ impl Juego {
             Evento::Hecho { de, k, d } if matches!(k.as_str(), "ent" | "entb" | "radio") => self.ent_red(m, &de, Some(&k), &d),
             Evento::Hecho { de, k, d } if k.starts_with("pvp") => { self.pvp_hecho(&de, &k, &d); }
             Evento::Hecho { de, k, d } if k.starts_with("obra") => { self.obra_hecho(&de, &k, &d); }
+            Evento::Hecho { de, k, d } if k.starts_with("jbs") => { self.jbs_hecho(&de, &k, &d); }
             Evento::Hecho { de, k, d } => self.pjs_hecho(&de, &k, &d),
             Evento::Gmod { sub, de, d } => self.gms_mensaje(&sub, &de, &d),
             Evento::Entidades { de, e } => self.ent_red(m, &de, None, &e),

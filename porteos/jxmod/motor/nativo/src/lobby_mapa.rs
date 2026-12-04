@@ -956,7 +956,7 @@ pub fn carteles_trofeos() -> Vec<[f32; 3]> {
 impl Juego {
     /// arma el lobby: las texturas y los materiales propios, las mallas en pedazos, el cielo de GMod y la luz de la tarde
     pub(crate) fn mapa_lobby(&mut self, _m: &mut Motor3d, nombre: &str) -> Result<Mapa, String> {
-        let o = if nombre == pvp::OBRA { pvp::armar_obra() } else { match pvp::indice(nombre) { Some(k) => pvp::armar(k), None => armar() } };
+        let o = if nombre == pvp::OBRA { pvp::armar_obra() } else if nombre == pvp::JBS { pvp::armar_jbs() } else { match pvp::indice(nombre) { Some(k) => pvp::armar(k), None => armar() } };
         let mut datos: Vec<u8> = vec![]; let mut texs = vec![]; let mut mats = vec![];
         for (k, d) in MATS.iter().enumerate() {
             let (l, px) = textura(k); while datos.len() % 4 != 0 { datos.push(0); } let off = datos.len(); datos.extend_from_slice(&px);

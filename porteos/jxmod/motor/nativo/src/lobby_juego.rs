@@ -49,7 +49,7 @@ pub const CINE_ID: u32 = 0x0FFF_FC1E;
 /// lo que se puede usar en el lobby: dónde, qué dice el botón y qué contesta (por ahora, lo que viene)
 fn usables() -> Vec<([f32; 3], &'static str, &'static str)> {
     let mut v = vec![];
-    for (k, p) in lm::atriles().into_iter().enumerate() { v.push((p, "Entrar", ["Server 1: Duelo navideño", "Server 2: Build Battle navideño", "Server 3: muy pronto"][k])); }
+    for (k, p) in lm::atriles().into_iter().enumerate() { v.push((p, "Entrar", ["Server 1: Duelo navideño", "Server 2: Build Battle navideño", "Server 3: Sala de los JBuddys"][k])); }
     let vm = (ZONAS[1].2 + ZONAS[1].3) / 2.0;
     for (u, dv, n) in [(-42.0f32, -36.0f32, "Fútbol"), (42.0, -36.0, "Básquet"), (-42.0, 36.0, "Tenis"), (42.0, 36.0, "Vóley")] {
         let txt: &'static str = match n { "Fútbol" => "Fútbol: jugar 1v1, 2v2, 3v3 o mirar — muy pronto", "Básquet" => "Básquet: jugar o mirar — muy pronto", "Tenis" => "Tenis: jugar o mirar — muy pronto", _ => "Vóley: jugar o mirar — muy pronto" };
@@ -155,6 +155,7 @@ impl Juego {
         // (el cine: el buscador de YouTube de las teles, y el video en la pantalla gigante)
         if usables().into_iter().nth(k).is_some_and(|u| u.2.starts_with("Server 1")) { self.pvp_entrar(); return true; }
         if usables().into_iter().nth(k).is_some_and(|u| u.2.starts_with("Server 2")) { self.obra_entrar(); return true; }
+        if usables().into_iter().nth(k).is_some_and(|u| u.2.starts_with("Server 3")) { self.jbs_entrar(); return true; }
         if usables().into_iter().nth(k).is_some_and(|u| u.1 == "Poner video") { self.med_abrir(true, crate::comun::paneles_juego::medios::PANT_BIT | CINE_ID); return true; }
         if let Some((_, _, dice)) = usables().into_iter().nth(k) { self.avisar(dice.to_string()); }
         true

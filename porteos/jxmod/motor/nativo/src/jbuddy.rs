@@ -353,6 +353,7 @@ impl Juego {
         let (pos, d) = (n.piso(), ((n.pos()[0] - pj[0]).powi(2) + (n.pos()[2] - pj[2]).powi(2)).sqrt());
         let cayo = pos[1] < pj[1] - 30.0 || self.mapa.as_ref().map(|mp| pos[1] < mp.mundo.lo[1] - 20.0).unwrap_or(false);
         self.jb.pos = pos;
+        if self.jbs_transformado() { self.jb_teletransportar(id, pj); self.jb.pos = pj; return; }
         if d > 25.0 || cayo { let p = self.jb_lado(1.0, 1.1); self.jb_teletransportar(id, p); self.jb.pos = p; }
         let d = if d > 25.0 { 1.4 } else { d };
         self.jb_lejania(d);
@@ -390,8 +391,10 @@ impl Juego {
         let (dx, dz) = (obj[0] - self.jb.pos[0], obj[1] - self.jb.pos[2]); let d = (dx * dx + dz * dz).sqrt().max(1e-4);
         let quiere = if d > 0.3 { ((d - 0.3) * 3.2).min(6.0) } else { 0.0 };
         let k = 1.0 - (-8.0 * dt).exp();
-        self.jb.vel[0] += (dx / d * quiere - self.jb.vel[0]) * k; self.jb.vel[2] += (dz / d * quiere - self.jb.vel[2]) * k;
-        self.jb.pos[0] += self.jb.vel[0] * dt; self.jb.pos[2] += self.jb.vel[2] * dt;
+        let trans = self.jbs_transformado();
+        if trans { self.jb.vel[0] = self.jug.vel[0]; self.jb.vel[2] = self.jug.vel[2]; self.jb.pos[0] = pj[0]; self.jb.pos[2] = pj[2]; }
+        else { self.jb.vel[0] += (dx / d * quiere - self.jb.vel[0]) * k; self.jb.vel[2] += (dz / d * quiere - self.jb.vel[2]) * k;
+        self.jb.pos[0] += self.jb.vel[0] * dt; self.jb.pos[2] += self.jb.vel[2] * dt; }
         let v = (self.jb.vel[0].powi(2) + self.jb.vel[2].powi(2)).sqrt();
         // (el piso: sube y baja suave; si no hay, se queda en el último)
         let p = self.jb.pos; if let Some(gy) = self.jb_suelo(p[0], p[1] + 1.4, p[2]) { self.jb.pos[1] += (gy - p[1]) * (1.0 - (-18.0 * dt).exp()); }
@@ -404,7 +407,7 @@ impl Juego {
         let t = self.jb.t; let quieto = v < 0.3 && fr < 0.02;
         let (bob, resp, roll, vaiven) = if quieto { (0.015 * (t * 2.4).sin(), 0.02 * (t * 2.4).sin(), 0.05 * (t * 1.7).sin(), 0.08 * (t * 0.9).sin()) } else { (0.0, 0.0, 0.03 * (t * 7.0).sin() * (v / 6.0), 0.0) };
         // (para dónde mira: para donde va; quieto, al jugador)
-        let objetivo = if v > 0.4 { self.jb.vel[0].atan2(self.jb.vel[2]) } else { (pj[0] - self.jb.pos[0]).atan2(pj[2] - self.jb.pos[2]) };
+        let objetivo = if trans { self.jug.yaw } else if v > 0.4 { self.jb.vel[0].atan2(self.jb.vel[2]) } else { (pj[0] - self.jb.pos[0]).atan2(pj[2] - self.jb.pos[2]) };
         self.jb.yaw += dif_ang(self.jb.yaw, objetivo + vaiven) * (1.0 - (-8.0 * dt).exp());
         // (la alegría al hablar: un salto; el OIIA gira rápido mientras habla)
         let habla = self.jb.dice.is_some();
