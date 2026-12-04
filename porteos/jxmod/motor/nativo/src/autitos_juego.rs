@@ -21,7 +21,11 @@ use std::f32::consts::{FRAC_PI_2, PI, TAU};
 const Z: usize = 2;
 /// la pista (centro y medio largo/ancho en la zona), el piso, el radio de un autito y la vuelta
 const PU: f32 = -70.0; const PV: f32 = 322.0; const PHU: f32 = 20.0; const PHV: f32 = 11.0; const PISO: f32 = 0.07;
-const RA: f32 = 1.05; const VUELTA: f32 = 300.0; pub const N_AUTOS: usize = 20;
+/// el autito para chocar: dos bolas de radio RB, OFF adelante y atrás del centro (cubren el paragolpes de goma: 1,17 de ancho
+/// y 1,37 de largo, la mitad)
+const RB: f32 = 1.15; const OFF: f32 = 0.24;
+fn bolas(u: f32, v: f32, ang: f32) -> [[f32; 2]; 2] { let (s, c) = ang.sin_cos(); [[u + s * OFF, v + c * OFF], [u - s * OFF, v - c * OFF]] }
+const VUELTA: f32 = 300.0; pub const N_AUTOS: usize = 20;
 /// los ids de la malla en el motor (mallas base−i, materiales base−300−i)
 const ID_AUTO: i64 = -9_400_000;
 /// los colores de la pintura
@@ -320,11 +324,30 @@ impl Juego {
             } else if let Some(t0) = c.roto {
                 // (roto: se queda donde se rompió 12 s y después vuelve arreglado a su lugar)
                 if t - t0 > 12.0 { c.roto = None; c.dano = 0.0; c.vuelve = Some((c.u, c.v, c.ang, t)); }
-            } else if let Some((u0, v0, a0, t0)) = c.vuelve {
-                let (pu, pv, pa) = plaza(k); let s = ((t - t0) / 3.5).min(1.0); let e = s * s * (3.0 - 2.0 * s);
-                c.u = u0 + (pu - u0) * e; c.v = v0 + (pv - v0) * e; c.ang = a0 + dif(a0, pa) * e; if s >= 1.0 { c.vuelve = None; }
+            } else if let Some((_, _, _, t0)) = c.vuelve {
+                // (vuelve manejando solo: arranca suave, mira para donde va, frena al llegar y se acomoda; si lo empujan, rodea)
+                let (pu, pv, pa) = plaza(k); let (du, dv) = (pu - c.u, pv - c.v); let d = (du * du + dv * dv).sqrt();
+                let vel = (d * 1.6).min(3.2) * ((t - t0) / 0.6).min(1.0);
+                if d > 0.02 { let st = (vel * dt).min(d); c.u += du / d * st; c.v += dv / d * st; }
+                let rumbo = if d > 1.5 { du.atan2(dv) } else { pa }; c.ang += dif(c.ang, rumbo) * (1.0 - (-4.0 * dt).exp());
+                if (d < 0.05 && dif(c.ang, pa).abs() < 0.05) || t - t0 > 25.0 { c.u = pu; c.v = pv; c.ang = pa; c.vuelve = None; }
             } else { let (u, v, a) = plaza(k); c.u = u; c.v = v; c.ang = a; }
         }
+        // —— que no se atraviesen: los que vuelven se corren de todos; los de otros jugadores se separan entre ellos (en la
+        // pantalla: la red llega a saltos); el mío, los quietos y los rotos no se mueven ——
+        let mia = self.aut.auto.as_ref().map(|a| (a.k, a.u, a.v, a.ang));
+        let peso = |c: &Coche, k: usize| -> f32 { if mia.map(|m| m.0) == Some(k) || c.roto.is_some() { 0.0 } else if c.vuelve.is_some() { 1.0 } else if !c.chofer.is_empty() { 0.4 } else { 0.0 } };
+        for _ in 0..2 { for i in 0..N_AUTOS { for j in (i + 1)..N_AUTOS {
+            let (wi, wj) = (peso(&self.aut.coches[i], i), peso(&self.aut.coches[j], j)); if wi + wj <= 0.0 { continue; }
+            let lugar = |k: usize, c: &Coche| match mia { Some((m, u, v, a)) if m == k => (u, v, a), _ => (c.u, c.v, c.ang) };
+            let ((ui, vi, ai), (uj, vj, aj)) = (lugar(i, &self.aut.coches[i]), lugar(j, &self.aut.coches[j]));
+            if (ui - uj).powi(2) + (vi - vj).powi(2) > (2.0 * RB + 2.0 * OFF).powi(2) { continue; }
+            let mut mejor = (f32::MAX, [0.0f32; 2], [0.0f32; 2]); for x in bolas(ui, vi, ai) { for y in bolas(uj, vj, aj) { let d2 = (x[0] - y[0]).powi(2) + (x[1] - y[1]).powi(2); if d2 < mejor.0 { mejor = (d2, x, y); } } }
+            let d = mejor.0.sqrt(); if d >= 2.0 * RB { continue; }
+            let n = if d > 1e-3 { [(mejor.1[0] - mejor.2[0]) / d, (mejor.1[1] - mejor.2[1]) / d] } else { [1.0, 0.0] }; let pen = 2.0 * RB - d;
+            let (ki, kj) = (pen * wi / (wi + wj), pen * wj / (wi + wj));
+            { let c = &mut self.aut.coches[i]; c.u += n[0] * ki; c.v += n[1] * ki; } { let c = &mut self.aut.coches[j]; c.u -= n[0] * kj; c.v -= n[1] * kj; }
+        } } }
         // —— al lado de un autito libre: «Subir» ——
         if self.aut.auto.is_none() {
             let (u, v) = lm::mundo_a_zona(Z, self.jug.pos);
@@ -358,31 +381,38 @@ impl Juego {
         let vf = a.vu * fu + a.vv * fv; if vf > 6.5 { a.vu -= fu * (vf - 6.5); a.vv -= fv * (vf - 6.5); } if vf < -3.5 { a.vu -= fu * (vf + 3.5); a.vv -= fv * (vf + 3.5); }
         a.u += a.vu * dt; a.v += a.vv * dt;
         let mut golpes: Vec<([f32; 2], f32, Option<(String, [f32; 2], f32)>)> = vec![]; // (dónde, fuerte, a quién: empujón y giro)
-        // (las barandas: rebotan y hacen girar según cómo pegás)
-        for (eje, lim, n) in [(0usize, PU - PHU + RA, 1.0f32), (0, PU + PHU - RA, -1.0), (1, PV - PHV + RA, 1.0), (1, PV + PHV - RA, -1.0)] {
-            let (p, vel) = if eje == 0 { (a.u, a.vu) } else { (a.v, a.vv) };
-            if (p - lim) * n < 0.0 { if eje == 0 { a.u = lim; } else { a.v = lim; }
+        // (las barandas: rebotan y hacen girar según cómo pegás; el autito es largo —dos bolas, adelante y atrás—: si pega
+        // con la trompa o la cola gira además para ese lado)
+        for (eje, lim, n) in [(0usize, PU - PHU + RB, 1.0f32), (0, PU + PHU - RB, -1.0), (1, PV - PHV + RB, 1.0), (1, PV + PHV - RB, -1.0)] {
+            let bs = bolas(a.u, a.v, a.ang); let bi = if (bs[0][eje] - lim) * n < (bs[1][eje] - lim) * n { 0 } else { 1 }; let pb = bs[bi][eje];
+            if (pb - lim) * n < 0.0 { if eje == 0 { a.u += lim - pb; } else { a.v += lim - pb; }
+                let vel = if eje == 0 { a.vu } else { a.vv };
                 if vel * n < 0.0 { let rel = vel * n; if eje == 0 { a.vu = -a.vu * 0.65; } else { a.vv = -a.vv * 0.65; }
                     let tang = if eje == 0 { a.vv } else { a.vu }; let nn = if eje == 0 { [n, 0.0] } else { [0.0, n] };
                     a.w -= (nn[0] * if eje == 0 { tang } else { 0.0 } - nn[1] * if eje == 1 { tang } else { 0.0 }) * 0.45; a.desliz = a.desliz.max(0.35);
-                    if -rel > 1.8 { golpes.push(([a.u - nn[0] * RA, a.v - nn[1] * RA], -rel, None)); } } }
+                    let r = [bs[bi][0] - nn[0] * RB - a.u, bs[bi][1] - nn[1] * RB - a.v]; let j = [nn[0] * -rel, nn[1] * -rel]; a.w -= (r[0] * j[1] - r[1] * j[0]) * 0.3;
+                    if -rel > 1.8 { golpes.push(([a.u + r[0], a.v + r[1]], -rel, None)); } } }
         }
         // (los otros autitos: los libres no se mueven; con los de otros jugadores, empujón para los dos y el giro)
         for k in 0..N_AUTOS {
             if k == a.k { continue; }
             let (cu, cv, chofer) = { let c = &self.aut.coches[k]; (c.u, c.v, c.chofer.clone()) }; let din = !chofer.is_empty();
             let (ovu, ovv) = if din { self.en_red.red.remoto(&chofer).map(|r| lm::mundo_a_zona(Z, [r.vel[0] as f32, 0.0, r.vel[2] as f32])).unwrap_or((0.0, 0.0)) } else { (0.0, 0.0) };
-            let (du, dv) = (a.u - cu, a.v - cv); let d = (du * du + dv * dv).sqrt(); if d >= 2.0 * RA || d < 1e-3 { continue; }
-            let n = [du / d, dv / d]; let pen = 2.0 * RA - d; let kp = if din { 0.5 } else { 1.0 }; a.u += n[0] * pen * kp; a.v += n[1] * pen * kp;
+            // (las dos bolas de cada uno: el par más cercano; así no se meten de trompa ni de costado)
+            let ca = self.aut.coches[k].ang; let (mb, ob) = (bolas(a.u, a.v, a.ang), bolas(cu, cv, ca));
+            let mut mejor = (f32::MAX, [0.0f32; 2], [0.0f32; 2]); for x in mb { for y in ob { let d2 = (x[0] - y[0]).powi(2) + (x[1] - y[1]).powi(2); if d2 < mejor.0 { mejor = (d2, x, y); } } }
+            let (d, bx, by) = (mejor.0.sqrt(), mejor.1, mejor.2); if d >= 2.0 * RB || d < 1e-3 { continue; }
+            let (du, dv) = (bx[0] - by[0], bx[1] - by[1]); let n = [du / d, dv / d]; let pen = 2.0 * RB - d; let kp = if din { 0.5 } else { 1.0 }; a.u += n[0] * pen * kp; a.v += n[1] * pen * kp;
             let (rvu, rvv) = (a.vu - ovu, a.vv - ovv); let rel = rvu * n[0] + rvv * n[1]; if rel >= 0.0 { continue; }
             // (lo choqué yo si venía más rápido hacia él que él hacia mí)
             let mia = -(a.vu * n[0] + a.vv * n[1]) - 0.4 > ovu * n[0] + ovv * n[1];
             let e = 0.8; let j = if din { -(1.0 + e) * rel / 2.0 } else { -(1.0 + e) * rel };
             a.vu += n[0] * j; a.vv += n[1] * j;
             let vt = [rvu - n[0] * rel, rvv - n[1] * rel]; let cr = n[0] * vt[1] - n[1] * vt[0];
-            a.w -= cr * 0.55 + (self.azar() - 0.5) * (-rel) * 0.4; a.desliz = 0.7;
+            let r = [bx[0] - n[0] * RB - a.u, bx[1] - n[1] * RB - a.v];
+            a.w -= cr * 0.55 + (r[0] * n[1] - r[1] * n[0]) * j * 0.3 + (self.azar() - 0.5) * (-rel) * 0.3; a.desliz = 0.7;
             if -rel > 1.2 {
-                golpes.push(([a.u - n[0] * RA, a.v - n[1] * RA], -rel, if din { Some((chofer, [-n[0] * j, -n[1] * j], cr * 0.55)) } else { None }));
+                golpes.push(([a.u + r[0], a.v + r[1]], -rel, if din { Some((chofer, [-n[0] * j, -n[1] * j], cr * 0.55)) } else { None }));
                 if din && mia && a.cd <= 0.0 { a.choques += 1; self.aut.pum = 0.8; } }
         }
         // (los golpes: el sonido, las chispas, el temblor, el rebote; al otro le mando su empujón)

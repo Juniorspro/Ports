@@ -5,9 +5,8 @@
 //! Social) encima del juego y «Volver» vuelve a la pausa. Y la pantalla de carga al empezar una partida (la foto del mapa,
 //! el logo y su nombre).
 use super::*;
-use super::inicio_juego::{AMA, TX};
 use super::paneles_juego::PanelIni;
-use crate::pincel::{rgba, con_a, Cara, Col, Pincel};
+use crate::pincel::{rgba, Cara, Col, Pincel};
 
 
 /// lo que se toca en la pausa
@@ -34,13 +33,14 @@ impl Juego {
         let (wf, hf) = (w as f32, h as f32);
         if self.ini.cuerpo_nuevo && self.mapa.is_some() { self.ini.cuerpo_nuevo = false; self.pz_cuerpo(m); }
         // (también mientras se miden los gráficos automáticos: gfxauto.js lo hace detrás de la carga)
-        let cargando = (self.recargar && self.mapa.is_none()) || self.gfxa.midiendo();
+        let cargando = (self.recargar && self.mapa.is_none()) || self.gfxa.midiendo() || self.carga.activa;
+        self.carga_reloj(cargando);
         let ver_boton = !cargando && !self.pjs.panel() && self.mapa.is_some() && self.menu.is_none() && self.ajustes.is_none() && self.npc_panel.is_none() && !self.en_red.panel && !self.gmod.panel && !self.emotes_panel && !self.jg.panel() && !self.jg.sin_hud();
         // (el menú de objetos también va con este pincel: menu_objetos.rs)
         let menu_on = !cargando && self.mapa.is_some() && self.menu.is_some() && !self.jg.sin_hud();
         if !ver_boton && !menu_on && !self.ini.pz.abierta && self.ini.panel.is_none() && !cargando { return; }
         self.ini_recursos(m);
-        if cargando { for k in self.pz_foto_carga() { self.ini_pedir_foto(&k); } self.ini_pedir_foto("logo"); self.ini_recursos(m); }
+        if cargando { for k in self.pz_foto_carga() { self.ini_pedir_foto(&k); } self.ini_pedir_foto("logo"); self.ini_pedir_foto("n:amigos"); self.ini_recursos(m); }
         let dt = 1.0 / 60.0f32.max(self.fps); self.ini.reloj += dt.min(0.1);
         let atlas = self.ini.rec.atlas.take(); let mut ico = std::mem::take(&mut self.ini.rec.ico); let mut gl = std::mem::take(&mut self.ini.rec.gl);
         if let Some(at) = atlas.as_ref() {
@@ -64,7 +64,7 @@ impl Juego {
     }
     /// el botón de pausa: si se ve y si está apretado (lo dibuja hud_web.rs, con los demás botones y el ícono de la web)
     pub(super) fn pausa_boton(&self) -> Option<bool> {
-        let cargando = (self.recargar && self.mapa.is_none()) || self.gfxa.midiendo();
+        let cargando = (self.recargar && self.mapa.is_none()) || self.gfxa.midiendo() || self.carga.activa;
         let ver = !cargando && !self.pjs.panel() && self.mapa.is_some() && self.menu.is_none() && self.ajustes.is_none() && self.npc_panel.is_none() && !self.en_red.panel && !self.gmod.panel && !self.emotes_panel && !self.jg.panel() && !self.jg.sin_hud() && !self.ini.pz.abierta && self.ini.panel.is_none();
         ver.then_some(self.ini.pz.apretado == Some(Pz::Boton))
     }
@@ -127,25 +127,14 @@ impl Juego {
     }
     /// la pantalla de carga (#carga): la foto del mapa de fondo, oscurecida, el logo, «Sandbox» y el nombre del mapa
     fn pz_carga(&self, p: &mut Pincel, w: f32, h: f32) {
-        p.rect(0.0, 0.0, w, h, [0.0, 0.0, 0.0, 1.0]);
-        if let Some((id, tw, th)) = self.pz_foto_carga().iter().find_map(|k| self.ini_foto(k)) { p.foto_cubre(id, tw, th, 0.0, 0.0, w, h, [0.5, 0.5], [1.0; 4]); }
-        p.degrade_v(0.0, 0.0, w, h, &[(0.0, [0.0, 0.0, 0.0, 0.55]), (0.45, [0.0, 0.0, 0.0, 0.2]), (1.0, [0.0, 0.0, 0.0, 0.85])]);
-        let vh = h / 100.0; let lh = (12.0 * vh).clamp(40.0, 110.0); let m = (5.0 * vh).max(12.0);
-        if let Some((id, lw0, lh0)) = self.ini_foto("logo") { p.foto(id, m, m, lh * lw0 / lh0, lh, [1.0; 4]); }
-        let f = (2.9 * vh).max(14.0); let y = m + lh + f * 0.8;
-        let ws = p.texto(Cara::O5, f, m, y + f, AMA, 0.1, "SANDBOX"); p.texto(Cara::O5, f, m + ws + f * 0.6, y + f, con_a(TX, 0.68), 0.05, &format!("v{}", self.ini.version));
-        let nom = super::paneles_juego::nombre_mapa(&self.mapas.get(self.mapa_i).cloned().unwrap_or_default()).to_uppercase(); let fg = (6.4 * vh).clamp(22.0, 50.0);
-        p.texto(Cara::O6, fg, m, y + f * 1.6 + fg, TX, 0.02, &nom);
-        // (abajo: el estado y una barra que se llena —acá el mapa se arma de una vez—)
-        let fb = (2.6 * vh).max(13.0); let by = h - m - 6.0;
         let midiendo = self.gfxa.midiendo();
         // (si se está bajando el paquete del mapa: cuánto va, en MB, y la barra con eso)
         let mb = |x: u64| format!("{:.1}", x as f64 / 1048576.0).replace('.', ",");
         let (txt, lleno) = match self.bajada { Some((va, tot, _)) if !midiendo && self.base_bajando() => (if tot > 0 { format!("BAJANDO TEXTURAS Y MODELOS DE HL2… {va} DE {tot}") } else { "CONECTANDO CON STEAM…".to_string() }, if tot > 0 { (va as f32 / tot as f32).clamp(0.02, 1.0) } else { 0.03 }),
             Some((va, tot, _)) if !midiendo => (if tot > 0 { format!("BAJANDO EL MAPA… {} DE {} MB", mb(va), mb(tot)) } else { "BAJANDO EL MAPA…".to_string() }, if tot > 0 { (va as f32 / tot as f32).clamp(0.02, 1.0) } else { 0.05 }),
             _ => ((if midiendo { "AJUSTANDO LOS GRÁFICOS…" } else { "CARGANDO EL MAPA…" }).to_string(), if midiendo { 0.9 } else { 0.35 }) };
-        p.texto(Cara::O5, fb, m, by - fb * 0.9, con_a(TX, 0.85), 0.06, &txt); p.texto_d(Cara::O5, fb, w - m, by - fb * 0.9, con_a(TX, 0.6), 0.1, "JXSTUDIOS");
-        p.rect(m, by, w - 2.0 * m, 4.0, rgba(0xefede7, 0.15)); p.rect(m, by, (w - 2.0 * m) * lleno, 4.0, AMA);
+        let (txt, lleno) = if self.mapa.is_some() && self.carga.activa { (self.carga.txt.clone(), self.carga_avance()) } else { (txt, lleno * 0.5) };
+        self.carga_dibujar(p, w, h, &txt, lleno);
     }
 
     // —— el tacto jugando: el botón de pausa, la pausa y los paneles abiertos desde ella ——

@@ -10,7 +10,8 @@ const LUCES: [[f32; 3]; 4] = [[1.0, 0.25, 0.2], [1.0, 0.85, 0.25], [0.3, 1.0, 0.
 /// un cartel decorado en (x, y, w, h) del color `tono`; `alfa` lo apaga entero (para entrar y salir); `t`: el reloj
 pub fn cartel(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, t: f32, tono: [f32; 3], alfa: f32) {
     if alfa <= 0.01 || w < 4.0 || h < 4.0 { return; }
-    let ra = (h * 0.32).min(w * 0.2); let b = (h * 0.06).clamp(2.0, 9.0); let a = alfa;
+    // (los adornos van a la medida de un cartel común aunque el panel sea enorme)
+    let dh = h.min(w * 0.3).min(110.0); let ra = (dh * 0.32).min(w * 0.2); let b = (dh * 0.06).clamp(2.0, 9.0); let a = alfa;
     // (la sombra, el borde grueso de dibujo animado y el filo celeste del vidrio)
     l.caja(u, x + b * 0.7, y + b * 1.6, w, h, ra, [0.0, 0.02, 0.08, 0.32 * a]);
     l.caja(u, x - b, y - b, w + b * 2.0, h + b * 2.0, ra + b, [0.02, 0.05, 0.14, 0.96 * a]);
@@ -20,15 +21,15 @@ pub fn cartel(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, t: f
     l.caja(u, x + b * 0.5, y + h * 0.52, w - b, h * 0.46, ra * 0.8, [tono[0] * 0.7, tono[1] * 0.7, tono[2] * 0.75, 0.55 * a]);
     l.caja(u, x + b * 1.2, y + b * 0.7, w - b * 2.4, h * 0.36, ra * 0.7, [1.0, 1.0, 1.0, 0.2 * a]);
     // (la tira de bastón de caramelo abajo, dentro del borde)
-    let sh = (h * 0.075).max(2.5); let paso = sh * 1.5; let x0 = x + ra * 0.7; let x1 = x + w - ra * 0.7; let n = ((x1 - x0) / paso).max(0.0) as usize;
+    let sh = (dh * 0.075).max(2.5); let paso = sh * 1.5; let x0 = x + ra * 0.7; let x1 = x + w - ra * 0.7; let n = ((x1 - x0) / paso).max(0.0) as usize;
     let yb = y + h - sh * 1.55; let off = (x1 - x0 - n as f32 * paso) / 2.0;
     for k in 0..n { let c = if k % 2 == 0 { [0.88, 0.1, 0.14, 0.95 * a] } else { [1.0, 1.0, 1.0, 0.95 * a] }; l.rect(u, x0 + off + k as f32 * paso, yb, paso + 0.5, sh, c); }
     // (la nieve sobre el borde de arriba: bollitos de distintos tamaños, con su sombrita)
-    let nd = ((w - ra) / (h * 0.2)).max(3.0) as usize;
-    for k in 0..nd { let fx = x + ra * 0.45 + (w - ra * 0.9) * (k as f32 + 0.5) / nd as f32; let r = h * (0.07 + 0.06 * hs(k, 1));
+    let nd = ((w - ra) / (dh * 0.2)).max(3.0) as usize;
+    for k in 0..nd { let fx = x + ra * 0.45 + (w - ra * 0.9) * (k as f32 + 0.5) / nd as f32; let r = dh * (0.07 + 0.06 * hs(k, 1));
         l.disco(u, fx, y - b * 0.55 + r * 0.25, r, [0.55, 0.7, 0.85, 0.5 * a]); l.disco(u, fx, y - b * 0.7, r, [1.0, 1.0, 1.0, 0.98 * a]); }
     // (acebo en las dos esquinas de arriba: dos hojas y tres bayas con brillo)
-    let hr = (h * 0.14).max(4.0);
+    let hr = (dh * 0.14).max(4.0);
     for (cx, s) in [(x + ra * 0.55, 1.0f32), (x + w - ra * 0.55, -1.0)] { let cy = y + b * 0.1;
         l.disco(u, cx - s * hr * 0.75, cy - hr * 0.05, hr * 1.06, [0.02, 0.12, 0.05, a]); l.disco(u, cx - s * hr * 0.75, cy - hr * 0.05, hr * 0.9, [0.1, 0.55, 0.2, a]);
         l.disco(u, cx + s * hr * 0.6, cy + hr * 0.35, hr * 0.96, [0.02, 0.12, 0.05, a]); l.disco(u, cx + s * hr * 0.6, cy + hr * 0.35, hr * 0.8, [0.14, 0.62, 0.24, a]);
@@ -36,7 +37,7 @@ pub fn cartel(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, t: f
             l.disco(u, bx, by, hr * 0.36, [0.45, 0.02, 0.05, a]); l.disco(u, bx, by, hr * 0.3, [0.92, 0.1, 0.12, a]); l.disco(u, bx - hr * 0.08, by - hr * 0.09, hr * 0.09, [1.0, 1.0, 1.0, 0.85 * a]); } }
     // (las lucecitas a los costados: titilan de a una)
     for (i, sx) in [x - b * 0.35, x + w + b * 0.35].iter().enumerate() { for k in 0..3 { let cy = y + h * (0.32 + k as f32 * 0.2); let c = LUCES[(k + i * 2) % 4];
-        let p = 0.55 + 0.45 * (t * 3.1 + k as f32 * 2.1 + i as f32 * 1.3).sin(); let r = (h * 0.045).max(2.0);
+        let p = 0.55 + 0.45 * (t * 3.1 + k as f32 * 2.1 + i as f32 * 1.3).sin(); let r = (dh * 0.045).max(2.0);
         l.disco(u, *sx, cy, r * 2.4, [c[0], c[1], c[2], 0.22 * p * a]); l.disco(u, *sx, cy, r, [c[0], c[1], c[2], (0.5 + 0.5 * p) * a]); } }
 }
 /// un título con contorno oscuro (y su sombra), centrado en cx

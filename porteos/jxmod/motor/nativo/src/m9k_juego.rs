@@ -62,6 +62,10 @@ impl Juego {
         if self.jug.suelo { self.jg.vm_bob = (self.jg.vm_bob + dt * hv.min(12.0) * 1.2) % (std::f32::consts::TAU * 64.0); }
         let bo = if self.jug.suelo && self.jug.desliz <= 0.0 { (hv / 6.0).min(1.5) } else { 0.0 };
         self.jg.vm_bob_k += (bo - self.jg.vm_bob_k) * (dt * 6.0).min(1.0);
+        if !self.carga.activa { self.m9k_poner(); }
+    }
+    /// si le toca una de M9K al arma en la mano y el pack está, se pone (si el motor de los addons no arrancó, se arranca)
+    pub(super) fn m9k_poner(&mut self) {
         if self.mapa.is_none() || !self.aj.m9k || self.vehs.jugador.is_some() || self.gmod_arma_activa() || self.muerto { return; }
         let Some(x) = m9k_de(self.armas.def().n) else { return };
         if !self.ws_instalado(PACK) { return; }

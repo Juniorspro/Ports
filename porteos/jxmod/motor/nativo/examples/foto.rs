@@ -47,7 +47,7 @@ fn main() {
     let (lj, lp) = letras(); let mut j = Juego::nuevo(paq, lj, lp, Some(datos.clone()));
     // (JXM_GFX_AUTO: la pantalla de carga de la medición necesita el atlas de los menús desde el primer cuadro, como en la app:
     // JXM_MENUS, la carpeta con ui/menus.json de herramientas/atlas_menus.py)
-    if std::env::var("JXM_GFX_AUTO").is_ok() { let menus = std::env::var("JXM_MENUS").unwrap_or("/tmp/claude-0/menus_activos".into()); j.inicio_lector(Box::new(move |n| std::fs::read(Path::new(&menus).join(n)).ok())); }
+    if std::env::var("JXM_GFX_AUTO").is_ok() || std::env::var("JXM_CARGA").is_ok() { let menus = std::env::var("JXM_MENUS").unwrap_or("/tmp/claude-0/menus_activos".into()); j.inicio_lector(Box::new(move |n| std::fs::read(Path::new(&menus).join(n)).ok())); }
     j.dt_fijo = Some(1.0 / 60.0);
     // (con la APK liviana tampoco viene la biblioteca de GMod: el lector sólo tiene el menú —rb/jxp— y lo demás de las bajadas;
     // y un mod instalado en la carpeta de addons, como el que tenía el dueño cuando se le cerraba al entrar a un mapa)
@@ -131,6 +131,7 @@ fn main() {
         if let Ok(mp) = std::env::var("JXM_MAPA") { if mp.starts_with("LB_") && !j.mapas.contains(&mp) { j.mapas.push(mp.clone()); } assert!(j.poner_mapa(&mp), "no existe el mapa {mp}"); }
         paso(&mut j, &mut m, 2);
         // (JXM_ZS: la zona Social del lobby —arte, votar, piano, guitarra, bateria, instrumentos, autos—)
+        if let Ok(t) = std::env::var("JXM_CARGA") { j.carga_prueba(t.parse().unwrap()); }
         if let Ok(z) = std::env::var("JXM_ZS") { if z == "autos" { j.aut_prueba(); } else { j.zs_prueba(&z); } }
         let pre = std::env::var("JXM_PRE").unwrap_or("vista".into());
         for (k, v) in vs.split(';').enumerate() {

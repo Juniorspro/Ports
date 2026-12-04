@@ -88,7 +88,7 @@ impl Juego {
         self.lob.t += dt;
         let en = self.en_lobby();
         // (la ráfaga sigue en cuanto el mapa nuevo está puesto: lobby, PvP, Build Battle, sala de los JBuddys o el que sea)
-        let listo = self.mapa.is_some() && !self.recargar; if let Some(t) = self.lob.trans.as_mut() { if listo { *t += dt; } if *t > 1.6 { self.lob.trans = None; } }
+        let listo = self.mapa.is_some() && !self.recargar && !self.carga.activa; if let Some(t) = self.lob.trans.as_mut() { if listo { *t += dt; } if *t > 1.6 { self.lob.trans = None; } }
         if en && !self.lob.estaba { self.lob.llego = true; self.lob.pjs_listos = false; self.lob.pjs.clear(); }
         self.lob.estaba = en;
         if !en { self.lob.zona = None; return; }
@@ -246,7 +246,7 @@ impl Juego {
     pub(super) fn lobby_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
         // (la ráfaga: blanco que tapa y después se va, con copos)
         if let Some(t) = self.lob.trans {
-            let a = if self.mapa.is_some() && !self.recargar { (1.0 - t / 1.5).clamp(0.0, 1.0) } else { 1.0 };
+            let a = if self.mapa.is_some() && !self.recargar && !self.carga.activa { (1.0 - t / 1.5).clamp(0.0, 1.0) } else { 1.0 };
             if a > 0.0 { l.caja(u, 0.0, 0.0, wf, hf, 0.0, [0.93, 0.97, 1.0, a]);
                 for k in 0..60 { let fx = lm_hash(k, 1); let fy = (lm_hash(k, 2) + t * (0.5 + lm_hash(k, 3))).fract(); let r = hf * (0.004 + lm_hash(k, 4) * 0.01);
                     l.disco(u, fx * wf + (t * 2.0 + k as f32).sin() * hf * 0.02, fy * hf, r, [0.75, 0.88, 1.0, a]); } }

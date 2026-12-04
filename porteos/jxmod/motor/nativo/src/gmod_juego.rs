@@ -487,6 +487,15 @@ impl Juego {
         self.gmod.texs.clear();
         self.gmod.arma = None;
     }
+    /// (la pantalla de carga) si se está bajando la biblioteca de GMod: (falló, el cartel con lo que va)
+    pub(super) fn gmod_lib_bajando(&self) -> Option<(bool, String)> {
+        if self.gmod.lib.is_some() { return None; }
+        let (b, l) = (self.bajas.clone()?, self.gmod.lector_rb.clone()?);
+        let faltan: Vec<String> = gmod_base::archivos_lib(&l).into_iter().filter(|n| !b.disponible(n)).collect();
+        if faltan.is_empty() { return None; }
+        let (va, tot, falla) = b.asegurar(&faltan)?;
+        Some((falla, if tot > 0 { format!("Bajando la biblioteca de GMod… {:.0} de {:.0} MB (una sola vez)", va as f64 / 1048576.0, tot as f64 / 1048576.0) } else { "Bajando la biblioteca de GMod…".into() }))
+    }
     /// vuelve a armar el Lua con los addons prendidos (como gmLuaDesmontar: GMod no descarga addons en vivo)
     pub fn gmod_reiniciar(&mut self) {
         let base = self.gmod.base;
@@ -501,7 +510,7 @@ impl Juego {
     pub fn gmod_clase_arma_pub(&self) -> Option<String> { self.gmod_clase_arma() }
     pub(super) fn gmod_clase_arma(&self) -> Option<String> { let k = self.gmod.arma?; self.con_puente(|p| p.gm_armas.get(k).map(|a| a.0.clone())).flatten() }
     /// montar un addon de los pendientes
-    fn gmod_montar_uno(&mut self) {
+    pub(super) fn gmod_montar_uno(&mut self) {
         if self.gmod.pendientes.is_empty() { return; }
         // (GMod arranca recién cuando está su biblioteca: si se está bajando, el addon espera en la fila —se reintenta en el
         // cuadro siguiente— en vez de montarse sin motor)
@@ -579,7 +588,7 @@ impl Juego {
     /// el cuadro de los addons: montar lo pendiente, copiar el juego al Lua, su cuadro (y su HUD), y lo que pidió
     pub fn gmod_cuadro(&mut self, m: &mut Motor3d, dt: f32) {
         if !self.gmod.buscado { self.gmod.buscado = true; self.gmod.buscar(); }
-        if !self.gmod.pendientes.is_empty() && self.mapa.is_some() { self.gmod_montar_uno(); }
+        if !self.gmod.pendientes.is_empty() && self.mapa.is_some() && !self.carga.activa { self.gmod_montar_uno(); }
         self.gmod_tienda_paso();
         if self.gmod.panel && self.gmod.gm.is_none() && self.mapa.is_some() { self.gmod_arrancar(); }
         if self.gmod.panel || !self.gmod.menu.pend.is_empty() { self.gmod_menu_paso(m); }

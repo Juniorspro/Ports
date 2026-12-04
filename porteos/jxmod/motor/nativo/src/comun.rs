@@ -74,6 +74,8 @@ use herramientas::{Herramientas, Logica, Valor};
 #[path = "canchas_juego.rs"] pub mod canchas_juego;
 #[path = "zsocial_juego.rs"] pub mod zsocial_juego;
 #[path = "autitos_juego.rs"] pub mod autitos_juego;
+#[path = "carga_juego.rs"] pub mod carga_juego;
+#[path = "arte_juego.rs"] pub mod arte_juego;
 #[path = "adornos.rs"] pub mod adornos;
 // (JBuddy: la mascota que te sigue, con el código de la web)
 #[path = "jbuddy.rs"] pub mod jbuddy;
@@ -334,6 +336,8 @@ pub struct Juego {
     pub zs: zsocial_juego::ZonaSocial,
     /// los autitos chocones del lobby
     pub aut: autitos_juego::Autitos,
+    /// la pantalla de carga y la precarga por pasos (carga_juego.rs)
+    pub carga: carga_juego::Carga,
     /// la Tool Gun (herramientas.rs) y el número del próximo objeto
     pub her: Herramientas, sig_id: u32,
     /// los proyectiles en el aire (cohetes, flechas), los barriles por explotar (id, cuándo), el temblor de la cámara, el
@@ -446,7 +450,7 @@ impl Juego {
             fis: Fisica::nueva(), cat_fis: None, acum_fis: 0.0, armas: Armas::default(), ojos_ult: [0.0; 3], acu_d: [crate::acustica::LEJOS; 14], acu_i: 0, acu_t: 0.0,
             pj: None, pj_cargados: personaje::Cargados::default(), camara: 0, nado: None, skin: "Hero".into(),
             npcs: Npcs::nuevo(&serde_json::Value::Null, 1), npc_skins: Skins::nuevo(1, 512), vehs: Vehiculos::nuevo(), ondas: Vec::new(), onda_t: 0.0, gi: Default::default(), aguas: Aguas::de_cajas(&[]), usar_ve: false, pila: vec![], vp_ult: m4::id(), ef: Efectos::nuevo(0x0ef), ef_atlas: false,
-            her: Herramientas::default(), lob: Default::default(), jb: Default::default(), pvp: Default::default(), obra: Default::default(), jbs: Default::default(), can: Default::default(), zs: Default::default(), aut: Default::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), pri: Default::default(), emu: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
+            her: Herramientas::default(), lob: Default::default(), jb: Default::default(), pvp: Default::default(), obra: Default::default(), jbs: Default::default(), can: Default::default(), zs: Default::default(), aut: Default::default(), carga: Default::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), pri: Default::default(), emu: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
             armas_ico: false, armas_ico_h: 256, hud_ico: false, aero: None, aero_tiro: 9.0, aero_abre: 0.0, vista: None, vista_cargados: vista::Cargados::default(), clips: vista::Clips::default(), rec_vuelve: false, clip_ya: "", sway: [0.0; 5], bob_arma: 0.0, mdx: 0.0, tubo_ok: false,
             aj, ajustes: None, sonido: crate::sonido::Sonido::mudo(), amb_t: 3.0, paso_d: 0.0, aire_t: 0.0, vy_aire: 0.0, golpe_max: 0.0, saltos_vistos: 0, ahogos_vistos: 0, nadaba: false, brazada_t: 0.0, azar: 0x9e3779b9 };
         // los mapas: todos los de la web (DATA.esc), primero los RB (los de la versión personal); empieza en el último elegido
@@ -508,8 +512,8 @@ impl Juego {
     // —— el tacto (coordenadas en píxeles de la pantalla) ——
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, w: f32, h: f32) {
         if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && (self.aut_toque(x, y, w, h) || self.zs_toque(x, y, w, h) || self.lobby_toque(x, y, w, h) || self.obra_toque(x, y, w, h) || self.jbs_toque(x, y, w, h)) { return; }
-        // (mientras se miden los gráficos está la pantalla de carga: no se toca nada)
-        if self.gfxa.midiendo() { return; }
+        // (mientras se miden los gráficos o se precarga está la pantalla de carga: no se toca nada)
+        if self.gfxa.midiendo() || self.carga.activa { return; }
         if self.banco_activo() { self.banco_toque(x, y, w, h); return; }
         if self.ed.activo { self.ed_abajo(id, x, y, w, h); return; }
         if self.tut.on { self.tut_toque(x, y, w, h); return; }
@@ -1303,6 +1307,7 @@ impl Juego {
         if let Some(alt) = self.armas.herr.take() { self.herramienta_usar(m, alt); }
         if self.ajustes.is_none() && self.mapa.is_some() { self.herramientas_paso(m, dt); }
         self.tut_paso(dt);
+        self.carga_paso();
         if self.ajustes.is_none() && !self.ini.pz.abierta { self.wz_paso(dt); self.m9k_paso(dt); self.lobby_paso(m, dt); self.pvp_paso(dt); self.obra_paso(dt); self.jbs_paso(dt); self.can_paso(dt); self.zs_paso(dt); self.aut_paso(dt); self.aut_motor(m); self.jb_paso(m, dt); }
         let pend = std::mem::take(&mut self.pendientes);
         for n in pend { if let Err(e) = self.poner(m, &n, ojos, fw) { self.avisar(format!("{n}: {e}")); } }

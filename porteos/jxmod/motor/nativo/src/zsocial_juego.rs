@@ -16,14 +16,13 @@ use std::sync::Arc;
 
 const Z: usize = 2;
 /// el lienzo: ancho, alto y el lado de cada píxel en el caballete (m)
-const LW: usize = 16; const LH: usize = 11; const PX: f32 = 0.1;
-/// los 12 colores (0 es «sin pintar»)
-pub const COLORES: [[f32; 3]; 12] = [[0.9, 0.12, 0.12], [1.0, 0.5, 0.1], [1.0, 0.88, 0.15], [0.2, 0.75, 0.25], [0.35, 0.8, 1.0], [0.15, 0.3, 0.9],
-    [0.55, 0.25, 0.85], [1.0, 0.45, 0.7], [0.45, 0.27, 0.12], [0.97, 0.97, 0.97], [0.5, 0.5, 0.52], [0.06, 0.06, 0.07]];
+pub const LW: usize = 40; pub const LH: usize = 28; const PX: f32 = 0.04;
+/// los 60 colores (0 es «sin pintar»)
+pub use super::arte_juego::COLORES;
 /// los temas de la competencia
 const TEMAS: [&str; 16] = ["Árbol de Navidad", "Muñeco de nieve", "Un regalo", "Papá Noel", "Una estrella", "Un reno", "Casa con nieve",
     "Galleta de jengibre", "Tu JBuddy", "Un gato", "Una pizza", "El sol", "Un corazón", "Un auto", "Un pingüino", "Un helado"];
-const PINTA: f32 = 120.0; const VOTA: f32 = 25.0; const RES: f32 = 8.0;
+pub const PINTA: f32 = 120.0; const VOTA: f32 = 25.0; const RES: f32 = 8.0;
 /// los instrumentos
 pub const INSTR: [&str; 4] = ["Guitarra", "Bajo", "Piano", "Batería"];
 const ACORDES: [(&str, &[u8]); 8] = [("Do", &[48, 52, 55, 60, 64]), ("Re", &[50, 57, 62, 66]), ("Mi", &[40, 47, 52, 56, 59, 64]), ("Fa", &[41, 48, 53, 57, 60, 65]),
@@ -31,6 +30,31 @@ const ACORDES: [(&str, &[u8]); 8] = [("Do", &[48, 52, 55, 60, 64]), ("Re", &[50,
 const NOTAS: [&str; 12] = ["Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"];
 const PARCHES: [&str; 6] = ["Bombo", "Redoblante", "Hi-hat", "Tom", "Platillo", "Palmas"];
 const HZ: u32 = 22050;
+/// los efectos del sonido (los escuchan todos igual)
+pub const FX: [&str; 6] = ["Limpio", "Eco", "Reverb", "Chorus", "Distorsión", "Lo-fi"];
+/// un efecto de verdad sobre el sonido ya armado: eco con repeticiones, reverb de Schroeder (4 peines y 2 pasatodo),
+/// chorus (dos voces con el retardo que ondula), distorsión (saturación tanh con su filtro) y lo-fi (menos bits y muestras)
+fn efecto_audio(mut v: Vec<f32>, fx: u8) -> Vec<f32> {
+    let sr = HZ as f32; let seg = |s: f32| (s * sr) as usize;
+    match fx {
+        1 => { let d = seg(0.27); v.extend(std::iter::repeat(0.0).take(seg(1.0))); for k in d..v.len() { v[k] += v[k - d] * 0.42; } }
+        2 => { v.extend(std::iter::repeat(0.0).take(seg(1.3))); let seco = v.clone(); let mut mojado = vec![0.0f32; v.len()];
+            for &(d, g) in [(778usize, 0.8f32), (808, 0.79), (745, 0.81), (711, 0.78)].iter() { let mut b = vec![0.0f32; d]; let mut lp = 0.0f32;
+                for k in 0..v.len() { let i = k % d; let y = b[i]; lp = y * 0.6 + lp * 0.4; b[i] = seco[k] + lp * g; mojado[k] += y * 0.25; } }
+            for &d in [278usize, 112].iter() { let mut b = vec![0.0f32; d]; for k in 0..v.len() { let i = k % d; let bv = b[i]; let y = -mojado[k] * 0.5 + bv; b[i] = mojado[k] + bv * 0.5; mojado[k] = y; } }
+            for k in 0..v.len() { v[k] = seco[k] * 0.8 + mojado[k] * 0.45; } }
+        3 => { let seco = v.clone(); let tau = std::f32::consts::TAU;
+            for (fase, prof) in [(0.0f32, 1.0f32), (2.1, 0.8)] { for k in 0..v.len() { let t = k as f32 / sr; let r = (0.016 + 0.005 * (tau * 0.8 * t + fase).sin()) * sr * prof; let p = k as f32 - r;
+                if p >= 0.0 { let i = p as usize; let fr = p - i as f32; let x = seco[i] * (1.0 - fr) + seco.get(i + 1).copied().unwrap_or(0.0) * fr; v[k] += x * 0.45; } } }
+            for x in v.iter_mut() { *x *= 0.75; } }
+        4 => { let mut lp = 0.0f32; for x in v.iter_mut() { let y = (*x * 7.0).tanh(); lp += (y - lp) * 0.45; *x = lp * 0.55; } }
+        5 => { let mut h = 0.0f32; let mut lp = 0.0f32; for (k, x) in v.iter_mut().enumerate() { if k % 3 == 0 { h = (*x * 16.0).round() / 16.0; } lp += (h - lp) * 0.5; *x = lp; } }
+        _ => {}
+    }
+    let pico = v.iter().fold(0.0f32, |a, x| a.max(x.abs())); if pico > 0.95 { for x in v.iter_mut() { *x *= 0.95 / pico; } }
+    let fin = ((0.05 * sr) as usize).min(v.len()); let l = v.len(); for k in 0..fin { v[l - 1 - k] *= k as f32 / fin as f32; }
+    v
+}
 /// un caballete: los píxeles, quién lo usa y cuándo lo vi
 #[derive(Clone, Default)]
 pub struct Lienzo { pub px: Vec<u8>, pub dueno: String, visto: f32 }
@@ -39,11 +63,16 @@ pub struct Lienzo { pub px: Vec<u8>, pub dueno: String, visto: f32 }
 pub struct Comp { pub tema: usize, pub t: f32, pub votos: HashMap<String, usize>, pub mi_voto: Option<usize>, pub quien: String, env: f32, gano: Option<usize> }
 #[derive(Default)]
 pub struct ZonaSocial {
-    pub lienzos: Vec<Lienzo>, pub mio: Option<usize>, pub color: u8, pintando: bool, env_l: f32, wh: (f32, f32),
+    pub lienzos: Vec<Lienzo>, pub mio: Option<usize>, pub color: u8, pub(super) pintando: bool, pub(super) env_l: f32, pub(super) wh: (f32, f32),
+    /// las herramientas de mi caballete (arte_juego.rs)
+    pub arte: super::arte_juego::Arte,
     pub comp: Option<Comp>,
     /// música: el panel (None cerrado; Some(None) eligiendo; Some(Some(i)) tocando) y los sonidos ya armados
-    pub instr: Option<Option<u8>>, sonidos: HashMap<(u8, u8), Arc<crate::sonido::Pcm>>, pulso: Vec<(f32, f32, f32)>,
-    t: f32,
+    pub instr: Option<Option<u8>>, sonidos: HashMap<(u8, u8, u8), Arc<crate::sonido::Pcm>>, pulso: Vec<(f32, f32, f32)>,
+    /// el efecto del sonido elegido (FX)
+    pub fx: u8,
+    pub(super) t: f32,
+    prueba: bool,
 }
 
 fn hash_id(s: &str) -> usize { s.bytes().fold(7usize, |a, b| a.wrapping_mul(31).wrapping_add(b as usize)) }
@@ -111,7 +140,7 @@ fn sintetizar(i: u8, n: u8) -> Vec<f32> {
 impl Juego {
     fn zs_ok(&self) -> bool { self.en_lobby() }
     fn zs_lienzos(&mut self) { if self.zs.lienzos.len() != 8 { self.zs.lienzos = vec![Lienzo { px: vec![0; LW * LH], ..Default::default() }; 8]; } if self.zs.color == 0 { self.zs.color = 1; } }
-    fn zs_publicar(&mut self, d: Value) { if self.en_red.en_sala() { self.en_red.red.publicar("a", &d.to_string(), false); } }
+    pub(super) fn zs_publicar(&mut self, d: Value) { if self.en_red.en_sala() { self.en_red.red.publicar("a", &d.to_string(), false); } }
     fn zs_yo(&self) -> String { self.en_red.red.id.clone() }
 
     // —— entrar a cada cosa (lobby_usar) ——
@@ -132,14 +161,15 @@ impl Juego {
             self.zs.mio = None; self.zs.instr = None; self.zs.comp = None; return;
         }
         self.zs_lienzos(); let dt = dt.clamp(0.0, 0.05); self.zs.t += dt; let t = self.zs.t; let yo = self.zs_yo();
-        self.zs.pulso.retain(|p| t - p.2 < 0.6);
+        self.zs.pulso.retain(|p| t - p.2 < 1.2);
         // —— el arte: mi caballete (lejos: lo suelto), mandarlo cada 4 s ——
         if let Some(k) = self.zs.mio {
             let (u, v) = lm::mundo_a_zona(Z, self.jug.pos); let (cu, cv) = caballete(k);
-            if (u - cu).powi(2) + (v - cv).powi(2) > 14.0 * 14.0 { self.zs.mio = None; self.zs.pintando = false; self.avisar("Dejaste el caballete (tu dibujo queda)".into()); }
+            if (u - cu).powi(2) + (v - cv).powi(2) > 14.0 * 14.0 && !self.zs.prueba { self.zs.mio = None; self.zs.pintando = false; self.avisar("Dejaste el caballete (tu dibujo queda)".into()); }
             else { self.zs.lienzos[k].visto = t; self.zs.lienzos[k].dueno = yo.clone(); self.zs.env_l -= dt;
-                if self.zs.env_l <= 0.0 { self.zs.env_l = 4.0; let p: String = self.zs.lienzos[k].px.iter().map(|c| char::from_digit(*c as u32, 16).unwrap_or('0')).collect(); self.zs_publicar(json!({"k": "zsl", "e": k, "p": p})); } }
+                if self.zs.env_l <= 0.0 { self.zs.env_l = 4.0; let p = super::arte_juego::cifrar(&self.zs.lienzos[k].px); self.zs_publicar(json!({"k": "zsl", "e": k, "p": p})); } }
         }
+        self.arte_paso(dt);
         // —— la competencia ——
         if let Some((antes, ahora, mando)) = self.zs.comp.as_mut().map(|c| { let a = c.t; c.t += dt; let mut m = None;
             if c.quien == yo && c.t < PINTA + VOTA { c.env -= dt; if c.env <= 0.0 { c.env = 5.0; m = Some(json!({"k": "zsc", "tema": c.tema, "t": c.t})); } } (a, c.t, m) }) {
@@ -159,42 +189,40 @@ impl Juego {
     pub(crate) fn zs_hecho(&mut self, de: &str, k: &str, d: &Value) {
         self.zs_lienzos(); let t = self.zs.t; let yo = self.zs_yo();
         match k {
-            "zsp" => { let (e, i, c) = (d["e"].as_u64().unwrap_or(99) as usize, d["i"].as_u64().unwrap_or(9999) as usize, d["c"].as_u64().unwrap_or(0) as u8);
-                if e < 8 && i < LW * LH && c <= 12 && self.zs.mio != Some(e) { let l = &mut self.zs.lienzos[e]; l.px[i] = c; l.dueno = de.to_string(); l.visto = t; } }
-            "zsl" => { let e = d["e"].as_u64().unwrap_or(99) as usize; let Some(p) = d["p"].as_str() else { return }; if e >= 8 || p.len() != LW * LH { return; }
+            "zsp" => { let e = d["e"].as_u64().unwrap_or(99) as usize; let Some(q) = d["q"].as_str() else { return };
+                if e < 8 && self.zs.mio != Some(e) { let l = &mut self.zs.lienzos[e]; super::arte_juego::aplicar_cambios(&mut l.px, q); l.dueno = de.to_string(); l.visto = t; } }
+            "zsl" => { let e = d["e"].as_u64().unwrap_or(99) as usize; let Some(p) = d["p"].as_str().and_then(super::arte_juego::descifrar) else { return }; if e >= 8 { return; }
                 if self.zs.mio == Some(e) { if de < yo.as_str() { self.zs.mio = None; self.zs.pintando = false; self.avisar("Otro jugador ya estaba en ese caballete".into()); } else { return; } }
-                let l = &mut self.zs.lienzos[e]; l.px = p.chars().map(|c| c.to_digit(16).unwrap_or(0).min(12) as u8).collect(); l.dueno = de.to_string(); l.visto = t; }
+                let l = &mut self.zs.lienzos[e]; l.px = p; l.dueno = de.to_string(); l.visto = t; }
             "zsc" => { let tema = d["tema"].as_u64().unwrap_or(0) as usize % TEMAS.len(); let tt = d["t"].as_f64().unwrap_or(0.0) as f32;
                 if self.zs.comp.is_none() { self.zs.comp = Some(Comp { tema, t: tt, quien: de.to_string(), ..Default::default() }); if tt < 1.0 { self.avisar(format!("¡Competencia de dibujo! Tema: {}", TEMAS[tema])); } } }
             "zsv" => { let e = d["e"].as_u64().unwrap_or(99) as usize; if let Some(c) = self.zs.comp.as_mut() { if e < 8 && c.t >= PINTA && c.t < PINTA + VOTA { c.votos.insert(de.to_string(), e); } } }
             "zsm" => { let (i, n) = (d["i"].as_u64().unwrap_or(9) as u8, d["n"].as_u64().unwrap_or(0) as u8); if i > 3 { return; }
-                let p = d["p"].as_array().map(|a| [0, 1, 2].map(|k| a.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0) as f32)); self.zs_sonar(i, n, p, 1.3); }
+                let p = d["p"].as_array().map(|a| [0, 1, 2].map(|k| a.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0) as f32)); let f = d["f"].as_u64().unwrap_or(0) as u8; self.zs_sonar_fx(i, n, f, p, 1.3); }
             _ => {}
         }
     }
 
     /// que suene una nota (la mía sin lugar; la de otro, desde donde la tocó)
-    pub(crate) fn zs_sonar(&mut self, i: u8, n: u8, donde: Option<[f32; 3]>, vol: f32) {
-        let p = self.zs.sonidos.entry((i, n)).or_insert_with(|| { let v = sintetizar(i, n); Arc::new(crate::sonido::Pcm { rate: HZ, ch: 1, datos: v.iter().map(|x| (x.clamp(-1.0, 1.0) * 32767.0) as i16).collect() }) }).clone();
+    pub(crate) fn zs_sonar(&mut self, i: u8, n: u8, donde: Option<[f32; 3]>, vol: f32) { self.zs_sonar_fx(i, n, 0, donde, vol) }
+    fn zs_sonar_fx(&mut self, i: u8, n: u8, fx: u8, donde: Option<[f32; 3]>, vol: f32) {
+        let fx = if i > 3 { 0 } else { fx % FX.len() as u8 };
+        let p = self.zs.sonidos.entry((i, n, fx)).or_insert_with(|| { let v = efecto_audio(sintetizar(i, n), fx); Arc::new(crate::sonido::Pcm { rate: HZ, ch: 1, datos: v.iter().map(|x| (x.clamp(-1.0, 1.0) * 32767.0) as i16).collect() }) }).clone();
         self.sonido.tocar_pcm(p, vol, donde);
     }
     fn zs_tocar(&mut self, i: u8, n: u8) {
-        self.zs_sonar(i, n, None, 0.9); let p = self.jug.pos; let t = self.zs.t; self.zs.pulso.push((i as f32, n as f32, t));
-        self.zs_publicar(json!({"k": "zsm", "i": i, "n": n, "p": [p[0], p[1], p[2]]}));
+        let fx = self.zs.fx; self.zs_sonar_fx(i, n, fx, None, 0.9); let p = self.jug.pos; let t = self.zs.t; self.zs.pulso.push((i as f32, n as f32, t));
+        self.zs_publicar(json!({"k": "zsm", "i": i, "n": n, "f": fx, "p": [p[0], p[1], p[2]]}));
     }
 
     /// (para las fotos de prueba) dibujos en los caballetes, el panel abierto o el autito andando
     pub fn zs_prueba(&mut self, modo: &str) {
         self.zs_lienzos();
-        let dib: [&[&str]; 4] = [
-            &["......2.......", ".....222......", "....33333.....", "...3333333....", "..333333333...", ".33333333333..", "......9.......", "......9......."],
-            &["....222222....", "...22222222...", "..22c22c222...", "..2222222222..", "..2c222222c2..", "...2cccccc2...", "....222222...."],
-            &["..11...11.....", ".1111.1111....", ".111111111....", "..1111111.....", "...11111......", "....111......", ".....1......."],
-            &["...5555555....", "..5aaaaaaa5...", "..5a8aaa8a5...", "..5aaaaaaa5...", "..5a8888a5....", "..5aaaaaaa5...", "...5555555...."]];
-        for (k, d) in dib.iter().enumerate() { let l = &mut self.zs.lienzos[k]; l.px = vec![0; LW * LH];
-            for (j, f) in d.iter().enumerate() { for (i, ch) in f.chars().enumerate() { if let Some(c) = ch.to_digit(16) { if i + 1 < LW && j + 2 < LH { l.px[(j + 2) * LW + i + 1] = c as u8; } } } } }
+        for k in 0..4 { self.zs.lienzos[k].px = super::arte_juego::dibujo_prueba(k); }
+        self.zs.prueba = true;
         match modo {
-            "arte" => { self.zs.mio = Some(1); self.zs.color = 3; self.zs.comp = Some(Comp { tema: 0, t: 31.0, ..Default::default() }); }
+            "arte" => { self.zs.mio = Some(0); self.zs.color = 17; self.zs.arte.paleta = 1; self.zs.arte.tam = 2; self.zs.arte.dedo = Some((self.zs.wh.0.max(1280.0) * 0.45, 330.0)); self.zs.comp = Some(Comp { tema: 0, t: 31.0, ..Default::default() }); }
+            "efectos" => { self.zs.mio = Some(1); self.zs.arte.efectos = true; self.zs.arte.herr = 1; self.zs.arte.sim = true; }
             "votar" => { self.zs.mio = Some(1); self.zs.comp = Some(Comp { tema: 0, t: PINTA + 6.0, mi_voto: Some(2), ..Default::default() }); }
             "piano" => { self.zs.instr = Some(Some(2)); self.zs.pulso.push((2.0, 64.0, self.zs.t)); }
             "guitarra" => { self.zs.instr = Some(Some(0)); }
@@ -214,25 +242,26 @@ impl Juego {
         let ca = lm::zona_a_mundo(Z, 62.0, 222.0, 0.0);
         if (ca[0] - yo[0]).powi(2) + (ca[2] - yo[2]).powi(2) < 45.0 * 45.0 {
             for (k, l) in self.zs.lienzos.iter().enumerate() { let (cu, cv) = caballete(k);
-                for j in 0..LH { let y = 0.9 + 1.1 - (j as f32 + 0.5) * PX; let mut i = 0;
-                    while i < LW { let c = l.px[j * LW + i]; let mut f = i; while f + 1 < LW && l.px[j * LW + f + 1] == c { f += 1; }
+                // (de lejos, a la mitad: un píxel de cada 2 × 2)
+                let cerca = (lm::zona_a_mundo(Z, cu, cv, 0.0)[0] - yo[0]).powi(2) + (lm::zona_a_mundo(Z, cu, cv, 0.0)[2] - yo[2]).powi(2) < 16.0 * 16.0;
+                let (paso, px) = if cerca { (1, PX) } else { (2, PX * 2.0) }; let (lw, lh) = (LW / paso, LH / paso);
+                for j in 0..lh { let y = 0.9 + 1.1 - (j as f32 + 0.5) * px; let mut i = 0; let p = |i: usize| l.px[j * paso * LW + i * paso];
+                    while i < lw { let c = p(i); let mut f = i; while f + 1 < lw && p(f + 1) == c { f += 1; }
                         // (visto desde la entrada, la u crece hacia la izquierda: la columna 0 va a la u más grande)
-                        if c > 0 { let u0 = cu + 0.8 - (f + 1) as f32 * PX + 0.004; let u1 = cu + 0.8 - i as f32 * PX - 0.004;
-                            vista::tramo(lm::zona_a_mundo(Z, u0, cv - 0.03, y), lm::zona_a_mundo(Z, u1, cv - 0.03, y), PX * 0.52, vista::TUBO_PIXEL[(c - 1) as usize % 12], items); }
+                        if c > 0 { let u0 = cu + 0.8 - (f + 1) as f32 * px + 0.002; let u1 = cu + 0.8 - i as f32 * px - 0.002;
+                            vista::tramo(lm::zona_a_mundo(Z, u0, cv - 0.03, y), lm::zona_a_mundo(Z, u1, cv - 0.03, y), px * 0.52, vista::tubo_arte(c as usize - 1), items); }
                         i = f + 1; } } }
         }
     }
 
     // —— el HUD y los toques ——
-    /// el panel del lienzo: celda, x e y de arriba a la izquierda
-    fn zs_geo_lienzo(wf: f32, hf: f32) -> (f32, f32, f32) { let c = (wf * 0.5 / LW as f32).min(hf * 0.5 / LH as f32); (c, (wf - c * LW as f32) / 2.0, hf * 0.14) }
     /// los botones de abajo de un panel: n botones centrados
     fn zs_botones(wf: f32, hf: f32, n: usize, y: f32) -> Vec<[f32; 4]> { let h = (hf * 0.075).max(40.0); let w = (wf * 0.8 / n as f32).min(h * 3.6); let g = w * 0.08; let x0 = (wf - (w * n as f32 + g * (n as f32 - 1.0))) / 2.0;
         (0..n).map(|k| [x0 + k as f32 * (w + g), y, w, h]).collect() }
     fn zs_teclas(&self, wf: f32, hf: f32) -> Vec<([f32; 4], u8, String, bool)> {
         // (cada tecla: dónde, la nota, el nombre y si es negra)
         let Some(Some(i)) = self.zs.instr else { return vec![] };
-        let (x0, y0, w, h) = (wf * 0.08, hf * 0.42, wf * 0.84, hf * 0.42);
+        let (x0, y0, w, h) = (wf * 0.08, hf * 0.455, wf * 0.84, hf * 0.39);
         match i {
             0 => (0..8).map(|k| { let (c, f) = (k % 4, k / 4); ([x0 + c as f32 * w / 4.0 + 4.0, y0 + f as f32 * h / 2.0 + 4.0, w / 4.0 - 8.0, h / 2.0 - 8.0], k as u8, ACORDES[k].0.to_string(), false) }).collect(),
             1 => (0..12).map(|k| { let (c, f) = (k % 6, k / 6); ([x0 + c as f32 * w / 6.0 + 4.0, y0 + f as f32 * h / 2.0 + 4.0, w / 6.0 - 8.0, h / 2.0 - 8.0], k as u8, NOTAS[k].to_string(), false) }).collect(),
@@ -254,6 +283,7 @@ impl Juego {
             match sel {
                 None => { for (k, r) in Self::zs_botones(w, h, 4, h * 0.45).iter().enumerate() { if dentro(r) { self.zs.instr = Some(Some(k as u8)); self.son_nav("clic", Some("clic")); return true; } } }
                 Some(i) => { let t = self.zs_teclas(w, h);
+                    if let Some(f) = Self::zs_geo_fx(w, h).iter().position(|r| dentro(r)) { self.zs.fx = f as u8; self.son_nav("clic", Some("clic")); let p = self.jug.pos; let _ = p; return true; }
                     // (las negras del piano van arriba de las blancas: se miran primero)
                     if let Some((_, n, _, _)) = t.iter().filter(|k| k.3).chain(t.iter().filter(|k| !k.3)).find(|k| dentro(&k.0)) { let n = *n; self.zs_tocar(i, n); return true; } }
             }
@@ -261,40 +291,76 @@ impl Juego {
         }
         // —— el lienzo ——
         if let Some(k) = self.zs.mio {
-            let (c, lx, ly) = Self::zs_geo_lienzo(w, h);
-            if x >= lx && x < lx + c * LW as f32 && y >= ly && y < ly + c * LH as f32 { self.zs.pintando = true; self.zs_pintar(k, x, y); return true; }
-            // (la paleta y los botones)
-            let pc = (c * 1.3).min(w * 0.8 / 13.0); let px0 = (w - pc * 13.0) / 2.0; let py = ly + c * LH as f32 + c * 0.5;
-            if y >= py && y <= py + pc && x >= px0 && x < px0 + pc * 13.0 { let b = ((x - px0) / pc) as usize; self.zs.color = if b >= 12 { 0 } else { b as u8 + 1 }; self.son_nav("clic", Some("clic")); return true; }
+            if self.arte_toque(k, x, y, w, h) { return true; }
             let comp = self.zs.comp.clone();
             let votando = comp.as_ref().map(|c| c.t >= PINTA && c.t < PINTA + VOTA).unwrap_or(false);
-            let bs = Self::zs_botones(w, h, 3, py + pc + h * 0.02);
-            if dentro(&bs[0]) { let l = &mut self.zs.lienzos[k]; l.px.iter_mut().for_each(|p| *p = 0); self.zs.env_l = 0.0; self.son_nav("clic", Some("clic")); return true; }
-            if dentro(&bs[1]) { self.son_nav("clic", Some("clic"));
+            let bs = self.arte_abajo(w, h).unwrap_or_default();
+            if bs.len() == 2 && dentro(&bs[0]) { self.son_nav("clic", Some("clic"));
                 if comp.is_none() { let tema = (self.azar() * TEMAS.len() as f32) as usize % TEMAS.len(); let yo = self.zs_yo(); self.zs.comp = Some(Comp { tema, quien: yo, ..Default::default() }); self.zs_publicar(json!({"k": "zsc", "tema": tema, "t": 0.0})); self.avisar(format!("¡Competencia! Tema: {} · 2 minutos", TEMAS[tema])); }
                 else { self.avisar("Ya hay una competencia en marcha".into()); }
                 return true; }
-            if dentro(&bs[2]) { self.zs.mio = None; self.zs.pintando = false; self.son_nav("clic", Some("clic")); return true; }
+            if bs.len() == 2 && dentro(&bs[1]) { self.zs.mio = None; self.zs.pintando = false; self.son_nav("clic", Some("clic")); return true; }
             // (votar: los números de los caballetes, arriba)
             if votando { for (e, r) in self.zs_geo_votos(w, h).iter().enumerate() { if dentro(r) {
                 if self.zs.mio == Some(e) { self.avisar("No podés votarte a vos".into()); } else if self.zs.lienzos[e].px.iter().all(|p| *p == 0) { self.avisar("Ese caballete está vacío".into()); }
                 else { let yo = self.zs_yo(); if let Some(c) = self.zs.comp.as_mut() { c.mi_voto = Some(e); c.votos.insert(yo, e); } self.zs_publicar(json!({"k": "zsv", "e": e})); self.avisar(format!("Votaste el caballete {}", e + 1)); }
                 return true; } } }
-            return y > ly - h * 0.02 && y < py + pc + h * 0.12;
+            return true;
         }
         false
     }
-    fn zs_geo_votos(&self, wf: f32, hf: f32) -> Vec<[f32; 4]> { let s = (hf * 0.07).max(36.0); let g = s * 0.2; let x0 = (wf - (s * 8.0 + g * 7.0)) / 2.0; (0..8).map(|k| [x0 + k as f32 * (s + g), hf * 0.035, s, s]).collect() }
-    fn zs_pintar(&mut self, k: usize, x: f32, y: f32) {
-        let (w, h) = self.zs.wh; let (c, lx, ly) = Self::zs_geo_lienzo(w, h);
-        let (i, j) = (((x - lx) / c).floor(), ((y - ly) / c).floor()); if i < 0.0 || j < 0.0 || i >= LW as f32 || j >= LH as f32 { return; }
-        let idx = j as usize * LW + i as usize; let col = self.zs.color;
-        if self.zs.comp.as_ref().map(|c| c.t >= PINTA).unwrap_or(false) { return; } // (votando: no se pinta)
-        if self.zs.lienzos[k].px[idx] != col { self.zs.lienzos[k].px[idx] = col; self.zs_publicar(json!({"k": "zsp", "e": k, "i": idx, "c": col})); }
+    /// los botones de los efectos del sonido
+    fn zs_geo_fx(wf: f32, hf: f32) -> Vec<[f32; 4]> { let h = hf * 0.045; let w = (wf * 0.8 / 6.0).min(h * 4.4); let g = w * 0.08; let x0 = (wf - (w * 6.0 + g * 5.0)) / 2.0; (0..6).map(|k| [x0 + k as f32 * (w + g), hf * 0.39, w, h]).collect() }
+    /// el instrumento decorado: el piano laqueado con su paño rojo, el diapasón con trastes y cuerdas que vibran, la batería
+    /// con parches y platillos dorados; lo tocado se hunde y brilla, sale una onda y suben notitas
+    fn zs_hud_instr(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32, i: u8) {
+        let tk = self.zs_teclas(wf, hf); let ahora = self.zs.t; let bl = [1.0, 1.0, 1.0, 1.0]; let oro = [1.0, 0.85, 0.3, 1.0];
+        let edad = |n: u8| self.zs.pulso.iter().filter(|p| p.0 as u8 == i && p.1 as u8 == n).map(|p| ahora - p.2).fold(9.0f32, f32::min);
+        let (x0, y0, w, h) = (wf * 0.08, hf * 0.455, wf * 0.84, hf * 0.39);
+        // (los efectos del sonido)
+        for (k, r) in Self::zs_geo_fx(wf, hf).iter().enumerate() { let on = self.zs.fx == k as u8; l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.5, if on { oro } else { [0.04, 0.12, 0.3, 0.85] });
+            let t = r[3] * 0.5; let s = FX[k]; l.texto(u, r[0] + (r[2] - l.ancho(t, s)) / 2.0, r[1] + (r[3] - t) / 2.0 - t * 0.1, t, if on { [0.15, 0.08, 0.0, 1.0] } else { bl }, s); }
+        match i {
+            2 => { // (el piano: caja laqueada, paño rojo y filete dorado; teclas con sombra, las negras con brillo)
+                l.caja(u, x0 - 14.0, y0 - 22.0, w + 28.0, h + 34.0, 14.0, [0.05, 0.04, 0.06, 1.0]); l.rect(u, x0 - 8.0, y0 - 16.0, w + 16.0, 3.0, [0.95, 0.78, 0.35, 0.9]);
+                l.rect(u, x0, y0 - 9.0, w, 9.0, [0.62, 0.05, 0.08, 1.0]); l.rect(u, x0 - 10.0, y0 - 20.0, w * 0.3, 2.0, [1.0, 1.0, 1.0, 0.15]);
+                for (r, n, s, negra) in tk.iter().filter(|k| !k.3).chain(tk.iter().filter(|k| k.3)) { let e = edad(*n); let p = e < 0.25; let hund = if p { 3.0 * (1.0 - e / 0.25) } else { 0.0 };
+                    if *negra { l.caja(u, r[0] + 2.0, r[1] + 3.0, r[2], r[3], r[2] * 0.15, [0.0, 0.0, 0.0, 0.4]); l.caja(u, r[0], r[1] + hund, r[2], r[3], r[2] * 0.15, if p { [0.25, 0.55, 1.0, 1.0] } else { [0.06, 0.06, 0.08, 1.0] });
+                        l.caja(u, r[0] + r[2] * 0.2, r[1] + hund + r[3] * 0.05, r[2] * 0.6, r[3] * 0.55, r[2] * 0.2, [1.0, 1.0, 1.0, 0.12]); }
+                    else { l.caja(u, r[0], r[1] + hund, r[2], r[3], r[2] * 0.12, if p { [0.72, 0.86, 1.0, 1.0] } else { [0.97, 0.97, 0.95, 1.0] }); l.rect(u, r[0] + 2.0, r[1] + hund + r[3] * 0.9, r[2] - 4.0, r[3] * 0.08, [0.0, 0.0, 0.1, 0.12]);
+                        if !s.is_empty() { let t = (r[3] * 0.08).min(r[2] * 0.36); l.texto(u, r[0] + (r[2] - l.ancho(t, s)) / 2.0, r[1] + r[3] - t * 2.2, t, [0.25, 0.25, 0.32, 1.0], s); } } } }
+            0 | 1 => { // (el diapasón: madera, trastes, marcas y las cuerdas que vibran al tocar)
+                l.caja(u, x0 - 10.0, y0 - 10.0, w + 20.0, h + 20.0, 12.0, [0.24, 0.12, 0.06, 1.0]); l.rect(u, x0 - 10.0, y0 - 10.0, 10.0, h + 20.0, [0.92, 0.88, 0.78, 1.0]);
+                let col = if i == 0 { 4 } else { 6 }; for k in 1..col { l.rect(u, x0 + w * k as f32 / col as f32 - 2.0, y0 - 8.0, 4.0, h + 16.0, [0.78, 0.78, 0.82, 1.0]); }
+                for k in 0..col { l.disco(u, x0 + w * (k as f32 + 0.5) / col as f32, y0 + h / 2.0, 6.0, [0.9, 0.88, 0.82, 0.5]); }
+                let nc = if i == 0 { 6 } else { 4 }; let ult = self.zs.pulso.iter().filter(|p| p.0 as u8 == i).map(|p| ahora - p.2).fold(9.0f32, f32::min); let amp = if ult < 0.8 { 5.0 * (1.0 - ult / 0.8) } else { 0.0 };
+                for c in 0..nc { let yc = y0 + h * (c as f32 + 0.5) / nc as f32; let g = 1.5 + c as f32 * 0.5; let n = 40;
+                    for s in 0..n { let xa = x0 + w * s as f32 / n as f32; let off = (s as f32 * 0.9 + ahora * 70.0 + c as f32).sin() * amp * (std::f32::consts::PI * s as f32 / n as f32).sin();
+                        l.rect(u, xa, yc + off - g / 2.0, w / n as f32 + 1.0, g, [0.85, 0.82, 0.7, 0.95]); } }
+                for (r0, n, s, _) in &tk { let e = edad(*n); let p = e < 0.25; let c = if p { oro } else if i == 0 { [0.85, 0.4, 0.1, 0.92] } else { [0.15, 0.4, 0.75, 0.92] };
+                    let r = [r0[0] + r0[2] * 0.14, r0[1] + r0[3] * 0.2, r0[2] * 0.72, r0[3] * 0.6];
+                    l.caja(u, r[0] + 3.0, r[1] + 4.0, r[2], r[3], r[3] * 0.3, [0.0, 0.0, 0.0, 0.35]); l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.3, c); l.caja(u, r[0] + r[2] * 0.08, r[1] + r[3] * 0.08, r[2] * 0.84, r[3] * 0.34, r[3] * 0.2, [1.0, 1.0, 1.0, 0.22]);
+                    let t = (r[3] * 0.3).min(r[2] * 0.3); adornos::titulo(l, u, r[0] + r[2] / 2.0, r[1] + (r[3] - t) / 2.0, t, bl, s); } }
+            _ => { // (la batería: tambores con aro de metal y parche; hi-hat y platillo dorados con surcos)
+                l.caja(u, x0 - 10.0, y0 - 10.0, w + 20.0, h + 20.0, 14.0, [0.08, 0.06, 0.12, 0.9]);
+                for (r, n, s, _) in &tk { let e = edad(*n); let (cx, cy) = (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0); let k = if e < 0.15 { 1.0 + 0.08 * (1.0 - e / 0.15) } else { 1.0 }; let rad = r[2].min(r[3]) * 0.47 * k;
+                    let dorado = *n == 2 || *n == 4;
+                    l.disco(u, cx + 4.0, cy + 6.0, rad, [0.0, 0.0, 0.0, 0.4]);
+                    if dorado { l.disco(u, cx, cy, rad, [0.78, 0.58, 0.16, 1.0]); for a in 1..5 { l.anillo(u, cx, cy, rad * a as f32 / 5.0, [1.0, 0.85, 0.4, 0.5]); } l.disco(u, cx, cy, rad * 0.12, [0.45, 0.32, 0.1, 1.0]); }
+                    else { l.disco(u, cx, cy, rad, [0.72, 0.74, 0.8, 1.0]); l.disco(u, cx, cy, rad * 0.88, if *n == 5 { [0.95, 0.55, 0.2, 1.0] } else { [0.96, 0.93, 0.86, 1.0] }); l.disco(u, cx - rad * 0.3, cy - rad * 0.3, rad * 0.25, [1.0, 1.0, 1.0, 0.35]); }
+                    if e < 0.5 { l.anillo(u, cx, cy, rad * (1.0 + e * 1.4), [1.0, 1.0, 1.0, 0.6 * (1.0 - e / 0.5)]); }
+                    let t = rad * 0.26; adornos::titulo(l, u, cx, cy + rad * 0.98, t, bl, s); } }
+        }
+        // (las notitas que suben de lo tocado)
+        for p in self.zs.pulso.iter().filter(|p| p.0 as u8 == i) { let e = ahora - p.2; if e > 1.0 { continue; } let Some(r) = tk.iter().find(|k| k.1 == p.1 as u8).map(|k| k.0) else { continue };
+            let a = 1.0 - e; let (x, y) = (r[0] + r[2] / 2.0 + (e * 7.0 + p.1).sin() * 12.0, r[1] - e * hf * 0.16); let s = hf * 0.018;
+            let c = [[1.0, 0.6, 0.2], [0.4, 0.7, 1.0], [1.0, 0.9, 0.4], [1.0, 0.4, 0.6]][i as usize % 4];
+            l.disco(u, x, y, s, [c[0], c[1], c[2], a]); l.rect(u, x + s * 0.7, y - s * 2.6, s * 0.3, s * 2.6, [c[0], c[1], c[2], a]); l.rect(u, x + s * 0.7, y - s * 2.6, s * 1.2, s * 0.35, [c[0], c[1], c[2], a]); }
     }
+    fn zs_geo_votos(&self, wf: f32, hf: f32) -> Vec<[f32; 4]> { let s = (hf * 0.05).max(30.0); let g = s * 0.2; let x0 = (wf - (s * 8.0 + g * 7.0)) / 2.0; (0..8).map(|k| [x0 + k as f32 * (s + g), hf * 0.012, s, s]).collect() }
     /// arrastrar el dedo pintando
-    pub(super) fn zs_mueve(&mut self, x: f32, y: f32) -> bool { if let (true, Some(k)) = (self.zs.pintando, self.zs.mio) { self.zs_pintar(k, x, y); true } else { false } }
-    pub(super) fn zs_suelta(&mut self) { self.zs.pintando = false; }
+    pub(super) fn zs_mueve(&mut self, x: f32, y: f32) -> bool { if let (true, Some(k)) = (self.zs.pintando, self.zs.mio) { self.arte_pintar(k, x, y, false); true } else { false } }
+    pub(super) fn zs_suelta(&mut self) { self.zs.pintando = false; self.arte_suelta(); }
     /// ¿se ve el botón? (pintando o tocando: sin saltar ni agacharse; en el autito, sólo la palanca y la cámara)
     pub(crate) fn zs_boton(&self, b: Boton) -> Option<bool> {
         if !self.zs_ok() { return None; }
@@ -312,31 +378,15 @@ impl Juego {
             let t = hf * 0.035; adornos::titulo(l, u, wf / 2.0, hf * 0.335, t, bl, &tit);
             match sel {
                 None => for (k, r) in Self::zs_botones(wf, hf, 4, hf * 0.45).iter().enumerate() { boton(u, *r, INSTR[k], [[0.75, 0.35, 0.15, 0.95], [0.3, 0.3, 0.75, 0.95], [0.15, 0.15, 0.18, 0.95], [0.7, 0.15, 0.2, 0.95]][k]); },
-                Some(i) => { let tk = self.zs_teclas(wf, hf); let ahora = self.zs.t;
-                    for (r, n, s, negra) in tk.iter().filter(|k| !k.3).chain(tk.iter().filter(|k| k.3)) {
-                        let pulsada = self.zs.pulso.iter().any(|p| p.0 as u8 == i && p.1 as u8 == *n && ahora - p.2 < 0.25);
-                        let c = if i == 2 { if *negra { if pulsada { [0.3, 0.6, 1.0, 1.0] } else { [0.05, 0.05, 0.07, 1.0] } } else if pulsada { [0.7, 0.85, 1.0, 1.0] } else { [0.97, 0.97, 0.95, 1.0] } }
-                            else if pulsada { [1.0, 0.85, 0.3, 0.98] } else { [0.12, 0.35, 0.6, 0.95] };
-                        l.caja(u, r[0], r[1], r[2], r[3], if i == 2 { r[2] * 0.12 } else { r[3] * 0.18 }, c);
-                        if !s.is_empty() { let t = (r[3] * 0.22).min(r[2] * 0.36); let col = if i == 2 { [0.2, 0.2, 0.25, 1.0] } else { bl }; l.texto(u, r[0] + (r[2] - l.ancho(t, s)) / 2.0, r[1] + r[3] - t * 1.5, t, col, s); } } }
+                Some(i) => self.zs_hud_instr(l, u, wf, hf, i),
             }
             let bs = Self::zs_botones(wf, hf, 2, hf * 0.88); boton(u, bs[0], "Instrumentos", [0.25, 0.45, 0.75, 0.95]); boton(u, bs[1], "Salir", [0.6, 0.2, 0.2, 0.95]);
             return;
         }
         // —— el lienzo ——
         if let Some(k) = self.zs.mio {
-            let (c, lx, ly) = Self::zs_geo_lienzo(wf, hf); let lz = &self.zs.lienzos[k];
-            l.caja(u, lx - c * 0.4, ly - c * 0.4, c * (LW as f32 + 0.8), c * (LH as f32 + 0.8), c * 0.3, [0.55, 0.36, 0.2, 0.95]);
-            l.caja(u, lx, ly, c * LW as f32, c * LH as f32, 0.0, [1.0, 1.0, 1.0, 1.0]);
-            for j in 0..LH { for i in 0..LW { let p = lz.px[j * LW + i]; if p > 0 { let cc = COLORES[(p - 1) as usize]; l.caja(u, lx + i as f32 * c, ly + j as f32 * c, c + 0.5, c + 0.5, 0.0, [cc[0], cc[1], cc[2], 1.0]); }
-                else if (i + j) % 2 == 0 { l.caja(u, lx + i as f32 * c, ly + j as f32 * c, c, c, 0.0, [0.93, 0.94, 0.96, 1.0]); } } }
-            let pc = (c * 1.3).min(wf * 0.8 / 13.0); let px0 = (wf - pc * 13.0) / 2.0; let py = ly + c * LH as f32 + c * 0.5;
-            l.caja(u, px0 - pc * 0.15, py - pc * 0.15, pc * 13.3, pc * 1.3, pc * 0.3, fondo);
-            for b in 0..13 { let x = px0 + b as f32 * pc + pc * 0.5; let sel = (b < 12 && self.zs.color == b as u8 + 1) || (b == 12 && self.zs.color == 0);
-                if sel { l.disco(u, x, py + pc * 0.5, pc * 0.48, oro); }
-                if b < 12 { let cc = COLORES[b]; l.disco(u, x, py + pc * 0.5, pc * 0.38, [cc[0], cc[1], cc[2], 1.0]); } else { l.disco(u, x, py + pc * 0.5, pc * 0.38, bl); l.texto(u, x - l.ancho(pc * 0.4, "X") / 2.0, py + pc * 0.28, pc * 0.4, [0.5, 0.2, 0.2, 1.0], "X"); } }
-            let bs = Self::zs_botones(wf, hf, 3, py + pc + hf * 0.02);
-            boton(u, bs[0], "Borrar todo", [0.45, 0.45, 0.5, 0.95]); boton(u, bs[1], "Competir", verde); boton(u, bs[2], "Listo", [0.6, 0.2, 0.2, 0.95]);
+            self.arte_hud(l, u, wf, hf, k);
+            if let Some(bs) = self.arte_abajo(wf, hf) { boton(u, bs[0], "Competir", verde); boton(u, bs[1], "Listo", [0.6, 0.2, 0.2, 0.95]); }
         }
         // —— la competencia (la ven todos en el lobby) ——
         if let Some(cp) = &self.zs.comp {
