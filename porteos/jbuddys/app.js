@@ -977,10 +977,10 @@ function capturaFoto(out) {
 const KEY_CARAS = 'jbuddys_caras3';
 let caras = {};
 try { caras = JSON.parse(lsGet(KEY_CARAS) || '{}'); } catch { caras = {}; }
-function caraNavidad() {
+function caraNavidad(out = 128, gorro = true) {
   const e = entrada(), pet = P, d = ADORNOS.gorro_navidad;
   if (!e || !pet || !pet.anclas || !d || pet.entrada.id !== e.id) return '';
-  const k = e.id + '_' + e.fase; if (caras[k]) return caras[k];
+  const k = e.id + '_' + e.fase, guardar = out === 128 && gorro; if (guardar && caras[k]) return caras[k];
   const A = pet.anclas, an = A.cab, root = pet.root, s = pet.escala, padre = root.parent;
   const pos = root.position.clone(), ry = root.rotation.y, rs = root.scale.x;
   const ocultos = (pet.adGrupos || []).filter((g) => g.visible); for (const g of ocultos) g.visible = false;
@@ -989,21 +989,21 @@ function caraNavidad() {
     // la foto se saca desde donde lo mirás en la casa (cada JBuddy queda girado a su manera)
     const dir = new THREE.Vector3().subVectors(camera.position, pos); dir.y = 0; if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
     root.position.set(0, 0, 0); root.scale.setScalar(1); fotoScene.add(root); root.updateMatrixWorld(true);
-    d.build({ h: an.hU * s, w: an.wU * s, wc: an.wcU * s, zf: an.zU * s, H: A.H, zb: A.zb, R: pet.ancho * 0.5 }, g, []);
+    if (gorro) d.build({ h: an.hU * s, w: an.wU * s, wc: an.wcU * s, zf: an.zU * s, H: A.H, zb: A.zb, R: pet.ancho * 0.5 }, g, []);
     an.parent.getWorldScale(_s); g.position.copy(an.local); g.quaternion.copy(an.qInv); g.scale.setScalar(1 / (_s.x || 1));
     an.parent.add(g); root.updateMatrixWorld(true);
     // encuadre: de la punta del gorro al mentón
     const top = an.parent.localToWorld(an.local.clone()), h = an.hU * s, w = Math.max(an.wU * s, h * 0.85);
-    const gb = new THREE.Box3().setFromObject(g, true), yTop = Math.max(gb.max.y, top.y), yBot = top.y - h * 1.02;
+    const gb = new THREE.Box3().setFromObject(g, true), yTop = Math.max(gb.max.y, top.y + (gorro ? 0 : h * 0.1)), yBot = top.y - h * 1.02;
     const R = Math.max(yTop - yBot, w * 1.1) * 0.5, c = new THREE.Vector3(top.x, (yTop + yBot) / 2, top.z);
     fotoCam.position.copy(c).addScaledVector(dir, R / Math.tan(14 * Math.PI / 180)); fotoCam.position.y += R * 0.06; fotoCam.lookAt(c);
-    url = capturaFoto(128);
+    url = capturaFoto(out);
   } catch (err) { console.warn('cara', err); }
   an.parent.remove(g); liberar(g);
   if (padre) padre.add(root); else fotoScene.remove(root);
   root.position.copy(pos); root.rotation.y = ry; root.scale.setScalar(rs); root.updateMatrixWorld(true);
   for (const o of ocultos) o.visible = true;
-  if (url) { caras[k] = url; lsSet(KEY_CARAS, JSON.stringify(caras)); }
+  if (url && guardar) { caras[k] = url; lsSet(KEY_CARAS, JSON.stringify(caras)); }
   return url;
 }
 async function sacarFoto(id, fase) {
@@ -1546,7 +1546,9 @@ function pintarCharla() {
     $('#chatSug').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { sfx('boton'); enviarCharla(b.textContent); } });
   }
   $('#chatTit').textContent = 'Charla con ' + e.nombre;
-  const cara = caraNavidad(); if (cara) $('#chatCara').src = cara;
+  // su ícono navideño hecho con IA (ui/caras/<id>.webp); si no carga, la foto 3D con gorrito
+  const ci = $('#chatCara'); ci.onerror = () => { ci.onerror = null; const c3 = caraNavidad(); ci.src = c3 || 'ui/iconos3/robot.png'; };
+  ci.src = 'ui/caras/' + e.id + '.webp';
   $('#chatIn').placeholder = 'Escribile a ' + e.nombre;
   $('#chatSug').innerHTML = ['Hola', '¿Cómo estás?', 'Contame un chiste', '¿Qué te gusta?'].map((t) => `<button class="btn chico cielo" type="button">${t}</button>`).join('');
   pintarChatLog();
@@ -2778,7 +2780,7 @@ async function main() {
 }
 if (TEST || Q.get('dbg')) window.__jb = {
   get S() { return S; }, get P() { return P; }, subirHab, irTab, jugar, iniciarBano, enjuagar, dormir, despertar, evolucion, cinematica, decir, nuevoHuevo, comprarAd: (id) => tiendaAcc.comprarAd({ id }), equipar, desequipar, lanzarJuego, abrirJuegos, comerAnim, casa, renderer, post,
-  pedirFoto, repetirVoz, evento, asegurarTareas, darXP, armarCap, alMaximo, pintarAlbum, pintarHUD, cargarPet, confeti, reclamar, anim, cola: colaEv, sfx, aplicarDeco, aplicarLuz, tickStats, abrirRegalo, bajarServidor, ADORNOS, refrescarAdornos,
+  pedirFoto, repetirVoz, cara: (n, gorro) => caraNavidad(n, gorro), evento, asegurarTareas, darXP, armarCap, alMaximo, pintarAlbum, pintarHUD, cargarPet, confeti, reclamar, anim, cola: colaEv, sfx, aplicarDeco, aplicarLuz, tickStats, abrirRegalo, bajarServidor, ADORNOS, refrescarAdornos,
   clips: () => Object.keys(P.clips), get cam() { return camera; }, get scene() { return scene; }, get rect() { return P && P.rect; }, esp: espuma, asegurarCuenta, 
   subirYa: async () => { syncPend = true; await subir(); },
   corregirBrazos: (dt) => corregirBrazos(P, dt, true), reproducir, detenerClip,

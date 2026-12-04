@@ -45,3 +45,4 @@
 | "Hyperfun" | aparece.mp3 | Cinemática: cuando aparece el huevo |
 | "Carefree" | caminata.mp3 | Cinemática: la caminata |
 | "Mining by Moonlight" | misterio.mp3 | Cinemática: la caja y el misterio |
+- `ui/caras/*.webp` (20 íconos con gorro de Navidad para la charla): generados con IA (Higgsfield, GPT Image) a partir de las fotos 3D de cada JBuddy. Rick usa su foto 3D con gorrito (la IA no lo generó).
