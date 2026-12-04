@@ -376,8 +376,8 @@ export function crearAdornos(K) {
 // radio de la copa (en anchos de cabeza) de los sombreros y coronas: se "sientan" a la altura donde la cabeza con pelo tiene ese radio
 // sombreros y coronas: r = radio de la copa (en anchos de cabeza), t = qué tan arriba se calzan (0 = ojos, 1 = tope), tapa = casquete del mismo color para que no asome el pelo
 export const ASIENTO = { sombrero_copa: { r: 0.4 }, corona: { r: 0.34, t: 0.66 }, corona_cristal: { r: 0.34, t: 0.66 }, corona_arcoiris: { r: 0.34, t: 0.66 }, corona_carton: { r: 0.4, t: 0.62 },
-  gorro_chef: { r: 0.39 }, gorro_navidad: { r: 0.46, tapa: '#e23b3b' }, sombrero_vaquero: { r: 0.44 }, sombrero_mariachi: { r: 0.4 }, gorro_mago: { r: 0.42, tapa: '#3b2f9e' },
-  sombrero_bruja: { r: 0.45, tapa: '#221a2e' }, gorro_gnomo: { r: 0.46, tapa: '#c53b3b' }, sombrero_paja: { r: 0.42 }, papel_aluminio: { r: 0.44, tapa: 'metal' }, boina: { r: 0.5, t: 0.6 } };
+  gorro_chef: { r: 0.39 }, gorro_navidad: { r: 0.46, tapa: '#d42a33' }, sombrero_vaquero: { r: 0.44 }, sombrero_mariachi: { r: 0.4 }, gorro_mago: { r: 0.42, tapa: '#3a2f9c' },
+  sombrero_bruja: { r: 0.45, tapa: '#221a2e' }, gorro_gnomo: { r: 0.46, tapa: '#c53b3b' }, sombrero_paja: { r: 0.42 }, papel_aluminio: { r: 0.44, tapa: 'metal' }, boina: { r: 0.5, t: 0.6 }, tricornio: { r: 0.45, tapa: '#232028' } };
 // talle: agranda el sombrero hasta que la copa abrace la cabeza con pelo a esa altura y lo baja hasta ahí
 export function calzar(V, p, g, a, T) {
   const e = p.e; if (!e) return;
@@ -446,7 +446,7 @@ export function texturizarAdorno(V, id, g) {
   const base = CLASE_DE[id] || 'plastico';
   g.traverse((o) => {
     if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
-    const m = o.material; if (!m.isMeshStandardMaterial || m.map || m.transparent || (m.emissiveIntensity > 0.3 && m.emissive && m.emissive.getHex())) return;
+    const m = o.material; if (!m.isMeshStandardMaterial || m.map || m.userData.noTex || m.transparent || (m.emissiveIntensity > 0.3 && m.emissive && m.emissive.getHex())) return;
     let k = base;
     if (m.metalness > 0.6) k = 'metal';
     else if ((base === 'lana' || base === 'fieltro') && esBlanco(m.color) && (o.geometry.type === 'TorusGeometry' || o.geometry.type === 'SphereGeometry')) k = 'pelaje'; // pompones y ribetes

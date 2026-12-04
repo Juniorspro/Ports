@@ -7,6 +7,7 @@ import { crearCasa, PAREDES, PISOS, miniatura, muestra } from './casa.js';
 import { crearPost } from './post.js';
 import { POOL, defT, crearExt } from './misiones.js';
 import { crearAdornos, texturizarAdorno, ASIENTO, calzar } from './adornos.js';
+import { mejorarAdornos } from './adornos_pro.js';
 import { GESTOS, gestoSolo, GESTOS_TOQUE } from './gestos.js';
 import { COMIDAS, IDS_COMIDA, sondear as sondearComida, iconoHtml, modelo3D } from './comida.js';
 import { t as tr, IDIOMAS, VOZ_LANG, idiomaActual, iniciarIdioma, cambiarIdioma } from './idioma.js';
@@ -434,6 +435,7 @@ function probarCelular(forzar) {
 const guardarPaso = () => { if (perfil && post.paso !== perfil.paso) { perfil.paso = post.paso; lsSet(KEY_PERFIL, JSON.stringify(perfil)); } }; // lo que la calidad adaptativa aprendió queda para la próxima vez
 
 const T = (color, extra = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...extra }); m.envMapIntensity = 0.5; m.envMap = ENV; return m; };
+const TP = (color, extra = {}) => { const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.55, metalness: 0, ...extra }); m.envMapIntensity = 0.55; m.envMap = ENV; return m; }; // físico: terciopelo (sheen), barniz (clearcoat), iridiscencia
 const lienzo = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 // decoración de la tienda (lo base ya viene puesto en la casa; los extras se compran)
@@ -1159,6 +1161,7 @@ const ADORNOS = {
   alas_doradas: { n: 'Alas doradas', slot: 'esp', exclusivo: true, build(p, g, an) { for (const l of [-1, 1]) ala(g, l, p.H * 0.7, '#ffd23f', '#fff0a0', an); } },
 };
 Object.assign(ADORNOS, crearAdornos({ THREE, T, lienzo })); // los ~100 de adornos.js
+mejorarAdornos({ THREE, T, TP, lienzo }, ADORNOS); // los más vistos rehechos con formas torneadas, estampados y materiales finos
 const SLOTS = { cab: 'Cabeza', cara: 'Cara', cuello: 'Cuello', esp: 'Espalda', aura: 'Flotante' };
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 // calcula, con el modelo en su pose de reposo, dónde engancharse (cabeza / espalda)
