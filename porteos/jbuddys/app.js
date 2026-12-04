@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MASCOTAS, mascota } from './mascotas.js';
-import { crearCasa, PAREDES, PISOS } from './casa.js';
+import { crearCasa, PAREDES, PISOS, miniatura, muestra } from './casa.js';
 import { crearPost } from './post.js';
 import { POOL, defT, crearExt } from './misiones.js';
 import { crearAdornos } from './adornos.js';
@@ -448,6 +448,16 @@ const DECO = {
   pelota: { n: 'Pelota', precio: 30, ic: 'pelota', bg: '#e3ece6', d: 'Para jugar en el piso' },
   cactus: { n: 'Cactus', precio: 40, ic: 'cactus', bg: '#dfe9d6', d: 'Chiquito y simpático' },
   telescopio: { n: 'Telescopio', precio: 90, ic: 'telescopio', bg: '#e8e1d2', d: 'Para mirar las estrellas' },
+  guirnalda: { n: 'Banderines', precio: 35, bg: '#fde3ea', d: 'De fiesta todo el año' },
+  estrellas: { n: 'Estrellas colgantes', precio: 40, bg: '#fff4cf', d: 'Se mecen solitas' },
+  reloj: { n: 'Reloj', precio: 50, bg: '#f5e8c4', d: 'Marca la hora de verdad' },
+  osito: { n: 'Osito', precio: 60, bg: '#f3e3d3', d: 'Remendado con cariño' },
+  dino: { n: 'Dino', precio: 65, bg: '#e2f3dc', d: 'Un dinosaurio de juguete' },
+  luna: { n: 'Luna de noche', precio: 70, bg: '#e3e6f5', d: 'Brilla cuando oscurece' },
+  robot: { n: 'Robot', precio: 75, bg: '#e2ebf3', d: 'Arriba del baúl' },
+  pecera: { n: 'Pecera', precio: 80, bg: '#dff1fa', d: 'Dos pececitos nadando' },
+  tocadiscos: { n: 'Tocadiscos', precio: 90, bg: '#fde2e2', d: 'El disco gira de verdad' },
+  arbolito: { n: 'Arbolito', precio: 120, bg: '#dff0e0', d: 'Con lucecitas que titilan' },
 };
 function aplicarDeco() { if (S) casa.aplicar(S.casa); }
 
@@ -2220,15 +2230,15 @@ function pintarTienda(suave = false) {
     h += '<h3 class="sec">Paredes</h3><div class="grid2">' + Object.entries(PAREDES).map(([k, w]) => {
       const id = 'pared_' + k, mia = S.casa.tengo.includes(id), puesta = S.casa.pared === k;
       const btn = mia ? (puesta ? '<button class="btn gris">Puesta</button>' : `<button class="btn cielo" data-act="ponerPared" data-id="${k}">Poner</button>`) : `<button class="btn ${S.plata >= w.precio ? 'menta' : 'gris'}" data-act="comprarPared" data-id="${k}">${precioChip(w.precio)}</button>`;
-      return `<div class="item"><div class="dib" style="--bg:#fff">${ICON.pared(w.z)}</div><b>${w.n}</b><small>Papel de pared</small>${btn}</div>`;
+      return `<div class="item"><div class="dib" style="--bg:#fff"><span class="muestra" style="background:url(${muestra('pared', k)}) center/cover"></span></div><b>${w.n}</b><small>Papel de pared</small>${btn}</div>`;
     }).join('') + '</div><h3 class="sec">Pisos</h3><div class="grid2">' + Object.entries(PISOS).map(([k, w]) => {
       const id = 'piso_' + k, mia = S.casa.tengo.includes(id) || w.precio === 0, puesto = S.casa.piso === k;
       const btn = mia ? (puesto ? '<button class="btn gris">Puesto</button>' : `<button class="btn cielo" data-act="ponerPiso" data-id="${k}">Poner</button>`) : `<button class="btn ${S.plata >= w.precio ? 'menta' : 'gris'}" data-act="comprarPiso" data-id="${k}">${precioChip(w.precio)}</button>`;
-      return `<div class="item"><div class="dib" style="--bg:${w.bg}"><span class="muestra" style="background:${w.bg}"></span></div><b>${w.n}</b><small>Piso</small>${btn}</div>`;
+      return `<div class="item"><div class="dib" style="--bg:#fff"><span class="muestra" style="background:${w.bg} url(${muestra('piso', k)}) center/cover"></span></div><b>${w.n}</b><small>Piso</small>${btn}</div>`;
     }).join('') + '</div><h3 class="sec">Muebles</h3><div class="grid2">' + Object.entries(DECO).map(([k, d]) => {
       const mia = S.casa.tengo.includes(k), off = S.casa.off.includes(k);
       const btn = mia ? `<button class="btn ${off ? 'cielo' : 'lila'}" data-act="alternarDeco" data-id="${k}">${off ? 'Poner' : 'Sacar'}</button>` : `<button class="btn ${S.plata >= d.precio ? 'menta' : 'gris'}" data-act="comprarDeco" data-id="${k}">${precioChip(d.precio)}</button>`;
-      return `<div class="item">${mia ? '<span class="tag">Tuyo</span>' : ''}<div class="dib" style="--bg:${d.bg}">${ic(d.ic)}</div><b>${d.n}</b><small>${d.d}</small>${btn}</div>`;
+      return `<div class="item">${mia ? '<span class="tag">Tuyo</span>' : ''}<div class="dib" style="--bg:${d.bg}">${miniatura(k) ? `<img class="mini" src="${miniatura(k)}" alt="">` : ic(d.ic)}</div><b>${d.n}</b><small>${d.d}</small>${btn}</div>`;
     }).join('') + '</div>';
   } else {
     const FIL = [['todo', 'Todo'], ['meme', 'Memes'], ['cab', 'Cabeza'], ['cara', 'Cara'], ['cuello', 'Cuello'], ['esp', 'Espalda'], ['aura', 'Flotante'], ['mios', 'Míos']];
