@@ -3,6 +3,10 @@
 //     y cada JBuddy tiene su tono y su velocidad (más agudo los tiernos, más grave los otros);
 //  2) si el equipo no tiene voces en español (o falla), un balbuceo propio sintetizado con WebAudio: sílabas cortas con el
 //     tono del personaje (una por cada vocal del texto, con sus formantes), nada que imite a una persona real.
+// 0) Si la app lo pide (init con servidor), primero la VOZ PROPIA de cada JBuddy, la misma de la charla: /jb/api/voz
+//    (Gemini con la forma de hablar de cada personaje, guardada en el servidor y acá en memoria). Si no llega a tiempo
+//    (la primera vez que dice una frase) habla con el balbuceo y la frase queda lista para la próxima: nunca la voz del
+//    sistema (que en casi todos los celulares es una voz de mujer igual para todos).
 // Baja la música (ducking) mientras habla, no habla dos cosas encimadas (la última gana) y se corta con parar().
 import { Musica } from './musica.js';
 
@@ -50,6 +54,35 @@ const puntuar = (v) => {
 };
 
 let activa = true, gesto = false, ctxFn = null, ctxPropio = null;
+let servidor = false, tonoFn = () => 1;
+const ESPERA = 2000; // ms que se espera la voz propia antes de balbucear
+const bufs = new Map(), pidiendo = new Map();
+// la voz propia de una frase: { b: AudioBuffer, tipo: 'propia' | 'base' } (una sola descarga por frase, las últimas 90 en memoria)
+function vozDe(id, txt) {
+  const k = id + '|' + txt;
+  if (bufs.has(k)) return Promise.resolve(bufs.get(k));
+  if (pidiendo.has(k)) return pidiendo.get(k);
+  const p = (async () => {
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000);
+    try {
+      const r = await fetch('api/voz?m=' + encodeURIComponent(id) + '&t=' + encodeURIComponent(txt), { signal: ac.signal });
+      if (!r.ok) throw new Error('voz ' + r.status);
+      const tipo = (r.headers.get('X-Voz') || 'base') === 'propia' ? 'propia' : 'base';
+      const o = { b: await ctx().decodeAudioData(await r.arrayBuffer()), tipo };
+      bufs.set(k, o); if (bufs.size > 90) bufs.delete(bufs.keys().next().value);
+      return o;
+    } finally { clearTimeout(to); }
+  })();
+  pidiendo.set(k, p); p.catch(() => {}).finally(() => pidiendo.delete(k));
+  return p;
+}
+// la reproduce con el tono de cada JBuddy; devuelve los segundos que dura
+function sonarBuf(o, id, g) {
+  const c = ctx(); if (!c) return 0; if (c.resume) c.resume();
+  const src = c.createBufferSource(), gn = c.createGain(), rate = tonoFn(id, o.tipo) || 1;
+  src.buffer = o.b; src.playbackRate.value = rate; gn.gain.value = 1; src.connect(gn).connect(c.destination); src.start();
+  nodos.push(src); const d = o.b.duration / rate; empezar(g, d); return d;
+}
 let voces = [], vocesListas = false;
 let gen = 0, hablando = false, finTimer = 0, ultimoTxt = '', ultimoT = 0, nodos = [], duckT = 0;
 const syn = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
@@ -126,7 +159,12 @@ function cortar() {
 }
 
 export const Voz = {
-  init(o = {}) { if (o.ctx) ctxFn = o.ctx; },
+  init(o = {}) { if (o.ctx) ctxFn = o.ctx; if (o.servidor) servidor = true; if (o.tono) tonoFn = o.tono; },
+  vozDe, // la app la usa en la charla (así comparten lo que ya bajó)
+  // reproduce una voz ya bajada (la de la charla) cortando lo anterior; devuelve los segundos
+  sonar(o, id) { cortar(); return sonarBuf(o, id, gen); },
+  // deja listas de antemano frases comunes (de a una, sin apuro)
+  async precalentar(id, frases) { for (const f of frases) { const t = limpiar(f); if (!t || bufs.has(id + '|' + t)) continue; try { await vozDe(id, t); } catch { return; } await new Promise((r) => setTimeout(r, 700)); } },
   config(o = {}) { if (typeof o.activa === 'boolean') { activa = o.activa; if (!activa) cortar(); } },
   // dice el texto con la voz del JBuddy `id` (la última orden corta a la anterior)
   decir(texto, id) {
@@ -139,8 +177,16 @@ export const Voz = {
     cortar();
     const g = gen, p = perfil(id);
     const durEst = Math.max(1, txt.length * 0.075 / p.vel);
-    const voz = syn && vocesListas ? elegirVoz(p) : null;
     const balbuceo = () => { if (g !== gen) return; const d = balbucear(txt, p); if (d) empezar(g, d); };
+    if (servidor) { // su voz propia; si tarda, balbucea (y la frase queda lista para la próxima)
+      let listo = false; const t0 = performance.now();
+      const ya = bufs.get(id + '|' + txt);
+      if (ya) { sonarBuf(ya, id, g); return true; }
+      vozDe(id, txt).then((o) => { if (listo || g !== gen || performance.now() - t0 > ESPERA) return; listo = true; sonarBuf(o, id, g); }).catch(() => { if (!listo && g === gen) { listo = true; balbuceo(); } });
+      setTimeout(() => { if (!listo && g === gen) { listo = true; balbuceo(); } }, ESPERA);
+      return true;
+    }
+    const voz = syn && vocesListas ? elegirVoz(p) : null;
     if (!voz) { balbuceo(); return true; }
     try {
       const u = new SpeechSynthesisUtterance(txt);

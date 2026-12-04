@@ -290,10 +290,15 @@ export function recortar(t, n = 1500) {
   t = String(t || '').trim(); if (t.length <= n) return t;
   const c = t.slice(0, n), fin = Math.max(c.lastIndexOf('\n'), c.lastIndexOf('. ')); return (fin > n * 0.6 ? c.slice(0, fin + 1) : c).trimEnd() + ' …';
 }
+// la IA buena (Gemini con la clave del dueño) la pone worker.js al arrancar; si no hay o no contesta, Workers AI
+let iaBuena = null;
+export const ponerIAJbx = (f) => { iaBuena = f; };
 export async function generarRespuesta(env, texto, nombre) {
-  if (!env.AI) return { ok: false, texto: '🔌 Todavía no tengo la IA prendida. Probá más tarde.' };
+  if (!env.AI && !iaBuena) return { ok: false, texto: '🔌 Todavía no tengo la IA prendida. Probá más tarde.' };
   try {
     const sis = sistemaAsk(await lores(env), nombre);
+    if (iaBuena) { try { const g = recortar(limpiarIA(await iaBuena(env, sis, String(texto).slice(0, 500)))); if (g) return { ok: true, texto: g }; } catch (e) { console.error('jbx gemini', e && e.message); } }
+    if (!env.AI) return { ok: false, texto: '😵 Mi cerebro está desconectado un ratito. Probá en un minuto.' };
     const o = await env.AI.run(MODELO_IA, { messages: [{ role: 'system', content: sis }, { role: 'user', content: String(texto).slice(0, 500) }], max_tokens: 380, temperature: 0.6 });
     const t = recortar(limpiarIA(o && (o.response || o.result)));
     return t ? { ok: true, texto: t } : { ok: false, texto: '🤔 No se me ocurrió nada. Probá preguntarlo de otra forma.' };

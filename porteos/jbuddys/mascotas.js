@@ -163,7 +163,7 @@ export const MASCOTAS = [
  },
  {
   "id": "astronauta_pelado",
-  "nombre": "Astronauta Pelado",
+  "nombre": "CaseOh",
   "tipo": "humanoide",
   "fases": [
    "glb/astronauta_pelado.glb",
@@ -173,7 +173,7 @@ export const MASCOTAS = [
  },
  {
   "id": "astronauta_serio",
-  "nombre": "Astronauta Serio",
+  "nombre": "O",
   "tipo": "humanoide",
   "fases": [
    "glb/astronauta_serio.glb",
@@ -183,7 +183,7 @@ export const MASCOTAS = [
  },
  {
   "id": "astronauta_colorado",
-  "nombre": "Astronauta Colorado",
+  "nombre": "Joe Bartolozzi",
   "tipo": "humanoide",
   "fases": [
    "glb/astronauta_colorado.glb",
@@ -193,7 +193,7 @@ export const MASCOTAS = [
  },
  {
   "id": "astronauta_lentes",
-  "nombre": "Astronauta Lentes",
+  "nombre": "KreekCraft",
   "tipo": "humanoide",
   "fases": [
    "glb/astronauta_lentes.glb",
@@ -203,7 +203,7 @@ export const MASCOTAS = [
  },
  {
   "id": "astronauta_sonriente",
-  "nombre": "Astronauta Sonriente",
+  "nombre": "IShowSpeed",
   "tipo": "humanoide",
   "fases": [
    "glb/astronauta_sonriente.glb",

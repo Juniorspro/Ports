@@ -13,6 +13,7 @@
 // /api/verity/crear arma mods, construcciones y animaciones.
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Authorization' };
 const json = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS } });
+import { JB_PERSONAS, jbPersona, jbAcento } from './jbpersonas.js';
 import { steampipeAcceso, steampipeDeposito, servidoresCDN, CDN_HOST } from './steampipe.js';
 import { cuentaRutas, cuentaActiva, cuentaUsuario } from './cuenta.js';
 import { socialRutas } from './social.js';
@@ -20,7 +21,7 @@ import { legalRutas } from './legal.js';
 import { panelRutas } from './panel.js';
 import { discordRutas, discordCron } from './discord.js';
 export { PuertaJX } from './discord_puerta.js';   // (la conexión fija de JXBot con Discord, para el chat normal)
-import { jbxRutas, jbxCron } from './jbuddyx.js';   // JBuddyX (misiones de JBuddys en Discord)
+import { jbxRutas, jbxCron, ponerIAJbx } from './jbuddyx.js';   // JBuddyX (misiones de JBuddys en Discord)
 export { PuertaJB } from './jbuddyx_puerta.js';   // (su conexión fija con Discord: mensajes y reacciones)
 // la comunidad de Stickerazo (la otra app del repo) vive acá, en /sz, con sus propias tablas «sz_»
 import { stickerazoRutas } from '../../stickerazo/servidor/worker.js';
@@ -145,6 +146,13 @@ async function gemCupo(env, k) {
   const f = await env.DB.prepare("INSERT INTO ia_uso (dia, ip, c) VALUES (?1, ?2, 1) ON CONFLICT(dia, ip) DO UPDATE SET c = c + 1 RETURNING c").bind(hoy(), '*' + k).first();
   return !f || f.c <= (k === 'gt' ? GEM_CHARLAS : GEM_FRASES);
 }
+// el /ask de JBuddyX contesta con Gemini (más claro y con el lore de cada JBuddy); si no hay cupo, sigue con Workers AI
+ponerIAJbx(async (env, sis, txt) => {
+  if (!env.GEMINI_KEY || !(await gemCupo(env, 'gt'))) return '';
+  const cuerpo = { systemInstruction: { parts: [{ text: sis }] }, contents: [{ role: 'user', parts: [{ text: txt }] }], generationConfig: { maxOutputTokens: 700, temperature: 0.6, thinkingConfig: { thinkingLevel: 'low' } } };
+  for (const mo of VERITY_GEMINI) { const o = await gemini(env, mo, cuerpo, 20000); if (o && !o.agotado && o.texto && o.texto.trim()) return o.texto; }
+  return '';
+});
 // enPartes: para lo largo (crear), en partes con lo que va pensando: si se queda callado 2 minutos, se corta
 async function gemini(env, modelo, cuerpo, ms, enPartes) {
   if (GEM_AGOTADO.get(modelo) === hoy()) return { agotado: true };
@@ -214,30 +222,6 @@ const verityIas = (env) => Object.fromEntries([['gemini', !!env.GEMINI_KEY && !V
 // GET  /jb/api/voz?m=<id>&t=<frase>  → WAV. Cada JBuddy tiene una voz prearmada de Gemini distinta y su forma de hablar
 // (voces originales: no imitan a nadie). Si Gemini no da, MeloTTS en español; X-Voz dice cuál salió, para que la app
 // le suba el tono a su manera (cada uno tiene su tono, como en los juegos de mascotas).
-const JB_PERSONAS = {
-  morty: ['Puck', 'a nervous, stammering, kind-hearted teen boy', 'nervioso, tartamudea un poco, bueno y miedoso'],
-  rick: ['Algenib', 'a raspy, grumpy, sarcastic old inventor', 'gruñón, sarcástico, genio de los inventos, pero te quiere'],
-  steven: ['Achird', 'a sweet, upbeat, warm little boy', 'dulce, optimista, ama la comida y cantar'],
-  hello_kitty: ['Laomedeia', 'a tiny, sweet, very polite little girl', 'tierna, educada, ama los moños y los amigos'],
-  cinnamoroll: ['Zephyr', 'a soft, airy, dreamy little puppy', 'suave, soñador, le encanta volar con sus orejas y los rolls de canela'],
-  marshmello: ['Fenrir', 'an energetic, hyped-up party DJ', 'fiestero, energía a full, habla de música y bailar; no se saca el casco'],
-  my_melody: ['Despina', 'a gentle, honest, cheerful little bunny girl', 'dulce, sincera, ama hornear tortas con su abuela'],
-  messi: ['Orus', 'a calm, shy, soft-spoken sporty buddy', 'tranquilo, tímido, humilde, ama la pelota y el mate'],
-  mrbeast: ['Sadachbia', 'a loud, super excited challenge-show host', 'entusiasta, todo lo vuelve un desafío y promete premios gigantes (de mentira)'],
-  mr_bean: ['Gacrux', 'a mumbling, clumsy, funny man of few words', 'torpe, habla poquito y raro, muy gracioso, ama a su osito'],
-  tung_tung_sahur: ['Charon', 'a deep, booming, rhythmic drum-like voice', 'retumbante, habla con ritmo de tambor, repite «tung tung»'],
-  keys: ['Umbriel', 'a playful, jingly, mischievous little voice', 'travieso, tintinea, siempre se esconde y se pierde'],
-  pusheen: ['Aoede', 'a lazy, cozy, sleepy little cat', 'perezosa, ama la siesta y las galletitas'],
-  gato_oiia: ['Callirrhoe', 'a hyper, dizzy, high-pitched spinning cat', 'gira y gira, hiperactivo, maúlla «oiia»'],
-  steve_minecraft: ['Iapetus', 'a calm, steady, practical builder', 'tranquilo, práctico, ama construir y picar bloques'],
-  no_signal: ['Enceladus', 'a glitchy, whispery, mysterious robotic voice', 'misterioso, se corta, habla como una tele sin señal'],
-  astronauta_pelado: ['Kore', 'a bright, curious, cheerful little astronaut kid', 'curioso y juguetón, le encanta mirar las estrellas y preguntar cómo funciona todo; se pone contento con cualquier cosa'],
-  astronauta_serio: ['Rasalgethi', 'a calm, serious, deep-voiced astronaut captain', 'capitán serio y responsable, habla como en una misión espacial («copiado»), pero en el fondo es tierno'],
-  astronauta_colorado: ['Leda', 'a fiery, energetic, brave young astronaut', 'valiente y medio bravucón, el que siempre se ofrece a explorar planetas nuevos; se enoja rápido y se le pasa más rápido'],
-  astronauta_lentes: ['Schedar', 'a smart, even-toned, bookish astronaut scientist', 'cerebrito del espacio, usa palabras difíciles pero las explica fácil, ama los experimentos y los datos curiosos'],
-  astronauta_sonriente: ['Sulafat', 'a warm, sunny, always-smiling astronaut friend', 'simpático y optimista, flota de la alegría, hace reír a todos y siempre ve el lado bueno'],
-};
-const jbPersona = (m) => JB_PERSONAS[m] || ['Kore', 'a cheerful cute pet', 'alegre y cariñoso'];
 const jbLimpio = (s, n) => String(s || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
 async function jbIA(req, env, r) {
   const url = new URL(req.url), ip = await huella((req.headers.get('CF-Connecting-IP') || '') + (env.SAL || 'rezobox'));
@@ -245,11 +229,19 @@ async function jbIA(req, env, r) {
     let d; try { d = await req.json(); } catch (e) { return json({ error: 'json' }, 400); }
     const m = jbLimpio(d.m, 40), t = jbLimpio(d.t, 300).trim(); if (!t || !JB_PERSONAS[m]) return json({ error: 'pedido inválido' }, 400);
     const lim = await iaCupo(env, ip, 'c'); if (lim) return json({ error: 'tu JBuddy está cansado de charlar: volvé mañana' }, 429);
-    const p = jbPersona(m), nom = jbLimpio(d.nombre, 24) || m, fase = Math.max(1, Math.min(3, d.fase | 0 || 1));
-    const sis = `Sos ${nom}, un JBuddy: una mascota virtual de juguete (fase ${fase} de 3) que vive en la casita del juego JBuddys. Tu forma de ser: ${p[2]}. ` +
-      'Hablás en español rioplatense, cariñoso y gracioso, con frases cortas (1 a 2 oraciones, menos de 30 palabras), sin emojis ni asteriscos. ' +
-      'Sos un personaje de juguete con personalidad propia: no sos una persona real ni hablás en nombre de nadie real. Es para chicos: nada de groserías, violencia, temas de adultos ni datos personales. ' +
-      'Podés pedir comida, mimos, jugar minijuegos o contar cómo te sentís.';
+    const p = jbPersona(m), nom = jbLimpio(d.nombre, 24) || p.n, fase = Math.max(1, Math.min(3, d.fase | 0 || 1));
+    const st = d.e && typeof d.e === 'object' ? d.e : {}, bajo = (k) => typeof st[k] === 'number' && st[k] < 30;
+    const animo = [bajo('hambre') && 'tenés hambre', bajo('energia') && 'tenés sueño', bajo('limpieza') && 'estás sucio y querés un baño', bajo('alegria') && 'estás medio triste y querés jugar'].filter(Boolean).join(', ') || 'estás bien y contento';
+    const sis = `Sos ${nom}, el JBuddy ${p.n} (fase ${fase} de 3): una mascota virtual de juguete que vive en la casita del juego JBuddys con su dueño, que es quien te escribe.\n` +
+      `Tu historia: ${p.lore}\nCómo sos y cómo hablás: ${p.ser}.\n` +
+      (p.frases.length ? `Tus muletillas (usá una sólo de vez en cuando, no en todas las respuestas, y variá): ${p.frases.join(' | ')}.\n` : '') +
+      (p.habla === 'rio' ? 'Hablás en español rioplatense (vos, che).\n' : 'Hablás en español latino neutro, como en el doblaje de tus dibujos (tú, no vos).\n') +
+      `Cómo estás ahora: ${animo}; si te falta algo, se te nota y lo pedís a tu manera.\n` +
+      'Respondé como en una charla: corto (1 a 3 oraciones, menos de 40 palabras), con tu personalidad bien marcada, sin emojis, sin asteriscos y sin acotaciones entre paréntesis (todo lo que escribís se lee en voz alta). ' +
+      'Seguí el hilo de la charla, acordate de lo que te contó tu dueño y a veces preguntale algo vos. Mantené el personaje: si te preguntan qué sos, sos un JBuddy, un personaje de juguete de la app. ' +
+      (p.real ? `Sos un muñequito inspirado en ${p.n}, no la persona real: nunca digas que sos esa persona ni hables en su nombre, ni inventes cosas que dijo o hizo. ` : '') +
+      'Es para chicos: nada de groserías, violencia, temas de adultos, alcohol ni datos personales; si te piden algo así, cambiá de tema con tu estilo. ' +
+      'Podés pedir comida, mimos, un baño, jugar minijuegos o contar cómo te sentís.';
     const h = (Array.isArray(d.h) ? d.h : []).slice(-8).map((x) => ({ role: x && x.r === 'b' ? 'assistant' : 'user', content: jbLimpio(x && x.t, 300) })).filter((x) => x.content);
     const msgs = [{ role: 'system', content: sis }, ...h, { role: 'user', content: t }];
     const revisar = (x) => { const s = String(x || '').replace(/[*_#]/g, '').trim(); return s && s.length <= 600 ? { texto: s.slice(0, 300) } : null; };
@@ -271,13 +263,13 @@ async function jbIA(req, env, r) {
   if (r === 'voz' && req.method === 'GET') {
     const m = jbLimpio(url.searchParams.get('m'), 40), t = jbLimpio(url.searchParams.get('t'), 300).trim();
     if (!t || !JB_PERSONAS[m]) return json({ error: 'pedido inválido' }, 400);
-    const c = caches.default, ck = new Request('https://cache.rezobox/jb/voz3/' + m + '/' + (await huella(m + '|' + t)).slice(0, 40));
+    const c = caches.default, ck = new Request('https://cache.rezobox/jb/voz4/' + m + '/' + (await huella(m + '|' + t)).slice(0, 40));
     const hit = await c.match(ck); if (hit) return new Response(hit.body, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'public, max-age=604800', 'X-Voz': hit.headers.get('X-Voz') || 'propia', 'Access-Control-Expose-Headers': 'X-Voz', ...CORS } });
     const lim = await iaCupo(env, ip, 'v'); if (lim) return json({ error: 'sin voz por hoy' }, 429);
     let wav = null, cual = 'propia';
     if (env.GEMINI_KEY && VERITY_GEMINI_VOCES.some((mo) => GEM_AGOTADO.get(mo) !== hoy()) && (await gemCupo(env, 'gv'))) {
-      const p = jbPersona(m), cuerpo = { contents: [{ parts: [{ text: `### DIRECTOR'S NOTES\nVoice: ${p[1]}, a cute cartoon pet. Accent: Latin American Spanish. Read ONLY the transcript.\n\n#### TRANSCRIPT\n${t}` }] }],
-        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: p[0] } } } } };
+      const p = jbPersona(m), cuerpo = { contents: [{ parts: [{ text: `### DIRECTOR'S NOTES\nCharacter: ${p.n}, a toy pet in a cartoon game. Voice: ${p.voz}.\nAccent: ${jbAcento(p)}.\nStay in character the whole time. Read ONLY the transcript, word for word.\n\n#### TRANSCRIPT\n${t}` }] }],
+        generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: p.v } } } } };
       for (const mo of VERITY_GEMINI_VOCES) { try { const o = await gemini(env, mo, cuerpo, 25000); if (o && o.audio) { wav = wavLiviano(verityWav(o.audio.inlineData.data, o.audio.inlineData.mimeType)); break; } } catch (e) {} }
     }
     if (!wav && env.AI && (await iaQueda(env))) {

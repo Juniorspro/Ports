@@ -4,6 +4,7 @@
 // se lo puede contar a cualquiera del servidor. Lo nuevo que los admins le enseñen con /jbx-lore va aparte (D1, tabla
 // jbx_lore) y se suma abajo: así se agrega lo que falte sin tocar el código.
 import { MASCOTAS_NOMBRES } from './jbuddyx_datos.js';
+import { jbFichas } from './jbpersonas.js';
 
 export const LORE = `QUÉ ES JBUDDYS
 - Una app aparte, para el celu (se usa parado, en vertical), de mascotas virtuales al estilo Talking Tom. Tiene una intro estilo anime, una cinemática en 3D (la calle, la verdulería, la caja y el huevo) y el cuidado de tu mascota.
@@ -13,8 +14,11 @@ export const LORE = `QUÉ ES JBUDDYS
 
 LOS JBUDDYS (hay ${MASCOTAS_NOMBRES.length}, cada uno con 3 fases)
 ${MASCOTAS_NOMBRES.join(', ')}.
-- Los 5 astronautas son JBuddys mini (pelado, serio, colorado, lentes y sonriente).
+- Los 5 astronautas son JBuddys mini: la tripulación del meme del incidente de Júpiter de 2011 (CaseOh, O, Joe Bartolozzi, KreekCraft e IShowSpeed; muñequitos inspirados en ellos). Keys es la llave buena que se escapó de Júpiter con ellos.
 - Algunos son humanoides (con esqueleto), otros son objetos (Keys, Pusheen, Gato OIIA) y otros están armados con cubos (Steve y No Signal).
+
+CÓMO ES CADA JBUDDY (su historia en la casita, su forma de ser y cómo habla; los inspirados en personas reales son muñequitos, no esas personas)
+${jbFichas()}
 
 CRECER
 - 6 habilidades, de 0 a 100: fuerza, velocidad, defensa, energía, carisma y suerte.

@@ -367,7 +367,7 @@ function actualizarMusica() {
 }
 function actualizarVoz() { if (Voz) Voz.config({ activa: !!(S && S.ajustes.voz !== false && S.ajustes.sonido) }); }
 import('./musica.js').then((m) => { MusMod = m; Mus = m.Musica; actualizarMusica(); if (tabActual === 'ajustes') pintarAjustes(); }).catch((e) => console.warn('[jbuddys] sin musica.js', e && e.message));
-import('./voz.js').then((m) => { Voz = m.Voz; Voz.init({ ctx: AC }); actualizarVoz(); }).catch((e) => console.warn('[jbuddys] sin voz.js', e && e.message));
+import('./voz.js').then((m) => { Voz = m.Voz; Voz.init({ ctx: AC, servidor: true, tono: (id, tipo) => (TONO_VOZ[id] || [1.04, 1.3])[tipo === 'propia' ? 0 : 1] }); actualizarVoz(); }).catch((e) => console.warn('[jbuddys] sin voz.js', e && e.message));
 addEventListener('pointerdown', () => { if (!hayGesto) { hayGesto = true; AC(); actualizarMusica(); } }, { capture: true });
 
 /* ====================== 3D: escena, casa, mascota ====================== */
@@ -836,6 +836,16 @@ function animarIdle(pet, dt, t, dorm) {
   girarMundo(I, 'leftforearm', sw * 0.8, 0, 0);
   girarMundo(I, 'rightforearm', -sw * 0.8, 0, 0);
 }
+// las frases que más dice solo, con su voz propia, se dejan listas de antemano (una vez por día y por JBuddy, de a una)
+const FRASES_VOZ = ['¡Qué rico!', '¡Mmm, gracias!', '¡Delicioso!', '¡Qué limpio!', '¡Buen día!', 'Buenas noches...', '¡Ay, basta!', 'Estoy muy cansado...', 'Te escucho...', '¡Estoy lleno!', 'No me alcanza la Plata', 'Mmm, me encantan los mimos', '¡Seguí, seguí!', '¡Hola!', 'Uy, no te escuché bien...'];
+function precalentarVoz(id) {
+  if (TEST) return;
+  const k = 'jbuddys_vozlista', hoyD = new Date().toISOString().slice(0, 10);
+  let m = {}; try { m = JSON.parse(lsGet(k) || '{}'); } catch { m = {}; }
+  if (m[id] === hoyD) return;
+  setTimeout(() => { if (!Voz || !S || !S.ajustes.sonido || S.ajustes.voz === false || !P || P.entrada.id !== id) return;
+    m[id] = hoyD; lsSet(k, JSON.stringify(m)); Voz.precalentar(id, FRASES_VOZ); }, 7000);
+}
 async function cargarPet(id, fase) {
   const e = mascota(id); if (!e) return null;
   const mi = ++cargaId;
@@ -844,6 +854,7 @@ async function cargarPet(id, fase) {
   const nuevo = armarPet(g, e);
   if (P) { scene.remove(P.root); liberar(P.root); P.mixer.stopAllAction(); }
   P = nuevo;
+  precalentarVoz(id);
   scene.add(P.root);
   escalarPet(P);
   if (S && S.stats.dormido) P.sq = 0;
@@ -945,16 +956,55 @@ function fotoDe(m, { out = 176, rotY = 0, rotX = 0, cubo = false } = {}) {
   const R = (cubo ? Math.max(sz.x, sz.y, sz.z) * 0.62 : Math.max(sz.y, sz.x * 1.05) * 0.56);
   fotoCam.position.set(0, 0, R / Math.tan(14 * Math.PI / 180));
   fotoCam.lookAt(0, 0, 0);
+  const url = capturaFoto(out);
+  fotoScene.remove(wrap); liberar(wrap);
+  return url;
+}
+// dibuja la escena de fotos con fotoCam y la devuelve como imagen (transparente) de out×out
+function capturaFoto(out) {
   const rt = renderer.getRenderTarget(), cc = renderer.getClearColor(new THREE.Color()), ca = renderer.getClearAlpha();
   renderer.setRenderTarget(fotoRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(fotoScene, fotoCam);
   const px = new Uint8Array(256 * 256 * 4);
   renderer.readRenderTargetPixels(fotoRT, 0, 0, 256, 256, px);
   renderer.setRenderTarget(rt); renderer.setClearColor(cc, ca);
-  fotoScene.remove(wrap); liberar(wrap);
   const c0 = document.createElement('canvas'); c0.width = c0.height = 256; c0.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px), 256, 256), 0, 0);
   const c2 = document.createElement('canvas'); c2.width = c2.height = out;
   const g2 = c2.getContext('2d'); g2.translate(0, out); g2.scale(1, -1); g2.drawImage(c0, 0, 0, out, out);
   return c2.toDataURL('image/webp', 0.85);
+}
+// la cara de tu JBuddy con gorrito de Navidad, para arriba de la charla: se saca una vez por JBuddy y fase (con su
+// pose de ese momento, sin los adornos de la cabeza que tenga puestos) y se guarda
+const KEY_CARAS = 'jbuddys_caras3';
+let caras = {};
+try { caras = JSON.parse(lsGet(KEY_CARAS) || '{}'); } catch { caras = {}; }
+function caraNavidad() {
+  const e = entrada(), pet = P, d = ADORNOS.gorro_navidad;
+  if (!e || !pet || !pet.anclas || !d || pet.entrada.id !== e.id) return '';
+  const k = e.id + '_' + e.fase; if (caras[k]) return caras[k];
+  const A = pet.anclas, an = A.cab, root = pet.root, s = pet.escala, padre = root.parent;
+  const pos = root.position.clone(), ry = root.rotation.y, rs = root.scale.x;
+  const ocultos = (pet.adGrupos || []).filter((g) => g.visible); for (const g of ocultos) g.visible = false;
+  const g = new THREE.Group(); let url = '';
+  try {
+    // la foto se saca desde donde lo mirás en la casa (cada JBuddy queda girado a su manera)
+    const dir = new THREE.Vector3().subVectors(camera.position, pos); dir.y = 0; if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1); dir.normalize();
+    root.position.set(0, 0, 0); root.scale.setScalar(1); fotoScene.add(root); root.updateMatrixWorld(true);
+    d.build({ h: an.hU * s, w: an.wU * s, wc: an.wcU * s, zf: an.zU * s, H: A.H, zb: A.zb, R: pet.ancho * 0.5 }, g, []);
+    an.parent.getWorldScale(_s); g.position.copy(an.local); g.quaternion.copy(an.qInv); g.scale.setScalar(1 / (_s.x || 1));
+    an.parent.add(g); root.updateMatrixWorld(true);
+    // encuadre: de la punta del gorro al mentón
+    const top = an.parent.localToWorld(an.local.clone()), h = an.hU * s, w = Math.max(an.wU * s, h * 0.85);
+    const gb = new THREE.Box3().setFromObject(g, true), yTop = Math.max(gb.max.y, top.y), yBot = top.y - h * 1.02;
+    const R = Math.max(yTop - yBot, w * 1.1) * 0.5, c = new THREE.Vector3(top.x, (yTop + yBot) / 2, top.z);
+    fotoCam.position.copy(c).addScaledVector(dir, R / Math.tan(14 * Math.PI / 180)); fotoCam.position.y += R * 0.06; fotoCam.lookAt(c);
+    url = capturaFoto(128);
+  } catch (err) { console.warn('cara', err); }
+  an.parent.remove(g); liberar(g);
+  if (padre) padre.add(root); else fotoScene.remove(root);
+  root.position.copy(pos); root.rotation.y = ry; root.scale.setScalar(rs); root.updateMatrixWorld(true);
+  for (const o of ocultos) o.visible = true;
+  if (url) { caras[k] = url; lsSet(KEY_CARAS, JSON.stringify(caras)); }
+  return url;
 }
 async function sacarFoto(id, fase) {
   const e = mascota(id);
@@ -1481,21 +1531,22 @@ function irTab(t, forzar = false) {
 
 /* ====================== charla con tu JBuddy (texto + voz propia) ====================== */
 // tono por JBuddy: [con voz propia, con voz base]. Propia 1.0-1.15, base 1.15-1.45 (más agudos arriba, más graves abajo)
-const TONO_VOZ = {
-  morty: [1.06, 1.24], rick: [1.0, 1.15], steven: [1.08, 1.28], hello_kitty: [1.13, 1.42], cinnamoroll: [1.12, 1.4], marshmello: [1.03, 1.2], my_melody: [1.14, 1.43], messi: [1.05, 1.22],
-  mrbeast: [1.02, 1.18], mr_bean: [1.07, 1.26], tung_tung_sahur: [1.0, 1.16], keys: [1.04, 1.3], pusheen: [1.14, 1.44], gato_oiia: [1.15, 1.45], steve_minecraft: [1.0, 1.15], no_signal: [1.02, 1.21],
-  astronauta_pelado: [1.08, 1.27], astronauta_serio: [1.0, 1.14], astronauta_colorado: [1.1, 1.3], astronauta_lentes: [1.05, 1.2], astronauta_sonriente: [1.12, 1.38],
+const TONO_VOZ = { // la voz propia ya suena como el personaje: sólo un toque más aguda en los tiernos
+  morty: [1.04, 1.24], rick: [1.0, 1.15], steven: [1.06, 1.28], hello_kitty: [1.1, 1.42], cinnamoroll: [1.1, 1.4], marshmello: [1.0, 1.2], my_melody: [1.1, 1.43], messi: [1.0, 1.22],
+  mrbeast: [1.0, 1.18], mr_bean: [1.0, 1.26], tung_tung_sahur: [0.96, 1.16], keys: [1.06, 1.3], pusheen: [1.1, 1.44], gato_oiia: [1.14, 1.45], steve_minecraft: [1.0, 1.15], no_signal: [1.0, 1.21],
+  astronauta_pelado: [1.0, 1.16], astronauta_serio: [1.0, 1.14], astronauta_colorado: [1.02, 1.2], astronauta_lentes: [1.02, 1.2], astronauta_sonriente: [1.04, 1.24],
 };
 const chatH = []; // { r: 'u' | 'b', t, err? }
 let charlando = false, hablaGen = 0;
 function pintarCharla() {
   const p = $('#p-charla'), e = entrada(); if (!p || !e) return;
   if (!p.querySelector('.chatLog')) {
-    p.innerHTML = `<img class="robot" src="ui/iconos3/robot.png" alt=""><div class="cab"><h2><span id="chatTit"></span></h2></div><div class="chatLog" id="chatLog"></div><div class="chatSug" id="chatSug"></div><form class="chatIn" id="chatForm" autocomplete="off"><label class="caja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.500a2 2 0 0 1 2.800 0l1.200 1.200a2 2 0 0 1 0 2.800L9 20z" fill="currentColor" opacity=".9"/><path d="M4 20l4-1-3-3z" fill="currentColor"/></svg><input id="chatIn" type="text" maxlength="160" placeholder="Escribile a tu JBuddy" enterkeyhint="send"></label><button class="env bz" type="submit" id="chatBtn" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
+    p.innerHTML = `<div class="caraFondo"></div><img class="robot cara" id="chatCara" src="ui/iconos3/robot.png" alt=""><div class="cab"><h2><span id="chatTit"></span></h2></div><div class="chatLog" id="chatLog"></div><div class="chatSug" id="chatSug"></div><form class="chatIn" id="chatForm" autocomplete="off"><label class="caja"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.500a2 2 0 0 1 2.800 0l1.200 1.200a2 2 0 0 1 0 2.800L9 20z" fill="currentColor" opacity=".9"/><path d="M4 20l4-1-3-3z" fill="currentColor"/></svg><input id="chatIn" type="text" maxlength="160" placeholder="Escribile a tu JBuddy" enterkeyhint="send"></label><button class="env bz" type="submit" id="chatBtn" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h15M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form>`;
     $('#chatForm').addEventListener('submit', (ev) => { ev.preventDefault(); const i = $('#chatIn'); const t = i.value; i.value = ''; enviarCharla(t); });
     $('#chatSug').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b) { sfx('boton'); enviarCharla(b.textContent); } });
   }
   $('#chatTit').textContent = 'Charla con ' + e.nombre;
+  const cara = caraNavidad(); if (cara) $('#chatCara').src = cara;
   $('#chatIn').placeholder = 'Escribile a ' + e.nombre;
   $('#chatSug').innerHTML = ['Hola', '¿Cómo estás?', 'Contame un chiste', '¿Qué te gusta?'].map((t) => `<button class="btn chico cielo" type="button">${t}</button>`).join('');
   pintarChatLog();
@@ -1520,7 +1571,7 @@ async function enviarCharla(texto) {
   let resp = null;
   try {
     const c = new AbortController(), to = setTimeout(() => c.abort(), 25000);
-    const r = await fetch('api/charla', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ m: e.id, fase: e.fase, nombre: e.nombre, t: texto, h }), signal: c.signal });
+    const r = await fetch('api/charla', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ m: e.id, fase: e.fase, nombre: e.nombre, t: texto, h, e: { hambre: S.stats.hambre | 0, alegria: S.stats.alegria | 0, energia: S.stats.energia | 0, limpieza: S.stats.limpieza | 0 } }), signal: c.signal });
     clearTimeout(to); resp = await r.json();
   } catch (err) { resp = { error: String(err && err.message || err) }; }
   charlando = false; const bt = $('#chatBtn'); if (bt) bt.disabled = false;
@@ -1537,24 +1588,12 @@ async function enviarCharla(texto) {
 async function hablarPet(txt) {
   const e = entrada(), gen = ++hablaGen; if (!e || !P) return;
   const ms0 = Math.max(3200, txt.length * 70); decir(txt, ms0, true);
-  let buf = null, tipo = 'base';
-  if (S.ajustes.sonido) {
-    try {
-      const c = new AbortController(), to = setTimeout(() => c.abort(), 15000);
-      const r = await fetch('api/voz?m=' + encodeURIComponent(e.id) + '&t=' + encodeURIComponent(txt.slice(0, 240)), { signal: c.signal });
-      clearTimeout(to);
-      if (r.ok) { tipo = (r.headers.get('X-Voz') || 'base') === 'propia' ? 'propia' : 'base'; buf = await AC().decodeAudioData(await r.arrayBuffer()); }
-    } catch (err) { console.warn('[jbuddys] voz', err && err.message); }
-  }
+  let o = null;
+  if (S.ajustes.sonido && S.ajustes.voz !== false && Voz) { try { o = await Voz.vozDe(e.id, txt.slice(0, 220)); } catch (err) { console.warn('[jbuddys] voz', err && err.message); } }
   if (gen !== hablaGen) return;
-  const tono = (TONO_VOZ[e.id] || [1.08, 1.3])[tipo === 'propia' ? 0 : 1];
   let dur = Math.min(8, Math.max(1.6, txt.length * 0.06));
-  if (buf) {
-    const a = AC(); if (a.resume) a.resume();
-    const src = a.createBufferSource(); src.buffer = buf; src.playbackRate.value = tono;
-    const g = a.createGain(); g.gain.value = 1; src.connect(g).connect(a.destination); src.start();
-    dur = buf.duration / tono; if (Voz) Voz.duckPor(dur);
-  } else if (Voz && Voz.decir(txt, e.id)) { /* sin voz del servidor: habla voz.js */ } else if (S.ajustes.sonido) sfx('toque');
+  if (o) dur = Voz.sonar(o, e.id) || dur;
+  else if (Voz && Voz.decir(txt, e.id)) { /* sin voz del servidor: habla voz.js */ } else if (S.ajustes.sonido) sfx('toque');
   decir(txt, Math.max(ms0, dur * 1000 + 900), true);
   const pet = P;
   if (pet.clips && (pet.clips.hablar || pet.clips.saludar)) reproducir(pet.clips.hablar ? 'hablar' : 'saludar', { dur: Math.min(dur + 0.3, 8) });
