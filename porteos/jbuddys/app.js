@@ -6,7 +6,7 @@ import { MASCOTAS, mascota } from './mascotas.js';
 import { crearCasa, PAREDES, PISOS, miniatura, muestra } from './casa.js';
 import { crearPost } from './post.js';
 import { POOL, defT, crearExt } from './misiones.js';
-import { crearAdornos } from './adornos.js';
+import { crearAdornos, texturizarAdorno, ASIENTO, calzar } from './adornos.js';
 import { GESTOS, gestoSolo, GESTOS_TOQUE } from './gestos.js';
 import { COMIDAS, IDS_COMIDA, sondear as sondearComida, iconoHtml, modelo3D } from './comida.js';
 import { t as tr, IDIOMAS, VOZ_LANG, idiomaActual, iniciarIdioma, cambiarIdioma } from './idioma.js';
@@ -1056,6 +1056,8 @@ async function correrFotos() {
 const mesh = (geo, color, x = 0, y = 0, z = 0, mat) => { const m = new THREE.Mesh(geo, mat || T(color)); m.position.set(x, y, z); return m; };
 const brilloMat = (c) => new THREE.MeshBasicMaterial({ color: c });
 const gorroCasquete = (r, color, ang = 1.05) => new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, ang), T(color));
+const elipCab = (p) => p.e || { rx: p.w * 0.55, ry: p.h * 0.5, rz: p.w * 0.55, cy: -p.h * 0.5, cz: 0 }; // cabeza con pelo (ver medirCabeza)
+const gorroE = (p, color, ang = 1.1, inf = 1.04) => { const e = elipCab(p), m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, ang), typeof color === 'string' ? T(color) : color); m.position.set(0, e.cy, e.cz); m.scale.set(e.rx * inf, e.ry * inf, e.rz * inf); return m; };
 function picos(g, n, r, y, alto, ancho, colores) { // corona: picos en círculo
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
@@ -1086,14 +1088,18 @@ const ADORNOS = {
     g.add(mesh(new THREE.SphereGeometry(p.w * 0.1, 12, 10), '#ffe27a', -p.h * 0.1, p.h * 0.84, 0));
   } },
   gorra: { n: 'Gorra', slot: 'cab', precio: { plata: 100 }, build(p, g) {
-    const c = gorroCasquete(p.w * 0.56, '#4ba8e6', 1.1); c.position.y = -p.h * 0.5; g.add(c);
-    const v = mesh(new THREE.CylinderGeometry(p.w * 0.36, p.w * 0.36, p.h * 0.035, 20, 1, false, -Math.PI / 2, Math.PI), '#2a78b0', 0, p.h * 0.0, p.w * 0.42); v.rotation.x = 0.1; g.add(v);
-    g.add(mesh(new THREE.SphereGeometry(p.w * 0.05, 8, 6), '#ffffff', 0, p.h * 0.07, 0));
+    const e = elipCab(p), ang = 1.12, inf = 1.05; g.add(gorroE(p, '#4ba8e6', ang, inf));
+    const yb = e.cy + Math.cos(ang) * e.ry * inf, zb = e.cz + Math.sin(ang) * e.rz * inf; // borde de adelante del casquete: ahí nace la visera
+    const v = mesh(new THREE.CylinderGeometry(e.rx * 0.62, e.rx * 0.62, p.h * 0.035, 28, 1, false, -Math.PI / 2, Math.PI), '#2a78b0', 0, yb - p.h * 0.01, zb - e.rz * 0.12); v.scale.set(0.95, 1, 0.9); v.rotation.x = 0.16; g.add(v);
+    const gs = new THREE.Group(); gs.position.set(0, e.cy, e.cz); gs.scale.set(e.rx * inf * 1.006, e.ry * inf * 1.006, e.rz * inf * 1.006); g.add(gs);
+    for (let i = 0; i < 6; i++) { const cost = mesh(new THREE.TorusGeometry(1, 0.012, 4, 28, ang * 0.97), '#2f86c4'); cost.rotation.set(0, (i / 6) * Math.PI * 2, Math.PI / 2); gs.add(cost); } // costuras de los gajos
+    g.add(mesh(new THREE.SphereGeometry(p.w * 0.06, 10, 8), '#2a78b0', 0, e.cy + e.ry * inf, e.cz));
   } },
   gorro_lana: { n: 'Gorro de lana', slot: 'cab', precio: { plata: 90 }, build(p, g) {
-    const c = gorroCasquete(p.w * 0.57, '#ff7a59', 1.15); c.position.y = -p.h * 0.5; g.add(c);
-    const bd = mesh(new THREE.TorusGeometry(p.w * 0.46, p.h * 0.07, 8, 24), '#ffd0c2', 0, -p.h * 0.17, 0); bd.rotation.x = Math.PI / 2; g.add(bd);
-    g.add(mesh(new THREE.SphereGeometry(p.w * 0.13, 12, 10), '#ffffff', 0, p.h * 0.11, 0));
+    const e = elipCab(p), ang = 1.2, inf = 1.06; g.add(gorroE(p, '#ff7a59', ang, inf));
+    const yb = e.cy + Math.cos(ang) * e.ry * inf, rb = Math.sin(ang) * inf;
+    const bd = mesh(new THREE.TorusGeometry(e.rx * rb, p.h * 0.075, 10, 32), '#ffd0c2', 0, yb + p.h * 0.05, e.cz); bd.rotation.x = Math.PI / 2; bd.scale.y = e.rz / e.rx; g.add(bd); // doblez
+    g.add(mesh(new THREE.SphereGeometry(p.w * 0.15, 14, 12), '#ffffff', 0, e.cy + e.ry * inf + p.w * 0.08, e.cz));
   } },
   lazo_rosa: { n: 'Moñito', slot: 'cab', precio: { plata: 60 }, build(p, g) {
     const m = new THREE.Group(); m.position.set(p.w * 0.27, p.h * 0.02, p.w * 0.1); m.rotation.z = -0.25;
@@ -1101,7 +1107,7 @@ const ADORNOS = {
     m.add(mesh(new THREE.SphereGeometry(p.w * 0.07, 10, 8), '#ff3d8f')); g.add(m);
   } },
   orejas_gato: { n: 'Orejitas de gato', slot: 'cab', precio: { plata: 100 }, build(p, g) {
-    const band = mesh(new THREE.TorusGeometry(p.w * 0.5, p.h * 0.03, 6, 24, Math.PI), '#3b3350', 0, -p.h * 0.5, 0); g.add(band);
+    const e = elipCab(p), band = mesh(new THREE.TorusGeometry(e.rx * 1.05, p.h * 0.03, 8, 28, Math.PI), '#3b3350', 0, e.cy, e.cz - e.rz * 0.08); band.scale.y = e.ry / e.rx; band.rotation.x = -0.12; g.add(band);
     for (const sx of [-1, 1]) {
       const o = mesh(new THREE.ConeGeometry(p.w * 0.17, p.h * 0.36, 4), '#3b3350', sx * p.w * 0.3, p.h * 0.1, 0); o.rotation.z = -sx * 0.25; o.scale.z = 0.45; g.add(o);
       const i = mesh(new THREE.ConeGeometry(p.w * 0.1, p.h * 0.26, 4), '#ff9ec9', sx * p.w * 0.3, p.h * 0.08, p.w * 0.03); i.rotation.z = -sx * 0.25; i.scale.z = 0.3; g.add(i);
@@ -1137,7 +1143,8 @@ const ADORNOS = {
     picos(g, 5, p.w * 0.34, p.h * 0.1, p.h * 0.25, p.w * 0.09, '#ffc933');
   } },
   halo: { n: 'Aureola', slot: 'cab', precio: { oro: 15 }, build(p, g) {
-    const t = mesh(new THREE.TorusGeometry(p.w * 0.34, p.w * 0.04, 8, 28), '#fff3a0', 0, p.h * 0.34, 0, brilloMat('#fff0a0')); t.rotation.x = Math.PI / 2 - 0.12; g.add(t);
+    const t = mesh(new THREE.TorusGeometry(p.w * 0.36, p.w * 0.055, 12, 40), '#ffd54a', 0, p.h * 0.3, 0, T('#ffd54a', { emissive: '#ffb21a', emissiveIntensity: 0.9, metalness: 0.5, roughness: 0.25 })); t.rotation.x = Math.PI / 2 - 0.15; g.add(t);
+    const gl = mesh(new THREE.TorusGeometry(p.w * 0.36, p.w * 0.12, 8, 40), '#fff3a0', 0, p.h * 0.3, 0, brilloMat('#fff0a0')); gl.rotation.x = t.rotation.x; Object.assign(gl.material, { transparent: true, opacity: 0.35, depthWrite: false }); g.add(gl);
   } },
   corona_cristal: { n: 'Corona de cristal', slot: 'cab', precio: { rayos: 30 }, build(p, g) {
     g.add(mesh(new THREE.CylinderGeometry(p.w * 0.36, p.w * 0.32, p.h * 0.14, 24, 1, true), '#8ad3ff', 0, p.h * 0.02, 0, T('#8ad3ff', { side: THREE.DoubleSide })));
@@ -1194,7 +1201,7 @@ function medirCabeza(pts, f) {
   if (pts.length < 900) { // pocos vértices (cabezas de cubos): alcanza con la caja
     const b = new THREE.Box3(); for (let i = 0; i < pts.length; i += 3) b.expandByPoint(_p.set(pts[i], pts[i + 1], pts[i + 2]));
     const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
-    return { top: new THREE.Vector3(c.x, b.max.y, c.z), h: z.y, w: z.x, wc: z.x, zf: z.z / 2 };
+    return { top: new THREE.Vector3(c.x, b.max.y, c.z), h: z.y, w: z.x, wc: z.x, zf: z.z / 2, e: { rx: z.x * 0.53, ry: z.y * 0.53, rz: z.z * 0.53, cy: -z.y * 0.5, cz: 0 } };
   }
   const xs = [], ys = [], zs = []; for (let i = 0; i < pts.length; i += 3) { xs.push(pts[i]); ys.push(pts[i + 1]); zs.push(pts[i + 2]); }
   [xs, ys, zs].forEach((a) => a.sort((m, n) => m - n));
@@ -1210,7 +1217,17 @@ function medirCabeza(pts, f) {
   for (let i = 0; i < pts.length; i += 3) { if (Math.abs(pts[i + 1] - ye) < h * 0.16 && pts[i + 2] > cz + dz * 0.1) fr.push(pts[i]); if (pts[i + 1] > top - h * 0.22 && Math.abs(pts[i + 2] - cz) < dz * 0.35) tp.push(pts[i]); }
   const rango = (a) => { if (a.length < 12) return 0; a.sort((m, n) => m - n); return pct(a, 0.97) - pct(a, 0.03); };
   const wc = Math.min(w, rango(fr) || w), wt = Math.min(w, Math.max(w * 0.5, (rango(tp) || w) / 0.85));
-  return { top: new THREE.Vector3(cx, top, cz), h, w: wt, wc, zf: Math.max(0.02, zf - cz) };
+  // elipsoide que envuelve la parte de arriba de la cabeza CON pelo (gorros, cascos, vinchas): el 92 % de los vértices de arriba queda adentro
+  const cyE = ye - h * 0.04, ux = [], uz = [], ui = [];
+  for (let i = 0; i < pts.length; i += 3) if (pts[i + 1] > cyE) { ux.push(pts[i]); uz.push(pts[i + 2]); ui.push(i); }
+  let e = null;
+  if (ui.length > 30) {
+    ux.sort((m, n) => m - n); uz.sort((m, n) => m - n);
+    let rx = Math.max(w * 0.3, (pct(ux, 0.97) - pct(ux, 0.03)) / 2), rz = Math.max(dz * 0.3, (pct(uz, 0.97) - pct(uz, 0.03)) / 2), ry = Math.max(h * 0.3, top - cyE);
+    const czE = (pct(uz, 0.97) + pct(uz, 0.03)) / 2, q = ui.map((i) => Math.hypot((pts[i] - cx) / rx, (pts[i + 1] - cyE) / ry, (pts[i + 2] - czE) / rz)).sort((m, n) => m - n), k = Math.max(0.85, Math.min(1.35, pct(q, 0.92))) * 1.02;
+    e = { rx: rx * k, ry: ry * k, rz: rz * k, cy: cyE - top, cz: czE - cz };
+  }
+  return { top: new THREE.Vector3(cx, top, cz), h, w: wt, wc, zf: Math.max(0.02, zf - cz), e };
 }
 // objetos sin esqueleto: dónde está la cabeza dentro de su caja (fracciones x0,x1,y0,y1,z0,z1); el resto usa el tercio de arriba
 const CAB_OBJ = { pusheen: [0, 1, 0.35, 1, 0.45, 1], gato_oiia: [0.25, 0.75, 0.5, 1, 0.45, 1], keys: [0.1, 0.9, 0.62, 1, 0, 1] };
@@ -1229,7 +1246,8 @@ function calcularAnclas(pet) {
   } catch (e) { console.warn('anclas', e); }
   if (!M) M = { top: new THREE.Vector3(0, H, 0), h: H * 0.4, w: pet.ancho * 0.6, wc: pet.ancho * 0.6, zf: pet.raw.size.z * s * 0.4 };
   parent.getWorldQuaternion(_q);
-  A.cab = { parent, local: parent.worldToLocal(M.top.clone()), qInv: _q.clone().invert(), hU: M.h / s, wU: M.w / s, wcU: M.wc / s, zU: M.zf / s };
+  const E0 = M.e || { rx: M.w * 0.55, ry: M.h * 0.5, rz: M.w * 0.55, cy: -M.h * 0.5, cz: 0 };
+  A.cab = { parent, local: parent.worldToLocal(M.top.clone()), qInv: _q.clone().invert(), hU: M.h / s, wU: M.w / s, wcU: M.wc / s, zU: M.zf / s, eU: { rx: E0.rx / s, ry: E0.ry / s, rz: E0.rz / s, cy: E0.cy / s, cz: E0.cz / s } };
   // espalda: se engancha al "bob" (en metros), a media altura del cuerpo
   A.esp = { parent: pet.bob, local: new THREE.Vector3(), qInv: new THREE.Quaternion() };
   root.scale.setScalar(rs); root.updateMatrixWorld(true);
@@ -1250,9 +1268,11 @@ function refrescarAdornos(pet) {
   for (const id of S.adornos.puestos) {
     const d = ADORNOS[id]; if (!d) continue;
     const an = d.slot === 'esp' ? A.esp : d.slot === 'aura' ? A.aura : A.cab;
-    const p = { h: A.cab.hU * s, w: A.cab.wU * s, wc: A.cab.wcU * s, zf: A.cab.zU * s, H: A.H, zb: A.zb, R: pet.ancho * 0.5 };
+    const eU = A.cab.eU, p = { h: A.cab.hU * s, w: A.cab.wU * s, wc: A.cab.wcU * s, zf: A.cab.zU * s, H: A.H, zb: A.zb, R: pet.ancho * 0.5, e: eU && { rx: eU.rx * s, ry: eU.ry * s, rz: eU.rz * s, cy: eU.cy * s, cz: eU.cz * s } };
     const g = new THREE.Group(); g.name = 'adorno_' + id;
     d.build(p, g, pet.adAnim);
+    if (ASIENTO[id]) calzar(THREE, p, g, ASIENTO[id], T); // el sombrero se calza en la cabeza con pelo (talle y altura)
+    texturizarAdorno(THREE, id, g);
     an.parent.getWorldScale(_s);
     g.position.copy(an.local); g.quaternion.copy(an.qInv); g.scale.setScalar(1 / (_s.x || 1));
     an.parent.add(g); pet.adGrupos.push(g);
@@ -1276,7 +1296,7 @@ async function pedirThumbsAdornos() {
     for (const id of Object.keys(ADORNOS)) {
       if (thumbAd[id]) continue;
       const d = ADORNOS[id], g = new THREE.Group(), an = [];
-      d.build({ h: 1, w: 1, wc: 1, zf: 0.42, H: 2.2, zb: 0.3, R: 0.55 }, g, an); for (const a of an) if (a.f) try { a.f(0.6, a.obj); } catch {}
+      d.build({ h: 1, w: 1, wc: 1, zf: 0.42, H: 2.2, zb: 0.3, R: 0.55 }, g, an); texturizarAdorno(THREE, id, g); for (const a of an) if (a.f) try { a.f(0.6, a.obj); } catch {}
       thumbAd[id] = fotoDe(g, { out: 112, rotY: d.slot === 'esp' ? Math.PI : 0.5, rotX: 0.2 });
       if (tabActual === 'tienda') pintarTienda(true);
       await wait(30);
@@ -2329,7 +2349,7 @@ function thumbUno(id) { // miniatura 3D de un solo adorno (sin esperar a que se 
   if (thumbAd[id]) return thumbAd[id];
   try {
     const d = ADORNOS[id], g = new THREE.Group(), an = [];
-    d.build({ h: 1, w: 1, wc: 1, zf: 0.42, H: 2.2, zb: 0.3, R: 0.55 }, g, an); for (const a of an) if (a.f) try { a.f(0.6, a.obj); } catch {}
+    d.build({ h: 1, w: 1, wc: 1, zf: 0.42, H: 2.2, zb: 0.3, R: 0.55 }, g, an); texturizarAdorno(THREE, id, g); for (const a of an) if (a.f) try { a.f(0.6, a.obj); } catch {}
     return (thumbAd[id] = fotoDe(g, { out: 112, rotY: d.slot === 'esp' ? Math.PI : 0.5, rotX: 0.2 }));
   } catch { return ''; }
 }
@@ -3108,7 +3128,7 @@ async function main() {
 if (TEST || Q.get('dbg')) window.__jb = {
   get S() { return S; }, get P() { return P; }, subirHab, irTab, jugar, iniciarBano, enjuagar, dormir, despertar, evolucion, cinematica, decir, nuevoHuevo, comprarAd: (id) => tiendaAcc.comprarAd({ id }), equipar, desequipar, lanzarJuego, abrirJuegos, comerAnim, casa, renderer, post,
   pedirFoto, repetirVoz, gesto, pose: (n, u) => { if (gesto(n)) { P.gesto.t = u * GESTOS[n].dur; P.gesto.pausa = true; P.gesto.ev = 99; } }, gestos: () => Object.keys(GESTOS), cara: (n, gorro) => caraNavidad(n, gorro), evento, asegurarTareas, darXP, armarCap, alMaximo, pintarAlbum, pintarHUD, cargarPet, confeti, reclamar, anim, cola: colaEv, sfx, aplicarDeco, aplicarLuz, tickStats, abrirRegalo, bajarServidor, ADORNOS, refrescarAdornos,
-  clips: () => Object.keys(P.clips), get cam() { return camera; }, get scene() { return scene; }, get rect() { return P && P.rect; }, esp: espuma, asegurarCuenta, 
+  clips: () => Object.keys(P.clips), get ADORNOS() { return ADORNOS; }, get cam() { return camera; }, get scene() { return scene; }, get rect() { return P && P.rect; }, esp: espuma, asegurarCuenta, 
   subirYa: async () => { syncPend = true; await subir(); },
   corregirBrazos: (dt) => corregirBrazos(P, dt, true), reproducir, detenerClip,
   medirBrazos: () => (P && P.idle && P.idle.sonda ? medirBrazos(P.idle.sonda, P.model) : null), // prueba: penetración (unid. del modelo) de [brazo izq, brazo der] en el torso
