@@ -22,3 +22,7 @@ Uso personal y sin fines de lucro. Los personajes son de sus dueños (ver CREDIT
 - Entrar con Google es obligatorio (la misma página de Google que JXMod, `/api/cuenta/entrar?p=jb`). `/jb/api/google` ata la cuenta
   de Google a un dueño de JBuddys: si ya tenía, vuelve su mascota; si no, se le ata la partida de ese aparato o una nueva. Cada
   aparato tiene su token (`jb_tokens`). En Ajustes está «Salir».
+- Sin login: `rezona/sin_login/index.html` abre `/jb/?sl=1` (no pide Google; la mascota queda en el aparato y en el servidor con su
+  código). Los dos HTML son sólo la puerta: el juego vive en el servidor, así que todo lo que se agrega o se saca se ve solo, sin
+  volver a subir el archivo a Rezona.
+- Portada 9:16 para Rezona: `rezona/portada_9x16.jpg` (1080 × 1920, captura del juego + caritas de los JBuddys).

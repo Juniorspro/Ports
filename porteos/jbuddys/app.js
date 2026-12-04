@@ -3053,6 +3053,7 @@ async function main() {
     if (!enRezona()) { bloqueoFuera(); ocultarSplash(); return; }
     const c = cuentaGuardada();
     if (c) { S = cargarLocal(); if (!S || !S.mascota) { const r = await restaurarDelServidor(); if (r) S = r; } if (S) S.cuenta = { codigo: c.codigo, token: c.token }; }
+    else if (Q.get('sl') === '1') { S = cargarLocal(); if (!S) { const r = await restaurarDelServidor(); if (r) S = r; } }   // (sin login: la cuenta anónima de este aparato)
     else { const g = await entrarGoogle(); S = partidaDe(g); if (!S) { S = estadoNuevo(); S.cuenta = { codigo: g.codigo, token: g.token }; } guardar(); programarSync(); }
   }
   if (!S) S = estadoNuevo();
