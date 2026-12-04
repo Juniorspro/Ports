@@ -21,6 +21,9 @@ SZ_PAYPAL_MODO = "live"
 # comprobar que los pedidos vienen de Discord); el token y el código de admin van como secretos
 DISCORD_APP_ID = "1573885959752253521"
 DISCORD_PUBLIC_KEY = "cd809ee1c5327d141d9cd636a1355ce0d77668bffd170ead0c29cae0726abd80"
+# JBuddyX (jbuddyx.js): la otra aplicación de Discord, la de las misiones de JBuddys. Su clave pública no es secreta; el token va
+# como secreto: wrangler secret put JBUDDYX_TOKEN
+JBUDDYX_PUBLIC_KEY = "07d86c26772d8c4ab864946a324dddace4a1d89e84c68732810e9f54c4435b41"
 
 [[d1_databases]]
 binding = "DB"
@@ -58,6 +61,15 @@ new_sqlite_classes = ["PuertaDiscord"]
 [[migrations]]
 tag = "puerta-2"
 renamed_classes = [{ from = "PuertaDiscord", to = "PuertaJX" }]
+
+# la puerta de JBuddyX (jbuddyx_puerta.js): su propio Durable Object, con su propio token, para leer mensajes y reacciones
+[[durable_objects.bindings]]
+name = "JB_PUERTA"
+class_name = "PuertaJB"
+
+[[migrations]]
+tag = "jb-puerta-1"
+new_sqlite_classes = ["PuertaJB"]
 
 # la versión subida (la puerta la compara con la suya)
 [version_metadata]

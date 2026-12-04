@@ -20,6 +20,8 @@ import { legalRutas } from './legal.js';
 import { panelRutas } from './panel.js';
 import { discordRutas, discordCron } from './discord.js';
 export { PuertaJX } from './discord_puerta.js';   // (la conexión fija de JXBot con Discord, para el chat normal)
+import { jbxRutas, jbxCron } from './jbuddyx.js';   // JBuddyX (misiones de JBuddys en Discord)
+export { PuertaJB } from './jbuddyx_puerta.js';   // (su conexión fija con Discord: mensajes y reacciones)
 // la comunidad de Stickerazo (la otra app del repo) vive acá, en /sz, con sus propias tablas «sz_»
 import { stickerazoRutas } from '../../stickerazo/servidor/worker.js';
 // (los correos de JXMod salen por el SMTP de Gmail: correo.js necesita la conexión TCP de los Workers, que sólo existe acá)
@@ -480,6 +482,8 @@ export default {
     // JBuddys (porteos/jbuddys): la app de las mascotas y su estado, para que JXMod las lea con un código
     { const p = new URL(req.url).pathname; if (p === '/jb/api/charla' || p === '/jb/api/voz') { if (req.method === 'OPTIONS') return new Response(null, { headers: { ...CORS, 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS' } }); try { return await jbIA(req, env, p.slice(8)); } catch (e) { return json({ error: 'error' }, 500); } }
       if (p === '/jb' || p.startsWith('/jb/')) return jbuddysRutas(req, env, ctx); }
+    // JBuddyX (jbuddyx.js): sus interacciones también vienen firmadas por Discord
+    { const p = new URL(req.url).pathname; if (p.startsWith('/api/jbx/')) { try { return await jbxRutas(req, env, new URL(req.url), p, ctx); } catch (e) { return new Response('error', { status: 500 }); } } }
     // el bot de Discord de JXApps (discord.js): Discord firma cada pedido; va antes que el resto (sin CORS ni huella)
     { const p = new URL(req.url).pathname; if (p.startsWith('/api/discord/')) { try { return await discordRutas(req, env, new URL(req.url), p, ctx); } catch (e) { return new Response('error', { status: 500 }); } } }
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -730,5 +734,5 @@ export default {
     }
   },
   // cada 10 minutos (wrangler.toml, [triggers]): el bot de Discord avisa versiones nuevas y respuestas del panel
-  async scheduled(ev, env, ctx) { ctx.waitUntil(discordCron(env).catch((e) => console.error('cron discord', e))); ctx.waitUntil(misionesCron(env).catch((e) => console.error('cron misiones', e))); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(discordCron(env).catch((e) => console.error('cron discord', e))); ctx.waitUntil(misionesCron(env).catch((e) => console.error('cron misiones', e))); ctx.waitUntil(jbxCron(env).catch((e) => console.error('cron jbuddyx', e))); },
 };
