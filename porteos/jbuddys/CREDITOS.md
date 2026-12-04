@@ -13,3 +13,34 @@
 - `ui/iconos/*.png` (20, versión sin adornos navideños), `comida/*.png` (12 íconos) — generados con Rezona Lab (propios).
 - `comida/*.glb` (12 modelos de comida) y `casa/{sofa,estante,lampara,planta,baul,cama}.glb` — generados con Rezona Lab (propios), achicados con una herramienta propia (sólo textura de color en JPEG).
 - astronautas (`glb/astronauta_*.glb`, 5 JBuddys mini): del dueño (repo te-quiero-mucho), achicados con herramienta propia.
+
+## Música (diciembre): temas de Kevin MacLeod
+- Todos los temas son de Kevin MacLeod (incompetech.com), licencia Creative Commons Attribution 4.0 (CC BY 4.0), bajados de incompetech.com, recodificados a 96 kbps estéreo y recortados a un loop corto con fundido. Atribución exacta (se muestra también en Ajustes, "Créditos de música"): `"<Título>" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License http://creativecommons.org/licenses/by/4.0/`.
+- Los reproduce `musica.js` (carga perezosa, crossfade); los de la cinemática los reproduce `cine.js`. Sin otros temas de terceros: sólo Kevin MacLeod.
+- Voces (`voz.js`): speechSynthesis del navegador o un balbuceo propio sintetizado con WebAudio; no usa grabaciones ni imita a ninguna persona.
+
+| Tema | Archivo (musica/) | Dónde suena |
+|---|---|---|
+| "Happy Bee" | carga.mp3 | Pantalla de carga |
+| "Easy Lemon" | casa.mp3 | Casa de día |
+| "Dreamy Flashback" | casa_noche.mp3 | Casa de noche (mientras duerme) |
+| "Local Forecast - Elevator" | tienda.mp3 | Tienda |
+| "Enchanted Valley" | album.mp3 | Álbum |
+| "Pixel Peeker Polka - faster" | atrapa.mp3 | Minijuego: Atrapá la comida |
+| "Bit Shift" | carrera.mp3 | Minijuego: Carrera de vereda |
+| "Newer Wave" | saltos.mp3 | Minijuego: Salto a las nubes |
+| "Video Dungeon Crawl" | memoria.mp3 | Minijuego: Memoria pixel |
+| "Bossa Antigua" | pesca.mp3 | Minijuego: Pesca en el lago |
+| "Spazzmatica Polka" | galletitas.mp3 | Minijuego: Tren de galletitas |
+| "Monkeys Spinning Monkeys" | topos.mp3 | Minijuego: Tocá los bichitos |
+| "Fun in a Bottle" | bolos.mp3 | Minijuego: Bolos de juguete |
+| "Merry Go" | aro.mp3 | Minijuego: Embocá la pelota |
+| "Life of Riley" | torre.mp3 | Minijuego: Torre de bloques |
+| "Frost Waltz" | trineo.mp3 | Minijuego: Bajada en trineo |
+| "Sneaky Snitch" | golf.mp3 | Minijuego: Mini golf en casa |
+| "Fluffing a Duck" | burbujas.mp3 | Minijuego: Reventá burbujas |
+| "Run Amok" | esquiva.mp3 | Minijuego: Esquivá la lluvia |
+| "Pamgaea" | equilibrio.mp3 | Minijuego: Equilibrio |
+| "Hyperfun" | aparece.mp3 | Cinemática: cuando aparece el huevo |
+| "Carefree" | caminata.mp3 | Cinemática: la caminata |
+| "Mining by Moonlight" | misterio.mp3 | Cinemática: la caja y el misterio |

@@ -108,13 +108,17 @@ function texZocalo(p) { // panelado de madera pintada (2 m x 1 m por repetición
   for (let i = 0; i < 1800; i++) { g.fillStyle = `rgba(${rng() < 0.5 ? '255,255,255' : '50,40,20'},${ra(rng, 0.02, 0.05)})`; g.fillRect(rng() * W, rng() * H, ra(rng, 1, 7), 1); }
   return { map: tex(c, { rep: [4.5, 1] }), bump: tex(cb, { srgb: false, rep: [4.5, 1] }) };
 }
-function texMadera(base, rep = [1, 1]) {
+const _cacheTex = new Map();
+const unica = (k, f) => { if (!_cacheTex.has(k)) _cacheTex.set(k, f()); return _cacheTex.get(k); }; // una sola textura por tipo: antes cada mueble dibujaba y subía a la GPU la suya
+function texMadera(base, rep = [1, 1]) { return unica('mad' + base + rep, () => texMaderaN(base, rep)); }
+function texMaderaN(base, rep = [1, 1]) {
   const S = 256, rng = mulberry(77), [c, g] = canvas(S, S), [cb, gb] = canvas(S, S);
   g.fillStyle = base; g.fillRect(0, 0, S, S); gb.fillStyle = '#9a9a9a'; gb.fillRect(0, 0, S, S);
   for (let k = 0; k < 70; k++) { const y = rng() * S, a = ra(rng, 0.5, 4), f = ra(rng, 0.01, 0.04), p0 = rng() * 6; g.strokeStyle = rng() < 0.7 ? `rgba(60,35,15,${ra(rng, 0.05, 0.14)})` : `rgba(255,235,200,${ra(rng, 0.04, 0.09)})`; g.lineWidth = ra(rng, 0.7, 2); g.beginPath(); for (let x = 0; x <= S; x += 8) { const yy = y + Math.sin(x * f + p0) * a; x ? g.lineTo(x, yy) : g.moveTo(x, yy); } g.stroke(); gb.strokeStyle = 'rgba(0,0,0,.18)'; gb.lineWidth = 1; gb.beginPath(); for (let x = 0; x <= S; x += 8) { const yy = y + Math.sin(x * f + p0) * a; x ? gb.lineTo(x, yy) : gb.moveTo(x, yy); } gb.stroke(); }
   return { map: tex(c, { rep }), bump: tex(cb, { srgb: false, rep }) };
 }
-function texTela() { // trama tenue para sofá, cama y almohadones
+function texTela() { return unica('tela', texTelaN); }
+function texTelaN() { // trama tenue para sofá, cama y almohadones
   const S = 128, rng = mulberry(5), [cb, g] = canvas(S, S);
   g.fillStyle = '#808080'; g.fillRect(0, 0, S, S);
   for (let y = 0; y < S; y += 4) for (let x = 0; x < S; x += 4) { const v = 110 + Math.floor(rng() * 40); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 3, 3); }
@@ -193,6 +197,22 @@ function texSombraLuz() { // mancha de luz de la ventana sobre el piso
 }
 function texGlow() { const [c, g] = canvas(128, 128); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,230,170,.85)'); r.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return tex(c); }
 function texLibros() { return null; }
+// manchas de oclusión ambiental: sombra suave que "apoya" cada mueble en el piso (la sombra del sol casi no se ve desde la cámara frontal)
+function texAO(tipo) {
+  return unica('ao' + tipo, () => {
+    const S = 256, [c, g] = canvas(S, S); g.clearRect(0, 0, S, S);
+    if (tipo === 'rect') { // rectángulo redondeado difuso (shadowBlur: anda en todos los navegadores, a diferencia de ctx.filter)
+      g.shadowColor = 'rgba(38,20,26,1)'; g.shadowBlur = 38; g.shadowOffsetX = S * 2; g.fillStyle = '#000';
+      const r = 18, x = 40 - S * 2, y = 40, w = 176, h = 176; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill(); g.fill();
+    } else { // mancha redonda: núcleo oscuro y caída suave
+      const r = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); r.addColorStop(0, 'rgba(38,20,26,.95)'); r.addColorStop(0.45, 'rgba(38,20,26,.62)'); r.addColorStop(0.8, 'rgba(38,20,26,.14)'); r.addColorStop(1, 'rgba(38,20,26,0)'); g.fillStyle = r; g.fillRect(0, 0, S, S);
+    }
+    return tex(c);
+  });
+}
+function texDegrade(a0, a1, vert = true) { // degradé de alfa para rincones (piso junto a la pared, pared junto al techo)
+  return unica('deg' + a0 + a1 + vert, () => { const [c, g] = canvas(vert ? 4 : 256, vert ? 256 : 4), gd = vert ? g.createLinearGradient(0, 0, 0, 256) : g.createLinearGradient(0, 0, 256, 0); for (let i = 0; i <= 8; i++) { const t = i / 8, e = t * t * (3 - 2 * t); gd.addColorStop(t, `rgba(38,20,26,${(a0 + (a1 - a0) * e).toFixed(3)})`); } g.fillStyle = gd; g.fillRect(0, 0, 256, 256); return tex(c); });
+}
 
 /* ---------- materiales ---------- */
 function M(color, o = {}) {
@@ -357,23 +377,25 @@ function crearTelescopio() {
 
 /* ====================================== la casa ====================================== */
 export function crearCasa({ scene, renderer, mobile = false }) {
+  performance.mark && performance.mark('casa-ini');
   ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const raiz = new THREE.Group(); scene.add(raiz);
   const E = { raiz, pared: 'crema', piso: 'madera', ext: {}, glb: {}, f: 1 };
 
   /* luces: hemisferio + sol cálido con sombras suaves + relleno frío desde la ventana */
   // luz de juego móvil: principal cálida (con sombras) + relleno suave del otro lado + dos contornos (rim) detrás que recortan la silueta
-  const hemi = new THREE.HemisphereLight(0xfff4e6, 0xd8b892, 0.9);
-  const key = new THREE.DirectionalLight(0xffe2bd, 2.0);
-  key.position.set(-1.3, 4.0, 5.6); key.target.position.set(0, 0.6, 0);
-  key.castShadow = true; key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.03; key.shadow.radius = 4;
+  const hemi = new THREE.HemisphereLight(0xfff4e6, 0xd8b892, 0.72);
+  const key = new THREE.DirectionalLight(0xffe2bd, 2.45);
+  key.position.set(-2.6, 4.0, 4.4); key.target.position.set(0, 0.6, 0); // más de costado: las sombras de los muebles caen hacia el costado y se ven (antes, de frente, quedaban tapadas por el propio mueble)
+  const MAPA = mobile ? 1024 : 2048;
+  key.castShadow = true; key.shadow.mapSize.set(MAPA, MAPA); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.03; key.shadow.radius = 4;
   Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 3.2, bottom: -1.6, near: 1, far: 14 }); key.shadow.camera.updateProjectionMatrix();
-  const fill = new THREE.DirectionalLight(0xfff0e4, 1.15); fill.position.set(2.6, 1.5, 5.0); fill.target.position.set(0, 0.8, 0.3); // relleno: levanta la sombra de la cara sin lavarla
+  const fill = new THREE.DirectionalLight(0xfff0e4, 1.0); fill.position.set(2.6, 1.5, 5.0); fill.target.position.set(0, 0.8, 0.3); // relleno: levanta la sombra de la cara sin lavarla
   const rim = new THREE.DirectionalLight(0xcfe4ff, 1.2); rim.position.set(2.4, 2.6, -3.0); rim.target.position.set(0, 0.9, 0.35); // contorno frío, derecha
   const rim2 = new THREE.DirectionalLight(0xffd8c2, 0.9); rim2.position.set(-2.6, 2.2, -3.0); rim2.target.position.set(0, 0.9, 0.35); // contorno cálido, izquierda
-  const luna = new THREE.DirectionalLight(0x8fa6e8, 0); luna.position.set(0.5, 3, -3); luna.target.position.set(0, 1, 0);
   const lampL = new THREE.PointLight(0xffc98a, 0, 6, 2);
-  raiz.add(hemi, key, key.target, fill, fill.target, rim, rim.target, rim2, rim2.target, luna, luna.target, lampL);
+  raiz.add(hemi, key, key.target, fill, fill.target, rim, rim.target, rim2, rim2.target, lampL);
+  renderer.shadowMap.autoUpdate = false; // el mapa de sombras NO se recalcula cada cuadro: sólo cuando se mueve la mascota (E.sombra) o cambia la casa (E.sombraSucia)
 
   /* paredes */
   const matPared = M('#ffffff', { rough: 0.95, env: 0.2 }), matZoc = M('#ffffff', { rough: 0.6, env: 0.3 });
@@ -412,6 +434,21 @@ export function crearCasa({ scene, renderer, mobile = false }) {
   const glowL = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: texGlow(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0 }));
   glowL.position.set(0, 1.47, 0.12); lamp.add(glowL);
   lampL.position.set(1.72, 1.45, -1.3);
+
+  /* oclusión ambiental barata: manchas suaves bajo cada mueble + rincones oscuros (3 texturas chicas, ~14 quads) */
+  const matAO = (map, op) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: op, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const aoPlano = (tipo, x, z, w, d, op, rot = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), matAO(texAO(tipo), op)); m.rotation.set(-Math.PI / 2, 0, rot); m.position.set(x, 0.0145, z); m.renderOrder = 2; raiz.add(m); return m; };
+  E.ao = {
+    sofa: aoPlano('rect', 0.82, -1.36, 2.6, 1.45, 0.8), estante: aoPlano('rect', -1.12, -1.55, 1.55, 0.8, 0.75), baul: aoPlano('rect', 1.0, 0.62, 1.35, 1.0, 0.72, 0.35),
+    cama: aoPlano('blob', -0.5, -0.15, 1.8, 1.8, 0.8), puf: aoPlano('blob', -1.2, 0.3, 0.9, 0.9, 0.7), pelota: aoPlano('blob', 0.55, 1.2, 0.46, 0.46, 0.7), planta: aoPlano('blob', -1.62, -1.2, 0.8, 0.8, 0.7),
+    lampara: aoPlano('blob', 1.72, -1.55, 0.7, 0.7, 0.65), cactus: aoPlano('blob', -0.4, -1.6, 0.5, 0.5, 0.65), telescopio: aoPlano('blob', -1.9, -0.7, 1.0, 1.0, 0.45),
+  };
+  { // rincón de piso con pared y rincón de pared con el techo (la cámara no ve más arriba de ~y 3,9)
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.95), matAO(texDegrade(0.62, 0, true), 1)); p.rotation.x = -Math.PI / 2; p.position.set(0, 0.0135, -1.9 + 0.475); p.renderOrder = 2; raiz.add(p);
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.9), matAO(texDegrade(0.5, 0, true), 1)); t.position.set(0, 3.55 + 0.95 + 0.0, -1.893); t.renderOrder = 2; raiz.add(t);
+    const z = new THREE.Mesh(new THREE.PlaneGeometry(9, 0.55), matAO(texDegrade(0, 0.5, true), 1)); z.position.set(0, 1.03 + 0.275, -1.862); z.renderOrder = 2; raiz.add(z); // sombra de la moldura del zócalo sobre la pared
+    E.aoRincon = [p, t, z];
+  }
 
   /* pared / piso (propios o los de casa/pared.jpg y casa/piso.jpg si existen) */
   function ponerPared(id) {
@@ -474,7 +511,22 @@ export function crearCasa({ scene, renderer, mobile = false }) {
       const g = E.deco[k]; const gl = E.glb[nm];
       if (gl) { gl.propio.visible = false; gl.w.visible = on; } else g.visible = on;
     }
-    E.luz(E.f);
+    for (const k in E.ao) if (E.deco[k]) E.ao[k].visible = c.tengo.includes(k) && !c.off.includes(k);
+    E.luz(E.f); sucia = true;
+  };
+
+  /* sombras: el mapa se recalcula sólo cuando hace falta */
+  let sucia = true, acc = 99, nivelSombra = 0;
+  E.sombraSucia = () => { sucia = true; };
+  E.sombra = (dt, dinamico) => { // dinamico: la mascota se está moviendo (si no, su pose casi no cambia: se actualiza mucho menos)
+    acc += dt;
+    const iv = nivelSombra ? (dinamico ? 0.048 : 0.17) : (dinamico ? 0.031 : 0.1);
+    if (sucia || acc >= iv) { renderer.shadowMap.needsUpdate = true; acc = 0; sucia = false; }
+  };
+  E.calidadSombra = (n) => { // 0: completa; 1: mapa a la mitad y menos actualizaciones (calidad adaptativa)
+    nivelSombra = n; const t = n ? MAPA / 2 : MAPA;
+    if (key.shadow.mapSize.x !== t) { key.shadow.mapSize.set(t, t); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }
+    sucia = true;
   };
 
   /* día / noche (f: 1 = día, 0 = noche) */
@@ -482,9 +534,10 @@ export function crearCasa({ scene, renderer, mobile = false }) {
   E.luz = (f) => {
     E.f = f; const lampOn = !E.estado || (E.estado.tengo.includes('lampara') && !E.estado.off.includes('lampara'));
     const dia = f > 0.6, k = f;
-    hemi.intensity = lerp(0.2, 0.9, k); hemi.color.set(dia ? 0xfff4e6 : 0x8e9bd0);
-    key.intensity = lerp(0.12, 2.0, k); key.color.set(dia ? 0xffe2bd : 0x7f90d8);
-    fill.intensity = lerp(0.25, 1.15, k); rim.intensity = lerp(0.35, 1.2, k); rim2.intensity = lerp(0.2, 0.9, k); luna.intensity = lerp(0.8, 0, k);
+    hemi.intensity = lerp(0.2, 0.72, k); hemi.color.set(dia ? 0xfff4e6 : 0x8e9bd0);
+    key.intensity = lerp(0.12, 2.45, k); key.color.set(dia ? 0xffe2bd : 0x7f90d8);
+    fill.intensity = lerp(0.25, 1.0, k); rim2.intensity = lerp(0.2, 0.9, k);
+    rim.intensity = lerp(1.15, 1.2, k); rim.color.set(dia ? 0xcfe4ff : 0x9fb4f0); // de noche el contorno hace también de luz de luna (antes era una luz aparte)
     lampL.intensity = lampOn ? lerp(11, 0, k * k) : 0; lampL.color.set(0xffc98a);
     glowL.material.opacity = lampOn ? lerp(0.9, 0.0, Math.min(1, k * 1.6)) : 0;
     const ba = lamp.getObjectByName('bulbo'), pant = lamp.getObjectByName('pantalla');
@@ -502,6 +555,17 @@ export function crearCasa({ scene, renderer, mobile = false }) {
     pts.geometry.attributes.position.needsUpdate = true;
     const pl = E.estante.userData.plantas; if (pl) for (const p of pl) { const hj = p.userData.hojas; if (hj) hj.rotation.z = Math.sin(t * 1.2) * 0.01; }
   };
+  // compila los shaders en paralelo (sin trabar el hilo principal) y sube las texturas de a 2 por cuadro, antes del primer dibujo
+  const subidas = new Set();
+  E.precalentar = (cam) => {
+    try { if (renderer.compileAsync) renderer.compileAsync(scene, cam).catch(() => {}); } catch (e) { /* se compila en el primer dibujo */ }
+    const cola = [];
+    raiz.traverse((o) => { if (o.visible !== false && o.material) for (const m of [].concat(o.material)) for (const k in m) { const v = m[k]; if (v && v.isTexture && !subidas.has(v)) { subidas.add(v); cola.push(v); } } });
+    const paso = () => { for (let i = 0; i < 2 && cola.length; i++) { try { renderer.initTexture(cola.shift()); } catch (e) { cola.length = 0; } } if (cola.length) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+    return cola.length;
+  };
+  performance.mark && performance.mark('casa-lista');
   E.contar = () => { let n = 0, tri = 0; raiz.traverse((o) => { if ((o.isMesh || o.isPoints) && o.visible !== false) { let v = true, p = o; while (p) { if (p.visible === false) v = false; p = p.parent; } if (v) { n++; const g = o.geometry; const idx = g.index ? g.index.count : g.attributes.position.count; tri += (idx / 3) * (o.isInstancedMesh ? o.count : 1); } } }); return { mallas: n, triangulos: Math.round(tri) }; };
   return E;
 }

@@ -10,4 +10,5 @@ Uso personal y sin fines de lucro. Los personajes son de sus dueños (ver CREDIT
 - `cine.js`: la intro y la cinemática 3D en primera persona.
 - `mascotas.js`: el catálogo (21 mascotas × 3 fases, en `glb/`).
 - `img/p1..p6.jpg`: los paneles de la intro (generados con IA para este proyecto).
-- `musica/`: temas de Kevin MacLeod (CC BY 4.0).
+- `musica/`: temas de Kevin MacLeod (CC BY 4.0), uno por lugar y por minijuego (ver CREDITOS.md).
+- `musica.js`: reproductor (crossfade, volumen, ducking, carga perezosa). `voz.js`: la voz de los JBuddys (speechSynthesis en español o balbuceo propio con WebAudio).

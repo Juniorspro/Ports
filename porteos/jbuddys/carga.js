@@ -284,6 +284,7 @@ function iniciarEscena() {
   const bucle = () => {
     if (muerto) return;
     const n = performance.now(), dt = Math.min(0.05, (n - ult) / 1000); ult = n;
+    if (document.hidden) { requestAnimationFrame(bucle); return; } // pestaña oculta: no se dibuja
     try { animar(R, dt); } catch (e) { console.warn('[carga] anim', e && e.message); }
     requestAnimationFrame(bucle);
   };

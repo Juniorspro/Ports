@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MASCOTAS, mascota } from './mascotas.js';
 import { crearCasa, PAREDES, PISOS } from './casa.js';
 import { crearPost } from './post.js';
+import { POOL, defT, crearExt } from './misiones.js';
 import { COMIDAS, IDS_COMIDA, sondear as sondearComida, iconoHtml, modelo3D } from './comida.js';
 
 /* ====================== utilidades ====================== */
@@ -329,20 +330,29 @@ const SFX = {
   rec: () => tono(880, 0.09, { tipo: 'triangle', vol: 0.12 }),
 };
 const sfx = (n) => { if (S && !S.ajustes.sonido) return; try { SFX[n](); } catch { /* sin audio */ } };
-let musica = null, hayGesto = false, pausaMusica = false;
-function actualizarMusica() {
-  if (!S) return;
-  if (!musica) { musica = new Audio('musica/casa.mp3'); musica.loop = true; musica.volume = 0.2; musica.preload = 'auto'; }
-  const quiere = S.ajustes.musica && hayGesto && !document.hidden && !pausaMusica;
-  if (quiere) { const p = musica.play(); if (p && p.catch) p.catch(() => {}); } else musica.pause();
+// música (musica.js) y voz (voz.js): módulos aparte que se cargan sin frenar el arranque; cada mp3 se pide recién cuando suena su tema
+let Mus = null, MusMod = null, Voz = null, hayGesto = false, pausaMusica = false, temaJuego = null, enCarga = true;
+function temaMusica() {
+  if (pausaMusica) return null; // cinemática: suena la música propia de cine.js
+  if (temaJuego) return temaJuego; // minijuego: el tema se llama como el id de juegos/indice.js
+  if (enCarga) return 'carga';
+  if (S.stats.dormido) return 'casa_noche';
+  return tabActual === 'tienda' ? 'tienda' : tabActual === 'album' ? 'album' : 'casa';
 }
+function actualizarMusica() {
+  if (!Mus) return;
+  Mus.config({ activa: !!(S && S.ajustes.musica), volumen: S && typeof S.ajustes.volMusica === 'number' ? S.ajustes.volMusica : 0.5 });
+  Mus.tema(S ? temaMusica() : null);
+}
+function actualizarVoz() { if (Voz) Voz.config({ activa: !!(S && S.ajustes.voz !== false && S.ajustes.sonido) }); }
+import('./musica.js').then((m) => { MusMod = m; Mus = m.Musica; actualizarMusica(); if (tabActual === 'ajustes') pintarAjustes(); }).catch((e) => console.warn('[jbuddys] sin musica.js', e && e.message));
+import('./voz.js').then((m) => { Voz = m.Voz; Voz.init({ ctx: AC }); actualizarVoz(); }).catch((e) => console.warn('[jbuddys] sin voz.js', e && e.message));
 addEventListener('pointerdown', () => { if (!hayGesto) { hayGesto = true; AC(); actualizarMusica(); } }, { capture: true });
-document.addEventListener('visibilitychange', actualizarMusica);
 
 /* ====================== 3D: escena, casa, mascota ====================== */
-const cont = $('#juego'), canvas = $('#gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * ESC.k, 2.5));
+const cont = $('#juego'), canvas = $('#gl'), MOVIL0 = matchMedia('(pointer:coarse)').matches;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); // el suavizado de bordes (MSAA) lo hace post.js en su propio render target; el del canvas no serviría
+renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * ESC.k, MOVIL0 ? 1.75 : 2)); // tope; post.js lo baja o sube solo según los cuadros por segundo
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -350,14 +360,17 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#cdb99a');
 const camera = new THREE.PerspectiveCamera(38, 9 / 16, 0.1, 60);
 const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // reflejos suaves (RoomEnvironment)
+const ENV = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); // reflejos suaves (RoomEnvironment); el generador ya no hace falta (libera sus shaders)
+// la iluminación por imagen (IBL) es lo más caro por píxel de los materiales PBR: la usan SÓLO la mascota, los adornos y la comida (material.envMap = ENV); el cuarto se arma con luces (hemisférica + sol) y oclusión
+const conEnv = (o) => { o.traverse((n) => { if (n.material) (Array.isArray(n.material) ? n.material : [n.material]).forEach((mt) => { if (mt && mt.envMapIntensity !== undefined) { mt.envMap = ENV; mt.needsUpdate = true; } }); }); return o; };
 const MOVIL = matchMedia('(pointer:coarse)').matches;
 const casa = crearCasa({ scene, renderer, mobile: MOVIL }); // luces (hemisférica + sol cálido con sombras suaves), cuarto y muebles
 const post = crearPost({ renderer, scene, camera, movil: MOVIL }); // bloom suave + color + OutputPass; se apaga en Ajustes o solo si el celular no da los cuadros
-if (TEST || Q.get('post')) post.auto = false;
+post.sombraCalidad = (n) => casa.calidadSombra(n); // la calidad adaptativa (post.js) también baja las sombras
+if ((TEST && !Q.get('adapt')) || Q.get('post')) post.auto = false; // ?adapt=1 deja la calidad adaptativa también en modo prueba
 if (Q.get('post') === '0') post.setActivo(false);
 
-const T = (color, extra = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...extra }); m.envMapIntensity = 0.5; return m; };
+const T = (color, extra = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...extra }); m.envMapIntensity = 0.5; m.envMap = ENV; return m; };
 const lienzo = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 // decoración de la tienda (lo base ya viene puesto en la casa; los extras se compran)
@@ -476,7 +489,7 @@ function prepararModelo(model) {
     o.castShadow = !cara; o.receiveShadow = false; // sin autosombras: en la cara quedaban manchas oscuras que parecían deformaciones
     (Array.isArray(o.material) ? o.material : [o.material]).forEach((mt) => {
       if (!mt) return;
-      if (mt.envMapIntensity !== undefined) mt.envMapIntensity = 0.8;
+      if (mt.envMapIntensity !== undefined) { mt.envMapIntensity = 0.8; mt.envMap = ENV; }
       // texturas nítidas de lado (con la anisotropía por defecto las costuras y rayas se empastan al verlas en ángulo)
       for (const k of ['map', 'emissiveMap', 'roughnessMap']) if (mt[k] && mt[k].anisotropy < ANISO_PET) { mt[k].anisotropy = ANISO_PET; mt[k].needsUpdate = true; }
       // ojos y boca son parches pegados a la cara: se pintan encima sin competir en profundidad (sin parpadeos ni rayas) y sin tapar la sombra
@@ -606,8 +619,9 @@ function sondaBrazos(m, B) {
   S.n0 = [S.idx[1].length, S.idx[2].length]; medirBrazos(S, m, true); S.n1 = [S.idx[1].length, S.idx[2].length];
   return S;
 }
-function posSkin(S, m, i, out) { // posición del vértice i skineado, en coordenadas del modelo
-  out.fromBufferAttribute(S.sm.geometry.attributes.position, i); S.sm.applyBoneTransform(i, out); out.applyMatrix4(S.sm.matrixWorld); return m.worldToLocal(out);
+const _mInv = new THREE.Matrix4();
+function posSkin(S, m, i, out, inv) { // posición del vértice i skineado, en coordenadas del modelo (inv: inversa de m.matrixWorld ya calculada, si se mide en tanda)
+  out.fromBufferAttribute(S.sm.geometry.attributes.position, i); S.sm.applyBoneTransform(i, out); out.applyMatrix4(S.sm.matrixWorld); return inv ? out.applyMatrix4(inv) : m.worldToLocal(out);
 }
 // holgura (unidades del modelo) con que cada brazo está metido en el torso: [izq, der]; > 0 = atraviesa esa profundidad, < 0 = separación mínima
 // por cada franja de alto se arma el contorno del torso (radio máximo por ángulo alrededor del centro de la franja) y se compara con cada vértice del
@@ -616,14 +630,14 @@ const NANG = 24;
 function medirBrazos(S, m, limpiar) { // limpiar: (sólo al armar, con el modelo en su pose original) descarta los vértices del brazo que ya están pegados/adentro del torso (raíz de la manga, axila): siempre "tocan"
   m.updateMatrixWorld(true); S.sm.skeleton.update();
   const { cs, y0, ny } = S, rp = S.rp.fill(0), x0 = S.rx.fill(1e9), x1 = S.rx2.fill(-1e9), z0 = S.rz.fill(1e9), z1 = S.rz2.fill(-1e9), n = S.tpos; // cada lado (x>0 / x<0) tiene su propio contorno (las piernas son dos columnas)
-  let c = 0;
-  for (const i of S.idx[0]) { posSkin(S, m, i, _vs); const sd = _vs.x > 0 ? 0 : 1, b = Math.floor((_vs.y - y0) / cs); n[c++] = Math.abs(_vs.x); n[c++] = _vs.y; n[c++] = _vs.z; n[c++] = sd; if (b < 0 || b >= ny) continue; const o = sd * ny + b, ax = Math.abs(_vs.x); x0[o] = Math.min(x0[o], ax); x1[o] = Math.max(x1[o], ax); z0[o] = Math.min(z0[o], _vs.z); z1[o] = Math.max(z1[o], _vs.z); }
+  let c = 0; const inv = _mInv.copy(m.matrixWorld).invert(); // una sola inversa por medición (posSkin invertía la matriz por cada vértice)
+  for (const i of S.idx[0]) { posSkin(S, m, i, _vs, inv); const sd = _vs.x > 0 ? 0 : 1, b = Math.floor((_vs.y - y0) / cs); n[c++] = Math.abs(_vs.x); n[c++] = _vs.y; n[c++] = _vs.z; n[c++] = sd; if (b < 0 || b >= ny) continue; const o = sd * ny + b, ax = Math.abs(_vs.x); x0[o] = Math.min(x0[o], ax); x1[o] = Math.max(x1[o], ax); z0[o] = Math.min(z0[o], _vs.z); z1[o] = Math.max(z1[o], _vs.z); }
   for (let k = 0; k < c; k += 4) { const b = Math.floor((n[k + 1] - y0) / cs); if (b < 0 || b >= ny) continue; const o = n[k + 3] * ny + b, dx = n[k] - (x0[o] + x1[o]) / 2, dz = n[k + 2] - (z0[o] + z1[o]) / 2, a = Math.floor((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI) * NANG) % NANG, q = o * NANG + a; rp[q] = Math.max(rp[q], Math.hypot(dx, dz)); }
   const res = [-S.H, -S.H];
   for (const [t, k] of [[1, 0], [2, 1]]) {
     const keep = [];
     for (const i of S.idx[t]) {
-      posSkin(S, m, i, _vs); if (_vs.y > S.yCut) continue;
+      posSkin(S, m, i, _vs, inv); if (_vs.y > S.yCut) continue;
       const b = Math.floor((_vs.y - y0) / cs), sd = _vs.x > 0 ? 0 : 1, o = sd * ny + b; if (b < 0 || b >= ny || x0[o] > x1[o]) { if (limpiar) keep.push(i); continue; }
       const dx = Math.abs(_vs.x) - (x0[o] + x1[o]) / 2, dz = _vs.z - (z0[o] + z1[o]) / 2, a = Math.floor((Math.atan2(dz, dx) + Math.PI) / (2 * Math.PI) * NANG) % NANG;
       let r = rp[o * NANG + a]; if (r <= 0) r = Math.max(rp[o * NANG + (a + 1) % NANG], rp[o * NANG + (a + NANG - 1) % NANG]);
@@ -637,9 +651,12 @@ function medirBrazos(S, m, limpiar) { // limpiar: (sólo al armar, con el modelo
   return res;
 }
 const _qc = new THREE.Quaternion(), _qd = new THREE.Quaternion();
-function corregirBrazos(pet, dt) { // cada cuadro: si el brazo cuelga y se mete en el torso (clips, vaivén del reposo), lo abre lo justo (igual en los dos lados: se ven simétricos)
+function corregirBrazos(pet, dt, forzar) { // cada cuadro: si el brazo cuelga y se mete en el torso (clips, vaivén del reposo), lo abre lo justo (igual en los dos lados: se ven simétricos)
   const I = pet.idle, S = I && I.sonda; if (!S || S.nocorr) return;
-  const pens = medirBrazos(S, pet.model), names = ['leftarm', 'rightarm'];
+  // medir cuesta (skinning en CPU de ~4800 vértices): se mide a ~30 Hz (cada 2 cuadros a 60 fps) y el suavizado de abajo hace el resto; con forzar se mide siempre (pruebas)
+  S.acum = (S.acum || 0) + dt;
+  if (forzar || !S.ult || S.acum >= 0.028) { S.ult = medirBrazos(S, pet.model); S.acum = 0; }
+  const pens = S.ult, names = ['leftarm', 'rightarm'];
   let want = 0;
   for (let k = 0; k < 2; k++) {
     const e = I.L[names[k]]; if (!e) continue;
@@ -802,7 +819,8 @@ function detenerClip() { if (P && P.act) { P.gen++; const a = P.act.action; a.fa
 const ocupado = () => !!(P && P.act);
 
 const _v = new THREE.Vector3();
-function proyectar(x, y, z) { _v.set(x, y, z).project(camera); return [(_v.x * 0.5 + 0.5) * cont.clientWidth, (-_v.y * 0.5 + 0.5) * cont.clientHeight]; }
+let CW = 390, CH = 844; // tamaño del escenario en caché (lo fija encuadrar): leer clientWidth/clientHeight 16 veces por cuadro obligaba al navegador a recalcular el layout
+function proyectar(x, y, z) { _v.set(x, y, z).project(camera); return [(_v.x * 0.5 + 0.5) * CW, (-_v.y * 0.5 + 0.5) * CH]; }
 function actualizarRect(pet) {
   const r = pet.rect, hw = pet.ancho * 0.5, H = pet.alto, p = pet.root.position;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -819,7 +837,8 @@ let topUI = 130, botUI = 200, enMitad = false;
 function encuadrar() {
   const w = cont.clientWidth, h = cont.clientHeight;
   if (!w || !h) return;
-  renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * ESC.k, 2.5)); renderer.setSize(w, h, false); post.setSize(w, h, renderer.getPixelRatio());
+  CW = w; CH = h;
+  post.encuadrar(w, h, ESC.k); // fija el DPR (con el tope adaptativo) y el tamaño del canvas y de los render targets
   camera.aspect = w / h;
   const hud = $('#hud');
   if (enMitad) { topUI = 46; botUI = h * (tabActual === 'charla' ? 0.54 : 0.62) + 2; } else { botUI = 128; topUI = (hud ? hud.offsetHeight : 128) + 4; }
@@ -851,7 +870,7 @@ function aplicarLuz(f) { casa.luz(f); }
 const fotoRT = new THREE.WebGLRenderTarget(256, 256, { samples: 4 });
 fotoRT.texture.colorSpace = THREE.SRGBColorSpace;
 const fotoScene = new THREE.Scene();
-fotoScene.environment = scene.environment;
+fotoScene.environment = ENV;
 fotoScene.add(new THREE.HemisphereLight(0xffffff, 0xffd6c0, 1.2));
 { const fd = new THREE.DirectionalLight(0xffffff, 1.7); fd.position.set(2, 3, 4); fotoScene.add(fd); }
 const fotoCam = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
@@ -1118,11 +1137,14 @@ function fxUpdate(dt) {
     if (p.ph !== undefined) p.ph += dt * 4;
   }
 }
+let fxSucio = true;
 function fxDraw() {
   const g = fctx;
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, fx.width, fx.height);
-  if (!parts.length && !espuma.length) return;
+  const hay = parts.length || espuma.length;
+  if (!hay && !fxSucio) return; // nada que dibujar ni que borrar: no se toca el canvas (borrarlo entero cada cuadro cuesta)
+  g.clearRect(0, 0, fx.width, fx.height); fxSucio = !!hay;
+  if (!hay) return;
   g.setTransform(fdpr, 0, 0, fdpr, 0, 0);
   if (espuma.length && P) {
     const r = P.rect; g.globalAlpha = clamp(espumaA, 0, 1);
@@ -1211,8 +1233,9 @@ function modal(html, botones, { cerrarFuera = false } = {}) {
   return p;
 }
 let burbujaT = 0, burbujaUlt = 0;
-function decir(txt, ms = 2800) {
+function decir(txt, ms = 2800, sinVoz = false) {
   const b = $('#burbuja'); b.textContent = txt; b.classList.add('on');
+  if (!sinVoz && Voz && txt && S && S.mascota && !minijugando && !cineActivo) Voz.decir(txt, S.mascota.id); // voz.js: se escucha lo que dice
   clearTimeout(burbujaT); burbujaT = setTimeout(() => b.classList.remove('on'), ms);
   burbujaUlt = performance.now();
 }
@@ -1225,7 +1248,7 @@ function posBurbuja() {
 
 /* ====================== HUD, barra de abajo, paneles ====================== */
 const STATS = [['hambre', 'Hambre'], ['alegria', 'Alegría'], ['energia', 'Energía'], ['limpieza', 'Limpieza']];
-const TAREAS_ON = false; // las tareas todavía no: sin pestaña ni avisos (el código queda para más adelante)
+const TAREAS_ON = true; // pestaña Tareas: 30 misiones por día (misiones.js), algunas en Discord y en Rezona
 const TABS = [['casa', 'Casa', 'casa'], ...(TAREAS_ON ? [['tareas', 'Tareas', 'tareas']] : []), ['juegos', 'Juegos', 'juegos'], ['tienda', 'Tienda', 'tienda'], ['album', 'Álbum', 'album'], ['ajustes', 'Ajustes', 'ajustes']];
 const ACC = [['comer', 'Comer', 'comer', 'hambre'], ['minijuegos', 'Minijuegos', 'minijuegos', 'alegria'], ['bailar', 'Bailar', 'bailar', null], ['dormir', 'Dormir', 'dormir', 'energia'], ['repetir', 'Repetir', 'repetir', null]];
 const SUP = [['regalo', 'Regalo', 'regalo'], ['calendario', 'Calendario', 'calendario'], ['ajustes', 'Ajustes', 'ajustes']];
@@ -1312,7 +1335,9 @@ function irTab(t, forzar = false) {
   if (bloqueo && !forzar) return;
   if (t !== 'casa') { cancelarModo(); }
   volverA = (t === 'album' || t === 'habs') && tabActual === 'ajustes' ? 'ajustes' : 'casa';
+  if (t !== tabActual && Voz) Voz.parar(); // cambia de pantalla: se corta la voz
   tabActual = t;
+  if (t === 'tareas' && S) EXT.refrescar(20000);
   const f = PINTORES();
   for (const k of PANELES) {
     const p = $('#p-' + k); const on = k === t;
@@ -1329,6 +1354,7 @@ function irTab(t, forzar = false) {
   enMitad = MITAD.includes(t);
   encuadrar();
   if (t === 'tienda') pedirThumbsAdornos();
+  actualizarMusica(); // tema de la pantalla (casa, tienda, álbum)
 }
 
 /* ====================== charla con tu JBuddy (texto + voz propia) ====================== */
@@ -1388,7 +1414,7 @@ async function enviarCharla(texto) {
 // dice el texto: burbuja sobre la mascota + voz (propia o base) con el tono de cada JBuddy + boca/clip mientras habla
 async function hablarPet(txt) {
   const e = entrada(), gen = ++hablaGen; if (!e || !P) return;
-  const ms0 = Math.max(3200, txt.length * 70); decir(txt, ms0);
+  const ms0 = Math.max(3200, txt.length * 70); decir(txt, ms0, true);
   let buf = null, tipo = 'base';
   if (S.ajustes.sonido) {
     try {
@@ -1405,9 +1431,9 @@ async function hablarPet(txt) {
     const a = AC(); if (a.resume) a.resume();
     const src = a.createBufferSource(); src.buffer = buf; src.playbackRate.value = tono;
     const g = a.createGain(); g.gain.value = 1; src.connect(g).connect(a.destination); src.start();
-    dur = buf.duration / tono;
-  } else if (S.ajustes.sonido) sfx('toque');
-  decir(txt, Math.max(ms0, dur * 1000 + 900));
+    dur = buf.duration / tono; if (Voz) Voz.duckPor(dur);
+  } else if (Voz && Voz.decir(txt, e.id)) { /* sin voz del servidor: habla voz.js */ } else if (S.ajustes.sonido) sfx('toque');
+  decir(txt, Math.max(ms0, dur * 1000 + 900), true);
   const pet = P;
   if (pet.clips && (pet.clips.hablar || pet.clips.saludar)) reproducir(pet.clips.hablar ? 'hablar' : 'saludar', { dur: Math.min(dur + 0.3, 8) });
   let k = 0; const iv = setInterval(() => { if (!P || gen !== hablaGen) return; k++; P.abrir = k % 2 === 0; if (k % 3 === 0) P.sqv = -1.6; }, 170);
@@ -1563,7 +1589,7 @@ function iniciarArrastreComida(id, el, e) {
     g = document.createElement('div'); g.className = 'fantasma'; g.innerHTML = iconoHtml(id); cont.appendChild(g); poner(last[0], last[1] - 46);
     const o = await modelo3D(id, 0.34);
     if (!comida3d.activa || comida3d.id !== id) return;
-    comida3d.obj = o; scene.add(o); if (g) g.style.opacity = 0; colocar(false);
+    comida3d.obj = conEnv(o); scene.add(o); if (g) g.style.opacity = 0; colocar(false);
   };
   const colocar = (suave) => {
     const o = comida3d.obj; if (!o || !P) return;
@@ -1588,7 +1614,7 @@ function iniciarArrastreComida(id, el, e) {
     if (modoG === 'scroll') return;
     if (modoG === null) { // un toque: la comida vuela sola hasta la boca
       if (ev.type !== 'pointerup') return;
-      comida3d.activa = true; comida3d.id = id; const o = await modelo3D(id, 0.34); comida3d.obj = o; scene.add(o);
+      comida3d.activa = true; comida3d.id = id; const o = await modelo3D(id, 0.34); comida3d.obj = conEnv(o); scene.add(o);
       const [bx, by] = bocaPos(), m1 = mundoDe(bx, by), m0 = mundoDe(x0, y0 - 40);
       if (m0) o.position.copy(m0); sfx('pop');
       await anim(300, (k) => { if (m0 && m1) { o.position.lerpVectors(m0, m1, k); o.position.y += Math.sin(k * Math.PI) * 0.35; } });
@@ -1732,14 +1758,14 @@ function dormir() {
   if (bloqueo || !P) return;
   if (S.stats.dormido) return despertar();
   cancelarModo(); detenerClip();
-  S.stats.dormido = true; luzObj = 0; sfx('zzz');
+  S.stats.dormido = true; luzObj = 0; sfx('zzz'); evento('dormir'); actualizarMusica();
   $('#noche').classList.add('on'); $('#despertar').classList.add('on'); cont.classList.add('dormido');
   decir('Buenas noches...', 1800);
   cambio(); pintarHUD();
 }
 function despertar(silencio = false) {
   if (!S.stats.dormido) return;
-  S.stats.dormido = false; luzObj = 1;
+  S.stats.dormido = false; luzObj = 1; actualizarMusica();
   $('#noche').classList.remove('on'); $('#despertar').classList.remove('on'); cont.classList.remove('dormido');
   if (!silencio && P) { reproducir('saludar', { dur: 2 }); decir('¡Buen día!', 2000); sfx('toque'); }
   cambio(); pintarHUD();
@@ -1798,18 +1824,14 @@ async function repetirVoz(buf) {
 
 /* ====================== misiones ====================== */
 // app: se cuentan solas dentro de la app. rezona / discord: "se verifica solo", las marca el bot (S.tareas_verificadas).
-const POOL = [
-  { id: 'comer2', t: 'Dale de comer 2 veces', meta: 2, ev: 'comer', r: 1, ic: 'hambre', bg: '#ffe5d6', g: 'app' },
-  { id: 'minijuego1', t: 'Jugá un minijuego', meta: 1, ev: 'minijuego', r: 1, ic: 'juegos', bg: '#e6dcff', g: 'app' },
-  { id: 'banar1', t: 'Bañalo una vez', meta: 1, ev: 'banar', r: 1, ic: 'limpieza', bg: '#dcf1ff', g: 'app' },
-  { id: 'hablar1', t: 'Hablale y escuchá cómo te repite', meta: 1, ev: 'hablar', r: 1, ic: 'micColor', bg: '#dcf8ee', g: 'app' },
-  { id: 'bailar1', t: 'Hacelo bailar', meta: 1, ev: 'bailar', r: 1, ic: 'baile', bg: '#ffe0f0', g: 'app' },
-  { id: 'rz_juego', t: 'Jugá un juego en Rezona', meta: 1, auto: true, r: 2, ic: 'jugar', bg: '#ffe9c4', g: 'rezona' },
-  { id: 'rz_jxmod', t: 'Usá tu JBuddy en JXMod', meta: 1, auto: true, r: 2, ic: 'huella', bg: '#ffe0f0', g: 'rezona' },
-  { id: 'dc_msgs20', t: 'Escribí 20 mensajes hoy', meta: 1, auto: true, r: 2, ic: 'charla', bg: '#e6dcff', g: 'discord' },
-  { id: 'dc_saludo', t: 'Saludá en #general', meta: 1, auto: true, r: 2, ic: 'corazon', bg: '#ffe0ec', g: 'discord' },
-];
-const defT = (id) => POOL.find((p) => p.id === id);
+// (la lista de las 30 misiones está en misiones.js; el estado de Discord y Rezona lo trae el servidor)
+const EXT = crearExt({
+  token: () => (S && S.cuenta.token) || '', asegurarCuenta: () => asegurarCuenta(), hoyStr: () => hoyStr(), ic: (n, c) => ic(n, c),
+  toast: (t, mal) => toast(t, mal), copiar: copiarTexto, repintar: () => { if (tabActual === 'tareas' && S && !(document.activeElement && document.activeElement.id === 'rz-entrada')) pintarTareas(); else if (S && tabActual !== 'tareas') pintarHUD(); },
+});
+async function copiarTexto(c) {
+  try { await navigator.clipboard.writeText(c); return true; } catch { try { const t = document.createElement('textarea'); t.value = c; t.style.position = 'fixed'; t.style.opacity = 0; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; } catch { return false; } }
+}
 function asegurarTareas() {
   const T0 = S.tareas, hoy = hoyStr();
   if (T0.dia === hoy && T0.lista.length === POOL.length) return false;
@@ -1818,8 +1840,8 @@ function asegurarTareas() {
   T0.vcob = {};
   cambio(); return true;
 }
-const verificada = (id) => S.tareas_verificadas.includes(id);
-function progresoTarea(t) { const d = defT(t.id); return d && d.auto ? (verificada(t.id) ? t.meta : 0) : t.progreso; }
+const verificada = (id) => EXT.hecha(id) || S.tareas_verificadas.includes(id);
+function progresoTarea(t) { const d = defT(t.id); return d && d.auto ? (verificada(t.id) ? t.meta : EXT.progreso(t.id, t.meta)) : t.progreso; }
 const tareaLista = (t) => !t.reclamada && progresoTarea(t) >= t.meta;
 const hayTareaLista = () => !!S && S.tareas.lista.some(tareaLista);
 function evento(tipo, n = 1) {
@@ -1832,7 +1854,7 @@ function evento(tipo, n = 1) {
 const botonesTarea = (t, i, d) => {
   if (t.reclamada) return `<span class="btn chico gris">${ic('check')}</span>`;
   if (tareaLista(t)) return `<button class="btn chico limon brilla" data-act="reclamar" data-i="${i}">Reclamar</button>`;
-  if (d.auto) return `<span class="auto">${ic('candado')}Se verifica solo</span>`;
+  if (d.auto) return d.meta > 1 && progresoTarea(t) > 0 ? `<span style="font:700 14px var(--f-titulo);color:var(--tinta2)">${progresoTarea(t)}/${t.meta}</span>` : `<span class="auto">${ic('candado')}Se verifica solo</span>`;
   return `<span style="font:700 14px var(--f-titulo);color:var(--tinta2)">${t.progreso}/${t.meta}</span>`;
 };
 function pintarTareas() {
@@ -1840,9 +1862,11 @@ function pintarTareas() {
   const hechas = S.tareas_hechas, resto = hechas % 30;
   let h = `<div class="cab"><h2>${ic('misiones')}Tareas</h2>${chipsMon()}</div><p class="sub">Completalas y ganá Rayos</p>`;
   h += `<div class="card rosa premiobar">${ic('rayoPremium', 'gr')}<div style="flex:1"><b>${resto}/30 para 3 rayos premium</b><div class="prog"><i style="width:${(resto / 30) * 100}%"></i></div><small>Tareas hechas en total: ${hechas}</small></div></div>`;
-  const grupos = [['app', 'Hoy en la app', ''], ['rezona', 'En Rezona', 'Las tareas de Rezona se marcan solas cuando jugás ahí.'], ['discord', 'En el Discord de Rezona', 'Las tareas del Discord también se marcan solas.']];
+  const grupos = [['app', 'En JBuddys', ''], ['discord', 'En Discord', 'Las marca el bot JBuddyX cuando vinculás tu cuenta.'], ['rezona', 'En Rezona', 'Se miran los datos públicos de tu perfil. Crear juegos da más rayos.']];
   for (const [g, tit, nota] of grupos) {
     h += `<h3 class="sec">${tit}${g === 'discord' ? `<button class="btn chico lila" data-act="discord">${ic('enlace')}Abrir</button>` : ''}</h3>${nota ? `<p class="nota">${nota}</p>` : ''}`;
+    if (g === 'discord') h += EXT.htmlDiscord(); else if (g === 'rezona') h += EXT.htmlRezona();
+    if (g !== 'app' && EXT.E.error && !EXT.E.cargado) h += `<p class="nota">No pude traer el estado. Revisá la conexión.</p>`;
     h += T0.lista.map((t, i) => {
       const d = defT(t.id); if (!d || d.g !== g) return '';
       const pr = progresoTarea(t), listo = pr >= t.meta;
@@ -1871,6 +1895,7 @@ async function reclamar(i, el) {
 }
 const tareaAcc = {
   reclamar: (d, el) => reclamar(+d.i, el),
+  ...EXT.acc,
   discord: () => { window.open(DISCORD_URL, '_blank', 'noopener'); },
 };
 /* ====================== tienda ====================== */
@@ -1912,7 +1937,7 @@ function pintarTienda(suave = false) {
 }
 function pagar(precio, mon = 'plata') {
   if (S[mon] < precio) { toast(`Te faltan ${MON_NOM[mon]}`, true); sfx('no'); return false; }
-  S[mon] -= precio; return true;
+  S[mon] -= precio; evento('comprar'); return true;
 }
 const tiendaAcc = {
   cat: (d) => { tiendaCat = d.v; sfx('boton'); pintarTienda(); $('#p-tienda').scrollTop = 0; if (d.v === 'adornos') pedirThumbsAdornos(); },
@@ -1973,6 +1998,7 @@ function pintarRegalos() {
 }
 async function abrirRegalo(t) {
   if (!regaloListo(t)) return;
+  evento('regalo');
   const rng = mulberry(hash((t === 'diario' ? hoyStr() : semanaStr()) + (S.cuenta.codigo || 'x')));
   let html = '', extra = '';
   if (t === 'diario') {
@@ -2046,13 +2072,13 @@ async function lanzarJuego(id) {
   let mod = null;
   try { mod = await cat.cargarJuego(j); if (!mod || typeof mod.jugar !== 'function') throw new Error('sin jugar()'); }
   catch (err) { console.warn('[jbuddys] juego no disponible', id, err && err.message); prontoJ.add(id); toast('Pronto', false); pintarJuegos(); return; }
-  minijugando = true; cancelarModo(); cont.classList.add('enjuego'); pausaMusica = true; actualizarMusica();
+  minijugando = true; cancelarModo(); cont.classList.add('enjuego'); temaJuego = id; if (Voz) Voz.parar(); actualizarMusica(); // suena el tema del minijuego
   const caja = $('#jbox'); caja.hidden = false; caja.innerHTML = '';
   const e = entrada(), m = mascota(e.id);
   let r = null;
   try { r = await mod.jugar({ contenedor: caja, mascota: { id: e.id, nombre: e.nombre, fase: e.fase, glb: m.fases[e.fase - 1], pixel: 'pixel/' + e.id + '.png' }, sonido: !!S.ajustes.sonido }); }
   catch (err) { console.warn('[jbuddys] falló el juego', id, err); toast('El juego tuvo un problema', true); }
-  caja.innerHTML = ''; caja.hidden = true; cont.classList.remove('enjuego'); pausaMusica = false; actualizarMusica();
+  caja.innerHTML = ''; caja.hidden = true; cont.classList.remove('enjuego'); temaJuego = null; actualizarMusica(); // vuelve el tema de la casa
   minijugando = false;
   irTab('casa', true); encuadrar();
   if (!r) return;
@@ -2101,25 +2127,29 @@ function pintarAjustes() {
   const p = $('#p-ajustes'), sc = p.scrollTop;
   const fila = (ico, bg, col, t, sub, acc, on) => `<div class="fila"><div class="ic" style="background:${bg};color:${col}">${ic(ico)}</div><div class="tx">${t}${sub ? `<small>${sub}</small>` : ''}</div>${on === undefined ? acc : `<button class="sw2 ${on ? 'on' : ''}" data-act="${acc}" aria-label="${t}"></button>`}</div>`;
   let h = `<div class="cab"><h2>${ic('ajustes')}Ajustes</h2></div><p class="sub">&nbsp;</p>`;
-  h += `<div class="card">${fila('musica', '#ffe0f0', '#e0629d', 'Música', 'La de la casa de tu JBuddy', 'tMusica', S.ajustes.musica)}${fila('altavoz', '#dcf1ff', '#4ba8e6', 'Sonidos', 'Efectos y voces divertidas', 'tSonido', S.ajustes.sonido)}${fila('estrella', '#fff1c9', '#e0a21d', 'Brillo y color', 'Más vistoso; apagalo si va lento', 'tPost', S.ajustes.post !== false)}</div>`;
+  h += `<div class="card">${fila('musica', '#ffe0f0', '#e0629d', 'Música', 'Casa, tienda y minijuegos', 'tMusica', S.ajustes.musica)}<div class="fila"><div class="ic" style="background:#ffe0f0;color:#e0629d">${ic('altavoz')}</div><div class="tx">Volumen</div><input id="volMus" type="range" min="0" max="100" step="5" value="${Math.round((typeof S.ajustes.volMusica === 'number' ? S.ajustes.volMusica : 0.5) * 100)}" style="width:110px;accent-color:#e0629d" aria-label="Volumen de la música"></div>${fila('altavoz', '#dcf1ff', '#4ba8e6', 'Sonidos', 'Efectos y voces divertidas', 'tSonido', S.ajustes.sonido)}${fila('charla', '#e6dcff', '#8f76e0', 'Voz del JBuddy', 'Se escucha cuando te habla', 'tVoz', S.ajustes.voz !== false)}${fila('estrella', '#fff1c9', '#e0a21d', 'Brillo y color', 'Más vistoso; apagalo si va lento', 'tPost', S.ajustes.post !== false)}</div>`;
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Vincular con JXMod</b><div class="codigo" id="codigoJX"></div><div style="text-align:center"><button class="btn cielo chico" data-act="copiar">${ic('copiar')}Copiar código</button></div>
     <p class="pasos"><b>Abrí JXMod</b>, entrá a <b>JBuddys</b> y poné este código. Así tu JBuddy te sigue a todos lados.<br><span id="codigoNota" style="color:var(--rosa-d)"></span></p></div>`;
   h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div><div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div><div class="fila"><div class="ic" style="background:#ffe0e0;color:#e5484d">${ic('repetir')}</div><div class="tx">Reiniciar juego<small>Empezá de cero: intro, cinemática y un huevo nuevo</small></div><button class="btn rojo chico" data-act="reiniciar">Reiniciar</button></div></div>`;
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Créditos</b><div class="creditos" id="creditos" style="margin-top:6px">Cargando...</div></div>`;
+  h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Créditos de música</b><div class="creditos" id="credMus" style="margin-top:6px">Cargando...</div></div>`;
   h += `<p style="text-align:center;font-size:12px;color:var(--tinta2);margin:14px 0 4px">JBuddys v2</p>`;
   p.innerHTML = h; p.scrollTop = sc;
+  const vm = $('#volMus'); if (vm) { vm.oninput = () => { S.ajustes.volMusica = +vm.value / 100; actualizarMusica(); }; vm.onchange = () => cambio(); }
+  const cm = $('#credMus'); if (cm && MusMod) cm.innerHTML = MusMod.CREDITOS.map((c) => `<p><b>${esc(c.donde)}</b><br>${esc(c.texto)}</p>`).join('');
   pintarCodigo(); pintarCreditos();
 }
 async function pintarCreditos() {
   const el = $('#creditos'); if (!el) return;
   if (creditos === null) { try { const r = await fetch('CREDITOS.md'); creditos = r.ok ? await r.text() : ''; } catch { creditos = ''; } if (!creditos) creditos = '- Música: Kevin MacLeod (incompetech.com), licencia Creative Commons Attribution 4.0 (http://creativecommons.org/licenses/by/4.0/).'; }
-  const limpio = creditos.replace(/^#.*$/gm, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|`/g, '').replace(/\n\s{2,}/g, ' ');
+  const limpio = creditos.replace(/^#.*$/gm, '').replace(/^\|.*$/gm, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|`/g, '').replace(/\n\s{2,}/g, ' ');
   const items = limpio.split(/\n\s*-\s+/).map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
   el.innerHTML = items.map((s) => `<p>${esc(s)}</p>`).join('');
 }
 const ajusteAcc = {
   tMusica: () => { S.ajustes.musica = !S.ajustes.musica; actualizarMusica(); cambio(); pintarAjustes(); },
-  tSonido: () => { S.ajustes.sonido = !S.ajustes.sonido; cambio(); pintarAjustes(); sfx('toque'); },
+  tSonido: () => { S.ajustes.sonido = !S.ajustes.sonido; actualizarVoz(); cambio(); pintarAjustes(); sfx('toque'); },
+  tVoz: () => { S.ajustes.voz = S.ajustes.voz === false; actualizarVoz(); cambio(); pintarAjustes(); sfx('toque'); if (S.ajustes.voz !== false && Voz && S.mascota) setTimeout(() => decir(pick(['¡Hola!', 'Acá me escuchás', '¿Me oís bien?']), 1800), 250); },
   tPost: () => { S.ajustes.post = S.ajustes.post === false; post.setActivo(S.ajustes.post); cambio(); pintarAjustes(); sfx('toque'); },
   copiar: async (d, b) => {
     const c = S.cuenta.codigo; if (!c) { toast('Todavía no hay código, falta conexión', true); asegurarCuenta(); return; }
@@ -2167,7 +2197,7 @@ async function revelarSimple(c, m) {
 }
 async function cinematica(m, soloHuevo) {
   if (TEST && !Q.get('cine')) return;
-  cineActivo = true; pausaMusica = true; actualizarMusica();
+  cineActivo = true; pausaMusica = true; if (Voz) Voz.parar(); actualizarMusica();
   const c = $('#cine'); c.hidden = false; c.innerHTML = ''; c.style.background = '';
   $('#splash').classList.add('fuera');
   try {
@@ -2245,7 +2275,7 @@ function bucle(now) {
   fxUpdate(dt);
   const enCasa = (tabActual === 'casa' || enMitad) && !cineActivo && !minijugando;
   animarMonedas(dt);
-  if (!enCasa || !P) { fxDraw(); return; }
+  if (!enCasa || !P) { fxDraw(); post.ocioso(dt); return; }
   if (Math.abs(luzObj - luz) > 0.003) { luz += (luzObj - luz) * Math.min(1, dt * 2.5); aplicarLuz(luz); }
   animarPet(dt, tSeg); casa.animar(dt, tSeg);
   actualizarRect(P);
@@ -2257,7 +2287,8 @@ function bucle(now) {
     idleT -= dt;
     if (idleT <= 0) { idleT = rnd(9, 17); const q = Math.random(); if (q < 0.4) reproducir('saludar', { dur: 2.2 }); else if (q < 0.75) { P.jv = 4.2; P.jy = 0.001; P.sqv = 3; } else P.wig = 0.08; }
   }
-  post.render(); if (!TEST) post.vigilar(dt);
+  casa.sombra(dt, !!(P.act || P.jy > 0 || P.spin || P.wig > 0.01 || Math.abs(P.sq) > 0.02 || Math.abs(P.root.scale.x - 1) > 0.002 || (P.lie > 0.01 && P.lie < 0.99))); // las sombras no se recalculan cada cuadro
+  post.render(); if (!TEST || Q.get('adapt')) post.vigilar();
   fxDraw();
 }
 
@@ -2365,15 +2396,17 @@ function sembrar() {
   if (Q.get('hecho')) s.tareas_hechas = +Q.get('hecho');
   return s;
 }
-const ocultarSplash = () => window.JBCarga ? window.JBCarga.salir().catch(() => $('#splash').classList.add('fuera')) : $('#splash').classList.add('fuera'); // carga.js: barra a 100 %, salto del huevo, fade y libera la escena 3D
+const ocultarSplash = () => (window.JBCarga ? window.JBCarga.salir().catch(() => $('#splash').classList.add('fuera')) : Promise.resolve($('#splash').classList.add('fuera'))).finally(() => { enCarga = false; actualizarMusica(); }); // carga.js: barra a 100 %, salto del huevo, fade y libera la escena 3D
 async function main() {
   construirUI(); ajustarFx(); encuadrar();
-  sondearComida(); casa.cargarExternos().then(() => { try { aplicarDeco(); } catch (e) { console.error(e); } }).catch(() => {});
+  casa.precalentar(camera); // shaders en paralelo y texturas a la GPU de a poco
+  sondearComida(); casa.cargarExternos().then(() => { try { aplicarDeco(); casa.precalentar(camera); } catch (e) { console.error(e); } }).catch(() => {});
   cargarCatalogo();
   S = TEST ? sembrar() : cargarLocal();
   if (!S) { const r = await restaurarDelServidor(); if (r) { S = r; guardar(); } }
   if (!S) S = estadoNuevo();
   S.stats.t = S.stats.t || Date.now();
+  actualizarMusica(); actualizarVoz();
   // precarga real (carga.js): GLB de las 3 fases de tu mascota (o la fase 1 + cine.js si es la primera vez); quedan en THREE.Cache y cargarPet no los vuelve a bajar
   const nueva = S.mascota ? null : pick(MASCOTAS);
   if (window.JBCarga) {
@@ -2392,18 +2425,19 @@ async function main() {
   setInterval(() => { guardar(); if (S.tareas.dia !== hoyStr() && asegurarTareas()) { pintarHUD(); if (tabActual === 'tareas') pintarTareas(); } }, 15000);
   setInterval(bajarServidor, 60000);
   addEventListener('pagehide', guardar);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) guardar(); else { tickStats(); asegurarTareas(); pintarHUD(); bajarServidor(); } });
-  asegurarCuenta().then(() => bajarServidor());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) guardar(); else { tickStats(); asegurarTareas(); pintarHUD(); bajarServidor(); EXT.refrescar(60000); } });
+  asegurarCuenta().then(() => { bajarServidor(); EXT.refrescar().then(() => { if (tabActual !== 'tareas') pintarHUD(); }); });
+  setInterval(() => { if (!document.hidden && S) EXT.refrescar(120000); }, 180000); // misiones de Discord y Rezona: cada pocos minutos
   if (!S.mascota) { await ocultarSplash(); await nuevoHuevo(nueva); }
   else { try { await cargarPet(S.mascota.id, S.mascota.fase); } catch (e) { console.error(e); toast('No pude cargar a tu JBuddy. Revisá la conexión.', true); } ocultarSplash(); setTimeout(() => P && S.stats.energia > 0 && !S.stats.dormido && reproducir('saludar', { dur: 2.4 }), 700); }
   if (P) pedirFoto(S.mascota.id, S.mascota.fase);
 }
 if (TEST || Q.get('dbg')) window.__jb = {
-  get S() { return S; }, get P() { return P; }, subirHab, irTab, jugar, iniciarBano, enjuagar, dormir, despertar, evolucion, cinematica, decir, nuevoHuevo, comprarAd: (id) => tiendaAcc.comprarAd({ id }), equipar, desequipar, lanzarJuego, abrirJuegos, comerAnim, casa,
+  get S() { return S; }, get P() { return P; }, subirHab, irTab, jugar, iniciarBano, enjuagar, dormir, despertar, evolucion, cinematica, decir, nuevoHuevo, comprarAd: (id) => tiendaAcc.comprarAd({ id }), equipar, desequipar, lanzarJuego, abrirJuegos, comerAnim, casa, renderer, post,
   pedirFoto, repetirVoz, evento, asegurarTareas, pintarHUD, cargarPet, confeti, reclamar, anim, cola: colaEv, sfx, aplicarDeco, aplicarLuz, tickStats, abrirRegalo, bajarServidor, ADORNOS, refrescarAdornos,
   clips: () => Object.keys(P.clips), get cam() { return camera; }, get scene() { return scene; }, get rect() { return P && P.rect; }, esp: espuma, asegurarCuenta, 
   subirYa: async () => { syncPend = true; await subir(); },
-  corregirBrazos: (dt) => corregirBrazos(P, dt), reproducir, detenerClip,
+  corregirBrazos: (dt) => corregirBrazos(P, dt, true), reproducir, detenerClip,
   medirBrazos: () => (P && P.idle && P.idle.sonda ? medirBrazos(P.idle.sonda, P.model) : null), // prueba: penetración (unid. del modelo) de [brazo izq, brazo der] en el torso
 };
 main().catch((e) => { console.error(e); const t = document.createElement('div'); t.className = 'toast mal'; t.textContent = 'Algo salió mal al arrancar: ' + e.message; $('#toasts').appendChild(t); ocultarSplash(); });
