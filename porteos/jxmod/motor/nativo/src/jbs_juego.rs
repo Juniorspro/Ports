@@ -1,12 +1,12 @@
-//! El Server 3 del lobby: la sala de los JBuddys (lobby_mapa/pvp.rs, `armar_jbs`). Cuatro cajas de regalo gigantes; al
+//! El Server 3 del lobby: la isla de los JBuddys (lobby_mapa/pvp.rs, `armar_jbs`). Cuatro bloques de juguete gigantes; al
 //! acercarse a una se le abre la tapa y aparece «Entrar»: se hace la fila de ese minijuego y arranca con los que estén
 //! (solo también, después de unos segundos). Durante el juego sos tu JBuddy: la cámara en tercera persona, tu JBuddy en
 //! tu lugar (jbuddy.rs lo pega a tus pies) y sus habilidades cuentan: Velocidad (más rápido), Fuerza (empuja más),
 //! Defensa (te mueven menos) y Suerte (premios extra). Los cuatro juegos, en el campo del medio (20 × 28 m):
-//!   0. Lluvia de regalos: caen regalos, se atrapan pasando por encima (los dorados valen 3).
-//!   1. Carrera de trineos: 2 vueltas pasando por los aros verdes, en orden.
-//!   2. Rey del iglú: sumar segundos adentro del círculo y empujar a los demás («Empujar»).
-//!   3. Pintá la nieve: cada baldosa que pisás queda de tu color; gana el que más pinta.
+//!   0. Lluvia de estrellas: caen estrellas, se atrapan pasando por encima (las doradas valen 3).
+//!   1. Carrera arcoíris: 2 vueltas alrededor de la isla pasando por los aros, en orden.
+//!   2. Rey de la isla: sumar segundos adentro del círculo y empujar a los demás («Empujar»).
+//!   3. Pintá la isla: cada placa de goma eva que pisás queda de tu color; gana el que más pinta.
 //! Por la red, como el duelo y el Build Battle: manda el de número más chico de la sala, publica el estado («jbs») y anota
 //! lo que le mandan los demás: la fila («jbsq»), un regalo atrapado («jbsc»), el avance («jbsp»), una baldosa («jbst»);
 //! el empujón («jbse») lo aplica el empujado.
@@ -18,18 +18,18 @@ use std::f32::consts::{PI, TAU};
 
 /// los minijuegos: nombre y cómo se juega
 pub const JUEGOS: [(&str, &str); 4] = [
-    ("Lluvia de regalos", "Atrapá los regalos que caen; los dorados valen 3. Tu Suerte suma premios"),
-    ("Carrera de trineos", "Pasá por los aros verdes en orden: 2 vueltas. Tu Velocidad ayuda"),
-    ("Rey del iglú", "Quedate en el círculo y empujá a los demás. Fuerza empuja, Defensa te deja firme"),
-    ("Pintá la nieve", "Cada baldosa que pisás queda de tu color: gana el que más pinta"),
+    ("Lluvia de estrellas", "Atrapá las estrellas que caen; las doradas valen 3. Tu Suerte suma premios"),
+    ("Carrera arcoíris", "Pasá por los aros verdes en orden: 2 vueltas a la isla. Tu Velocidad ayuda"),
+    ("Rey de la isla", "Quedate en el círculo y empujá a los demás. Fuerza empuja, Defensa te deja firme"),
+    ("Pintá la isla", "Cada placa que pisás queda de tu color: gana el que más pinta"),
 ];
 /// lo que dura cada juego (s), la cuenta y el final
-const DURA: [f32; 4] = [60.0, 150.0, 60.0, 60.0]; const CUENTA: f32 = 4.0; const FIN: f32 = 9.0;
+const DURA: [f32; 4] = [60.0, 150.0, 60.0, 60.0]; const CUENTA: f32 = 7.0; const FIN: f32 = 9.0;
 /// la fila: con 2 arranca a los 4 s; solo, a los 10 s
 const FILA_2: f32 = 4.0; const FILA_1: f32 = 10.0;
-/// el campo: medio ancho y medio largo; las baldosas de «Pintá la nieve» (de 2 m)
+/// el campo: medio ancho y medio largo; las placas de «Pintá la isla» (de 2 m)
 const CX: f32 = 10.0; const CZ: f32 = 14.0; const BX: usize = 10; const BZ: usize = 14;
-/// el círculo del iglú
+/// el círculo del rey de la isla
 const IGLU_R: f32 = 4.5;
 /// los aros de la carrera (alrededor de la sala, entre las cajas) y cuántos hay que pasar
 const AROS: [[f32; 2]; 8] = [[0.0, -30.0], [19.0, -17.0], [21.0, 0.0], [19.0, 17.0], [0.0, 30.0], [-19.0, 17.0], [-21.0, 0.0], [-19.0, -17.0]];
@@ -87,14 +87,29 @@ pub struct Jbs {
 fn hash(k: u32, s: u32) -> f32 { let mut h = k.wrapping_mul(2654435761) ^ s.wrapping_mul(40503); h ^= h >> 15; h = h.wrapping_mul(2246822519); h ^= h >> 13; (h & 0xffff) as f32 / 65536.0 }
 
 impl Juego {
-    pub fn en_jbs(&self) -> bool { self.mapa.as_ref().map(|m| m.nombre == pm::JBS).unwrap_or(false) }
+    /// ¿en la isla o en el mapa de uno de sus juegos?
+    pub fn en_jbs(&self) -> bool { self.mapa.as_ref().map(|m| pm::es_jbs(&m.nombre)).unwrap_or(false) }
+    /// el juego del mapa en el que estoy (None: la isla u otro mapa)
+    pub(crate) fn jbs_en_juego(&self) -> Option<usize> { self.mapa.as_ref().and_then(|m| pm::juego_de(&m.nombre)) }
+    /// (otro jugador) ¿no se ve desde acá? En la isla no se ve a los que están en el mapa de un juego; en el mapa de un
+    /// juego, sólo a los que juegan
+    pub(crate) fn jbs_oculto(&self, id: &str) -> bool {
+        if !self.jbs.on || !self.en_jbs() { return false; }
+        let e = &self.jbs.e; let en_ronda = matches!(e.fase, FaseJ::Cuenta | FaseJ::Jugando | FaseJ::Fin) && e.jug.iter().any(|x| x == id);
+        if self.jbs_en_juego().is_some() { !en_ronda } else { en_ronda }
+    }
+    /// a qué mapa tengo que estar: al del juego mientras juego mi ronda (hasta el podio), si no a la isla
+    fn jbs_destino(&self) -> String {
+        let e = &self.jbs.e;
+        if matches!(e.fase, FaseJ::Cuenta | FaseJ::Jugando | FaseJ::Fin) && self.jbs_yo().is_some() { pm::jbs_mapa(e.juego) } else { pm::JBS.to_string() }
+    }
     /// el atril del Server 3
     pub fn jbs_entrar(&mut self) {
         self.jbs = Default::default(); self.jbs.on = true;
         if !self.mapas.iter().any(|x| x == pm::JBS) { self.mapas.push(pm::JBS.to_string()); }
         self.lob.trans = Some(0.0); self.son_nav("jugar", Some("clic"));
         self.poner_mapa(pm::JBS);
-        self.avisar("Sala de los JBuddys: acercate a una caja gigante para entrar a su juego".into());
+        self.avisar("Isla JBuddys: acercate a un bloque gigante para entrar a su juego".into());
     }
     pub(crate) fn jbs_salir(&mut self) {
         self.jbs_destransformar(); self.jbs = Default::default();
@@ -129,7 +144,7 @@ impl Juego {
         if !self.jbs.on { self.jbs.on = true; }
         self.jbs.t += dt;
         if self.en_red.puente.is_some() && !self.en_red.en_sala() {
-            let mut s = jxjuego::red::Sala::oficial(pm::JBS); s.n = "JXM Sala de los JBuddys".into(); s.pvp = false; s.vl = false; s.nb = false;
+            let mut s = jxjuego::red::Sala::oficial(pm::JBS); s.n = "JXM Isla JBuddys".into(); s.pvp = false; s.vl = false; s.nb = false;
             if self.en_red.red.entrar(&s, None).is_ok() { self.en_red.empezar = true; }
         }
         // (mi JBuddy, cada 3 s, para que los demás me vean como él cuando juego)
@@ -138,22 +153,29 @@ impl Juego {
         let ids = self.jbs_ids();
         let manda = !self.en_red.en_sala() || ids.first().map(|x| *x == self.en_red.red.id).unwrap_or(true) || self.jbs.t - self.jbs.ult_estado > 4.0;
         if manda { self.jbs_mandar(dt); }
-        // (las tapas: se abren cuando me acerco; la caja de al lado)
+        // (cada juego en su mapa: al arrancar mi ronda voy al mapa del juego; al terminar el podio, vuelvo a la isla)
+        let destino = self.jbs_destino(); let ahora = self.mapa.as_ref().map(|m| m.nombre.clone()).unwrap_or_default();
+        if destino != ahora && !self.recargar && !self.carga.activa {
+            if !self.mapas.iter().any(|x| *x == destino) { self.mapas.push(destino.clone()); }
+            self.lob.trans = Some(0.0); self.son_nav("jugar", Some("clic")); self.poner_mapa(&destino);
+        }
+        let en_juego = self.jbs_en_juego();
+        // (las tapas: se abren cuando me acerco; el bloque de al lado —sólo en la isla—)
         let p = self.jug.pos; self.jbs.cerca = None;
-        for (k, c) in pm::cajas().iter().enumerate() {
+        if en_juego.is_none() { for (k, c) in pm::cajas().iter().enumerate() {
             let d = ((p[0] - c[0]).powi(2) + (p[2] - c[2]).powi(2)).sqrt();
             let quiere = if d < 9.0 { 1.0 } else { 0.0 }; let antes = self.jbs.tapa[k];
             self.jbs.tapa[k] += (quiere - antes) * (1.0 - (-4.0 * dt).exp());
             if antes < 0.3 && self.jbs.tapa[k] >= 0.3 { self.son_nav("abrir", Some("clic")); }
             if d < 7.5 && self.jbs.e.fase == FaseJ::Libre { self.jbs.cerca = Some(k); }
-        }
+        } }
         // (transformarse o volver)
         let trans = self.jbs_transformado();
         if trans && self.jbs.antes.is_none() { self.jbs.antes = Some((self.camara, self.jug.vel_max)); self.camara = 1; let h = self.jbs_habil(); self.jug.vel_max = self.jbs.antes.unwrap().1 * (0.9 + 0.35 * h[0]); }
         if !trans && self.jbs.antes.is_some() { self.jbs_destransformar(); }
         let e = self.jbs.e.clone(); let yo = self.jbs_yo();
-        // (ronda nueva: a mi lugar alrededor del medio)
-        if e.fase == FaseJ::Cuenta && e.ronda != self.jbs.ronda_vista {
+        // (ronda nueva, ya en el mapa del juego: a mi lugar alrededor del medio)
+        if matches!(e.fase, FaseJ::Cuenta | FaseJ::Jugando) && e.ronda != self.jbs.ronda_vista && en_juego == Some(e.juego) && !self.recargar {
             self.jbs.ronda_vista = e.ronda; self.jbs.aro = 0; self.jbs.iglu = 0.0; self.jbs.iglu_env = 0.0; self.jbs.baldosa = None; self.jbs.atrapados.clear();
             if let Some(i) = yo { let n = e.jug.len().max(1); let a = i as f32 / n as f32 * TAU; let q = if e.juego == 1 { [AROS[0][0] - 3.0 + i as f32 * 1.5, AROS[0][1] - 4.0] } else { [a.sin() * 6.0, a.cos() * 6.0] };
                 if let Some(mp) = self.mapa.as_ref() { self.jug.aparecer(&mp.mundo, [q[0], 1.1, q[1]], None); } self.jug.yaw = if e.juego == 1 { 0.0 } else { a + PI }; }
@@ -168,7 +190,7 @@ impl Juego {
         }
         // (el ranking de la sala: al entrar y cada minuto; sin conexión, cada 15 s)
         self.jb.rank_t += dt; if (self.jb.rank.is_empty() && self.jb.rank_t > 15.0) || self.jb.rank_t > 60.0 || (self.jb.rank.is_empty() && self.jb.rank_t > 1.0 && self.jb.rank_t - dt <= 1.0) { self.jb_pedir_rank(); }
-        if e.fase == FaseJ::Jugando { if let Some(i) = yo { self.jbs_jugar(i, dt); } }
+        if e.fase == FaseJ::Jugando && en_juego == Some(e.juego) { if let Some(i) = yo { self.jbs_jugar(i, dt); } }
         self.jbs.empuje_cd = (self.jbs.empuje_cd - dt).max(0.0);
         // (sin armas: las manos)
         if self.armas.def().n != "Hands" { if let Some(i) = ARMAS.iter().position(|a| a.n == "Hands") { self.armas.elegir(&mut self.fis, i); } }
@@ -330,24 +352,28 @@ impl Juego {
         }
         false
     }
-    /// lo que se dibuja: las tapas de las cajas, los regalos, los aros, el círculo del iglú y las baldosas pintadas
+    /// lo que se dibuja: las tapas de los bloques, las estrellas, los aros, el círculo del rey y las placas pintadas
     pub(super) fn jbs_items(&self, items: &mut Vec<jxmotor::escena::ItemDin>) {
         if !self.jbs.on || !self.en_jbs() { return; }
-        // (las tapas: tablones dorados que giran sobre la bisagra de atrás)
-        for (k, c) in pm::cajas().iter().enumerate() {
+        let en_juego = self.jbs_en_juego();
+        // (las tapas: tablones de colores que giran sobre la bisagra de atrás —sólo en la isla—)
+        if en_juego.is_none() { for (k, c) in pm::cajas().iter().enumerate() {
             let a = self.jbs.tapa[k] * 1.9; let hm = pm::CAJA_MEDIA + 0.25; let atras = if c[2] < 0.0 { -1.0 } else { 1.0 };
             let bis = [c[2] + atras * hm, pm::CAJA_ALTO];
             for s in 0..9 { let u = (s as f32 + 0.5) / 9.0 * 2.0 * hm; // (distancia de la bisagra hacia adelante)
                 let z = bis[0] - atras * u * a.cos(); let y = bis[1] + u * a.sin();
                 vista::tramo([c[0] - hm, y, z], [c[0] + hm, y, z], 0.26, if s % 3 == 1 { vista::TUBO_AMARILLO } else { [vista::TUBO_VERDE, vista::TUBO_AZUL, vista::TUBO_AMBAR, vista::TUBO_AMARILLO][k] }, items); }
-        }
-        let e = &self.jbs.e; if !matches!(e.fase, FaseJ::Cuenta | FaseJ::Jugando) { return; }
+        } }
+        let e = &self.jbs.e; if !matches!(e.fase, FaseJ::Cuenta | FaseJ::Jugando) || en_juego != Some(e.juego) { return; }
         let t = self.jbs.t;
         match e.juego {
+            // (las estrellas: de cinco puntas, paradas, girando y flotando; las doradas más grandes y gruesas)
             0 => for &(id, x, z, oro) in &e.regalos { if self.jbs.atrapados.contains(&id) { continue; }
-                let b = 0.15 * (t * 3.0 + id as f32).sin(); let r = if oro { 0.55 } else { 0.42 };
-                vista::tramo([x, 0.1 + b, z], [x, 0.95 + b, z], r, if oro { vista::TUBO_AMARILLO } else { vista::TUBO_AMBAR }, items);
-                vista::tramo([x - r, 0.98 + b, z], [x + r, 0.98 + b, z], 0.07, vista::TUBO_VERDE, items); vista::tramo([x, 0.98 + b, z - r], [x, 0.98 + b, z + r], 0.07, vista::TUBO_VERDE, items); },
+                let cy = 1.05 + 0.18 * (t * 3.0 + id as f32).sin(); let r = if oro { 0.78 } else { 0.58 }; let g = t * 2.2 + id as f32 * 0.7;
+                let pt = |k: usize| { let a = k as f32 / 10.0 * TAU; let rr = if k % 2 == 0 { r } else { r * 0.44 }; let lx = a.sin() * rr; [x + lx * g.cos(), cy + a.cos() * rr, z + lx * g.sin()] };
+                let (mat, gr) = if oro { (vista::TUBO_AMARILLO, 0.11) } else { (vista::TUBO_AZUL, 0.085) };
+                for k in 0..10 { vista::tramo(pt(k), pt(k + 1), gr, mat, items); }
+                vista::tramo([x, cy - r * 0.2, z], [x, cy + r * 0.2, z], r * 0.3, mat, items); },
             1 => { let sig = (self.jbs.aro % AROS.len() as u32) as usize;
                 for (k, a) in AROS.iter().enumerate() { let n = AROS[(k + 1) % AROS.len()]; let dir = [n[0] - a[0], n[1] - a[1]]; let l = (dir[0] * dir[0] + dir[1] * dir[1]).sqrt().max(0.1); let lado = [-dir[1] / l, dir[0] / l];
                     let mat = if k == sig { vista::TUBO_VERDE } else { vista::TUBO_AZUL }; let rr = 2.6;
@@ -368,8 +394,8 @@ impl Juego {
         let e = &self.jbs.e; let bl = [1.0, 1.0, 1.0, 1.0]; let cx = wf / 2.0; let oro = [1.0, 0.85, 0.3, 1.0];
         let th = hf * 0.042; let y = hf * 0.02;
         let (arriba, sub): (String, String) = match e.fase {
-            FaseJ::Libre => ("Sala de los JBuddys".into(), { let f: Vec<String> = (0..4).filter(|&g| !e.fila[g].is_empty()).map(|g| format!("{}: {} en la fila", JUEGOS[g].0, e.fila[g].len())).collect();
-                if f.is_empty() { "Acercate a una caja gigante para entrar · /salir vuelve al lobby".into() } else { f.join(" · ") } }),
+            FaseJ::Libre => ("Isla JBuddys".into(), { let f: Vec<String> = (0..4).filter(|&g| !e.fila[g].is_empty()).map(|g| format!("{}: {} en la fila", JUEGOS[g].0, e.fila[g].len())).collect();
+                if f.is_empty() { "Acercate a un bloque gigante para entrar · /salir vuelve al lobby".into() } else { f.join(" · ") } }),
             FaseJ::Cuenta | FaseJ::Jugando => (format!("{}  ·  {}", JUEGOS[e.juego].0, { let s = (if e.fase == FaseJ::Cuenta { DURA[e.juego] } else { DURA[e.juego] - e.t }).max(0.0).ceil() as i32; format!("{}:{:02}", s / 60, s % 60) }), JUEGOS[e.juego].1.into()),
             FaseJ::Fin => ("Resultados".into(), JUEGOS[e.juego].0.into()),
         };

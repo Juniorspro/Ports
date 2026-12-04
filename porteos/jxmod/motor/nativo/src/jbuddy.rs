@@ -602,7 +602,7 @@ impl Juego {
         let ids: Vec<String> = self.jb.rem.keys().cloned().collect();
         for id in ids {
             let Some((p, v, yaw)) = self.en_red.red.remoto(&id).map(|r| ([r.pos[0] as f32, r.pos[1] as f32 - 0.95, r.pos[2] as f32], ((r.vel[0] * r.vel[0] + r.vel[2] * r.vel[2]) as f32).sqrt(), r.yaw as f32)) else { self.jb.rem.remove(&id); continue };
-            let juega = en && self.jbs_remoto_jugando(&id);
+            let juega = en && self.jbs_remoto_jugando(&id) && self.jbs_en_juego().is_some() && !self.jbs_oculto(&id);
             let Some(r) = self.jb.rem.get_mut(&id) else { continue };
             let Some(&(_, _, alto)) = self.jb.rem_mod.get(&r.archivo) else { r.ver = false; continue };
             if !juega { r.ver = false; continue; }

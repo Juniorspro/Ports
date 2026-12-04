@@ -34,7 +34,7 @@ CRECER
 
 LAS MONEDAS
 - Plata: se gana en los juegos (hasta 300 por día). Sirve para la tienda y la casa.
-- Oro: se gana en JXMod, en la sala de los JBuddys (el Server 3 del lobby navideño). Hay 4 juegos para varios jugadores donde sos tu JBuddy y sus habilidades cuentan: Lluvia de regalos (Suerte), Carrera de trineos (Velocidad), Rey del iglú (Fuerza y Defensa) y Pintá la nieve. Al terminar: 3 de oro el primero, 2 el segundo y 1 el tercero (1 si jugás solo y sumás algo), hasta 20 de oro por día. El oro aparece solo en la app.
+- Oro: se gana en JXMod, en la Isla JBuddys (el Server 3 del lobby): una isla de juguete al sol con mar, palmeras y cuatro bloques gigantes; cada bloque te lleva a su juego, que se juega en su propio mapa (como los lugares de Roblox). Hay 4 juegos para varios jugadores donde sos tu JBuddy y sus habilidades cuentan: Lluvia de estrellas (Suerte; de noche sobre una isla de nubes), Carrera arcoíris (Velocidad; una pista de arcoíris sobre las nubes), Rey de la isla (Fuerza y Defensa; una islita en el mar) y Pintá la isla (sobre una hoja de papel en una mesa de dibujo gigante). Al terminar: 3 de oro el primero, 2 el segundo y 1 el tercero (1 si jugás solo y sumás algo), hasta 20 de oro por día. El oro aparece solo en la app.
 - Las victorias de la sala arman un ranking: se ve en la sala (a la izquierda) y con /leaderboard en Discord.
 - Rayos (los azules): se ganan completando tareas. Sirven para algunos adornos (la Corona de cristal sale 30 y las alas 40).
 - Rayos premium (violetas): cada 30 tareas completadas das 3. Cada uno sube 1 punto una habilidad.

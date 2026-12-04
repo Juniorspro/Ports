@@ -406,7 +406,7 @@ impl Juego {
             pj.items(&personaje::base([n.pos[0] as f32, n.pos[1] as f32 - 0.95, n.pos[2] as f32], n.yaw as f32), items);
         }
         for r in self.en_red.red.remotos() {
-            if self.jb_remoto_ver(&r.id) { continue; } // (en el Server 3, jugando: se lo ve como su JBuddy)
+            if self.jb_remoto_ver(&r.id) || self.jbs_oculto(&r.id) { continue; } // (en el Server 3, jugando: se lo ve como su JBuddy; en otro mapa, no se ve)
             let Some((pj, _)) = self.en_red.cuerpos.get(&r.id) else { continue };
             let b = pj.base_sentado().or_else(|| personajes::emotes_juego::base_escena_remoto(&self.pjs, &r.id)).unwrap_or_else(|| personaje::base([r.pos[0] as f32, r.pos[1] as f32 - 0.95, r.pos[2] as f32], r.yaw as f32));
             pj.items(&b, items);

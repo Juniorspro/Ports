@@ -1114,7 +1114,7 @@ impl Juego {
         self.aero = None; self.tubo_ok = false;
         self.mapas_vaciado();
         let Some(paq) = self.paq.as_mut() else { return };
-        match if nombre.starts_with("WS_") { self.mapa_ws(m, nombre) } else if nombre.starts_with("JX_") { self.mapa_jx(m, nombre) } else if nombre == lobby_mapa::LOBBY || nombre == lobby_mapa::pvp::OBRA || nombre == lobby_mapa::pvp::JBS || lobby_mapa::pvp::indice(nombre).is_some() { self.mapa_lobby(m, nombre) } else { mapa::armar(paq, nombre, 1024, 750.0) } {
+        match if nombre.starts_with("WS_") { self.mapa_ws(m, nombre) } else if nombre.starts_with("JX_") { self.mapa_jx(m, nombre) } else if nombre == lobby_mapa::LOBBY || nombre == lobby_mapa::pvp::OBRA || lobby_mapa::pvp::es_jbs(nombre) || lobby_mapa::pvp::indice(nombre).is_some() { self.mapa_lobby(m, nombre) } else { mapa::armar(paq, nombre, 1024, 750.0) } {
             Ok(mp) => {
                 if let Err(e) = unsafe { m.cargar(&mp.esc) } { self.aviso = Some((format!("mapa {nombre}: {e}"), Instant::now())); }
                 let sp = mp.spawns.first().map(|s| s.0).unwrap_or([0.0, 1.0, 0.0]);

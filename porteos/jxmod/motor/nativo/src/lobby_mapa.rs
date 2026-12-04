@@ -88,7 +88,7 @@ fn dist_s(x: f32, y: f32) -> f32 {
 
 /// un material del lobby: su textura (lado, función) y cómo brilla
 struct MatDef { n: &'static str, lado: u32, tam: f32, rugoso: f32, metal: f32, em: [f32; 3], alfa: f32 }
-const MATS: [MatDef; 74] = [
+const MATS: [MatDef; 93] = [
     MatDef { n: "nieve", lado: 256, tam: 6.0, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "hielo", lado: 256, tam: 4.0, rugoso: 0.12, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "aero", lado: 256, tam: 3.0, rugoso: 0.1, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
@@ -163,6 +163,26 @@ const MATS: [MatDef; 74] = [
     MatDef { n: "hierba", lado: 128, tam: 0.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "vidrio_calido", lado: 64, tam: 0.0, rugoso: 0.1, metal: 0.0, em: [0.9, 0.55, 0.2], alfa: 1.0 },
     MatDef { n: "hielo_bloque", lado: 256, tam: 5.0, rugoso: 0.1, metal: 0.0, em: [0.02, 0.06, 0.1], alfa: 1.0 },
+    // (la isla de los JBuddys: arena, el mar, la goma eva del campo, plástico de juguete, palmeras, nubes y pelotas)
+    MatDef { n: "arena", lado: 256, tam: 5.0, rugoso: 0.92, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "mar", lado: 16, tam: 12.0, rugoso: 0.05, metal: 0.0, em: [0.0; 3], alfa: 0.72 },
+    MatDef { n: "goma_eva", lado: 256, tam: 4.0, rugoso: 0.7, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "pl_rojo", lado: 64, tam: 2.0, rugoso: 0.32, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "pl_naranja", lado: 64, tam: 2.0, rugoso: 0.32, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "pl_amarillo", lado: 64, tam: 2.0, rugoso: 0.32, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "pl_verde", lado: 64, tam: 2.0, rugoso: 0.32, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "pl_azul", lado: 64, tam: 2.0, rugoso: 0.32, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "pl_lila", lado: 64, tam: 2.0, rugoso: 0.32, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "pl_rosa", lado: 64, tam: 2.0, rugoso: 0.32, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "palma", lado: 128, tam: 1.2, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "hoja_palma", lado: 256, tam: 0.0, rugoso: 0.7, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "nube", lado: 64, tam: 0.0, rugoso: 1.0, metal: 0.0, em: [0.22, 0.23, 0.25], alfa: 1.0 },
+    MatDef { n: "pelota", lado: 128, tam: 0.0, rugoso: 0.3, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "nube_piso", lado: 256, tam: 8.0, rugoso: 0.95, metal: 0.0, em: [0.06, 0.06, 0.08], alfa: 1.0 },
+    MatDef { n: "luna", lado: 128, tam: 0.0, rugoso: 1.0, metal: 0.0, em: [1.1, 1.05, 0.8], alfa: 1.0 },
+    MatDef { n: "estrella_em", lado: 16, tam: 1.0, rugoso: 0.5, metal: 0.0, em: [1.8, 1.45, 0.45], alfa: 1.0 },
+    MatDef { n: "pista_arcoiris", lado: 128, tam: 0.0, rugoso: 0.4, metal: 0.0, em: [0.05, 0.05, 0.05], alfa: 1.0 },
+    MatDef { n: "papel", lado: 256, tam: 4.0, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
 ];
 fn mi(n: &str) -> u32 { MATS.iter().position(|m| m.n == n).or_else(|| TERR.iter().position(|t| t.0 == n).map(|j| MAT_TERR + j)).unwrap_or(0) as u32 }
 
@@ -383,6 +403,44 @@ fn pixel(n: &str, u: f32, v: f32) -> [u8; 4] {
         "adoquin" => { let (a, b) = ((u * 4.0).fract(), (v * 4.0).fract()); px(if a < 0.06 || b < 0.06 { col(0xaab8c8) } else { mezcla(col(0x6f8fb4), col(0x9fb6d2), fbm(u, v, 4, 20)) }, 1.0) }
         "perla" => px(mezcla(col(0xdfeaf2), col(0xffffff), 0.5 + 0.5 * (v * PI).sin()), 1.0),
         "hielo_bloque" => px(mezcla(col(0x7fc8ec), col(0xc8ecff), fbm(u, v, 4, 21)), 1.0),
+        "arena" => { let f = fbm(u, v, 6, 40); let onda = ((v * 26.0 + fbm(u, v, 3, 41) * 5.0) * PI).sin() * 0.5 + 0.5; let g = hash((u * 256.0) as i32, (v * 256.0) as i32, 42);
+            let mut c = mezcla(col(0xe9cc95), col(0xfbeac6), f * 0.8 + onda * 0.2); if g > 0.97 { c = mezcla(c, col(0x9a7b52), 0.45); } else if g < 0.02 { c = mezcla(c, [1.0; 3], 0.6); } px(c, 1.0) }
+        "mar" => px(mezcla(col(0x13a3c4), col(0x5fe0e6), fbm(u, v, 3, 43)), 1.0),
+        "goma_eva" => { // (las placas de goma eva de encastre, de 2 m: cuatro colores pastel, los dientes del rompecabezas y la junta)
+            let colores = [col(0xff9ccb), col(0x8fe3c0), col(0xffe27a), col(0x9fd2ff)];
+            let (x, y) = (u * 2.0, v * 2.0); let (tx, ty) = (x.floor() as i32, y.floor() as i32);
+            let color_de = |i: i32, j: i32| colores[(i.rem_euclid(2) + 2 * j.rem_euclid(2)) as usize];
+            let (mut dueno, mut borde) = ((tx, ty), (x - x.floor()).min(1.0 - (x - x.floor())).min(y - y.floor()).min(1.0 - (y - y.floor())));
+            for (cx, cy, a, b) in [(tx as f32 + 1.0, ty as f32 + 0.5, (tx, ty), (tx + 1, ty)), (tx as f32, ty as f32 + 0.5, (tx - 1, ty), (tx, ty)),
+                (tx as f32 + 0.5, ty as f32 + 1.0, (tx, ty), (tx, ty + 1)), (tx as f32 + 0.5, ty as f32, (tx, ty - 1), (tx, ty))] {
+                let d = ((x - cx).powi(2) + (y - cy).powi(2)).sqrt(); let r = 0.13;
+                if d < r + 0.012 { let quien = if (a.0 + a.1).rem_euclid(2) == 0 { a } else { b }; if d < r { dueno = quien; } borde = borde.min((d - r).abs()); } }
+            let mut c = color_de(dueno.0, dueno.1); c = mezcla(c, [1.0; 3], fbm(u, v, 16, 44) * 0.12);
+            if borde < 0.012 { c = mezcla(c, [0.25, 0.22, 0.3], 0.45); } px(c, 1.0) }
+        "pl_rojo" | "pl_naranja" | "pl_amarillo" | "pl_verde" | "pl_azul" | "pl_lila" | "pl_rosa" => {
+            let b = match n { "pl_rojo" => col(0xff4b5c), "pl_naranja" => col(0xff9a3c), "pl_amarillo" => col(0xffd23d), "pl_verde" => col(0x52cc68), "pl_azul" => col(0x3d8bff), "pl_lila" => col(0xa77bff), _ => col(0xff8fc8) };
+            px(mezcla(mezcla(b, [1.0; 3], suave(0.5, 0.0, v) * 0.18), mezcla(b, [0.0; 3], 0.5), suave(0.5, 1.0, v) * 0.18 + fbm(u, v, 4, 45) * 0.05), 1.0) }
+        "palma" => { let t = (v * 4.0).rem_euclid(1.0); let f = fbm(u, v, 8, 46); let mut c = mezcla(col(0x7a5a3c), col(0xb08f66), f);
+            c = mezcla(c, col(0x4f3826), suave(0.18, 0.0, t) * 0.7); c = mezcla(c, col(0xcbb08a), suave(0.75, 0.95, t) * 0.4); px(c, 1.0) }
+        "hoja_palma" => { // (una hoja de palmera: la nervadura en el medio y los folíolos en diagonal hacia la punta; lo demás se recorta)
+            let d = (u - 0.5).abs() * 2.0; let ancho = (1.0 - v).powf(0.35) * (0.15 + 0.85 * suave(0.0, 0.12, v));
+            if d < 0.07 * (1.0 - v * 0.7) { return px(mezcla(col(0xa9d66a), col(0xd9e98f), v), 1.0); }
+            let s = v * 22.0 - d * 4.5; let f = s - s.floor();
+            if d < ancho && f < 0.62 { let k = f / 0.62; px(mezcla(mezcla(col(0x2f8a2f), col(0x6cc24a), d), col(0x1d5e22), (k - 0.5).abs() * 0.6), 1.0) } else { [50, 120, 40, 0] } }
+        "nube_piso" => { let f = fbm(u, v, 3, 47); let g = fbm(u, v, 9, 48); px(mezcla(mezcla(col(0xf6f3ff), col(0xd9d2f4), suave(0.45, 0.75, f) * 0.7), [1.0; 3], g * 0.25), 1.0) }
+        "luna" => { let mut c = mezcla(col(0xfff4c8), col(0xfffbe6), fbm(u, v, 4, 49));
+            for k in 0..8 { let (cx, cy, r) = (hash(k, 1, 50), 0.15 + hash(k, 2, 50) * 0.7, 0.03 + hash(k, 3, 50) * 0.06); if ((u - cx).powi(2) + (v - cy).powi(2)).sqrt() < r { c = mezcla(c, col(0xd9c98f), 0.5); } }
+            px(c, 1.0) }
+        "estrella_em" => px(col(0xffe066), 1.0),
+        "pista_arcoiris" => { let franjas = [col(0xff4b5c), col(0xff9a3c), col(0xffd23d), col(0x52cc68), col(0x3d8bff), col(0xa77bff)];
+            let mut c = franjas[((u * 6.0) as usize).min(5)]; let borde = u < 0.025 || u > 0.975; if borde { c = [1.0; 3]; }
+            let flecha = (u - 0.5).abs() < 0.08 - ((v * 2.0).fract() - 0.5).abs() * 0.1 && (v * 2.0).fract() > 0.2; if flecha { c = mezcla(c, [1.0; 3], 0.55); }
+            px(c, 1.0) }
+        "papel" => { let f = fbm(u, v, 16, 52); let mut c = mezcla(col(0xfbfbf7), col(0xf0efe8), f);
+            if (v * 8.0).fract() < 0.03 { c = mezcla(c, col(0x9ec5f0), 0.6); } if (u - 0.08).abs() < 0.006 { c = mezcla(c, col(0xf08a8a), 0.7); } px(c, 1.0) }
+        "nube" => px(mezcla([1.0; 3], col(0xd6e2f2), suave(0.45, 1.0, v) * 0.8), 1.0),
+        "pelota" => { let gajos = [col(0xff4b5c), col(0xffffff), col(0x3d8bff), col(0xffd23d), col(0xffffff), col(0x52cc68)];
+            let c = if v < 0.09 || v > 0.91 { [1.0; 3] } else { gajos[((u * 6.0) as usize).min(5)] }; px(c, 1.0) }
         _ => px([1.0, 0.0, 1.0], 1.0),
     }
 }
@@ -981,12 +1039,15 @@ pub fn carteles_trofeos() -> Vec<[f32; 3]> {
 impl Juego {
     /// arma el lobby: las texturas y los materiales propios, las mallas en pedazos, el cielo de GMod y la luz de la tarde
     pub(crate) fn mapa_lobby(&mut self, _m: &mut Motor3d, nombre: &str) -> Result<Mapa, String> {
-        let o = if nombre == pvp::OBRA { pvp::armar_obra() } else if nombre == pvp::JBS { pvp::armar_jbs() } else { match pvp::indice(nombre) { Some(k) => pvp::armar(k), None => armar() } };
+        let o = if nombre == pvp::OBRA { pvp::armar_obra() } else if nombre == pvp::JBS { pvp::armar_jbs() } else if let Some(j) = pvp::juego_de(nombre) { pvp::armar_jbs_juego(j) } else { match pvp::indice(nombre) { Some(k) => pvp::armar(k), None => armar() } };
         let mut datos: Vec<u8> = vec![]; let mut texs = vec![]; let mut mats = vec![];
         for (k, d) in MATS.iter().enumerate() {
             let (l, px) = textura(k); while datos.len() % 4 != 0 { datos.push(0); } let off = datos.len(); datos.extend_from_slice(&px);
-            let corte = (d.n == "hierba" || d.n == "rama") as u8;
+            let corte = (d.n == "hierba" || d.n == "rama" || d.n == "hoja_palma") as u8; let mar = d.n == "mar";
             let tid = ID_LB - 20_000 - k as i64; texs.push(Tex { id: tid, n: format!("lobby_{}", d.n), w: l, h: l, a: corte, o: off });
+            // (el mar de la isla: agua de verdad, con el shader del agua de HL2 —reflejo, refracción y su niebla—)
+            if mar { mats.push(Mat { ti: [0.0; 12], pbr: jxjuego::mapa::pbr_de("GM_agua"), fol: 0, id: ID_LB - 10_000 - k as i64, t2: -1, terr: None, c: [0.16, 0.5, 0.56, 0.7], st: [1.0, 1.0, 0.0, 0.0], t: -1,
+                blend: 1, cut: 0, unlit: 0, add: 0, agua: 1, em: [0.0; 3] }); continue; }
             mats.push(Mat { ti: [0.0; 12], pbr: [d.rugoso, d.metal, 0.04], fol: 0, id: ID_LB - 10_000 - k as i64, t2: -1, terr: None, c: [1.0, 1.0, 1.0, d.alfa], st: [1.0, 1.0, 0.0, 0.0], t: tid,
                 blend: (d.alfa < 0.99) as u8, cut: corte, unlit: 0, add: 0, agua: 0, em: d.em });
         }
@@ -1022,15 +1083,25 @@ impl Juego {
         // (el cielo pintado de GMod; la luz de una tarde fría y clara, con la nieve que rebota)
         let caras = jxjuego::mapa::cielo_painted(64);
         let o_caras: Vec<usize> = caras.iter().map(|c| { while datos.len() % 4 != 0 { datos.push(0); } let x = datos.len(); datos.extend_from_slice(c); x }).collect();
-        let (top, mid, bot) = ([92.0 / 255.0, 150.0 / 255.0, 240.0 / 255.0], [255.0 / 255.0, 222.0 / 255.0, 196.0 / 255.0], [170.0 / 255.0, 200.0 / 255.0, 1.0]);
-        let cielo = Cielo { top, mid, bot, exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 1, caras: Some(Caras { l: 64, o: o_caras }) };
-        let amb_s = [0, 1, 2].map(|k| (top[k] * 0.45 + mid[k] * 0.55) * 0.78); let amb_g = [0, 1, 2].map(|k| (mid[k] * 0.6 + bot[k] * 0.2) * 0.72);
+        // (los mapas de los JBuddys tienen su propio cielo, su sol y, algunos, mar; el resto, la tarde fría y clara)
+        let amb = pvp::ambiente_jbs(nombre); let isla = amb.as_ref().map(|a| a.mar).unwrap_or(false);
+        let (top, mid, bot) = match &amb { Some(a) => (a.top, a.mid, a.bot), None => ([92.0 / 255.0, 150.0 / 255.0, 240.0 / 255.0], [255.0 / 255.0, 222.0 / 255.0, 196.0 / 255.0], [170.0 / 255.0, 200.0 / 255.0, 1.0]) };
+        let pintado = amb.as_ref().map(|a| a.pintado).unwrap_or(true);
+        let cielo = if pintado { Cielo { top, mid, bot, exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 1, caras: Some(Caras { l: 64, o: o_caras }) } }
+            else { Cielo { top, mid, bot, exp: [0.8, 1.0], tinte: [1.0; 3], dia: 0.0, k: 1.0, cubo: 0, caras: None } };
+        let mas_amb = amb.as_ref().map(|a| a.amb).unwrap_or(1.0);
+        let amb_s = [0, 1, 2].map(|k| (top[k] * 0.45 + mid[k] * 0.55) * 0.78 * mas_amb); let amb_g = [0, 1, 2].map(|k| (mid[k] * 0.6 + bot[k] * 0.2) * 0.72 * mas_amb);
         let lejos = 900.0;
-        let base = LuzBase { sol: [0.62, 0.38, 0.69], sol_col: [1.0, 0.8, 0.6], amb_s, amb_g, nie: Niebla { c: mid, a: lejos * 0.55, b: lejos, m: 1.0, s: [0.0; 3] }, cielo: Cielo { caras: None, ..cielo.clone() } };
+        let (sol, sol_col) = match &amb { Some(a) => (a.sol, a.sol_col), None => ([0.62, 0.38, 0.69], [1.0, 0.8, 0.6]) };
+        let base = LuzBase { sol, sol_col, amb_s, amb_g, nie: Niebla { c: mid, a: lejos * 0.55, b: lejos, m: 1.0, s: [0.0; 3] }, cielo: Cielo { caras: None, ..cielo.clone() } };
         let luz = jxjuego::mapa::luz_lineal(&base, 1.0);
         let mundo = jxjuego::mundo::Mundo::nuevo(o.choque.clone(), vec![], 1.0);
-        let cab = Cabecera { mapa: nombre.to_string(), w: 0, h: 0, cam: None, luz: None, mallas, mats, texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
-        Ok(Mapa { nombre: nombre.to_string(), esc: Escena { c: cab, datos }, items, luz, luces: o.luces, spawns: o.spawns, mundo, agua_y: None, aguas: vec![], lejos, lejos_items, base })
+        // (el mar: su caja, la niebla turquesa de agua clara y los tintes del fondo y del reflejo)
+        let aguas: Vec<[f32; 6]> = if isla { vec![[-420.0, -6.0, -420.0, 420.0, pvp::MAR_Y, 420.0]] } else { vec![] };
+        let (mut agua, agua_y) = if isla { jxjuego::mapa::agua_hl2(&aguas, &mundo, &mut datos) } else { (None, None) };
+        if let Some(a) = agua.as_mut() { a.fog = [0.01, 0.22, 0.26, 0.62]; a.t_refr = [0.75, 1.0, 0.95]; a.t_refl = [0.9, 0.97, 1.0]; }
+        let cab = Cabecera { mapa: nombre.to_string(), w: 0, h: 0, cam: None, luz: None, mallas, mats, texs, lms: vec![], items: vec![], agua, cielo: Some(cielo) };
+        Ok(Mapa { nombre: nombre.to_string(), esc: Escena { c: cab, datos }, items, luz, luces: o.luces, spawns: o.spawns, mundo, agua_y, aguas, lejos, lejos_items, base })
     }
 }
 

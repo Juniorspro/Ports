@@ -465,10 +465,10 @@ async function cmdRanking(env) {
   const misiones = L.length ? emb({ title: '🏆✨ Los que más misiones hicieron ✨🏆', color: AMARILLO, thumbnail: { url: ICONO('oro') },
     description: L.map((r, i) => `${M[i] || `**${i + 1}.**`} <@${r.discordId}> · **${r.misiones}** misiones · ${r.azules} ⚡`).join('\n') })
     : emb({ title: '🏆 Ranking de JBuddys', color: AMARILLO, description: 'Todavía nadie completó misiones. ¡Sé el primero! 🚀' });
-  const jx = emb({ title: '🎮🎁 Sala de los JBuddys en JXMod 🎁🎮', color: VIOLETA,
+  const jx = emb({ title: '🏝️🌈 Isla JBuddys en JXMod 🌈🏝️', color: VIOLETA,
     description: J.length ? J.map((r, i) => `${M[i] || `**${i + 1}.**`} ${emojiDe(r.id)} **${r.nombre}** (Nv ${r.nivel}) · **${r.vict}** victorias · ${r.oro} 🪙 de oro`).join('\n')
-      : 'Nadie ganó todavía en la sala de los JBuddys. Entrá al Server 3 del lobby de JXMod con tu JBuddy vinculado y estrená el ranking 🏁',
-    footer: { text: 'Lluvia de regalos · Carrera de trineos · Rey del iglú · Pintá la nieve' } });
+      : 'Nadie ganó todavía en la Isla JBuddys. Entrá al Server 3 del lobby de JXMod con tu JBuddy vinculado y estrená el ranking 🏁',
+    footer: { text: 'Lluvia de estrellas · Carrera arcoíris · Rey de la isla · Pintá la isla' } });
   return publico([misiones, jx], fila(btn('Mis misiones', '📋', 'jbx:tareas'), enlace('Abrir JBuddys', '🚀', JB_WEB)));
 }
 async function cmdAsk(env, it, ctx, puertaAsk) {
