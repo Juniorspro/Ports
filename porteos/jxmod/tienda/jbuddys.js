@@ -1,10 +1,12 @@
 // JBuddys (porteos/jbuddys): la app aparte de las mascotas. El Worker la sirve en /jb —los archivos salen del repo
 // (raw.githubusercontent) con su tipo correcto y quedan en la caché de Cloudflare— y guarda el estado de cada dueño en
 // /jb/api, para que JXMod lea sus mascotas con un código de 6 letras.
+//   (misiones de Discord y Rezona: ver jbmisiones.js)
 //   POST /jb/api/crear            → { id, codigo, token }  (el token se guarda sólo en el celu; acá queda su hash)
 //   PUT  /jb/api/estado            Authorization: Bearer <token>, { datos }  (hasta 64 KB)
 //   GET  /jb/api/estado            Authorization: Bearer <token> → { datos }
 //   GET  /jb/api/codigo/<CODIGO>   → lo que JXMod necesita: la mascota activa, las que tiene y la decoración
+import { misionesApi } from './jbmisiones.js';
 const RAMA = 'claude/ports-continuation-dm754a';
 const ORIGEN = `https://raw.githubusercontent.com/Juniorspro/Ports/${RAMA}/porteos/jbuddys/`;
 const TIPOS = {
@@ -58,6 +60,7 @@ function resumen(datos) {
 async function api(req, env, r) {
   if (!env.DB) return json({ error: 'sin base' }, 503);
   await tabla(env);
+  { const x = await misionesApi(req, env, r, dueno); if (x) return x; }   // misiones de Discord y de Rezona (jbmisiones.js)
   if (r === 'crear' && req.method === 'POST') {
     const ip = await sha((req.headers.get('CF-Connecting-IP') || '') + (env.SAL || 'rezobox'));
     const ahora = Date.now();

@@ -28,6 +28,7 @@ import { correoConector } from './correo.js';
 correoConector(connect);
 import { validarRB as validar, ETIQUETAS_RB as ETIQUETAS, MAPAS_BASE_RB, verityMensajes, verityRespuesta, VERITY_VOCES, VERITY_GEMINI, VERITY_GEMINI_VOCES, verityAGemini, verityStream, verityLeerSSE, verityVozGemini, verityWav, verityCrearMensajes, verityCreacion, VERITY_GEMINI_CREA, VERITY_CLAVES, verityAbierto, verityTextoAbierto } from './formato.js';
 import { jbuddysRutas } from './jbuddys.js';
+import { misionesCron } from './jbmisiones.js';
 const texto = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 async function huella(s) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); return [...h].map((b) => b.toString(16).padStart(2, '0')).join(''); }
@@ -729,5 +730,5 @@ export default {
     }
   },
   // cada 10 minutos (wrangler.toml, [triggers]): el bot de Discord avisa versiones nuevas y respuestas del panel
-  async scheduled(ev, env, ctx) { ctx.waitUntil(discordCron(env).catch((e) => console.error('cron discord', e))); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(discordCron(env).catch((e) => console.error('cron discord', e))); ctx.waitUntil(misionesCron(env).catch((e) => console.error('cron misiones', e))); },
 };
