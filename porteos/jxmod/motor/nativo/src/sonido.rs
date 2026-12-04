@@ -200,13 +200,15 @@ pub struct Sonido {
     bucles: HashMap<String, (u64, bool)>, prox: u64,
     /// el ambiente de ahora (su número en acustica::AMBIENTES; usize::MAX: el auto) y si el sonido espacial está prendido
     pub sala: usize, pub espacial: bool,
+    /// el número de la voz del balbuceo de ahora (0: ninguna)
+    balb: u64,
 }
 
 impl Sonido {
     /// sin salida (la compu)
     pub fn mudo() -> Sonido {
         Sonido { mezcla: Arc::new(Mutex::new(Mezcla::nueva(48000))), sala: 0, espacial: true, cache: HashMap::new(), #[cfg(target_os = "android")] fuente: None, idx: HashMap::new(),
-            #[cfg(target_os = "android")] _salida: None, oyente: ([0.0; 3], 0.0), volumen: 1.0, bucles: HashMap::new(), prox: 1 }
+            #[cfg(target_os = "android")] _salida: None, oyente: ([0.0; 3], 0.0), volumen: 1.0, bucles: HashMap::new(), prox: 1, balb: 0 }
     }
     /// con el pk.bin de la APK (descriptor y comienzo) y su índice: abre la salida de AAudio
     #[cfg(target_os = "android")]
@@ -243,6 +245,18 @@ impl Sonido {
         let v = self.voz_nueva(p, vol * self.volumen, tono, 0, 0.0, donde, !es_interfaz(nombre), id);
         if let Some(v) = v { if let Ok(mut m) = self.mezcla.lock() { if m.voces.len() < 48 { m.voces.push(v); } } }
     }
+    /// hace sonar unas muestras sueltas (mono, -1..1, a `hz`) sin guardarlas: el balbuceo de los JBuddys (jb_voz.rs); sin lugar
+    /// ni reverberación, con el volumen general, y corta el anterior (suena uno solo a la vez)
+    pub fn tocar_muestras(&mut self, datos: &[f32], hz: u32, vol: f32) {
+        if !self.suena() || datos.is_empty() || vol <= 0.0 { return; }
+        let pcm = Arc::new(Pcm { rate: hz, ch: 1, datos: datos.iter().map(|x| (x.clamp(-1.0, 1.0) * 32767.0).round() as i16).collect() });
+        let id = self.prox; self.prox += 1;
+        let Some(v) = self.voz_nueva(pcm, vol * self.volumen, 1.0, 0, 0.0, None, false, id) else { return };
+        let antes = std::mem::replace(&mut self.balb, id);
+        if let Ok(mut m) = self.mezcla.lock() { if antes != 0 { m.voces.retain(|x| x.id != antes); } m.voces.push(v); }
+    }
+    /// corta el balbuceo que esté sonando
+    pub fn parar_muestras(&mut self) { let id = std::mem::take(&mut self.balb); if id != 0 { if let Ok(mut m) = self.mezcla.lock() { m.voces.retain(|x| x.id != id); } } }
     /// una voz: sin lugar (la interfaz y la música sin reverberación; lo del mundo, como los disparos propios, con un poco)
     /// o con lugar (lo espacial: espacio() para el oyente de ahora)
     fn voz_nueva(&self, p: Arc<Pcm>, g: f32, tono: f32, lazo: u64, ini: f64, donde: Option<[f32; 3]>, mundo: bool, id: u64) -> Option<Voz> {

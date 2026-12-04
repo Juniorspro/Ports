@@ -107,6 +107,8 @@ fn android_main(app: AndroidApp) {
         j.mjx.app = Some(std::sync::Arc::new(t.clone()));
         // (el micrófono de la voz por cercanía: Voz.java)
         j.vz.micro = Some(Box::new(t.clone()));
+        // (la voz de los JBuddys: el TextToSpeech de Hablar.java, y si no anda, el balbuceo de jb_voz.rs)
+        { let (th1, th2) = (t.clone(), t.clone()); j.jb.tts = Some(crate::comun::jb_voz::Hablador { decir: Box::new(move |tx, to, ve, vo| th1.hablar(tx, to, ve, vo)), parar: Box::new(move || th2.hablar_parar()) }); }
         // (el video para Bugs y sugerencias: Archivo.java)
         j.ini.pn.bf.app = Some(Box::new(t.clone()));
         java = Some(t.clone());

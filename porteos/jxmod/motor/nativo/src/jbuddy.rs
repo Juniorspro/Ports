@@ -78,6 +78,8 @@ pub struct Jb {
     /// el código vinculado (guardado) y el que se está probando (todavía no se sabe si existe)
     pub codigo: String, tentativa: String,
     pub regalos: u32,
+    /// la voz del sistema (en Android, Hablar.java por JNI; en la compu, nada: queda el balbuceo)
+    pub tts: Option<jb_voz::Hablador>,
     /// la mascota de ahora: su id del catálogo, su nombre, nivel, fase (1 a 3), tipo y archivo
     pub id: String, pub nombre: String, pub nivel: u32, fase: usize, pub tipo: TipoJb, archivo: String,
     /// lista para aparecer
@@ -176,7 +178,7 @@ impl Juego {
     fn jb_quitar(&mut self) {
         if let Some(id) = self.jb.npc.take() { self.npcs.quitar(id, &mut self.fis); }
         self.jb.listo = false; self.jb.activa = false; self.jb.humano = None; self.jb.trabajo_h = None; self.jb.trabajo_o = None; self.jb.partes.clear(); self.jb.puesto = false;
-        self.jb.dice = None; self.jb.id.clear(); self.jb.regalo = None;
+        self.jb.dice = None; self.jb.id.clear(); self.jb.regalo = None; self.jb_voz_parar();
     }
     /// lo que llegó del servidor: la info (jb:info:CÓDIGO) o un GLB (jb:glb:ARCHIVO)
     pub(crate) fn jb_llego(&mut self, c: &str, r: Result<Vec<u8>, String>) {
@@ -416,9 +418,22 @@ impl Juego {
         let t = if k < esp.len() { esp[k] } else { GENERICAS[k - esp.len()] };
         self.jb_decir(t);
     }
+    /// la voz del JBuddy diciendo `t` (si el ajuste «Voz del JBuddy» está prendido y el juego no está en silencio): el TextToSpeech
+    /// de Android con su tono y velocidad; si no se puede, su balbuceo propio. Lo anterior se corta. Nunca frena el juego.
+    fn jb_voz(&mut self, t: &str) {
+        let vol = (self.aj.volumen() * 0.9).clamp(0.0, 1.0);
+        if !self.aj.voz_jb || vol <= 0.0 { self.jb_voz_parar(); return; }
+        let p = jb_voz::perfil(&self.jb.id, self.jb.fase);
+        if self.jb.tts.as_ref().map(|h| (h.decir)(t, p.tono, p.vel, vol)).unwrap_or(false) { self.sonido.parar_muestras(); return; }
+        const HZ: u32 = 22050;
+        let b = jb_voz::balbuceo(t, &p, HZ); self.sonido.tocar_muestras(&b, HZ, vol * 0.8);
+    }
+    /// calla la voz (el ajuste apagado, la mascota que se va)
+    fn jb_voz_parar(&mut self) { if let Some(h) = self.jb.tts.as_ref() { (h.parar)(); } self.sonido.parar_muestras(); }
     /// el globo con `t`, y un saltito de alegría
     pub fn jb_decir(&mut self, t: &str) {
         self.jb.dice = Some((t.to_string(), 0.0)); self.jb.salto_t = 0.6;
+        self.jb_voz(t);
         if let Some(n) = self.jb.npc.and_then(|id| self.npcs.get_mut(id)) { if n.cap.suelo { n.cap.vel[1] = 4.0; } }
     }
     /// cada 4 a 6 minutos con la mascota: trae un regalo y lo deja al lado del jugador; al acercarse se abre

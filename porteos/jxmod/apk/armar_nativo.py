@@ -36,6 +36,8 @@ MANIFIESTO = """<?xml version="1.0" encoding="utf-8"?>
   <!-- (grabar la partida con el sonido de YouTube y la radio: la captura de lo que suena en la app, Grabar.java y Proyeccion.java) -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+  <!-- (la voz de los JBuddys: el motor de texto a voz del celular; desde Android 11 hay que declarar que se lo busca) -->
+  <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
   <application android:label="%s" android:icon="@mipmap/ic_launcher" android:hasCode="true" android:usesCleartextTraffic="true" android:extractNativeLibs="true"
       android:isGame="true" android:appCategory="game" android:allowBackup="false" android:hardwareAccelerated="true">
     <activity android:name="%s" android:exported="true" android:screenOrientation="sensorLandscape" android:launchMode="singleTask"

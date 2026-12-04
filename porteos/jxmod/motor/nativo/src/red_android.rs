@@ -227,6 +227,18 @@ impl Teclado {
             env.cast_local::<JString>(r)?.try_to_string(env)
         }).unwrap_or_else(|e| format!("!{e}"))
     }
+    /// la voz de un JBuddy con el TextToSpeech del celular (Hablar.java: español, con su tono y velocidad, cortando la frase de
+    /// antes, al volumen `vol`, en otro hilo de Java: no frena el juego). true: quedó en cola; false: no se puede (todavía iniciando,
+    /// sin motor de voz o sin español) y el juego balbucea por su cuenta
+    pub fn hablar(&self, texto: &str, tono: f32, vel: f32, vol: f32) -> bool {
+        let a = self.act.clone();
+        con_java(&self.vm, |env| {
+            let c = clase(env, "com.jxmod.nativo.Hablar")?; let t = env.new_string(texto)?;
+            env.call_static_method(&c, jni_str!("decir"), jni_sig!("(Landroid/app/Activity;Ljava/lang/String;FFF)I"), &[JValue::Object(a.as_obj()), JValue::Object(&t), JValue::Float(tono), JValue::Float(vel), JValue::Float(vol)])?.i()
+        }).map(|r| r == 1).unwrap_or(false)
+    }
+    /// corta la voz que esté diciendo
+    pub fn hablar_parar(&self) { let _ = con_java(&self.vm, |env| { let c = clase(env, "com.jxmod.nativo.Hablar")?; env.call_static_method(&c, jni_str!("parar"), jni_sig!("()V"), &[])?; Ok(()) }); }
     /// lo escrito, si ya llegó: (id, Some(texto)) aceptado o (id, None) cancelado
     pub fn tomar(&self) -> Option<(i32, Option<String>)> {
         let a = self.act.clone();

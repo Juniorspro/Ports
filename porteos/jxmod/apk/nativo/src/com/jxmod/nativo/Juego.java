@@ -53,8 +53,8 @@ public class Juego extends NativeActivity {
     @Override protected void onActivityResult(int pedido, int res, android.content.Intent data) { super.onActivityResult(pedido, res, data); Archivo.llego(this, pedido, res, data); Grabar.llego(this, pedido, res, data); }
     @Override protected void onResume() { super.onResume(); Actualizar.alVolver(this); Voz.volver(this); Medios.volver(this); Manos.alVolver(); FondoVideo.pausar(false); }
     // (en segundo plano: el micrófono se suelta y la radio y la tele se pausan; al volver, siguen)
-    @Override protected void onPause() { Voz.pausar(); Medios.pausar(); Manos.alPausar(); FondoVideo.pausar(true); super.onPause(); }
-    @Override protected void onDestroy() { Actualizar.soltar(this); super.onDestroy(); }
+    @Override protected void onPause() { Hablar.parar(); Voz.pausar(); Medios.pausar(); Manos.alPausar(); FondoVideo.pausar(true); super.onPause(); }
+    @Override protected void onDestroy() { Hablar.soltar(); Actualizar.soltar(this); super.onDestroy(); }
 
     /** (Rust: Ajustes → «Buscar actualización») */
     public void buscarActualizacion() { runOnUiThread(new Runnable() { @Override public void run() { Actualizar.buscar(Juego.this, true); } }); }

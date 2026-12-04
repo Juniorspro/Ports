@@ -71,6 +71,7 @@ use herramientas::{Herramientas, Logica, Valor};
 #[path = "pvp_juego.rs"] pub mod pvp_juego;
 // (JBuddy: la mascota que te sigue, con el código de la web)
 #[path = "jbuddy.rs"] pub mod jbuddy;
+#[path = "jb_voz.rs"] pub mod jb_voz;
 // (el pad de memes: memes.js)
 #[path = "memes_juego.rs"] pub mod memes_juego;
 // (la partida en el Wi-Fi: lan.js)
