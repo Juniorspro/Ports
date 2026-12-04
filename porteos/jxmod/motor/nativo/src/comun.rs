@@ -72,6 +72,9 @@ use herramientas::{Herramientas, Logica, Valor};
 #[path = "obra_juego.rs"] pub mod obra_juego;
 #[path = "jbs_juego.rs"] pub mod jbs_juego;
 #[path = "canchas_juego.rs"] pub mod canchas_juego;
+#[path = "zsocial_juego.rs"] pub mod zsocial_juego;
+#[path = "autitos_juego.rs"] pub mod autitos_juego;
+#[path = "adornos.rs"] pub mod adornos;
 // (JBuddy: la mascota que te sigue, con el código de la web)
 #[path = "jbuddy.rs"] pub mod jbuddy;
 #[path = "jb_voz.rs"] pub mod jb_voz;
@@ -327,6 +330,10 @@ pub struct Juego {
     pub jbs: jbs_juego::Jbs,
     /// las canchas de la zona Deportes del lobby
     pub can: canchas_juego::Canchas,
+    /// la zona Social del lobby: casa de arte, música y autitos chocones
+    pub zs: zsocial_juego::ZonaSocial,
+    /// los autitos chocones del lobby
+    pub aut: autitos_juego::Autitos,
     /// la Tool Gun (herramientas.rs) y el número del próximo objeto
     pub her: Herramientas, sig_id: u32,
     /// los proyectiles en el aire (cohetes, flechas), los barriles por explotar (id, cuándo), el temblor de la cámara, el
@@ -439,7 +446,7 @@ impl Juego {
             fis: Fisica::nueva(), cat_fis: None, acum_fis: 0.0, armas: Armas::default(), ojos_ult: [0.0; 3], acu_d: [crate::acustica::LEJOS; 14], acu_i: 0, acu_t: 0.0,
             pj: None, pj_cargados: personaje::Cargados::default(), camara: 0, nado: None, skin: "Hero".into(),
             npcs: Npcs::nuevo(&serde_json::Value::Null, 1), npc_skins: Skins::nuevo(1, 512), vehs: Vehiculos::nuevo(), ondas: Vec::new(), onda_t: 0.0, gi: Default::default(), aguas: Aguas::de_cajas(&[]), usar_ve: false, pila: vec![], vp_ult: m4::id(), ef: Efectos::nuevo(0x0ef), ef_atlas: false,
-            her: Herramientas::default(), lob: Default::default(), jb: Default::default(), pvp: Default::default(), obra: Default::default(), jbs: Default::default(), can: Default::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), pri: Default::default(), emu: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
+            her: Herramientas::default(), lob: Default::default(), jb: Default::default(), pvp: Default::default(), obra: Default::default(), jbs: Default::default(), can: Default::default(), zs: Default::default(), aut: Default::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), pri: Default::default(), emu: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
             armas_ico: false, armas_ico_h: 256, hud_ico: false, aero: None, aero_tiro: 9.0, aero_abre: 0.0, vista: None, vista_cargados: vista::Cargados::default(), clips: vista::Clips::default(), rec_vuelve: false, clip_ya: "", sway: [0.0; 5], bob_arma: 0.0, mdx: 0.0, tubo_ok: false,
             aj, ajustes: None, sonido: crate::sonido::Sonido::mudo(), amb_t: 3.0, paso_d: 0.0, aire_t: 0.0, vy_aire: 0.0, golpe_max: 0.0, saltos_vistos: 0, ahogos_vistos: 0, nadaba: false, brazada_t: 0.0, azar: 0x9e3779b9 };
         // los mapas: todos los de la web (DATA.esc), primero los RB (los de la versión personal); empieza en el último elegido
@@ -500,7 +507,7 @@ impl Juego {
 
     // —— el tacto (coordenadas en píxeles de la pantalla) ——
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, w: f32, h: f32) {
-        if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && (self.lobby_toque(x, y, w, h) || self.obra_toque(x, y, w, h) || self.jbs_toque(x, y, w, h)) { return; }
+        if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && (self.aut_toque(x, y, w, h) || self.zs_toque(x, y, w, h) || self.lobby_toque(x, y, w, h) || self.obra_toque(x, y, w, h) || self.jbs_toque(x, y, w, h)) { return; }
         // (mientras se miden los gráficos está la pantalla de carga: no se toca nada)
         if self.gfxa.midiendo() { return; }
         if self.banco_activo() { self.banco_toque(x, y, w, h); return; }
@@ -570,6 +577,7 @@ impl Juego {
     }
     pub fn dedo_mueve(&mut self, id: i32, x: f32, y: f32, h: f32) {
         if self.ed.activo { self.ed_mueve(id, x, y); return; }
+        if self.zs_mueve(x, y) { return; }
         if let Some((d, _, _)) = self.gmod.vgui_dedo { if d == id { let k = self.gmod.escala_lua().max(1e-3); self.gmod.vgui_dedo = Some((id, x, y)); if let Some(g) = self.gmod.gm.as_mut() { g.vgui_toque((x / k) as f64, (y / k) as f64, 2); } return; } }
         if self.ini_dedo_mueve(id, x, y, h) { return; }
         if self.ajustes.is_some() || self.npc_panel.is_some() { if let Some(d) = self.dedos.iter_mut().find(|d| d.id == id) { d.x = x; d.y = y; } return; }
@@ -613,6 +621,7 @@ impl Juego {
         self.dedo_arriba(id);
     }
     pub fn dedo_arriba(&mut self, id: i32) {
+        self.zs_suelta();
         if self.ed.activo { self.ed_arriba(id); }
         // (apuntar manteniendo —Ajustes → Controles—: al soltar el «2» se deja de apuntar)
         if self.aj.apuntar_mantener && self.dedos.iter().any(|d| d.id == id && d.boton == Some(Boton::Disparo2)) { self.armas.apunta = false; self.armas.zoom = false; }
@@ -950,6 +959,8 @@ impl Juego {
         if let Some(v) = self.pvp_boton(b) { return v; }
         if let Some(v) = self.obra_boton(b) { return v; }
         if let Some(v) = self.jbs_boton(b) { return v; }
+        if let Some(v) = self.zs_boton(b) { return v; }
+        if let Some(v) = self.aut_boton(b) { return v; }
         if let Some(v) = self.lobby_boton(b) { return v; }
         if b == Boton::Volar && !self.puede_volar() { return false; }
         // (con la barra de armas abierta, como la web —#arribaDe escondido—: el arma, la cámara y los emotes, que quedan debajo)
@@ -1191,6 +1202,7 @@ impl Juego {
         // la física del jugador, a paso fijo (como mucho 12 pasos por cuadro: si el teléfono se traba, no se acumula)
         let ent = self.entrada(wf, hf);
         let ent = self.jg_entrada(ent, dt);
+        let ent = self.aut_entrada_palanca(ent);
         // (el deslizarse pedido va en este paso; saltar estando cuerpo a tierra te para)
         let mut ent = ent; if self.acum + dt >= PASO { self.jg.desliz_pedido = false; } if ent.saltar && self.jg.tumbado { self.jg.tumbado = false; ent.tumbado = false; ent.saltar = false; }
         // (un emote se corta al moverse o saltar, como en la web)
@@ -1291,7 +1303,7 @@ impl Juego {
         if let Some(alt) = self.armas.herr.take() { self.herramienta_usar(m, alt); }
         if self.ajustes.is_none() && self.mapa.is_some() { self.herramientas_paso(m, dt); }
         self.tut_paso(dt);
-        if self.ajustes.is_none() && !self.ini.pz.abierta { self.wz_paso(dt); self.m9k_paso(dt); self.lobby_paso(m, dt); self.pvp_paso(dt); self.obra_paso(dt); self.jbs_paso(dt); self.can_paso(dt); self.jb_paso(m, dt); }
+        if self.ajustes.is_none() && !self.ini.pz.abierta { self.wz_paso(dt); self.m9k_paso(dt); self.lobby_paso(m, dt); self.pvp_paso(dt); self.obra_paso(dt); self.jbs_paso(dt); self.can_paso(dt); self.zs_paso(dt); self.aut_paso(dt); self.aut_motor(m); self.jb_paso(m, dt); }
         let pend = std::mem::take(&mut self.pendientes);
         for n in pend { if let Err(e) = self.poner(m, &n, ojos, fw) { self.avisar(format!("{n}: {e}")); } }
         // (Cargar: lo guardado de este mapa, en su lugar exacto)
@@ -1317,7 +1329,7 @@ impl Juego {
                     let manejando = a == 0 && self.vehs.de(id)?.tipo != veh::Tipo::Asiento;
                     let cab = self.vehs.cabina(paq, id, a);
                     Some(personaje::Asiento { pos: self.jug.pos, veh: p, q, manejando, cab })
-                });
+                }).or_else(|| autitos_juego::asiento_de(&self.aut, None));
                 pj.sentar(paq, asiento);
                 let jp = self.jug.pos_vista(); let piso = [jp[0], jp[1] - 0.95, jp[2]];
                 let agua = if self.jug.nada { self.jug.aguas.iter().find(|v| jp[0] >= v[0] && jp[0] <= v[3] && jp[2] >= v[2] && jp[2] <= v[5] && piso[1] < v[4]).map(|v| v[4]) } else { None };
@@ -1462,7 +1474,7 @@ impl Juego {
             } }
             // los NPC: su animación (sólo los que se ven) y lo que se dibuja
             let vpm = m4::mul(&p, &vista); self.vp_ult = vpm; self.med.pantalla = (wf, hf);
-            self.npcs.animar(dt, cam, Some(&vpm), &self.fis); self.npcs.items(&mut items); self.gmp_items_npcs(&mut items, cam, dt); self.red_items(&mut items); self.mapas_items(&mut items); self.lobby_items(&mut items); self.jbs_items(&mut items); self.can_items(&mut items); self.jb_items(&mut items); self.jg_items(&mut items, cam); personajes::celu_juego::antes_items(&mut self.pjs.celu, self.ojos_ult, qcam(self.jug.yaw, self.jug.pitch), self.fov_b, wf / hf.max(1.0), self.sway); self.pjs_items(&mut items, cam, ver_cuerpo); self.gmod_items(ojos, yaw, pitch, &mut items); self.gm_lentes_cuadro(ojos, yaw, pitch, &vpm, wf, hf);
+            self.npcs.animar(dt, cam, Some(&vpm), &self.fis); self.npcs.items(&mut items); self.gmp_items_npcs(&mut items, cam, dt); self.red_items(&mut items); self.mapas_items(&mut items); self.lobby_items(&mut items); self.jbs_items(&mut items); self.can_items(&mut items); self.zs_items(&mut items); self.aut_items(&mut items); self.jb_items(&mut items); self.jg_items(&mut items, cam); personajes::celu_juego::antes_items(&mut self.pjs.celu, self.ojos_ult, qcam(self.jug.yaw, self.jug.pitch), self.fov_b, wf / hf.max(1.0), self.sway); self.pjs_items(&mut items, cam, ver_cuerpo); self.gmod_items(ojos, yaw, pitch, &mut items); self.gm_lentes_cuadro(ojos, yaw, pitch, &vpm, wf, hf);
             // los efectos: avanzan, y sus bloques (partículas, trazas, marcas) y sus luces —primero: GL2 usa 4—
             self.ef.calidad(self.aj.calidad.min(4)); self.ef.alto_px = hf; self.ef.paso(dt, efx::GRAV);
             self.jg.nuk.vol = m.hongo_listo(); let mut efectos = self.ef.bloques(&vpm, cam); self.jg_efectos(&mut efectos, &vpm, cam); self.gmod_bloques(self.letras.as_ref(), &mut efectos, cam); self.agua_bloque(&mut efectos, &vpm, cam, &luz); if let Some(o) = &self.aguas.olas { efectos.push((jxmotor::escena::EF_OLAS, o.bloque())); }
@@ -1752,7 +1764,7 @@ impl Juego {
             self.wz_hud(l, &mut u, x, y, bw, bh);
         }
         if !abierto { self.jb_hud(l, &mut u, wf, hf); }
-        self.lobby_hud(l, &mut u, wf, hf); self.pvp_hud(l, &mut u, wf, hf); self.obra_hud(l, &mut u, wf, hf); self.jbs_hud(l, &mut u, wf, hf); self.can_hud(l, &mut u, wf, hf);
+        self.lobby_hud(l, &mut u, wf, hf); self.pvp_hud(l, &mut u, wf, hf); self.obra_hud(l, &mut u, wf, hf); self.jbs_hud(l, &mut u, wf, hf); self.can_hud(l, &mut u, wf, hf); self.zs_hud(l, &mut u, wf, hf); self.aut_hud(l, &mut u, wf, hf);
         // (la mira del francotirador: todo negro menos un círculo, con la cruz; y el rojo cuando a uno le pegan)
         if self.armas.zoom && self.camara == 0 {
             let r = hf * 0.46; let (cx, cy) = (wf / 2.0, hf / 2.0); let ng = [0.0, 0.0, 0.0, 1.0];

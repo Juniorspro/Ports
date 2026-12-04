@@ -108,6 +108,22 @@ pub struct Jb {
     dice: Option<(String, f32)>, prox_habla: f32, salto_t: f32, ult: usize, lejos: bool,
     /// el regalo: cuánto falta, el que está en el piso (lugar, tiempo), sus partes y su matriz
     prox_regalo: f32, regalo: Option<([f32; 3], f32)>, partes_r: Vec<(i64, u32, u32, i64)>, rmm: M4, r_listo: bool,
+    /// (Server 3) los JBuddys de los demás: de cada jugador, el suyo y dónde va; los modelos listos (por archivo: partes,
+    /// radio y alto), los que se están leyendo y los ya pedidos (con su alto)
+    rem: std::collections::HashMap<String, JbRemoto>, rem_mod: std::collections::HashMap<String, (Vec<(i64, u32, u32, i64)>, f32, f32)>,
+    rem_trab: std::collections::HashMap<String, Arc<Mutex<Option<Result<(Vec<u8>, f32, f32), String>>>>>, rem_alto: std::collections::HashMap<String, f32>,
+}
+
+/// el JBuddy de otro jugador: su archivo, si se ve, la matriz, la fase del saltito y para dónde mira
+#[derive(Default)]
+pub struct JbRemoto { archivo: String, ver: bool, mm: M4, fase: f32, yaw: f32 }
+
+/// leer un GLB como objeto: centrado, de `alto` m (sin pasar de 1,2 m de largo) y empacado; da el paquete, el alto y el largo
+fn leer_objeto(ruta: &Path, alto: f32) -> Result<(Vec<u8>, f32, f32), String> {
+    let l = accesorio::leer(ruta, accesorio::ACC_TRIS)?; let h0 = (l.mx[1] - l.mn[1]).max(1e-4); let lado0 = l.lado();
+    let k = (alto / h0).min(1.2 / lado0); let c = l.escalado(lado0 * k);
+    let real = h0 * k; let pack = accesorio::empacar(&c, real, "Pet");
+    Ok((pack, real, lado0 * k))
 }
 
 /// el archivo que se baja, escrito de a poco y renombrado al final (si se corta, no queda a medias)
@@ -205,6 +221,10 @@ impl Juego {
             let (fase, nivel) = v["mascotas"].as_array().and_then(|a| a.iter().find(|x| x["id"].as_str() == Some(act))).map(|x| (x["fase"].as_u64().unwrap_or(1) as usize, x["nivel"].as_u64().unwrap_or(1) as u32)).unwrap_or((1, 1));
             if !CATALOGO.iter().any(|x| x.0 == act) { self.avisar("Esa mascota todavía no está en el juego".into()); return; }
             self.jb_activar(act, fase.clamp(1, 3), nivel);
+        } else if let Some(f) = c.strip_prefix("rglb:") {
+            // (el JBuddy de otro jugador)
+            let Some(d) = self.jb_dir() else { return };
+            if let Ok(b) = r { if b.len() > 1000 && b.starts_with(b"glTF") { let _ = std::fs::create_dir_all(&d); if escribir_atomico(&d.join(format!("{f}.glb")), &b) { self.jb_remoto_leer(f); } } }
         } else if let Some(f) = c.strip_prefix("glb:") {
             if f != self.jb.archivo { return; }
             let Some(d) = self.jb_dir() else { return };
@@ -261,12 +281,7 @@ impl Juego {
     fn jb_leer_objeto(&mut self, glb: &Path, alto: f32) {
         let r = Arc::new(Mutex::new(None)); self.jb.trabajo_o = Some(r.clone()); let ruta = glb.to_path_buf();
         std::thread::spawn(move || {
-            let h = (|| -> Result<(Vec<u8>, f32, f32), String> {
-                let l = accesorio::leer(&ruta, accesorio::ACC_TRIS)?; let h0 = (l.mx[1] - l.mn[1]).max(1e-4); let lado0 = l.lado();
-                let k = (alto / h0).min(1.2 / lado0); let c = l.escalado(lado0 * k);
-                let real = h0 * k; let pack = accesorio::empacar(&c, real, "Pet");
-                Ok((pack, real, lado0 * k))
-            })();
+            let h = leer_objeto(&ruta, alto);
             if let Ok(mut g) = r.lock() { *g = Some(h); }
         });
     }
@@ -331,6 +346,7 @@ impl Juego {
                 }
             }
         }
+        self.jb_remotos_paso(m, dt);
         if !self.jb.activa { return; }
         // (en un duelo PvP, nada; sin mapa, tampoco)
         if self.en_pvp() || self.pvp.on { if let Some(id) = self.jb.npc.take() { self.npcs.quitar(id, &mut self.fis); } self.jb.puesto = false; return; }
@@ -503,8 +519,71 @@ impl Juego {
         let p = self.jb.pos; let g = self.jb_suelo(p[0], p[1] + 1.0, p[2])?; Some((p[1], g))
     }
     pub fn jb_puesta(&self) -> bool { self.jb.activa && (self.jb.puesto || self.jb.npc.is_some()) }
+    /// (Server 3) lo que mando de mi JBuddy para que los demás lo vean: su archivo y su alto
+    pub(crate) fn jb_info_red(&self) -> Option<Value> {
+        if !self.jb.listo || self.jb.archivo.is_empty() { return None; }
+        let alto = match self.jb.tipo { TipoJb::Cubos => 0.6, TipoJb::Objeto => 0.75, TipoJb::Humanoide => self.jb.alto.clamp(0.5, 2.0) };
+        Some(json!({"a": self.jb.archivo, "al": alto}))
+    }
+    /// llegó el JBuddy de otro: sólo archivos del catálogo; se baja y se lee una vez por archivo
+    pub(crate) fn jb_remoto(&mut self, de: &str, d: &Value) {
+        let Some(a) = d["a"].as_str().filter(|a| CATALOGO.iter().any(|c| c.3.contains(a))) else { return };
+        if de == self.en_red.red.id { return; }
+        let r = self.jb.rem.entry(de.to_string()).or_default(); if r.archivo == a { return; } r.archivo = a.to_string(); r.ver = false;
+        if !self.jb.rem_alto.contains_key(a) { self.jb.rem_alto.insert(a.to_string(), d["al"].as_f64().unwrap_or(0.75).clamp(0.4, 2.0) as f32); self.jb_remoto_leer(a); }
+    }
+    /// leer el modelo de otro (en otro hilo) o bajarlo si no está
+    fn jb_remoto_leer(&mut self, a: &str) {
+        let Some(d) = self.jb_dir() else { return }; let p = d.join(format!("{a}.glb"));
+        if std::fs::metadata(&p).map(|m| m.len() > 1000).unwrap_or(false) {
+            if self.jb.rem_trab.contains_key(a) || self.jb.rem_mod.contains_key(a) { return; }
+            let alto = self.jb.rem_alto.get(a).copied().unwrap_or(0.75); let t = Arc::new(Mutex::new(None)); self.jb.rem_trab.insert(a.to_string(), t.clone());
+            std::thread::spawn(move || { let h = leer_objeto(&p, alto); if let Ok(mut g) = t.lock() { *g = Some(h); } });
+        } else { self.jb_get(format!("jb:rglb:{a}"), format!("{URL_JB}glb/{a}.glb")); }
+    }
+    /// ¿el cuerpo de este jugador va escondido? (es su JBuddy ahora)
+    pub(crate) fn jb_remoto_ver(&self, id: &str) -> bool { self.jb.rem.get(id).map(|r| r.ver).unwrap_or(false) }
+    /// cada cuadro: los modelos que terminaron de leerse y dónde va cada JBuddy de los demás (sólo jugando en el Server 3)
+    fn jb_remotos_paso(&mut self, m: &mut Motor3d, dt: f32) {
+        if self.jb.rem.is_empty() { return; }
+        let listos: Vec<String> = self.jb.rem_trab.iter().filter(|(_, t)| t.lock().map(|g| g.is_some()).unwrap_or(false)).map(|(a, _)| a.clone()).collect();
+        for a in listos {
+            let Some(t) = self.jb.rem_trab.remove(&a) else { continue };
+            let h = t.lock().ok().and_then(|mut g| g.take());
+            match h {
+                Some(Ok((pack, alto, lado))) => if let Ok(u) = accesorio::desempacar(&pack) {
+                    self.jb.k_modelo += 1;
+                    if let Some(p) = unsafe { accesorio::armar_escena(m, &u, ID_JB - 2000 * self.jb.k_modelo, "jb") } { self.jb.rem_mod.insert(a, (p, lado * 0.75 + 0.1, alto)); }
+                },
+                Some(Err(e)) => eprintln!("jbuddy de otro: {e}"),
+                None => {}
+            }
+        }
+        let dt = dt.clamp(0.0, 0.05); let en = self.jbs.on && self.en_jbs();
+        let ids: Vec<String> = self.jb.rem.keys().cloned().collect();
+        for id in ids {
+            let Some((p, v, yaw)) = self.en_red.red.remoto(&id).map(|r| ([r.pos[0] as f32, r.pos[1] as f32 - 0.95, r.pos[2] as f32], ((r.vel[0] * r.vel[0] + r.vel[2] * r.vel[2]) as f32).sqrt(), r.yaw as f32)) else { self.jb.rem.remove(&id); continue };
+            let juega = en && self.jbs_remoto_jugando(&id);
+            let Some(r) = self.jb.rem.get_mut(&id) else { continue };
+            let Some(&(_, _, alto)) = self.jb.rem_mod.get(&r.archivo) else { r.ver = false; continue };
+            if !juega { r.ver = false; continue; }
+            if !r.ver { r.yaw = yaw; r.fase = 0.0; } r.ver = true;
+            r.yaw += dif_ang(r.yaw, yaw) * (1.0 - (-10.0 * dt).exp());
+            // (los saltitos como el mío: más altos y seguidos cuanto más rápido; estirado al subir)
+            let antes = r.fase;
+            if v > 0.6 || antes.fract() > 0.02 { r.fase += dt * (2.2 + v * 0.5); if v <= 0.6 && r.fase.floor() > antes.floor() { r.fase = r.fase.floor(); } }
+            let fr = r.fase.fract(); let hop = (0.06 + 0.045 * v.min(6.0)) * 4.0 * fr * (1.0 - fr);
+            let estira = (1.0 - 2.0 * fr) * 0.12 * (v / 6.0).min(1.0); let (sy, sx) = (1.0 + estira, 1.0 - estira * 0.5);
+            let a = r.yaw + GIRO_MODELO; let q = [0.0, (a / 2.0).sin(), 0.0, (a / 2.0).cos()];
+            r.mm = mapa::trs([p[0], p[1] + hop + alto * 0.5 * sy, p[2]], q, [sx, sy, sx]);
+        }
+    }
     /// lo que se dibuja de la mascota de objeto y del regalo
     pub(super) fn jb_items(&self, items: &mut Vec<ItemDin>) {
+        // (los JBuddys de los demás en el Server 3)
+        for r in self.jb.rem.values() { if !r.ver { continue; } let Some((p, radio, _)) = self.jb.rem_mod.get(&r.archivo) else { continue };
+            let c = [r.mm[12], r.mm[13], r.mm[14], *radio];
+            for &(ml, s0, sn, mat) in p { items.push(ItemDin { m: ml, s0, sn, mat, mm: r.mm, esf: c, fl: 0, h: vec![] }); } }
         if !self.jb.activa || self.en_pvp() || self.pvp.on { return; }
         if self.jb.puesto && self.jb.humano.is_none() {
             let c = [self.jb.mm[12], self.jb.mm[13], self.jb.mm[14], self.jb.radio];

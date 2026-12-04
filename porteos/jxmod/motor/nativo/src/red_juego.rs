@@ -317,6 +317,8 @@ impl Juego {
             Evento::Hecho { de, k, d } if k.starts_with("obra") => { self.obra_hecho(&de, &k, &d); }
             Evento::Hecho { de, k, d } if k.starts_with("jbs") => { self.jbs_hecho(&de, &k, &d); }
             Evento::Hecho { de, k, d } if k.starts_with("cnch") => { self.can_hecho(&de, &k, &d); }
+            Evento::Hecho { de, k, d } if k.starts_with("zs") => { self.zs_hecho(&de, &k, &d); }
+            Evento::Hecho { de, k, d } if k.starts_with("chq") => { self.aut_hecho(&de, &k, &d); }
             Evento::Hecho { de, k, d } => self.pjs_hecho(&de, &k, &d),
             Evento::Gmod { sub, de, d } => self.gms_mensaje(&sub, &de, &d),
             Evento::Entidades { de, e } => self.ent_red(m, &de, None, &e),
@@ -363,6 +365,7 @@ impl Juego {
                 let cab = self.vehs.cabina(paq, cid, (*a).max(0) as usize);
                 Some(personaje::Asiento { pos, veh: o.pos, q: o.q, manejando, cab })
             });
+            let asiento = asiento.or_else(|| super::autitos_juego::asiento_de(&self.aut, Some(&r.id)));
             pj.sentar(paq, asiento);
             let e = personaje::Estado { piso: [pos[0], pos[1] - 0.95, pos[2]], vel: [r.vel[0] as f32, r.vel[1] as f32, r.vel[2] as f32], yaw: r.yaw as f32, mira: r.mira as f32, en_suelo: r.suelo, agachado: r.agachado, agua: None };
             pj.animar(dt, &e);
@@ -403,6 +406,7 @@ impl Juego {
             pj.items(&personaje::base([n.pos[0] as f32, n.pos[1] as f32 - 0.95, n.pos[2] as f32], n.yaw as f32), items);
         }
         for r in self.en_red.red.remotos() {
+            if self.jb_remoto_ver(&r.id) { continue; } // (en el Server 3, jugando: se lo ve como su JBuddy)
             let Some((pj, _)) = self.en_red.cuerpos.get(&r.id) else { continue };
             let b = pj.base_sentado().or_else(|| personajes::emotes_juego::base_escena_remoto(&self.pjs, &r.id)).unwrap_or_else(|| personaje::base([r.pos[0] as f32, r.pos[1] as f32 - 0.95, r.pos[2] as f32], r.yaw as f32));
             pj.items(&b, items);

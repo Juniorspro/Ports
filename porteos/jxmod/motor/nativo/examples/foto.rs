@@ -130,6 +130,8 @@ fn main() {
     if let Ok(vs) = std::env::var("JXM_VISTAS") {
         if let Ok(mp) = std::env::var("JXM_MAPA") { if mp.starts_with("LB_") && !j.mapas.contains(&mp) { j.mapas.push(mp.clone()); } assert!(j.poner_mapa(&mp), "no existe el mapa {mp}"); }
         paso(&mut j, &mut m, 2);
+        // (JXM_ZS: la zona Social del lobby —arte, votar, piano, guitarra, bateria, instrumentos, autos—)
+        if let Ok(z) = std::env::var("JXM_ZS") { if z == "autos" { j.aut_prueba(); } else { j.zs_prueba(&z); } }
         let pre = std::env::var("JXM_PRE").unwrap_or("vista".into());
         for (k, v) in vs.split(';').enumerate() {
             let n: Vec<f32> = v.split(',').map(|x| x.trim().parse().unwrap()).collect();

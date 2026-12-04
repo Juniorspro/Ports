@@ -272,7 +272,7 @@ impl Juego {
         let (rojo, verde) = ([0.92, 0.2, 0.2, 0.9], [0.2, 0.75, 0.35, 0.9]);
         let th = hf * 0.06; let cw = th * 1.6; let cx = wf / 2.0; let y = hf * 0.02;
         // (el marcador: dos cajas de color con los puntos y en el medio la ronda)
-        l.caja(u, cx - cw * 1.75, y, cw * 3.5, th, th * 0.3, [0.03, 0.12, 0.26, 0.55]);
+        adornos::cartel(l, u, cx - cw * 1.75, y, cw * 3.5, th, self.lob.t, [0.07, 0.27, 0.55], 1.0);
         l.caja(u, cx - cw * 1.75, y, cw, th, th * 0.3, rojo); l.caja(u, cx + cw * 0.75, y, cw, th, th * 0.3, verde);
         for (k, x) in [(0usize, cx - cw * 1.25), (1, cx + cw * 1.25)] { let s = format!("{}", e.pts[k]); let t = th * 0.7; l.texto(u, x - l.ancho(t, &s) / 2.0, y + th * 0.1, t, bl, &s); }
         let rt = if e.fase == Fase::Esperando { "—".to_string() } else { format!("Ronda {}", e.ronda.max(1)) }; let t = th * 0.36;
@@ -294,7 +294,7 @@ impl Juego {
         };
         if !txt.is_empty() {
             let t = hf * if e.fase == Fase::Cuenta { 0.14 } else { 0.075 }; let yy = hf * 0.3; let an = l.ancho(t, &txt).max(l.ancho(t * 0.32, &sub).max(1.0));
-            l.caja(u, cx - an / 2.0 - t * 0.5, yy - t * 0.2, an + t, t * 1.75, t * 0.3, [0.03, 0.14, 0.3, 0.5]);
+            adornos::cartel(l, u, cx - an / 2.0 - t * 0.5, yy - t * 0.2, an + t, t * 1.9, self.lob.t, [0.07, 0.27, 0.55], 0.92);
             l.texto(u, cx - l.ancho(t, &txt) / 2.0, yy, t, bl, &txt);
             l.texto(u, cx - l.ancho(t * 0.32, &sub) / 2.0, yy + t * 1.08, t * 0.32, [0.85, 0.94, 1.0, 1.0], &sub);
         }

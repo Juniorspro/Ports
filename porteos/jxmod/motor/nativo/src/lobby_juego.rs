@@ -55,9 +55,9 @@ fn usables() -> Vec<([f32; 3], &'static str, &'static str)> {
         let txt: &'static str = match n { "Fútbol" => "Fútbol: jugar (1v1, 2v2, 3v3) o mirar", "Básquet" => "Básquet: jugar o mirar", "Tenis" => "Tenis: jugar o mirar", _ => "Vóley: jugar o mirar" };
         v.push((lm::zona_a_mundo(1, if u < 0.0 { -5.5 } else { 5.5 }, vm + dv, 0.0), "Cancha", txt)); }
     v.push((lm::zona_a_mundo(2, -86.0, 214.0, -10.4), "Poner video", "Cine: elegí un video de YouTube para la pantalla"));
-    v.push((lm::zona_a_mundo(2, 62.0, 222.0 - 12.0, 0.0), "Pintar", "Casa de arte: pintar o competir — muy pronto"));
-    v.push((lm::zona_a_mundo(2, 92.0, 222.0 + 4.0, 0.0), "Tocar", "Música: guitarra, bajo, piano y batería — muy pronto"));
-    v.push((lm::zona_a_mundo(2, -70.0 + 20.0, 322.0, 0.0), "Autitos", "Autitos chocones: 5 minutos por vuelta — muy pronto"));
+    v.push((lm::zona_a_mundo(2, 62.0, 222.0 - 12.0, 0.0), "Pintar", "Casa de arte: pintar en un caballete o competir"));
+    v.push((lm::zona_a_mundo(2, 92.0, 222.0 + 4.0, 0.0), "Tocar", "Música: guitarra, bajo, piano y batería"));
+    v.push((lm::zona_a_mundo(2, -70.0 + 20.0, 322.0, 0.0), "Autitos", "Autitos chocones: 5 minutos por vuelta"));
     v
 }
 
@@ -87,7 +87,8 @@ impl Juego {
     pub(super) fn lobby_paso(&mut self, m: &mut Motor3d, dt: f32) {
         self.lob.t += dt;
         let en = self.en_lobby();
-        let en_pvp = self.en_pvp(); if let Some(t) = self.lob.trans.as_mut() { if en || en_pvp { *t += dt; } if *t > 1.6 { self.lob.trans = None; } }
+        // (la ráfaga sigue en cuanto el mapa nuevo está puesto: lobby, PvP, Build Battle, sala de los JBuddys o el que sea)
+        let listo = self.mapa.is_some() && !self.recargar; if let Some(t) = self.lob.trans.as_mut() { if listo { *t += dt; } if *t > 1.6 { self.lob.trans = None; } }
         if en && !self.lob.estaba { self.lob.llego = true; self.lob.pjs_listos = false; self.lob.pjs.clear(); }
         self.lob.estaba = en;
         if !en { self.lob.zona = None; return; }
@@ -157,6 +158,7 @@ impl Juego {
         if usables().into_iter().nth(k).is_some_and(|u| u.2.starts_with("Server 2")) { self.obra_entrar(); return true; }
         if usables().into_iter().nth(k).is_some_and(|u| u.2.starts_with("Server 3")) { self.jbs_entrar(); return true; }
         if let Some(c) = usables().into_iter().nth(k).filter(|u| u.1 == "Cancha").and_then(|u| ["Fútbol", "Básquet", "Tenis", "Vóley"].iter().position(|n| u.2.starts_with(n))) { self.can_usar(c); return true; }
+        if let Some(n) = usables().into_iter().nth(k).map(|u| u.1).filter(|n| matches!(*n, "Pintar" | "Tocar" | "Autitos")) { match n { "Pintar" => self.zs_arte(), "Tocar" => self.zs_musica(), _ => self.aut_entrada() } return true; }
         if usables().into_iter().nth(k).is_some_and(|u| u.1 == "Poner video") { self.med_abrir(true, crate::comun::paneles_juego::medios::PANT_BIT | CINE_ID); return true; }
         if let Some((_, _, dice)) = usables().into_iter().nth(k) { self.avisar(dice.to_string()); }
         true
@@ -244,7 +246,7 @@ impl Juego {
     pub(super) fn lobby_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
         // (la ráfaga: blanco que tapa y después se va, con copos)
         if let Some(t) = self.lob.trans {
-            let a = if self.en_lobby() || self.en_pvp() { (1.0 - t / 1.5).clamp(0.0, 1.0) } else { 1.0 };
+            let a = if self.mapa.is_some() && !self.recargar { (1.0 - t / 1.5).clamp(0.0, 1.0) } else { 1.0 };
             if a > 0.0 { l.caja(u, 0.0, 0.0, wf, hf, 0.0, [0.93, 0.97, 1.0, a]);
                 for k in 0..60 { let fx = lm_hash(k, 1); let fy = (lm_hash(k, 2) + t * (0.5 + lm_hash(k, 3))).fract(); let r = hf * (0.004 + lm_hash(k, 4) * 0.01);
                     l.disco(u, fx * wf + (t * 2.0 + k as f32).sin() * hf * 0.02, fy * hf, r, [0.75, 0.88, 1.0, a]); } }
@@ -263,9 +265,7 @@ impl Juego {
         let (nombre, sub) = match self.lob.zona { Some(z) => (ZONAS[z].0, ["Subí la colina: los servers", "Fútbol, básquet, tenis y vóley", "Cine, arte, juegos, escuela y música", "Armas y construcción: todos contra todos", "Los mejores de cada juego"][z]), None => ("JXM Lobby", "Elegí un portal") };
         let ct = self.lob.zona_t; let a = if ct < 0.4 { ct / 0.4 } else if ct < 3.2 { 1.0 } else { (1.0 - (ct - 3.2) / 0.6).max(0.0) };
         if a > 0.0 { let tam = hf * 0.065; let an = l.ancho(tam, nombre).max(l.ancho(tam * 0.45, sub)); let y = hf * 0.1 - (1.0 - a) * hf * 0.05;
-            l.caja(u, (wf - an) / 2.0 - tam * 0.6, y - tam * 0.25, an + tam * 1.2, tam * 1.95, tam * 0.45, [0.05, 0.3, 0.62, 0.62 * a]);
-            l.texto(u, (wf - l.ancho(tam, nombre)) / 2.0, y, tam, [1.0, 1.0, 1.0, a], nombre);
-            l.texto(u, (wf - l.ancho(tam * 0.45, sub)) / 2.0, y + tam * 1.05, tam * 0.45, [0.8, 0.94, 1.0, a], sub); }
+            let _ = an; adornos::cartel_titulo(l, u, wf / 2.0, y, tam, nombre, sub, self.lob.t, [0.07, 0.3, 0.6], a); }
         // (los carteles de los trofeos)
         if self.lob.zona == Some(4) { for (k, p) in lm::carteles_trofeos().into_iter().enumerate() {
             let Some((x, y, d)) = self.lobby_a_pantalla(p, wf, hf) else { continue }; if d > 40.0 { continue; }

@@ -390,6 +390,13 @@ pub const TUBO_MAT: i64 = -3002;
 pub const TUBO_VERDE: i64 = -3003; pub const TUBO_AZUL: i64 = -3004; pub const TUBO_AMARILLO: i64 = -3005;
 /// el del rayo de la Physics Gun de JXMod: ámbar, con luz y que brilla (ajxMundoDibujar: matPropio('ajxRayo'))
 pub const TUBO_AMBAR: i64 = -3006;
+/// los 12 colores para pintar (los caballetes y los autitos del lobby): rojo, naranja, amarillo, verde, celeste, azul,
+/// violeta, rosa, marrón, blanco, gris y negro
+pub const TUBO_PALETA: [i64; 12] = [-3010, -3011, -3012, -3013, -3014, -3015, -3016, -3017, -3018, -3019, -3020, -3021];
+/// los mismos 12 colores sin luz (planos: los píxeles de los caballetes)
+pub const TUBO_PIXEL: [i64; 12] = [-3030, -3031, -3032, -3033, -3034, -3035, -3036, -3037, -3038, -3039, -3040, -3041];
+const PALETA: [[f32; 3]; 12] = [[0.9, 0.12, 0.12], [1.0, 0.5, 0.1], [1.0, 0.88, 0.15], [0.2, 0.75, 0.25], [0.35, 0.8, 1.0], [0.15, 0.3, 0.9],
+    [0.55, 0.25, 0.85], [1.0, 0.45, 0.7], [0.45, 0.27, 0.12], [0.97, 0.97, 0.97], [0.5, 0.5, 0.52], [0.06, 0.06, 0.07]];
 /// la malla del tubo (un cilindro de 8 caras, radio 1, de z 0 a 1: ajxTubo) y su material, celeste y brillante como el
 /// rayo de la Physics Gun de GMod (dibujarRayoFisica: [0,35, 0,78, 1])
 pub fn tubo() -> Escena {
@@ -410,7 +417,10 @@ pub fn tubo() -> Escena {
     let malla = Malla { id: TUBO_MALLA, v: nv, mn: [-1.0, -1.0, 0.0], sc: [2.0, 2.0, 1.0], i32: 0, ni, vo: 0, io, lo: -1, so: -1, lm: -1 };
     let mat = |id: i64, c: [f32; 3], em: [f32; 3]| Mat { ti: [0.0; 12], pbr: [0.3, 0.0, 0.04], fol: 0, id, t2: -1, terr: None, c: [c[0], c[1], c[2], 1.0], st: [1.0, 1.0, 0.0, 0.0], t: -1, blend: 0, cut: 0, unlit: 1, add: 0, agua: 0, em };
     let mut ambar = mat(TUBO_AMBAR, [1.0, 0.72, 0.18], [5.5, 3.4, 0.6]); ambar.unlit = 0;
-    let mats = vec![ambar, mat(TUBO_MAT, [0.35, 0.78, 1.0], [1.4, 3.1, 4.0]), mat(TUBO_VERDE, [0.3, 1.0, 0.4], [0.9, 3.0, 1.2]), mat(TUBO_AZUL, [0.2, 0.7, 1.0], [0.4, 1.4, 2.0]), mat(TUBO_AMARILLO, [1.0, 1.0, 0.3], [3.0, 3.0, 0.9])];
+    let mut mats = vec![ambar, mat(TUBO_MAT, [0.35, 0.78, 1.0], [1.4, 3.1, 4.0]), mat(TUBO_VERDE, [0.3, 1.0, 0.4], [0.9, 3.0, 1.2]), mat(TUBO_AZUL, [0.2, 0.7, 1.0], [0.4, 1.4, 2.0]), mat(TUBO_AMARILLO, [1.0, 1.0, 0.3], [3.0, 3.0, 0.9])];
+    // (los de pintar: con luz, no brillan)
+    for (k, c) in PALETA.iter().enumerate() { let mut m = mat(TUBO_PALETA[k], *c, [0.0; 3]); m.unlit = 0; m.pbr = [0.55, 0.0, 0.04]; mats.push(m); }
+    for (k, c) in PALETA.iter().enumerate() { mats.push(mat(TUBO_PIXEL[k], [c[0] * 0.92, c[1] * 0.92, c[2] * 0.92], [0.0; 3])); }
     let cab = Cabecera { mapa: String::new(), w: 0, h: 0, cam: None, luz: None, mallas: vec![malla], mats, texs: vec![], lms: vec![], items: vec![], agua: None, cielo: None };
     Escena { c: cab, datos }
 }

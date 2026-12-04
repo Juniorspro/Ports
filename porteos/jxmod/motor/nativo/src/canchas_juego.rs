@@ -198,7 +198,7 @@ impl Juego {
         let k = self.can.mia.or_else(|| (0..4).find(|&k| { let (cu, cv) = centro(k); !self.can.c[k].jug.is_empty() && (pu - cu).abs() < CANCHAS[k].3 / 2.0 + 8.0 && (pv - cv).abs() < CANCHAS[k].4 / 2.0 + 10.0 }));
         let Some(k) = k else { return }; let c = &self.can.c[k];
         let th = hf * 0.05; let cw = th * 1.6; let cx = wf / 2.0; let y = hf * 0.11;
-        l.caja(u, cx - cw * 1.9, y, cw * 3.8, th, th * 0.3, [0.03, 0.12, 0.26, 0.6]);
+        adornos::cartel(l, u, cx - cw * 1.9, y, cw * 3.8, th * 1.05, self.lob.t, [0.07, 0.27, 0.55], 1.0);
         l.caja(u, cx - cw * 1.9, y, cw, th, th * 0.3, [0.92, 0.2, 0.2, 0.9]); l.caja(u, cx + cw * 0.9, y, cw, th, th * 0.3, [0.2, 0.75, 0.35, 0.9]);
         for (e, x) in [(0usize, cx - cw * 1.4), (1, cx + cw * 1.4)] { let s = format!("{}", c.pts[e]); let t = th * 0.7; l.texto(u, x - l.ancho(t, &s) / 2.0, y + th * 0.1, t, [1.0; 4], &s); }
         let n = CANCHAS[k].0; let t = th * 0.36; l.texto(u, cx - l.ancho(t, n) / 2.0, y + th * 0.12, t, [1.0; 4], n);

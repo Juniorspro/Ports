@@ -255,6 +255,12 @@ impl Sonido {
         let antes = std::mem::replace(&mut self.balb, id);
         if let Ok(mut m) = self.mezcla.lock() { if antes != 0 { m.voces.retain(|x| x.id != antes); } m.voces.push(v); }
     }
+    /// hace sonar un sonido ya armado (los instrumentos del lobby): sin cortar los otros; con `donde`, desde ese lugar
+    pub fn tocar_pcm(&mut self, p: Arc<Pcm>, vol: f32, donde: Option<[f32; 3]>) {
+        if !self.suena() { return; }
+        let id = self.prox; self.prox += 1;
+        if let Some(v) = self.voz_nueva(p, vol * self.volumen, 1.0, 0, 0.0, donde, donde.is_some(), id) { if let Ok(mut m) = self.mezcla.lock() { if m.voces.len() < 48 { m.voces.push(v); } } }
+    }
     /// corta el balbuceo que esté sonando
     pub fn parar_muestras(&mut self) { let id = std::mem::take(&mut self.balb); if id != 0 { if let Ok(mut m) = self.mezcla.lock() { m.voces.retain(|x| x.id != id); } } }
     /// una voz: sin lugar (la interfaz y la música sin reverberación; lo del mundo, como los disparos propios, con un poco)

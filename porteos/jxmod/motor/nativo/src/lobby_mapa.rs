@@ -167,7 +167,7 @@ const MATS: [MatDef; 74] = [
 fn mi(n: &str) -> u32 { MATS.iter().position(|m| m.n == n).or_else(|| TERR.iter().position(|t| t.0 == n).map(|j| MAT_TERR + j)).unwrap_or(0) as u32 }
 
 // ---------------- los modelos 3D generados (Higgsfield/Tripo → herramientas/lobby_modelos.py) ----------------
-const MODELOS: [(&str, &[u8]); 26] = [
+const MODELOS: [(&str, &[u8]); 25] = [
     ("cisne_hielo", include_bytes!("../activos/lobby/m_cisne_hielo.bin")),
     ("reno_luces", include_bytes!("../activos/lobby/m_reno_luces.bin")),
     ("soldado_juguete", include_bytes!("../activos/lobby/m_soldado_juguete.bin")),
@@ -187,7 +187,6 @@ const MODELOS: [(&str, &[u8]); 26] = [
     ("noel", include_bytes!("../activos/lobby/m_noel.bin")),
     ("farol_v", include_bytes!("../activos/lobby/m_farol_v.bin")),
     ("arbol", include_bytes!("../activos/lobby/m_arbol.bin")),
-    ("portal", include_bytes!("../activos/lobby/m_portal.bin")),
     ("carrusel", include_bytes!("../activos/lobby/m_carrusel.bin")),
     ("muneco", include_bytes!("../activos/lobby/m_muneco.bin")),
     ("tren", include_bytes!("../activos/lobby/m_tren.bin")),
@@ -589,14 +588,40 @@ impl Obra {
             for k in 0..10u32 { if cara > 0.0 { ix.extend_from_slice(&[b, b + 2 + k, b + 1 + k]); } else { ix.extend_from_slice(&[b, b + 1 + k, b + 2 + k]); } } }
         self.tris(m, c, &vs, &ix, false);
     }
-    /// un portal (como la puerta de la foto, sin las hojas): dos pilares con torrecitas y el arco de bloques de vidrio aero
+    /// la puerta de cada zona, toda procedural y cerrada a los costados: dos pilares de caramelo sobre zócalos de hielo con
+    /// capitel dorado, torrecita con techo rojo y nieve arriba; el arco de dovelas de vidrio aero y hielo con la clave de
+    /// oro; guirnaldas de luces colgando; y los muros que la unen al círculo y al pasillo (no se sale por los lados)
     fn portal(&mut self, z: usize) {
-        let v = R_HUB; let az = ZONAS[z].1.to_radians();
-        self.cartel(["SERVERS", "DEPORTES", "SOCIAL", "PVP", "TROFEOS"][z], zona_a_mundo(z, 0.0, v - 1.6, 21.5), az + PI, 0.34);
-        self.modelo("portal", zona_a_mundo(z, 0.0, v, 0.0), 20.0, az - PI / 2.0, false);
-        self.ovalo("portal_brillo", zona_a_mundo(z, 0.0, v, 7.6), 5.4, 7.4, az);
-        for s in [-1.0f32, 1.0] { self.choque_caja(zona_a_mundo(z, s * 10.8, v, 0.0), 2.4, 20.0, 1.6, az); }
-        self.luz(zona_a_mundo(z, 0.0, v - 3.0, 9.0), 18.0, [0.5, 1.2, 1.9]);
+        let v = R_HUB; let az = ZONAS[z].1.to_radians(); let zm = |u: f32, y: f32| zona_a_mundo(z, u, v, y); let tg = az + PI / 2.0;
+        self.cartel(["SERVERS", "DEPORTES", "SOCIAL", "PVP", "TROFEOS"][z], zona_a_mundo(z, 0.0, v - 1.6, 19.2), az + PI, 0.34);
+        for s in [-1.0f32, 1.0] { let u = s * 6.4;
+            // (el zócalo, el pilar de caramelo, el capitel, la torrecita con su techo, la nieve y la punta dorada)
+            self.caja("hielo_bloque", "nieve", zm(u, 0.0), 1.75, 1.3, 1.75, tg, true);
+            self.cono("caramelo", zm(u, 1.3), 1.2, 1.2, 8.0, 18, false, true);
+            for (y, r) in [(1.3f32, 1.32f32), (9.1, 1.32)] { self.cono("oro", zm(u, y), r, r, 0.25, 18, true, false); }
+            self.caja("oro", "oro", zm(u, 9.3), 1.6, 0.55, 1.6, tg, false);
+            self.cono("hielo_bloque", zm(u, 9.85), 1.25, 1.25, 2.2, 16, false, false);
+            for k in 0..4 { let a = k as f32 / 4.0 * TAU + PI / 4.0; self.foco("luz_calida", zona_a_mundo(z, u + a.cos() * 1.27, v + a.sin() * 1.27, 11.0), 0.16); }
+            self.cono("bola_roja", zm(u, 12.05), 1.75, 0.0, 2.8, 18, true, false);
+            self.esfera("nieve", zm(u, 12.15), 1.55, 0.25, 14, false);
+            self.esfera("oro", zm(u, 15.0), 0.36, 1.0, 10, false);
+            // (el muro que une el pilar con el círculo: hielo como el resto, sin huecos)
+            self.caja("hielo_bloque", "nieve", zm(s * 9.6, 0.0), 0.9, 5.0, 1.75, tg, true);
+            for k in 0..3 { self.esfera("aero", zm(s * (8.4 + k as f32 * 1.2), 5.4), 0.45, 1.0, 10, false); }
+            // (el choque: del pilar hasta el pasillo y hasta el muro, bien alto)
+            self.choque_caja(zm(u, 0.0), 1.55, 20.0, 2.3, az);
+            self.choque_caja(zm(s * 9.6, 0.0), 1.9, 20.0, 1.0, az);
+        }
+        // (el arco: 14 dovelas de vidrio aero y hielo, y la clave de oro)
+        let (cy, r) = (10.0f32, 6.4f32); let n = 14;
+        for k in 0..n { let (a0, a1) = (k as f32 / n as f32 * PI, (k + 1) as f32 / n as f32 * PI);
+            self.viga(if k % 2 == 0 { "aero" } else { "hielo_bloque" }, zm(r * a0.cos(), cy + r * a0.sin()), zm(r * a1.cos(), cy + r * a1.sin()), 0.95, false); }
+        self.caja("oro", "oro", zm(0.0, cy + r - 0.6), 0.55, 1.5, 0.7, tg, false);
+        self.esfera("bola_roja", zm(0.0, cy + r + 1.25), 0.5, 1.0, 12, false);
+        // (las guirnaldas de luces colgando bajo el arco y un farolito arriba)
+        for k in 0..4 { let (a0, a1) = (k as f32 / 4.0 * PI, (k + 1) as f32 / 4.0 * PI); let rr = r - 0.7;
+            self.luces(zm(rr * a0.cos(), cy + rr * a0.sin()), zm(rr * a1.cos(), cy + rr * a1.sin()), 0.55, 6); }
+        self.luz(zona_a_mundo(z, 0.0, v - 3.0, 9.0), 18.0, [1.4, 1.1, 0.8]);
     }
 }
 
@@ -1951,16 +1976,10 @@ fn sube_baja(o: &mut Obra, c: [f32; 3], g: f32) {
     let v = |x: f32, y: f32, zz: f32| mas(c, gy([x, y, zz], g)); o.caja("bola_roja", "bola_roja", c, 0.3, 0.55, 0.25, g, true);
     o.viga("madera_roja", v(-2.0, 0.25, 0.0), v(2.0, 0.85, 0.0), 0.3, true); for x in [-1.6f32, 1.6] { let y = 0.55 + x * 0.15; o.viga("cromo2", v(x, y, -0.2), v(x, y + 0.45, 0.0), 0.05, false); o.viga("cromo2", v(x, y, 0.2), v(x, y + 0.45, 0.0), 0.05, false); }
 }
-/// los autitos chocadores: veinte autitos (cuerpo brillante, paragolpes de goma, asiento, volante y la antena) y el
-/// techo de la pista con su red de luces
+/// la pista de los autitos chocadores: los postes, el techo y su red de luces (los autitos: autitos_juego.rs)
 fn autitos(o: &mut Obra) {
     let z = 2; let az = ZONAS[z].1.to_radians(); let (pu, pv) = (-70.0f32, 322.0f32);
-    for k in 0..20 { let (u, v) = (pu - 15.0 + (k % 5) as f32 * 7.5 + hash(k, 2, 970) * 2.0, pv - 7.5 + (k / 5) as f32 * 5.0 + hash(k, 3, 970)); let c = zona_a_mundo(z, u, v, 0.08); let g = hash(k, 1, 970) * TAU;
-        let m = ["bola_roja", "bola_azul", "regalo_v", "oro", "bola_plata"][k as usize % 5]; let p = |x: f32, y: f32, zz: f32| mas(c, gy([x, y, zz], g));
-        o.cono("pvp", p(0.0, 0.05, 0.0), 1.15, 1.15, 0.35, 16, true, true); o.caja(m, m, p(0.0, 0.3, 0.05), 0.8, 0.55, 1.0, g, false); o.esfera(m, p(0.0, 0.85, 0.55), 0.55, 0.6, 10, false);
-        o.caja("terciopelo", "terciopelo", p(0.0, 0.85, -0.35), 0.5, 0.6, 0.12, g, false); o.viga("pvp", p(0.0, 0.9, 0.2), p(0.0, 1.2, 0.45), 0.05, false);
-        for i in 0..8 { let a0 = i as f32 / 8.0 * TAU; let a1 = (i + 1) as f32 / 8.0 * TAU; o.viga("pvp", p(a0.sin() * 0.22, 1.2 + a0.cos() * 0.08, 0.45), p(a1.sin() * 0.22, 1.2 + a1.cos() * 0.08, 0.45), 0.04, false); }
-        o.viga("cromo2", p(0.0, 0.8, -0.55), [c[0], 5.2, c[2]], 0.04, false); o.foco("luz_roja", p(0.0, 0.95, -0.6), 0.06); }
+    // (los 20 autitos son de verdad y se manejan: autitos_juego.rs)
     for u in [pu - 20.0, pu + 20.0] { for v in [pv - 11.0, pv + 11.0] { o.cono("cromo2", zona_a_mundo(z, u, v, 0.0), 0.18, 0.18, 5.4, 8, true, true); } }
     let k = |u: f32, v: f32| zona_a_mundo(z, u, v, 5.4);
     for i in 0..=8 { let u = pu - 20.0 + i as f32 * 5.0; o.viga("cromo2", k(u, pv - 11.0), k(u, pv + 11.0), 0.08, false); o.luces(k(u, pv - 11.0), k(u, pv + 11.0), 0.0, 16); }

@@ -185,7 +185,9 @@ pub unsafe fn armar_escena(m: &mut Motor3d, u: &Desempacado, base: i64, nom: &st
         let ml = geo.malla(base - gi as i64, &mut datos); let mt = &u.mats[g.0.min(u.mats.len().saturating_sub(1))];
         let tex = if mt.img >= 0 && u.imgs.get(mt.img as usize).map(|x| x.is_some()).unwrap_or(false) { base - 500 - mt.img as i64 } else { -1 };
         let blend = mt.alfa == "blend" || mt.c[3] < 0.99; let cut = !blend && mt.alfa == "cut";
-        mats.push(Mat { ti: [0.0; 12], pbr: [0.85, 0.0, 0.04], fol: 0, id: base - 300 - gi as i64, t2: -1, terr: None, c: mt.c, st: [1.0, 1.0, 0.0, 0.0], t: tex, blend: blend as u8, cut: cut as u8, unlit: 0, add: 0, agua: 0, em: [0.0; 3] });
+        // (los de las mallas armadas en el código: pintura brillante, cromo y luces que brillan)
+        let (pbr, em) = match mt.alfa.as_str() { "brillo" => ([0.18, 0.0, 0.08], [0.0; 3]), "cromo" => ([0.1, 1.0, 0.9], [0.0; 3]), "luz" => ([0.5, 0.0, 0.04], [mt.c[0] * 2.5, mt.c[1] * 2.5, mt.c[2] * 2.5]), _ => ([0.85, 0.0, 0.04], [0.0; 3]) };
+        mats.push(Mat { ti: [0.0; 12], pbr, fol: 0, id: base - 300 - gi as i64, t2: -1, terr: None, c: mt.c, st: [1.0, 1.0, 0.0, 0.0], t: tex, blend: blend as u8, cut: cut as u8, unlit: 0, add: 0, agua: 0, em });
         partes.push((ml.id, 0u32, ml.ni, base - 300 - gi as i64)); mallas.push(ml);
     }
     if partes.is_empty() { return None; }

@@ -268,14 +268,12 @@ impl Juego {
             FaseO::Votar => (format!("Votando: parcela {}  ·  {}", e.mira + 1, reloj(T_VOTO - e.t)), format!("Tema: {tema} · de {}", e.parc.get(e.mira).map(|x| self.obra_nombre(x)).unwrap_or_default())),
             FaseO::Fin => ("Resultados".into(), format!("Tema: {tema}")),
         };
-        let th = hf * 0.045; let an = l.ancho(th, &arriba).max(l.ancho(th * 0.5, &sub)) + th * 1.2; let y = hf * 0.02;
-        l.caja(u, cx - an / 2.0, y, an, th * 1.9, th * 0.35, fondo);
-        l.texto(u, cx - l.ancho(th, &arriba) / 2.0, y + th * 0.15, th, bl, &arriba);
-        l.texto(u, cx - l.ancho(th * 0.5, &sub) / 2.0, y + th * 1.25, th * 0.5, [0.85, 0.94, 1.0, 1.0], &sub);
+        let th = hf * 0.045; let y = hf * 0.035; let _ = (fondo, bl);
+        adornos::cartel_titulo(l, u, cx, y, th, &arriba, &sub, self.lob.t, [0.07, 0.27, 0.55], 1.0);
         // (el tema grande al arrancar)
         if e.fase == FaseO::Tema {
             let t = hf * 0.07; let s = format!("Tema: {tema}"); let a = l.ancho(t, &s); let yy = hf * 0.34;
-            l.caja(u, cx - a / 2.0 - t * 0.6, yy - t * 0.3, a + t * 1.2, t * 2.3, t * 0.35, [0.55, 0.08, 0.16, 0.8]);
+            adornos::cartel(l, u, cx - a / 2.0 - t * 0.6, yy - t * 0.3, a + t * 1.2, t * 2.3, self.lob.t, [0.6, 0.1, 0.18], 1.0);
             l.texto(u, cx - a / 2.0, yy, t, oro, &s);
             let s2 = format!("Construí en {} minutos", (T_OBRA / 60.0) as i32); l.texto(u, cx - l.ancho(t * 0.38, &s2) / 2.0, yy + t * 1.2, t * 0.38, bl, &s2);
         }
@@ -294,7 +292,7 @@ impl Juego {
         if e.fase == FaseO::Fin {
             let mut orden: Vec<usize> = (0..e.parc.len()).collect(); orden.sort_by(|&a, &b| promedio(e.pts[b.min(e.pts.len().saturating_sub(1))]).partial_cmp(&promedio(e.pts[a.min(e.pts.len().saturating_sub(1))])).unwrap_or(std::cmp::Ordering::Equal));
             let t = hf * 0.06; let yy = hf * 0.26; let ancho = wf * 0.5;
-            l.caja(u, cx - ancho / 2.0, yy - t * 0.4, ancho, t * (2.0 + orden.len().min(5) as f32 * 0.75), t * 0.3, [0.03, 0.12, 0.28, 0.7]);
+            adornos::cartel(l, u, cx - ancho / 2.0, yy - t * 0.4, ancho, t * (2.0 + orden.len().min(5) as f32 * 0.75), self.lob.t, [0.05, 0.2, 0.45], 1.0);
             let titulo = match e.gano { Some(g) => format!("¡Ganó {}!", e.parc.get(g).map(|x| self.obra_nombre(x)).unwrap_or_default()), None => "Fin de la ronda".into() };
             l.texto(u, cx - l.ancho(t, &titulo) / 2.0, yy, t, oro, &titulo);
             for (i, &k) in orden.iter().take(5).enumerate() {
