@@ -1,4 +1,5 @@
-//! JBuddy: la mascota que te sigue (los 16 del catálogo de porteos/jbuddys). Se vincula con el código de 6 letras de la web
+//! JBuddy: la mascota que te sigue (los 21 del catálogo de porteos/jbuddys). Uno a la vez: borrando el código se desvincula y se puede
+//! poner el de otro. Se vincula con el código de 6 letras de la web
 //! (barra de abajo del Lobby: «JBuddy»), se trae su info del servidor (cuál está activa, su fase y su nivel), se baja su GLB una
 //! sola vez a datos/jbuddys y aparece al lado tuyo, también en los mapas comunes. Los humanoides (con esqueleto) se importan
 //! como personaje (pj_importar, sin entrar a «Personajes») y son un NPC que te sigue con las animaciones del Hero; los objetos y
@@ -23,7 +24,7 @@ const GIRO_MODELO: f32 = 0.0;
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub enum TipoJb { #[default] Humanoide, Objeto, Cubos }
 /// el catálogo: id, nombre, tipo y los archivos de las 3 fases (sin «.glb»; el servidor los tiene en /jb/glb/)
-pub const CATALOGO: [(&str, &str, TipoJb, [&str; 3]); 16] = [
+pub const CATALOGO: [(&str, &str, TipoJb, [&str; 3]); 21] = [
     ("morty", "Morty", TipoJb::Humanoide, ["morty_1_bebe", "morty_2_normal", "morty_3_malvado"]),
     ("rick", "Rick", TipoJb::Humanoide, ["rick_1_simple", "rick_2_bata", "rick_3_traje_negro"]),
     ("steven", "Steven", TipoJb::Humanoide, ["steven_1_nino", "steven_2_campera", "steven_3_rosa"]),
@@ -40,6 +41,12 @@ pub const CATALOGO: [(&str, &str, TipoJb, [&str; 3]); 16] = [
     ("gato_oiia", "Gato OIIA", TipoJb::Objeto, ["gato_oiia_1_quieto", "gato_oiia_2_girando", "gato_oiia_3_3d"]),
     ("steve_minecraft", "Steve", TipoJb::Cubos, ["steve_minecraft_1_original_2009", "steve_minecraft_2_actual", "steve_minecraft_3_armadura_diamante"]),
     ("no_signal", "No Signal", TipoJb::Cubos, ["no_signal_1_tv_backrooms", "no_signal_2_compu_roblox", "no_signal_3_tv_triste_roblox"]),
+    // (la tripulación del «Jupiter Incident 2011»: un solo modelo para las 3 fases)
+    ("astronauta_pelado", "Mateo", TipoJb::Humanoide, ["astronauta_pelado", "astronauta_pelado", "astronauta_pelado"]),
+    ("astronauta_serio", "El Traidor", TipoJb::Humanoide, ["astronauta_serio", "astronauta_serio", "astronauta_serio"]),
+    ("astronauta_colorado", "Joe Bartolozzi", TipoJb::Humanoide, ["astronauta_colorado", "astronauta_colorado", "astronauta_colorado"]),
+    ("astronauta_lentes", "KreekCraft", TipoJb::Humanoide, ["astronauta_lentes", "astronauta_lentes", "astronauta_lentes"]),
+    ("astronauta_sonriente", "IShowSpeed", TipoJb::Humanoide, ["astronauta_sonriente", "astronauta_sonriente", "astronauta_sonriente"]),
 ];
 
 /// lo que dicen todos
@@ -64,6 +71,11 @@ fn frases(id: &str) -> &'static [&'static str] {
         "gato_oiia" => &["¡Miau! Mirá cómo giro, giro y giro.", "Dame vueltas y te doy una sonrisa.", "Estoy mareado... pero feliz.", "Giro tan rápido que despeino al viento.", "¿Viste mi cola? Es una hélice.", "Un gato con ritmo nunca para."],
         "steve_minecraft" => &["¡A picar piedra y a construir!", "Se acerca la noche, ¿tenés una cama?", "Un bloque a la vez, así se hace.", "Cuidado con los bichos verdes que explotan.", "Tengo hambre. Dame pan.", "¡Hoy buscamos diamantes!"],
         "no_signal" => &["Sin señal... pero con ganas de seguirte.", "Ajustá la antena, por favor.", "Veo rayas y puntitos, ¿y vos?", "Cambiando de canal, volvemos en un segundo.", "Estática, estática... ¡ah, ahí estás!", "Mi pantalla está de buen humor."],
+        "astronauta_pelado" => &["Tengo hambre... o algo", "¿Eso es una llave? O algo...", "Tranqui, tranqui", "Soy Mateo... O. Algo", "Vamos a Júpiter, o algo"],
+        "astronauta_serio" => &["Yo no fui", "Fui a buscar ayuda, ¿ok?", "No me mires así", "Esta vez no te dejo. Palabra.", "¿Escuchaste algo en la ventilación?", "El módulo era para uno... creo"],
+        "astronauta_colorado" => &["¡Yo voy primero!", "¡No le tengo miedo a ninguna llave!", "Bueno, ya fue, ya se me pasó", "¡A explorar!", "¿Quién se anima?"],
+        "astronauta_lentes" => &["¡Bienvenidos de nuevo!", "Esto en Roblox sería épico", "Según mis cálculos... vamos bien", "¿Jugamos una partida?", "Dato gamer: nunca dejes solo a tu equipo"],
+        "astronauta_sonriente" => &["¡SIUUU!", "¡Bro, bro, bro!", "¡Esto está loquísimo!", "¡Guau, guau!", "¡Vamos, vamos, vamos!"],
         _ => &[],
     }
 }
@@ -164,12 +176,14 @@ impl Juego {
     /// el botón «JBuddy» de la barra: pedir el código (el de ahora de entrada)
     pub(crate) fn jb_abrir_codigo(&mut self) {
         let ini = self.jb.codigo.clone();
-        self.pedir_texto(Escribir::JBuddy, "Código de tu JBuddy (vacío: sacarlo)", &ini, 6, false);
+        let tit = if ini.is_empty() { "Código de 6 letras de tu JBuddy (en la app JBuddys: Ajustes)".to_string() }
+            else { format!("{}: poné otro código para cambiarlo, o borralo para desvincularlo", if self.jb.nombre.is_empty() { "Tu JBuddy" } else { self.jb.nombre.as_str() }) };
+        self.pedir_texto(Escribir::JBuddy, &tit, &ini, 6, false);
     }
     /// lo escrito: vacío lo desvincula; si no, 6 letras o números
     pub(crate) fn jb_codigo_escrito(&mut self, t: &str) {
         let c: String = t.trim().to_uppercase();
-        if c.is_empty() { self.jb_quitar(); self.jb.codigo.clear(); self.jb.tentativa.clear(); self.jb_guardar(); self.avisar("JBuddy desvinculado".into()); return; }
+        if c.is_empty() { let n = if self.jb.nombre.is_empty() { "Tu JBuddy".to_string() } else { self.jb.nombre.clone() }; self.jb_quitar(); self.jb.codigo.clear(); self.jb.tentativa.clear(); self.jb.nombre.clear(); self.jb_guardar(); self.avisar(format!("{n} se desvinculó: podés poner el código de otro")); return; }
         if c.chars().count() != 6 || !c.chars().all(|x| x.is_ascii_alphanumeric()) { self.avisar("El código tiene 6 letras o números".into()); return; }
         self.jb.tentativa = c.clone(); self.avisar("Buscando tu JBuddy…".into());
         self.jb_get(format!("jb:info:{c}"), format!("{URL_JB}api/codigo/{c}"));
