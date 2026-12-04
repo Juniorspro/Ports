@@ -160,6 +160,9 @@ function desdeRezona(req) {
   const ref = req.headers.get('Referer') || ''; if (!ref) return true;   // (sin Referer: lo decide el juego con location.ancestorOrigins)
   try { return REZONA_OK.test(new URL(ref).hostname); } catch (e) { return false; }
 }
+// el link del dueño (?dueno=CLAVE): sólo está el hash de la clave
+const DUENO_HASH = '1953dc5d1b7f4a205fb999ef9114a5e9ad6132f1c223d135dcdb1ca570944772';
+async function esDueno(k) { if (!k) return false; const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('') === DUENO_HASH; }
 function cartelFuera() {
   const h = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JBuddys</title>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(#5fb8ff,#2a6fd6);font:700 17px/1.4 system-ui,Arial,sans-serif;color:#fff;text-align:center;padding:20px}
@@ -178,7 +181,7 @@ export async function jbuddysRutas(req, env, ctx) {
   if (!/^[A-Za-z0-9_\-./]+$/.test(ruta) || ruta.includes('..') || ruta.startsWith('/')) return new Response('no', { status: 400 });
   const ext = (ruta.split('.').pop() || '').toLowerCase(); const tipo = TIPOS[ext];
   if (!tipo) return new Response('no', { status: 404 });
-  if (ruta === 'index.html' && !desdeRezona(req)) return cartelFuera();
+  if (ruta === 'index.html' && !desdeRezona(req) && !(await esDueno(url.searchParams.get('dueno')))) return cartelFuera();
   const pesado = PESADOS.has(ext);
   // lo pesado se cachea un día: para cambiarlo, la app le pone ?v=… (también cambia la clave en el borde de Cloudflare)
   const v = pesado && /^\?v=[A-Za-z0-9]{1,12}$/.test(url.search) ? url.search : '';

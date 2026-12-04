@@ -29,7 +29,10 @@ const HABS = [['fuerza', 'Fuerza'], ['velocidad', 'Velocidad'], ['defensa', 'Def
 const HAB0 = () => ({ fuerza: 0, velocidad: 0, defensa: 0, energia: 0, carisma: 0, suerte: 0 });
 const sumaHab = (h) => HABS.reduce((a, [k]) => a + clamp(h[k] | 0, 0, TOPE_HAB), 0);
 const faseDeSuma = (n) => (n >= MEJORAS_FASE3 ? 3 : n >= MEJORAS_FASE2 ? 2 : 1);
-const BETA = TEST; // sólo en las pruebas: todos los juegos abiertos; en el público se destraban con el nivel
+let BETA = TEST; // sólo en las pruebas (y con el link del dueño): todos los juegos abiertos; en el público se destraban con el nivel
+// el link del dueño (?dueno=CLAVE): todo desbloqueado y fuera de Rezona; la clave no está en ningún lado, sólo su hash
+let DUENO = false; const DUENO_HASH = '1953dc5d1b7f4a205fb999ef9114a5e9ad6132f1c223d135dcdb1ca570944772';
+async function esDueno() { const k = Q.get('dueno'); if (!k || !(window.crypto && crypto.subtle)) return false; try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('') === DUENO_HASH; } catch { return false; } }
 const nivelDeSuma = (n) => Math.floor(n / 6) + 1; // (viejo: el nivel salía de las habilidades; sólo para pasar la XP de los estados guardados)
 // Nivel del JBuddy por experiencia (XP): se gana cuidándolo, jugando, con tareas y regalos. Aparte de la fase (que sube con habilidades).
 const NIVEL_MAX = 30;
@@ -2641,7 +2644,7 @@ function pintarAjustes() {
   { const cg = cuentaGuardada(); if (cg) h += `<div class="card"><div class="fila"><div class="ic" style="background:#dff1ff;color:#2f86de">${ic('corona')}</div><div class="tx">${esc(cg.nombre || 'Tu cuenta')}<small>Cuenta de Google · tu JBuddy queda guardado ahí</small></div><button class="btn gris2 chico" data-act="salirCuenta">Salir</button></div></div>`; }
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Vincular con JXMod</b><div class="codigo" id="codigoJX"></div><div style="text-align:center"><button class="btn cielo chico" data-act="copiar">${ic('copiar')}Copiar código</button></div>
     <p class="pasos"><b>Abrí JXMod</b>, entrá a <b>JBuddys</b> y poné este código. Así tu JBuddy te sigue a todos lados.<br><span id="codigoNota" style="color:var(--rosa-d)"></span></p></div>`;
-  h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div>${TEST ? `<div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div><div class="fila"><div class="ic" style="background:#ffe0e0;color:#e5484d">${ic('repetir')}</div><div class="tx">Reiniciar juego<small>Empezá de cero: intro, cinemática y un huevo nuevo</small></div><button class="btn rojo chico" data-act="reiniciar">Reiniciar</button></div>` : ''}</div>`;
+  h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div>${TEST || DUENO ? `<div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div><div class="fila"><div class="ic" style="background:#ffe0e0;color:#e5484d">${ic('repetir')}</div><div class="tx">Reiniciar juego<small>Empezá de cero: intro, cinemática y un huevo nuevo</small></div><button class="btn rojo chico" data-act="reiniciar">Reiniciar</button></div>` : ''}</div>`;
   h += `<div class="card"><div class="fila"><div class="ic" style="background:#fff1c9;color:#e0a100">${ic('estrella')}</div><div class="tx">Créditos<small>Personajes, música, modelos y licencias</small></div><button class="btn limon chico" data-act="creditos">Ver</button></div></div>`;
   h += `<p style="text-align:center;font-size:12px;color:var(--tinta2);margin:14px 0 4px">JBuddys v2</p>`;
   p.innerHTML = h; p.scrollTop = sc;
@@ -2679,8 +2682,8 @@ const ajusteAcc = {
     toast(ok ? 'Código copiado' : 'No pude copiar, anotalo a mano', !ok); if (ok) sfx('moneda');
   },
   intro: async () => { const e = entrada(); if (!e) return; const m = mascota(e.id); irTab('casa'); await cinematica({ ...m, nombre: e.nombre, fases: [m.fases[e.fase - 1], ...m.fases] }, false); encuadrar(); },
-  visor: () => { if (TEST) abrirVisor(); },
-  reiniciar: async () => { if (!TEST) return; // borra todo y vuelve a la intro; la cuenta queda y se pisa en el servidor con el estado nuevo
+  visor: () => { if (TEST || DUENO) abrirVisor(); },
+  reiniciar: async () => { if (!TEST && !DUENO) return; // borra todo y vuelve a la intro; la cuenta queda y se pisa en el servidor con el estado nuevo
     if (!confirm('¿Reiniciar el juego desde cero? Se borran tu JBuddy, tus monedas y tu casa, y vuelve la intro.')) return;
     const cuenta = S.cuenta; S = estadoNuevo(); S.cuenta = cuenta; guardar(); lsDel(KEY_FOTOS);
     try { syncPend = true; await Promise.race([subir(), new Promise((r) => setTimeout(r, 4000))]); } catch { /* sin conexión: igual se reinicia en este equipo */ }
@@ -2972,7 +2975,7 @@ const ocultarSplash = () => (window.JBCarga ? window.JBCarga.salir().catch(() =>
 const REZONA_OK = /(^|\.)cdn-rezona\.com$|(^|\.)rezona\.ai$/;
 const hostDe = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
 function enRezona() {
-  if (TEST || ['localhost', '127.0.0.1'].includes(location.hostname)) return true;
+  if (TEST || DUENO || ['localhost', '127.0.0.1'].includes(location.hostname)) return true;
   if (window.top === window) return false;
   const ao = location.ancestorOrigins;
   if (ao && ao.length) return [...ao].some((o) => REZONA_OK.test(hostDe(o)));
@@ -3047,6 +3050,7 @@ async function salirCuenta() {
 }
 
 async function main() {
+  DUENO = await esDueno(); if (DUENO) BETA = true;
   await Promise.race([iniciarIdioma(), new Promise((r) => setTimeout(r, 3500))]).catch(() => {});
   construirUI(); ajustarFx(); encuadrar();
   casa.precalentar(camera); // shaders en paralelo y texturas a la GPU de a poco
@@ -3058,7 +3062,7 @@ async function main() {
     if (!enRezona()) { bloqueoFuera(); ocultarSplash(); return; }
     const c = cuentaGuardada();
     if (c) { S = cargarLocal(); if (!S || !S.mascota) { const r = await restaurarDelServidor(); if (r) S = r; } if (S) S.cuenta = { codigo: c.codigo, token: c.token }; }
-    else if (Q.get('sl') === '1') { S = cargarLocal(); if (!S) { const r = await restaurarDelServidor(); if (r) S = r; } }   // (sin login: la cuenta anónima de este aparato)
+    else if (Q.get('sl') === '1' || DUENO) { S = cargarLocal(); if (!S) { const r = await restaurarDelServidor(); if (r) S = r; } }   // (sin login: la cuenta anónima de este aparato)
     else { const g = await entrarGoogle(); S = partidaDe(g); if (!S) { S = estadoNuevo(); S.cuenta = { codigo: g.codigo, token: g.token }; } guardar(); programarSync(); }
   }
   if (!S) S = estadoNuevo();
