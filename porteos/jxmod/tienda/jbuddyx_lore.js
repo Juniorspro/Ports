@@ -14,7 +14,7 @@ export const LORE = `QUÉ ES JBUDDYS
 
 LOS JBUDDYS (hay ${MASCOTAS_NOMBRES.length}, cada uno con 3 fases)
 ${MASCOTAS_NOMBRES.join(', ')}.
-- Los 5 astronautas son JBuddys mini: la tripulación del meme del incidente de Júpiter de 2011 (CaseOh, O, Joe Bartolozzi, KreekCraft e IShowSpeed; muñequitos inspirados en ellos). Keys es la llave buena que se escapó de Júpiter con ellos.
+- Los 5 astronautas son JBuddys mini: la tripulación del meme del incidente de Júpiter de 2011 (Mateo O. Algo, el Comandante, Joe Bartolozzi, KreekCraft e IShowSpeed; muñequitos inspirados en ellos). Keys es la llave buena que se escapó de Júpiter con ellos.
 - Algunos son humanoides (con esqueleto), otros son objetos (Keys, Pusheen, Gato OIIA) y otros están armados con cubos (Steve y No Signal).
 
 CÓMO ES CADA JBUDDY (su historia en la casita, su forma de ser y cómo habla; los inspirados en personas reales son muñequitos, no esas personas)

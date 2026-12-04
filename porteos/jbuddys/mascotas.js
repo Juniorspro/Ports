@@ -163,7 +163,7 @@ export const MASCOTAS = [
  },
  {
   "id": "astronauta_pelado",
-  "nombre": "CaseOh",
+  "nombre": "Mateo",
   "tipo": "humanoide",
   "fases": [
    "glb/astronauta_pelado.glb",
@@ -173,7 +173,7 @@ export const MASCOTAS = [
  },
  {
   "id": "astronauta_serio",
-  "nombre": "O",
+  "nombre": "Comandante",
   "tipo": "humanoide",
   "fases": [
    "glb/astronauta_serio.glb",
