@@ -6,6 +6,7 @@ import { MASCOTAS, mascota } from './mascotas.js';
 import { crearCasa, PAREDES, PISOS } from './casa.js';
 import { crearPost } from './post.js';
 import { POOL, defT, crearExt } from './misiones.js';
+import { crearAdornos } from './adornos.js';
 import { COMIDAS, IDS_COMIDA, sondear as sondearComida, iconoHtml, modelo3D } from './comida.js';
 
 /* ====================== utilidades ====================== */
@@ -1044,20 +1045,20 @@ const ADORNOS = {
   lentes_sol: { n: 'Lentes de sol', slot: 'cara', precio: { plata: 110 }, build(p, g) {
     const y = -p.h * 0.5, z = p.zf;
     for (const sx of [-1, 1]) {
-      const l = mesh(new THREE.CylinderGeometry(p.w * 0.19, p.w * 0.19, p.w * 0.04, 20), '#1d1a26', sx * p.w * 0.21, y, z); l.rotation.x = Math.PI / 2; g.add(l);
-      const f = mesh(new THREE.TorusGeometry(p.w * 0.19, p.w * 0.022, 6, 20), '#ff6fae', sx * p.w * 0.21, y, z + p.w * 0.02); g.add(f);
-      const br = mesh(new THREE.BoxGeometry(p.w * 0.025, p.w * 0.025, z), '#ff6fae', sx * p.w * 0.46, y, z * 0.5); g.add(br);
+      const l = mesh(new THREE.CylinderGeometry(p.wc * 0.19, p.wc * 0.19, p.wc * 0.04, 20), '#1d1a26', sx * p.wc * 0.21, y, z); l.rotation.x = Math.PI / 2; g.add(l);
+      const f = mesh(new THREE.TorusGeometry(p.wc * 0.19, p.wc * 0.022, 6, 20), '#ff6fae', sx * p.wc * 0.21, y, z + p.wc * 0.02); g.add(f);
+      const br = mesh(new THREE.BoxGeometry(p.wc * 0.025, p.wc * 0.025, z), '#ff6fae', sx * p.wc * 0.46, y, z * 0.5); g.add(br);
     }
-    g.add(mesh(new THREE.BoxGeometry(p.w * 0.14, p.w * 0.03, p.w * 0.03), '#ff6fae', 0, y + p.w * 0.04, z + p.w * 0.02));
+    g.add(mesh(new THREE.BoxGeometry(p.wc * 0.14, p.wc * 0.03, p.wc * 0.03), '#ff6fae', 0, y + p.wc * 0.04, z + p.wc * 0.02));
   } },
   anteojos: { n: 'Anteojos', slot: 'cara', precio: { plata: 90 }, build(p, g) {
     const y = -p.h * 0.5, z = p.zf;
     for (const sx of [-1, 1]) {
-      g.add(mesh(new THREE.TorusGeometry(p.w * 0.17, p.w * 0.022, 6, 22), '#7a4a2a', sx * p.w * 0.21, y, z));
-      const lente = mesh(new THREE.CircleGeometry(p.w * 0.16, 20), '#cfeeff', sx * p.w * 0.21, y, z, new THREE.MeshBasicMaterial({ color: '#cfeeff', transparent: true, opacity: 0.35, side: THREE.DoubleSide })); g.add(lente);
-      g.add(mesh(new THREE.BoxGeometry(p.w * 0.022, p.w * 0.022, z), '#7a4a2a', sx * p.w * 0.4, y, z * 0.5));
+      g.add(mesh(new THREE.TorusGeometry(p.wc * 0.17, p.wc * 0.022, 6, 22), '#7a4a2a', sx * p.wc * 0.21, y, z));
+      const lente = mesh(new THREE.CircleGeometry(p.wc * 0.16, 20), '#cfeeff', sx * p.wc * 0.21, y, z, new THREE.MeshBasicMaterial({ color: '#cfeeff', transparent: true, opacity: 0.35, side: THREE.DoubleSide })); g.add(lente);
+      g.add(mesh(new THREE.BoxGeometry(p.wc * 0.022, p.wc * 0.022, z), '#7a4a2a', sx * p.wc * 0.4, y, z * 0.5));
     }
-    g.add(mesh(new THREE.BoxGeometry(p.w * 0.1, p.w * 0.025, p.w * 0.025), '#7a4a2a', 0, y + p.w * 0.03, z));
+    g.add(mesh(new THREE.BoxGeometry(p.wc * 0.1, p.wc * 0.025, p.wc * 0.025), '#7a4a2a', 0, y + p.wc * 0.03, z));
   } },
   bufanda: { n: 'Bufanda', slot: 'cuello', precio: { plata: 120 }, build(p, g) {
     const y = -p.h * 0.98, r = p.w * 0.36;
@@ -1085,23 +1086,85 @@ const ADORNOS = {
   } },
   alas_doradas: { n: 'Alas doradas', slot: 'esp', exclusivo: true, build(p, g, an) { for (const l of [-1, 1]) ala(g, l, p.H * 0.7, '#ffd23f', '#fff0a0', an); } },
 };
-const SLOTS = { cab: 'Cabeza', cara: 'Cara', cuello: 'Cuello', esp: 'Espalda' };
+Object.assign(ADORNOS, crearAdornos({ THREE, T, lienzo })); // los ~100 de adornos.js
+const SLOTS = { cab: 'Cabeza', cara: 'Cara', cuello: 'Cuello', esp: 'Espalda', aura: 'Flotante' };
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+// calcula, con el modelo en su pose de reposo, dónde engancharse (cabeza / espalda)
+// puntos de la malla en el mundo (con la piel aplicada), submuestreados. filtro(o, i) decide qué vértices entran
+function puntosMalla(raiz, filtro, max = 9000) {
+  const pts = [], v = new THREE.Vector3();
+  raiz.traverse((o) => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    const pos = o.geometry.attributes.position, paso = Math.max(1, Math.floor(pos.count / max));
+    const ok = filtro ? filtro(o) : null; if (filtro && !ok) return;
+    for (let i = 0; i < pos.count; i += paso) {
+      if (ok && ok !== true && !ok(i)) continue;
+      v.fromBufferAttribute(pos, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); pts.push(v.x, v.y, v.z);
+    }
+  });
+  return pts;
+}
+// la cabeza de verdad: los vértices pesados (≥ 50 %) al hueso de la cabeza o a sus hijos, más las mallas colgadas de él (pelo, orejas...)
+function puntosCabeza(model, head) {
+  const hijos = new Set(); head.traverse((o) => hijos.add(o));
+  return puntosMalla(model, (o) => {
+    if (hijos.has(o)) return true;
+    if (!o.isSkinnedMesh) return null;
+    const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; if (!si || !sw) return null;
+    const ok = o.skeleton.bones.map((b) => hijos.has(b));
+    const g4 = (at, i) => [at.getX(i), at.getY(i), at.getZ(i), at.getW(i)];
+    return (i) => { const ix = g4(si, i), wt = g4(sw, i); let w = 0; for (let k = 0; k < 4; k++) if (ok[ix[k]]) w += wt[k]; return w >= 0.5; };
+  });
+}
+const pct = (a, q) => a[Math.min(a.length - 1, Math.max(0, Math.round(q * (a.length - 1))))];
+// mide la cabeza: ancho y fondo sin pelos sueltos (percentiles), tope del cráneo en el centro (no la punta de las orejas) y la frente a la altura de los ojos
+function medirCabeza(pts, f) {
+  if (f) { // objetos: la cabeza es una parte de la caja del modelo (fracciones x0,x1,y0,y1,z0,z1)
+    let b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9]; for (let i = 0; i < pts.length; i += 3) for (let k = 0; k < 3; k++) { b[k * 2] = Math.min(b[k * 2], pts[i + k]); b[k * 2 + 1] = Math.max(b[k * 2 + 1], pts[i + k]); }
+    const lim = [0, 1, 2].map((k) => [b[k * 2] + (b[k * 2 + 1] - b[k * 2]) * f[k * 2], b[k * 2] + (b[k * 2 + 1] - b[k * 2]) * f[k * 2 + 1]]);
+    const q = []; for (let i = 0; i < pts.length; i += 3) if ([0, 1, 2].every((k) => pts[i + k] >= lim[k][0] - 1e-6 && pts[i + k] <= lim[k][1] + 1e-6)) q.push(pts[i], pts[i + 1], pts[i + 2]);
+    pts = q;
+  }
+  if (pts.length < 30) return null;
+  if (pts.length < 900) { // pocos vértices (cabezas de cubos): alcanza con la caja
+    const b = new THREE.Box3(); for (let i = 0; i < pts.length; i += 3) b.expandByPoint(_p.set(pts[i], pts[i + 1], pts[i + 2]));
+    const c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3());
+    return { top: new THREE.Vector3(c.x, b.max.y, c.z), h: z.y, w: z.x, wc: z.x, zf: z.z / 2 };
+  }
+  const xs = [], ys = [], zs = []; for (let i = 0; i < pts.length; i += 3) { xs.push(pts[i]); ys.push(pts[i + 1]); zs.push(pts[i + 2]); }
+  [xs, ys, zs].forEach((a) => a.sort((m, n) => m - n));
+  const x0 = pct(xs, 0.02), x1 = pct(xs, 0.98), z0 = pct(zs, 0.02), z1 = pct(zs, 0.98), y0 = pct(ys, 0.01);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = Math.max(0.05, x1 - x0), dz = Math.max(0.05, z1 - z0);
+  let top = -1e9; for (let i = 0; i < pts.length; i += 3) if (Math.abs(pts[i] - cx) < w * 0.2 && Math.abs(pts[i + 2] - cz) < dz * 0.3) top = Math.max(top, pts[i + 1]);
+  if (top < -1e8) top = pct(ys, 0.99);
+  const h = Math.max(0.05, top - y0), ye = top - h * 0.5;
+  let zf = -1e9; for (let i = 0; i < pts.length; i += 3) if (Math.abs(pts[i] - cx) < w * 0.3 && Math.abs(pts[i + 1] - ye) < h * 0.2) zf = Math.max(zf, pts[i + 2]);
+  if (zf < -1e8) zf = z1;
+  // ancho de la cara (a la altura de los ojos, sólo lo de adelante: sin orejas colgando) y del cráneo arriba (para gorros)
+  const fr = [], tp = [];
+  for (let i = 0; i < pts.length; i += 3) { if (Math.abs(pts[i + 1] - ye) < h * 0.16 && pts[i + 2] > cz + dz * 0.1) fr.push(pts[i]); if (pts[i + 1] > top - h * 0.22 && Math.abs(pts[i + 2] - cz) < dz * 0.35) tp.push(pts[i]); }
+  const rango = (a) => { if (a.length < 12) return 0; a.sort((m, n) => m - n); return pct(a, 0.97) - pct(a, 0.03); };
+  const wc = Math.min(w, rango(fr) || w), wt = Math.min(w, Math.max(w * 0.5, (rango(tp) || w) / 0.85));
+  return { top: new THREE.Vector3(cx, top, cz), h, w: wt, wc, zf: Math.max(0.02, zf - cz) };
+}
+// objetos sin esqueleto: dónde está la cabeza dentro de su caja (fracciones x0,x1,y0,y1,z0,z1); el resto usa el tercio de arriba
+const CAB_OBJ = { pusheen: [0, 1, 0.35, 1, 0.45, 1], gato_oiia: [0.25, 0.75, 0.5, 1, 0.45, 1], keys: [0.1, 0.9, 0.62, 1, 0, 1] };
 // calcula, con el modelo en su pose de reposo, dónde engancharse (cabeza / espalda)
 function calcularAnclas(pet) {
   const root = pet.root, s = pet.escala, H = pet.alto;
   const rs = root.scale.x; root.scale.setScalar(1); root.rotation.y = 0; root.updateMatrixWorld(true);
-  let head = null, tip = null;
-  pet.model.traverse((o) => { if (!head && (o.name === 'Head' || o.name === 'cabeza')) head = o; if (!tip && o.name === 'head_end') tip = o; });
+  let head = null;
+  pet.model.traverse((o) => { if (!head && (o.name === 'Head' || o.name === 'cabeza')) head = o; });
   const A = { H, ancho: pet.ancho, zb: pet.raw.size.z * s * 0.4 };
-  let parent = pet.bob, top = new THREE.Vector3(0, H, 0), hh = H * 0.5, w = pet.ancho * 0.75, zf = pet.raw.size.z * s * 0.42;
-  if (head && tip) {
-    parent = head; tip.getWorldPosition(top); head.getWorldPosition(_p); hh = Math.max(0.08, top.y - _p.y); w = hh * 1.0; zf = hh * 0.42;
-  } else if (head) {
-    parent = head; const bx = new THREE.Box3().setFromObject(head); top.set((bx.min.x + bx.max.x) / 2, bx.max.y, (bx.min.z + bx.max.z) / 2); hh = bx.max.y - bx.min.y; w = bx.max.x - bx.min.x; zf = (bx.max.z - bx.min.z) * 0.5;
-  }
+  let parent = pet.bob, M = null;
+  try {
+    if (head && head.isBone) { M = medirCabeza(puntosCabeza(pet.model, head)); if (M) parent = head; }
+    if (!M && head) { M = medirCabeza(puntosMalla(head)); if (M) parent = head; } // armados con cubos: el grupo "cabeza"
+    if (!M) M = medirCabeza(puntosMalla(pet.model), CAB_OBJ[pet.entrada.id] || [0.1, 0.9, 0.62, 1, 0, 1]);
+  } catch (e) { console.warn('anclas', e); }
+  if (!M) M = { top: new THREE.Vector3(0, H, 0), h: H * 0.4, w: pet.ancho * 0.6, wc: pet.ancho * 0.6, zf: pet.raw.size.z * s * 0.4 };
   parent.getWorldQuaternion(_q);
-  A.cab = { parent, local: parent.worldToLocal(top.clone()), qInv: _q.clone().invert(), hU: hh / s, wU: w / s, zU: zf / s };
+  A.cab = { parent, local: parent.worldToLocal(M.top.clone()), qInv: _q.clone().invert(), hU: M.h / s, wU: M.w / s, wcU: M.wc / s, zU: M.zf / s };
   // espalda: se engancha al "bob" (en metros), a media altura del cuerpo
   A.esp = { parent: pet.bob, local: new THREE.Vector3(), qInv: new THREE.Quaternion() };
   root.scale.setScalar(rs); root.updateMatrixWorld(true);
@@ -1116,11 +1179,13 @@ function refrescarAdornos(pet) {
   pet.adGrupos = []; pet.adAnim = [];
   if (!S) return;
   A.H = pet.alto; A.zb = pet.raw.size.z * s * 0.4; A.esp.local.set(0, A.H * 0.58, -pet.raw.size.z * s * 0.3);
+  if (!A.aura) A.aura = { parent: pet.bob, local: new THREE.Vector3(), qInv: new THREE.Quaternion() };
+  A.aura.local.set(0, A.H * 0.5, 0);
   const rs = root.scale.x, ry = root.rotation.y; root.scale.setScalar(1); root.rotation.y = 0; root.updateMatrixWorld(true);
   for (const id of S.adornos.puestos) {
     const d = ADORNOS[id]; if (!d) continue;
-    const an = d.slot === 'esp' ? A.esp : A.cab;
-    const p = { h: A.cab.hU * s, w: A.cab.wU * s, zf: A.cab.zU * s, H: A.H, zb: A.zb };
+    const an = d.slot === 'esp' ? A.esp : d.slot === 'aura' ? A.aura : A.cab;
+    const p = { h: A.cab.hU * s, w: A.cab.wU * s, wc: A.cab.wcU * s, zf: A.cab.zU * s, H: A.H, zb: A.zb, R: pet.ancho * 0.5 };
     const g = new THREE.Group(); g.name = 'adorno_' + id;
     d.build(p, g, pet.adAnim);
     an.parent.getWorldScale(_s);
@@ -1129,7 +1194,7 @@ function refrescarAdornos(pet) {
   }
   root.scale.setScalar(rs); root.rotation.y = ry; root.updateMatrixWorld(true);
 }
-function animarAdornos(pet, t) { for (const a of pet.adAnim || []) a.obj.rotation.y = a.base + a.lado * Math.sin(t * 3.2) * 0.14; }
+function animarAdornos(pet, t) { for (const a of pet.adAnim || []) { if (a.f) a.f(t, a.obj); else a.obj.rotation.y = a.base + a.lado * Math.sin(t * 3.2) * 0.14; } }
 // al comprar / poner / sacar
 function equipar(id) {
   const d = ADORNOS[id]; if (!d || !S.adornos.tiene.includes(id)) return;
@@ -1146,8 +1211,8 @@ async function pedirThumbsAdornos() {
     for (const id of Object.keys(ADORNOS)) {
       if (thumbAd[id]) continue;
       const d = ADORNOS[id], g = new THREE.Group(), an = [];
-      d.build({ h: 1, w: 1, zf: 0.42, H: 2.2, zb: 0.3 }, g, an);
-      thumbAd[id] = fotoDe(g, { out: 112, flat: d.slot === 'esp' ? 1.9 : 1, rotY: d.slot === 'esp' ? 0 : 0.5, rotX: 0.2 });
+      d.build({ h: 1, w: 1, wc: 1, zf: 0.42, H: 2.2, zb: 0.3, R: 0.55 }, g, an); for (const a of an) if (a.f) try { a.f(0.6, a.obj); } catch {}
+      thumbAd[id] = fotoDe(g, { out: 112, rotY: d.slot === 'esp' ? Math.PI : 0.5, rotX: 0.2 });
       if (tabActual === 'tienda') pintarTienda(true);
       await wait(30);
     }
@@ -1995,7 +2060,10 @@ let tiendaCat = 'casa';
 const MON_ICO = { plata: 'plata', oro: 'oro', rayos: 'rayo' };
 const MON_NOM = { plata: 'Plata', oro: 'Oro', rayos: 'Rayos' };
 const precioChip = (n, mon = 'plata') => `<span class="precio">${ic(MON_ICO[mon])}${n}</span>`;
-const precioDe = (d) => { const k = Object.keys(d.precio)[0]; return [k, d.precio[k]]; };
+const precioDe = (d) => { const k = Object.keys(d.precio || { rayos: 0 })[0]; return [k, (d.precio || { rayos: 0 })[k]]; };
+let adFiltro = 'todo';
+const valorAd = (d) => { if (d.exclusivo) return 1e6; const [m, n] = precioDe(d); return n * ({ plata: 1, oro: 25, rayos: 40 }[m] || 1); };
+const rarezaAd = (d) => { if (d.exclusivo) return 'legendario'; const [m, n] = precioDe(d); return m === 'rayos' ? 'legendario' : m === 'oro' ? 'epico' : n >= 100 ? 'raro' : 'comun'; };
 function pintarTienda(suave = false) {
   const p = $('#p-tienda'), sc = p.scrollTop;
   let h = chipsMon() + `<div class="pills">${[['casa', 'Casa'], ['adornos', 'Adornos']].map(([k, n]) => `<button class="pill ${tiendaCat === k ? 'on' : ''}" data-act="cat" data-v="${k}">${n}</button>`).join('')}</div>`;
@@ -2014,14 +2082,21 @@ function pintarTienda(suave = false) {
       return `<div class="item">${mia ? '<span class="tag">Tuyo</span>' : ''}<div class="dib" style="--bg:${d.bg}">${ic(d.ic)}</div><b>${d.n}</b><small>${d.d}</small>${btn}</div>`;
     }).join('') + '</div>';
   } else {
-    const ids = Object.keys(ADORNOS).filter((id) => !ADORNOS[id].exclusivo || S.adornos.tiene.includes(id));
+    const FIL = [['todo', 'Todo'], ['meme', 'Memes'], ['cab', 'Cabeza'], ['cara', 'Cara'], ['cuello', 'Cuello'], ['esp', 'Espalda'], ['aura', 'Flotante'], ['mios', 'Míos']];
+    h += `<div class="pills adf">${FIL.map(([k, n]) => `<button class="pill ${adFiltro === k ? 'on' : ''}" data-act="adf" data-v="${k}">${n}</button>`).join('')}</div>`;
+    const ids = Object.keys(ADORNOS).filter((id) => {
+      const d = ADORNOS[id], mio = S.adornos.tiene.includes(id);
+      if (d.exclusivo && !mio) return false;
+      return adFiltro === 'todo' || (adFiltro === 'meme' ? d.meme : adFiltro === 'mios' ? mio : d.slot === adFiltro);
+    }).sort((a, b) => valorAd(ADORNOS[a]) - valorAd(ADORNOS[b]));
+    h += `<p class="sub">${ids.length} ${ids.length === 1 ? 'adorno' : 'adornos'} · uno por lugar (cabeza, cara, cuello, espalda y flotante)</p>`;
     h += '<div class="grid3">' + ids.map((id) => {
       const d = ADORNOS[id], tengo = S.adornos.tiene.includes(id), puesto = S.adornos.puestos.includes(id);
       let btn;
       if (tengo) btn = `<button class="btn chico ${puesto ? 'lila' : 'cielo'}" data-act="${puesto ? 'sacarAd' : 'ponerAd'}" data-id="${id}">${puesto ? 'Sacar' : 'Poner'}</button>`;
       else { const [mon, n] = precioDe(d); btn = `<button class="btn chico ${S[mon] >= n ? 'menta' : 'gris'}" data-act="comprarAd" data-id="${id}">${precioChip(n, mon)}</button>`; }
       const img = thumbAd[id];
-      return `<div class="item ad ${puesto ? 'puesto' : ''}">${puesto ? '<span class="tag">Puesto</span>' : d.exclusivo ? '<span class="tag raro">Exclusivo</span>' : ''}<div class="dib">${img ? `<img src="${img}" alt="">` : ic('corona')}</div><b>${d.n}</b><small>${SLOTS[d.slot]}</small>${btn}</div>`;
+      return `<div class="item ad ${puesto ? 'puesto' : ''}">${puesto ? '<span class="tag">Puesto</span>' : d.exclusivo ? '<span class="tag raro">Exclusivo</span>' : d.meme ? '<span class="tag meme">Meme</span>' : ''}<div class="dib">${img ? `<img src="${img}" alt="">` : ic('corona')}</div><b>${d.n}</b><small>${SLOTS[d.slot]} · <i style="color:${RAREZAS[rarezaAd(d)].c}">${RAREZAS[rarezaAd(d)].n}</i></small>${btn}</div>`;
     }).join('') + '</div>';
   }
   p.innerHTML = h; p.scrollTop = sc;
@@ -2031,6 +2106,7 @@ function pagar(precio, mon = 'plata') {
   S[mon] -= precio; evento('comprar'); return true;
 }
 const tiendaAcc = {
+  adf: (d) => { adFiltro = d.v; sfx('boton'); pintarTienda(); },
   cat: (d) => { tiendaCat = d.v; sfx('boton'); pintarTienda(); $('#p-tienda').scrollTop = 0; if (d.v === 'adornos') pedirThumbsAdornos(); },
   comprarPared: (d) => { const w = PAREDES[d.id]; if (!pagar(w.precio)) return; S.casa.tengo.push('pared_' + d.id); S.casa.pared = d.id; sfx('moneda'); aplicarDeco(); cambio(); pintarTienda(); toast('¡Pared nueva!'); },
   ponerPared: (d) => { S.casa.pared = d.id; sfx('boton'); aplicarDeco(); cambio(); pintarTienda(); },
