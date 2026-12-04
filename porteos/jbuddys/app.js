@@ -26,6 +26,7 @@ const HABS = [['fuerza', 'Fuerza'], ['velocidad', 'Velocidad'], ['defensa', 'Def
 const HAB0 = () => ({ fuerza: 0, velocidad: 0, defensa: 0, energia: 0, carisma: 0, suerte: 0 });
 const sumaHab = (h) => HABS.reduce((a, [k]) => a + clamp(h[k] | 0, 0, TOPE_HAB), 0);
 const faseDeSuma = (n) => (n >= MEJORAS_FASE3 ? 3 : n >= MEJORAS_FASE2 ? 2 : 1);
+const BETA = true; // beta: todos los juegos abiertos sin importar el nivel
 const nivelDeSuma = (n) => Math.floor(n / 6) + 1;
 const dStr = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const hoyStr = () => dStr(new Date());
@@ -2050,7 +2051,7 @@ function pintarJuegos() {
   const lista = catJuegos ? catJuegos.JUEGOS : null;
   if (!lista) { p.innerHTML = h + '<p class="nota">Cargando juegos...</p>'; p.scrollTop = sc; cargarCatalogo(); return; }
   h += '<div class="jgrid">' + lista.map((j, i) => {
-    const bloq = j.nivel > nv, px = j.tipo === 'pixel';
+    const bloq = !BETA && j.nivel > nv, px = j.tipo === 'pixel';
     const foto = e && fotos[e.id + '_' + e.fase];
     const fb = foto ? `${foto}` : '';
     const art = px ? (e ? `<span class="spw"><img class="sp" src="pixel/${e.id}.png?v=64" alt="" onerror="${fb ? `this.parentNode.className='ftw';this.className='ft';this.removeAttribute('onerror');this.src='${fb}'` : 'this.parentNode.remove()'}"></span>` : '') : (foto ? `<img class="ft" src="${foto}" alt="">` : '');
@@ -2067,7 +2068,7 @@ function abrirJuegos() { if (bloqueo || !S.mascota) return; if (S.stats.dormido)
 async function lanzarJuego(id) {
   if (bloqueo || minijugando || !S.mascota) return;
   const cat = await cargarCatalogo(); const j = cat && cat.JUEGOS.find((x) => x.id === id); if (!j) return;
-  if (j.nivel > nivelActual()) { toast(`Se destraba en el nivel ${j.nivel}`, true); sfx('no'); return; }
+  if (!BETA && j.nivel > nivelActual()) { toast(`Se destraba en el nivel ${j.nivel}`, true); sfx('no'); return; }
   if (S.stats.dormido) { toast('Tu JBuddy está durmiendo', true); sfx('no'); return; }
   let mod = null;
   try { mod = await cat.cargarJuego(j); if (!mod || typeof mod.jugar !== 'function') throw new Error('sin jugar()'); }
