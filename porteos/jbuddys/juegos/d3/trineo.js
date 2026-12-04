@@ -3,6 +3,7 @@
 // (en el aire hace un giro que suma). Tres golpes y se termina; si llegás a la meta, ¡bonus!
 import { crearBase, THREE, V3, clamp, rnd, damp, lerp, pick, geoEstrella } from './base.js';
 import { crearEscena } from './escena.js';
+import { t as tr } from '../../idioma.js';
 
 const PEND = 0.2, DUR = 60, CARRIL = 3.4, TILE = 40, NT = 4;
 
@@ -88,7 +89,7 @@ export async function jugar({ contenedor, mascota, sonido }) {
 
   // ---------------- meta
   const meta = new THREE.Group(); meta.visible = false; scene.add(meta);
-  const texMeta = J.canvasTex(512, 128, (g, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#2a2a3a' : '#ffffff'; g.fillRect(i * (w / 16), j * 14, w / 16, 14); g.fillRect(i * (w / 16), h - 28 + j * 14, w / 16, 14); } g.fillStyle = '#e0475a'; g.fillRect(0, 28, w, h - 56); g.font = "64px 'Lilita One', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('¡LLEGADA!', w / 2, h / 2 + 3); });
+  const texMeta = J.canvasTex(512, 128, (g, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#2a2a3a' : '#ffffff'; g.fillRect(i * (w / 16), j * 14, w / 16, 14); g.fillRect(i * (w / 16), h - 28 + j * 14, w / 16, 14); } g.fillStyle = '#e0475a'; g.fillRect(0, 28, w, h - 56); g.font = "64px 'Lilita One', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(tr('¡LLEGADA!'), w / 2, h / 2 + 3); });
   [-4.2, 4.2].forEach((x) => J.malla(new THREE.CylinderGeometry(0.16, 0.2, 3.6, 10), J.mat(0x3a6ee8, 0.4), x, 1.8, 0, { padre: meta }));
   J.malla(E.caja(8.8, 1.1, 0.16, 0.06), J.mat(0xffffff, 0.6, 0, { map: texMeta }), 0, 3.5, 0, { padre: meta });
   [[-4.2, 0xff6b9a], [4.2, 0xffd23c]].forEach(([x, c]) => { J.malla(new THREE.SphereGeometry(0.42, 16, 12), J.mat(c, 0.25), x, 4.2, 0, { padre: meta }).scale.y = 1.15; J.malla(new THREE.SphereGeometry(0.3, 14, 10), J.mat(c === 0xff6b9a ? 0x5fd0ff : 0xa98bff, 0.25), x * 0.86, 4.6, -0.2, { padre: meta }).scale.y = 1.15; });

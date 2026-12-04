@@ -9,6 +9,7 @@ import { POOL, defT, crearExt } from './misiones.js';
 import { crearAdornos } from './adornos.js';
 import { GESTOS, gestoSolo, GESTOS_TOQUE } from './gestos.js';
 import { COMIDAS, IDS_COMIDA, sondear as sondearComida, iconoHtml, modelo3D } from './comida.js';
+import { t as tr, IDIOMAS, VOZ_LANG, idiomaActual, iniciarIdioma, cambiarIdioma } from './idioma.js';
 
 /* ====================== utilidades ====================== */
 const $ = (s, r = document) => r.querySelector(s);
@@ -28,7 +29,7 @@ const HABS = [['fuerza', 'Fuerza'], ['velocidad', 'Velocidad'], ['defensa', 'Def
 const HAB0 = () => ({ fuerza: 0, velocidad: 0, defensa: 0, energia: 0, carisma: 0, suerte: 0 });
 const sumaHab = (h) => HABS.reduce((a, [k]) => a + clamp(h[k] | 0, 0, TOPE_HAB), 0);
 const faseDeSuma = (n) => (n >= MEJORAS_FASE3 ? 3 : n >= MEJORAS_FASE2 ? 2 : 1);
-const BETA = true; // beta: todos los juegos abiertos sin importar el nivel
+const BETA = TEST; // sólo en las pruebas: todos los juegos abiertos; en el público se destraban con el nivel
 const nivelDeSuma = (n) => Math.floor(n / 6) + 1; // (viejo: el nivel salía de las habilidades; sólo para pasar la XP de los estados guardados)
 // Nivel del JBuddy por experiencia (XP): se gana cuidándolo, jugando, con tareas y regalos. Aparte de la fase (que sube con habilidades).
 const NIVEL_MAX = 30;
@@ -368,7 +369,7 @@ function actualizarMusica() {
 }
 function actualizarVoz() { if (Voz) Voz.config({ activa: !!(S && S.ajustes.voz !== false && S.ajustes.sonido) }); }
 import('./musica.js').then((m) => { MusMod = m; Mus = m.Musica; actualizarMusica(); if (tabActual === 'ajustes') pintarAjustes(); }).catch((e) => console.warn('[jbuddys] sin musica.js', e && e.message));
-import('./voz.js').then((m) => { Voz = m.Voz; Voz.init({ ctx: AC, servidor: true, tono: (id, tipo) => (TONO_VOZ[id] || [1.04, 1.3])[tipo === 'propia' ? 0 : 1] }); actualizarVoz(); }).catch((e) => console.warn('[jbuddys] sin voz.js', e && e.message));
+import('./voz.js').then((m) => { Voz = m.Voz; Voz.init({ ctx: AC, servidor: true, lang: VOZ_LANG[idiomaActual()] || 'es', tono: (id, tipo) => (TONO_VOZ[id] || [1.04, 1.3])[tipo === 'propia' ? 0 : 1] }); actualizarVoz(); }).catch((e) => console.warn('[jbuddys] sin voz.js', e && e.message));
 addEventListener('pointerdown', () => { if (!hayGesto) { hayGesto = true; AC(); actualizarMusica(); } }, { capture: true });
 
 /* ====================== 3D: escena, casa, mascota ====================== */
@@ -1287,7 +1288,7 @@ function reventar(x, y, r) { // la burbuja no desaparece: revienta en un aro y u
   push({ k: 'aro', x, y, r: r * 0.8, vr: r * 9, c: 'rgba(255,255,255,', life: 0.18, max: 0.18 });
   for (let i = 0; i < 3; i++) { const a = rnd(0, 6.28); push({ k: 'circ', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: Math.cos(a) * rnd(40, 90), vy: Math.sin(a) * rnd(40, 90) - 20, g: 500, r: rnd(1, 2), c: '#ffffff', life: 0.3, max: 0.3 }); }
 }
-function textoFx(x, y, t, c = '#fff', s = 24) { push({ k: 'txt', x, y, vx: rnd(-10, 10), vy: -46, t, c, s, life: 1.25, max: 1.25, ph: rnd(0, 6) }); }
+function textoFx(x, y, t, c = '#fff', s = 24) { push({ k: 'txt', x, y, vx: rnd(-10, 10), vy: -46, t: tr(t), c, s, life: 1.25, max: 1.25, ph: rnd(0, 6) }); }
 function nubecitas(x, y, n = 6, dir = 1) { for (let i = 0; i < n; i++) push({ k: 'nube', x, y, vx: dir * rnd(40, 140), vy: rnd(-50, 20), r: rnd(5, 10), life: rnd(0.5, 0.8), max: 0.8 }); }
 function orbitar(x, y, n = 3, r = 34) { for (let i = 0; i < n; i++) push({ k: 'orbita', x, y, cx: x, cy: y, ang: (i / n) * 6.28, va: 5.5, rad: r, s: rnd(7, 10), c: pick(['#ffd23f', '#fff3a0', '#ffffff']), life: 1.8, max: 1.8 }); }
 function corazones(x, y, n = 3) { for (let i = 0; i < n; i++) push({ k: 'cor', x: x + rnd(-22, 22), y, vx: rnd(-25, 25), vy: rnd(-110, -60), s: rnd(10, 17), ph: rnd(0, 6), life: rnd(1, 1.5), max: 1.5 }); }
@@ -1407,6 +1408,7 @@ function modal(html, botones, { cerrarFuera = false } = {}) {
 }
 let burbujaT = 0, burbujaUlt = 0;
 function decir(txt, ms = 2800, sinVoz = false) {
+  txt = tr(txt);
   const b = $('#burbuja'); b.textContent = txt; b.classList.add('on');
   if (!sinVoz && Voz && txt && S && S.mascota && !minijugando && !cineActivo) Voz.decir(txt, S.mascota.id); // voz.js: se escucha lo que dice
   clearTimeout(burbujaT); burbujaT = setTimeout(() => b.classList.remove('on'), ms);
@@ -1574,7 +1576,7 @@ async function enviarCharla(texto) {
   let resp = null;
   try {
     const c = new AbortController(), to = setTimeout(() => c.abort(), 25000);
-    const r = await fetch('api/charla', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ m: e.id, fase: e.fase, nombre: e.nombre, t: texto, h, e: { hambre: S.stats.hambre | 0, alegria: S.stats.alegria | 0, energia: S.stats.energia | 0, limpieza: S.stats.limpieza | 0 } }), signal: c.signal });
+    const r = await fetch('api/charla', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ m: e.id, fase: e.fase, nombre: e.nombre, t: texto, l: idiomaActual(), h, e: { hambre: S.stats.hambre | 0, alegria: S.stats.alegria | 0, energia: S.stats.energia | 0, limpieza: S.stats.limpieza | 0 } }), signal: c.signal });
     clearTimeout(to); resp = await r.json();
   } catch (err) { resp = { error: String(err && err.message || err) }; }
   charlando = false; const bt = $('#chatBtn'); if (bt) bt.disabled = false;
@@ -2591,13 +2593,13 @@ async function armarCap(enCasa) {
   x.restore();
   // nombre, rareza, nivel
   x.fillStyle = '#0b2468'; x.textAlign = 'left'; x.font = `700 52px ${ff}`; x.fillText(e.nombre.slice(0, 16), 60, 712);
-  x.font = `800 26px ${ff}`; const t = rz.n.toUpperCase(), tw = x.measureText(t).width + 34;
+  x.font = `800 26px ${ff}`; const t = tr(rz.n).toUpperCase(), tw = x.measureText(t).width + 34;
   x.fillStyle = rz.c; rrect(x, W - 60 - tw, 678, tw, 44, 22); x.fill(); x.fillStyle = '#fff'; x.fillText(t, W - 60 - tw + 17, 709);
-  x.fillStyle = '#3150a8'; x.font = `700 30px ${ff}`; x.fillText(`Nivel ${nv}  ·  Fase ${e.fase} de 3`, 60, 756);
+  x.fillStyle = '#3150a8'; x.font = `700 30px ${ff}`; x.fillText(tr(`Nivel ${nv}  ·  Fase ${e.fase} de 3`), 60, 756);
   // habilidades
   HABS.forEach(([k, n], i) => {
     const col = i % 3, fil = (i / 3) | 0, X = 60 + col * 205, Y = 790 + fil * 62, v = S.habilidades[k] | 0;
-    x.fillStyle = '#56679a'; x.font = `700 20px ${ff}`; x.fillText(`${n} ${v}`, X, Y + 16);
+    x.fillStyle = '#56679a'; x.font = `700 20px ${ff}`; x.fillText(`${tr(n)} ${v}`, X, Y + 16);
     x.fillStyle = '#e3eaff'; rrect(x, X, Y + 26, 185, 14, 7); x.fill();
     x.fillStyle = HAB_COL[k] || rz.c; rrect(x, X, Y + 26, Math.max(14, 185 * v / 100), 14, 7); x.fill();
   });
@@ -2635,13 +2637,15 @@ function pintarAjustes() {
   const fila = (ico, bg, col, t, sub, acc, on) => `<div class="fila"><div class="ic" style="background:${bg};color:${col}">${ic(ico)}</div><div class="tx">${t}${sub ? `<small>${sub}</small>` : ''}</div>${on === undefined ? acc : `<button class="sw2 ${on ? 'on' : ''}" data-act="${acc}" aria-label="${t}"></button>`}</div>`;
   let h = `<div class="cab"><h2>${ic('ajustes')}Ajustes</h2></div><p class="sub">&nbsp;</p>`;
   h += `<div class="card">${fila('musica', '#ffe0f0', '#e0629d', 'Música', 'Casa, tienda y minijuegos', 'tMusica', S.ajustes.musica)}<div class="fila"><div class="ic" style="background:#ffe0f0;color:#e0629d">${ic('altavoz')}</div><div class="tx">Volumen</div><input id="volMus" type="range" min="0" max="100" step="5" value="${Math.round((typeof S.ajustes.volMusica === 'number' ? S.ajustes.volMusica : 0.5) * 100)}" style="width:110px;accent-color:#e0629d" aria-label="Volumen de la música"></div>${fila('altavoz', '#dcf1ff', '#4ba8e6', 'Sonidos', 'Efectos y voces divertidas', 'tSonido', S.ajustes.sonido)}${fila('charla', '#e6dcff', '#8f76e0', 'Voz del JBuddy', 'Se escucha cuando te habla', 'tVoz', S.ajustes.voz !== false)}${fila('estrella', '#fff1c9', '#e0a21d', 'Brillo y color', 'Más vistoso; apagalo si va lento', 'tPost', S.ajustes.post !== false)}${fila('ajustes', '#dcf1ff', '#4ba8e6', 'Tu celular: ' + (perfil ? NIVELES_EQ[perfil.nivel] : '—'), perfil ? `Calidad elegida sola según la prueba (${perfil.ms} ms por cuadro)` : 'Se prueba al abrir', '<button class="btn cielo chico" data-act="reprobar">Probar</button>')}</div>`;
+  h += `<div class="card"><div class="fila"><div class="ic" style="background:#dff7e6;color:#2fa35a">${ic('charla')}</div><div class="tx">Idioma<small>Todo el juego y la charla con tu JBuddy</small></div><select id="selIdioma" class="sel-idioma" translate="no">${IDIOMAS.map(([c, n]) => `<option value="${c}"${c === idiomaActual() ? ' selected' : ''}>${n}</option>`).join('')}</select></div></div>`;
   { const cg = cuentaGuardada(); if (cg) h += `<div class="card"><div class="fila"><div class="ic" style="background:#dff1ff;color:#2f86de">${ic('corona')}</div><div class="tx">${esc(cg.nombre || 'Tu cuenta')}<small>Cuenta de Google · tu JBuddy queda guardado ahí</small></div><button class="btn gris2 chico" data-act="salirCuenta">Salir</button></div></div>`; }
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Vincular con JXMod</b><div class="codigo" id="codigoJX"></div><div style="text-align:center"><button class="btn cielo chico" data-act="copiar">${ic('copiar')}Copiar código</button></div>
     <p class="pasos"><b>Abrí JXMod</b>, entrá a <b>JBuddys</b> y poné este código. Así tu JBuddy te sigue a todos lados.<br><span id="codigoNota" style="color:var(--rosa-d)"></span></p></div>`;
-  h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div><div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div><div class="fila"><div class="ic" style="background:#ffe0e0;color:#e5484d">${ic('repetir')}</div><div class="tx">Reiniciar juego<small>Empezá de cero: intro, cinemática y un huevo nuevo</small></div><button class="btn rojo chico" data-act="reiniciar">Reiniciar</button></div></div>`;
+  h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div>${TEST ? `<div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div><div class="fila"><div class="ic" style="background:#ffe0e0;color:#e5484d">${ic('repetir')}</div><div class="tx">Reiniciar juego<small>Empezá de cero: intro, cinemática y un huevo nuevo</small></div><button class="btn rojo chico" data-act="reiniciar">Reiniciar</button></div>` : ''}</div>`;
   h += `<div class="card"><div class="fila"><div class="ic" style="background:#fff1c9;color:#e0a100">${ic('estrella')}</div><div class="tx">Créditos<small>Personajes, música, modelos y licencias</small></div><button class="btn limon chico" data-act="creditos">Ver</button></div></div>`;
   h += `<p style="text-align:center;font-size:12px;color:var(--tinta2);margin:14px 0 4px">JBuddys v2</p>`;
   p.innerHTML = h; p.scrollTop = sc;
+  const si = $('#selIdioma'); if (si) si.onchange = async () => { sfx('boton'); if (await cambiarIdioma(si.value)) { if (Voz && Voz.idioma) Voz.idioma(VOZ_LANG[si.value] || 'es'); repintar(); pintarHUD(); toast(tr('Idioma cambiado')); } else { toast(tr('Sin conexión: probá de nuevo'), true); si.value = idiomaActual(); } };
   const vm = $('#volMus'); if (vm) { vm.oninput = () => { S.ajustes.volMusica = +vm.value / 100; actualizarMusica(); }; vm.onchange = () => cambio(); }
   pintarCodigo();
 }
@@ -2675,8 +2679,8 @@ const ajusteAcc = {
     toast(ok ? 'Código copiado' : 'No pude copiar, anotalo a mano', !ok); if (ok) sfx('moneda');
   },
   intro: async () => { const e = entrada(); if (!e) return; const m = mascota(e.id); irTab('casa'); await cinematica({ ...m, nombre: e.nombre, fases: [m.fases[e.fase - 1], ...m.fases] }, false); encuadrar(); },
-  visor: () => abrirVisor(),
-  reiniciar: async () => { // borra todo y vuelve a la intro; la cuenta queda y se pisa en el servidor con el estado nuevo
+  visor: () => { if (TEST) abrirVisor(); },
+  reiniciar: async () => { if (!TEST) return; // borra todo y vuelve a la intro; la cuenta queda y se pisa en el servidor con el estado nuevo
     if (!confirm('¿Reiniciar el juego desde cero? Se borran tu JBuddy, tus monedas y tu casa, y vuelve la intro.')) return;
     const cuenta = S.cuenta; S = estadoNuevo(); S.cuenta = cuenta; guardar(); lsDel(KEY_FOTOS);
     try { syncPend = true; await Promise.race([subir(), new Promise((r) => setTimeout(r, 4000))]); } catch { /* sin conexión: igual se reinicia en este equipo */ }
@@ -3043,6 +3047,7 @@ async function salirCuenta() {
 }
 
 async function main() {
+  await Promise.race([iniciarIdioma(), new Promise((r) => setTimeout(r, 3500))]).catch(() => {});
   construirUI(); ajustarFx(); encuadrar();
   casa.precalentar(camera); // shaders en paralelo y texturas a la GPU de a poco
   sondearComida(); casa.cargarExternos().then(() => { try { aplicarDeco(); casa.precalentar(camera); } catch (e) { console.error(e); } }).catch(() => {});

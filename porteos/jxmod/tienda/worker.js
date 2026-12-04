@@ -218,10 +218,12 @@ const verityCrearPensar = (env, msgs, tipo, ia, conCF) => verityElegir(env, msgs
 // qué IAs del dueño hay ahora (para el menú): las que tienen su clave y no están descansando
 const verityIas = (env) => Object.fromEntries([['gemini', !!env.GEMINI_KEY && !VERITY_GEMINI.every((m) => GEM_AGOTADO.get(m) === hoy() || (GEM_SATURADO.get(m) || 0) > Date.now())], ...DUENO.map((P) => [P.id, !!claveDe(env, P) && (PROV_DESCANSO.get(P.id) || 0) <= Date.now()])]);
 // ---------------- JBuddys: cada mascota charla (IA gratis) y habla con su propia voz ----------------
-// POST /jb/api/charla { m, fase, nombre, t, h:[{r:'u'|'b', t}] } → { texto }   (Gemini con la clave del dueño; si no, Workers AI)
+// POST /jb/api/charla { m, fase, nombre, t, l (idioma), h:[{r:'u'|'b', t}] } → { texto }   (Gemini con la clave del dueño; si no, Workers AI)
 // GET  /jb/api/voz?m=<id>&t=<frase>  → WAV. Cada JBuddy tiene una voz prearmada de Gemini distinta y su forma de hablar
 // (voces originales: no imitan a nadie). Si Gemini no da, MeloTTS en español; X-Voz dice cuál salió, para que la app
 // le suba el tono a su manera (cada uno tiene su tono, como en los juegos de mascotas).
+// los idiomas de la app (idioma.js): el JBuddy contesta en el del dueño
+const JB_IDIOMA = { en: 'inglés', pt: 'portugués de Brasil', fr: 'francés', de: 'alemán', it: 'italiano', pl: 'polaco', tr: 'turco', ru: 'ruso', uk: 'ucraniano', ar: 'árabe', hi: 'hindi', id: 'indonesio', ms: 'malayo', fil: 'filipino (tagalo)', vi: 'vietnamita', th: 'tailandés', ja: 'japonés', ko: 'coreano', zh: 'chino simplificado' };
 const jbLimpio = (s, n) => String(s || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
 async function jbIA(req, env, r) {
   const url = new URL(req.url), ip = await huella((req.headers.get('CF-Connecting-IP') || '') + (env.SAL || 'rezobox'));
@@ -235,7 +237,7 @@ async function jbIA(req, env, r) {
     const sis = `Sos ${nom}, el JBuddy ${p.n} (fase ${fase} de 3): una mascota virtual de juguete que vive en la casita del juego JBuddys con su dueño, que es quien te escribe.\n` +
       `Tu historia: ${p.lore}\nCómo sos y cómo hablás: ${p.ser}.\n` +
       (p.frases.length ? `Tus muletillas (usá una sólo de vez en cuando, no en todas las respuestas, y variá): ${p.frases.join(' | ')}.\n` : '') +
-      (p.habla === 'rio' ? 'Hablás en español rioplatense (vos, che).\n' : 'Hablás en español latino neutro, como en el doblaje de tus dibujos (tú, no vos).\n') +
+      (JB_IDIOMA[d.l] ? `Tu dueño juega en ${JB_IDIOMA[d.l]}: respondé SIEMPRE y sólo en ${JB_IDIOMA[d.l]}, simple y natural para chicos, con tu personalidad y tus muletillas traducidas con gracia (los nombres propios quedan igual).\n` : p.habla === 'rio' ? 'Hablás en español rioplatense (vos, che).\n' : 'Hablás en español latino neutro, como en el doblaje de tus dibujos (tú, no vos).\n') +
       `Cómo estás ahora: ${animo}; si te falta algo, se te nota y lo pedís a tu manera.\n` +
       'Respondé como en una charla: corto (1 a 3 oraciones, menos de 40 palabras), con tu personalidad bien marcada, sin emojis, sin asteriscos y sin acotaciones entre paréntesis (todo lo que escribís se lee en voz alta). ' +
       'Seguí el hilo de la charla, acordate de lo que te contó tu dueño y a veces preguntale algo vos. Mantené el personaje: si te preguntan qué sos, sos un JBuddy, un personaje de juguete de la app. ' +

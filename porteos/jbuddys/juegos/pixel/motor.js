@@ -12,6 +12,7 @@
 //   crear(M){ return {actualizar(dt), dibujar(ctx), bajar, mover, soltar, deslizar, tecla, empezo, destruir} } })
 // Para el JBuddy:  const A = M.actor(64)  // 64 = tamaño de celda buscado en pixeles del juego (escala entera según la skin)
 //   A.modo = 'quieto'|'corre'|'aire'|'agachado';  A.reaccion('festejo'); A.sombra(ctx, x, suelo, alto); A.dibujar(ctx, x, pies)
+import { t as tr, idiomaActual } from '../../idioma.js';
 
 import { crearAdorno } from './adorno.js';
 
@@ -34,6 +35,17 @@ export function mezcla(a, b, t) {
 }
 export const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
 
+// (traducido, en mayúsculas y sin acentos que la fuente no tenga: ç → C, ß → SS, ł → L…)
+const SUELTAS = { 'ß': 'SS', 'Ł': 'L', 'ł': 'L', 'Đ': 'D', 'đ': 'D', 'ı': 'I', 'Æ': 'AE', 'æ': 'AE', 'Ø': 'O', 'ø': 'O', 'Œ': 'OE', 'œ': 'OE' };
+let sinTr = 0; // >0: el texto ya viene traducido (párrafos partidos en renglones)
+function pxTexto(s) {
+  let u = (sinTr ? String(s) : tr(String(s))).toUpperCase(); if (idiomaActual() === 'vi') return u; // vietnamita: sin sacarle los tildes (cambian el sentido), va con la letra del sistema
+  u = u.replace(/[ßŁłĐđıÆæØøŒœ]/g, (c) => SUELTAS[c].toUpperCase());
+  if (/[^\u0000-\u007f¡¿ÁÉÍÓÚÜÑ♥]/.test(u)) u = u.replace(/[^\u0000-\u007f¡¿ÁÉÍÓÚÜÑ♥]/g, (c) => { const b = c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return /^[A-Z]$/.test(b) ? b : c; });
+  return u;
+}
+const pxRaro = (u) => /[^\u0000-\u007f¡¿ÁÉÍÓÚÜÑ♥]/.test(u);
+const pxFuente = (esc) => `700 ${Math.round(8 * esc)}px system-ui, "Noto Sans", sans-serif`;
 // ───────────────────────── fuente bitmap 5×7 (con acentos, borde y degradé opcionales) ─────────────────────────
 const GL = {
   A: '01110 10001 10001 11111 10001 10001 10001', B: '11110 10001 10001 11110 10001 10001 11110',
@@ -525,10 +537,20 @@ export async function ejecutar({ contenedor, mascota = {}, sonido = true }, def)
       },
       // capa que se repite en horizontal (parallax): img ancha, desplazamiento off en pixeles
       capaH(img, off, y = 0) { const tw = img.width, x = -(((Math.floor(off) % tw) + tw) % tw); for (let k = x; k < W; k += tw) ctx.drawImage(img, k, y); },
-      ancho: (s, esc = 1) => String(s).length * 6 * esc - esc,
+      // (los textos pasan por el traductor; si el idioma tiene letras que la fuente 5×7 no tiene —ruso, árabe, japonés…— se
+      // escriben con la letra del sistema en el mismo tamaño, sin suavizar)
+      ancho: (s, esc = 1) => { const u = pxTexto(s); if (pxRaro(u)) { ctx.font = pxFuente(esc); return Math.ceil(ctx.measureText(u).width); } return u.length * 6 * esc - esc; },
       // texto: o = { esc, color, alinear:'centro'|'der', sombra:false|color, borde:color, grad:color }
       texto(s, x, y, o = {}) {
-        const esc = o.esc || 1, cc = col(o.color || 'w'); s = String(s).toUpperCase();
+        const esc = o.esc || 1, cc = col(o.color || 'w'); s = pxTexto(s);
+        if (pxRaro(s)) { // la letra del sistema, con el mismo borde y sombra
+          ctx.font = pxFuente(esc); ctx.textBaseline = 'middle'; const w2 = ctx.measureText(s).width;
+          if (o.alinear === 'centro') x -= w2 / 2; else if (o.alinear === 'der') x -= w2;
+          x = Math.round(x); const yy = Math.round(y) + Math.round(3.5 * esc) - 4 * esc + Math.round(3.5 * esc);
+          if (o.borde || o.sombra !== false) { ctx.fillStyle = col(o.sombra || o.borde || 'k'); ctx.fillText(s, x + esc, yy + esc); }
+          if (o.borde) { ctx.strokeStyle = col(o.borde); ctx.lineWidth = Math.max(1, esc); ctx.lineJoin = 'round'; ctx.strokeText(s, x, yy); }
+          ctx.fillStyle = cc; ctx.fillText(s, x, yy); ctx.textBaseline = 'alphabetic'; return;
+        }
         const w = s.length * 6 * esc - esc; if (o.alinear === 'centro') x -= w / 2; else if (o.alinear === 'der') x -= w;
         x = Math.round(x); y = Math.round(y);
         const pasar = (a, dx, dy) => { for (let i = 0; i < s.length; i++) { const k = INDICE[s[i]]; if (k !== undefined) ctx.drawImage(a, k * FCW, 0, FCW, FCH, x + dx + i * 6 * esc - esc, y + dy - 4 * esc, FCW * esc, FCH * esc); } };
@@ -537,14 +559,17 @@ export async function ejecutar({ contenedor, mascota = {}, sonido = true }, def)
         pasar(atlasDe(cc, '', o.grad ? col(o.grad) : ''), 0, 0);
       },
       parrafo(s, cx, y, maxW = 160, o = {}) {
-        const esc = o.esc || 1, pal = String(s).split(' '), lineas = []; let l = '';
-        for (const p of pal) { const t = l ? l + ' ' + p : p; if (M.ancho(t, esc) > maxW && l) { lineas.push(l); l = p; } else l = t; }
-        if (l) lineas.push(l);
-        const al = o.alinear || 'centro';
-        lineas.forEach((ln, i) => M.texto(ln, cx, y + i * (8 * esc + 3), { ...o, alinear: al }));
+        const esc = o.esc || 1, txt = tr(String(s)), cjk = !/\s/.test(txt.trim()) && M.ancho(txt, esc) > maxW, pal = cjk ? [...txt] : txt.split(' '), lineas = []; let l = '';
+        sinTr++;
+        try {
+          for (const p of pal) { const t = l ? l + (cjk ? '' : ' ') + p : p; if (M.ancho(t, esc) > maxW && l) { lineas.push(l); l = p; } else l = t; }
+          if (l) lineas.push(l);
+          const al = o.alinear || 'centro';
+          lineas.forEach((ln, i) => M.texto(ln, cx, y + i * (8 * esc + 3), { ...o, alinear: al }));
+        } finally { sinTr--; }
         return lineas.length * (8 * esc + 3);
       },
-      lineasDe(s, maxW = 160, esc = 1) { const pal = String(s).split(' '); let l = '', n = 0; for (const p of pal) { const t = l ? l + ' ' + p : p; if (M.ancho(t, esc) > maxW && l) { n++; l = p; } else l = t; } return n + (l ? 1 : 0); },
+      lineasDe(s, maxW = 160, esc = 1) { const txt = tr(String(s)), cjk = !/\s/.test(txt.trim()), pal = cjk ? [...txt] : txt.split(' '); let l = '', n = 0; sinTr++; try { for (const p of pal) { const t = l ? l + (cjk ? '' : ' ') + p : p; if (M.ancho(t, esc) > maxW && l) { n++; l = p; } else l = t; } } finally { sinTr--; } return n + (l ? 1 : 0); },
       corazones(n, max, x, y) {
         for (let i = 0; i < max; i++) { const lleno = i < n, k = lleno && n <= 1 ? Math.round(Math.abs(Math.sin(reloj * 7))) : 0; ctx.drawImage(spr(lleno ? 'corazonCh' : 'corazonVacio'), Math.round(x + i * 11), Math.round(y - k)); }
       },
@@ -864,8 +889,9 @@ export async function ejecutar({ contenedor, mascota = {}, sonido = true }, def)
     }
     // título con letras que ondulan
     function tituloOnda(txt, cx, y, esc, color, grad) {
-      const t = String(txt).toUpperCase(), ww = t.length * 6 * esc - esc; const x = Math.round(cx - ww / 2);
-      for (let i = 0; i < t.length; i++) { const dy = Math.round(Math.sin(reloj * 4 - i * .5) * 2); M.texto(t[i], x + i * 6 * esc, y + dy, { esc, color, grad, borde: 'k', sombra: 'k' }); }
+      const cs = [...pxTexto(txt)], ws = cs.map((c) => (c === ' ' ? 5 * esc : M.ancho(c, esc)) + esc); // ya traducido: letra por letra con su ancho real
+      let x = Math.round(cx - (ws.reduce((u, v) => u + v, 0) - esc) / 2);
+      for (let i = 0; i < cs.length; i++) { const dy = Math.round(Math.sin(reloj * 4 - i * .5) * 2); if (cs[i] !== ' ') M.texto(cs[i], x, y + dy, { esc, color, grad, borde: 'k', sombra: 'k' }); x += ws[i]; }
     }
     function cubrir(cover) {
       if (cover <= 0) return;
@@ -948,9 +974,14 @@ export async function ejecutar({ contenedor, mascota = {}, sonido = true }, def)
     // ── pantalla de inicio: título, cómo se juega, tu JBuddy en grande, mejor puntaje ──
     function pantallaInicio() {
       M.oscurecer(.7);
-      const lt = M.ancho(def.titulo, 2) <= 166 ? 1 : 2;
-      if (lt === 1) tituloOnda(def.titulo, W / 2, 30, 2, 'y', 'o');
-      else { const p = String(def.titulo).split(' '), mitad = Math.ceil(p.length / 2); let a = p.slice(0, mitad).join(' '), b = p.slice(mitad).join(' '); if (M.ancho(a, 2) > 166) { a = p.slice(0, mitad - 1).join(' '); b = p.slice(mitad - 1).join(' '); } tituloOnda(a, W / 2, 20, 2, 'y', 'o'); tituloOnda(b, W / 2, 40, 2, 'y', 'o'); }
+      const tt = pxTexto(def.titulo), lt = M.ancho(tt, 2) <= 166 ? 1 : 2;
+      if (lt === 1) tituloOnda(tt, W / 2, 30, 2, 'y', 'o');
+      else {
+        let a, b; const p = tt.split(' ');
+        if (p.length < 2) { const c = [...tt], m = Math.ceil(c.length / 2); a = c.slice(0, m).join(''); b = c.slice(m).join(''); } // sin espacios (chino, japonés, tailandés): a la mitad
+        else { const mitad = Math.ceil(p.length / 2); a = p.slice(0, mitad).join(' '); b = p.slice(mitad).join(' '); if (M.ancho(a, 2) > 166 && mitad > 1) { a = p.slice(0, mitad - 1).join(' '); b = p.slice(mitad - 1).join(' '); } }
+        tituloOnda(a, W / 2, 20, 2, 'y', 'o'); tituloOnda(b, W / 2, 40, 2, 'y', 'o');
+      }
       const lineas = def.ayuda || []; let hh = 10; for (const ln of lineas) hh += M.lineasDe(ln, 136) * 11 + 4;
       const py = 66; M.panel(10, py, W - 20, hh, .9);
       let ly = py + 7; for (const ln of lineas) { M.dib(spr('flecha'), 16, ly + 1); const d = M.parrafo(ln, 26, ly, 136, { color: 'c', alinear: 'izq' }); ly += d + 4; }
@@ -958,7 +989,7 @@ export async function ejecutar({ contenedor, mascota = {}, sonido = true }, def)
       const pie = 268; escenario(W / 2, pie);
       aMotor.techo = -999; aMotor.sombra(ctx, W / 2, pie, 0, .35); aMotor.dibujar(ctx, W / 2, pie);
       const nom = (mascota && mascota.nombre ? String(mascota.nombre) : 'tu JBuddy').toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÜÑ !¡?.,'-]/g, '').slice(0, 16);
-      if (nom) M.texto('¡VAMOS, ' + nom + '!', W / 2, pie + 12, { alinear: 'centro', color: 'w', borde: 'k' });
+      if (nom) M.texto(tr('¡Vamos, {0}!').replace('{0}', nom), W / 2, pie + 12, { alinear: 'centro', color: 'w', borde: 'k' });
       if (mejor > 0) { const tx = 'MEJOR ' + mejor, w = M.ancho(tx) + 16; M.dib(spr('trofeo'), Math.round(W / 2 - w / 2), pie + 25); M.texto(tx, W / 2 + 8, pie + 27, { alinear: 'centro', color: 'y', borde: 'k' }); }
       // botón grande para empezar
       const pul = Math.sin(reloj * 5), r = { x: 30, y: 318, w: 120, h: 26 };

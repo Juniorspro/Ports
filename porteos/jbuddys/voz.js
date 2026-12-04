@@ -41,10 +41,12 @@ const agudo = (p) => p.tono >= 1.3; // los agudos prefieren una voz femenina, lo
 const RX_MUJER = /(paulina|m[oó]nica|helena|sabina|luc[ií]a|elena|laura|marisol|paloma|elvira|dalia|salom[eé]|camila|valentina|ximena|catalina|sof[ií]a|female|mujer|femenin)/i;
 const RX_HOMBRE = /(jorge|diego|juan|carlos|pablo|ra[uú]l|enrique|alvaro|[aá]lvaro|tom[aá]s|gonzalo|miguel|alonso|male|hombre|masculin)/i;
 const LANGS = [['es-ar', 50], ['es-419', 46], ['es-us', 42], ['es-mx', 40], ['es-es', 30]];
+let LANG = 'es'; // el idioma del juego (idioma.js): la voz del navegador se elige en ese idioma
 const puntuar = (v) => {
   const l = (v.lang || '').toLowerCase().replace('_', '-');
-  if (!l.startsWith('es')) return -1;
-  let s = 20; for (const [k, p] of LANGS) if (l.startsWith(k)) { s = p; break; }
+  if (LANG !== 'es') { if (!(l.startsWith(LANG) || (LANG === 'fil' && l.startsWith('tl')) || (LANG === 'zh' && l.startsWith('cmn')))) return -1; }
+  else if (!l.startsWith('es')) return -1;
+  let s = 20; if (LANG === 'es') { for (const [k, p] of LANGS) if (l.startsWith(k)) { s = p; break; } } else s = 40;
   const n = v.name || '';
   if (/natural|neural|online/i.test(n)) s += 10;
   if (/google/i.test(n)) s += 8;
@@ -159,7 +161,9 @@ function cortar() {
 }
 
 export const Voz = {
-  init(o = {}) { if (o.ctx) ctxFn = o.ctx; if (o.servidor) servidor = true; if (o.tono) tonoFn = o.tono; },
+  init(o = {}) { if (o.ctx) ctxFn = o.ctx; if (o.servidor) servidor = true; if (o.tono) tonoFn = o.tono; if (o.lang) { LANG = o.lang; leerVoces(); } },
+  // cambiar el idioma de la voz del navegador (las voces propias del servidor ya llegan en el idioma del texto)
+  idioma(c) { LANG = c || 'es'; leerVoces(); },
   vozDe, // la app la usa en la charla (así comparten lo que ya bajó)
   // reproduce una voz ya bajada (la de la charla) cortando lo anterior; devuelve los segundos
   sonar(o, id) { cortar(); return sonarBuf(o, id, gen); },
@@ -190,7 +194,7 @@ export const Voz = {
     if (!voz) { balbuceo(); return true; }
     try {
       const u = new SpeechSynthesisUtterance(txt);
-      u.voice = voz; u.lang = voz.lang || 'es-AR'; u.pitch = Math.max(0, Math.min(2, p.tono)); u.rate = Math.max(0.5, Math.min(2, p.vel)); u.volume = 1;
+      u.voice = voz; u.lang = voz.lang || (LANG === 'es' ? 'es-AR' : LANG); u.pitch = Math.max(0, Math.min(2, p.tono)); u.rate = Math.max(0.5, Math.min(2, p.vel)); u.volume = 1;
       let empezo = false;
       u.onstart = () => { empezo = true; };
       u.onend = () => terminar(g);

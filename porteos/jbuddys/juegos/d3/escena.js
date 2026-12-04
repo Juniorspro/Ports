@@ -2,6 +2,7 @@
 // banderines, agua, montañas, casitas, carteles... Todo lo repetido va en InstancedMesh (1 draw call por tipo) con geometrías y
 // materiales compartidos dentro de la partida; el viento se calcula en el vértice (sin costo de CPU).
 import * as THREE from 'three';
+import { t as tr } from '../../idioma.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
@@ -164,8 +165,8 @@ export function crearEscena(J) {
     return g;
   };
   // cartel con bordes redondeados y texto que siempre entra
-  E.cartel = (txt, x, y, z, ry = 0, { w = 1.8, h = 0.8, fondo = '#fff7ef', color = '#2a6ef0', borde = '#d08a55', poste = true, prof = 0.1 } = {}) => {
-    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
+  E.cartel = (txt0, x, y, z, ry = 0, { w = 1.8, h = 0.8, fondo = '#fff7ef', color = '#2a6ef0', borde = '#d08a55', poste = true, prof = 0.1 } = {}) => {
+    const txt = tr(txt0); const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
     const pw = 512, ph = Math.round((512 * h) / w);
     const tx = J.canvasTex(pw, ph, (c) => {
       c.fillStyle = fondo; c.fillRect(0, 0, pw, ph);

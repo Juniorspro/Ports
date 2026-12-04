@@ -626,3 +626,15 @@ p.falta{font-size:13px;color:var(--tinta2);margin:-4px 0 10px}
 #login .lg-link small{display:block;font-size:12px;font-weight:700;color:#dff1ff;margin:10px 0 6px}
 #login .lg-link input{width:100%;border:0;border-radius:12px;padding:9px 10px;font:600 12px monospace;color:#1d4fb4;margin-bottom:8px}
 @media (prefers-reduced-motion:reduce){#login .lg-logo{animation:none}#login .lg-caja{transition:none}}
+
+/* idioma */
+.sel-idioma{flex:0 0 auto;max-width:48%;min-width:0;font:800 15px var(--f,system-ui);color:#1e7a43;padding:8px 30px 8px 12px;border:2px solid #bfe9cc;border-radius:14px;background:#f2fff6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231e7a43' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center;-webkit-appearance:none;appearance:none;box-shadow:0 3px 0 #bfe9cc;cursor:pointer;text-overflow:ellipsis}
+.sel-idioma:focus{outline:3px solid #8fe0aa;outline-offset:1px}
+html.rtl-txt .tx,html.rtl-txt p,html.rtl-txt h2,html.rtl-txt h3,html.rtl-txt small,html.rtl-txt .toast,html.rtl-txt .burbuja{unicode-bidi:plaintext}
+.fila .tx{min-width:0;overflow-wrap:anywhere}
+.acc .t,.tab .t{white-space:nowrap}
+/* letras con acentos altos (árabe, tailandés, hindi): más interlineado donde se recorta */
+html:is([lang=ar],[lang=th],[lang=hi],[lang=vi]) :is(.slot .nom,.chip.pet .info b,.acc .t,.tab .t){line-height:1.45}
+html:is([lang=ar],[lang=th],[lang=hi],[lang=vi]) .chip.pet .info b{margin:-3px 0 -2px}
+details.cred{overflow-wrap:anywhere}
+.jb3-tit{white-space:nowrap;max-width:100%}
