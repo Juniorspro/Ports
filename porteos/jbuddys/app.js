@@ -390,6 +390,42 @@ const post = crearPost({ renderer, scene, camera, movil: MOVIL }); // bloom suav
 post.sombraCalidad = (n) => casa.calidadSombra(n); // la calidad adaptativa (post.js) también baja las sombras
 if ((TEST && !Q.get('adapt')) || Q.get('post')) post.auto = false; // ?adapt=1 deja la calidad adaptativa también en modo prueba
 if (Q.get('post') === '0') post.setActivo(false);
+/* ---- prueba del celular al arrancar: placa de video, núcleos, memoria y un render medido de la casa → calidad inicial (se recuerda) ---- */
+const KEY_PERFIL = 'jbuddys_perfil', PERFIL_V = 1, NIVELES_EQ = ['Básico', 'Medio', 'Alto'];
+let perfil = null;
+function gpuNombre() { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 80); } catch { return ''; } }
+function claseGPU(g) { // 0 floja · 1 media · 2 buena (por el nombre de la placa)
+  const s = g.toLowerCase(); let m;
+  if ((m = s.match(/adreno[^0-9]*(\d{3})/))) { const n = +m[1]; return n < 520 ? 0 : n < 640 ? 1 : 2; }
+  if ((m = s.match(/mali-?\s*([gt])?(\d+)/))) { const t = m[1], n = +m[2]; if (!t || t === 't') return 0; return n <= 52 ? 0 : n <= 78 ? 1 : 2; }
+  if (/powervr|sgx|ge8|vivante|videocore|swiftshader|llvmpipe|software/.test(s)) return 0;
+  if (/apple|nvidia|geforce|radeon|amd|xclipse|immortalis/.test(s)) return 2;
+  return 1;
+}
+function medirGPU() { // mediana de ms por cuadro de la casa (con sincronización real: leer 1 píxel espera a que la placa termine)
+  const gl = renderer.getContext(), px = new Uint8Array(4), ms = [];
+  for (let i = 0; i < 11; i++) { const t0 = performance.now(); post.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i >= 3) ms.push(performance.now() - t0); }
+  ms.sort((a, b) => a - b); return ms[ms.length >> 1];
+}
+function aplicarPerfil(pf) {
+  perfil = pf;
+  globalThis.__jbPerfil = { nivel: pf.nivel, prMax: [1, 1.5, 2][pf.nivel], sombra: [512, 1024, 2048][pf.nivel] }; // los juegos 3D lo leen
+  post.irAPaso(pf.paso != null ? pf.paso : [4, 2, 0][pf.nivel]);
+}
+function probarCelular(forzar) {
+  const gpu = gpuNombre();
+  try { const g = JSON.parse(lsGet(KEY_PERFIL) || 'null'); if (!forzar && g && g.v === PERFIL_V && g.gpu === gpu) { aplicarPerfil(g); return g; } } catch {}
+  const nuc = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 4;
+  let ms = 99; try { post.irAPaso(0); ms = medirGPU(); } catch {}
+  let nv = claseGPU(gpu);
+  if (ms > 30) nv = 0; else if (ms > 15) nv = Math.min(nv, 1); else if (ms < 7 && nv === 1 && nuc >= 8 && mem >= 6) nv = 2;
+  if (nuc <= 4 || mem <= 2) nv = 0; else if (mem <= 3) nv = Math.min(nv, 1);
+  const pf = { v: PERFIL_V, gpu, nuc, mem, ms: Math.round(ms * 10) / 10, nivel: nv, paso: ms > 50 ? 5 : [4, 2, 0][nv] };
+  lsSet(KEY_PERFIL, JSON.stringify(pf)); aplicarPerfil(pf);
+  if (TEST) console.log('[jb] perfil ' + JSON.stringify(pf));
+  return pf;
+}
+const guardarPaso = () => { if (perfil && post.paso !== perfil.paso) { perfil.paso = post.paso; lsSet(KEY_PERFIL, JSON.stringify(perfil)); } }; // lo que la calidad adaptativa aprendió queda para la próxima vez
 
 const T = (color, extra = {}) => { const m = new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0, ...extra }); m.envMapIntensity = 0.5; m.envMap = ENV; return m; };
 const lienzo = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -2148,7 +2184,7 @@ async function lanzarJuego(id) {
   minijugando = true; cancelarModo(); cont.classList.add('enjuego'); temaJuego = id; if (Voz) Voz.parar(); actualizarMusica(); // suena el tema del minijuego
   const caja = $('#jbox'); caja.hidden = false; caja.innerHTML = '';
   const e = entrada(), m = mascota(e.id);
-  const estR = guardarRender();
+  const estR = guardarRender(); post.liberar(); // la casa no dibuja durante el juego: su post (bloom) suelta la memoria de video
   let r = null;
   try { r = await mod.jugar({ contenedor: caja, mascota: { id: e.id, nombre: e.nombre, fase: e.fase, glb: m.fases[e.fase - 1], pixel: 'pixel/' + e.id + '.png?v=64' }, sonido: !!S.ajustes.sonido }); }
   catch (err) { console.warn('[jbuddys] falló el juego', id, err); toast('El juego tuvo un problema', true); }
@@ -2308,7 +2344,7 @@ function pintarAjustes() {
   const p = $('#p-ajustes'), sc = p.scrollTop;
   const fila = (ico, bg, col, t, sub, acc, on) => `<div class="fila"><div class="ic" style="background:${bg};color:${col}">${ic(ico)}</div><div class="tx">${t}${sub ? `<small>${sub}</small>` : ''}</div>${on === undefined ? acc : `<button class="sw2 ${on ? 'on' : ''}" data-act="${acc}" aria-label="${t}"></button>`}</div>`;
   let h = `<div class="cab"><h2>${ic('ajustes')}Ajustes</h2></div><p class="sub">&nbsp;</p>`;
-  h += `<div class="card">${fila('musica', '#ffe0f0', '#e0629d', 'Música', 'Casa, tienda y minijuegos', 'tMusica', S.ajustes.musica)}<div class="fila"><div class="ic" style="background:#ffe0f0;color:#e0629d">${ic('altavoz')}</div><div class="tx">Volumen</div><input id="volMus" type="range" min="0" max="100" step="5" value="${Math.round((typeof S.ajustes.volMusica === 'number' ? S.ajustes.volMusica : 0.5) * 100)}" style="width:110px;accent-color:#e0629d" aria-label="Volumen de la música"></div>${fila('altavoz', '#dcf1ff', '#4ba8e6', 'Sonidos', 'Efectos y voces divertidas', 'tSonido', S.ajustes.sonido)}${fila('charla', '#e6dcff', '#8f76e0', 'Voz del JBuddy', 'Se escucha cuando te habla', 'tVoz', S.ajustes.voz !== false)}${fila('estrella', '#fff1c9', '#e0a21d', 'Brillo y color', 'Más vistoso; apagalo si va lento', 'tPost', S.ajustes.post !== false)}</div>`;
+  h += `<div class="card">${fila('musica', '#ffe0f0', '#e0629d', 'Música', 'Casa, tienda y minijuegos', 'tMusica', S.ajustes.musica)}<div class="fila"><div class="ic" style="background:#ffe0f0;color:#e0629d">${ic('altavoz')}</div><div class="tx">Volumen</div><input id="volMus" type="range" min="0" max="100" step="5" value="${Math.round((typeof S.ajustes.volMusica === 'number' ? S.ajustes.volMusica : 0.5) * 100)}" style="width:110px;accent-color:#e0629d" aria-label="Volumen de la música"></div>${fila('altavoz', '#dcf1ff', '#4ba8e6', 'Sonidos', 'Efectos y voces divertidas', 'tSonido', S.ajustes.sonido)}${fila('charla', '#e6dcff', '#8f76e0', 'Voz del JBuddy', 'Se escucha cuando te habla', 'tVoz', S.ajustes.voz !== false)}${fila('estrella', '#fff1c9', '#e0a21d', 'Brillo y color', 'Más vistoso; apagalo si va lento', 'tPost', S.ajustes.post !== false)}${fila('ajustes', '#dcf1ff', '#4ba8e6', 'Tu celular: ' + (perfil ? NIVELES_EQ[perfil.nivel] : '—'), perfil ? `Calidad elegida sola según la prueba (${perfil.ms} ms por cuadro)` : 'Se prueba al abrir', '<button class="btn cielo chico" data-act="reprobar">Probar</button>')}</div>`;
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Vincular con JXMod</b><div class="codigo" id="codigoJX"></div><div style="text-align:center"><button class="btn cielo chico" data-act="copiar">${ic('copiar')}Copiar código</button></div>
     <p class="pasos"><b>Abrí JXMod</b>, entrá a <b>JBuddys</b> y poné este código. Así tu JBuddy te sigue a todos lados.<br><span id="codigoNota" style="color:var(--rosa-d)"></span></p></div>`;
   h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div><div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div><div class="fila"><div class="ic" style="background:#ffe0e0;color:#e5484d">${ic('repetir')}</div><div class="tx">Reiniciar juego<small>Empezá de cero: intro, cinemática y un huevo nuevo</small></div><button class="btn rojo chico" data-act="reiniciar">Reiniciar</button></div></div>`;
@@ -2331,6 +2367,7 @@ const ajusteAcc = {
   tMusica: () => { S.ajustes.musica = !S.ajustes.musica; actualizarMusica(); cambio(); pintarAjustes(); },
   tSonido: () => { S.ajustes.sonido = !S.ajustes.sonido; actualizarVoz(); cambio(); pintarAjustes(); sfx('toque'); },
   tVoz: () => { S.ajustes.voz = S.ajustes.voz === false; actualizarVoz(); cambio(); pintarAjustes(); sfx('toque'); if (S.ajustes.voz !== false && Voz && S.mascota) setTimeout(() => decir(pick(['¡Hola!', 'Acá me escuchás', '¿Me oís bien?']), 1800), 250); },
+  reprobar: () => { const pf = probarCelular(true); post.auto = !TEST || !!Q.get('adapt'); encuadrar(); pintarAjustes(); toast('Tu celular: ' + NIVELES_EQ[pf.nivel]); sfx('toque'); },
   tPost: () => { S.ajustes.post = S.ajustes.post === false; post.setActivo(S.ajustes.post); cambio(); pintarAjustes(); sfx('toque'); },
   copiar: async (d, b) => {
     const c = S.cuenta.codigo; if (!c) { toast('Todavía no hay código, falta conexión', true); asegurarCuenta(); return; }
@@ -2459,7 +2496,7 @@ let tPrev = performance.now(), tSeg = 0;
 function bucle(now) {
   requestAnimationFrame(bucle);
   const dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now;
-  if (document.hidden || !S) return;
+  if (document.hidden || !S || minijugando) return; // en un minijuego la casa queda quieta del todo: sólo dibuja el juego
   tSeg += dt;
   fxUpdate(dt);
   const enCasa = (tabActual === 'casa' || enMitad) && !cineActivo && !minijugando;
@@ -2614,10 +2651,11 @@ async function main() {
   setInterval(() => { tickStats(); pintarHUD(); cartelesNecesidad(); }, 1000);
   setInterval(() => { guardar(); if (S.tareas.dia !== hoyStr() && asegurarTareas()) { pintarHUD(); if (tabActual === 'tareas') pintarTareas(); } }, 15000);
   setInterval(bajarServidor, 60000);
-  addEventListener('pagehide', guardar);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) guardar(); else { tickStats(); asegurarTareas(); pintarHUD(); bajarServidor(); EXT.refrescar(60000); } });
+  addEventListener('pagehide', () => { guardar(); guardarPaso(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { guardar(); guardarPaso(); } else { tickStats(); asegurarTareas(); pintarHUD(); bajarServidor(); EXT.refrescar(60000); } });
   asegurarCuenta().then(() => { bajarServidor(); EXT.refrescar().then(() => { if (tabActual !== 'tareas') pintarHUD(); }); });
   setInterval(() => { if (!document.hidden && S) EXT.refrescar(120000); }, 180000); // misiones de Discord y Rezona: cada pocos minutos
+  if (!TEST || Q.get('perfil')) try { probarCelular(); } catch (e) { console.warn('perfil', e); }
   if (!S.mascota) { await ocultarSplash(); await nuevoHuevo(nueva); }
   else { try { await cargarPet(S.mascota.id, S.mascota.fase); } catch (e) { console.error(e); toast('No pude cargar a tu JBuddy. Revisá la conexión.', true); } ocultarSplash(); setTimeout(() => P && S.stats.energia > 0 && !S.stats.dormido && reproducir('saludar', { dur: 2.4 }), 700); }
   if (P) pedirFoto(S.mascota.id, S.mascota.fase);

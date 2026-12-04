@@ -568,15 +568,17 @@ export async function crearBase({ contenedor, mascota, sonido = true, id = 'jueg
   plataFn = (p) => Math.round(p / 3), metas = [15, 40, 80], exposicion = 1.05, chips = [], sombraMapa = 1024 }) {
   const W = contenedor.clientWidth || 390, H = contenedor.clientHeight || 844;
   contenedor.replaceChildren();
-  if (!contenedor.style.position) contenedor.style.position = 'relative';
+  if (getComputedStyle(contenedor).position === 'static') contenedor.style.position = 'relative'; // OJO: no pisar un absolute del CSS (#jbox quedaba con alto 0)
   contenedor.style.overflow = 'hidden'; contenedor.style.touchAction = 'none';
 
   const ru = obtenerRenderer(), renderer = ru.renderer;
-  let pr = Math.min(window.devicePixelRatio || 1, 2);
+  const PF = globalThis.__jbPerfil || {}; // la prueba del celular que hace la app al arrancar
+  let pr = Math.min(window.devicePixelRatio || 1, PF.prMax || 2);
+  if (PF.sombra) sombraMapa = Math.min(sombraMapa, PF.sombra);
   renderer.setPixelRatio(pr); renderer.setSize(W, H); renderer.toneMappingExposure = exposicion;
   renderer.setClearColor(0x9fc3ff, 1);
   const canvas = renderer.domElement;
-  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;visibility:visible;touch-action:none'; // visible: la casa oculta su #gl durante el juego y este canvas es el mismo
   contenedor.appendChild(canvas);
 
   const scene = new THREE.Scene();
