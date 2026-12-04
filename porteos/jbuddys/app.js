@@ -371,7 +371,8 @@ addEventListener('pointerdown', () => { if (!hayGesto) { hayGesto = true; AC(); 
 
 /* ====================== 3D: escena, casa, mascota ====================== */
 const cont = $('#juego'), canvas = $('#gl'), MOVIL0 = matchMedia('(pointer:coarse)').matches;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); // el suavizado de bordes (MSAA) lo hace post.js en su propio render target; el del canvas no serviría
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+globalThis.__jbRenderer = renderer; // los juegos 3D usan este mismo (un solo contexto WebGL) // el suavizado de bordes (MSAA) lo hace post.js en su propio render target; el del canvas no serviría
 renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * ESC.k, MOVIL0 ? 1.75 : 2)); // tope; post.js lo baja o sube solo según los cuadros por segundo
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
@@ -2118,6 +2119,24 @@ const juegosAcc = {
   bailar: async () => { irTab('casa'); await wait(450); jugar(); },
 };
 function abrirJuegos() { if (bloqueo || !S.mascota) return; if (S.stats.dormido) { toast('Tu JBuddy está durmiendo', true); sfx('no'); return; } cancelarModo(); irTab('juegos'); }
+// el juego 3D toma prestado el render de la casa: se guarda su estado y su lugar en la página, y se devuelve igual
+function guardarRender() {
+  const v = new THREE.Vector2(); renderer.getSize(v); const cc = new THREE.Color(); renderer.getClearColor(cc);
+  return { pr: renderer.getPixelRatio(), w: v.x, h: v.y, tm: renderer.toneMapping, tme: renderer.toneMappingExposure, cs: renderer.outputColorSpace,
+    se: renderer.shadowMap.enabled, st: renderer.shadowMap.type, sa: renderer.shadowMap.autoUpdate, cc, ca: renderer.getClearAlpha(), ac: renderer.autoClear,
+    padre: canvas.parentNode, sig: canvas.nextSibling, css: canvas.style.cssText };
+}
+function restaurarRender(e) {
+  try {
+    renderer.setRenderTarget(null); renderer.setPixelRatio(e.pr); renderer.setSize(e.w, e.h, false);
+    renderer.toneMapping = e.tm; renderer.toneMappingExposure = e.tme; renderer.outputColorSpace = e.cs; renderer.autoClear = e.ac;
+    renderer.shadowMap.enabled = e.se; renderer.shadowMap.type = e.st; renderer.shadowMap.autoUpdate = e.sa; renderer.shadowMap.needsUpdate = true;
+    renderer.setClearColor(e.cc, e.ca);
+  } catch (err) { console.warn('restaurar render', err); }
+  canvas.style.cssText = e.css;
+  if (canvas.parentNode !== e.padre && e.padre) e.padre.insertBefore(canvas, e.sig && e.sig.parentNode === e.padre ? e.sig : null);
+  if ('sombraSucia' in casa) casa.sombraSucia = true;
+}
 async function lanzarJuego(id) {
   if (bloqueo || minijugando || !S.mascota) return;
   const cat = await cargarCatalogo(); const j = cat && cat.JUEGOS.find((x) => x.id === id); if (!j) return;
@@ -2129,9 +2148,11 @@ async function lanzarJuego(id) {
   minijugando = true; cancelarModo(); cont.classList.add('enjuego'); temaJuego = id; if (Voz) Voz.parar(); actualizarMusica(); // suena el tema del minijuego
   const caja = $('#jbox'); caja.hidden = false; caja.innerHTML = '';
   const e = entrada(), m = mascota(e.id);
+  const estR = guardarRender();
   let r = null;
   try { r = await mod.jugar({ contenedor: caja, mascota: { id: e.id, nombre: e.nombre, fase: e.fase, glb: m.fases[e.fase - 1], pixel: 'pixel/' + e.id + '.png?v=64' }, sonido: !!S.ajustes.sonido }); }
   catch (err) { console.warn('[jbuddys] falló el juego', id, err); toast('El juego tuvo un problema', true); }
+  restaurarRender(estR);
   caja.innerHTML = ''; caja.hidden = true; cont.classList.remove('enjuego'); temaJuego = null; actualizarMusica(); // vuelve el tema de la casa
   minijugando = false;
   irTab('casa', true); encuadrar();

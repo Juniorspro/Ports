@@ -536,24 +536,30 @@ function ajustarModelo(raiz, alto) {
 
 // ---------------------------------------------------------------- renderer único (se reutiliza entre juegos; se libera si no se juega por un rato)
 let RU = null, RUsoltar = 0;
+// En la app se usa el MISMO render de la casa (globalThis.__jbRenderer): dos contextos WebGL a la vez en el celu
+// hacen que el sistema mate uno (la casa quedaba en blanco y el juego no arrancaba). La app guarda y restaura su estado.
 function liberarRenderer() {
   if (!RU) return; const r = RU; RU = null;
-  try { r.envRT.dispose(); r.renderer.dispose(); r.renderer.forceContextLoss(); } catch { /* nada */ }
-  r.renderer.domElement.remove();
+  try { r.envRT.dispose(); if (!r.externo) { r.renderer.dispose(); r.renderer.forceContextLoss(); } } catch { /* nada */ }
+  if (!r.externo) r.renderer.domElement.remove();
 }
 function obtenerRenderer() {
   clearTimeout(RUsoltar);
+  const ext = globalThis.__jbRenderer && !globalThis.__jbRenderer.getContext().isContextLost() ? globalThis.__jbRenderer : null;
+  if (RU && RU.externo !== !!ext) liberarRenderer();
   if (RU && RU.renderer.getContext().isContextLost()) liberarRenderer();
   if (!RU) {
     const dpr = window.devicePixelRatio || 1;
-    const renderer = new THREE.WebGLRenderer({ antialias: dpr < 2.5, powerPreference: 'high-performance', stencil: false });
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const renderer = ext || new THREE.WebGLRenderer({ antialias: dpr < 2.5, powerPreference: 'high-performance', stencil: false });
+    renderer.setRenderTarget(null);
     const pm = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment(), envRT = pm.fromScene(room, 0.04);
-    room.dispose(); pm.dispose();
-    RU = { renderer, env: envRT.texture, envRT };
-    renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (RU && RU.renderer === renderer) RU = null; });
+    room.dispose(); pm.dispose(); renderer.setRenderTarget(null);
+    RU = { renderer, env: envRT.texture, envRT, externo: !!ext };
+    if (!ext) renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (RU && RU.renderer === renderer) RU = null; });
   }
+  const r = RU.renderer; // lo que cada partida necesita (el de la casa lo deja distinto)
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace; r.autoClear = true;
+  r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = true; r.shadowMap.needsUpdate = true;
   return RU;
 }
 
