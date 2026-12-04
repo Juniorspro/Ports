@@ -2,7 +2,7 @@
 // Al principio se juegan los 3 primeros; el resto se destraba con el nivel del JBuddy (nivel).
 // Cada archivo exporta: async function jugar({ contenedor, mascota: { id, nombre, fase, glb, pixel }, sonido }) → { puntos, plata }
 //   contenedor: un div a pantalla completa (390×844 lógico, escalado); el juego dibuja adentro y limpia todo al terminar.
-//   pixel: 'pixel/<id>.png' (tira de 8 cuadros de 32×32: quieto0, quieto1, corre0..3, salta, cae); glb: el modelo 3D de su fase.
+//   pixel: 'pixel/<id>.png' (tira de 8 cuadros cuadrados, lado = alto de la imagen (hoy 64×64): quieto0, quieto1, corre0..3, salta, cae); glb: el modelo 3D de su fase.
 export const JUEGOS = [
   { id: 'atrapa', nombre: 'Atrapá la comida', tipo: 'pixel', archivo: './pixel/atrapa.js', nivel: 1 },
   { id: 'carrera', nombre: 'Carrera de vereda', tipo: 'pixel', archivo: './pixel/carrera.js', nivel: 1 },

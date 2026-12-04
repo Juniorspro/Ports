@@ -321,8 +321,8 @@ p.nota{margin:-4px 2px 10px;font-size:13px;color:#d8e6ff;line-height:1.3}
 .jcard{position:relative;display:flex;flex-direction:column;align-items:stretch;text-align:left;background:linear-gradient(180deg,#f7faff,#dce8ff);border-radius:20px;box-shadow:0 4px 0 #0b2468,0 8px 12px rgba(5,20,70,.25);border:2.5px solid #fff;padding:8px;gap:6px;overflow:hidden;transition:transform .12s;color:var(--tinta)}
 .jcard:active{transform:scale(.97)}
 .jcard .mini{position:relative;height:86px;border-radius:13px;display:grid;place-items:center;overflow:hidden;background:var(--bg,#cfe0ff);box-shadow:inset 0 0 0 2px rgba(30,70,170,.16)}
-.jcard .mini .spw{display:block;width:56px;height:56px;overflow:hidden}
-.jcard .mini img.sp{display:block;height:56px;width:448px;max-width:none;image-rendering:pixelated}
+.jcard .mini .spw{display:block;width:64px;height:64px;overflow:hidden}
+.jcard .mini img.sp{display:block;height:100%;width:auto;max-width:none;image-rendering:pixelated}
 .jcard .mini .ftw{display:contents}
 .jcard .mini img.ft{height:80px;width:auto;object-fit:contain;filter:drop-shadow(0 4px 3px rgba(5,20,70,.3))}
 .jcard b{font:400 16px/1.1 var(--ft)}

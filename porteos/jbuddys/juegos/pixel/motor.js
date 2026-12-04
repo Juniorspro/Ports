@@ -269,7 +269,7 @@ async function crearMascota(m) {
       const w = Math.max(2, Math.round(32 * esc * sx * sq.sx)), h = Math.max(2, Math.round(32 * esc * sy * sq.sy));
       ctx.save(); if (alpha < 1) ctx.globalAlpha = alpha; ctx.translate(Math.round(cx), Math.round(by));
       if (flip) ctx.scale(-1, 1);
-      ctx.drawImage(img, f * 32, 0, 32, 32, -(w >> 1), -h, w, h); ctx.restore();
+      const fs = img.naturalHeight || img.height || 32; ctx.drawImage(img, f * fs, 0, fs, fs, -(w >> 1), -h, w, h); ctx.restore();
     },
   };
 }
