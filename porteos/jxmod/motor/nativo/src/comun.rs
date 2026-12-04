@@ -69,6 +69,7 @@ use herramientas::{Herramientas, Logica, Valor};
 #[path = "lobby_mapa.rs"] pub mod lobby_mapa;
 #[path = "lobby_juego.rs"] pub mod lobby_juego;
 #[path = "pvp_juego.rs"] pub mod pvp_juego;
+#[path = "obra_juego.rs"] pub mod obra_juego;
 // (JBuddy: la mascota que te sigue, con el código de la web)
 #[path = "jbuddy.rs"] pub mod jbuddy;
 #[path = "jb_voz.rs"] pub mod jb_voz;
@@ -318,6 +319,8 @@ pub struct Juego {
     pub lob: lobby_juego::Lobby, pub(crate) jb: jbuddy::Jb,
     /// el server de duelo (pvp_juego.rs)
     pub pvp: pvp_juego::Pvp,
+    /// el Build Battle (Server 2 del lobby)
+    pub obra: obra_juego::ObraB,
     /// la Tool Gun (herramientas.rs) y el número del próximo objeto
     pub her: Herramientas, sig_id: u32,
     /// los proyectiles en el aire (cohetes, flechas), los barriles por explotar (id, cuándo), el temblor de la cámara, el
@@ -430,7 +433,7 @@ impl Juego {
             fis: Fisica::nueva(), cat_fis: None, acum_fis: 0.0, armas: Armas::default(), ojos_ult: [0.0; 3], acu_d: [crate::acustica::LEJOS; 14], acu_i: 0, acu_t: 0.0,
             pj: None, pj_cargados: personaje::Cargados::default(), camara: 0, nado: None, skin: "Hero".into(),
             npcs: Npcs::nuevo(&serde_json::Value::Null, 1), npc_skins: Skins::nuevo(1, 512), vehs: Vehiculos::nuevo(), ondas: Vec::new(), onda_t: 0.0, gi: Default::default(), aguas: Aguas::de_cajas(&[]), usar_ve: false, pila: vec![], vp_ult: m4::id(), ef: Efectos::nuevo(0x0ef), ef_atlas: false,
-            her: Herramientas::default(), lob: Default::default(), jb: Default::default(), pvp: Default::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), pri: Default::default(), emu: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
+            her: Herramientas::default(), lob: Default::default(), jb: Default::default(), pvp: Default::default(), obra: Default::default(), soc: Default::default(), med: Default::default(), mjx: Default::default(), pri: Default::default(), emu: Default::default(), vz: Default::default(), placa_nombre: String::new(), latido: Default::default(), mt: Default::default(), cons: Default::default(), en_red, gmod, gb: Default::default(), vr: Default::default(), grabar_pedido: None, grabando: false, mj: Default::default(), jg: jugabilidad::Jugabilidad::default(), banco: Default::default(), musica: Default::default(), ed: hud_web::Editor::default(), tut: Default::default(), cont: Default::default(), poner_congelado: false, pjs: personajes::Pjs::default(), ini: inicio_juego::Inicio::default(), teclado: None, escribir: None, escribir_n: 0, emote: None, emotes_panel: false, emo_scroll: 0.0, npc_panel: None, npc_act: None, npc_skin: "Hero".into(), sig_id: 1, proys: vec![], por_explotar: vec![], temblor: 0.0, golpe_t: 0.0, muerto: false, fov_b: 0.0,
             armas_ico: false, armas_ico_h: 256, hud_ico: false, aero: None, aero_tiro: 9.0, aero_abre: 0.0, vista: None, vista_cargados: vista::Cargados::default(), clips: vista::Clips::default(), rec_vuelve: false, clip_ya: "", sway: [0.0; 5], bob_arma: 0.0, mdx: 0.0, tubo_ok: false,
             aj, ajustes: None, sonido: crate::sonido::Sonido::mudo(), amb_t: 3.0, paso_d: 0.0, aire_t: 0.0, vy_aire: 0.0, golpe_max: 0.0, saltos_vistos: 0, ahogos_vistos: 0, nadaba: false, brazada_t: 0.0, azar: 0x9e3779b9 };
         // los mapas: todos los de la web (DATA.esc), primero los RB (los de la versión personal); empieza en el último elegido
@@ -491,7 +494,7 @@ impl Juego {
 
     // —— el tacto (coordenadas en píxeles de la pantalla) ——
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, w: f32, h: f32) {
-        if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && self.lobby_toque(x, y, w, h) { return; }
+        if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && (self.lobby_toque(x, y, w, h) || self.obra_toque(x, y, w, h)) { return; }
         // (mientras se miden los gráficos está la pantalla de carga: no se toca nada)
         if self.gfxa.midiendo() { return; }
         if self.banco_activo() { self.banco_toque(x, y, w, h); return; }
@@ -681,7 +684,7 @@ impl Juego {
             Escribir::Bug(k) => self.bug_escrito(k, t),
             Escribir::Med => self.med_escrito(t),
             Escribir::Vgui | Escribir::OpcMod(..) => {}
-            Escribir::Chat => { if self.pvp_orden(&t) {} else if self.en_red.en_sala() { self.en_red.red.chat(&t, None); let n = self.en_red.red.nombre.clone(); self.en_red.al_chat(format!("{n}: {t}")); } }
+            Escribir::Chat => { if self.pvp_orden(&t) || self.obra_orden(&t) {} else if self.en_red.en_sala() { self.en_red.red.chat(&t, None); let n = self.en_red.red.nombre.clone(); self.en_red.al_chat(format!("{n}: {t}")); } }
             Escribir::Clave(s) => self.entrar_sala_con(&s, Some(&t)),
             Escribir::Nombre => { let n: String = t.chars().filter(|c| !c.is_control()).take(20).collect(); self.en_red.poner_nombre(&n); self.avisar(format!("Ahora te ven como «{n}»")); }
             Escribir::Pj => self.pj_escrito(&t),
@@ -939,6 +942,7 @@ impl Juego {
         if self.ed.activo { return b != Boton::Girar && hud_web::clave(b).is_some_and(|c| hud_web::editable(c, self.ed.veh)); }
         if self.jg.sin_hud() || self.aj.sin_ui { return false; }
         if let Some(v) = self.pvp_boton(b) { return v; }
+        if let Some(v) = self.obra_boton(b) { return v; }
         if let Some(v) = self.lobby_boton(b) { return v; }
         if b == Boton::Volar && !self.puede_volar() { return false; }
         // (con la barra de armas abierta, como la web —#arribaDe escondido—: el arma, la cámara y los emotes, que quedan debajo)
@@ -1087,7 +1091,7 @@ impl Juego {
         self.aero = None; self.tubo_ok = false;
         self.mapas_vaciado();
         let Some(paq) = self.paq.as_mut() else { return };
-        match if nombre.starts_with("WS_") { self.mapa_ws(m, nombre) } else if nombre.starts_with("JX_") { self.mapa_jx(m, nombre) } else if nombre == lobby_mapa::LOBBY || lobby_mapa::pvp::indice(nombre).is_some() { self.mapa_lobby(m, nombre) } else { mapa::armar(paq, nombre, 1024, 750.0) } {
+        match if nombre.starts_with("WS_") { self.mapa_ws(m, nombre) } else if nombre.starts_with("JX_") { self.mapa_jx(m, nombre) } else if nombre == lobby_mapa::LOBBY || nombre == lobby_mapa::pvp::OBRA || lobby_mapa::pvp::indice(nombre).is_some() { self.mapa_lobby(m, nombre) } else { mapa::armar(paq, nombre, 1024, 750.0) } {
             Ok(mp) => {
                 if let Err(e) = unsafe { m.cargar(&mp.esc) } { self.aviso = Some((format!("mapa {nombre}: {e}"), Instant::now())); }
                 let sp = mp.spawns.first().map(|s| s.0).unwrap_or([0.0, 1.0, 0.0]);
@@ -1280,7 +1284,7 @@ impl Juego {
         if let Some(alt) = self.armas.herr.take() { self.herramienta_usar(m, alt); }
         if self.ajustes.is_none() && self.mapa.is_some() { self.herramientas_paso(m, dt); }
         self.tut_paso(dt);
-        if self.ajustes.is_none() && !self.ini.pz.abierta { self.wz_paso(dt); self.m9k_paso(dt); self.lobby_paso(m, dt); self.pvp_paso(dt); self.jb_paso(m, dt); }
+        if self.ajustes.is_none() && !self.ini.pz.abierta { self.wz_paso(dt); self.m9k_paso(dt); self.lobby_paso(m, dt); self.pvp_paso(dt); self.obra_paso(dt); self.jb_paso(m, dt); }
         let pend = std::mem::take(&mut self.pendientes);
         for n in pend { if let Err(e) = self.poner(m, &n, ojos, fw) { self.avisar(format!("{n}: {e}")); } }
         // (Cargar: lo guardado de este mapa, en su lugar exacto)
@@ -1741,7 +1745,7 @@ impl Juego {
             self.wz_hud(l, &mut u, x, y, bw, bh);
         }
         if !abierto { self.jb_hud(l, &mut u, wf, hf); }
-        self.lobby_hud(l, &mut u, wf, hf); self.pvp_hud(l, &mut u, wf, hf);
+        self.lobby_hud(l, &mut u, wf, hf); self.pvp_hud(l, &mut u, wf, hf); self.obra_hud(l, &mut u, wf, hf);
         // (la mira del francotirador: todo negro menos un círculo, con la cruz; y el rojo cuando a uno le pegan)
         if self.armas.zoom && self.camara == 0 {
             let r = hf * 0.46; let (cx, cy) = (wf / 2.0, hf / 2.0); let ng = [0.0, 0.0, 0.0, 1.0];

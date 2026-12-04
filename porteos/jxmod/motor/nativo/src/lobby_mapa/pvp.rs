@@ -384,3 +384,53 @@ mod pruebas {
         }
     }
 }
+
+// ---------------- Server 2: el Build Battle navideño ----------------
+/// el nombre interno del mapa del Build Battle (también el de su sala)
+pub const OBRA: &str = "LB_Obra";
+/// cuántas parcelas hay (una por jugador)
+pub const PARCELAS: usize = 6;
+/// el centro de cada parcela (2 columnas a los costados del pasillo, 3 filas)
+pub fn parcela_centro(k: usize) -> [f32; 3] { let k = k % PARCELAS; [if k % 2 == 0 { -12.5 } else { 12.5 }, 0.0, [-24.0, 0.0, 24.0][k / 2]] }
+/// lo de adentro de una parcela [x0, x1, z0, z1] (donde se puede construir)
+pub fn parcela(k: usize) -> [f32; 4] { let c = parcela_centro(k); [c[0] - 5.6, c[0] + 5.6, c[2] - 8.6, c[2] + 8.6] }
+/// desde dónde se mira una parcela al votarla: arriba, del lado del pasillo (posición, giro y cabeceo)
+pub fn obra_vista(k: usize) -> ([f32; 3], f32, f32) {
+    let c = parcela_centro(k); let s = if c[0] < 0.0 { 1.0 } else { -1.0 };
+    ([c[0] + s * 7.5, 7.5, c[2]], if s > 0.0 { -PI / 2.0 } else { PI / 2.0 }, -0.62)
+}
+/// el mapa: el mismo recinto nevado de las arenas, un pasillo con el abeto y seis parcelas cerradas con su número
+pub(crate) fn armar_obra() -> Obra {
+    let mut o = Obra::default();
+    terreno(&mut o);
+    recinto(&mut o, "hielo_bloque", "nieve", 5.0);
+    placa(&mut o, "suelo_piedra", -6.4, -HZ, 6.4, HZ, 0.04);
+    o.cono("perla", [0.0, 0.0, 0.0], 3.2, 3.0, 0.5, 24, true, true); o.abeto_decorado([0.0, 0.5, 0.0], 9.0, 21);
+    let pisos = ["alfombra", "cesped", "madera", "suelo_hielo", "nieve", "suelo_piedra"];
+    let luces = ["luz_roja", "luz_verde", "luz_azul", "luz_calida", "luz_roja", "luz_verde"];
+    for k in 0..PARCELAS {
+        let [x0, x1, z0, z1] = parcela(k); let c = parcela_centro(k); let t = 0.45; let alto = 3.0;
+        placa(&mut o, pisos[k], x0, z0, x1, z1, 0.06);
+        // (las cuatro paredes: cerrada del todo, se entra y se sale por el server)
+        pared(&mut o, "hielo_bloque", "nieve", [x0 - t / 2.0, z0 - t], [x0 - t / 2.0, z1 + t], 0.0, alto, t);
+        pared(&mut o, "hielo_bloque", "nieve", [x1 + t / 2.0, z0 - t], [x1 + t / 2.0, z1 + t], 0.0, alto, t);
+        pared(&mut o, "hielo_bloque", "nieve", [x0, z0 - t / 2.0], [x1, z0 - t / 2.0], 0.0, alto, t);
+        pared(&mut o, "hielo_bloque", "nieve", [x0, z1 + t / 2.0], [x1, z1 + t / 2.0], 0.0, alto, t);
+        o.detalle = true;
+        // (el número grande en la pared que da al pasillo, luces arriba y una luz adentro)
+        let (xa, giro) = if c[0] < 0.0 { (x1 + t + 0.05, PI / 2.0) } else { (x0 - t - 0.05, -PI / 2.0) };
+        o.letrero(&format!("{}", k + 1), [xa, 1.0, c[2]], giro, 0.35, luces[k]);
+        for q in 0..=10 { let z = z0 + (z1 - z0) * q as f32 / 10.0; o.foco(luces[(k + q) % 6], [xa, alto + 0.15, z], 0.13); }
+        o.luz([c[0], 5.5, c[2]], 16.0, [1.4, 1.2, 0.95]);
+        o.detalle = false;
+    }
+    // (adornos del pasillo)
+    o.detalle = true;
+    for z in [-30.0f32, -12.0, 12.0, 30.0] { o.regalos([0.0, 0.0, z], 5, 60 + z as u32); }
+    for z in [-20.0f32, 20.0] { o.farol([0.0, 0.0, z], true); }
+    o.luz([0.0, 6.0, 0.0], 22.0, [1.5, 1.2, 0.7]);
+    o.detalle = false;
+    bosque(&mut o, 91);
+    for k in 0..PARCELAS { let c = parcela_centro(k); o.spawns.push(([c[0], 1.1, c[2]], Some(if c[0] < 0.0 { PI / 2.0 } else { -PI / 2.0 }))); }
+    o
+}

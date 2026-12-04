@@ -128,7 +128,7 @@ fn main() {
         return;
     }
     if let Ok(vs) = std::env::var("JXM_VISTAS") {
-        if let Ok(mp) = std::env::var("JXM_MAPA") { assert!(j.poner_mapa(&mp), "no existe el mapa {mp}"); }
+        if let Ok(mp) = std::env::var("JXM_MAPA") { if mp.starts_with("LB_") && !j.mapas.contains(&mp) { j.mapas.push(mp.clone()); } assert!(j.poner_mapa(&mp), "no existe el mapa {mp}"); }
         paso(&mut j, &mut m, 2);
         let pre = std::env::var("JXM_PRE").unwrap_or("vista".into());
         for (k, v) in vs.split(';').enumerate() {
