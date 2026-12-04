@@ -108,7 +108,13 @@ export async function jbuddysRutas(req, env, ctx) {
   const ext = (ruta.split('.').pop() || '').toLowerCase(); const tipo = TIPOS[ext];
   if (!tipo) return new Response('no', { status: 404 });
   const pesado = PESADOS.has(ext);
-  const res = await fetch(ORIGEN + ruta, { cf: { cacheEverything: true, cacheTtl: pesado ? 86400 : 60 } });
+  // lo pesado se cachea un día: para cambiarlo, la app le pone ?v=… (también cambia la clave en el borde de Cloudflare)
+  const v = pesado && /^\?v=[A-Za-z0-9]{1,12}$/.test(url.search) ? url.search : '';
+  const res = await fetch(ORIGEN + ruta + v, { cf: { cacheEverything: true, cacheTtl: pesado ? 86400 : 30 } });
   if (!res.ok) return new Response('no está', { status: res.status === 404 ? 404 : 502 });
-  return new Response(res.body, { headers: { 'Content-Type': tipo, 'Cache-Control': pesado ? 'public, max-age=86400' : 'public, max-age=60', 'X-Content-Type-Options': 'nosniff', ...CORS } });
+  // código y páginas: el navegador revalida siempre (ETag → 304), así cada push se ve al recargar
+  const cab = { 'Content-Type': tipo, 'Cache-Control': pesado ? 'public, max-age=86400' : 'no-cache', 'X-Content-Type-Options': 'nosniff', ...CORS };
+  const etag = res.headers.get('ETag');
+  if (etag) { cab.ETag = etag; if (!pesado && req.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers: cab }); }
+  return new Response(res.body, { headers: cab });
 }

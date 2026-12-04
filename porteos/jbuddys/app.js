@@ -2053,7 +2053,7 @@ function pintarJuegos() {
     const bloq = j.nivel > nv, px = j.tipo === 'pixel';
     const foto = e && fotos[e.id + '_' + e.fase];
     const fb = foto ? `${foto}` : '';
-    const art = px ? (e ? `<span class="spw"><img class="sp" src="pixel/${e.id}.png" alt="" onerror="${fb ? `this.parentNode.className='ftw';this.className='ft';this.removeAttribute('onerror');this.src='${fb}'` : 'this.parentNode.remove()'}"></span>` : '') : (foto ? `<img class="ft" src="${foto}" alt="">` : '');
+    const art = px ? (e ? `<span class="spw"><img class="sp" src="pixel/${e.id}.png?v=64" alt="" onerror="${fb ? `this.parentNode.className='ftw';this.className='ft';this.removeAttribute('onerror');this.src='${fb}'` : 'this.parentNode.remove()'}"></span>` : '') : (foto ? `<img class="ft" src="${foto}" alt="">` : '');
     return `<button class="jcard ${bloq ? 'lock' : ''} ${prontoJ.has(j.id) ? 'pronto' : ''}" data-act="jugarJ" data-id="${j.id}" aria-label="${esc(j.nombre)}"><div class="mini" style="--bg:${BG_J[i % BG_J.length]}">${art}<span class="ins ${px ? 'px' : 'd3'}">${px ? 'PIXEL' : CUBO + '3D'}</span>${bloq ? `<div class="cand">${ic('candado')}<span>Nivel ${j.nivel}</span></div>` : ''}</div><b>${esc(j.nombre)}</b><small>${bloq ? 'Nivel ' + j.nivel : S.minij.mejor[j.id] ? 'Récord ' + S.minij.mejor[j.id] : 'Nivel ' + j.nivel}</small></button>`;
   }).join('') + '</div>';
   h += `<h3 class="sec">Más</h3><div class="card"><div class="fila"><div class="ic" style="background:#efe3c8">${ic('baile')}</div><div class="tx">Hacelo bailar<small>Suma alegría</small></div><button class="btn cielo chico" data-act="bailar">Bailar</button></div></div>`;
@@ -2076,7 +2076,7 @@ async function lanzarJuego(id) {
   const caja = $('#jbox'); caja.hidden = false; caja.innerHTML = '';
   const e = entrada(), m = mascota(e.id);
   let r = null;
-  try { r = await mod.jugar({ contenedor: caja, mascota: { id: e.id, nombre: e.nombre, fase: e.fase, glb: m.fases[e.fase - 1], pixel: 'pixel/' + e.id + '.png' }, sonido: !!S.ajustes.sonido }); }
+  try { r = await mod.jugar({ contenedor: caja, mascota: { id: e.id, nombre: e.nombre, fase: e.fase, glb: m.fases[e.fase - 1], pixel: 'pixel/' + e.id + '.png?v=64' }, sonido: !!S.ajustes.sonido }); }
   catch (err) { console.warn('[jbuddys] falló el juego', id, err); toast('El juego tuvo un problema', true); }
   caja.innerHTML = ''; caja.hidden = true; cont.classList.remove('enjuego'); temaJuego = null; actualizarMusica(); // vuelve el tema de la casa
   minijugando = false;
