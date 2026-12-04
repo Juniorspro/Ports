@@ -450,12 +450,26 @@ async function cmdCap(env, it) {
   return publico([emb({ title: `📸 ${emojiDe(j.id)} ${j.nombre || 'Mi JBuddy'} ${FASES[j.fase - 1] || ''}`, color: rz ? rz.color : PREMIUM,
     description: `<@${u.id}> te presenta a su JBuddy 🐾\n⭐ Nivel **${j.nivel}** · fase **${j.fase}** de 3${rz ? ` · ${rz.e} **${rz.n}**` : ''}`, image: { url: j.foto } })], fila(enlace('Jugar JBuddys', '🚀', JB_WEB)));
 }
+// el ranking de la sala de los JBuddys del lobby de JXMod (tabla jb_jx de jbuddys.js): los JBuddys con más victorias
+async function rankingJx(env, n) {
+  try {
+    const { results } = await env.DB.prepare('SELECT j.vict, j.part, j.oro, d.datos FROM jb_jx j JOIN jb_duenos d ON d.codigo = j.codigo WHERE j.part > 0 ORDER BY j.vict DESC, j.oro DESC, j.part ASC LIMIT ?').bind(n).all();
+    return (results || []).map((x) => { let d = {}; try { d = JSON.parse(x.datos || '{}') || {}; } catch (e) { d = {}; }
+      const ms = Array.isArray(d.mascotas) ? d.mascotas : [], m = ms.find((q) => q && q.id === d.activa) || ms[0] || {};
+      return { id: String(m.id || ''), nombre: corto(String(m.nombre || 'JBuddy'), 24), nivel: Math.max(1, m.nivel | 0 || 1), vict: x.vict | 0, part: x.part | 0, oro: x.oro | 0 }; });
+  } catch (e) { return []; }
+}
 async function cmdRanking(env) {
-  const L = await rankingDiscord(env, 10);
-  if (!L.length) return publico([emb({ title: '🏆 Ranking de JBuddys', color: AMARILLO, description: 'Todavía nadie completó misiones. ¡Sé el primero! 🚀' })]);
+  const [L, J] = await Promise.all([rankingDiscord(env, 10), rankingJx(env, 5)]);
   const M = ['🥇', '🥈', '🥉'];
-  return publico([emb({ title: '🏆✨ Los que más misiones hicieron ✨🏆', color: AMARILLO, thumbnail: { url: ICONO('oro') },
-    description: L.map((r, i) => `${M[i] || `**${i + 1}.**`} <@${r.discordId}> · **${r.misiones}** misiones · ${r.azules} ⚡`).join('\n') })], fila(btn('Mis misiones', '📋', 'jbx:tareas'), enlace('Abrir JBuddys', '🚀', JB_WEB)));
+  const misiones = L.length ? emb({ title: '🏆✨ Los que más misiones hicieron ✨🏆', color: AMARILLO, thumbnail: { url: ICONO('oro') },
+    description: L.map((r, i) => `${M[i] || `**${i + 1}.**`} <@${r.discordId}> · **${r.misiones}** misiones · ${r.azules} ⚡`).join('\n') })
+    : emb({ title: '🏆 Ranking de JBuddys', color: AMARILLO, description: 'Todavía nadie completó misiones. ¡Sé el primero! 🚀' });
+  const jx = emb({ title: '🎮🎁 Sala de los JBuddys en JXMod 🎁🎮', color: VIOLETA,
+    description: J.length ? J.map((r, i) => `${M[i] || `**${i + 1}.**`} ${emojiDe(r.id)} **${r.nombre}** (Nv ${r.nivel}) · **${r.vict}** victorias · ${r.oro} 🪙 de oro`).join('\n')
+      : 'Nadie ganó todavía en la sala de los JBuddys. Entrá al Server 3 del lobby de JXMod con tu JBuddy vinculado y estrená el ranking 🏁',
+    footer: { text: 'Lluvia de regalos · Carrera de trineos · Rey del iglú · Pintá la nieve' } });
+  return publico([misiones, jx], fila(btn('Mis misiones', '📋', 'jbx:tareas'), enlace('Abrir JBuddys', '🚀', JB_WEB)));
 }
 async function cmdAsk(env, it, ctx, puertaAsk) {
   const u = usuarioDe(it), { op } = opciones(it), ahora = Date.now(), conf = await confDe(env, it.guild_id);
@@ -586,7 +600,7 @@ export const COMANDOS = [
   { name: 'jbuddy', description: '🐾 Tu JBuddy: mensajes, rayos y misiones', dm_permission: false },
   { name: 'cap', description: '📸 Mostrá en el canal la foto de tu JBuddy (la saca la app)', dm_permission: false },
   { name: 'checkin', description: '✅ El check-in diario (en el canal de JBuddys)', dm_permission: false },
-  { name: 'leaderboard', description: '🏆 Los 10 que más misiones completaron', dm_permission: false },
+  { name: 'leaderboard', description: '🏆 Los que más misiones hicieron y los campeones de la sala de JXMod', dm_permission: false },
   { name: 'unlink', description: '🚪 Dejar de contar tu actividad y borrar tus datos del bot', dm_permission: false },
   { name: 'ask', description: '🔮 Preguntale lo que quieras a JBuddyX sobre JBuddys', dm_permission: false, options: [
     { type: 3, name: 'pregunta', description: 'Tu pregunta sobre JBuddys', required: true, max_length: 500 }] },

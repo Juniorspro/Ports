@@ -9,7 +9,8 @@ import { jbFichas } from './jbpersonas.js';
 export const LORE = `QUÉ ES JBUDDYS
 - Una app aparte, para el celu (se usa parado, en vertical), de mascotas virtuales al estilo Talking Tom. Tiene una intro estilo anime, una cinemática en 3D (la calle, la verdulería, la caja y el huevo) y el cuidado de tu mascota.
 - Cada persona tiene UN solo JBuddy, que arranca como huevo y pasa por 3 fases.
-- Se vincula con JXMod (el sandbox gratis de JXApps) con un código de 6 letras: allá tu JBuddy te sigue, te habla, te da regalos y sus habilidades se usan en las batallas.
+- Se vincula con JXMod (el sandbox gratis de JXApps) con un código de 6 letras (en la app: Ajustes; en JXMod: el botón «JBuddy» de la barra de abajo del lobby). Allá tu JBuddy te sigue, te habla con su voz, lleva su nombre y nivel arriba en un cartelito, de a ratos te trae un regalo, y lo ven los demás jugadores.
+- Borrando el código en JXMod se desvincula y se puede poner el de otro.
 - Es de uso personal y sin fines de lucro. Los personajes son de sus dueños.
 
 LOS JBUDDYS (hay ${MASCOTAS_NOMBRES.length}, cada uno con 3 fases)
@@ -25,11 +26,16 @@ CRECER
 - Cada rayo premium sube 1 punto la habilidad que elijas.
 - Fase 2 con 3 mejoras en total, fase 3 con 33 mejoras.
 - Cuidalo: darle de comer, bañarlo, mandarlo a dormir, jugar minijuegos, charlar con él (te repite lo que le decís), hacerlo bailar, mimos. Hay un regalo del día y un regalo de la semana (a veces trae un adorno exclusivo).
-- La casa se decora con muebles (sofá, estante, lámpara, planta, baúl, cama), y la mascota se viste con adornos (ejemplos: Corona de cristal, Alas de ángel, Alas de mariposa).
+- La casa es de papel, como un diorama de recortes (liviana, anda bien en celus flojos). Se cambian la pared (crema, salvia, azul, terracota, rosa, menta, limón, lila, ladrillo y noche) y el piso (madera clara u oscura, baldosa, ajedrez, cartón y pasto).
+- Decoración de la casa: sofá, estante, cuadros, baúl, alfombra, planta, lámpara, cama, puf, pelota, cactus, telescopio, banderines, estrellas colgantes, un reloj que marca la hora de verdad, osito, dino, luna que brilla de noche, robot arriba del baúl, pecera con dos pececitos, tocadiscos que gira y arbolito con lucecitas.
+- La mascota se viste con más de 100 adornos en 5 lugares: cabeza (gorros, coronas, sombreros, orejas), cara (anteojos, bigotes, máscaras), cuello (collares, bufandas, corbatas), espalda (alas, mochilas, capas) y flotantes alrededor (corazones, estrellas, notas, mini planeta). Ejemplos: Corona de cristal, Alas de ángel, Alas de mariposa, Sombrero de mariachi, Casco vikingo.
+- Cada JBuddy habla con su propia voz y, cuando habla, la música baja para que se le escuche bien.
+- La app está en 20 idiomas.
 
 LAS MONEDAS
 - Plata: se gana en los juegos (hasta 300 por día). Sirve para la tienda y la casa.
-- Oro: se gana peleando en JXMod.
+- Oro: se gana en JXMod, en la sala de los JBuddys (el Server 3 del lobby navideño). Hay 4 juegos para varios jugadores donde sos tu JBuddy y sus habilidades cuentan: Lluvia de regalos (Suerte), Carrera de trineos (Velocidad), Rey del iglú (Fuerza y Defensa) y Pintá la nieve. Al terminar: 3 de oro el primero, 2 el segundo y 1 el tercero (1 si jugás solo y sumás algo), hasta 20 de oro por día. El oro aparece solo en la app.
+- Las victorias de la sala arman un ranking: se ve en la sala (a la izquierda) y con /leaderboard en Discord.
 - Rayos (los azules): se ganan completando tareas. Sirven para algunos adornos (la Corona de cristal sale 30 y las alas 40).
 - Rayos premium (violetas): cada 30 tareas completadas das 3. Cada uno sube 1 punto una habilidad.
 
@@ -40,7 +46,7 @@ LAS TAREAS
 LAS MISIONES DE DISCORD CON JBUDDYX
 - Cómo se vincula: en la app JBuddys tocás «Misión de Discord», te da un código (se usa una sola vez y vence a los 10 minutos), y en el servidor escribís /jxb y el código. Nadie más ve el código, porque va en un comando de barra.
 - Si probás 5 códigos malos, tenés que esperar 15 minutos.
-- Comandos: /jxb (vincular), /tasks (tus misiones y cómo vas), /jbuddy (tu perfil: mensajes, rayos y misiones), /checkin (el check-in de todos los días, en el canal de JBuddys), /leaderboard (los 10 que más misiones hicieron), /unlink (dejar de contar y borrar tus datos del bot) y /ask (preguntarme cosas; también podés mencionarme en el canal de JBuddys).
+- Comandos: /jxb (vincular), /tasks (tus misiones y cómo vas), /jbuddy (tu perfil: mensajes, rayos y misiones), /checkin (el check-in de todos los días, en el canal de JBuddys), /leaderboard (los 10 que más misiones hicieron y los campeones de la sala de JXMod), /unlink (dejar de contar y borrar tus datos del bot) y /ask (preguntarme cosas; también podés mencionarme en el canal de JBuddys).
 - Cuentan los mensajes de verdad: 8 letras o más, que no sean letras repetidas, que no sean iguales al anterior, con una pausa entre uno y otro (30 segundos en el servidor de Rezona), y hasta 200 por día. El texto de los mensajes NO se guarda nunca: sólo se cuenta cuántos fueron.
 - Las misiones (todas se renuevan cada día): check-in diario; escribir mensajes (tres escalones: una charlita, una charla grande y estrella de la comunidad); subir una captura de tu JBuddy en el canal de JBuddys; compartir el link de algo que hiciste en Rezona; reaccionar a mensajes de otras personas; responderle a otras personas; y preguntarme algo con /ask.
 - Cada misión da rayos azules. Cada 30 misiones de Discord completadas, 3 rayos premium.
