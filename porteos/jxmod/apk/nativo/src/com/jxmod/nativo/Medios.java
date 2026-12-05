@@ -161,7 +161,7 @@ public class Medios {
                 // ventana se ve, así el video no se frena—; sin él, afuera de la pantalla y de 256 px, como antes)
                 // (dentro del mundo: la ventana de su tamaño, transparente y sin tocar, en la esquina —el WebView no se dibuja ahí—)
                 if (atras) {
-                    boolean ok = false; FrameLayout f = new FrameLayout(a); f.setBackgroundColor(Color.BLACK);
+                    boolean ok = false; FrameLayout f = new FrameLayout(a); f.setBackgroundColor(Color.BLACK); String porque = "";
                     try {
                         f.addView(w, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                         android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
@@ -170,10 +170,19 @@ public class Medios {
                             | android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN, android.graphics.PixelFormat.OPAQUE);
                         lp.token = a.getWindow().getDecorView().getWindowToken(); lp.gravity = Gravity.TOP | Gravity.LEFT; lp.setTitle("jxtele");
                         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-                        if (lp.token != null) { a.getWindowManager().addView(f, lp); ok = true; }
-                    } catch (Throwable t) { }
+                        if (lp.token != null) { a.getWindowManager().addView(f, lp); ok = true; } else porque = "sin token";
+                    } catch (Throwable t) { porque = t.getClass().getSimpleName(); }
                     if (ok) { detrasV.put(id, f); webs.put(id, w); vids.put(id, v0); return; }
-                    try { w.destroy(); } catch (Throwable t) { } ventanaAlfa = false; synchronized (Medios.class) { testado.put(id, "error detras"); } return;
+                    // (si Android no deja agregar la ventana así: la misma, como ventanita emergente de tipo «media» —detrás de la del juego—)
+                    if (Build.VERSION.SDK_INT >= 23) try {
+                        ViewGroup g0 = (ViewGroup) f.getParent(); if (g0 != null) g0.removeView(f);
+                        PopupWindow p = new PopupWindow(f, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, false);
+                        p.setTouchable(false); p.setFocusable(false); p.setClippingEnabled(false);
+                        p.setWindowLayoutType(android.view.WindowManager.LayoutParams.TYPE_APPLICATION_MEDIA);
+                        p.showAtLocation(a.getWindow().getDecorView(), Gravity.TOP | Gravity.LEFT, 0, 0);
+                        detrasV.put(id, f); teles.put(id, p); webs.put(id, w); vids.put(id, v0); return;
+                    } catch (Throwable t) { porque += " / " + t.getClass().getSimpleName(); }
+                    try { w.destroy(); } catch (Throwable t) { } ventanaAlfa = false; synchronized (Medios.class) { testado.put(id, "error detras: " + porque); } return;
                 }
                 if (pr != null) {
                     boolean ok = false; try { pr.setContentView(w, new ViewGroup.LayoutParams(TW, TH)); pr.show(); ok = true; } catch (Throwable t) { }
@@ -369,7 +378,7 @@ public class Medios {
     private static void teleCerrar(int id) {
         PopupWindow p = teles.remove(id); WebView w = webs.remove(id); synchronized (Medios.class) { testado.remove(id); }
         View dv = detrasV.remove(id); detrasU.remove(id);
-        if (dv != null) try { ((android.view.WindowManager) dv.getContext().getSystemService(Context.WINDOW_SERVICE)).removeViewImmediate(dv); } catch (Throwable t) { }
+        if (dv != null && p == null) try { ((android.view.WindowManager) dv.getContext().getSystemService(Context.WINDOW_SERVICE)).removeViewImmediate(dv); } catch (Throwable t) { }
         Presentation pr = pres.remove(id); VirtualDisplay vd = vds.remove(id);
         try { if (p != null) p.dismiss(); } catch (Throwable t) { }
         try { if (w != null) { w.loadUrl("about:blank"); ViewGroup g = (ViewGroup) w.getParent(); if (g != null) g.removeView(w); w.destroy(); } } catch (Throwable t) { }
