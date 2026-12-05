@@ -228,6 +228,7 @@ def main():
         alineado = os.path.join(tmp, 'alineado.apk')
         A.correr([h['zipalign'], '-P', '16', '-f', '4', crudo, alineado], 'zipalign', h['entorno'])
         A.correr([h['zipalign'], '-c', '-P', '16', '4', alineado], 'zipalign -c', h['entorno'])
+        os.remove(crudo)  # (el disco: cada copia de la APK pesa ~100 MB)
         # 5) firma v1 + v2 + v3 y revisiones
         ks, clave = A.firma()
         final = os.path.join(tmp, 'final.apk')
@@ -246,7 +247,9 @@ def main():
                 zi = z.getinfo(k)
                 if zi.compress_type != zipfile.ZIP_DEFLATED: A.fallar(k, 'no quedó comprimida')
         os.makedirs(os.path.dirname(os.path.abspath(a.salida)), exist_ok=True)
-        shutil.copyfile(final, a.salida)
+        if os.path.exists(alineado): os.remove(alineado)
+        try: os.replace(final, a.salida)
+        except OSError: shutil.copyfile(final, a.salida)
         print('APK:', os.path.abspath(a.salida))
         print('  %.2f MB | %s %s (%d) | nativas: %s | mapas: %s (%s)' % (os.path.getsize(a.salida) / 1048576, PAQUETE, a.version_name, a.version_code,
               ', '.join(k.split('/')[1] for k in sorted(nativas)), a.mapas, '%d paquetes aparte' % len(rbs)))
