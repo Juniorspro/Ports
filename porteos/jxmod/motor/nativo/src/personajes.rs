@@ -200,6 +200,8 @@ impl Juego {
         self.pjs.gorros.olvidar(); self.pjs.gorro_listo = None; self.pjs.tenido_listo = None; self.pjs.plaza = None; self.pjs.plaza_pedida = false;
         self.pjs.retratos = None; self.pjs.gorros_ico = None; self.pjs.ico_ok = false;
         self.celu_limpiar(); self.emo_limpiar(); self.acc_limpiar();
+        // (las pelotas y las placas de colores, y las tablas de los trofeos: se vuelven a subir)
+        self.can.bolas = false; self.lob.trofeos_tex = None;
     }
     /// el mapa recién armado: la plaza JX (en los siete mapas base de superficie, a ~46 m de la aparición, si es parejo)
     pub(crate) fn pjs_mapa(&mut self, m: &mut Motor3d) {

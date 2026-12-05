@@ -279,7 +279,9 @@ fn abrir_gl(win: *mut c_void, version: i32) -> Result<(glow::Context, BaseGl, i3
     // (OpenGL 3 dibuja en sus propios cuadros: la ventana sin profundidad; OpenGL 2 dibuja directo en la ventana: con 16 bits
     // de profundidad)
     let prof = if version >= 3 { 0 } else { 16 };
-    let cfg = e.choose_first_config(d, &[egl::SURFACE_TYPE, egl::WINDOW_BIT, egl::RENDERABLE_TYPE, bit, egl::RED_SIZE, 8, egl::GREEN_SIZE, 8, egl::BLUE_SIZE, 8, egl::DEPTH_SIZE, prof, egl::NONE]).ok().flatten()
+    // (con alfa: el video detrás del juego se ve por el hueco que deja la pantalla —Medios.teleDetras—)
+    let cfg = e.choose_first_config(d, &[egl::SURFACE_TYPE, egl::WINDOW_BIT, egl::RENDERABLE_TYPE, bit, egl::RED_SIZE, 8, egl::GREEN_SIZE, 8, egl::BLUE_SIZE, 8, egl::ALPHA_SIZE, 8, egl::DEPTH_SIZE, prof, egl::NONE]).ok().flatten()
+        .or_else(|| e.choose_first_config(d, &[egl::SURFACE_TYPE, egl::WINDOW_BIT, egl::RENDERABLE_TYPE, bit, egl::RED_SIZE, 8, egl::GREEN_SIZE, 8, egl::BLUE_SIZE, 8, egl::DEPTH_SIZE, prof, egl::NONE]).ok().flatten())
         .or_else(|| e.choose_first_config(d, &[egl::SURFACE_TYPE, egl::WINDOW_BIT, egl::RENDERABLE_TYPE, bit, egl::DEPTH_SIZE, prof, egl::NONE]).ok().flatten()).ok_or(format!("sin configuración EGL con OpenGL ES {version}"))?;
     let ctx = e.create_context(d, cfg, None, &[egl::CONTEXT_CLIENT_VERSION, version, egl::NONE]).map_err(|x| format!("contexto ES {version}: {x}"))?;
     let s = unsafe { e.create_window_surface(d, cfg, win as egl::NativeWindowType, None) }.map_err(|x| format!("superficie: {x}"))?;

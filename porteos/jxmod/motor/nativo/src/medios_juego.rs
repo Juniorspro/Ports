@@ -27,6 +27,8 @@ pub trait MediosApp {
     /// la tele dentro del mundo (Android 8 o más nuevo): el WebView se dibuja en la textura `tex` (hilo de GL); cada cuadro,
     /// tele_cuadro trae lo último (false: hay que volver a armar la textura); tele_tex_soltar la suelta
     fn tele_en_textura(&self) -> bool { false }
+    /// (como la web 3.9.14) el reproductor detrás del juego y el hueco en la ventana
+    fn tele_detras(&self) -> bool { false }
     fn tele_textura(&self, _id: i32, _tex: u32) -> bool { false }
     fn tele_cuadro(&self, _id: i32) -> bool { false }
     /// (la tele dentro del mundo por copia) el último cuadro nuevo del reproductor: 640×360 RGBA de arriba abajo
@@ -122,7 +124,7 @@ pub struct Medios {
     minis: HashMap<String, Option<(u32, u32, Vec<u8>)>>, minis_ped: std::collections::HashSet<String>, pub minis_atlas: Vec<String>, minis_sucio: bool,
     /// la radio: si se eligió a mano emisoras o canciones (si no, abre con las canciones de YouTube)
     radio_elegida: bool,
-    pub esq_mundo: HashMap<u32, ([V; 4], bool)>, texs: HashMap<u32, u32>, en_tex: Option<bool>, tex_prueba: u32,
+    pub esq_mundo: HashMap<u32, ([V; 4], bool)>, texs: HashMap<u32, u32>, en_tex: Option<bool>, detras: bool, tex_prueba: u32,
     /// (la tele en textura) por pantalla: cuántas veces seguidas se midió negra mientras reproduce y si alguna vez no lo estuvo
     negro: HashMap<u32, (u32, bool)>,
     /// (pruebas en la compu: JXM_TELE_FOTOS) los cuadros de un video, ya subidos
@@ -354,7 +356,7 @@ impl Juego {
             let vol = self.med.teles.get(&id).map(|t| t.2).unwrap_or(0.0); let vv = if ve || dist < 12.0 { ((1.0 - dist / 25.0).clamp(0.0, 1.0) * vol * self.sonido.volumen * 100.0) as i32 } else { 0 };
             self.med.rect.insert(id, ([x0, y0, x1, y1], ve && !menu));
             if let Some(a) = &self.med.app { let r = [x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32];
-                if self.med.en_tex != Some(true) { a.tele_forma(id as i32, r, ve, forma_tele(&sp, r[0] as f32, r[1] as f32)); }
+                if self.med.en_tex != Some(true) || self.med.detras { a.tele_forma(id as i32, r, ve, forma_tele(&sp, r[0] as f32, r[1] as f32)); }
                 if let Some(t) = self.med.teles.get_mut(&id) { if (t.3 - vv).abs() >= 3 { t.3 = vv; a.tele_vol(id as i32, vv); } } }
         }
         if self.med.t_oclu > 0.4 { self.med.t_oclu = 0.0; }
@@ -362,7 +364,7 @@ impl Juego {
     /// (hilo de GL, antes de mandar el cuadro) las teles dentro del mundo: su textura —el WebView dibujado ahí—, el último cuadro
     /// del video y el rectángulo en la pantalla de cada una
     pub(crate) unsafe fn med_pantallas(&mut self, m: &mut crate::motor::Motor3d) {
-        let mut v = vec![];
+        let mut v = vec![]; let mut hueco = None;
         let ids: Vec<u32> = self.med.esq_mundo.keys().copied().collect();
         for id in ids { if !self.med.teles.contains_key(&id) { self.med.esq_mundo.remove(&id); } }
         // (las miniaturas de los videos puestos, como texturas: se arman antes, fuera del préstamo de la app)
@@ -374,10 +376,24 @@ impl Juego {
                 // —«tele_capa»— o si en este celular no llegan los cuadros)
                 if self.med.en_tex.is_none() { TELE_CAPA.store(self.datos.as_ref().is_some_and(|d| d.join("tele_capa").exists()), std::sync::atomic::Ordering::Relaxed); }
                 let en = *self.med.en_tex.get_or_insert_with(|| !TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed) && app.tele_en_textura());
+                if self.med.cuadro % 60 == 0 || !en { self.med.detras = en && app.tele_detras(); }
+                // (detrás del juego, como la web 3.9.14: el video de verdad va en una ventana detrás y el juego abre un hueco
+                // donde está la pantalla —la más grande en la pantalla de las que se ven y ya reproducen—; las demás, su miniatura)
+                if en && self.med.detras {
+                    let mut mejor: Option<(f32, [V; 4])> = None;
+                    for (id, (esq, ve)) in self.med.esq_mundo.clone() {
+                        let est = if ve { app.tele_estado(id as i32) } else { String::new() };
+                        let corre = matches!(est.as_str(), "estado 1" | "estado 2" | "estado 3");
+                        let area = self.med.rect.get(&id).filter(|r| r.1).map_or(0.0, |r| (r.0[2] - r.0[0]).max(0.0) * (r.0[3] - r.0[1]).max(0.0));
+                        if ve && corre && area > 64.0 && mejor.map_or(true, |m| area > m.0) { mejor = Some((area, esq)); }
+                        if ve { if let Some(&t) = tapa_de.get(&id) { v.push(jxmotor::escena::Pantalla { esq, tex: t, externa: false }); } }
+                    }
+                    hueco = mejor.map(|b| b.1);
+                }
                 let mut cambiar = std::mem::take(&mut self.med.cambiar_modo); let a_mano = cambiar;
                 let fuera: Vec<u32> = self.med.texs.keys().copied().filter(|id| !self.med.teles.contains_key(id)).collect();
                 for id in fuera { app.tele_tex_soltar(id as i32); self.med.texs.remove(&id); }
-                if en { for (id, (esq, ve)) in self.med.esq_mundo.clone() {
+                if en && !self.med.detras { for (id, (esq, ve)) in self.med.esq_mundo.clone() {
                     // (dentro del mundo: el reproductor se compone en una pantalla virtual que dibuja en un ImageReader; cada cuadro
                     // nuevo llega como imagen —640×360— y se sube a una textura común: queda clavado en la pantalla, en perspectiva y
                     // tapado por lo que pase por delante, como en la web)
@@ -432,7 +448,9 @@ impl Juego {
             }
             None => {}
         }
+        m.poner_hueco(hueco);
         self.arte_pantallas(m, &mut v);
+        self.trofeos_pantallas(m, &mut v);
         m.poner_pantallas(v);
     }
     /// (hilo de GL) la miniatura del video de la tele `id` como textura (None si todavía no llegó)

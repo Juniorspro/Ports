@@ -1176,6 +1176,8 @@ pub struct Motor {
     /// DrawSharpen, DrawSobel, DrawToyTown y DrawBloom de los addons (gmod: post_efectos)
     post_pp: Option<[f32; 10]>,
     pantallas: Vec<crate::escena::Pantalla>, p_pant: [Option<(glow::Program, glow::VertexArray, glow::Buffer, Option<glow::UniformLocation>)>; 2],
+    /// (video detrás del juego, como la web 3.9.14) las 4 esquinas de la pantalla con video: ahí la ventana queda transparente
+    pub hueco: Option<[[f32; 3]; 4]>, p_hueco: Option<(glow::Program, glow::Buffer)>,
     /// la vista a textura de este cuadro (render targets de GMod) y los cuadros donde quedan, por textura
     rt_vista: Option<crate::escena::VistaRt>, rt_dest: HashMap<i64, Destino>,
     portal: Option<crate::escena::PortalVista>, portal_rt: Option<Destino>, p_portal: Option<(glow::Program, glow::VertexArray, glow::Buffer, Option<glow::UniformLocation>, Option<glow::UniformLocation>)>,
@@ -1299,7 +1301,7 @@ impl Motor {
         let tri_lua = vbo(&[(0, 3, 0), (1, 4, 12), (2, 2, 28)], 36)?;
         let blanca = textura(&gl, 1, 1, &[255, 255, 255, 255], true, false);
         let reloj = crate::reloj::Reloj::nuevo(&gl);
-        Ok(Motor { post_pp: None, rt_vista: None, rt_dest: HashMap::new(), vx: 0, gi_tex: None, gi_ver: -1.0, refl_agua: false, refl_piso: None, refl_piso_ult: (mat::id(), f32::NAN), p_adapta, adapta: None, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], rayos_rt: None, hongos: crate::hongo::Hongos::nuevo(true), gl, op, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), agua: None, agua_n: None, agua_p: None, agua_na: None, cielo: None, cubo: None, blanca,
+        Ok(Motor { hueco: None, p_hueco: None, post_pp: None, rt_vista: None, rt_dest: HashMap::new(), vx: 0, gi_tex: None, gi_ver: -1.0, refl_agua: false, refl_piso: None, refl_piso_ult: (mat::id(), f32::NAN), p_adapta, adapta: None, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], rayos_rt: None, hongos: crate::hongo::Hongos::nuevo(true), gl, op, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), agua: None, agua_n: None, agua_p: None, agua_na: None, cielo: None, cubo: None, blanca,
             p_luz, p_luz_piel, p_luz_c, p_luz_piel_c, p_luz_inst_c, p_pre, p_pre_piel, p_pre_inst, p_sombra, p_sombra_piel, p_agua, p_cielo, p_ao, p_ao_poner, p_final, p_part, p_flu, p_flu_g, p_flu_bl, p_flu_c, flu_rt: [None, None, None], p_lin, p_tri, tri_lua, p_ui, ui, p_luz_inst, p_sombra_inst, inst_buf, part, flu, marcas, ao_rt: None, refr_rt: None, olas_t: None, sombra: None, reflejo: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, escena_rt: None, svp: mat::id(), sesgo: [0.0, 0.0], svp2: mat::id(), sesgo2: [0.0, 0.0], c: None, items: vec![], cuadro: 0, dibujos: 0,
             opacos: vec![], transp: vec![], aguas: vec![], memoria: 0, mapa: String::new(), ranuras: Vec::new(), instancias: std::env::var("JXM_SIN_INST").is_err(),
             ao_luz: false, esc_wh: (1.0, 1.0), oclu: HashMap::new(), sombra_huella: [0; 2], cubo_oclu, tapados: vec![], luces_puestas: std::cell::Cell::new((0, u32::MAX)), vp_ult: None, corte_ult: 0.0, final_rt: None, p_repro, p_copia, luz_s: None, taa_rt: [None, None], taa_i: 0, taa_vp: None, taa_vp0: None, taa_n: 0, taa_jit: [0.0; 2], p_taa, reloj, puesto: std::cell::RefCell::new(None), llamadas: std::cell::Cell::new([0; 2]), dbg: std::env::var("JXM_DBG").is_ok(), sin_agua: std::env::var("JXM_SIN_AGUA").is_ok(), fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), fases_b: vec![], luz_b, perfil: std::env::var_os("JXM_PERFIL").map(|_| std::cell::RefCell::new(vec![])) })
@@ -1851,6 +1853,7 @@ impl Motor {
     unsafe fn pasada_reflejo(&mut self, w: i32, h: i32, ay: f32) { self.pasada_reflejo_de(w, h, ay, false) }
     /// las pantallas con video de este cuadro
     pub fn poner_pantallas(&mut self, v: Vec<crate::escena::Pantalla>) { self.pantallas = v; }
+    pub fn poner_hueco(&mut self, q: Option<[[f32; 3]; 4]>) { self.hueco = q; }
     /// (el fondo del menú con video) la tanda de la interfaz con el número `.0` va con la textura externa `.1`; None: ninguna
     pub fn ui_externa(&mut self, v: Option<(i64, u32)>) { self.ui_ext = v; }
     /// DrawColorModify de los addons para la pasada final (None: nada)
@@ -2465,7 +2468,43 @@ impl Motor {
             self.pasada_final(salida, w, h, ew, eh, col, rayos, brillo, adapta);
         }
         self.cuadro += 1;
+        self.hueco_fin(salida, w, h);
         self.marca("final");
+    }
+
+    /// (video detrás del juego, como la web 3.9.14) todo opaco —sólo el alfa— y la ventana transparente donde está la pantalla
+    /// (en OpenGL 3 la profundidad de la escena ya no está acá: el hueco entero)
+    unsafe fn hueco_fin(&mut self, salida: Option<glow::Framebuffer>, w: i32, h: i32) {
+        let Some(q) = self.hueco else { return };
+        let Some(vp) = self.c.as_ref().map(|c| self.taa_vp0.unwrap_or(c.vp)) else { return };
+        if self.p_hueco.is_none() {
+            const VS: &str = "#version 300 es\nlayout(location = 0) in vec3 aP; uniform mat4 uVP; void main(){ gl_Position = uVP * vec4(aP, 1.0); }";
+            const FS: &str = "#version 300 es\nprecision mediump float; out vec4 o; void main(){ o = vec4(0.0); }";
+            let gl = &self.gl;
+            let Ok(vs) = gl.create_shader(glow::VERTEX_SHADER) else { self.hueco = None; return }; gl.shader_source(vs, VS); gl.compile_shader(vs);
+            let Ok(fs) = gl.create_shader(glow::FRAGMENT_SHADER) else { self.hueco = None; return }; gl.shader_source(fs, FS); gl.compile_shader(fs);
+            let Ok(p) = gl.create_program() else { self.hueco = None; return }; gl.attach_shader(p, vs); gl.attach_shader(p, fs); gl.link_program(p);
+            gl.delete_shader(vs); gl.delete_shader(fs);
+            let Ok(b) = gl.create_buffer() else { self.hueco = None; return };
+            if !gl.get_program_link_status(p) { gl.delete_program(p); self.hueco = None; return; }
+            self.p_hueco = Some((p, b));
+        }
+        let gl = &self.gl; let (p, bu) = self.p_hueco.unwrap();
+        let mut v = [0f32; 12]; for (i, k) in [0usize, 1, 3, 2].iter().enumerate() { v[i * 3..i * 3 + 3].copy_from_slice(&q[*k]); }
+        let bytes: &[u8] = std::slice::from_raw_parts(v.as_ptr() as *const u8, 48);
+        gl.bind_framebuffer(glow::FRAMEBUFFER, salida); gl.viewport(self.vx, 0, w, h);
+        gl.enable(glow::SCISSOR_TEST); gl.scissor(self.vx, 0, w, h);
+        gl.color_mask(false, false, false, true); gl.clear_color(0.0, 0.0, 0.0, 1.0); gl.clear(glow::COLOR_BUFFER_BIT); gl.color_mask(true, true, true, true);
+        gl.disable(glow::SCISSOR_TEST);
+        gl.bind_vertex_array(None); gl.bind_buffer(glow::ARRAY_BUFFER, Some(bu)); gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes, glow::DYNAMIC_DRAW);
+        gl.enable_vertex_attrib_array(0); gl.vertex_attrib_pointer_f32(0, 3, glow::FLOAT, false, 12, 0);
+        let cull = gl.is_enabled(glow::CULL_FACE);
+        gl.disable(glow::BLEND); gl.disable(glow::CULL_FACE); gl.disable(glow::DEPTH_TEST); gl.depth_mask(false);
+        gl.use_program(Some(p)); if let Some(u) = gl.get_uniform_location(p, "uVP") { gl.uniform_matrix_4_f32_slice(Some(&u), false, &vp); }
+        gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+        gl.disable_vertex_attrib_array(0); gl.bind_buffer(glow::ARRAY_BUFFER, None);
+        gl.enable(glow::DEPTH_TEST); gl.depth_mask(true); if cull { gl.enable(glow::CULL_FACE); }
+        *self.puesto.borrow_mut() = None;
     }
 
     /// la imagen de la escena (`col`, de ew×eh) a la pantalla, estirada y con el retoque final, los rayos, el resplandor y la
@@ -2522,7 +2561,7 @@ impl Motor {
     }
     /// JX Turbo: si hay un cuadro guardado para armar intermedios de este tamaño
     pub fn turbo_listo(&self, w: i32, h: i32) -> bool {
-        self.op.turbo && self.vp_ult.is_some() && self.final_rt.as_ref().map_or(false, |d| d.w == w && d.h == h) && self.escena_rt.as_ref().map_or(false, |e| e.prof_t.is_some())
+        self.op.turbo && self.hueco.is_none() && self.vp_ult.is_some() && self.final_rt.as_ref().map_or(false, |d| d.w == w && d.h == h) && self.escena_rt.as_ref().map_or(false, |e| e.prof_t.is_some())
     }
     /// JX Turbo: el cuadro intermedio. La imagen terminada del último cuadro, corrida a la cámara de ahora (`vp`) con su
     /// profundidad —cada punto se vuelve a poner donde cae visto desde acá, como los visores de realidad virtual—: una sola pasada

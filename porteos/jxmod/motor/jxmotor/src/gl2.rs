@@ -974,6 +974,9 @@ pub struct Motor {
     post_pp: Option<[f32; 10]>,
     color_mod: Option<[f32; 9]>,
     pantallas: Vec<crate::escena::Pantalla>, p_pant: [Option<(glow::Program, glow::Buffer, Option<glow::UniformLocation>)>; 2],
+    /// (video detrás del juego, como la web 3.9.14) las 4 esquinas de la pantalla con video: ahí la ventana queda transparente
+    pub hueco: Option<[[f32; 3]; 4]>, hueco_m: Option<(glow::Framebuffer, glow::Texture, glow::Renderbuffer, i32, i32)>, hueco_mal: bool,
+    p_hueco: Option<(glow::Program, glow::Program, glow::Buffer)>,
     /// la vista a textura de este cuadro (render targets de GMod) y sus cuadros (framebuffer, profundidad, tamaño) por textura
     rt_vista: Option<crate::escena::VistaRt>, rt_dest: HashMap<i64, (glow::Framebuffer, glow::Renderbuffer, i32, i32)>,
     portal: Option<crate::escena::PortalVista>, portal_rt: Option<(glow::Framebuffer, glow::Texture, glow::Renderbuffer, i32, i32)>, p_portal: Option<(glow::Program, glow::Buffer, Option<glow::UniformLocation>, Option<glow::UniformLocation>)>,
@@ -1031,7 +1034,7 @@ impl Motor {
             Some((HashMap::new(), pc, vb, ib))
         } else { None };
         let reloj = crate::reloj::Reloj::nuevo(&gl);
-        Ok(Motor { post_pp: None, rt_vista: None, rt_dest: HashMap::new(), luz_s: None, simple_on: false, luz_s_pat: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
+        Ok(Motor { hueco: None, hueco_m: None, hueco_mal: false, p_hueco: None, post_pp: None, rt_vista: None, rt_dest: HashMap::new(), luz_s: None, simple_on: false, luz_s_pat: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
             c: None, items: vec![], opacos: vec![], opacos_todos: vec![], transp: vec![], uint32, npot, escena_rt: None, dibujos: 0, memoria: 0, mapa: String::new(), puesto: Puesto::default(), llamadas: [0; 2] })
     }
 
@@ -1333,7 +1336,7 @@ impl Motor {
             if self.op.patata && rayos.is_none() && brillo.is_none() && adapta.is_none() && self.color_mod.is_none() && self.post_pp.is_none() && !self.ao_ahora && fin.is_none() {
                 gl.use_program(Some(self.p_pasar.p)); gl.uniform_1_i32(self.p_pasar.u("uT"), 0); gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(t));
                 gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.tri)); gl.enable_vertex_attrib_array(0); gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, 8, 0);
-                gl.draw_arrays(glow::TRIANGLES, 0, 3); gl.enable(glow::DEPTH_TEST); self.vp_ult = None; self.marca("copia"); return;
+                gl.draw_arrays(glow::TRIANGLES, 0, 3); gl.enable(glow::DEPTH_TEST); self.vp_ult = None; self.hueco_fin(salida, w, h, true); self.marca("copia"); return;
             }
             gl.use_program(Some(self.p_copia.p)); gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(t));
             gl.uniform_1_i32(self.p_copia.u("uT"), 0); gl.uniform_1_i32(self.p_copia.u("uRay"), 1);
@@ -1366,6 +1369,75 @@ impl Motor {
             self.vp_ult = if fin.is_some() { self.c.as_ref().map(|c| c.vp) } else { None };
             self.marca("copia");
         } else { self.vp_ult = None; }
+        self.hueco_fin(salida, w, h, escalada);
+    }
+
+    /// (video detrás del juego, como la web 3.9.14: el reproductor va en una ventana detrás y el juego se vuelve transparente
+    /// sólo donde se ve la pantalla) primero todo opaco —sólo el alfa: lo transparente dibujado lo bajaba—, después el hueco
+    /// donde la pantalla pasa la prueba de profundidad contra la escena: lo que pasa por delante la tapa. Con la escena a otra
+    /// resolución, la prueba va en una máscara con la profundidad de la escena y el hueco sale de ahí.
+    unsafe fn hueco_fin(&mut self, salida: Option<glow::Framebuffer>, w: i32, h: i32, escalada: bool) {
+        let Some(q) = self.hueco else { return };
+        let Some(vp) = self.c.as_ref().map(|c| c.vp) else { return };
+        if self.p_hueco.is_none() {
+            const VS: &str = "attribute vec3 aP; uniform mat4 uVP; void main(){ gl_Position = uVP * vec4(aP, 1.0); }";
+            const FS0: &str = "precision mediump float; uniform vec4 uC; void main(){ gl_FragColor = uC; }";
+            const FS1: &str = "precision mediump float; uniform sampler2D uM; uniform vec4 uK; void main(){ if (texture2D(uM, (gl_FragCoord.xy - uK.xy) * uK.zw).r < 0.5) discard; gl_FragColor = vec4(0.0); }";
+            let gl = &self.gl;
+            let (Ok(a), Ok(b), Ok(bu)) = (programa(gl, VS, FS0, &["aP"]), programa(gl, VS, FS1, &["aP"]), gl.create_buffer()) else { self.hueco = None; return };
+            self.p_hueco = Some((a.p, b.p, bu));
+        }
+        // la máscara: del tamaño de la escena, con su misma profundidad
+        let mut masc = None;
+        if escalada && !self.hueco_mal { if let Some(&(_, _, r, ew, eh)) = self.escena_rt.as_ref() {
+            let gl = &self.gl;
+            if self.hueco_m.map_or(true, |m| m.2 != r || m.3 != ew || m.4 != eh) {
+                if let Some((f, t, _, _, _)) = self.hueco_m.take() { gl.delete_framebuffer(f); gl.delete_texture(t); }
+                let t = gl.create_texture().unwrap(); gl.bind_texture(glow::TEXTURE_2D, Some(t));
+                gl.tex_image_2d(glow::TEXTURE_2D, 0, glow::RGBA as i32, ew, eh, 0, glow::RGBA, glow::UNSIGNED_BYTE, glow::PixelUnpackData::Slice(None));
+                for (k, v) in [(glow::TEXTURE_MIN_FILTER, glow::LINEAR), (glow::TEXTURE_MAG_FILTER, glow::LINEAR), (glow::TEXTURE_WRAP_S, glow::CLAMP_TO_EDGE), (glow::TEXTURE_WRAP_T, glow::CLAMP_TO_EDGE)] { gl.tex_parameter_i32(glow::TEXTURE_2D, k, v as i32); }
+                let f = gl.create_framebuffer().unwrap(); gl.bind_framebuffer(glow::FRAMEBUFFER, Some(f));
+                gl.framebuffer_texture_2d(glow::FRAMEBUFFER, glow::COLOR_ATTACHMENT0, glow::TEXTURE_2D, Some(t), 0);
+                gl.framebuffer_renderbuffer(glow::FRAMEBUFFER, glow::DEPTH_ATTACHMENT, glow::RENDERBUFFER, Some(r));
+                if gl.check_framebuffer_status(glow::FRAMEBUFFER) != glow::FRAMEBUFFER_COMPLETE { gl.delete_framebuffer(f); gl.delete_texture(t); self.hueco_mal = true; }
+                else { self.hueco_m = Some((f, t, r, ew, eh)); }
+            }
+            masc = self.hueco_m.map(|m| (m.0, m.1, m.3, m.4));
+        } }
+        let gl = &self.gl; let (p0, p1, bu) = self.p_hueco.unwrap();
+        // (tira: abajo-izq, abajo-der, arriba-izq, arriba-der)
+        let mut v = [0f32; 12]; for (i, k) in [0usize, 1, 3, 2].iter().enumerate() { v[i * 3..i * 3 + 3].copy_from_slice(&q[*k]); }
+        let bytes: &[u8] = std::slice::from_raw_parts(v.as_ptr() as *const u8, 48);
+        gl.bind_buffer(glow::ARRAY_BUFFER, Some(bu)); gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes, glow::DYNAMIC_DRAW);
+        gl.enable_vertex_attrib_array(0); gl.vertex_attrib_pointer_f32(0, 3, glow::FLOAT, false, 12, 0);
+        let cull = gl.is_enabled(glow::CULL_FACE);
+        gl.disable(glow::BLEND); gl.disable(glow::CULL_FACE); gl.depth_mask(false);
+        // (un poco hacia la cámara en la prueba: lo que pasa por delante igual la tapa, la pantalla no pelea con su marco)
+        gl.enable(glow::POLYGON_OFFSET_FILL); gl.polygon_offset(-2.0, -8.0);
+        let vpu = |gl: &glow::Context, p: glow::Program| { gl.use_program(Some(p)); if let Some(u) = gl.get_uniform_location(p, "uVP") { gl.uniform_matrix_4_f32_slice(Some(&u), false, &vp); } };
+        if let Some((mf, _, ew, eh)) = masc {
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(mf)); gl.viewport(0, 0, ew, eh); gl.clear_color(0.0, 0.0, 0.0, 0.0); gl.clear(glow::COLOR_BUFFER_BIT);
+            vpu(gl, p0); if let Some(u) = gl.get_uniform_location(p0, "uC") { gl.uniform_4_f32(Some(&u), 1.0, 1.0, 1.0, 1.0); }
+            gl.enable(glow::DEPTH_TEST); gl.depth_func(glow::LEQUAL); gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+        }
+        gl.bind_framebuffer(glow::FRAMEBUFFER, salida); gl.viewport(self.vx, 0, w, h);
+        gl.enable(glow::SCISSOR_TEST); gl.scissor(self.vx, 0, w, h);
+        gl.color_mask(false, false, false, true); gl.clear_color(0.0, 0.0, 0.0, 1.0); gl.clear(glow::COLOR_BUFFER_BIT); gl.color_mask(true, true, true, true); gl.disable(glow::SCISSOR_TEST);
+        if let Some((_, mt, _, _)) = masc {
+            vpu(gl, p1); gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(mt));
+            if let Some(u) = gl.get_uniform_location(p1, "uM") { gl.uniform_1_i32(Some(&u), 0); }
+            if let Some(u) = gl.get_uniform_location(p1, "uK") { gl.uniform_4_f32(Some(&u), self.vx as f32, 0.0, 1.0 / w as f32, 1.0 / h as f32); }
+            gl.disable(glow::DEPTH_TEST);
+        } else {
+            vpu(gl, p0); if let Some(u) = gl.get_uniform_location(p0, "uC") { gl.uniform_4_f32(Some(&u), 0.0, 0.0, 0.0, 0.0); }
+            // (sin escalar, la profundidad de la escena está en la pantalla misma; sin máscara posible, el hueco entero)
+            if escalada { gl.disable(glow::DEPTH_TEST); } else { gl.enable(glow::DEPTH_TEST); gl.depth_func(glow::LEQUAL); }
+        }
+        gl.draw_arrays(glow::TRIANGLE_STRIP, 0, 4);
+        gl.disable(glow::POLYGON_OFFSET_FILL); gl.polygon_offset(0.0, 0.0);
+        gl.enable(glow::DEPTH_TEST); gl.depth_func(glow::LEQUAL); gl.depth_mask(true); if cull { gl.enable(glow::CULL_FACE); }
+        gl.bind_texture(glow::TEXTURE_2D, None); self.puesto.olvidar();
+        self.marca("hueco");
     }
 
     /// JX Turbo: el destino de la imagen terminada (del tamaño de la pantalla)
@@ -1379,7 +1451,7 @@ impl Motor {
         self.final_rt = Some((f, t, w, h)); (f, t)
     }
     /// JX Turbo: si hay un cuadro guardado para armar intermedios de este tamaño
-    pub fn turbo_listo(&self, w: i32, h: i32) -> bool { self.op.turbo && self.vp_ult.is_some() && self.escena_rt.is_some() && self.final_rt.map_or(false, |f| (f.2, f.3) == (w, h)) }
+    pub fn turbo_listo(&self, w: i32, h: i32) -> bool { self.op.turbo && self.hueco.is_none() && self.vp_ult.is_some() && self.escena_rt.is_some() && self.final_rt.map_or(false, |f| (f.2, f.3) == (w, h)) }
     /// JX Turbo: el cuadro intermedio (como gpu::Motor::intermedio): la imagen terminada del último cuadro corrida a la cámara `vp`
     pub unsafe fn intermedio(&mut self, salida: Option<glow::Framebuffer>, w: i32, h: i32, vp: &M4, arma: Option<&M4>) -> bool {
         if !self.turbo_listo(w, h) { return false; }
@@ -1957,6 +2029,7 @@ impl Motor {
     /// transparente ni lo de abajo del agua; devuelve si se dibujó
     /// las pantallas con video de este cuadro
     pub fn poner_pantallas(&mut self, v: Vec<crate::escena::Pantalla>) { self.pantallas = v; }
+    pub fn poner_hueco(&mut self, q: Option<[[f32; 3]; 4]>) { self.hueco = q; }
     /// (el fondo del menú con video) la tanda de la interfaz con el número `.0` va con la textura externa `.1`; None: ninguna
     pub fn ui_externa(&mut self, v: Option<(i64, u32)>) { self.ui_ext = v; }
     /// DrawColorModify de los addons para la pasada final (None: nada)
@@ -2262,7 +2335,7 @@ impl Motor {
         let t2 = if ext.is_none() { Some(self.tex(tex)) } else { None };
         let gl = &self.gl; let p = if ext.is_some() { self.p_ui_ext.as_ref().unwrap() } else { &self.p_ui };
         gl.bind_framebuffer(glow::FRAMEBUFFER, salida); gl.viewport(0, 0, w, h);
-        gl.disable(glow::DEPTH_TEST); gl.enable(glow::BLEND); gl.blend_func(glow::SRC_ALPHA, glow::ONE_MINUS_SRC_ALPHA);
+        gl.disable(glow::DEPTH_TEST); gl.enable(glow::BLEND); gl.blend_func_separate(glow::SRC_ALPHA, glow::ONE_MINUS_SRC_ALPHA, glow::ONE, glow::ONE_MINUS_SRC_ALPHA);
         gl.use_program(Some(p.p)); gl.uniform_2_f32(p.u("uInv"), 1.0 / w as f32, 1.0 / h as f32);
         gl.active_texture(glow::TEXTURE0);
         if let Some(t) = ext { gl.bind_texture(0x8D65, Some(t)); } else { gl.bind_texture(glow::TEXTURE_2D, t2); } gl.uniform_1_i32(p.u("uT"), 0);

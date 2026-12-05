@@ -498,8 +498,9 @@ pub(crate) fn armar_jbs() -> Obra {
         // (los cantos redondeados de juguete: columnas blancas en las cuatro esquinas)
         for (sx, sz) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
             let alto = if sz == frente { 1.25 } else { a + 0.05 }; o.cono("blanco", [c[0] + sx * h, 0.0, c[2] + sz * h], 0.3, 0.3, alto, 8, true, false); }
-        for (gx, sx) in [(PI / 2.0, 1.0f32), (-PI / 2.0, -1.0)] { o.letrero(letras[k], [c[0] + sx * (h + 0.2), 0.9, c[2]], gx, 0.5, "blanco"); }
-        o.letrero(letras[k], [c[0], 0.9, c[2] - frente * (h + 0.2)], if frente > 0.0 { PI } else { 0.0 }, 0.5, "blanco");
+        // (las letras gigantes separadas de la pared —antes se metían adentro y se encimaban—)
+        for (gx, sx) in [(PI / 2.0, 1.0f32), (-PI / 2.0, -1.0)] { o.letrero(letras[k], [c[0] + sx * (h + 0.38), 0.9, c[2]], gx, 0.5, "blanco"); }
+        o.letrero(letras[k], [c[0], 0.9, c[2] - frente * (h + 0.38)], if frente > 0.0 { PI } else { 0.0 }, 0.5, "blanco");
         o.letrero(nombres[k], [c[0], 1.6, c[2] + frente * (h + 0.6)], if frente > 0.0 { 0.0 } else { PI }, 0.22, c2);
         o.luz([c[0], 3.0, c[2]], 10.0, [1.0, 0.95, 0.9]);
         globos(&mut o, [c[0] + if c[0] < 0.0 { 6.0 } else { -6.0 }, 0.0, c[2] - frente * 1.5], 60 + k as u32);

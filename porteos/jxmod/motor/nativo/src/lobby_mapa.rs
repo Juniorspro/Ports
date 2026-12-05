@@ -90,7 +90,7 @@ fn dist_s(x: f32, y: f32) -> f32 {
 
 /// un material del lobby: su textura (lado, función) y cómo brilla
 struct MatDef { n: &'static str, lado: u32, tam: f32, rugoso: f32, metal: f32, em: [f32; 3], alfa: f32 }
-const MATS: [MatDef; 93] = [
+const MATS: [MatDef; 94] = [
     MatDef { n: "nieve", lado: 256, tam: 6.0, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "hielo", lado: 256, tam: 4.0, rugoso: 0.12, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "aero", lado: 256, tam: 3.0, rugoso: 0.1, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
@@ -185,6 +185,7 @@ const MATS: [MatDef; 93] = [
     MatDef { n: "estrella_em", lado: 16, tam: 1.0, rugoso: 0.5, metal: 0.0, em: [1.8, 1.45, 0.45], alfa: 1.0 },
     MatDef { n: "pista_arcoiris", lado: 128, tam: 0.0, rugoso: 0.4, metal: 0.0, em: [0.05, 0.05, 0.05], alfa: 1.0 },
     MatDef { n: "papel", lado: 256, tam: 4.0, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "red_malla", lado: 128, tam: 1.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
 ];
 fn mi(n: &str) -> u32 { MATS.iter().position(|m| m.n == n).or_else(|| TERR.iter().position(|t| t.0 == n).map(|j| MAT_TERR + j)).unwrap_or(0) as u32 }
 
@@ -382,6 +383,8 @@ fn pixel(n: &str, u: f32, v: f32) -> [u8; 4] {
             let mut c = mezcla(base, [1.0; 3], suave(0.55, 0.05, cy) * 0.5); c = mezcla(c, mezcla(base, [0.0; 3], 0.35), suave(0.6, 1.0, cy) * 0.5);
             if borde { c = col(0xf8fdff); } px(c, 1.0) }
         "blanco" => px(mezcla(col(0xeef3f8), col(0xffffff), fbm(u, v, 4, 13)), 1.0),
+        // (la red de los arcos y de tenis y vóley: hilos blancos en cuadraditos de 10 cm, los huecos se recortan)
+        "red_malla" => { let (a, b) = ((u * 10.0).fract(), (v * 10.0).fract()); let hilo = a < 0.17 || b < 0.17; px(if hilo { col(0xf4f7fb) } else { [0.0; 3] }, if hilo { 1.0 } else { 0.0 }) }
         "ventana" => { let (a, b) = ((u * 2.0).fract(), (v * 2.0).fract()); let marco = a < 0.06 || b < 0.06; px(if marco { col(0xf2f6fa) } else { mezcla(col(0x3a8fd8), col(0xbfe8ff), suave(0.9, 0.1, b) * 0.6 + suave(0.2, 0.6, a) * 0.2) }, 1.0) }
         "pantalla" => { let (x, y) = (u - 0.5, v - 0.5); let r = (x * x * 0.4 + y * y).sqrt(); px(mezcla(col(0xeaf6ff), col(0x7fbfff), suave(0.1, 0.6, r)), 1.0) }
         "alfombra" => px(mezcla(col(0x8e1022), col(0xb31a2e), fbm(u, v, 8, 14)), 1.0),
@@ -865,10 +868,15 @@ fn zona_deportes(o: &mut Obra) {
                 let u = cu + s * (l / 2.0 - 0.3);
                 for w in [cv - 3.66, cv + 3.66] { let p = zona_a_mundo(z, u, w, 0.0); o.cono("blanco", p, 0.08, 0.08, 2.44, 8, true, true); }
                 o.caja_zona(z, "blanco", "blanco", u, cv, 2.36, 0.08, 0.16, 3.74, true);
-                o.caja_zona(z, "cromo", "cromo", u + s * 1.5, cv, 0.0, 0.05, 2.4, 3.7, true); }
-            "tenis" | "voley" => { let alto = if mat == "tenis" { 1.0 } else { 2.43 }; // (la red: postes y la red)
+                // (la red del arco: atrás, a los costados y arriba, de malla)
+                o.caja_zona(z, "red_malla", "red_malla", u + s * 1.5, cv, 0.0, 0.02, 2.4, 3.7, true);
+                for w in [cv - 3.72, cv + 3.72] { o.caja_zona(z, "red_malla", "red_malla", u + s * 0.75, w, 0.0, 0.75, 2.4, 0.02, true); }
+                o.caja_zona(z, "red_malla", "red_malla", u + s * 0.75, cv, 2.4, 0.75, 0.02, 3.72, false); }
+            "tenis" | "voley" => { let alto = if mat == "tenis" { 1.0 } else { 2.43 }; // (la red: postes, la malla y la faja blanca de arriba)
                 for w in [cv - a / 2.0 - 0.5, cv + a / 2.0 + 0.5] { o.cono("cromo", zona_a_mundo(z, cu, w, 0.0), 0.06, 0.06, alto + 0.1, 8, true, true); }
-                o.caja_zona(z, "blanco", "blanco", cu, cv, if mat == "tenis" { 0.0 } else { 1.43 }, 0.03, if mat == "tenis" { 1.0 } else { 1.0 }, a / 2.0 + 0.5, true); }
+                let y0 = if mat == "tenis" { 0.0 } else { 1.43 };
+                o.caja_zona(z, "red_malla", "red_malla", cu, cv, y0, 0.015, alto - y0 - 0.07, a / 2.0 + 0.5, true);
+                o.caja_zona(z, "blanco", "blanco", cu, cv, alto - 0.07, 0.03, 0.07, a / 2.0 + 0.5, true); }
             "basquet" => for s in [-1.0f32, 1.0] { o.modelo("aro", zona_a_mundo(z, cu + s * (l / 2.0 + 0.4), cv, 0.06), 3.9, ZONAS[z].1.to_radians() + if s < 0.0 { PI / 2.0 } else { -PI / 2.0 }, true); },
             _ => {}
         }
@@ -1047,7 +1055,7 @@ impl Juego {
         let mut datos: Vec<u8> = vec![]; let mut texs = vec![]; let mut mats = vec![];
         for (k, d) in MATS.iter().enumerate() {
             let (l, px) = textura(k); while datos.len() % 4 != 0 { datos.push(0); } let off = datos.len(); datos.extend_from_slice(&px);
-            let corte = (d.n == "hierba" || d.n == "rama" || d.n == "hoja_palma") as u8; let mar = d.n == "mar";
+            let corte = (d.n == "hierba" || d.n == "rama" || d.n == "hoja_palma" || d.n == "red_malla") as u8; let mar = d.n == "mar";
             let tid = ID_LB - 20_000 - k as i64; texs.push(Tex { id: tid, n: format!("lobby_{}", d.n), w: l, h: l, a: corte, o: off });
             // (el mar de la isla: agua de verdad, con el shader del agua de HL2 —reflejo, refracción y su niebla—)
             if mar { mats.push(Mat { ti: [0.0; 12], pbr: jxjuego::mapa::pbr_de("GM_agua"), fol: 0, id: ID_LB - 10_000 - k as i64, t2: -1, terr: None, c: [0.16, 0.5, 0.56, 0.7], st: [1.0, 1.0, 0.0, 0.0], t: -1,

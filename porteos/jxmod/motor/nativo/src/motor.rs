@@ -22,6 +22,8 @@ impl Motor3d {
     pub fn post_gmod(&mut self, v: Option<[f32; 10]>) { match self { Motor3d::Gl(m, _) => m.post_gmod(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.post_gmod(v) } }
     pub fn color_modify(&mut self, v: Option<[f32; 9]>) { match self { Motor3d::Gl(m, _) => m.color_modify(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.color_modify(v) } }
     pub fn ui_externa(&mut self, v: Option<(i64, u32)>) { match self { Motor3d::Gl(m, _) => m.ui_externa(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.ui_externa(v) } }
+    /// (video detrás del juego) dónde la ventana queda transparente: las 4 esquinas de la pantalla con video
+    pub fn poner_hueco(&mut self, q: Option<[[f32; 3]; 4]>) { match self { Motor3d::Gl(m, _) => m.poner_hueco(q), Motor3d::Gl2(m, _) => m.poner_hueco(q), #[allow(unreachable_patterns)] _ => { let _ = q; } } }
     pub fn poner_pantallas(&mut self, v: Vec<jxmotor::escena::Pantalla>) { match self { Motor3d::Gl(m, _) => m.poner_pantallas(v), #[cfg(not(target_os = "android"))] Motor3d::Vk(_) => { let _ = v; } Motor3d::Gl2(m, _) => m.poner_pantallas(v) } }
     /// una textura para un SurfaceTexture de Android (0 si no se puede)
     /// (la tele) el brillo del centro de una textura externa (None: no se pudo medir)

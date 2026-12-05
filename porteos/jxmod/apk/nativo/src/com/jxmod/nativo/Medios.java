@@ -104,11 +104,12 @@ public class Medios {
                 // (dentro del mundo sólo las que se ven —una tele, una pantalla de video—; las escondidas —Mi música, la radio de
                 // YouTube, la música de los emotes— siguen como antes, sin textura)
                 final boolean enTex = teleEnTextura() && (id & 0x40000000) == 0 && id < 0x7fff0000;
+                final boolean atras = enTex && teleDetras();
                 // (dentro del mundo: el WebView en una pantalla virtual cuya salida es la textura de la tele —Android compone ahí
                 // todo, también el video, que en los Android nuevos va en otra capa y dibujado a mano en la textura quedaba negro—;
                 // si no se puede, como antes: dibujado a mano)
                 VirtualDisplay vd = null; Presentation pr = null;
-                if (enTex) try {
+                if (enTex && !atras) try {
                     Surface s0; if (porImagen) s0 = teleLector(id); else synchronized (Medios.class) { s0 = sups.get(id); }
                     DisplayManager dm = (DisplayManager) a.getSystemService(Context.DISPLAY_SERVICE);
                     vd = dm.createVirtualDisplay("jxtele" + id, TW, TH, 160, s0, 0); pr = new Presentation(a, vd.getDisplay());
@@ -116,7 +117,7 @@ public class Medios {
                     pr.getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
                     pr.getWindow().setType(android.view.WindowManager.LayoutParams.TYPE_PRIVATE_PRESENTATION);
                 } catch (Throwable t) { if (vd != null) try { vd.release(); } catch (Throwable t2) { } vd = null; pr = null; }
-                WebView w = pr != null ? new WebView(pr.getContext()) : enTex ? new TeleVista(a) : new WebView(a); w.setBackgroundColor(Color.BLACK);
+                WebView w = pr != null ? new WebView(pr.getContext()) : enTex && !atras ? new TeleVista(a) : new WebView(a); w.setBackgroundColor(Color.BLACK);
                 if (enTex && w instanceof TeleVista) { synchronized (Medios.class) { ((TeleVista) w).sup = porImagen ? lectorSup(id) : sups.get(id); } }
                 WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setDomStorageEnabled(true);
                 w.setWebChromeClient(new WebChromeClient());
@@ -132,7 +133,7 @@ public class Medios {
                 String q = seg > 0 ? v1 + "&a=" + vid.substring(seg + 1).replace("-", "&b=") : vid;
                 String vv = v1.split(",")[0], lista = v1.contains(",") ? v1.substring(v1.indexOf(',') + 1) : "";
                 String loc = "https://" + HOST + "/tv.html?v=" + vv + (lista.isEmpty() ? "" : "&l=" + lista)
-                    + (seg > 0 ? "&a=" + vid.substring(seg + 1).replace("-", "&b=") : "") + "&f=" + android.net.Uri.encode(ORIGEN + "/api/tv?v=" + q);
+                    + (seg > 0 ? "&a=" + vid.substring(seg + 1).replace("-", "&b=") : "") + (atras ? "&d=1" : "") + "&f=" + android.net.Uri.encode(ORIGEN + "/api/tv?v=" + q);
                 final String v0 = vid;
                 synchronized (Medios.class) { testado.put(id, "cargando"); }
                 w.addJavascriptInterface(new Puente(id), "JX");
@@ -159,6 +160,21 @@ public class Medios {
                 // (escondida: con el tamaño fijo, una ventanita de 1 píxel en la esquina —el reproductor sigue de 640×360 y la
                 // ventana se ve, así el video no se frena—; sin él, afuera de la pantalla y de 256 px, como antes)
                 // (dentro del mundo: la ventana de su tamaño, transparente y sin tocar, en la esquina —el WebView no se dibuja ahí—)
+                if (atras) {
+                    boolean ok = false; FrameLayout f = new FrameLayout(a); f.setBackgroundColor(Color.BLACK);
+                    try {
+                        f.addView(w, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+                            android.view.WindowManager.LayoutParams.TYPE_APPLICATION_MEDIA, android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+                            | android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN, android.graphics.PixelFormat.OPAQUE);
+                        lp.token = a.getWindow().getDecorView().getWindowToken(); lp.gravity = Gravity.TOP | Gravity.LEFT; lp.setTitle("jxtele");
+                        if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                        if (lp.token != null) { a.getWindowManager().addView(f, lp); ok = true; }
+                    } catch (Throwable t) { }
+                    if (ok) { detrasV.put(id, f); webs.put(id, w); vids.put(id, v0); return; }
+                    try { w.destroy(); } catch (Throwable t) { } ventanaAlfa = false; synchronized (Medios.class) { testado.put(id, "error detras"); } return;
+                }
                 if (pr != null) {
                     boolean ok = false; try { pr.setContentView(w, new ViewGroup.LayoutParams(TW, TH)); pr.show(); ok = true; } catch (Throwable t) { }
                     if (ok) { vds.put(id, vd); pres.put(id, pr); webs.put(id, w); vids.put(id, v0); return; }
@@ -176,6 +192,15 @@ public class Medios {
     // La pantalla virtual (con el WebView y su video, compuestos por Android) dibuja en un ImageReader; cada cuadro se copia y
     // Rust lo sube como una textura común. Sin texturas externas de GL —que en algunos celulares quedaban blancas o grises—.
     public static volatile boolean porImagen = true;
+    // ---------------- el video detrás del juego (como la web 3.9.14) ----------------
+    // El reproductor va en una ventana detrás de la del juego (TYPE_APPLICATION_MEDIA, como el SurfaceView de antes) y dentro de su
+    // página el iframe de YouTube se deforma con matrix3d hasta las 4 esquinas de la pantalla en perspectiva; el juego deja su
+    // ventana transparente sólo donde la pantalla pasa la prueba de profundidad: lo que pasa por delante la tapa y el video es el
+    // de verdad (compuesto por Android), sin copiar cuadros.
+    public static volatile boolean ventanaAlfa = false;
+    public static boolean teleDetras() { return ventanaAlfa && Build.VERSION.SDK_INT >= 24; }
+    private static final HashMap<Integer, View> detrasV = new HashMap<Integer, View>();
+    private static final HashMap<Integer, String> detrasU = new HashMap<Integer, String>();
     public static void telePorImagen(boolean on) { porImagen = on; }
     private static final HashMap<Integer, android.media.ImageReader> lectores = new HashMap<Integer, android.media.ImageReader>();
     private static final HashMap<Integer, byte[]> cuadros = new HashMap<Integer, byte[]>();
@@ -265,6 +290,21 @@ public class Medios {
      * izquierda; relativas a x, y): el video en perspectiva */
     public static void teleForma(final Activity a, final int id, final int x, final int y, final int w, final int h, final boolean ve, final float[] q) {
         a.runOnUiThread(new Runnable() { @Override public void run() {
+            View dv = detrasV.get(id);
+            if (dv != null) {
+                // (detrás: las esquinas, en píxeles de la ventana del reproductor, a la página —su matrix3d—; sin verse, la tapa negra)
+                WebView v = webs.get(id); if (v == null) return;
+                String js;
+                if (ve && w > 8 && h > 8 && q != null && q.length == 8) {
+                    int[] g = new int[2], m = new int[2]; try { a.getWindow().getDecorView().getLocationOnScreen(g); dv.getLocationOnScreen(m); } catch (Throwable t) { }
+                    StringBuilder b = new StringBuilder("jxForma([");
+                    for (int i = 0; i < 4; i++) { if (i > 0) b.append(','); b.append(Math.round((x + q[i * 2] + g[0] - m[0]) * 2f) / 2f).append(',').append(Math.round((y + q[i * 2 + 1] + g[1] - m[1]) * 2f) / 2f); }
+                    js = b.append("])").toString();
+                } else js = "jxForma(0)";
+                if (js.equals(detrasU.get(id))) return; detrasU.put(id, js);
+                try { v.evaluateJavascript("try{" + js + "}catch(e){}", null); } catch (Throwable t) { }
+                return;
+            }
             PopupWindow p = teles.get(id); if (p == null) return;
             if (webs.get(id) instanceof TeleVista) return;   // (dentro del mundo: la pone Rust)
             try {
@@ -300,6 +340,16 @@ public class Medios {
         + "if(!/^[A-Za-z0-9_-]{11}$/.test(v))v='';"
         + "var s='https://www.youtube-nocookie.com/embed/'+v+'?autoplay=1&enablejsapi=1&playsinline=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&origin='+encodeURIComponent(location.origin);"
         + "if(L&&/^[A-Za-z0-9_,-]+$/.test(L))s+='&playlist='+L+'&loop=1';else if(A!=null&&/^[0-9]+$/.test(A))s+='&start='+A+(B&&/^[0-9]+$/.test(B)?'&end='+B:'');"
+        + "var D=q.get('d')=='1',tp=null;if(D){f.style.cssText='position:fixed;left:0;top:0;width:960px;height:540px;border:0;transform-origin:0 0';"
+        + "tp=document.createElement('div');tp.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:9';document.body.appendChild(tp)}"
+        // (como pantMatriz de la web: la homografía del rectángulo del iframe a las 4 esquinas —arriba izq., arriba der., abajo der.,
+        // abajo izq.—, un 4 % más grande por lado: si el juego va un cuadro adelante, el borde del hueco no muestra negro)
+        + "function jxForma(a){if(!D)return;if(!a){tp.style.display='block';return}var r=devicePixelRatio||1,x=[],y=[],i;for(i=0;i<4;i++){x[i]=a[i*2]/r;y[i]=a[i*2+1]/r}"
+        + "var d1=x[1]-x[2],d2=x[3]-x[2],d3=x[0]-x[1]+x[2]-x[3],e1=y[1]-y[2],e2=y[3]-y[2],e3=y[0]-y[1]+y[2]-y[3],g=0,h=0;"
+        + "if(Math.abs(d3)>1e-6||Math.abs(e3)>1e-6){var dt=d1*e2-d2*e1;if(Math.abs(dt)<1e-9)return;g=(d3*e2-d2*e3)/dt;h=(d1*e3-d3*e1)/dt}"
+        + "var A=x[1]-x[0]+g*x[1],B=x[3]-x[0]+h*x[3],C=x[0],P=y[1]-y[0]+g*y[1],E=y[3]-y[0]+h*y[3],F0=y[0],m=0.04,s=1+2*m,k=1-(g+h)*m;"
+        + "C=(C-(A+B)*m)/k;F0=(F0-(P+E)*m)/k;A*=s/k;B*=s/k;P*=s/k;E*=s/k;g*=s/k;h*=s/k;"
+        + "f.style.transform='matrix3d('+[A/960,P/960,0,g/960,B/540,E/540,0,h/540,0,0,1,0,C,F0,0,1].join(',')+')';tp.style.display='none'}"
         + "f.src=s;function cmd(n,a){try{f.contentWindow.postMessage(JSON.stringify({event:'command',func:n,args:a||[]}),'*')}catch(e){}}"
         + "function est(x){try{JX.estado(String(x))}catch(e){}}"
         + "function vol(x){vv=x;cmd('setVolume',[x])}function jxPausa(){cmd('pauseVideo')}function jxSigue(){cmd('playVideo')}"
@@ -318,6 +368,8 @@ public class Medios {
     public static void teleParar(final Activity a, final int id) { a.runOnUiThread(new Runnable() { @Override public void run() { vids.remove(id); dormidas.remove(id); teleCerrar(id); } }); }
     private static void teleCerrar(int id) {
         PopupWindow p = teles.remove(id); WebView w = webs.remove(id); synchronized (Medios.class) { testado.remove(id); }
+        View dv = detrasV.remove(id); detrasU.remove(id);
+        if (dv != null) try { ((android.view.WindowManager) dv.getContext().getSystemService(Context.WINDOW_SERVICE)).removeViewImmediate(dv); } catch (Throwable t) { }
         Presentation pr = pres.remove(id); VirtualDisplay vd = vds.remove(id);
         try { if (p != null) p.dismiss(); } catch (Throwable t) { }
         try { if (w != null) { w.loadUrl("about:blank"); ViewGroup g = (ViewGroup) w.getParent(); if (g != null) g.removeView(w); w.destroy(); } } catch (Throwable t) { }

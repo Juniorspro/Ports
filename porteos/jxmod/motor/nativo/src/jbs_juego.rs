@@ -236,7 +236,9 @@ impl Juego {
     }
     /// (anfitrión) anotar lo que mandó alguien
     fn jbs_anotar(&mut self, de: &str, k: &str, d: &Value) {
-        let e = &mut self.jbs.e; let i = e.jug.iter().position(|x| x == de);
+        let e = &mut self.jbs.e; let mut i = e.jug.iter().position(|x| x == de);
+        // (alguien que juega pero no figura —entró con la ronda empezada o se reconectó—: se lo suma, así sus puntos cuentan)
+        if i.is_none() && e.fase == FaseJ::Jugando && matches!(k, "jbsc" | "jbsp" | "jbst") && e.jug.len() < 6 { e.jug.push(de.to_string()); e.pts.push(0); i = Some(e.jug.len() - 1); }
         match k {
             "jbsq" => { let j = d["j"].as_u64().unwrap_or(0) as usize % 4; for f in e.fila.iter_mut() { f.retain(|x| x != de); } if e.fase == FaseJ::Libre { e.fila[j].push(de.to_string()); } }
             "jbsc" => if let (Some(i), Some(g)) = (i, d["g"].as_u64()) {
@@ -301,7 +303,11 @@ impl Juego {
         match k {
             "jbs" => {
                 let menor = ids.first().cloned().unwrap_or_default();
-                if manda || (menor != de && self.jbs.t - self.jbs.ult_estado < 2.5) { return true; }
+                // (si mando yo pero llega una ronda en juego de otro —entré tarde o se cortó la conexión— y la mía está libre o
+                // es más vieja, sigo la suya: antes la mía la pisaba y los puntos de los demás quedaban en 0)
+                let suya_activa = d["f"].as_u64().unwrap_or(0) != 0; let ronda_suya = d["r"].as_u64().unwrap_or(0) as u32;
+                let adopto = suya_activa && (self.jbs.e.fase == FaseJ::Libre || ronda_suya > self.jbs.e.ronda);
+                if (manda && !adopto) || (!manda && menor != de && self.jbs.t - self.jbs.ult_estado < 2.5 && !adopto) { return true; }
                 let l = |v: &Value| -> Vec<String> { v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect()).unwrap_or_default() };
                 let fi = d["fi"].as_array().map(|a| [0, 1, 2, 3].map(|k| a.get(k).map(l).unwrap_or_default())).unwrap_or_default();
                 let rg = d["rg"].as_array().map(|a| a.iter().map(|r| (r[0].as_u64().unwrap_or(0) as u32, r[1].as_f64().unwrap_or(0.0) as f32, r[2].as_f64().unwrap_or(0.0) as f32, r[3].as_bool().unwrap_or(false))).collect()).unwrap_or_default();
@@ -386,9 +392,12 @@ impl Juego {
             2 => { for q in 0..32 { let (a0, a1) = (q as f32 / 32.0 * TAU, (q + 1) as f32 / 32.0 * TAU);
                     vista::tramo([a0.sin() * IGLU_R, 0.12, a0.cos() * IGLU_R], [a1.sin() * IGLU_R, 0.12, a1.cos() * IGLU_R], 0.12, vista::TUBO_AMBAR, items); }
                 vista::tramo([0.0, 0.0, 0.0], [0.0, 3.0, 0.0], 0.12, vista::TUBO_AMARILLO, items); }
+            // (las placas pintadas: llenas, del color de cada uno —antes eran tubos huecos y se veían sólo los bordes—)
             _ => for (b, ch) in e.piso.chars().enumerate() { let Some(i) = ch.to_digit(10) else { continue };
                 let (x, z) = (-CX + 1.0 + (b % BX) as f32 * 2.0, -CZ + 1.0 + (b / BX) as f32 * 2.0);
-                vista::tramo([x, 0.06, z], [x, 0.1, z], 0.92, COLORES[i as usize % 4], items); },
+                if self.can.bolas { let mut mm = m4::id(); mm[0] = 1.86; mm[5] = 0.08; mm[10] = 1.86; mm[12] = x; mm[13] = 0.07; mm[14] = z;
+                    items.push(jxmotor::escena::ItemDin { m: super::canchas_juego::CAJA_MALLA, s0: 0, sn: super::canchas_juego::CAJA_IDX, mat: super::canchas_juego::COLOR_MAT[i as usize % 4], mm, esf: [x, 0.07, z, 1.4], fl: 0, h: vec![] }); }
+                else { vista::tramo([x, 0.06, z], [x, 0.1, z], 0.92, COLORES[i as usize % 4], items); } },
         }
     }
     /// el HUD: el juego y su reloj, los puntos, la cuenta, el podio y el botón grande

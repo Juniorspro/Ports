@@ -30,6 +30,9 @@ public class Juego extends NativeActivity {
         if (Build.VERSION.SDK_INT >= 28) w.getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         refrescoMaximo(w);
         super.onCreate(b);
+        // (video detrás del juego, como la web 3.9.14: la ventana del juego con transparencia; el juego la deja opaca salvo el hueco de
+        // la pantalla con video —Medios.teleDetras—. Sin nada detrás se ve igual que opaca)
+        if (Build.VERSION.SDK_INT >= 24) try { w.setFormat(android.graphics.PixelFormat.TRANSLUCENT); Medios.ventanaAlfa = true; } catch (Throwable t) { }
         // (las teclas de volumen del celular manejan el sonido del juego, la tele y la radio)
         try { setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC); } catch (Throwable t) { }
         completa();

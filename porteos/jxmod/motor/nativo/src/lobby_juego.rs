@@ -20,6 +20,8 @@ pub struct Lobby {
     pub zona: Option<usize>, pub zona_t: f32,
     /// (el cine) segundos que faltan para poder poner otro video
     pub video_espera: f32,
+    /// las texturas de las 4 placas de récords de los trofeos
+    pub trofeos_tex: Option<[u32; 4]>,
     /// la ráfaga de nieve de «Jugar»: segundos desde que se tocó (None: no hay); y si ya se pidió el mapa
     pub trans: Option<f32>,
     /// recién llegado: hay que ponerlo en un S (y entrar a la sala del lobby)
@@ -49,6 +51,25 @@ impl Lobby { pub fn estaba_pub(&self) -> bool { self.estaba } }
 pub const CINE_ID: u32 = 0x0FFF_FC1E;
 
 /// lo que se puede usar en el lobby: dónde, qué dice el botón y qué contesta (por ahora, lo que viene)
+/// la placa de récords de un deporte (512 × 256): vidrio azul con borde dorado, el nombre arriba y los 3 primeros
+fn placa_trofeo(l: &Letras, at: &[u8], lw: u32, lh: u32, tit: &str) -> Vec<u8> {
+    let (w, h) = (512usize, 256usize); let mut px = vec![0u8; w * h * 4];
+    for y in 0..h { for x in 0..w {
+        let (fx, fy) = (x as f32 / w as f32, y as f32 / h as f32);
+        let borde = x < 8 || y < 8 || x >= w - 8 || y >= h - 8; let filete = !borde && (x < 13 || y < 13 || x >= w - 13 || y >= h - 13);
+        let brillo = (1.0 - fy * 1.6).max(0.0) * 0.18;
+        let c: [f32; 3] = if borde { [0.95, 0.76, 0.28] } else if filete { [0.55, 0.38, 0.1] } else { [0.05 + 0.06 * fy + brillo, 0.17 + 0.12 * fy + brillo, 0.38 + 0.2 * fy + brillo + 0.04 * (fx * 6.28).sin()] };
+        let i = (y * w + x) * 4; px[i] = (c[0] * 255.0) as u8; px[i + 1] = (c[1] * 255.0) as u8; px[i + 2] = (c[2] * 255.0) as u8; px[i + 3] = 255;
+    } }
+    let centrado = |px: &mut Vec<u8>, y: f32, tam: f32, col: [f32; 4], s: &str| { let an = l.ancho(tam, s); l.pintar(at, lw, lh, px, w, h, (w as f32 - an) / 2.0, y, tam, col, s); };
+    // (la sombra del título y el título)
+    centrado(&mut px, 22.0, 56.0, [0.0, 0.0, 0.0, 0.5], tit); centrado(&mut px, 19.0, 56.0, [1.0, 0.86, 0.3, 1.0], tit);
+    for (j, (pos, col)) in [("1.  —", [1.0, 0.86, 0.3, 1.0]), ("2.  —", [0.85, 0.88, 0.95, 1.0]), ("3.  —", [0.95, 0.65, 0.4, 1.0])].iter().enumerate() {
+        l.pintar(at, lw, lh, &mut px, w, h, 150.0, 96.0 + j as f32 * 38.0, 32.0, *col, pos); }
+    centrado(&mut px, 214.0, 24.0, [0.82, 0.92, 1.0, 0.9], "Sin récords todavía");
+    px
+}
+
 fn usables() -> Vec<([f32; 3], &'static str, &'static str)> {
     let mut v = vec![];
     for (k, p) in lm::atriles().into_iter().enumerate() { v.push((p, "Entrar", ["Server 1: Duelo navideño", "Server 2: Build Battle navideño", "Server 3: Sala de los JBuddys"][k])); }
@@ -96,6 +117,7 @@ impl Juego {
     pub(super) fn lobby_paso(&mut self, m: &mut Motor3d, dt: f32) {
         self.lob.t += dt; self.lob.video_espera = (self.lob.video_espera - dt).max(0.0);
         self.lobby_musica(dt);
+        unsafe { self.can_cargar(m); }
         let en = self.en_lobby();
         if !en { self.en_red.red.pvp_zona = false; }
         // (la ráfaga sigue en cuanto el mapa nuevo está puesto: lobby, PvP, Build Battle, sala de los JBuddys o el que sea)
@@ -159,6 +181,24 @@ impl Juego {
         for (k, pj) in self.lob.pjs.iter_mut().enumerate() {
             let e = personaje::Estado { piso: [0.0; 3], vel: [0.0; 3], yaw: t * 0.4 + k as f32 * 2.1, mira: 0.0, en_suelo: true, agachado: false, agua: None };
             pj.animar(dt, &e);
+        }
+    }
+    /// (cada cuadro, con el motor) las tablas de récords de los trofeos: el texto pintado en una imagen y pegado sobre el
+    /// cartel de la pared (queda fijo en el mundo, no flota ni se encima con las cosas)
+    pub(crate) fn trofeos_pantallas(&mut self, m: &mut crate::motor::Motor3d, v: &mut Vec<jxmotor::escena::Pantalla>) {
+        if !self.en_lobby() || self.lob.zona != Some(4) { return; }
+        if self.lob.trofeos_tex.is_none() {
+            let (Some(l), Some((lw, lh, at))) = (self.letras.as_ref(), self.letras_px.as_ref()) else { return };
+            let mut t = [0u32; 4];
+            for (k, tit) in ["Fútbol", "Tenis", "Básquet", "Vóley"].iter().enumerate() { let px = placa_trofeo(l, at, *lw, *lh, tit); t[k] = unsafe { m.textura_comun(512, 256, &px) }; }
+            self.lob.trofeos_tex = Some(t);
+        }
+        let Some(t) = self.lob.trofeos_tex else { return };
+        let (_, _, v0, _, hw) = ZONAS[4];
+        for k in 0..4 { if t[k] == 0 { continue; }
+            let lado = if k < 2 { -1.0f32 } else { 1.0 }; let vv = v0 + 14.0 + (k % 2) as f32 * 20.0; let uf = lado * (hw - 0.93); let w = 3.9;
+            let p = |vq: f32, y: f32| lm::zona_a_mundo(4, uf, vq, y);
+            v.push(jxmotor::escena::Pantalla { esq: [p(vv - lado * w, 2.1), p(vv + lado * w, 2.1), p(vv + lado * w, 6.0), p(vv - lado * w, 6.0)], tex: t[k], externa: false });
         }
     }
     /// Usar en el lobby: lo que hay cerca contesta (true: lo usó el lobby)
@@ -283,13 +323,7 @@ impl Juego {
             let _ = an; let (aa, esc, _) = carteles::vida(ct, 3.8);
             if !carteles::dibujar(l, "zona", wf / 2.0, hf * 0.15, hf * 0.15, wf * 0.9, &[(nombre, 0.5, [1.0, 1.0, 1.0, 1.0]), (sub, 0.27, [0.78, 1.0, 0.96, 1.0])], aa, esc) {
                 adornos::cartel_titulo(l, u, wf / 2.0, y, tam, nombre, sub, self.lob.t, [0.07, 0.3, 0.6], a); } }
-        // (los carteles de los trofeos)
-        if self.lob.zona == Some(4) { for (k, p) in lm::carteles_trofeos().into_iter().enumerate() {
-            let Some((x, y, d)) = self.lobby_a_pantalla(p, wf, hf) else { continue }; if d > 40.0 { continue; }
-            let tam = (hf * 0.045 * (12.0 / d.max(4.0))).clamp(hf * 0.02, hf * 0.06); let tit = ["Fútbol", "Tenis", "Básquet", "Vóley"][k];
-            l.texto(u, x - l.ancho(tam, tit) / 2.0, y - tam * 1.6, tam, [1.0, 0.86, 0.3, 1.0], tit);
-            for (j, linea) in ["1.  —", "2.  —", "3.  —", "Sin récords todavía"].iter().enumerate() { let tt = tam * 0.55; l.texto(u, x - l.ancho(tt, linea) / 2.0, y + j as f32 * tt * 1.4, tt, bl, linea); }
-        } }
+        // (los carteles de los trofeos: ahora van pintados en la pared —trofeos_pantallas—)
         // (el PvP: las casillas de las armas, la vida debajo y el cambio rápido)
         if self.lob.zona == Some(3) { self.pvp_casillas_hud(l, u, wf, hf); }
         // (la barra de 5 casillas: la elegida, más clara; la 1 tiene las manos)

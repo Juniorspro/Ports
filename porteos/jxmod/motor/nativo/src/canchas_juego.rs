@@ -23,6 +23,8 @@ pub struct Cancha {
     pub jug: Vec<String>, pub pts: [u32; 2], pub b: [f32; 3], pub v: [f32; 3],
     /// el último equipo que la tocó, la distancia del tiro (básquet: triple) y la pausa después de un tanto
     pub ult: Option<usize>, tiro: f32, pausa: f32, pub gano: Option<usize>,
+    /// (tenis y vóley) la pelota espera el saque al fondo del lado del equipo que saca (el que hizo el último punto)
+    pub saque: bool, pub saca: usize, saque_t: f32,
 }
 #[derive(Default)]
 pub struct Canchas {
@@ -39,6 +41,54 @@ pub struct Canchas {
     pub busco: Option<usize>, busco_t: f32, pub cola: [Vec<String>; 4], cola_t: f32,
     /// (pruebas en la compu) la pantalla queda abierta aunque esté lejos
     pub prueba: bool,
+    /// las pelotas de verdad (una esfera con la textura de cada deporte) ya cargadas; cuánto giró cada una
+    pub(crate) bolas: bool, giro: [[f32; 2]; 4],
+}
+/// la malla de la pelota (esfera de radio 1) y el material y la textura de cada deporte
+const BOLA_MALLA: i64 = -3900; const BOLA_MAT: [i64; 4] = [-3901, -3902, -3903, -3904]; const BOLA_TEX: [i64; 4] = [-3911, -3912, -3913, -3914];
+/// una caja de lado 1 (centrada) y los colores lisos de los jugadores (verde, azul, amarillo, naranja): las placas de
+/// «Pintá la isla» y lo que haga falta lleno
+pub(crate) const CAJA_MALLA: i64 = -3905; pub(crate) const CAJA_IDX: u32 = 36; pub(crate) const COLOR_MAT: [i64; 4] = [-3921, -3922, -3923, -3924];
+/// la altura de la red (tenis y vóley: la pelota que llega más baja rebota en ella)
+fn red_alto(k: usize) -> f32 { if k == 2 { 1.0 } else { 2.43 } }
+/// de qué lado juega cada equipo: el rojo (0) del lado −, el verde (1) del +
+fn lado(eq: usize) -> f32 { if eq == 0 { -1.0 } else { 1.0 } }
+/// la textura de cada pelota (128 × 64, la esfera desplegada: fútbol con parches negros, básquet naranja con sus líneas,
+/// tenis amarilla con la costura blanca, vóley en gajos blanco, azul y amarillo)
+fn bola_tex(k: usize) -> Vec<u8> {
+    let (w, h) = (128usize, 64usize); let mut px = vec![0u8; w * h * 4];
+    let ico: Vec<[f32; 3]> = { let f = (1.0 + 5f32.sqrt()) / 2.0; let mut v = vec![];
+        for (a, b) in [(1.0f32, f), (-1.0, f), (1.0, -f), (-1.0, -f)] { v.push([0.0, a, b]); v.push([a, b, 0.0]); v.push([b, 0.0, a]); }
+        v.into_iter().map(|p| { let l = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt(); [p[0] / l, p[1] / l, p[2] / l] }).collect() };
+    for y in 0..h { for x in 0..w {
+        let (a, t) = ((x as f32 + 0.5) / w as f32 * std::f32::consts::TAU, (y as f32 + 0.5) / h as f32 * std::f32::consts::PI);
+        let d = [t.sin() * a.cos(), t.cos(), t.sin() * a.sin()];
+        let c: [f32; 3] = match k {
+            0 => { let m = ico.iter().map(|q| d[0] * q[0] + d[1] * q[1] + d[2] * q[2]).fold(-1.0f32, f32::max);
+                if m > 0.93 { [0.08, 0.08, 0.1] } else if m > 0.915 { [0.55, 0.55, 0.58] } else { [0.96, 0.96, 0.95] } }
+            1 => { let linea = d[0].abs() < 0.035 || d[1].abs() < 0.035 || ((d[2].abs() - 0.72).abs() < 0.035 && d[1].abs() < 0.75);
+                if linea { [0.08, 0.05, 0.03] } else { let g = 0.92 + 0.08 * ((x * 7 + y * 13) % 5) as f32 / 4.0; [0.88 * g, 0.42 * g, 0.12 * g] } }
+            2 => { let costura = (d[1] - 0.55 * (2.0 * a).sin() * t.sin()).abs() < 0.05; if costura { [0.97, 0.97, 0.95] } else { [0.83, 0.93, 0.22] } }
+            _ => { let gajo = ((a / std::f32::consts::TAU * 3.0) as i32 + (t / std::f32::consts::PI * 3.0) as i32) % 3;
+                let borde = ((a / std::f32::consts::TAU * 3.0).fract() < 0.03) || ((t / std::f32::consts::PI * 3.0).fract() < 0.04);
+                if borde { [0.3, 0.3, 0.35] } else { [[0.97, 0.97, 0.97], [0.16, 0.36, 0.85], [0.96, 0.77, 0.18]][gajo as usize] } }
+        };
+        let i = (y * w + x) * 4; px[i] = (c[0] * 255.0) as u8; px[i + 1] = (c[1] * 255.0) as u8; px[i + 2] = (c[2] * 255.0) as u8; px[i + 3] = 255;
+    } }
+    px
+}
+/// la escena de las pelotas: la esfera (radio 1) y los 4 materiales con su textura
+fn bolas_escena() -> Escena {
+    let mut g = jxjuego::geo::Geo::nueva(); let s0 = g.parte(); g.esfera(s0, [0.0; 3], [1.0; 3], 24, 14, 0.0, std::f64::consts::PI);
+    let mut datos = vec![]; let malla = g.malla(BOLA_MALLA, &mut datos);
+    let mut gc = jxjuego::geo::Geo::nueva(); let sc = gc.parte(); gc.caja(sc, [0.0; 3], [0.5; 3], [0.0, 0.0, 0.0, 1.0], 1.0); let caja = gc.malla(CAJA_MALLA, &mut datos);
+    let mut texs = vec![]; let mut mats = vec![];
+    for k in 0..4 { while datos.len() % 4 != 0 { datos.push(0); } let o = datos.len(); datos.extend_from_slice(&bola_tex(k));
+        texs.push(jxmotor::escena::Tex { id: BOLA_TEX[k], n: format!("pelota{k}"), w: 128, h: 64, a: 0, o });
+        let mut m = jxjuego::geo::mat_propio(BOLA_MAT[k], [1.0; 3], [if k == 1 { 0.75 } else { 0.55 }, 0.0, 0.04], [0.04; 3]); m.t = BOLA_TEX[k]; mats.push(m); }
+    for (k, c) in [[0.3f32, 0.82, 0.4], [0.32, 0.56, 1.0], [1.0, 0.85, 0.22], [1.0, 0.55, 0.18]].iter().enumerate() { mats.push(jxjuego::geo::mat_propio(COLOR_MAT[k], *c, [0.45, 0.0, 0.04], [c[0] * 0.12, c[1] * 0.12, c[2] * 0.12])); }
+    let cab = Cabecera { mapa: String::new(), w: 0, h: 0, cam: None, luz: None, mallas: vec![malla, caja], mats, texs, lms: vec![], items: vec![], agua: None, cielo: None };
+    Escena { c: cab, datos }
 }
 /// cuántos juegan como mucho en cada cancha (tenis: uno contra uno)
 const MAX: [usize; 4] = [6, 6, 2, 6];
@@ -48,13 +98,19 @@ enum Acc { Jugar, Mirar, Solo, Cerrar, MirarEn(usize), Volver }
 
 fn vm() -> f32 { (ZONAS[ZONA].2 + ZONAS[ZONA].3) / 2.0 }
 fn centro(k: usize) -> (f32, f32) { (CANCHAS[k].1, vm() + CANCHAS[k].2) }
-fn pelota_inicial(k: usize) -> [f32; 3] { let (u, v) = centro(k); [u, v, if k == 0 { CANCHAS[k].5 } else { 2.6 }] }
+/// dónde arranca la pelota: fútbol en el medio, básquet cae en el medio; tenis y vóley al fondo del lado del que saca
+fn pelota_inicial(k: usize, saca: usize) -> [f32; 3] { let (u, v) = centro(k);
+    match k { 0 => [u, v, CANCHAS[k].5], 1 => [u, v, 2.6], _ => [u + lado(saca) * (CANCHAS[k].3 / 2.0 - 1.2), v, 1.5] } }
 fn h(k: u32, s: u32) -> f32 { let mut x = k.wrapping_mul(2654435761) ^ s.wrapping_mul(40503); x ^= x >> 15; x = x.wrapping_mul(2246822519); x ^= x >> 13; (x & 0xffff) as f32 / 65536.0 }
 
 /// la física de la pelota (la misma en el que manda y en los que la siguen): gravedad, pique, roce y paredes
 fn mover(k: usize, b: &mut [f32; 3], v: &mut [f32; 3], dt: f32) -> bool {
     let (cu, cv) = centro(k); let (_, _, _, l, a, r, _) = CANCHAS[k];
+    let u0 = b[0];
     v[2] -= G * dt; b[0] += v[0] * dt; b[1] += v[1] * dt; b[2] += v[2] * dt;
+    // (tenis y vóley: la pelota que cruza la red por debajo de su borde rebota en ella y cae de su lado)
+    if k >= 2 && (u0 - cu).signum() != (b[0] - cu).signum() && b[2] < red_alto(k) + r * 0.5 && (b[1] - cv).abs() < a / 2.0 + 0.5 {
+        b[0] = cu + (u0 - cu).signum() * (r + 0.03); v[0] = -v[0] * 0.18; v[1] *= 0.5; }
     let mut pico = false;
     if b[2] < r { b[2] = r; if v[2] < -1.0 { pico = true; } v[2] = -v[2] * 0.55; if v[2].abs() < 0.6 { v[2] = 0.0; } let f = (-1.4 * dt).exp(); v[0] *= f; v[1] *= f; }
     // (paredes invisibles un poco afuera de la cancha)
@@ -62,6 +118,19 @@ fn mover(k: usize, b: &mut [f32; 3], v: &mut [f32; 3], dt: f32) -> bool {
     if (b[0] - cu).abs() > mu { b[0] = cu + mu * (b[0] - cu).signum(); v[0] = -v[0] * 0.6; }
     if (b[1] - cv).abs() > mv { b[1] = cv + mv * (b[1] - cv).signum(); v[1] = -v[1] * 0.6; }
     pico
+}
+
+/// tenis y vóley: el equipo `eq` le pega por encima de la red a un lugar del otro lado (también el saque)
+fn golpe(k: usize, c: &mut Cancha, eq: usize, t: f32) {
+    let (cu, cv) = centro(k); let (_, _, _, l, a, r, _) = CANCHAS[k]; let s = t.to_bits();
+    let otro = -lado(eq);
+    let obj = [cu + otro * l / 4.0 * (0.5 + h(s, 5) * 0.8), cv + (h(s, 6) - 0.5) * a * 0.75, r];
+    let tv = if k == 2 { 1.25 } else { 1.7 };
+    let mut vz = (obj[2] - c.b[2] + 0.5 * G * tv * tv) / tv;
+    // (que pase la red con margen: en la mitad del vuelo tiene que ir por arriba del borde)
+    let tm = ((cu - c.b[0]) / ((obj[0] - c.b[0]) / tv)).clamp(0.05, tv);
+    let ym = c.b[2] + vz * tm - 0.5 * G * tm * tm; if ym < red_alto(k) + 0.6 { vz += (red_alto(k) + 0.6 - ym) / tm; }
+    c.v = [(obj[0] - c.b[0]) / tv, (obj[1] - c.b[1]) / tv, vz]; c.ult = Some(eq); c.saque = false;
 }
 
 impl Juego {
@@ -91,7 +160,7 @@ impl Juego {
     }
     fn can_anotar(&mut self, de: &str, k: usize, on: bool) {
         let c = &mut self.can.c[k % 4]; c.jug.retain(|x| x != de);
-        if on && c.jug.len() < 6 { c.jug.push(de.to_string()); if c.jug.len() == 1 { c.pts = [0, 0]; c.b = pelota_inicial(k); c.v = [0.0; 3]; c.gano = None; } }
+        if on && c.jug.len() < 6 { c.jug.push(de.to_string()); if c.jug.len() == 1 { c.pts = [0, 0]; c.saca = 0; c.b = pelota_inicial(k, 0); c.v = [0.0; 3]; c.gano = None; c.saque = k >= 2; c.saque_t = 0.0; c.pausa = 0.0; } }
     }
     /// cada cuadro (sólo en el lobby)
     pub(super) fn can_paso(&mut self, dt: f32) {
@@ -136,16 +205,25 @@ impl Juego {
             if manda && !prueba { c.jug.retain(|x| ids.contains(x)); }
             if c.jug.is_empty() { continue; }
             let (cu, cv) = centro(k); let (nom, _, _, l, a, r, gana) = CANCHAS[k];
-            if c.pausa > 0.0 { c.pausa -= dt; if c.pausa <= 0.0 && manda { c.b = pelota_inicial(k); c.v = [0.0; 3]; if c.gano.is_some() { c.gano = None; c.pts = [0, 0]; } } continue; }
-            let antes = c.b; let pico = mover(k, &mut c.b, &mut c.v, dt);
+            if c.pausa > 0.0 { c.pausa -= dt; if c.pausa <= 0.0 && manda { c.b = pelota_inicial(k, c.saca); c.v = [0.0; 3]; c.saque = k >= 2; c.saque_t = 0.0; if c.gano.is_some() { c.gano = None; c.pts = [0, 0]; } } continue; }
+            // (esperando el saque: la pelota flota quieta al fondo del que saca; si en 7 s nadie saca, sale sola)
+            let antes = c.b; let pico = if c.saque { c.saque_t += dt; c.v = [0.0; 3]; false } else { mover(k, &mut c.b, &mut c.v, dt) };
+            // (el giro de la pelota: rueda hacia donde va —en el mundo—)
+            { let (pa, pb) = (lm::zona_a_mundo(ZONA, antes[0], antes[1], 0.0), lm::zona_a_mundo(ZONA, c.b[0], c.b[1], 0.0)); let (wx, wz) = (pb[0] - pa[0], pb[2] - pa[2]);
+              let dd = (wx * wx + wz * wz).sqrt(); if dd > 1e-4 && dd < 3.0 { let g = &mut self.can.giro[k]; g[0] = wx.atan2(wz); g[1] = (g[1] + dd / r) % std::f32::consts::TAU; } }
             if !manda { continue; }
+            let hay_sacador = c.jug.iter().enumerate().any(|(i, _)| i % 2 == c.saca);
+            if c.saque && c.saque_t > 7.0 { let eq = c.saca; golpe(k, c, eq, t); }
             // (los toques: el que juega y está al lado)
             for (i, id) in c.jug.clone().iter().enumerate() {
                 let Some((_, p, pv)) = pos.iter().find(|x| x.0 == *id) else { continue };
                 let (pu, pvz) = lm::mundo_a_zona(ZONA, *p); let pie = p[1] - 0.9;
-                let (du, dv) = (c.b[0] - pu, c.b[1] - pvz); let d = (du * du + dv * dv).sqrt();
-                if d > 1.0 || c.b[2] - pie > 2.2 || t - toques.get(id).copied().unwrap_or(-9.0) < 0.35 { continue; }
-                toques.insert(id.clone(), t); let eq = i % 2; c.ult = Some(eq);
+                let (du, dv) = (c.b[0] - pu, c.b[1] - pvz); let d = (du * du + dv * dv).sqrt(); let eq = i % 2;
+                // (tenis y vóley: se llega un poco más lejos y más alto; sólo se pega del propio lado, y el saque lo hace el que saca)
+                let (alcance, alto) = if k >= 2 { (1.7, if k == 3 { 3.2 } else { 2.6 }) } else { (1.0, 2.2) };
+                if d > alcance || c.b[2] - pie > alto || t - toques.get(id).copied().unwrap_or(-9.0) < 0.35 { continue; }
+                if k >= 2 { if c.saque { if eq != c.saca && hay_sacador { continue; } } else if (c.b[0] - cu) * lado(eq) < -0.2 { continue; } }
+                toques.insert(id.clone(), t); c.ult = Some(eq);
                 let (dx, dy) = if d > 0.01 { (du / d, dv / d) } else { (if eq == 0 { 1.0 } else { -1.0 }, 0.0) };
                 let rap = (pv[0] * pv[0] + pv[2] * pv[2]).sqrt();
                 match k {
@@ -160,13 +238,7 @@ impl Juego {
                             let tv = 0.9 + dist * 0.06; c.v = [(objetivo[0] - c.b[0]) / tv, (objetivo[1] - c.b[1]) / tv, (objetivo[2] - c.b[2] + 0.5 * G * tv * tv) / tv]; c.tiro = dist;
                         } else { c.v = [dx * 5.0, dy * 5.0, 3.5]; }
                     }
-                    _ => {
-                        // (tenis y vóley: por encima de la red a un lugar del otro lado)
-                        let lado = if eq == 0 { 1.0 } else { -1.0 }; let s = t.to_bits();
-                        let obj = [cu + lado * l / 4.0 * (0.4 + h(s, 5) * 0.9), cv + (h(s, 6) - 0.5) * a * 0.8, r];
-                        let tv = if k == 2 { 1.15 } else { 1.6 };
-                        c.v = [(obj[0] - c.b[0]) / tv, (obj[1] - c.b[1]) / tv, (obj[2] - c.b[2] + 0.5 * G * tv * tv) / tv];
-                    }
+                    _ => golpe(k, c, eq, t + i as f32),
                 }
             }
             // (los tantos)
@@ -184,7 +256,7 @@ impl Juego {
                 },
             }
             if let Some((eq, n)) = tanto {
-                c.pts[eq] += n; c.pausa = 2.0; c.v = [0.0; 3];
+                c.pts[eq] += n; c.pausa = 2.0; c.v = [0.0; 3]; c.saca = eq;
                 if c.pts[eq] >= gana { c.gano = Some(eq); c.pausa = 6.0; }
                 let msg = match c.gano { Some(g) => format!("{nom}: ¡ganó el {}!", ["Rojo", "Verde"][g]), None => format!("{nom}: {} {} · Rojo {} - {} Verde", if k == 0 { "¡Gol del" } else { "Punto para el" }, ["Rojo", "Verde"][eq], c.pts[0], c.pts[1]) };
                 if mia == Some(k) || ids.len() <= 1 { avisos.push(msg); }
@@ -197,7 +269,7 @@ impl Juego {
             if self.can.envio_t <= 0.0 { self.can.envio_t = 0.1;
                 for k in 0..4 { let c = &self.can.c[k]; if c.jug.is_empty() { continue; }
                     let r = |x: f32| (x * 100.0).round() / 100.0;
-                    let m = json!({"k": "cnch", "c": k, "u": c.jug, "p": c.pts, "b": c.b.map(r), "v": c.v.map(r), "pa": r(c.pausa), "g": c.gano.map(|g| g as i64).unwrap_or(-1)}).to_string();
+                    let m = json!({"k": "cnch", "c": k, "u": c.jug, "p": c.pts, "b": c.b.map(r), "v": c.v.map(r), "pa": r(c.pausa), "g": c.gano.map(|g| g as i64).unwrap_or(-1), "s": c.saque, "sa": c.saca}).to_string();
                     self.en_red.red.publicar("a", &m, false); }
             }
         }
@@ -220,6 +292,7 @@ impl Juego {
                     self.avisar(msg); }
                 let x = &mut self.can.c[c];
                 x.jug = jug; x.pts = pts; x.b = f(&d["b"]); x.v = f(&d["v"]); x.pausa = d["pa"].as_f64().unwrap_or(0.0) as f32; x.gano = d["g"].as_i64().filter(|g| *g >= 0).map(|g| g as usize);
+                x.saque = d["s"].as_bool().unwrap_or(false); x.saca = d["sa"].as_u64().unwrap_or(0) as usize % 2;
                 self.can.ult_estado[c] = self.can.t;
                 let yo = self.en_red.red.id.clone(); if self.can.mia == Some(c) && !self.can.c[c].jug.contains(&yo) && self.can.t > 1.0 { self.can.mia = None; }
             }
@@ -227,11 +300,19 @@ impl Juego {
         }
         true
     }
-    /// las pelotas (tres tubos cruzados: de lejos, una bola) y una sombrita
+    /// (una vez, en el lobby) carga las pelotas de verdad
+    pub(super) unsafe fn can_cargar(&mut self, m: &mut Motor3d) {
+        if self.can.bolas || self.mapa.is_none() { return; }
+        self.can.bolas = m.cargar(&bolas_escena()).is_ok();
+    }
+    /// las pelotas: una esfera con la textura de su deporte que rueda hacia donde va (sin cargar todavía: tres tubos)
     pub(super) fn can_items(&self, items: &mut Vec<jxmotor::escena::ItemDin>) {
         if !self.en_lobby() { return; }
         for k in 0..4 { let c = &self.can.c[k]; if c.jug.is_empty() { continue; }
             let r = CANCHAS[k].5 * 1.15; let p = lm::zona_a_mundo(ZONA, c.b[0], c.b[1], c.b[2]);
+            if self.can.bolas { let g = self.can.giro[k]; let (sy, cy) = g[0].sin_cos(); let (sx, cx) = g[1].sin_cos(); let r = CANCHAS[k].5;
+                let mm = [cy * r, 0.0, -sy * r, 0.0, sy * sx * r, cx * r, cy * sx * r, 0.0, sy * cx * r, -sx * r, cy * cx * r, 0.0, p[0], p[1], p[2], 1.0];
+                items.push(jxmotor::escena::ItemDin { m: BOLA_MALLA, s0: 0, sn: 24 * 14 * 6, mat: BOLA_MAT[k], mm, esf: [p[0], p[1], p[2], r], fl: 0, h: vec![] }); continue; }
             let mat = [vista::TUBO_MAT, vista::TUBO_AMBAR, vista::TUBO_AMARILLO, vista::TUBO_AZUL][k];
             vista::tramo([p[0] - r, p[1], p[2]], [p[0] + r, p[1], p[2]], r * 0.75, mat, items);
             vista::tramo([p[0], p[1] - r, p[2]], [p[0], p[1] + r, p[2]], r * 0.75, mat, items);
