@@ -31,6 +31,8 @@ document.body.appendChild(pan);
 const $ = (id) => document.getElementById(id), est = (s) => { $('est').textContent = s; }, barra = (k) => { $('barra').firstElementChild.style.width = (k * 100).toFixed(1) + '%'; };
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 let archivo = null, ocupado = false, parar = false, blob = null;
+// los efectos (pasos, Mateo, golpes, impactos, llaves, viento): hechos aparte, sin voces; se mezclan solos con la canción
+const sfxDatos = fetch('sfx.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
 $('aud').onchange = (e) => { archivo = e.target.files[0] || null; $('audn').textContent = archivo ? 'Canción: ' + archivo.name : 'Canción: ninguna'; };
 
 // esperar al guion (window.listo lo pone guion.js cuando cargó todo)
@@ -43,14 +45,16 @@ $('aud').onchange = (e) => { archivo = e.target.files[0] || null; $('audn').text
 // ---------- ver en vivo (con la canción si la elegiste) ----------
 $('ver').onclick = async () => {
   if (ocupado) { parar = true; return; } ocupado = true; parar = false; $('ver').textContent = 'Parar'; $('ren').disabled = true;
-  let a = null; if (archivo) { a = new Audio(URL.createObjectURL(archivo)); a.currentTime = T0; try { await a.play(); } catch (e) { a = null; } }
+  let a = null, fx = new Audio('sfx.mp3'); fx.volume = 0.9; fx.currentTime = T0;
+  if (archivo) { a = new Audio(URL.createObjectURL(archivo)); a.volume = 0.85; a.currentTime = T0; try { await a.play(); } catch (e) { a = null; } }
+  try { await fx.play(); if (!a) a = fx; } catch (e) { fx = null; }
   const ini = performance.now(); let n = 0, tf = ini;
   await new Promise((fin) => { const paso = () => {
     const t = a ? a.currentTime : T0 + (performance.now() - ini) / 1000;
     if (parar || t >= T1) return fin(); window.cuadro(t, true); n++;
     const ah = performance.now(); if (ah - tf > 1000) { est('En vivo · ' + t.toFixed(1) + ' s · ' + Math.round(n * 1000 / (ah - tf)) + ' fps'); n = 0; tf = ah; }
     barra((t - T0) / (T1 - T0)); requestAnimationFrame(paso); }; requestAnimationFrame(paso); });
-  if (a) { a.pause(); URL.revokeObjectURL(a.src); }
+  if (fx) fx.pause(); if (a && a !== fx) { a.pause(); URL.revokeObjectURL(a.src); }
   ocupado = false; $('ver').textContent = 'Ver en vivo'; $('ren').disabled = false; est('Listo.');
 };
 
@@ -66,9 +70,14 @@ async function codecAudio() {
     try { if ((await AudioEncoder.isConfigSupported(cfg)).supported) return { m, cfg }; } catch (e) { /* sigue */ } }
   return null;
 }
-async function cancion() {
-  const ac = new (window.AudioContext || window.webkitAudioContext)(); const dec = await ac.decodeAudioData(await archivo.arrayBuffer()); ac.close();
-  const n = Math.ceil((T1 - T0) * 48000), off = new OfflineAudioContext(2, n, 48000), src = off.createBufferSource(); src.buffer = dec; src.connect(off.destination); src.start(0, T0);
+async function mezcla() {   // canción (si la elegiste) + efectos, con un limitador para que no sature
+  const ac = new (window.AudioContext || window.webkitAudioContext)(), pistas = [];
+  if (archivo) { try { pistas.push([await ac.decodeAudioData(await archivo.arrayBuffer()), 0.85]); } catch (e) { est('No pude leer esa canción; sigo con los efectos.'); await espera(1500); } }
+  const fx = await sfxDatos; if (fx) { try { pistas.push([await ac.decodeAudioData(fx.slice(0)), 0.9]); } catch (e) { /* sin efectos */ } }
+  ac.close(); if (!pistas.length) return null;
+  const n = Math.ceil((T1 - T0) * 48000), off = new OfflineAudioContext(2, n, 48000), lim = off.createDynamicsCompressor();
+  lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; lim.connect(off.destination);
+  for (const [b, g] of pistas) { const src = off.createBufferSource(), v = off.createGain(); src.buffer = b; v.gain.value = g; src.connect(v).connect(lim); src.start(0, T0); }
   return off.startRendering();
 }
 
@@ -81,7 +90,7 @@ $('ren').onclick = async () => {
     let vw = W, vh = H, v = await codecVideo(W, H); if (!v) { vw = 720; vh = 1280; v = await codecVideo(vw, vh); }
     if (!v) throw new Error('el celu no tiene codificador de video para esto');
     let pcm = null, au = null;
-    if (archivo) { est('Preparando la canción…'); au = await codecAudio(); if (au) { try { pcm = await cancion(); } catch (e) { pcm = null; est('No pude leer esa canción; sigo sin audio.'); await espera(1500); } } }
+    est('Preparando el audio…'); au = await codecAudio(); if (au) { try { pcm = await mezcla(); } catch (e) { pcm = null; } }
     const target = new ArrayBufferTarget(); let error = null;
     const muxer = new Muxer({ target, fastStart: 'in-memory', firstTimestampBehavior: 'offset',
       video: { codec: v.m, width: vw, height: vh, frameRate: FPS }, audio: pcm ? { codec: au.m, numberOfChannels: 2, sampleRate: 48000 } : undefined });
@@ -105,7 +114,7 @@ $('ren').onclick = async () => {
     await ve.flush(); ve.close(); if (error) throw error; muxer.finalize();
     blob = new Blob([target.buffer], { type: 'video/mp4' });
     $('bajar').href = URL.createObjectURL(blob); $('fin').hidden = false;
-    est(`Listo: ${(blob.size / 1048576).toFixed(1)} MB, ${vw}×${vh}, ${pcm ? 'con' : 'sin'} canción, en ${Math.round((performance.now() - ini) / 1000)} s. Guardalo abajo.`);
+    est(`Listo: ${(blob.size / 1048576).toFixed(1)} MB, ${vw}×${vh}, ${pcm ? (archivo ? 'con canción y efectos' : 'con efectos, sin canción') : 'sin audio'}, en ${Math.round((performance.now() - ini) / 1000)} s. Guardalo abajo.`);
   } catch (e) { est(String(e && e.message || e) === 'cancelado' ? 'Cancelado.' : 'Error: ' + (e && e.message || e)); }
   try { lock && lock.release(); } catch (e) { /* nada */ }
   ocupado = false; $('ren').textContent = 'Renderizar MP4'; $('ver').disabled = false;
