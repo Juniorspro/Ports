@@ -1368,9 +1368,8 @@ impl Motor {
     /// a la vista y cerca hay algo opaco que lo cruza
     fn piso_reflejo(&self) -> Option<f32> {
         let c = self.c.as_ref()?; let y = c.suelo_y.filter(|&y| (0.2..25.0).contains(&(c.pos[1] - y)))?;
-        let pl = mat::planos(&c.vp); let cp = c.pos;
-        self.opacos.iter().any(|&i| { let e = self.items[i].esf;
-            e[3] > 0.0 && (e[1] - y).abs() < e[3] && ((e[0] - cp[0]).powi(2) + (e[2] - cp[2]).powi(2)).sqrt() - e[3] < 50.0 && mat::esfera_dentro(&pl, &e) }).then_some(y)
+        // (si el piso se ve en la pantalla, refleja: mire para donde mire —antes hacía falta algo cerca a la vista que lo cruzara—)
+        mat::plano_y_a_la_vista(&c.vp, c.pos, y, 60.0).then_some(y)
     }
     pub fn resumen(&self) -> String {
         format!("mapa {} · {} mallas · {} texturas · {} luces horneadas · {} materiales · {:.1} MB en la placa · {} cosas en el cuadro ({} opacas, {} transparentes)",

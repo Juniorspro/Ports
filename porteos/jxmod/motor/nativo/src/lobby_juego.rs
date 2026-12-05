@@ -79,7 +79,7 @@ fn usables() -> Vec<([f32; 3], &'static str, &'static str)> {
         v.push((lm::zona_a_mundo(1, if u < 0.0 { -5.5 } else { 5.5 }, vm + dv, 0.0), "Cancha", txt)); }
     v.push((lm::zona_a_mundo(2, lm::PILAR_VIDEO.0, lm::PILAR_VIDEO.1, -10.4), "Poner video", "Cine: elegí un video de YouTube para la pantalla"));
     v.push((lm::zona_a_mundo(2, 62.0, 222.0 - 12.0, 0.0), "Pintar", "Casa de arte: pintar en un caballete o competir"));
-    v.push((lm::zona_a_mundo(2, 92.0, 222.0 + 4.0, 0.0), "Tocar", "Música: guitarra, bajo, piano y batería"));
+    v.push((lm::zona_a_mundo(2, 92.0, 223.6, 0.45), "Tocar", "Música: guitarra, bajo, piano y batería"));
     v.push((lm::zona_a_mundo(2, -70.0 + 20.0, 322.0, 0.0), "Autitos", "Autitos chocones: 5 minutos por vuelta"));
     v
 }

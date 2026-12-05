@@ -88,6 +88,12 @@ fn main() {
         if medir_ab.get() { let k = b as usize; let mut tt = ab_t.get(); tt[k] += ms; ab_t.set(tt); let mut nn = ab_n.get(); nn[k] += 1; ab_n.set(nn); }
         ms };
     for _ in 0..90 { paso(&mut j, &mut m); }
+    // (JXM_FOTOS=x,y,z,giro,incl;…: una foto por vista —JXM_FOTO es el prefijo— y termina; JXM_SIN_UI: sin la interfaz)
+    if let Ok(t) = std::env::var("JXM_FOTOS") { let pre = std::env::var("JXM_FOTO").unwrap_or("foto".into()); if std::env::var_os("JXM_SIN_UI").is_some() { j.aj.sin_ui = true; } let instr: Vec<u8> = std::env::var("JXM_INSTR").map(|x| x.split(',').filter_map(|y| y.trim().parse().ok()).collect()).unwrap_or_default();
+        for (k, vs) in t.split(';').enumerate() { let v: Vec<f32> = vs.split(',').filter_map(|x| x.trim().parse().ok()).collect(); if v.len() < 5 { continue; }
+            if let Some(&i) = instr.get(k) { j.zs_probar_instr(i); }
+            j.poner_ojos([v[0], v[1], v[2]], v[3].to_radians(), v[4].to_radians()); for _ in 0..12 { paso(&mut j, &mut m); } guardar(&mut m, w, h, &format!("{pre}{k}.png")); }
+        return; }
     let mut ojos = [j.jug.pos[0], j.jug.pos[1] + 0.72, j.jug.pos[2]];
     let seguido = std::env::var_os("JXM_SEGUIDO").is_some(); let mut seg: Vec<f64> = vec![];
     // (JXM_AGUA=1: mirando el agua del mapa desde su orilla, un poco arriba)

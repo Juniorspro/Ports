@@ -138,6 +138,8 @@ fn sintetizar(i: u8, n: u8) -> Vec<f32> {
 
 impl Juego {
     fn zs_ok(&self) -> bool { self.en_lobby() }
+    /// (para las fotos de prueba) abrir el panel de un instrumento
+    pub fn zs_probar_instr(&mut self, i: u8) { if i >= 9 { self.zs_lienzos(); self.zs.mio = Some(0); self.zs.instr = None; } else { self.zs.instr = Some(Some(i)); } }
     fn zs_lienzos(&mut self) { if self.zs.lienzos.len() != 8 { self.zs.lienzos = (0..8).map(|_| Lienzo::default()).collect(); } if self.zs.color == 0 { self.zs.color = 1; } }
     pub(super) fn zs_publicar(&mut self, d: Value) { if self.en_red.en_sala() { self.en_red.red.publicar("a", &d.to_string(), false); } }
     fn zs_yo(&self) -> String { self.en_red.red.id.clone() }
@@ -243,8 +245,8 @@ impl Juego {
         let Some(Some(i)) = self.zs.instr else { return vec![] };
         let (x0, y0, w, h) = (wf * 0.08, hf * 0.455, wf * 0.84, hf * 0.39);
         match i {
-            0 => (0..8).map(|k| { let (c, f) = (k % 4, k / 4); ([x0 + c as f32 * w / 4.0 + 4.0, y0 + f as f32 * h / 2.0 + 4.0, w / 4.0 - 8.0, h / 2.0 - 8.0], k as u8, ACORDES[k].0.to_string(), false) }).collect(),
-            1 => (0..12).map(|k| { let (c, f) = (k % 6, k / 6); ([x0 + c as f32 * w / 6.0 + 4.0, y0 + f as f32 * h / 2.0 + 4.0, w / 6.0 - 8.0, h / 2.0 - 8.0], k as u8, NOTAS[k].to_string(), false) }).collect(),
+            0 => { let (x0, w) = (x0 + w * 0.22, w * 0.78); (0..8).map(|k| { let (c, f) = (k % 4, k / 4); ([x0 + c as f32 * w / 4.0 + 4.0, y0 + f as f32 * h / 2.0 + 4.0, w / 4.0 - 8.0, h / 2.0 - 8.0], k as u8, ACORDES[k].0.to_string(), false) }).collect() }
+            1 => { let (x0, w) = (x0 + w * 0.22, w * 0.78); (0..12).map(|k| { let (c, f) = (k % 6, k / 6); ([x0 + c as f32 * w / 6.0 + 4.0, y0 + f as f32 * h / 2.0 + 4.0, w / 6.0 - 8.0, h / 2.0 - 8.0], k as u8, NOTAS[k].to_string(), false) }).collect() }
             2 => { let blancas = [0u8, 2, 4, 5, 7, 9, 11]; let kw = w / 14.0; let mut v = vec![];
                 for o in 0..2 { for (b, &s) in blancas.iter().enumerate() { let x = x0 + (o * 7 + b) as f32 * kw; v.push(([x + 1.5, y0, kw - 3.0, h], 60 + o as u8 * 12 + s, if s == 0 { format!("Do{}", 4 + o) } else { String::new() }, false)); } }
                 for o in 0..2 { for (b, s) in [(0usize, 1u8), (1, 3), (3, 6), (4, 8), (5, 10)] { let x = x0 + (o * 7 + b) as f32 * kw + kw * 0.68; v.push(([x, y0, kw * 0.64, h * 0.6], 60 + o as u8 * 12 + s, String::new(), true)); } }
@@ -290,7 +292,7 @@ impl Juego {
         false
     }
     /// los botones de los efectos del sonido
-    fn zs_geo_fx(wf: f32, hf: f32) -> Vec<[f32; 4]> { let h = hf * 0.045; let w = (wf * 0.8 / 6.0).min(h * 4.4); let g = w * 0.08; let x0 = (wf - (w * 6.0 + g * 5.0)) / 2.0; (0..6).map(|k| [x0 + k as f32 * (w + g), hf * 0.39, w, h]).collect() }
+    fn zs_geo_fx(wf: f32, hf: f32) -> Vec<[f32; 4]> { let h = hf * 0.045; let w = (wf * 0.8 / 6.0).min(h * 4.4); let g = w * 0.08; let x0 = (wf - (w * 6.0 + g * 5.0)) / 2.0; (0..6).map(|k| [x0 + k as f32 * (w + g), hf * 0.372, w, h]).collect() }
     /// el instrumento decorado: el piano laqueado con su paño rojo, el diapasón con trastes y cuerdas que vibran, la batería
     /// con parches y platillos dorados; lo tocado se hunde y brilla, sale una onda y suben notitas
     fn zs_hud_instr(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32, i: u8) {
@@ -301,26 +303,64 @@ impl Juego {
         for (k, r) in Self::zs_geo_fx(wf, hf).iter().enumerate() { let on = self.zs.fx == k as u8; l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.5, if on { oro } else { [0.04, 0.12, 0.3, 0.85] });
             let t = r[3] * 0.5; let s = FX[k]; l.texto(u, r[0] + (r[2] - l.ancho(t, s)) / 2.0, r[1] + (r[3] - t) / 2.0 - t * 0.1, t, if on { [0.15, 0.08, 0.0, 1.0] } else { bl }, s); }
         match i {
-            2 => { // (el piano: caja laqueada, paño rojo y filete dorado; teclas con sombra, las negras con brillo)
-                l.caja(u, x0 - 14.0, y0 - 22.0, w + 28.0, h + 34.0, 14.0, [0.05, 0.04, 0.06, 1.0]); l.rect(u, x0 - 8.0, y0 - 16.0, w + 16.0, 3.0, [0.95, 0.78, 0.35, 0.9]);
-                l.rect(u, x0, y0 - 9.0, w, 9.0, [0.62, 0.05, 0.08, 1.0]); l.rect(u, x0 - 10.0, y0 - 20.0, w * 0.3, 2.0, [1.0, 1.0, 1.0, 0.15]);
+            2 => { // (el piano: caja laqueada negra con brillo y filete dorado, la marca, el paño rojo; teclas con degradé, labio y sombra;
+                   // las negras con bisel; los nombres de las notas abajo; lo tocado se hunde y se ilumina)
+                let (cx0, cy0, cw, ch) = (x0 - 16.0, y0 - 22.0, w + 32.0, h + 34.0);
+                l.caja(u, cx0 + 5.0, cy0 + 7.0, cw, ch, 16.0, [0.0, 0.0, 0.0, 0.45]); l.caja(u, cx0, cy0, cw, ch, 16.0, [0.02, 0.02, 0.03, 1.0]);
+                l.rect4(u, cx0 + 10.0, cy0 + 3.0, cw - 20.0, 12.0, [[1.0, 1.0, 1.0, 0.22], [1.0, 1.0, 1.0, 0.22], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]]);
+                l.rect(u, cx0 + 8.0, cy0 + 13.5, cw - 16.0, 1.5, [0.95, 0.78, 0.35, 0.95]);
+                let tm = 11.0f32; let mk = "JXM"; l.texto(u, cx0 + (cw - l.ancho(tm, mk)) / 2.0, cy0 + 1.5, tm, [0.98, 0.82, 0.4, 1.0], mk);
+                l.rect4(u, x0, y0 - 7.0, w, 7.0, [[0.7, 0.06, 0.1, 1.0], [0.7, 0.06, 0.1, 1.0], [0.45, 0.02, 0.05, 1.0], [0.45, 0.02, 0.05, 1.0]]);
+                let nombres = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"]; let mut nb = 0usize;
                 for (r, n, s, negra) in tk.iter().filter(|k| !k.3).chain(tk.iter().filter(|k| k.3)) { let e = edad(*n); let p = e < 0.25; let hund = if p { 3.0 * (1.0 - e / 0.25) } else { 0.0 };
-                    if *negra { l.caja(u, r[0] + 2.0, r[1] + 3.0, r[2], r[3], r[2] * 0.15, [0.0, 0.0, 0.0, 0.4]); l.caja(u, r[0], r[1] + hund, r[2], r[3], r[2] * 0.15, if p { [0.25, 0.55, 1.0, 1.0] } else { [0.06, 0.06, 0.08, 1.0] });
-                        l.caja(u, r[0] + r[2] * 0.2, r[1] + hund + r[3] * 0.05, r[2] * 0.6, r[3] * 0.55, r[2] * 0.2, [1.0, 1.0, 1.0, 0.12]); }
-                    else { l.caja(u, r[0], r[1] + hund, r[2], r[3], r[2] * 0.12, if p { [0.72, 0.86, 1.0, 1.0] } else { [0.97, 0.97, 0.95, 1.0] }); l.rect(u, r[0] + 2.0, r[1] + hund + r[3] * 0.9, r[2] - 4.0, r[3] * 0.08, [0.0, 0.0, 0.1, 0.12]);
-                        if !s.is_empty() { let t = (r[3] * 0.08).min(r[2] * 0.36); l.texto(u, r[0] + (r[2] - l.ancho(t, s)) / 2.0, r[1] + r[3] - t * 2.2, t, [0.25, 0.25, 0.32, 1.0], s); } } } }
-            0 | 1 => { // (el diapasón: madera, trastes, marcas y las cuerdas que vibran al tocar)
-                l.caja(u, x0 - 10.0, y0 - 10.0, w + 20.0, h + 20.0, 12.0, [0.24, 0.12, 0.06, 1.0]); l.rect(u, x0 - 10.0, y0 - 10.0, 10.0, h + 20.0, [0.92, 0.88, 0.78, 1.0]);
-                let col = if i == 0 { 4 } else { 6 }; for k in 1..col { l.rect(u, x0 + w * k as f32 / col as f32 - 2.0, y0 - 8.0, 4.0, h + 16.0, [0.78, 0.78, 0.82, 1.0]); }
-                for k in 0..col { l.disco(u, x0 + w * (k as f32 + 0.5) / col as f32, y0 + h / 2.0, 6.0, [0.9, 0.88, 0.82, 0.5]); }
-                let nc = if i == 0 { 6 } else { 4 }; let ult = self.zs.pulso.iter().filter(|p| p.0 as u8 == i).map(|p| ahora - p.2).fold(9.0f32, f32::min); let amp = if ult < 0.8 { 5.0 * (1.0 - ult / 0.8) } else { 0.0 };
-                for c in 0..nc { let yc = y0 + h * (c as f32 + 0.5) / nc as f32; let g = 1.5 + c as f32 * 0.5; let n = 40;
-                    for s in 0..n { let xa = x0 + w * s as f32 / n as f32; let off = (s as f32 * 0.9 + ahora * 70.0 + c as f32).sin() * amp * (std::f32::consts::PI * s as f32 / n as f32).sin();
-                        l.rect(u, xa, yc + off - g / 2.0, w / n as f32 + 1.0, g, [0.85, 0.82, 0.7, 0.95]); } }
-                for (r0, n, s, _) in &tk { let e = edad(*n); let p = e < 0.25; let c = if p { oro } else if i == 0 { [0.85, 0.4, 0.1, 0.92] } else { [0.15, 0.4, 0.75, 0.92] };
-                    let r = [r0[0] + r0[2] * 0.14, r0[1] + r0[3] * 0.2, r0[2] * 0.72, r0[3] * 0.6];
-                    l.caja(u, r[0] + 3.0, r[1] + 4.0, r[2], r[3], r[3] * 0.3, [0.0, 0.0, 0.0, 0.35]); l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.3, c); l.caja(u, r[0] + r[2] * 0.08, r[1] + r[3] * 0.08, r[2] * 0.84, r[3] * 0.34, r[3] * 0.2, [1.0, 1.0, 1.0, 0.22]);
-                    let t = (r[3] * 0.3).min(r[2] * 0.3); adornos::titulo(l, u, r[0] + r[2] / 2.0, r[1] + (r[3] - t) / 2.0, t, bl, s); } }
+                    if *negra {
+                        l.caja(u, r[0] + 3.0, r[1] + 2.0, r[2], r[3] + 3.0, r[2] * 0.18, [0.0, 0.0, 0.0, 0.35]);
+                        let (a, b) = if p { ([0.35, 0.65, 1.0, 1.0], [0.15, 0.35, 0.85, 1.0]) } else { ([0.2, 0.2, 0.24, 1.0], [0.02, 0.02, 0.03, 1.0]) };
+                        l.rect4(u, r[0], r[1] + hund, r[2], r[3], [a, a, b, b]); l.rect(u, r[0] + r[2] * 0.12, r[1] + hund + r[3] * 0.82, r[2] * 0.76, r[3] * 0.12, [1.0, 1.0, 1.0, 0.16]);
+                        l.rect(u, r[0] + r[2] * 0.15, r[1] + hund, r[2] * 0.12, r[3] * 0.78, [1.0, 1.0, 1.0, 0.08]); }
+                    else {
+                        let (a, b) = if p { ([0.8, 0.9, 1.0, 1.0], [0.55, 0.75, 1.0, 1.0]) } else { ([0.86, 0.86, 0.84, 1.0], [1.0, 1.0, 0.97, 1.0]) };
+                        l.rect4(u, r[0], r[1] + hund, r[2], r[3] - 6.0, [a, a, b, b]); l.caja(u, r[0], r[1] + hund + r[3] - 10.0, r[2], 10.0, 4.0, if p { [0.5, 0.7, 1.0, 1.0] } else { [0.8, 0.79, 0.74, 1.0] });
+                        l.rect(u, r[0] + r[2] - 1.5, r[1] + hund, 1.5, r[3] - 6.0, [0.0, 0.0, 0.0, 0.18]);
+                        let t = (r[3] * 0.075).min(r[2] * 0.34); let nom = if s.is_empty() { nombres[nb % 7].to_string() } else { s.clone() }; nb += 1;
+                        l.texto(u, r[0] + (r[2] - l.ancho(t, &nom)) / 2.0, r[1] + hund + r[3] - t * 2.6, t, if s.is_empty() { [0.45, 0.45, 0.52, 1.0] } else { [0.75, 0.1, 0.15, 1.0] }, &nom);
+                        if p { l.disco(u, r[0] + r[2] / 2.0, r[1] + r[3] * 0.55, r[2] * 0.9, [0.5, 0.75, 1.0, 0.25 * (1.0 - e / 0.25)]); } } }
+                l.rect4(u, x0, y0, w, 10.0, [[0.0, 0.0, 0.0, 0.35], [0.0, 0.0, 0.0, 0.35], [0.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 0.0]]); }
+            0 | 1 => { // (la guitarra —o el bajo— entera: el cuerpo de madera a la izquierda con su brillo, la boca y la roseta —o las
+                       // pastillas—, el puente; el diapasón con trastes y marcas, la cejilla y las clavijas a la derecha; las cuerdas de
+                       // punta a punta que vibran al tocar; los acordes en púas con su diagrama)
+                let (bx, bw) = (x0 + w * 0.22, w * 0.78); let (r1, r2) = (h * 0.5, h * 0.4); let (cx, cy) = (x0 + r1 * 0.85, y0 + h / 2.0);
+                let (mad, mad2, borde) = if i == 0 { ([0.84, 0.56, 0.26, 1.0], [1.0, 0.82, 0.52, 0.5], [0.32, 0.14, 0.05, 1.0]) } else { ([0.1, 0.28, 0.72, 1.0], [0.45, 0.65, 1.0, 0.45], [0.04, 0.06, 0.18, 1.0]) };
+                l.disco(u, cx + 6.0, cy + 9.0, r1, [0.0, 0.0, 0.0, 0.35]); l.disco(u, cx + r1 * 0.75 + 6.0, cy + 9.0, r2, [0.0, 0.0, 0.0, 0.35]);
+                l.disco(u, cx, cy, r1 + 4.0, borde); l.disco(u, cx + r1 * 0.75, cy, r2 + 4.0, borde); l.disco(u, cx, cy, r1, mad); l.disco(u, cx + r1 * 0.75, cy, r2, mad);
+                l.disco(u, cx - r1 * 0.2, cy - r1 * 0.3, r1 * 0.55, mad2); l.disco(u, cx + r1 * 0.8, cy - r2 * 0.35, r2 * 0.4, mad2);
+                if i == 0 { let hx = cx + r1 * 0.38; l.disco(u, hx, cy, h * 0.17, [0.95, 0.8, 0.35, 1.0]); l.anillo(u, hx, cy, h * 0.155, [0.4, 0.2, 0.05, 1.0]); l.disco(u, hx, cy, h * 0.135, [0.07, 0.04, 0.02, 1.0]); }
+                else { for k in 0..2 { l.caja(u, cx + r1 * (0.05 + k as f32 * 0.32), cy - h * 0.3, h * 0.09, h * 0.6, 4.0, [0.04, 0.04, 0.06, 1.0]); } }
+                let pu = cx - r1 * 0.48; l.caja(u, pu - h * 0.05, cy - h * 0.34, h * 0.1, h * 0.68, 5.0, [0.18, 0.08, 0.03, 1.0]);
+                l.caja(u, bx - 10.0, y0 - 10.0, bw + 20.0, h + 20.0, 12.0, [0.2, 0.1, 0.05, 1.0]); l.rect4(u, bx - 10.0, y0 - 10.0, bw + 20.0, 10.0, [[1.0, 1.0, 1.0, 0.12], [1.0, 1.0, 1.0, 0.12], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]]);
+                let col = if i == 0 { 4 } else { 6 }; for k in 1..col { l.rect(u, bx + bw * k as f32 / col as f32 - 2.0, y0 - 8.0, 4.0, h + 16.0, [0.82, 0.82, 0.86, 1.0]); }
+                for k in 0..col { l.disco(u, bx + bw * (k as f32 + 0.5) / col as f32, y0 + h / 2.0, 6.0, [0.95, 0.93, 0.85, 0.6]); }
+                l.rect(u, bx + bw + 4.0, y0 - 10.0, 8.0, h + 20.0, [0.94, 0.9, 0.8, 1.0]);
+                let nc = if i == 0 { 6 } else { 4 };
+                for c in 0..nc { let yc = y0 + h * (c as f32 + 0.5) / nc as f32; l.disco(u, bx + bw + 24.0, yc, 7.0, [0.85, 0.85, 0.9, 1.0]); l.disco(u, bx + bw + 24.0, yc, 3.5, [0.5, 0.5, 0.55, 1.0]); }
+                let ult = self.zs.pulso.iter().filter(|p| p.0 as u8 == i).map(|p| ahora - p.2).fold(9.0f32, f32::min); let amp = if ult < 0.8 { 5.0 * (1.0 - ult / 0.8) } else { 0.0 };
+                for c in 0..nc { let yc = y0 + h * (c as f32 + 0.5) / nc as f32; let g = 1.5 + c as f32 * 0.5; let n = 48; let (sx, sw) = (pu, bx + bw + 8.0 - pu);
+                    let yb = cy + (yc - cy) * 0.55;
+                    for s in 0..n { let t = s as f32 / n as f32; let xa = sx + sw * t; let off = (s as f32 * 0.9 + ahora * 70.0 + c as f32).sin() * amp * (std::f32::consts::PI * t).sin();
+                        let yy = if xa < bx { yb + (yc - yb) * ((xa - sx) / (bx - sx)).clamp(0.0, 1.0) } else { yc };
+                        l.rect(u, xa, yy + off - g / 2.0, sw / n as f32 + 1.0, g, [0.9, 0.86, 0.74, 0.95]); } }
+                let dedos: [[i8; 6]; 8] = [[-1, 3, 2, 0, 1, 0], [-1, -1, 0, 2, 3, 2], [0, 2, 2, 1, 0, 0], [1, 3, 3, 2, 1, 1], [3, 2, 0, 0, 0, 3], [-1, 0, 2, 2, 2, 0], [-1, 0, 2, 2, 1, 0], [0, 2, 2, 0, 0, 0]];
+                for (r0, n, s, _) in &tk { let e = edad(*n); let p = e < 0.25; let c = if p { oro } else if i == 0 { [0.93, 0.5, 0.12, 0.96] } else { [0.18, 0.45, 0.85, 0.96] };
+                    let r = [r0[0] + r0[2] * 0.08, r0[1] + r0[3] * 0.14, r0[2] * 0.84, r0[3] * 0.72];
+                    l.caja(u, r[0] + 3.0, r[1] + 4.0, r[2], r[3], r[3] * 0.42, [0.0, 0.0, 0.0, 0.38]); l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.42, c);
+                    l.caja(u, r[0] + r[2] * 0.06, r[1] + r[3] * 0.08, r[2] * 0.88, r[3] * 0.36, r[3] * 0.2, [1.0, 1.0, 1.0, 0.24]);
+                    if i == 0 { let d = dedos[*n as usize % 8]; let (dx, dy, dw, dh) = (r[0] + r[2] * 0.6, r[1] + r[3] * 0.16, r[2] * 0.3, r[3] * 0.68);
+                        l.rect(u, dx, dy, dw, 2.5, [1.0, 1.0, 1.0, 0.95]); for f in 1..4 { l.rect(u, dx, dy + dh * f as f32 / 3.0, dw, 1.0, [1.0, 1.0, 1.0, 0.6]); }
+                        for k in 0..6 { let x = dx + dw * k as f32 / 5.0; l.rect(u, x - 0.6, dy, 1.2, dh, [1.0, 1.0, 1.0, 0.75]);
+                            match d[k] { -1 => { l.texto(u, x - dh * 0.07, dy - dh * 0.24, dh * 0.18, [1.0, 1.0, 1.0, 0.8], "x"); } 0 => l.anillo(u, x, dy - dh * 0.1, dh * 0.065, [1.0, 1.0, 1.0, 0.9]),
+                                f => l.disco(u, x, dy + dh * (f as f32 - 0.5) / 3.0, dh * 0.085, [0.12, 0.06, 0.02, 1.0]) }; } }
+                    let t = (r[3] * 0.32).min(r[2] * if i == 0 { 0.2 } else { 0.3 }); let xc = if i == 0 { r[0] + r[2] * 0.3 } else { r[0] + r[2] / 2.0 };
+                    adornos::titulo(l, u, xc, r[1] + (r[3] - t) / 2.0, t, bl, s); } }
             _ => { // (la batería: tambores con aro de metal y parche; hi-hat y platillo dorados con surcos)
                 l.caja(u, x0 - 10.0, y0 - 10.0, w + 20.0, h + 20.0, 14.0, [0.08, 0.06, 0.12, 0.9]);
                 for (r, n, s, _) in &tk { let e = edad(*n); let (cx, cy) = (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0); let k = if e < 0.15 { 1.0 + 0.08 * (1.0 - e / 0.15) } else { 1.0 }; let rad = r[2].min(r[3]) * 0.47 * k;

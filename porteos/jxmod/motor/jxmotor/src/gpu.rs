@@ -1979,10 +1979,8 @@ impl Motor {
     /// el reflejo se apagaba al mirar para otro lado)
     fn piso_liso(&self) -> Option<f32> {
         let c = self.c.as_ref()?; let y = c.suelo_y.filter(|&y| (0.2..25.0).contains(&(c.pos[1] - y)))?;
-        let pl = mat::planos(&c.vp); let cp = c.pos;
-        self.opacos.iter().any(|&i| { let it = &self.items[i]; let e = it.esf;
-            e[3] > 0.0 && (e[1] - y).abs() < e[3]
-                && ((e[0] - cp[0]).powi(2) + (e[2] - cp[2]).powi(2)).sqrt() - e[3] < 50.0 && mat::esfera_dentro(&pl, &e) }).then_some(y)
+        // (si el piso se ve en la pantalla, refleja: mire para donde mire —antes hacía falta algo cerca a la vista que lo cruzara—)
+        mat::plano_y_a_la_vista(&c.vp, c.pos, y, 60.0).then_some(y)
     }
     /// el reflejo: del agua (sólo donde está en la pantalla) o, con `piso`, del piso (toda la pantalla; el piso mismo no se
     /// refleja: el corte va 3 cm más arriba)
@@ -1999,7 +1997,10 @@ impl Motor {
         let ay = if piso { ay + 0.03 } else { ay };
         // (lo que está entero debajo del agua no se refleja)
         // (el arma en primera persona no se refleja: está pegada a la cámara)
-        let lista: Vec<usize> = self.recortar(&vp, false).into_iter().filter(|&i| { let e = self.items[i].esf; self.items[i].fl & FL_ARMA == 0 && e[1] + e[3] > ay - 0.05 && mat::esfera_dentro(&pl, &e) }).collect();
+        // (en el del piso —borroso y a un tercio— lo que se ve chiquito no se nota: afuera; menos dibujos)
+        let cpos = self.c.as_ref().unwrap().pos;
+        let chico = |e: &[f32; 4]| piso && e[3] >= 0.0 && e[3] < 0.018 * ((e[0] - cpos[0]).powi(2) + (e[1] - cpos[1]).powi(2) + (e[2] - cpos[2]).powi(2)).sqrt();
+        let lista: Vec<usize> = self.recortar(&vp, false).into_iter().filter(|&i| { let e = self.items[i].esf; self.items[i].fl & FL_ARMA == 0 && e[1] + e[3] > ay - 0.05 && !chico(&e) && mat::esfera_dentro(&pl, &e) }).collect();
         { let gl = &self.gl; let d = self.reflejo.as_ref().unwrap(); gl.bind_framebuffer(glow::FRAMEBUFFER, Some(d.fb)); gl.viewport(0, 0, d.w, d.h);
           let (sx0, sy0) = (((r0[0] * 0.5 + 0.5) * d.w as f32).floor() as i32, ((r0[1] * 0.5 + 0.5) * d.h as f32).floor() as i32);
           let (sx1, sy1) = (((r1[0] * 0.5 + 0.5) * d.w as f32).ceil() as i32, ((r1[1] * 0.5 + 0.5) * d.h as f32).ceil() as i32);

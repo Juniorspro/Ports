@@ -58,6 +58,20 @@ pub fn planos(m: &M4) -> [[f32; 4]; 6] {
     }
     p
 }
+/// si desde `cam` (arriba del plano y = h) se ve ese plano a menos de `lejos` metros: alguna esquina o el medio de abajo de la
+/// pantalla mira para abajo y lo toca cerca. Es lo que decide el reflejo del piso: antes dependía de que hubiera algo cerca a
+/// la vista cruzando el piso, y al girar para un lado vacío el reflejo se apagaba entero
+pub fn plano_y_a_la_vista(vp: &M4, cam: [f32; 3], h: f32, lejos: f32) -> bool {
+    let alto = cam[1] - h; if alto <= 0.0 { return false; }
+    let iv = inv(vp);
+    [[-1.0f32, -1.0], [1.0, -1.0], [0.0, -1.0], [-1.0, 1.0], [1.0, 1.0]].iter().any(|&[x, y]| {
+        let q = |r: usize| iv[r] * x + iv[4 + r] * y + iv[12 + r];
+        let w = q(3); if w.abs() < 1e-9 { return false; }
+        let d = [q(0) / w - cam[0], q(1) / w - cam[1], q(2) / w - cam[2]];
+        let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1e-9); let dy = d[1] / l;
+        dy < -0.02 && alto / -dy < lejos
+    })
+}
 /// si una esfera (centro y radio; radio negativo = sin esfera) toca lo que se ve
 pub fn esfera_dentro(p: &[[f32; 4]; 6], e: &[f32; 4]) -> bool {
     if e[3] < 0.0 { return true; }

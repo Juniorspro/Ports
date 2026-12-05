@@ -2203,10 +2203,10 @@ impl Motor {
         // (y sólo si cerca y a la vista hay algo que cruza esa altura; fuera de Definitivo, algo liso —las baldosas, el metal, lo
         // que en Source tiene $envmap o $phong—: en un piso áspero no se vería y no se gasta. En Definitivo todo piso refleja
         // —borroso si es áspero—: si no, el reflejo se apagaba al mirar para donde no había nada liso)
-        let piso = piso.filter(|&y| { let pl = mat::planos(&c.vp); let cp = c.pos;
+        let piso = piso.filter(|&y| mat::plano_y_a_la_vista(&c.vp, c.pos, y, 60.0) && (self.op.aaa || { let pl = mat::planos(&c.vp); let cp = c.pos;
             self.opacos.iter().any(|&i| { let it = &self.items[i]; let e = it.esf;
                 e[3] > 0.0 && (e[1] - y).abs() < e[3] && (self.op.aaa || self.mats.get(&it.mat).map_or(false, |m| m.pbr[0] < BRILLO_PISO))
-                    && ((e[0] - cp[0]).powi(2) + (e[2] - cp[2]).powi(2)).sqrt() - e[3] < 50.0 && mat::esfera_dentro(&pl, &e) }) });
+                    && ((e[0] - cp[0]).powi(2) + (e[2] - cp[2]).powi(2)).sqrt() - e[3] < 50.0 && mat::esfera_dentro(&pl, &e) }) }));
         let Some(ay) = agua.or(piso) else { return false };
         self.refl_px = [1.0 / rw as f32, 1.0 / rh as f32];
         let div = self.op.reflejo_div.max(2); let (w, h) = ((rw / div).max(16), (rh / div).max(16));
@@ -2246,7 +2246,9 @@ impl Motor {
         for p in [&self.p_luz_r, &self.p_luz_rc] { self.luces_en(p, &vp); self.gl.uniform_4_f32(p.u("uClip"), 0.0, 1.0, 0.0, -corte); }
         let pl = mat::planos(&vp); let lejos = if piso.is_some() { 110.0 } else { 160.0 };
         // (lo que se ve en el espejo, esté o no en cámara: el techo, lo que está detrás)
-        let lista: Vec<usize> = self.opacos_todos.iter().copied().filter(|&i| { let e = self.items[i].esf; self.items[i].fl & FL_CIELO == 0 && e[1] + e[3] > corte && mat::esfera_dentro(&pl, &e)
+        // (en el del piso —borroso— lo que se ve chiquito no se nota: afuera; menos dibujos)
+        let chico = |e: &[f32; 4]| piso.is_some() && e[3] >= 0.0 && e[3] < 0.018 * ((e[0] - cp[0]).powi(2) + (e[1] - cp[1]).powi(2) + (e[2] - cp[2]).powi(2)).sqrt();
+        let lista: Vec<usize> = self.opacos_todos.iter().copied().filter(|&i| { let e = self.items[i].esf; self.items[i].fl & FL_CIELO == 0 && e[1] + e[3] > corte && !chico(&e) && mat::esfera_dentro(&pl, &e)
             && ((e[0] - cp[0]).powi(2) + (e[2] - cp[2]).powi(2)).sqrt() - e[3] < lejos }).collect();
         self.puesto.olvidar(); for i in self.de_cerca(&lista) { self.dibujar_item(i); }
         self.refl_activo = false;

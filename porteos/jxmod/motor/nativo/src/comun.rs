@@ -1511,7 +1511,13 @@ impl Juego {
                 if luces.len() > tope { let d2 = |l: &jxmotor::escena::LuzP| (l[0] - cam[0]).powi(2) + (l[1] - cam[1]).powi(2) + (l[2] - cam[2]).powi(2); luces.sort_by(|a, b| d2(a).total_cmp(&d2(b))); luces.truncate(tope); }
             } self.jg_luces(&mut luces); self.pjs_luces(&mut luces, ojos);
             // (el piso de abajo de la cámara, para su reflejo en OpenGL 2: sólo si es casi plano)
-            let suelo_y = jxjuego::persona::rayo_mundo(&mp.mundo, jugabilidad::v64(cam), [0.0, -1.0, 0.0], 30.0).filter(|h| h.1[1] > 0.9).map(|h| cam[1] - h.0 as f32);
+            // (si abajo de la cámara no hay piso plano —en tercera persona pasa sobre un banco, una loma—, el de abajo del jugador; y si
+            // un momento no hay ninguno, el último por medio segundo: así el reflejo no parpadea al girar)
+            let abajo = |o: [f32; 3]| jxjuego::persona::rayo_mundo(&mp.mundo, jugabilidad::v64(o), [0.0, -1.0, 0.0], 30.0).filter(|h| h.1[1] > 0.9).map(|h| o[1] - h.0 as f32);
+            let ahora = self.t0.elapsed().as_secs_f32();
+            let suelo_y = abajo(cam).or_else(|| { let p = self.jug.pos; abajo([p[0] as f32, p[1] as f32 + 0.7, p[2] as f32]) });
+            thread_local! { static SUELO_ULT: std::cell::Cell<(f32, f32)> = const { std::cell::Cell::new((f32::NAN, -9.0)) }; }
+            let suelo_y = SUELO_ULT.with(|u| match suelo_y { Some(y) => { u.set((y, ahora)); Some(y) } None => { let (y, t) = u.get(); (!y.is_nan() && ahora - t < 0.5).then_some(y) } });
             // (el arma con su propio FOV —como viewmodel_fov de GMod—: se dibuja como con 70° aunque el mundo use otro; así con más
             // FOV no asoma la parte de atrás de los brazos ni se achica. Se escala en lo ancho y lo alto de la vista, alrededor de la
             // cámara: los intermedios de JX Turbo la mueven igual porque va pegada a la cámara)
