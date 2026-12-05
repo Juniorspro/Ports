@@ -285,7 +285,7 @@ impl Juego {
             }
             Evento::Explosion { p, r, dano, .. } => { self.en_red.desde_red = true; self.explosion([p[0] as f32, p[1] as f32, p[2] as f32], r as f32, dano as f32); self.en_red.desde_red = false; }
             Evento::Dano { dano, empuje, .. } => {
-                if self.en_red.red.sala.as_ref().map(|s| s.pvp).unwrap_or(false) { self.danar_jugador(dano as f32); if let Some(v) = empuje { for k in 0..3 { self.jug.vel[k] += v[k] as f32; } } }
+                if self.red_pvp() { self.danar_jugador(dano as f32); if let Some(v) = empuje { for k in 0..3 { self.jug.vel[k] += v[k] as f32; } } }
             }
             Evento::ObjetoNuevo { clave, nombre, pos, q, dueno, .. } => {
                 // (un prop importado que no tengo: se lo pido al que lo puso y se pone cuando llega)
@@ -389,11 +389,16 @@ impl Juego {
 
     /// el jugador de otro que toca un rayo antes de `max` (su cápsula: 0,35 m de radio, de los pies a 1,8 m): quién y a
     /// qué distancia (para los tiros con PvP)
+    /// los tiros entre jugadores valen: sala con PvP o la zona PvP del lobby
+    pub(super) fn red_pvp(&self) -> bool { self.en_red.red.sala.as_ref().map(|s| s.pvp).unwrap_or(false) || self.en_red.red.pvp_zona }
     pub(super) fn red_rayo_jugador(&self, o: [f32; 3], d: [f32; 3], max: f32) -> Option<(String, f32)> {
-        if !self.en_red.en_sala() || !self.en_red.red.sala.as_ref().map(|s| s.pvp).unwrap_or(false) { return None; }
+        if !self.en_red.en_sala() || !self.red_pvp() { return None; }
+        // (en el lobby: sólo a los que también están adentro de la zona PvP)
+        let zona = !self.en_red.red.sala.as_ref().map(|s| s.pvp).unwrap_or(false);
         let mut mejor: Option<(String, f32)> = None;
         for r in self.en_red.red.remotos() {
             if !r.visible || !r.vivo { continue; }
+            if zona && Self::lobby_zona_de([r.pos[0] as f32, r.pos[1] as f32, r.pos[2] as f32]) != Some(3) { continue; }
             let (a, b) = ([r.pos[0] as f32, r.pos[1] as f32 - 0.6, r.pos[2] as f32], [r.pos[0] as f32, r.pos[1] as f32 + 0.5, r.pos[2] as f32]);
             if let Some(t) = rayo_capsula(o, d, a, b, 0.35) { if t < max && mejor.as_ref().map(|m| t < m.1).unwrap_or(true) { mejor = Some((r.id.clone(), t)); } }
         }

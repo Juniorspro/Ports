@@ -477,13 +477,16 @@ pub struct Red {
     ordenes: Vec<Orden>, eventos: Vec<Evento>, http_sig: u32, http_pend: HashMap<u32, QueHttp>, creando: bool, creando_t: f64, azar: u64,
     /// (pruebas) los números de los servers que se crean, en vez de al azar
     pub ids_prueba: Vec<String>,
+    /// (el juego lo pone cada cuadro) estoy en una zona de tiros dentro de una sala sin PvP —la zona PvP del lobby—: los
+    /// «dano» que me mandan valen igual
+    pub pvp_zona: bool,
 }
 
 impl Red {
     /// `id`: mi número (None: uno nuevo, como idRed); `nombre`: el del jugador
     pub fn nueva(id: Option<&str>, nombre: &str) -> Red {
         let r = Reloj::sistema();
-        let mut red = Red { id: String::new(), nombre: nombre.into(), broker: BROKER.into(), tienda: TIENDA_URL.into(),
+        let mut red = Red { pvp_zona: false, id: String::new(), nombre: nombre.into(), broker: BROKER.into(), tienda: TIENDA_URL.into(),
             mapas: MAPAS_PUBLICA.iter().map(|s| s.to_string()).collect(), oficiales: MAPAS_PUBLICA.iter().map(|m| Sala::oficial(m)).collect(), prefabs: None, gravedad: 1.0,
             reloj: Box::new(Reloj::sistema), cfg: Cfg::default(), mias: HashMap::new(), sala: None, room: String::new(), on: false, lista_on: false, sala_abierta: false, lista_abierta: false,
             t: 0.0, ult_e: 0.0, ult_m: 0.0, ult_w: 0.0, w_sucio: false, e_ant: String::new(), ult_p: 0.0, t_vivo: 0.0, t_cfg: 0.0, npc_t: 0.0, lugar: None, antes: None, mapa_va: None,
@@ -970,7 +973,7 @@ impl Red {
             }
             "cerrada" => { if self.sala.as_ref().map(|s| s.rg).unwrap_or(false) { self.http("GET", "salas", None, vec![], QueHttp::Cerrada); } }
             "dano" if para_mi => {
-                if let Some(s) = &self.sala { if !s.pvp { return; } }
+                if let Some(s) = &self.sala { if !s.pvp && !self.pvp_zona { return; } }
                 let dano = num(d.get("d"), 0.0, 500.0, 0.0);
                 let empuje = d.get("v").filter(|v| v.is_array()).map(|v| { let a = arr3(Some(v), -1.0, 1.0, [0.0; 3]); let k = (dano * 0.05).min(6.0); [a[0] * k, a[1] * k, a[2] * k] });
                 self.eventos.push(Evento::Dano { de: i.into(), dano, empuje });

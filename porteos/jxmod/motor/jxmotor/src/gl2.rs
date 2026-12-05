@@ -29,8 +29,8 @@ const MAX_HUESOS2: usize = 56;
 #[derive(Clone, Debug)]
 /// lo que se puede elegir: la fracción de la pantalla, el retoque, la sombra del sol (lado del mapa, cada cuántos cuadros se
 /// rehace y su radio alrededor de la cámara), el reflejo del agua y del piso (a 1/`reflejo_div` del lado) y los rayos del sol
-pub struct Opciones2 { /** el gráfico Simple: sólo el sol con su sombra cercana, el cielo difuso y la niebla (luz_s) */ pub simple: bool, pub escala: f32, pub retoque: bool, pub sombras: bool, pub sombra_px: i32, pub sombra_cada: u32, pub sombra_radio: f32, /** 1: una sola cascada centrada en todo el radio (como Hyper Sandbox) */ pub cascadas: u8, /** el cielo Frutiger propio */ pub cielo_frutiger: bool, pub reflejo: bool, pub reflejo_div: i32, pub reflejo_piso: bool, pub rayos: bool, pub hongo: u8, pub aaa: bool, pub adapta: bool, pub turbo: bool }
-impl Default for Opciones2 { fn default() -> Self { Opciones2 { escala: 1.0, retoque: true, sombras: true, sombra_px: 1024, sombra_cada: 2, sombra_radio: 60.0, cascadas: 2, cielo_frutiger: false, reflejo: true, reflejo_div: 3, reflejo_piso: true, rayos: false, hongo: 2, aaa: false, adapta: false, turbo: false, simple: false } } }
+pub struct Opciones2 { /** el gráfico Simple: sólo el sol con su sombra cercana, el cielo difuso y la niebla (luz_s) */ pub simple: bool, pub escala: f32, pub retoque: bool, pub sombras: bool, pub sombra_px: i32, pub sombra_cada: u32, pub sombra_radio: f32, /** 1: una sola cascada centrada en todo el radio (como Hyper Sandbox) */ pub cascadas: u8, /** el cielo Frutiger propio */ pub cielo_frutiger: bool, pub reflejo: bool, pub reflejo_div: i32, pub reflejo_piso: bool, pub rayos: bool, pub hongo: u8, pub aaa: bool, pub adapta: bool, pub turbo: bool, /** Patata: el sombreado mínimo, sin lo lejano ni lo diminuto, la copia sin efectos */ pub patata: bool }
+impl Default for Opciones2 { fn default() -> Self { Opciones2 { escala: 1.0, retoque: true, sombras: true, sombra_px: 1024, sombra_cada: 2, sombra_radio: 60.0, cascadas: 2, cielo_frutiger: false, reflejo: true, reflejo_div: 3, reflejo_piso: true, rayos: false, hongo: 2, aaa: false, adapta: false, turbo: false, simple: false, patata: false } } }
 
 struct Malla2 { vb: glow::Buffer, ib: glow::Buffer, lm: Option<glow::Buffer>, i32: bool, mn: [f32; 3], sc: [f32; 3], lm_id: i64, bytes: usize, piel: Option<Box<PielCpu>> }
 /// lo que hace falta para deformar una malla con huesos en la CPU: posición y normal sueltas, huesos y pesos por vértice
@@ -243,6 +243,25 @@ void main() {
 #ifdef CORTE
   // (sólo en el programa de lo recortado: un sombreador que puede descartar no deja probar la profundidad antes de pintar)
   if (uBan.z > 0.5 && cobertura(t.a, vU) <= bayer4(gl_FragCoord.xy)) discard;
+#endif
+#ifdef PATATA
+  // (Patata —celulares muy flojos: Adreno 308, PowerVR GE8100—: la textura por el sol difuso y el cielo, la luz horneada si
+  // hay, el brillo propio y la niebla lineal; sin sombras, reflejos, luces chicas, retoque ni tramado. Unas 30 cuentas por
+  // punto en vez de cientos; el color en gamma 2 —x² y raíz— en vez de las curvas)
+  {
+    vec3 alb = t.rgb * t.rgb, c2;
+    if (uBan.w > 0.5) c2 = alb * 1.4;
+    else {
+      vec3 ng = normalize(vN); if (!gl_FrontFacing) ng = -ng;
+      if (uBan2.x > 0.5) { vec3 lmc = texture2D(uLM, vL).rgb; c2 = alb * lmc * lmc * 4.0; }
+      else c2 = alb * (uSolC * max(dot(ng, uSol), 0.0) + mix(uAmbG, uAmbS, ng.y * 0.5 + 0.5) * 0.82) + uEm * 1.6;
+    }
+    c2 += emAc;
+    float d2 = distance(vW, uCam), f2 = clamp((d2 - uNie.x) / max(uNie.y - uNie.x, 0.001), 0.0, 1.0) * uNie.z;
+    vec3 x = min(mix(c2, uNieC, f2) * uExpo, vec3(64.0)); x = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    gl_FragColor = vec4(sqrt(x), uBan2.z > 0.5 ? t.a : (uAlfaD > 0.5 ? (uBan2.w > 0.5 ? 1.0 / 255.0 : clamp(d2 / 64.0, 2.0 / 255.0, 1.0)) : 1.0));
+    return;
+  }
 #endif
   vec3 col;
   if (uBan.w > 0.5) col = dec(t.rgb) * 1.4;
@@ -960,7 +979,7 @@ pub struct Motor {
     portal: Option<crate::escena::PortalVista>, portal_rt: Option<(glow::Framebuffer, glow::Texture, glow::Renderbuffer, i32, i32)>, p_portal: Option<(glow::Program, glow::Buffer, Option<glow::UniformLocation>, Option<glow::UniformLocation>)>,
     refl: Option<(glow::Framebuffer, glow::Texture, glow::Renderbuffer, i32, i32)>, refl_on: bool, refl_activo: bool, p_luz_r: Prog2, p_luz_rc: Prog2,
     /// el gráfico Simple: los cuatro programas de luz con SIMPLE (se arman la primera vez) y si están puestos
-    luz_s: Option<Box<[Prog2; 4]>>, simple_on: bool,
+    luz_s: Option<Box<[Prog2; 4]>>, simple_on: bool, luz_s_pat: bool,
     /// el reflejo del piso (cuando no hay agua): la altura del piso si se dibujó, 1/ancho y 1/alto de la pantalla; y con qué
     /// cámara y plano se dibujó el último reflejo (si no cambiaron, se usa el de antes un cuadro sí y otro no)
     refl_piso: Option<f32>, refl_px: [f32; 2], refl_ult: (M4, f32),
@@ -1012,7 +1031,7 @@ impl Motor {
             Some((HashMap::new(), pc, vb, ib))
         } else { None };
         let reloj = crate::reloj::Reloj::nuevo(&gl);
-        Ok(Motor { post_pp: None, rt_vista: None, rt_dest: HashMap::new(), luz_s: None, simple_on: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
+        Ok(Motor { post_pp: None, rt_vista: None, rt_dest: HashMap::new(), luz_s: None, simple_on: false, luz_s_pat: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
             c: None, items: vec![], opacos: vec![], opacos_todos: vec![], transp: vec![], uint32, npot, escena_rt: None, dibujos: 0, memoria: 0, mapa: String::new(), puesto: Puesto::default(), llamadas: [0; 2] })
     }
 
@@ -1128,10 +1147,19 @@ impl Motor {
             let (Some(_), Some(mt)) = (self.mallas.get(&it.m), self.mats.get(&it.mat)) else { continue };
             if mt.agua == 0 && mt.blend == 0 && mt.add == 0 { self.opacos_todos.push(i); }
             if !mat::esfera_dentro(&pl, &it.esf) { continue; }
+            // (Patata: lo que queda a más de 110 m —ya en la niebla— o se ve diminuto —menos de ~8 puntos— no se dibuja; el cielo
+            // 3D y lo grande —el terreno— siempre)
+            if self.op.patata && it.fl & FL_CIELO == 0 { let e = it.esf; let d = ((e[0] - c.pos[0]).powi(2) + (e[1] - c.pos[1]).powi(2) + (e[2] - c.pos[2]).powi(2)).sqrt();
+                if d - e[3] > 110.0 || (d > 8.0 && e[3] / d < 0.0065) { continue; } }
             if mt.agua != 0 { self.aguas.push(i) } else if mt.blend != 0 || mt.add != 0 { self.transp.push(i) } else { self.opacos.push(i) }
         }
         let (mats, items) = (&self.mats, &self.items);
-        self.opacos.sort_by_key(|&i| { let it = &items[i]; (mats[&it.mat].t, it.m, it.mat) });
+        // (Patata: de cerca a lejos —en tramos de 6 m, y dentro de cada tramo por textura—: lo que queda tapado se descarta con
+        // la profundidad antes de pintarse; en un celular flojo pintar dos veces el mismo punto es lo más caro)
+        if self.op.patata { let p = c.pos; self.opacos.sort_by_key(|&i| { let it = &items[i]; let e = it.esf;
+            let d = (((e[0] - p[0]).powi(2) + (e[1] - p[1]).powi(2) + (e[2] - p[2]).powi(2)).sqrt() - e[3]).max(0.0);
+            (if it.fl & FL_CIELO != 0 { u32::MAX } else { (d / 6.0) as u32 }, mats[&it.mat].t, it.m, it.mat) }); }
+        else { self.opacos.sort_by_key(|&i| { let it = &items[i]; (mats[&it.mat].t, it.m, it.mat) }); }
         self.opacos_todos.sort_by_key(|&i| { let it = &items[i]; (mats[&it.mat].t, it.m, it.mat) });
         let d2 = |it: &ItemDin| { let e = it.esf; let (x, y, z) = (e[0] - c.pos[0], e[1] - c.pos[1], e[2] - c.pos[2]); x * x + y * y + z * z };
         self.transp.sort_by(|&a, &b| d2(&items[b]).partial_cmp(&d2(&items[a])).unwrap_or(std::cmp::Ordering::Equal));
@@ -1142,14 +1170,22 @@ impl Motor {
     pub unsafe fn dibujar(&mut self, salida: Option<glow::Framebuffer>, w: i32, h: i32) {
         self.marca("interfaz_y_cpu");
         // (el gráfico Simple: los programas de luz sin lo caro —se cambian sólo cuando cambia la opción—)
-        if self.op.simple != self.simple_on {
+        // (Patata usa el mismo lugar con PATATA además de SIMPLE: si cambia de uno al otro, se vuelven a poner los de siempre y
+        // se arman los otros)
+        let quiere = self.op.simple || self.op.patata;
+        if self.simple_on && (!quiere || self.luz_s_pat != self.op.patata) {
+            if let Some(b) = self.luz_s.as_mut() { std::mem::swap(&mut self.p_luz, &mut b[0]); std::mem::swap(&mut self.p_luz_c, &mut b[1]); std::mem::swap(&mut self.p_luz_r, &mut b[2]); std::mem::swap(&mut self.p_luz_rc, &mut b[3]); }
+            self.simple_on = false;
+            if quiere { if let Some(b) = self.luz_s.take() { for p in b.iter() { self.gl.delete_program(p.p); } } }
+        }
+        if quiere && !self.simple_on {
             if self.luz_s.is_none() {
-                let a = ["aP", "aN", "aU", "aL"]; let gl = &self.gl;
-                let r = (|| -> Result<[Prog2; 4], String> { Ok([programa(gl, VS_LUZ, &format!("#define SIMPLE\n{FS_LUZ}"), &a)?, programa(gl, VS_LUZ, &format!("#define SIMPLE\n#define CORTE\n{FS_LUZ}"), &a)?,
-                    programa(gl, VS_LUZ, &format!("#define SIMPLE\n#define CLIP\n{FS_LUZ}"), &a)?, programa(gl, VS_LUZ, &format!("#define SIMPLE\n#define CLIP\n#define CORTE\n{FS_LUZ}"), &a)?]) })();
-                match r { Ok(p) => self.luz_s = Some(Box::new(p)), Err(e) => { eprintln!("simple: {e}"); self.op.simple = self.simple_on; } }
+                let a = ["aP", "aN", "aU", "aL"]; let gl = &self.gl; let d = if self.op.patata { "#define SIMPLE\n#define PATATA\n" } else { "#define SIMPLE\n" };
+                let r = (|| -> Result<[Prog2; 4], String> { Ok([programa(gl, VS_LUZ, &format!("{d}{FS_LUZ}"), &a)?, programa(gl, VS_LUZ, &format!("{d}#define CORTE\n{FS_LUZ}"), &a)?,
+                    programa(gl, VS_LUZ, &format!("{d}#define CLIP\n{FS_LUZ}"), &a)?, programa(gl, VS_LUZ, &format!("{d}#define CLIP\n#define CORTE\n{FS_LUZ}"), &a)?]) })();
+                match r { Ok(p) => { self.luz_s = Some(Box::new(p)); self.luz_s_pat = self.op.patata; } Err(e) => { eprintln!("simple: {e}"); self.op.simple = false; self.op.patata = false; } }
             }
-            if let Some(b) = self.luz_s.as_mut() { std::mem::swap(&mut self.p_luz, &mut b[0]); std::mem::swap(&mut self.p_luz_c, &mut b[1]); std::mem::swap(&mut self.p_luz_r, &mut b[2]); std::mem::swap(&mut self.p_luz_rc, &mut b[3]); self.simple_on = self.op.simple; }
+            if let Some(b) = self.luz_s.as_mut() { std::mem::swap(&mut self.p_luz, &mut b[0]); std::mem::swap(&mut self.p_luz_c, &mut b[1]); std::mem::swap(&mut self.p_luz_r, &mut b[2]); std::mem::swap(&mut self.p_luz_rc, &mut b[3]); self.simple_on = true; }
         }
         self.subir_gi();
         self.dibujos = 0; self.poses_n = 0; self.llamadas = [0; 2]; self.puesto.olvidar();
@@ -1293,6 +1329,12 @@ impl Motor {
             let fin = if self.op.turbo { Some(self.final_rt(w, h)) } else { None };
             let gl = &self.gl;
             gl.bind_framebuffer(glow::FRAMEBUFFER, fin.map(|f| f.0).or(salida)); gl.viewport(if fin.is_some() { 0 } else { self.vx }, 0, w, h); gl.disable(glow::DEPTH_TEST); gl.disable(glow::BLEND);
+            // (Patata sin ningún efecto: la copia común —una lectura por punto— en vez de la de los efectos y la nitidez)
+            if self.op.patata && rayos.is_none() && brillo.is_none() && adapta.is_none() && self.color_mod.is_none() && self.post_pp.is_none() && !self.ao_ahora && fin.is_none() {
+                gl.use_program(Some(self.p_pasar.p)); gl.uniform_1_i32(self.p_pasar.u("uT"), 0); gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(t));
+                gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.tri)); gl.enable_vertex_attrib_array(0); gl.vertex_attrib_pointer_f32(0, 2, glow::FLOAT, false, 8, 0);
+                gl.draw_arrays(glow::TRIANGLES, 0, 3); gl.enable(glow::DEPTH_TEST); self.vp_ult = None; self.marca("copia"); return;
+            }
             gl.use_program(Some(self.p_copia.p)); gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(t));
             gl.uniform_1_i32(self.p_copia.u("uT"), 0); gl.uniform_1_i32(self.p_copia.u("uRay"), 1);
             { let pp = self.post_pp.unwrap_or([0.0; 10]); gl.uniform_4_f32(self.p_copia.u("uPP1"), pp[0], pp[1], pp[2], pp[3]); gl.uniform_4_f32(self.p_copia.u("uPP2"), pp[4], pp[5], pp[9], 0.0); gl.uniform_4_f32(self.p_copia.u("uPP3"), pp[6], pp[7], pp[8], 0.0); gl.uniform_2_f32(self.p_copia.u("uPPinv"), 1.0 / w.max(1) as f32, 1.0 / h.max(1) as f32); }
@@ -1929,6 +1971,20 @@ impl Motor {
     /// (pruebas) una textura común con la primera fila arriba
     /// el nombre de GL de una textura cargada con su id (0 si no está): para ponerla en una Pantalla
     pub fn tex_nombre(&self, id: i64) -> u32 { self.texs.get(&id).map(|t| t.t.0.get()).unwrap_or(0) }
+    /// vuelve a llenar la textura común `tex` (la tele dentro del mundo: cada cuadro del video)
+    pub unsafe fn textura_poner(&mut self, tex: u32, w: u32, h: u32, px: &[u8]) {
+        let Some(n) = std::num::NonZeroU32::new(tex) else { return }; let gl = &self.gl;
+        let (mut w, mut h, mut px) = (w, h, std::borrow::Cow::Borrowed(px));
+        if !self.npot && (!w.is_power_of_two() || !h.is_power_of_two()) {
+            let (nw, nh) = (1 << (31 - w.max(1).leading_zeros()), 1 << (31 - h.max(1).leading_zeros()));
+            let mut o = vec![0u8; (nw * nh * 4) as usize];
+            for y in 0..nh { for x in 0..nw { let (sx, sy) = (x * w / nw, y * h / nh); let s = ((sy * w + sx) * 4) as usize; let d = ((y * nw + x) * 4) as usize; o[d..d + 4].copy_from_slice(&px[s..s + 4]); } }
+            w = nw; h = nh; px = std::borrow::Cow::Owned(o);
+        }
+        gl.bind_texture(glow::TEXTURE_2D, Some(glow::NativeTexture(n))); gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
+        gl.tex_image_2d(glow::TEXTURE_2D, 0, glow::RGBA as i32, w as i32, h as i32, 0, glow::RGBA, glow::UNSIGNED_BYTE, glow::PixelUnpackData::Slice(Some(&px)));
+        gl.bind_texture(glow::TEXTURE_2D, None);
+    }
     pub unsafe fn textura_comun(&mut self, w: u32, h: u32, px: &[u8]) -> u32 { self.textura(w, h, px, false).map(|t| t.0.0.get()).unwrap_or(0) }
     /// las pantallas con video: un rectángulo con su textura, sin luz, un pelito adelante de la cara de la pantalla
     unsafe fn pantallas_dibujar(&mut self, vp: &M4) {

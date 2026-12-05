@@ -29,6 +29,8 @@ pub trait MediosApp {
     fn tele_en_textura(&self) -> bool { false }
     fn tele_textura(&self, _id: i32, _tex: u32) -> bool { false }
     fn tele_cuadro(&self, _id: i32) -> bool { false }
+    /// (la tele dentro del mundo por copia) el último cuadro nuevo del reproductor: 640×360 RGBA de arriba abajo
+    fn tele_bytes(&self, _id: i32) -> Option<Vec<u8>> { None }
     fn tele_tex_soltar(&self, _id: i32) {}
     /// el fondo del menú en video (FondoVideo.java): reproduce `ruta` (de la APK) en bucle y sin sonido en la textura externa `tex`
     fn fondo_abrir(&self, _tex: u32, _ruta: &str) -> bool { false }
@@ -85,7 +87,7 @@ pub const PANT_BIT: u32 = 0x2000_0000;
 /// (la tele) en este celular el WebView no dibuja el video en la textura (va por otra capa de Android: la textura queda negra):
 /// las pantallas de video usan el reproductor encima del juego, llevado a donde se ve la pantalla. Lo lee la parte de
 /// Android (red_android.rs) para pedirle a Java ese modo
-pub static TELE_CAPA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+pub static TELE_CAPA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// el número que va a Java de una tele: con TELE_CAPA, las pantallas de video llevan el bit del modo «encima»
 pub fn tele_java(id: i32) -> i32 { let u = id as u32; if TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed) && u & PANT_BIT != 0 && u & RADIO_YT == 0 { (u | RADIO_YT) as i32 } else { id } }
 /// el estado de la radio y la tele
@@ -260,7 +262,7 @@ impl Juego {
             "gen" => { self.med.radio_yt = false; self.med.tag = if self.med.tag == b { String::new() } else { b.to_string() }; self.med.q.clear(); self.med_buscar(); }
             "poner" => { let Some(it) = self.med.res.get(b.parse::<usize>().unwrap_or(usize::MAX)).cloned() else { return };
                 let (id, t) = (it["id"].as_str().unwrap_or("").to_string(), it["t"].as_str().unwrap_or("").to_string()); let cual = self.med.cual;
-                if self.med.modo == 1 { if let Some(a) = &self.med.app { a.tele_poner(cual as i32, &id); } self.med.teles.insert(cual, (id, t, 0.8, -1)); if cual & PANT_BIT != 0 { self.ent_contar("radio", cual & !PANT_BIT); } }
+                if self.med.modo == 1 { if let Some(a) = &self.med.app { a.tele_poner(cual as i32, &id); } self.med.teles.insert(cual, (id, t, 0.8, -1)); if cual & PANT_BIT != 0 { self.ent_contar("radio", cual & !PANT_BIT); } if cual == PANT_BIT | crate::comun::lobby_juego::CINE_ID { self.lob.video_espera = 600.0; } }
                 else if self.med.radio_yt && id.len() == 11 { self.med_poner_radio_yt(cual, id, t); self.ent_contar("radio", cual); }
                 else { self.med_poner_radio(cual, id, t); self.ent_contar("radio", cual); } }
             "modo" => { self.med.cambiar_modo = true; }
@@ -368,27 +370,32 @@ impl Juego {
         for id in self.med.esq_mundo.keys().copied().collect::<Vec<_>>() { if let Some(t) = self.med_tapa(m, id) { tapa_de.insert(id, t); } }
         match self.med.app.as_ref() {
             Some(app) => {
-                // (el video va encima del juego —como en la web, que anda en todos los celulares—; dentro del mundo, sólo si se
-                // eligió en el panel —«tele_mundo»— y el celular puede)
-                if self.med.en_tex.is_none() { TELE_CAPA.store(!self.datos.as_ref().is_some_and(|d| d.join("tele_mundo").exists()), std::sync::atomic::Ordering::Relaxed); }
+                // (el video va dentro del mundo, como textura —como en la web—; encima del juego sólo si se eligió en el panel
+                // —«tele_capa»— o si en este celular no llegan los cuadros)
+                if self.med.en_tex.is_none() { TELE_CAPA.store(self.datos.as_ref().is_some_and(|d| d.join("tele_capa").exists()), std::sync::atomic::Ordering::Relaxed); }
                 let en = *self.med.en_tex.get_or_insert_with(|| !TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed) && app.tele_en_textura());
                 let mut cambiar = std::mem::take(&mut self.med.cambiar_modo); let a_mano = cambiar;
                 let fuera: Vec<u32> = self.med.texs.keys().copied().filter(|id| !self.med.teles.contains_key(id)).collect();
                 for id in fuera { app.tele_tex_soltar(id as i32); self.med.texs.remove(&id); }
                 if en { for (id, (esq, ve)) in self.med.esq_mundo.clone() {
-                    let tex = match self.med.texs.get(&id) { Some(&t) => t, None => { let t = m.textura_externa(); if t == 0 || !app.tele_textura(id as i32, t) { continue; } self.med.texs.insert(id, t); t } };
-                    // (si la textura dejó de andar —se perdió el contexto—, se arma otra el cuadro que viene)
-                    if !app.tele_cuadro(id as i32) { self.med.texs.remove(&id); continue; }
+                    // (dentro del mundo: el reproductor se compone en una pantalla virtual que dibuja en un ImageReader; cada cuadro
+                    // nuevo llega como imagen —640×360— y se sube a una textura común: queda clavado en la pantalla, en perspectiva y
+                    // tapado por lo que pase por delante, como en la web)
+                    let tex = match self.med.texs.get(&id) { Some(&t) => t, None => { let t = m.textura_comun(2, 2, &[0u8; 16]); if t == 0 { continue; } self.med.texs.insert(id, t); t } };
+                    if ve { if let Some(px) = app.tele_bytes(id as i32).filter(|p| p.len() == 640 * 360 * 4) {
+                        m.textura_poner(tex, 640, 360, &px);
+                        let mut b = 0u32; let mut n = 0u32; let mut k = 0; while k + 3 < px.len() { b += px[k] as u32 + px[k + 1] as u32 + px[k + 2] as u32; n += 3; k += 4 * 389; }
+                        if n > 0 && b as f32 / (n as f32 * 255.0) >= 0.012 { let e = self.med.negro.entry(id).or_insert((0, false)); e.0 = 0; e.1 = true; }
+                    } }
                     let llego = self.med.negro.get(&id).is_some_and(|k| k.1);
-                    if ve && llego { v.push(jxmotor::escena::Pantalla { esq, tex, externa: true }); }
+                    if ve && llego { v.push(jxmotor::escena::Pantalla { esq, tex, externa: false }); }
                     else if let Some(&t) = tapa_de.get(&id) { v.push(jxmotor::escena::Pantalla { esq, tex: t, externa: false }); }
-                    // (¿el video llega a la textura? mientras reproduce, el centro de la imagen se mide cada medio segundo; negro
-                    // durante 8 s seguidos sin haberse visto nunca nada: en este celular va por otra capa)
+                    // (¿llegan cuadros? si en 10 s reproduciendo —o 20 s sin error de YouTube— no llegó ninguno con imagen, en este
+                    // celular no anda: va encima del juego, sólo por esta vez)
                     if self.med.cuadro % 30 == 0 && ve {
                         let est = app.tele_estado(id as i32); let k = self.med.negro.entry(id).or_insert((0, false));
-                        match m.brillo_externa(tex) { Some(b) if b >= 0.012 => { k.0 = 0; k.1 = true; } _ => k.0 += 1 }
-                        // (negro 8 s reproduciendo, o 20 s sin verse nada aunque no diga que reproduce —y sin error de YouTube—)
-                        if !k.1 && ((est == "estado 1" && k.0 >= 16) || (k.0 >= 40 && !est.starts_with("error"))) { cambiar = true; }
+                        if !k.1 { k.0 += 1; }
+                        if !k.1 && ((est == "estado 1" && k.0 >= 20) || (k.0 >= 40 && !est.starts_with("error"))) { cambiar = true; }
                     }
                 } }
                 // (encima del juego: abajo, en el mundo, la miniatura del video —si el reproductor de arriba no se viera, queda
@@ -403,7 +410,8 @@ impl Juego {
                     self.med.negro.clear(); self.med.esq_mundo.clear();
                     let mundo = a_mano && !en && app.tele_en_textura();
                     TELE_CAPA.store(!mundo, std::sync::atomic::Ordering::Relaxed); self.med.en_tex = Some(mundo);
-                    if let Some(d) = &self.datos { if mundo { let _ = std::fs::write(d.join("tele_mundo"), "1"); } else { let _ = std::fs::remove_file(d.join("tele_mundo")); } }
+                    // (sólo si se eligió a mano queda para la próxima; si fue solo —no llegaban cuadros—, nada más por esta vez)
+                    if a_mano { if let Some(d) = &self.datos { if mundo { let _ = std::fs::remove_file(d.join("tele_capa")); } else { let _ = std::fs::write(d.join("tele_capa"), "1"); } } }
                     self.med.modo_aviso = Some(if mundo { "Pantalla: el video ahora va dentro del mundo" } else { "Pantalla: el video ahora va encima del juego (como en la web)" });
                     for (id, vid) in &teles { app.tele_poner(*id as i32, vid); if let Some(t) = self.med.teles.get_mut(id) { t.3 = -1; } }
                 }

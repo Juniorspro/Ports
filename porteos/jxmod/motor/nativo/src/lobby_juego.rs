@@ -18,6 +18,8 @@ pub struct Lobby {
     pub on: bool,
     /// la zona en la que está el jugador (0 servers … 4 trofeos) y hace cuánto entró (para el cartel)
     pub zona: Option<usize>, pub zona_t: f32,
+    /// (el cine) segundos que faltan para poder poner otro video
+    pub video_espera: f32,
     /// la ráfaga de nieve de «Jugar»: segundos desde que se tocó (None: no hay); y si ya se pidió el mapa
     pub trans: Option<f32>,
     /// recién llegado: hay que ponerlo en un S (y entrar a la sala del lobby)
@@ -54,7 +56,7 @@ fn usables() -> Vec<([f32; 3], &'static str, &'static str)> {
     for (u, dv, n) in [(-42.0f32, -36.0f32, "Fútbol"), (42.0, -36.0, "Básquet"), (-42.0, 36.0, "Tenis"), (42.0, 36.0, "Vóley")] {
         let txt: &'static str = match n { "Fútbol" => "Fútbol: jugar (1v1, 2v2, 3v3) o mirar", "Básquet" => "Básquet: jugar o mirar", "Tenis" => "Tenis: jugar o mirar", _ => "Vóley: jugar o mirar" };
         v.push((lm::zona_a_mundo(1, if u < 0.0 { -5.5 } else { 5.5 }, vm + dv, 0.0), "Cancha", txt)); }
-    v.push((lm::zona_a_mundo(2, -86.0, 214.0, -10.4), "Poner video", "Cine: elegí un video de YouTube para la pantalla"));
+    v.push((lm::zona_a_mundo(2, lm::PILAR_VIDEO.0, lm::PILAR_VIDEO.1, -10.4), "Poner video", "Cine: elegí un video de YouTube para la pantalla"));
     v.push((lm::zona_a_mundo(2, 62.0, 222.0 - 12.0, 0.0), "Pintar", "Casa de arte: pintar en un caballete o competir"));
     v.push((lm::zona_a_mundo(2, 92.0, 222.0 + 4.0, 0.0), "Tocar", "Música: guitarra, bajo, piano y batería"));
     v.push((lm::zona_a_mundo(2, -70.0 + 20.0, 322.0, 0.0), "Autitos", "Autitos chocones: 5 minutos por vuelta"));
@@ -92,9 +94,10 @@ impl Juego {
         if self.en_red.red.entrar(&s, None).is_ok() { self.en_red.empezar = true; }
     }
     pub(super) fn lobby_paso(&mut self, m: &mut Motor3d, dt: f32) {
-        self.lob.t += dt;
+        self.lob.t += dt; self.lob.video_espera = (self.lob.video_espera - dt).max(0.0);
         self.lobby_musica(dt);
         let en = self.en_lobby();
+        if !en { self.en_red.red.pvp_zona = false; }
         // (la ráfaga sigue en cuanto el mapa nuevo está puesto: lobby, PvP, Build Battle, sala de los JBuddys o el que sea)
         let listo = self.mapa.is_some() && !self.recargar && !self.carga.activa; if let Some(t) = self.lob.trans.as_mut() { if listo { *t += dt; } if *t > 1.6 { self.lob.trans = None; } }
         if en && !self.lob.estaba { self.lob.llego = true; self.lob.pjs_listos = false; self.lob.pjs.clear(); }
@@ -118,6 +121,7 @@ impl Juego {
         } else { self.lob.zona_t += dt; }
         // (las armas: sólo en el PvP; en el resto, las manos)
         let pvp = z == Some(3);
+        self.en_red.red.pvp_zona = pvp && self.jug.vida > 0.0;
         if !pvp {
             if self.gmod_arma_activa() { self.gmod_guardar_arma(); }
             if self.armas.def().n != "Hands" { if let Some(i) = ARMAS.iter().position(|a| a.n == "Hands") { self.armas.elegir(&mut self.fis, i); } }
@@ -141,13 +145,6 @@ impl Juego {
         for (k, (p, txt, _)) in usables().into_iter().enumerate() {
             let d = ((p[0] - jp[0]).powi(2) + (p[2] - jp[2]).powi(2)).sqrt();
             if d < 4.5 && (p[1] - jp[1]).abs() < 4.0 { self.lob.usable = Some((k, txt)); break; }
-        }
-        // (el cine: «Poner video» desde cualquier lugar de adentro —el hall o la sala—, no sólo al lado de la pantalla)
-        if self.lob.usable.is_none() {
-            let (cu, cv) = lm::mundo_a_zona(2, jp);
-            let sala = (-96.0..-56.0).contains(&cu) && (204.0..240.0).contains(&cv) && jp[1] < -0.6;
-            let hall = (-58.0..-40.0).contains(&cu) && (206.0..238.0).contains(&cv) && jp[1] > -0.6 && jp[1] < 7.0;
-            if sala || hall { if let Some(k) = usables().iter().position(|u| u.1 == "Poner video") { self.lob.usable = Some((k, "Poner video")); } }
         }
         if let Some((_, txt)) = self.lob.usable { self.jg.usar_txt = Some(txt); }
         // (los personajes que flotan: se cargan una vez)
@@ -174,7 +171,10 @@ impl Juego {
         if usables().into_iter().nth(k).is_some_and(|u| u.2.starts_with("Server 3")) { self.jbs_entrar(); return true; }
         if let Some(c) = usables().into_iter().nth(k).filter(|u| u.1 == "Cancha").and_then(|u| ["Fútbol", "Básquet", "Tenis", "Vóley"].iter().position(|n| u.2.starts_with(n))) { self.can_usar(c); return true; }
         if let Some(n) = usables().into_iter().nth(k).map(|u| u.1).filter(|n| matches!(*n, "Pintar" | "Tocar" | "Autitos")) { match n { "Pintar" => self.zs_arte(), "Tocar" => self.zs_musica(), _ => self.aut_entrada() } return true; }
-        if usables().into_iter().nth(k).is_some_and(|u| u.1 == "Poner video") { self.med_abrir(true, crate::comun::paneles_juego::medios::PANT_BIT | CINE_ID); return true; }
+        if usables().into_iter().nth(k).is_some_and(|u| u.1 == "Poner video") {
+            // (cada uno puede poner un video cada 10 minutos)
+            if self.lob.video_espera > 0.0 { let s = self.lob.video_espera.ceil() as u32; self.avisar(format!("Podés poner otro video en {}:{:02}", s / 60, s % 60)); return true; }
+            self.med_abrir(true, crate::comun::paneles_juego::medios::PANT_BIT | CINE_ID); return true; }
         if let Some((_, _, dice)) = usables().into_iter().nth(k) { self.avisar(dice.to_string()); }
         true
     }

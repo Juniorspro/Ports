@@ -29,6 +29,8 @@ pub const R_PADS: f32 = 25.0;
 /// de las coordenadas de una zona (u: de costado, v: hacia afuera desde el centro) al mundo
 /// la imagen de la pantalla del cine (donde se ve el video de YouTube, como las pantallas de video del juego): las 4 esquinas
 /// —abajo, abajo, arriba, arriba; con la normal hacia las butacas— y el centro, apenas delante de la tela
+/// (u, v) del cilindro verde de «Poner video» en la sala del cine (zona 2, abajo, al costado del escenario)
+pub const PILAR_VIDEO: (f32, f32) = (-93.2, 205.8);
 pub fn pantalla_cine() -> ([[f32; 3]; 4], [f32; 3]) {
     let (u, vm, y0, y1, hw) = (-95.46f32, 222.0f32, -8.8f32, -2.2f32, 12.5f32);
     let mut e = [zona_a_mundo(2, u, vm + hw, y0), zona_a_mundo(2, u, vm - hw, y0), zona_a_mundo(2, u, vm - hw, y1), zona_a_mundo(2, u, vm + hw, y1)];
@@ -449,10 +451,12 @@ fn pixel(n: &str, u: f32, v: f32) -> [u8; 4] {
 #[derive(Default)]
 struct Trozo { p: Vec<[f32; 3]>, n: Vec<[f32; 3]>, uv: Vec<[f32; 2]>, por: Vec<(u32, Vec<u32>)> }
 #[derive(Default)]
-pub(crate) struct Obra { trozos: HashMap<(i32, i32), Trozo>, grueso: bool, detalle: bool, estilo: Option<(&'static str, &'static str, bool)>, pub humos: Vec<[f32; 3]>, pub choque: Vec<f32>, pub luces: Vec<[f32; 12]>, pub spawns: Vec<([f32; 3], Option<f32>)> }
+pub(crate) struct Obra { trozos: HashMap<(i32, i32), Trozo>, grueso: bool, detalle: bool, ramas: bool, estilo: Option<(&'static str, &'static str, bool)>, pub humos: Vec<[f32; 3]>, pub choque: Vec<f32>, pub luces: Vec<[f32; 12]>, pub spawns: Vec<([f32; 3], Option<f32>)> }
 const TROZO: f32 = 80.0;
 /// los pedazos de «detalle» (props, luces, pasto, modelos chicos) van aparte: de lejos no se dibujan
 const DETALLE: i32 = 5000;
+/// (las ramas recortadas del árbol central: en Patata no se dibujan —queda el árbol 3D de base con los adornos—)
+const RAMAS: i32 = 9000;
 const LEJOS_DETALLE: f32 = 170.0;
 fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
 fn cruz(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
@@ -465,7 +469,7 @@ impl Obra {
     fn trozo(&mut self, c: [f32; 3]) -> &mut Trozo {
         // (lo de lejos —el bosque de afuera, las montañas— y el piso grande van en pedazos más grandes: menos dibujos)
         let r = (c[0] * c[0] + c[2] * c[2]).sqrt(); let lado = if self.grueso || r > 430.0 { 280.0 } else { TROZO };
-        let k = ((c[0] / lado).floor() as i32 + if lado > TROZO { 1000 } else if self.detalle { DETALLE } else { 0 }, (c[2] / lado).floor() as i32);
+        let k = ((c[0] / lado).floor() as i32 + if lado > TROZO { 1000 } else if self.ramas { RAMAS } else if self.detalle { DETALLE } else { 0 }, (c[2] / lado).floor() as i32);
         self.trozos.entry(k).or_default() }
     /// triángulos sueltos de un material (con sus normales y UV), en el pedazo de `centro`; con `choca`, también chocan
     fn tris(&mut self, mat: u32, centro: [f32; 3], vs: &[([f32; 3], [f32; 3], [f32; 2])], ix: &[u32], choca: bool) {
@@ -1076,7 +1080,7 @@ impl Juego {
             let pz = Pieza { p: t.p.clone(), n: t.n.clone(), uv: t.uv.clone(), lm: vec![], por: t.por.iter().map(|x| (MatRef::Tex(x.0), x.1.clone())).collect(), c: vec![], cc: vec![], h: vec![], tren: false };
             if let Some((ml, partes, esf)) = malla_de(ID_LB - k as i64, &pz, None, &mat_de, &mut datos) {
                 let det = c.0 >= DETALLE / 2;
-                for (s0, sn, mat) in partes { items.push(ItemDin { m: ml.id, s0, sn, mat, mm: m4::id(), esf, fl: 0, h: vec![] }); lejos_items.push((0.0f32, if det { LEJOS_DETALLE } else { 0.0 })); }
+                for (s0, sn, mat) in partes { items.push(ItemDin { m: ml.id, s0, sn, mat, mm: m4::id(), esf, fl: 0, h: vec![] }); lejos_items.push((if c.0 >= RAMAS / 2 + DETALLE / 2 { -1.0f32 } else { 0.0 }, if det { LEJOS_DETALLE } else { 0.0 })); }
                 mallas.push(ml);
             }
         }
@@ -1768,7 +1772,7 @@ fn arbol_central(o: &mut Obra) {
     o.cono("corteza", [0.0, y0, 0.0], 1.6, 0.4, alto * 0.9, 16, false, true);
     o.modelo("arbol", [0.0, y0, 0.0], alto * 1.02, 0.4, false);
     let m = mi("rama"); let up = [0.0, 1.0, 0.0];
-    let mut y = y0 + 3.0; let mut capa = 0;
+    let mut y = y0 + 3.0; let mut capa = 0; o.ramas = true;
     while y < y0 + alto - 2.0 {
         let r = radio(y); let n = ((TAU * r / 1.6) as usize).clamp(7, 64); let giro0 = capa as f32 * 2.399;
         for k in 0..n { let h = hash(capa, k as i32, 501); let a = giro0 + k as f32 / n as f32 * TAU + (h - 0.5) * 0.3;
@@ -1786,6 +1790,7 @@ fn arbol_central(o: &mut Obra) {
         }
         y += 0.8 + (1.0 - (y - y0) / alto) * 0.2; capa += 1;
     }
+    o.ramas = false;
     // (la cinta dorada en espiral, de los dos lados, con moños)
     let n = 260; let mut vs = vec![]; let mut ix: Vec<u32> = vec![];
     for k in 0..=n { let t = k as f32 / n as f32; let y = y0 + 4.0 + t * (alto - 8.0); let a = t * 3.2 * TAU; let r = radio(y) * 0.97 + 0.35; let o2 = [a.sin(), 0.0, a.cos()];
@@ -1937,8 +1942,17 @@ fn cine(o: &mut Obra) {
     o.piso_zona(z, "alfombra", s0, s1 - 30.0, w0, w1, piso + 0.02);
     o.caja_zona(z, "perla", "madera", s0 + 3.5, (w0 + w1) / 2.0, piso, 3.2, 0.7, 14.0, true);
     o.caja_zona(z, "pantalla", "pantalla", s0 + 0.4, (w0 + w1) / 2.0, piso + 1.6, 0.06, 6.6, 12.5, false);
-    // (los carteles: arriba de la pantalla, «PONER VIDEO» —con Usar desde cualquier butaca—; en el hall, «SALA» sobre la escalera)
-    o.cartel("PONER VIDEO", zm(s0 + 1.2, (w0 + w1) / 2.0, -1.54), frente, 0.14);
+    // (el cartel del hall: «SALA» sobre la escalera)
+    // (el cilindro verde de «Poner video»: abajo, al costado del escenario —no tapa la pantalla—; te acercás y Usar)
+    let pv = PILAR_VIDEO; let pc = zm(pv.0, pv.1, piso);
+    o.cono("oro_orn", pc, 0.85, 0.8, 0.18, 24, true, true);
+    o.cono("luz_verde", [pc[0], pc[1] + 0.18, pc[2]], 0.42, 0.42, 2.1, 20, true, false);
+    o.cono("aero", [pc[0], pc[1] + 0.18, pc[2]], 0.58, 0.58, 2.2, 24, false, true);
+    for y in [0.7f32, 1.45] { o.cono("oro_orn", [pc[0], pc[1] + y, pc[2]], 0.62, 0.62, 0.06, 24, false, false); }
+    o.cono("oro_orn", [pc[0], pc[1] + 2.38, pc[2]], 0.66, 0.5, 0.14, 24, true, false);
+    o.esfera("luz_verde", [pc[0], pc[1] + 2.75, pc[2]], 0.2, 1.0, 12, false);
+    o.luz([pc[0], pc[1] + 1.4, pc[2]], 5.5, [0.4, 1.6, 0.6]);
+    o.cartel("PONER VIDEO", zm(pv.0, pv.1 + 1.1, piso + 3.3), frente, 0.06);
     o.cartel("SALA", zm(u0 + 0.6, vc, 4.6), frente, 0.16);
     for (a, b) in [((-12.8f32, 1.4f32), (12.8, 1.4)), ((12.8, 1.4), (12.8, 8.4)), ((12.8, 8.4), (-12.8, 8.4)), ((-12.8, 8.4), (-12.8, 1.4))] {
         o.viga("oro_orn", zm(s0 + 0.5, (w0 + w1) / 2.0 + a.0, piso + a.1), zm(s0 + 0.5, (w0 + w1) / 2.0 + b.0, piso + b.1), 0.25, false); }

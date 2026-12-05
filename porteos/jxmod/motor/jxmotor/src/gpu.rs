@@ -47,14 +47,17 @@ pub struct Opciones {
     pub taa: bool,
     /// el gráfico Simple: el sombreado de luz sin lo caro (FS_LUZ con SIMPLE)
     pub simple: bool,
+    /// Patata (celulares muy flojos —Adreno 308, PowerVR GE8100—): en OpenGL 2 el sombreado mínimo (PATATA), lo lejano y lo
+    /// diminuto sin dibujar y la copia final sin efectos
+    pub patata: bool,
 }
 impl Default for Opciones {
-    fn default() -> Self { Opciones { escala: 1.0, sombras: true, sombra_px: 2048, sombra_cada: 1, sombra_radio: 45.0, cascadas: 2, cielo_frutiger: false, reflejo: true, reflejo_div: 2, reflejo_cada: 1, adapta: true, ao: true, ao_fuerza: 0.6, retoque: true, prepaso: true, rayos: false, hongo: 3, aaa: false, turbo: false, taa: false, simple: false } }
+    fn default() -> Self { Opciones { escala: 1.0, sombras: true, sombra_px: 2048, sombra_cada: 1, sombra_radio: 45.0, cascadas: 2, cielo_frutiger: false, reflejo: true, reflejo_div: 2, reflejo_cada: 1, adapta: true, ao: true, ao_fuerza: 0.6, retoque: true, prepaso: true, rayos: false, hongo: 3, aaa: false, turbo: false, taa: false, simple: false, patata: false } }
 }
 impl Opciones {
     /// lo que se elige para un celular de 1 GB con una placa floja: dos tercios de la resolución, sombra de 1024 cada 2
     /// cuadros y reflejo a un cuarto cada 2
-    pub fn celular_flojo() -> Self { Opciones { escala: 0.67, sombras: true, sombra_px: 1024, sombra_cada: 2, sombra_radio: 35.0, cascadas: 2, cielo_frutiger: false, reflejo: true, reflejo_div: 4, reflejo_cada: 2, adapta: true, ao: false, ao_fuerza: 0.6, retoque: true, prepaso: true, rayos: false, hongo: 3, aaa: false, turbo: false, taa: false, simple: false } }
+    pub fn celular_flojo() -> Self { Opciones { escala: 0.67, sombras: true, sombra_px: 1024, sombra_cada: 2, sombra_radio: 35.0, cascadas: 2, cielo_frutiger: false, reflejo: true, reflejo_div: 4, reflejo_cada: 2, adapta: true, ao: false, ao_fuerza: 0.6, retoque: true, prepaso: true, rayos: false, hongo: 3, aaa: false, turbo: false, taa: false, simple: false, patata: false } }
 }
 
 struct MallaGL { vao: glow::VertexArray, bufs: Vec<glow::Buffer>, i32: bool, mn: [f32; 3], sc: [f32; 3], lm: i64, piel: bool, bytes: usize }
@@ -1862,6 +1865,13 @@ impl Motor {
     /// (pruebas) una textura común con la primera fila arriba
     /// el nombre de GL de una textura cargada con su id (0 si no está): para ponerla en una Pantalla
     pub fn tex_nombre(&self, id: i64) -> u32 { self.texs.get(&id).map(|t| t.t.0.get()).unwrap_or(0) }
+    /// vuelve a llenar la textura común `tex` (la tele dentro del mundo: cada cuadro del video)
+    pub unsafe fn textura_poner(&mut self, tex: u32, w: u32, h: u32, px: &[u8]) {
+        let Some(n) = std::num::NonZeroU32::new(tex) else { return }; let gl = &self.gl;
+        gl.bind_texture(glow::TEXTURE_2D, Some(glow::NativeTexture(n))); gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
+        gl.tex_image_2d(glow::TEXTURE_2D, 0, glow::RGBA8 as i32, w as i32, h as i32, 0, glow::RGBA, glow::UNSIGNED_BYTE, glow::PixelUnpackData::Slice(Some(px)));
+        gl.bind_texture(glow::TEXTURE_2D, None);
+    }
     pub unsafe fn textura_comun(&mut self, w: u32, h: u32, px: &[u8]) -> u32 { textura(&self.gl, w, h, px, false, false).0.get() }
     /// las pantallas con video: un rectángulo con su textura, sin luz, un pelito adelante de la cara de la pantalla
     unsafe fn dibujar_pantallas(&mut self, vp: &M4) {

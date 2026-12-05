@@ -127,6 +127,40 @@ fn main() {
         assert!(j.gmod.addons.iter().any(|a| a.idx.is_some()), "el mod no se montó");
         return;
     }
+    // (JXM_BANCO=lobby: el banco de los celulares flojos —con LP_NUM_THREADS=1 y una pantalla chica—: recorre el lobby entero
+    // —el centro y 3 lugares de cada zona, mirando para afuera y para adentro—, mide cada vista —mediana de 6 cuadros, dibujos
+    // y lo que tarda cada parte del cuadro— y anota la peor. JXM_CAL: la calidad (0 Patata); JXM_RES: la resolución (%))
+    if std::env::var("JXM_BANCO").is_ok() {
+        use jxmod::comun::lobby_mapa as lm;
+        if !j.mapas.iter().any(|x| x == lm::LOBBY) { j.mapas.push(lm::LOBBY.to_string()); }
+        assert!(j.poner_mapa(lm::LOBBY)); paso(&mut j, &mut m, 3);
+        let q: usize = std::env::var("JXM_CAL").ok().and_then(|x| x.parse().ok()).unwrap_or(0);
+        j.aj.poner_calidad(q); j.aj.auto = false; j.aj.dinamica = false; if let Ok(r) = std::env::var("JXM_RES") { j.aj.res = r.parse().unwrap_or(0); }
+        match &mut m { Motor3d::Gl(g, _) => g.fases = Some((Instant::now(), vec![])), Motor3d::Gl2(g, _) => g.fases = Some((Instant::now(), vec![])), _ => {} }
+        let suelo = |j: &Juego, x: f32, z: f32| j.mapa.as_ref().and_then(|mp| mp.mundo.rayo([x, 90.0, z], [0.0, -1.0, 0.0], 200.0)).map(|g| 90.0 - g.t).unwrap_or(0.0);
+        let mut vistas: Vec<(String, [f32; 3], f32)> = vec![];
+        for k in 0..4 { let a = k as f32 * std::f32::consts::FRAC_PI_2; let (x, z) = (a.sin() * lm::R_PADS, a.cos() * lm::R_PADS); vistas.push((format!("centro_{k}_arbol"), [x, 0.0, z], a + std::f32::consts::PI)); vistas.push((format!("centro_{k}_afuera"), [x, 0.0, z], a)); }
+        for (z, zn) in lm::ZONAS.iter().enumerate() { let az = zn.1.to_radians();
+            for (i, v) in [zn.2 + 12.0, (zn.2 + zn.3) / 2.0, zn.3 - 12.0].iter().enumerate() { let p = lm::zona_a_mundo(z, 0.0, *v, 0.0);
+                vistas.push((format!("{}_{i}_afuera", zn.0), p, az)); vistas.push((format!("{}_{i}_adentro", zn.0), p, az + std::f32::consts::PI)); } }
+        let limpiar = |m: &mut Motor3d| match m { Motor3d::Gl(g, _) => { if let Some(f) = g.fases.as_mut() { f.1.clear(); f.0 = Instant::now(); } } Motor3d::Gl2(g, _) => { if let Some(f) = g.fases.as_mut() { f.1.clear(); f.0 = Instant::now(); } } _ => {} };
+        let fases = |m: &Motor3d| match m { Motor3d::Gl(g, _) => g.fases.as_ref().map(|f| f.1.clone()), Motor3d::Gl2(g, _) => g.fases.as_ref().map(|f| f.1.clone()), _ => None }.unwrap_or_default();
+        let (mut todos, mut suma): (Vec<f32>, Vec<(&'static str, f64)>) = (vec![], vec![]); let mut peor = (0.0f32, String::new());
+        for (n, p, giro) in &vistas {
+            let y = suelo(&j, p[0], p[2]) + 1.6; j.poner_ojos([p[0], y, p[2]], *giro, -0.05);
+            paso(&mut j, &mut m, 8); limpiar(&mut m);
+            let mut ms = vec![]; let mut dib = 0; for _ in 0..6 { let t = Instant::now(); paso(&mut j, &mut m, 1); ms.push(t.elapsed().as_secs_f32() * 1000.0); dib = m.dibujos(); }
+            ms.sort_by(|a, b| a.partial_cmp(b).unwrap()); let med = ms[3]; todos.push(med);
+            let f = fases(&m); for (k, x) in &f { match suma.iter_mut().find(|s| s.0 == *k) { Some(s) => s.1 += x / 6.0, None => suma.push((k, x / 6.0)) } }
+            println!("{n:<22} {med:7.1} ms · {dib:4} dibujos · {}", f.iter().filter(|x| x.1 / 6.0 > 0.4).map(|(k, x)| format!("{k} {:.1}", x / 6.0)).collect::<Vec<_>>().join(" · "));
+            if med > peor.0 { peor = (med, n.clone()); if std::env::var_os("JXM_BANCO_FOTO").is_some() { foto(&mut m, "banco_peor"); } }
+        }
+        let mut t2 = todos.clone(); t2.sort_by(|a, b| a.partial_cmp(b).unwrap()); let nv = t2.len() as f32;
+        println!("== {} vistas · mediana {:.1} ms · p90 {:.1} · máx {:.1} ({}) · promedio {:.1}", t2.len(), t2[t2.len() / 2], t2[((nv * 0.9) as usize).min(t2.len() - 1)], peor.0, peor.1, todos.iter().sum::<f32>() / nv);
+        suma.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+        println!("== partes (promedio por vista): {}", suma.iter().map(|(k, x)| format!("{k} {:.1}", x / nv as f64)).collect::<Vec<_>>().join(" · "));
+        return;
+    }
     if let Ok(vs) = std::env::var("JXM_VISTAS") {
         if let Ok(mp) = std::env::var("JXM_MAPA") { if mp.starts_with("LB_") && !j.mapas.contains(&mp) { j.mapas.push(mp.clone()); } assert!(j.poner_mapa(&mp), "no existe el mapa {mp}"); }
         paso(&mut j, &mut m, 2);

@@ -109,12 +109,15 @@ public class Medios {
                 // si no se puede, como antes: dibujado a mano)
                 VirtualDisplay vd = null; Presentation pr = null;
                 if (enTex) try {
-                    Surface s0; synchronized (Medios.class) { s0 = sups.get(id); }
+                    Surface s0; if (porImagen) s0 = teleLector(id); else synchronized (Medios.class) { s0 = sups.get(id); }
                     DisplayManager dm = (DisplayManager) a.getSystemService(Context.DISPLAY_SERVICE);
                     vd = dm.createVirtualDisplay("jxtele" + id, TW, TH, 160, s0, 0); pr = new Presentation(a, vd.getDisplay());
+                    // (como las vistas de Flutter en pantalla virtual: ventana de presentación privada y sin tomar el foco del juego)
+                    pr.getWindow().setFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+                    pr.getWindow().setType(android.view.WindowManager.LayoutParams.TYPE_PRIVATE_PRESENTATION);
                 } catch (Throwable t) { if (vd != null) try { vd.release(); } catch (Throwable t2) { } vd = null; pr = null; }
                 WebView w = pr != null ? new WebView(pr.getContext()) : enTex ? new TeleVista(a) : new WebView(a); w.setBackgroundColor(Color.BLACK);
-                if (enTex) { synchronized (Medios.class) { ((TeleVista) w).sup = sups.get(id); } }
+                if (enTex && w instanceof TeleVista) { synchronized (Medios.class) { ((TeleVista) w).sup = porImagen ? lectorSup(id) : sups.get(id); } }
                 WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setDomStorageEnabled(true);
                 w.setWebChromeClient(new WebChromeClient());
                 // (escondida fuera de la pantalla pero de 256 px: YouTube no reproduce en reproductores de menos de 200 px)
@@ -159,7 +162,7 @@ public class Medios {
                 if (pr != null) {
                     boolean ok = false; try { pr.setContentView(w, new ViewGroup.LayoutParams(TW, TH)); pr.show(); ok = true; } catch (Throwable t) { }
                     if (ok) { vds.put(id, vd); pres.put(id, pr); webs.put(id, w); vids.put(id, v0); return; }
-                    try { vd.release(); } catch (Throwable t) { } try { w.destroy(); } catch (Throwable t) { } return;
+                    try { vd.release(); } catch (Throwable t) { } try { w.destroy(); } catch (Throwable t) { } lectorCerrar(id); return;
                 }
                 if (enTex) { FrameLayout f = new FrameLayout(a); f.addView(w, new FrameLayout.LayoutParams(TW, TH)); cont = f; }
                 PopupWindow p = enTex ? new PopupWindow(cont, TW, TH, false) : new PopupWindow(cont, fijo ? 1 : 256, fijo ? 1 : 256, false); p.setTouchable(false); p.setFocusable(false); p.setClippingEnabled(false);
@@ -169,6 +172,47 @@ public class Medios {
         } });
     }
     private static final int TW = 640, TH = 360;
+    // ---------------- la tele dentro del mundo por copia ----------------
+    // La pantalla virtual (con el WebView y su video, compuestos por Android) dibuja en un ImageReader; cada cuadro se copia y
+    // Rust lo sube como una textura común. Sin texturas externas de GL —que en algunos celulares quedaban blancas o grises—.
+    public static volatile boolean porImagen = true;
+    public static void telePorImagen(boolean on) { porImagen = on; }
+    private static final HashMap<Integer, android.media.ImageReader> lectores = new HashMap<Integer, android.media.ImageReader>();
+    private static final HashMap<Integer, byte[]> cuadros = new HashMap<Integer, byte[]>();
+    private static final java.util.Set<Integer> cuadroNuevo = java.util.Collections.synchronizedSet(new java.util.HashSet<Integer>());
+    private static android.os.HandlerThread hiloImg;
+    private static synchronized Surface lectorSup(int id) { android.media.ImageReader r = lectores.get(id); return r == null ? null : r.getSurface(); }
+    private static Surface teleLector(final int id) {
+        synchronized (Medios.class) {
+            android.media.ImageReader viejo = lectores.remove(id); if (viejo != null) try { viejo.close(); } catch (Throwable t) { }
+            if (hiloImg == null) { hiloImg = new android.os.HandlerThread("jxtele"); hiloImg.start(); }
+        }
+        android.media.ImageReader r = android.media.ImageReader.newInstance(TW, TH, android.graphics.PixelFormat.RGBA_8888, 2);
+        r.setOnImageAvailableListener(new android.media.ImageReader.OnImageAvailableListener() { @Override public void onImageAvailable(android.media.ImageReader rr) {
+            android.media.Image im = null;
+            try {
+                im = rr.acquireLatestImage(); if (im == null) return;
+                android.media.Image.Plane pl = im.getPlanes()[0]; java.nio.ByteBuffer b = pl.getBuffer(); int rs = pl.getRowStride(), fila = TW * 4;
+                synchronized (cuadros) {
+                    byte[] d = cuadros.get(id); if (d == null) { d = new byte[TW * TH * 4]; cuadros.put(id, d); }
+                    if (rs == fila) { b.position(0); b.get(d, 0, TW * TH * 4); } else { for (int y = 0; y < TH; y++) { b.position(y * rs); b.get(d, y * fila, fila); } }
+                }
+                cuadroNuevo.add(id);
+            } catch (Throwable t) { } finally { if (im != null) try { im.close(); } catch (Throwable t) { } }
+        } }, new android.os.Handler(hiloImg.getLooper()));
+        synchronized (Medios.class) { lectores.put(id, r); }
+        return r.getSurface();
+    }
+    /** (hilo de GL) el último cuadro de la tele `id` (640×360 RGBA, de arriba abajo) si hay uno nuevo; si no, null */
+    public static byte[] teleBytes(int id) {
+        if (!cuadroNuevo.remove(id)) return null;
+        synchronized (cuadros) { byte[] d = cuadros.get(id); return d == null ? null : d.clone(); }
+    }
+    private static void lectorCerrar(int id) {
+        android.media.ImageReader r; synchronized (Medios.class) { r = lectores.remove(id); } cuadroNuevo.remove(id);
+        synchronized (cuadros) { cuadros.remove(id); }
+        if (r != null) try { r.close(); } catch (Throwable t) { }
+    }
     // ---------------- la tele dentro del mundo (Android 8 o más nuevo) ----------------
     // El reproductor no va encima del juego (llegaba tarde al mover la cámara, sin perspectiva de verdad): el WebView se dibuja
     // en un SurfaceTexture —una textura de GL del juego— y Rust la pone en la pantalla de la tele, en el mundo 3D, como en la
@@ -279,5 +323,6 @@ public class Medios {
         try { if (w != null) { w.loadUrl("about:blank"); ViewGroup g = (ViewGroup) w.getParent(); if (g != null) g.removeView(w); w.destroy(); } } catch (Throwable t) { }
         try { if (pr != null) pr.dismiss(); } catch (Throwable t) { }
         try { if (vd != null) vd.release(); } catch (Throwable t) { }
+        lectorCerrar(id);
     }
 }
