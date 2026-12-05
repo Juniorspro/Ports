@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>JBuddys</title>
+<meta name="theme-color" content="#173c9e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="juego">
+  <canvas id="gl"></canvas>
+  <div id="evo"></div>
+  <div id="noche"></div>
+  <canvas id="fx"></canvas>
+
+  <div id="hud">
+    <div class="f1"><div id="mons"></div><div id="sup"></div></div>
+    <div class="f2">
+      <button class="chip pet" id="chipPet" aria-label="Habilidades"><span class="lvl"><small>Nv</small><span id="lvl">1</span></span><span class="info"><b id="petNombre">...</b><small id="petFase">Fase 1</small><span class="xp"><i id="xpFill"></i></span></span></button>
+      <div id="mons2"></div>
+    </div>
+  </div>
+
+  <div id="burbuja"></div>
+  <div id="ducha"></div>
+  <div id="esponja"></div>
+  <div id="hint"></div>
+  <div id="despertar"><b>Tocá para despertar</b></div>
+
+  <div id="izq"></div>
+  <div id="derecha"></div>
+  <div id="bandeja"></div>
+  <nav id="barra"></nav>
+
+  <section class="panel" id="p-tareas" aria-hidden="true"></section>
+  <section class="panel" id="p-juegos" aria-hidden="true"></section>
+  <section class="panel" id="p-tienda" aria-hidden="true"></section>
+  <section class="panel" id="p-habs" aria-hidden="true"></section>
+  <section class="panel" id="p-regalos" aria-hidden="true"></section>
+  <section class="panel" id="p-album" aria-hidden="true"></section>
+  <section class="panel" id="p-ajustes" aria-hidden="true"></section>
+  <section class="panel" id="p-charla" aria-hidden="true"></section>
+  <button id="cerrar" aria-label="Cerrar"></button>
+
+  <div id="jbox" hidden></div>
+  <div id="modal"><div class="tarjeta" id="tarjeta"></div></div>
+  <div id="toasts"></div>
+  <div id="banner"><b></b><span></span></div>
+  <div id="flash"></div>
+  <div id="cine" hidden></div>
+  <div id="splash" role="progressbar" aria-label="Cargando" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="sp-fondo"></div>
+    <div class="sp-escena" id="spEscena"><canvas id="spCanvas"></canvas><div id="splashHuevo"></div></div>
+    <div class="sp-logo"><b>JBuddys</b></div>
+    <div class="sp-barra"><div class="sp-pista"><i class="sp-relleno" id="spRelleno"></i><div class="sp-txt"><span>Cargando...</span><em id="spPct">0%</em></div></div></div>
+  </div>
+</div>
+<script type="module" src="carga.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

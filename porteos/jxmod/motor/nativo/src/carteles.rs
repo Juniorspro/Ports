@@ -1,0 +1,148 @@
+//! Los carteles del juego: los avisos (lo que se eligió, lo que se bajó, los errores, los regalos…), el de la zona del lobby,
+//! los de los mods y los del JBuddy. Las piezas (activos/carteles) se hicieron con Rezona AI en el estilo que pidió el dueño
+//! —un marco brillante con su ícono grande a la izquierda (campana, ¡!, regalo, lista, tilde, peligro, corona, estrella,
+//! globito, mapa, pieza de rompecabezas y patita), el panel oscuro para el texto y el destello a la derecha— y se estiran por
+//! el medio para que entre lo que dicen. Cada aviso elige el suyo por lo que dice. Aparecen con un «pop» (crecen pasándose
+//! un poco y vuelven) y se van subiendo y apagándose. Mientras la pieza no está subida se dibuja el aviso de siempre.
+use jxjuego::texto::Letras;
+use std::cell::RefCell;
+
+/// (nombre, PNG, ancho/alto, [x0, x1, y0, y1]: el panel del texto, en fracciones de la pieza)
+pub const CARTELES: [(&str, &[u8], f32, [f32; 4]); 12] = [
+    ("info", include_bytes!("../activos/carteles/info.webp"), 2.882, [0.239, 0.931, 0.300, 0.774]),
+    ("alerta", include_bytes!("../activos/carteles/alerta.webp"), 2.798, [0.232, 0.916, 0.251, 0.765]),
+    ("regalo", include_bytes!("../activos/carteles/regalo.webp"), 2.736, [0.269, 0.922, 0.251, 0.718]),
+    ("mision", include_bytes!("../activos/carteles/mision.webp"), 2.421, [0.329, 0.923, 0.231, 0.771]),
+    ("exito", include_bytes!("../activos/carteles/exito.webp"), 3.210, [0.266, 0.950, 0.255, 0.757]),
+    ("error", include_bytes!("../activos/carteles/error.webp"), 2.825, [0.239, 0.933, 0.270, 0.770]),
+    ("logro", include_bytes!("../activos/carteles/logro.webp"), 3.864, [0.238, 0.946, 0.212, 0.769]),
+    ("nuevo", include_bytes!("../activos/carteles/nuevo.webp"), 2.943, [0.260, 0.948, 0.261, 0.782]),
+    ("chat", include_bytes!("../activos/carteles/chat.webp"), 2.731, [0.220, 0.924, 0.304, 0.792]),
+    ("zona", include_bytes!("../activos/carteles/zona.webp"), 2.680, [0.306, 0.938, 0.259, 0.741]),
+    ("mod", include_bytes!("../activos/carteles/mod.webp"), 2.972, [0.289, 0.943, 0.227, 0.787]),
+    ("jbuddy", include_bytes!("../activos/carteles/jbuddy.webp"), 3.304, [0.258, 0.938, 0.227, 0.820]),
+];
+
+thread_local! {
+    static SUBIDOS: RefCell<Vec<(&'static str, i64)>> = const { RefCell::new(vec![]) };
+    static COLA: RefCell<Vec<(i64, Vec<f32>)>> = const { RefCell::new(vec![]) };
+}
+pub fn bytes(n: &str) -> Option<&'static [u8]> { CARTELES.iter().find(|c| c.0 == n).map(|c| c.1) }
+/// (el juego, cada cuadro) las piezas ya subidas: (nombre, textura)
+pub fn poner_subidos(v: Vec<(&'static str, i64)>) { SUBIDOS.with(|s| *s.borrow_mut() = v); }
+fn tex(n: &str) -> Option<i64> { SUBIDOS.with(|s| s.borrow().iter().find(|p| p.0 == n).map(|p| p.1)) }
+/// (al final del HUD) lo dibujado en este cuadro: la pieza de cada cartel y su texto encima, en orden
+pub fn tandas() -> Vec<(i64, Vec<f32>)> { COLA.with(|c| std::mem::take(&mut *c.borrow_mut())) }
+
+/// qué cartel le toca a un aviso por lo que dice
+pub fn tipo_de(t: &str) -> &'static str {
+    let s = t.to_lowercase();
+    let hay = |l: &[&str]| l.iter().any(|w| s.contains(w));
+    if hay(&["error", "no se pudo", "falló", "fallo", "sin conexión", "roto", "rota", "no existe", "no anda", "no hay lugar", "no se encontr", "salió mal", "sin espacio", "perdiste", "moriste"]) { "error" }
+    else if hay(&["regalo", "premio", "te trajo"]) { "regalo" }
+    else if hay(&["jbuddy", "mascota", "batalla"]) { "jbuddy" }
+    else if hay(&["misión", "mision", "tarea"]) { "mision" }
+    else if hay(&["ganó", "ganaste", "ganador", "récord", "ranking", "trofeo", "subiste", "campeón", "campeon", "nivel ", "+oro", " oro"]) { "logro" }
+    else if hay(&["novedad", "actualiz", "versión nueva", "nueva versión", "¡nuevo", "¡nueva"]) { "nuevo" }
+    else if s.starts_with("mod") || hay(&["mods", " mod ", " mod:", "addon", "workshop", "lua", "swep", "nextbot"]) { "mod" }
+    else if hay(&["mensaje", "chat", "escribió", "dice:", "te habló"]) { "chat" }
+    else if hay(&["listo", "guardad", "cargad", "instalad", "bajad", "activad", "conectad", "copiad", "entraste", "te uniste", "se unió", "desbloque", "comprad", "ya está", "✓"]) { "exito" }
+    else if hay(&["cuidado", "atención", "no podés", "tenés que", "primero", "esperá", "lleno", "llena", "¡"]) { "alerta" }
+    else { "info" }
+}
+
+/// un rectángulo (x, y, w, h) con la franja [u0, u1] de la pieza
+fn quad(q: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, u0: f32, u1: f32, c: [f32; 4]) {
+    if w <= 0.01 { return; }
+    let ps = [(x, y, u0, 0.0), (x + w, y, u1, 0.0), (x + w, y + h, u1, 1.0), (x, y + h, u0, 1.0)];
+    for i in [0, 1, 2, 0, 2, 3] { let (a, b, cu, cv) = ps[i]; q.extend_from_slice(&[a, b, cu, cv, c[0], c[1], c[2], c[3]]); }
+}
+/// el texto blanco con el borde de tinta y la sombra corrida (como los títulos del lobby), centrado en cx
+fn con_borde(l: &Letras, u: &mut Vec<f32>, cx: f32, y: f32, tam: f32, col: [f32; 4], s: &str) {
+    let x = cx - l.ancho(tam, s) / 2.0; let o = (tam * 0.07).max(1.0); let osc = [0.02, 0.03, 0.1, col[3]];
+    l.texto(u, x + o * 0.6, y + o * 2.0, tam, [0.0, 0.0, 0.05, 0.5 * col[3]], s);
+    for (dx, dy) in [(-1.0f32, 0.0f32), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0), (-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7), (0.7, 0.7)] { l.texto(u, x + dx * o, y + dy * o, tam, osc, s); }
+    l.texto(u, x, y, tam, col, s);
+}
+
+/// la escala del «pop» al aparecer (t: segundos desde que apareció): crece de 0.6 pasándose a 1.08 y vuelve a 1
+pub fn pop(t: f32) -> f32 {
+    if t >= 0.42 { return 1.0; }
+    let k = (t / 0.42).clamp(0.0, 1.0); let c = 1.70158 * 1.3;
+    0.6 + 0.4 * (1.0 + (c + 1.0) * (k - 1.0).powi(3) + c * (k - 1.0).powi(2))
+}
+
+/// cómo se ve un aviso de `dura` segundos a los `t`: (opacidad, escala, cuánto se corrió para arriba en altos de cartel)
+pub fn vida(t: f32, dura: f32) -> (f32, f32, f32) {
+    let a = (t / 0.12).min(1.0) * ((dura - t) / 0.35).clamp(0.0, 1.0);
+    let sube = if t > dura - 0.35 { (t - (dura - 0.35)) / 0.35 * 0.35 } else { 0.0 };
+    (a, pop(t), sube)
+}
+
+/// el cartel `n` con sus renglones ((texto, alto en fracción del panel, color)), centrado en `cx` con el medio en `cy` y alto
+/// `h` (por `esc`, que lo agranda desde el medio), sin pasarse de `ancho_max`; `a` es la opacidad. Queda en la cola de este
+/// cuadro. Devuelve false si la pieza todavía no se subió (el que llama dibuja lo de antes)
+pub fn dibujar(l: &Letras, n: &str, cx: f32, cy: f32, h: f32, ancho_max: f32, lineas: &[(&str, f32, [f32; 4])], a: f32, esc: f32) -> bool {
+    let Some(t) = tex(n) else { return false };
+    let Some(&(_, _, asp, p)) = CARTELES.iter().find(|c| c.0 == n) else { return false };
+    if a <= 0.01 { return true; }
+    let h = h * esc; let nat = asp * h; let (izq, der) = (p[0] * nat, (1.0 - p[1]) * nat); let alto_p = (p[3] - p[2]) * h;
+    // (cada renglón a su tamaño, achicado hasta que entre)
+    let max_txt = (ancho_max * esc - izq - der - h * 0.3).max(h);
+    let tams: Vec<f32> = lineas.iter().map(|(s, k, _)| { let mut tm = alto_p * k; while tm > 4.0 && l.ancho(tm, s) > max_txt { tm *= 0.93; } tm }).collect();
+    let txt_w = lineas.iter().zip(&tams).map(|((s, ..), tm)| l.ancho(*tm, s)).fold(0.0f32, f32::max);
+    let pw = (txt_w + h * 0.36).max((p[1] - p[0]) * nat * 0.5);
+    let w = izq + pw + der; let x = cx - w / 2.0; let y = cy - h / 2.0;
+    // (en 3 partes: la punta de la izquierda con el ícono, el medio estirado y la punta de la derecha con el destello)
+    let (ul, ur) = (p[0] + 0.04, p[1] - 0.15); let (wl, wr) = (ul * nat, (1.0 - ur) * nat); let wm = (w - wl - wr).max(0.0);
+    let c = [1.0, 1.0, 1.0, a]; let mut q = Vec::with_capacity(144);
+    quad(&mut q, x, y, wl, h, 0.0, ul, c); quad(&mut q, x + wl, y, wm, h, ul, ur, c); quad(&mut q, x + wl + wm, y, wr, h, ur, 1.0, c);
+    // (los renglones, centrados en el panel)
+    let mut u = vec![]; let alto_txt: f32 = tams.iter().map(|t| t * 1.12).sum::<f32>() - tams.last().map(|t| t * 0.12).unwrap_or(0.0);
+    let (tcx, tcy) = (x + izq + pw / 2.0, y + (p[2] + p[3]) / 2.0 * h); let mut ty = tcy - alto_txt / 2.0 - tams.first().map(|t| t * 0.06).unwrap_or(0.0);
+    for ((s, _, col), tm) in lineas.iter().zip(&tams) { con_borde(l, &mut u, tcx, ty, *tm, [col[0], col[1], col[2], col[3] * a], s); ty += tm * 1.12; }
+    COLA.with(|cl| { let mut cl = cl.borrow_mut(); cl.push((t, q)); cl.push((jxmotor::gpu::TEX_LETRAS, u)); });
+    true
+}
+
+/// un aviso común (lo que se manda con `avisar`): su cartel según lo que dice, en uno o dos renglones, centrado en `cx` a la
+/// altura `cy`; `t`: segundos desde que apareció, `dura`: cuánto se ve
+pub fn aviso(l: &Letras, txt: &str, cx: f32, cy: f32, h: f32, ancho_max: f32, t: f32, dura: f32) -> bool {
+    let (a, esc, sube) = vida(t, dura); let n = tipo_de(txt); let bl = [1.0, 1.0, 1.0, 1.0];
+    // (largo: en dos renglones, cortado en el espacio más cerca del medio)
+    let max1 = ancho_max * 0.62; let ref_t = h * 0.5 * 0.42;
+    if l.ancho(ref_t, txt) > max1 && txt.contains(' ') {
+        let m = txt.len() / 2; let cortes: Vec<usize> = txt.char_indices().filter(|(_, c)| *c == ' ').map(|(i, _)| i).collect();
+        let k = *cortes.iter().min_by_key(|i| (**i as i64 - m as i64).abs()).unwrap_or(&m);
+        let (a1, a2) = (txt[..k].trim(), txt[k..].trim());
+        return dibujar(l, n, cx, cy - sube * h, h * 1.12, ancho_max, &[(a1, 0.39, bl), (a2, 0.39, bl)], a, esc);
+    }
+    dibujar(l, n, cx, cy - sube * h, h, ancho_max, &[(txt, 0.56, bl)], a, esc)
+}
+
+/// el mismo aviso en el menú (con el pincel del menú y sus letras): false si la pieza todavía no está
+pub fn aviso_pincel(p: &mut crate::pincel::Pincel, txt: &str, cx: f32, cy: f32, h: f32, ancho_max: f32, t: f32, dura: f32) -> bool {
+    use crate::pincel::Cara;
+    let n = tipo_de(txt); let Some(tx) = tex(n) else { return false };
+    let Some(&(_, _, asp, pp)) = CARTELES.iter().find(|c| c.0 == n) else { return false };
+    let (a, esc, sube) = vida(t, dura); if a <= 0.01 { return true; }
+    let h = h * esc; let nat = asp * h; let (izq, der) = (pp[0] * nat, (1.0 - pp[1]) * nat); let alto_p = (pp[3] - pp[2]) * h;
+    let max_txt = (ancho_max * esc - izq - der - h * 0.3).max(h);
+    let mut tam = alto_p * 0.42; let mut rs = p.at.renglones(Cara::S7, tam, 0.0, txt, max_txt);
+    if rs.len() > 1 { tam = alto_p * 0.33; rs = p.at.renglones(Cara::S7, tam, 0.0, txt, max_txt); }
+    while rs.len() > 2 && tam > 6.0 { tam *= 0.9; rs = p.at.renglones(Cara::S7, tam, 0.0, txt, max_txt); }
+    let txt_w = rs.iter().map(|r| p.at.ancho(Cara::S7, tam, 0.0, r)).fold(0.0f32, f32::max);
+    let pw = (txt_w + h * 0.36).max((pp[1] - pp[0]) * nat * 0.5); let w = izq + pw + der; let x = cx - w / 2.0; let y = cy - sube * h - h / 2.0;
+    let (ul, ur) = (pp[0] + 0.04, pp[1] - 0.15); let (wl, wr) = (ul * nat, (1.0 - ur) * nat); let wm = (w - wl - wr).max(0.0);
+    let c = [1.0, 1.0, 1.0, a];
+    for (x0, ww, u0, u1) in [(x, wl, 0.0, ul), (x + wl, wm, ul, ur), (x + wl + wm, wr, ur, 1.0)] {
+        if ww > 0.01 { p.quad(tx, [[x0, y], [x0 + ww, y], [x0 + ww, y + h], [x0, y + h]], [[u0, 0.0], [u1, 0.0], [u1, 1.0], [u0, 1.0]], [c; 4]); }
+    }
+    let lh = tam * 1.22; let tcx = x + izq + pw / 2.0; let tcy = y + (pp[2] + pp[3]) / 2.0 * h; let y0 = tcy - lh * rs.len() as f32 / 2.0;
+    for (i, r) in rs.iter().enumerate() {
+        let base = p.at.base_centrada(Cara::S7, tam, lh, y0 + i as f32 * lh, lh); let o = (tam * 0.07).max(1.0);
+        for (dx, dy) in [(-1.0f32, 0.0f32), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0), (-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7), (0.7, 0.7), (0.5, 1.8)] { p.texto_c(Cara::S7, tam, tcx + dx * o, base + dy * o, [0.02, 0.03, 0.1, a], 0.0, r); }
+        p.texto_c(Cara::S7, tam, tcx, base, [1.0, 1.0, 1.0, a], 0.0, r);
+    }
+    true
+}

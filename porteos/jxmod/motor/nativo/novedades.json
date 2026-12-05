@@ -1,0 +1,178 @@
+[
+ {
+  "v": "0.98",
+  "f": "2026-12-02",
+  "es": "Terminó el evento de la grieta: ya no cae nada del cielo. Pepe se fue para siempre. Fondos del menú y fotos de carga nuevos, sacados del juego.",
+  "en": "The Rift event is over: nothing falls from the sky anymore. Pepe is gone for good. New menu backgrounds and loading photos, taken from the game."
+ },
+ {
+  "v": "0.97",
+  "f": "2026-12-02",
+  "es": "Las armas propias ahora se agarran bien en tercera persona (también con modelos de GMod) y el cuerpo corre con el arma. La mira queda centrada en todas las armas con cualquier campo de visión. El arma va más lejos de la cara, como Warzone, y se balancea al girar y caminar. Apuntar o deslizarse corriendo funciona, y el cuerpo a tierra es el doble de rápido.",
+  "en": "Own weapons are now held properly in third person (also with GMod models) and the body runs holding the weapon. Sights are centered on every weapon at any field of view. The weapon sits farther from the face, like Warzone, and sways when turning and walking. Aiming or sliding while running works, and going prone is twice as fast."
+ },
+ {
+  "v": "0.96",
+  "f": "2026-12-02",
+  "es": "Las armas de fuego propias (JXM Armas) vienen en el juego. Apuntar centra la mira; el francotirador y la MP7 tienen miras como Warzone, con el aumento dentro del lente. HUD de combate sin botones de sandbox y cruz que se abre al disparar de cadera. Movimiento estilo CoD en todas las direcciones: sprint táctico, deslizamiento hacia donde empujás, zambullida y cuerpo a tierra.",
+  "en": "Own firearms (JXM Armas) come with the game. Aiming centers the sights; the sniper and MP7 have Warzone-like scopes with zoom inside the lens. Combat HUD without sandbox buttons and a crosshair that opens when hip firing. CoD-style omnidirectional movement: tactical sprint, directional slide, dive and prone."
+ },
+ {
+  "v": "0.95",
+  "f": "2026-12-02",
+  "es": "Las armas de fuego ahora son las de M9K con sus brazos, animaciones y sonidos originales (se bajan solas la primera vez; se apaga en Ajustes). Mecánicas de Warzone: sprint táctico (palanca al fondo), cancelar el deslizamiento saltando, trepar bordes, cuerpo a tierra, placas de blindaje con botón, vida que vuelve sola, retroceso que se recupera y dispersión que crece. Apuntar tocando o manteniendo también con las armas de mods.",
+  "en": "Firearms are now the M9K ones with their original arms, animations and sounds (downloaded the first time; can be turned off in Settings). Warzone mechanics: tactical sprint, slide cancel, mantling, prone, armor plates with a button, health regen, recoil recovery and bloom. Tap or hold to aim also works with mod weapons."
+ },
+ {
+  "v": "0.94",
+  "f": "2026-12-02",
+  "es": "Ahora podés mirar arrastrando el dedo mientras mantenés disparar, apuntar, saltar o agacharte. Botones nuevos con armas de fuego o en PvP: Deslizar y Cuerpo a tierra; en Ajustes → Controles elegís apuntar tocando o manteniendo. El sonido cambia al momento según el lugar (adentro, afuera, semicerrado) y cada sonido suena según dónde nace. Al grabar se graba también YouTube y la radio. Emotes de la tienda instalados solos, agarrar el muñeco de otro con la Physics Gun y la grieta del cielo que late.",
+  "en": "Now you can look around by dragging while holding fire, aim, jump or crouch. New buttons with firearms or in PvP: Slide and Prone; in Settings → Controls choose tap or hold to aim. Sound changes instantly with the place (inside, outside, semi-open) and each sound follows where it is born. Recordings now include YouTube and the radio. Store emotes installed automatically, grab other players' ragdolls with the Physics Gun, and the sky crack pulses."
+ },
+ {
+  "v": "0.93",
+  "f": "2026-12-02",
+  "es": "Importar personaje en Personajes: tu GLB, VRM u OBJ como personaje (con su esqueleto o uno automático). Las nucleares ya no ponen el cielo negro. El video de YouTube se ve dentro de la pantalla de video en los Android nuevos, y la Physics Gun la agarra y la Tool Gun la borra (también la radio y el piano).",
+  "en": "Import character in Characters: your GLB, VRM or OBJ as a playable character (own or automatic skeleton). Nukes no longer black out the sky. YouTube video now shows inside the video screen on newer Android, and the Physics Gun grabs it and the Tool Gun removes it (radio and piano too)."
+ },
+ {
+  "v": "0.92",
+  "f": "2026-12-02",
+  "es": "Efectos de pantalla de los addons de GMod en OpenGL 3 y 2: DrawSharpen (nitidez), DrawSobel (bordes), DrawToyTown (arriba y abajo borroso), DrawBloom (lo claro brilla) y DrawMaterialOverlay (máscaras a pantalla completa: visión nocturna, máscaras de gas, suciedad).",
+  "en": "GMod addon screen effects on OpenGL 3 and 2: DrawSharpen, DrawSobel (edges), DrawToyTown (blurred top and bottom), DrawBloom (bright parts glow) and DrawMaterialOverlay (full-screen overlays: night vision, gas masks, dirt)."
+ },
+ {
+  "v": "0.91",
+  "f": "2026-12-02",
+  "es": "Pill Packs en las salas: los demás ven la nube cuando te transformás o volvés, escuchan tus golpes y habilidades, ven las chispas cuando subís de nivel y, si los asustás de cerca, les tiembla la pantalla. Compatible con la web.",
+  "en": "Pill Packs in rooms: others see the cloud when you transform or go back, hear your hits and abilities, see sparks when you level up and, if you scare them up close, their screen shakes. Compatible with the web."
+ },
+ {
+  "v": "0.90",
+  "f": "2026-12-02",
+  "es": "Herramienta de cámara (como la de GMod): en Props → Opciones, «Poner cámara» deja una cámara donde estás mirando (hasta 9), «Ver cámaras» pasa de una a otra y vuelve a tus ojos, y «Borrar cámaras» las saca.",
+  "en": "Camera tool (like GMod's): in Props → Options, «Place camera» leaves a camera where you are looking (up to 9), «View cameras» switches between them and back to your eyes, and «Delete cameras» removes them."
+ },
+ {
+  "v": "0.89",
+  "f": "2026-12-02",
+  "es": "Al morir (o ahogarte), tu cuerpo cae como muñeco con la velocidad que llevabas y la cámara lo sigue desde afuera unos segundos; después reaparecés con la vida llena.",
+  "en": "When you die (or drown), your body falls as a ragdoll with the speed you had and the camera follows it from outside for a few seconds; then you respawn with full health."
+ },
+ {
+  "v": "0.88",
+  "f": "2026-12-02",
+  "es": "Chat rápido: el botón de chat ahora abre frases de un toque (¡Hola!, ¡Vení!, Seguime, ¡Ayuda!, Jajaja, GG, ¡Bien ahí!, Esperá, ¿Jugamos?, Cuidado, ¡Gracias!, Me voy, chau) para hablar sin teclado; «Escribir…» abre el teclado como antes.",
+  "en": "Quick chat: the chat button now opens one-tap phrases (Hi!, Come!, Follow me, Help!, Haha, GG, Nice!, Wait, Shall we play?, Careful, Thanks!, Bye) to talk without a keyboard; «Write…» opens the keyboard as before."
+ },
+ {
+  "v": "0.87",
+  "f": "2026-12-02",
+  "es": "Pill Packs: cada pack tiene su propio HUD, distinto por completo: FNAF como el monitor de la oficina de seguridad (energía, uso, reloj de la noche y botones de cámara), Terror como una cinta VHS (REC, contador, latido y miedo), Acción con la barra de energía y las habilidades en círculos, Más de dibujo animado (corazones y monedas) y los del Workshop estilo GMod con el color de su pack. Niveles del 1 al 10 por personaje: más daño, poder y vida. Fuego en los efectos de partículas de los addons.",
+  "en": "Pill Packs: each pack has its own completely different HUD: FNAF like the security office monitor (power, usage, night clock and camera buttons), Terror like a VHS tape (REC, counter, heartbeat and fear), Action with the energy bar and abilities in circles, More cartoon style (hearts and coins) and Workshop ones GMod style with their pack color. Levels 1 to 10 per character: more damage, power and health. Fire in addon particle effects."
+ },
+ {
+  "v": "0.86",
+  "f": "2026-12-02",
+  "es": "Menú de GMod: botón Buscar (busca en todas las pestañas: props, armas, entidades, NPC y vehículos). Los addons que usan internet (http.Fetch, http.Post, HTTP) ahora se conectan de verdad, y las radios y parlantes de los addons suenan (sound.PlayURL con archivos mp3/ogg y sound.PlayFile), con Play, Pausa, Parar, volumen y bucle.",
+  "en": "GMod menu: Search button (searches every tab: props, weapons, entities, NPCs and vehicles). Addons that use the internet (http.Fetch, http.Post, HTTP) now really connect, and addon radios and speakers play (sound.PlayURL with mp3/ogg files and sound.PlayFile), with Play, Pause, Stop, volume and loop."
+ },
+ {
+  "v": "0.85",
+  "f": "2026-12-02",
+  "es": "Addons de GMod del server: en una sala, «Pedir al server» en la ficha de la Workshop; todos votan Sí o No en una tarjeta arriba de la pantalla y, si gana el sí, el addon queda activo en ese server para siempre y se baja solo para todos (también para los que entran después). Compatible con la web.",
+  "en": "GMod server addons: in a room, «Request for server» on the Workshop page; everyone votes Yes or No on a card at the top of the screen and, if yes wins, the addon stays active on that server forever and downloads automatically for everyone (also for those who join later). Compatible with the web."
+ },
+ {
+  "v": "0.84",
+  "f": "2026-12-02",
+  "es": "Render targets de GMod: los addons de cámaras de seguridad, las pantallas que muestran otra parte del mapa y las miras con zoom ahora se ven (OpenGL 3 y 2).",
+  "en": "GMod render targets: security camera addons, screens showing another part of the map and zoom scopes now work (OpenGL 3 and 2)."
+ },
+ {
+  "v": "0.83",
+  "f": "2026-12-02",
+  "es": "Menú de GMod renovado: todo tiene foto (los personajes, muñecos, props, NPC y entidades que no traen ícono ahora tienen una hecha por el juego), cada personaje aparece una sola vez, el nombre va debajo de la foto y el menú es de vidrio como el resto. Workshop: habilitar o deshabilitar todos los addons de un toque y cola de bajadas (de a 2, reintenta sola y sigue al volver a abrir). GMod: halo.Add (los contornos de color de los addons) y las fuentes TTF que traen los addons.",
+  "en": "Renewed GMod menu: everything has a picture (characters, ragdolls, props, NPCs and entities without an icon now get one made by the game), each character shows up only once, the name goes under the picture and the menu is glass like the rest. Workshop: enable or disable all addons in one tap and a download queue (2 at a time, retries by itself and resumes when reopened). GMod: halo.Add (the addons' color outlines) and the TTF fonts that addons ship."
+ },
+ {
+  "v": "0.82",
+  "f": "2026-12-01",
+  "es": "Más GMod y Workshop en Rust: los efectos de los addons (EFFECT con Init, Think y Render) y sus partículas completas (gravedad, aire, giro, rebote, estiradas y con su material); lo que dibujan en 3D (cajas, esferas, líneas, mallas, carteles y pantallas sobre un plano con cam.Start3D2D, estelas) en OpenGL 3 y 2; el chorro del extintor sale de la boca del arma. Al instalar un addon se bajan solas las bases que usa (TFA, ArcCW, ARC9, CW2, M9K, FA:S, WAC, simfphys) y lo que piden sus requeridos. Ficha de la Workshop: Cancelar mientras baja, Quitar, Jugar sus mapas, Probar y Ponérmelo; y el botón Importar para instalar un .gma o el .zip de un addon desde el celular. Sale la tele chica: queda la Pantalla de video. El menú navideño es el único estilo, los clics vuelven al sonido de siempre y los fondos en video tienen mucha más calidad (1248 × 704, casi sin compresión, y el bucle sin salto). Las Novedades y la versión ahora son las del nativo."
+ },
+ {
+  "v": "0.81",
+  "f": "2026-12-01",
+  "es": "Menú navideño todo de vidrio: ventanas esmeriladas, filas, pestañas, botones y avisos. Sale «Crear un mapa»."
+ },
+ {
+  "v": "0.80",
+  "f": "2026-12-01",
+  "es": "Menú navideño Frutiger Aero (Ajustes → Controles → Menú navideño): piezas de vidrio, fondos en video mejorados con IA, logo JXM nuevo, nieve, brillos y sonidos propios. También: luces de los addons, DrawColorModify, el FOV del Lua y la sensibilidad de las miras; muñecos de trapo de modelos de varias piezas (pestaña Ragdolls)."
+ },
+ {
+  "v": "0.79",
+  "f": "2026-12-01",
+  "es": "VR con tus manos como la web: brazos de gorila, caminar con las manos, agarrar, trepar y empujar."
+ },
+ {
+  "v": "0.78",
+  "f": "2026-12-01",
+  "es": "Tus manos con la cámara con nuestro motor de manos en Rust."
+ },
+ {
+  "v": "0.77",
+  "f": "2026-11-28",
+  "es": "La tele sobre la pantalla y el sonido que se apaga cuando tiene que apagarse."
+ },
+ {
+  "v": "0.76",
+  "f": "2026-11-28",
+  "es": "La tele y la radio por fin se abren; el arma vuelve después de recargar y no se mete en el piso."
+ },
+ {
+  "v": "0.75",
+  "f": "2026-11-28",
+  "es": "YouTube como la web, tele en perspectiva y linterna con cono en OpenGL 2."
+ },
+ {
+  "v": "0.68",
+  "f": "2026-11-28",
+  "es": "Holograma del modo construcción como copia transparente del prop."
+ },
+ {
+  "v": "0.66",
+  "f": "2026-11-28",
+  "es": "Mods de la tienda (Props → Mods de la tienda, con sus efectos)."
+ },
+ {
+  "v": "0.65",
+  "f": "2026-11-28",
+  "es": "Acceso directo con tu logo en la pantalla de inicio."
+ },
+ {
+  "v": "0.64",
+  "f": "2026-11-28",
+  "es": "Tu logo: elegí una imagen del celular como logo del menú."
+ },
+ {
+  "v": "0.63",
+  "f": "2026-11-28",
+  "es": "Límite de fps (Pantalla: de 30 a 240 o sin límite) y JX Turbo sin sincronizar."
+ },
+ {
+  "v": "0.62",
+  "f": "2026-11-28",
+  "es": "Radios por http, tele y música de YouTube, 25 canciones Frutiger Aero y JX Turbo que no baja los fps."
+ },
+ {
+  "v": "0.61",
+  "f": "2026-11-28",
+  "es": "La linterna de los demás de la sala y Post-procesado en Ajustes."
+ },
+ {
+  "v": "0.60",
+  "f": "2026-11-28",
+  "es": "Munición: cajas en Props → Munición y Munición limitada como en GMod."
+ }
+]
