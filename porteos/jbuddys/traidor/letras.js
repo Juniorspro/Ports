@@ -28,9 +28,9 @@ export const LETRAS = [
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const hsh = (x) => { const s = Math.sin(x * 91.3458) * 47453.5453; return s - Math.floor(s); };
 // dibuja las de una capa; devuelve si dibujó alguna
-export function dibujarLetras(g, gFondo, t, capa) {
+export function dibujarLetras(g, gFondo, t, capa, lista = LETRAS) {
   let hay = false;
-  for (let i = 0; i < LETRAS.length; i++) { const [s0, t0, t1, x, y, tam, c, est, giro, partes] = LETRAS[i];
+  for (let i = 0; i < lista.length; i++) { const [s0, t0, t1, x, y, tam, c, est, giro, partes] = lista[i];
     if (c !== capa || t < t0 || t >= t1) continue; hay = true;
     let s = s0; if (partes) for (const [tp, sp] of partes) if (t >= tp) s = sp;
     const lt = t - t0, f = Math.floor(t * 30);

@@ -2,9 +2,13 @@
 // La canción la elegís vos (el video o el audio que tengas): se mete en el MP4 tal cual, desde el segundo 0.
 import { Muxer, ArrayBufferTarget } from 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.5/+esm';
 
-const W = 1080, H = 1920, FPS = 30, DUR = 46.2;
-const q = new URLSearchParams(location.search);
-const T0 = Math.max(0, parseFloat(q.get('desde') || '0')), T1 = Math.min(DUR, parseFloat(q.get('hasta') || String(DUR)));
+const W = 1080, H = 1920, FPS = 30;
+const q = new URLSearchParams(location.search), G = q.get('g') || 'guion';
+// los videos que se pueden renderizar (cada uno es un guion con su canción y sus efectos)
+const VIDEOS = [['guion', 'El Traidor'], ['okay', 'Okay'], ['noches', 'Las noches del Traidor']];
+// datos de cada guion (window.INFO); «El Traidor» es el primero y no los trae
+let INFO = { titulo: 'El Traidor', dur: 46.2, cancionDesde: 0, cancionHasta: 1e9, sfx: 'sfx.mp3', aviso: 'Canción: elegí el video o audio de «My Ordinary Life x Hoodtrap»' };
+let T0 = 0, T1 = 46.2;
 
 const css = document.createElement('style');
 css.textContent = `
@@ -13,6 +17,7 @@ body>canvas{position:fixed;left:50%;top:12px;transform:translateX(-50%);height:m
 #pan{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#0b1124ee,#060a16);border-top:1px solid #ffffff1a;display:grid;gap:10px}
 #pan h1{margin:0;font:400 26px/1 Anton,Impact,sans-serif;letter-spacing:.5px;transform:skewX(-8deg)}
 #pan h1 b{color:#ff4b3a;font-weight:400}
+.vids{display:flex;gap:6px;overflow-x:auto}.vids a{flex:none;padding:8px 12px;border-radius:999px;background:#ffffff12;color:#cfd8f5;text-decoration:none;font-size:13px;border:1px solid #ffffff1f}.vids a.si{background:#ff4b3a;color:#fff;border-color:#ff4b3a}
 #est{font-size:13px;color:#a9b6dc;min-height:18px}
 #barra{height:8px;border-radius:9px;background:#ffffff14;overflow:hidden}#barra i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4aa3ff,#9b6bff);transition:width .2s}
 .fila{display:flex;gap:8px;flex-wrap:wrap}
@@ -22,22 +27,26 @@ label.aud{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radi
 label.aud input{display:none}label.aud span{flex:1;color:#cfd8f5}label.aud em{font-style:normal;background:#ffffff1f;border-radius:10px;padding:6px 10px}`;
 document.head.appendChild(css);
 const pan = document.createElement('div'); pan.id = 'pan';
-pan.innerHTML = `<h1>EL <b>TRAIDOR</b> · render</h1>
+pan.innerHTML = `<h1>JBUDDYS <b>RENDER</b></h1>
+<div class="vids">${VIDEOS.map(([id, n]) => `<a href="?g=${id}" class="${id === G ? 'si' : ''}">${n}</a>`).join('')}</div>
 <label class="aud"><input type="file" id="aud" accept="audio/*,video/*"><span id="audn">Canción: elegí el video o audio de «My Ordinary Life x Hoodtrap»</span><em>Elegir</em></label>
-<div id="barra"><i></i></div><div id="est">Cargando el lobby y los personajes (unos 50 MB)…</div>
+<div id="barra"><i></i></div><div id="est">Cargando escenarios y personajes…</div>
 <div class="fila"><button id="ver" disabled>Ver en vivo</button><button id="ren" class="pri" disabled>Renderizar MP4</button></div>
 <div class="fila" id="fin" hidden><button id="comp" class="ok">Compartir / guardar</button><a id="bajar" class="bt" download="el_traidor.mp4">Descargar</a></div>`;
 document.body.appendChild(pan);
 const $ = (id) => document.getElementById(id), est = (s) => { $('est').textContent = s; }, barra = (k) => { $('barra').firstElementChild.style.width = (k * 100).toFixed(1) + '%'; };
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 let archivo = null, ocupado = false, parar = false, blob = null;
-// los efectos (pasos, Mateo, golpes, impactos, llaves, viento): hechos aparte, sin voces; se mezclan solos con la canción
-const sfxDatos = fetch('sfx.mp3').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+// los efectos de cada video (hechos aparte, sin voces): se mezclan solos con la canción
+let sfxDatos = Promise.resolve(null);
 $('aud').onchange = (e) => { archivo = e.target.files[0] || null; $('audn').textContent = archivo ? 'Canción: ' + archivo.name : 'Canción: ninguna'; };
 
 // esperar al guion (window.listo lo pone guion.js cuando cargó todo)
 (async () => { const t = performance.now();
   while (!window.listo) { if (window.fallo) { est('Falló la carga: ' + window.fallo.split('\n')[0]); return; } barra(Math.min(0.9, (performance.now() - t) / 25000)); await espera(150); }
+  if (window.INFO) INFO = { ...INFO, ...window.INFO }; document.title = INFO.titulo + ' · render'; $('audn').textContent = INFO.aviso;
+  T0 = Math.max(0, parseFloat(q.get('desde') || '0')); T1 = Math.min(INFO.dur, parseFloat(q.get('hasta') || String(INFO.dur))); $('bajar').download = INFO.titulo.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '.mp4';
+  sfxDatos = fetch(INFO.sfx).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
   barra(0); window.cuadro(T0, true); est('Listo. «Ver en vivo» para mirarlo, o «Renderizar MP4» para el video final (dejá la pantalla prendida).');
   $('ver').disabled = $('ren').disabled = false;
 })();
@@ -45,16 +54,17 @@ $('aud').onchange = (e) => { archivo = e.target.files[0] || null; $('audn').text
 // ---------- ver en vivo (con la canción si la elegiste) ----------
 $('ver').onclick = async () => {
   if (ocupado) { parar = true; return; } ocupado = true; parar = false; $('ver').textContent = 'Parar'; $('ren').disabled = true;
-  let a = null, fx = new Audio('sfx.mp3'); fx.volume = 0.9; fx.currentTime = T0;
-  if (archivo) { a = new Audio(URL.createObjectURL(archivo)); a.volume = 0.85; a.currentTime = T0; try { await a.play(); } catch (e) { a = null; } }
-  try { await fx.play(); if (!a) a = fx; } catch (e) { fx = null; }
+  let a = null, fx = new Audio(INFO.sfx); fx.volume = 0.9; fx.currentTime = T0; const D = INFO.cancionDesde || 0, HS = INFO.cancionHasta || 1e9;
+  if (archivo) { a = new Audio(URL.createObjectURL(archivo)); a.volume = 0.85; }
+  try { await fx.play(); } catch (e) { fx = null; }
   const ini = performance.now(); let n = 0, tf = ini;
   await new Promise((fin) => { const paso = () => {
-    const t = a ? a.currentTime : T0 + (performance.now() - ini) / 1000;
+    const t = fx && !fx.paused ? fx.currentTime : T0 + (performance.now() - ini) / 1000;
+    if (a) { const sc = t - D; if (sc >= 0 && sc < HS) { if (a.paused) { a.currentTime = sc; a.play().catch(() => {}); } else if (Math.abs(a.currentTime - sc) > 0.25) a.currentTime = sc; } else if (!a.paused) a.pause(); }
     if (parar || t >= T1) return fin(); window.cuadro(t, true); n++;
     const ah = performance.now(); if (ah - tf > 1000) { est('En vivo · ' + t.toFixed(1) + ' s · ' + Math.round(n * 1000 / (ah - tf)) + ' fps'); n = 0; tf = ah; }
     barra((t - T0) / (T1 - T0)); requestAnimationFrame(paso); }; requestAnimationFrame(paso); });
-  if (fx) fx.pause(); if (a && a !== fx) { a.pause(); URL.revokeObjectURL(a.src); }
+  if (fx) fx.pause(); if (a) { a.pause(); URL.revokeObjectURL(a.src); }
   ocupado = false; $('ver').textContent = 'Ver en vivo'; $('ren').disabled = false; est('Listo.');
 };
 
@@ -72,12 +82,17 @@ async function codecAudio() {
 }
 async function mezcla() {   // canción (si la elegiste) + efectos, con un limitador para que no sature
   const ac = new (window.AudioContext || window.webkitAudioContext)(), pistas = [];
-  if (archivo) { try { pistas.push([await ac.decodeAudioData(await archivo.arrayBuffer()), 0.85]); } catch (e) { est('No pude leer esa canción; sigo con los efectos.'); await espera(1500); } }
-  const fx = await sfxDatos; if (fx) { try { pistas.push([await ac.decodeAudioData(fx.slice(0)), 0.9]); } catch (e) { /* sin efectos */ } }
+  if (archivo) { try { pistas.push([await ac.decodeAudioData(await archivo.arrayBuffer()), 0.85, true]); } catch (e) { est('No pude leer esa canción; sigo con los efectos.'); await espera(1500); } }
+  const fx = await sfxDatos; if (fx) { try { pistas.push([await ac.decodeAudioData(fx.slice(0)), 0.9, false]); } catch (e) { /* sin efectos */ } }
   ac.close(); if (!pistas.length) return null;
   const n = Math.ceil((T1 - T0) * 48000), off = new OfflineAudioContext(2, n, 48000), lim = off.createDynamicsCompressor();
   lim.threshold.value = -3; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; lim.connect(off.destination);
-  for (const [b, g] of pistas) { const src = off.createBufferSource(), v = off.createGain(); src.buffer = b; v.gain.value = g; src.connect(v).connect(lim); src.start(0, T0); }
+  const D = INFO.cancionDesde || 0, HS = Math.min(INFO.cancionHasta || 1e9, 1e5);
+  for (const [b, g, esCancion] of pistas) { const src = off.createBufferSource(), v = off.createGain(); src.buffer = b; v.gain.value = g; src.connect(v).connect(lim);
+    if (!esCancion) { src.start(0, T0); continue; }
+    // la canción arranca en el segundo D del video y se apaga suave en su segundo HS
+    const ini = Math.max(0, D - T0), desde = Math.max(0, T0 - D), fin = D + HS - T0; if (fin <= 0) continue;
+    src.start(ini, desde); if (fin < T1 - T0) { v.gain.setValueAtTime(g, Math.max(ini, fin - 0.35)); v.gain.linearRampToValueAtTime(0, fin); src.stop(fin + 0.05); } }
   return off.startRendering();
 }
 
