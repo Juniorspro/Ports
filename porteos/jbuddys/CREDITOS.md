@@ -54,3 +54,8 @@ En la app están todos juntos en Ajustes → Créditos (ventana con grupos que s
 | "Carefree" | caminata.mp3 | Cinemática: la caminata |
 | "Mining by Moonlight" | misterio.mp3 | Cinemática: la caja y el misterio |
 - `ui/caras/*.webp` (20 íconos con gorro de Navidad para la charla): generados con IA (Higgsfield, GPT Image) a partir de las fotos 3D de cada JBuddy. Rick usa su foto 3D con gorrito (la IA no lo generó).
+
+## Render de «El Traidor» (traidor/)
+- `traidor/mod/Soldier.glb` y `traidor/mod/Xbot.glb`: modelos de ejemplo de three.js (personajes y animaciones de Mixamo), MIT.
+- `traidor/lob/`: el lobby de JXMod exportado (nuestro). Fuentes en `traidor/f/`: Anton, Bebas Neue, Lilita One e Inter (OFL).
+- La canción no está en el repo: se elige en el celu al renderizar.

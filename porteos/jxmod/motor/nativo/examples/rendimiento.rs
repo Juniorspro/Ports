@@ -64,6 +64,22 @@ fn main() {
     if let Ok(mp) = std::env::var("JXM_MAPA") { assert!(j.poner_mapa(&mp), "no existe el mapa {mp}"); }
     // (JXM_LOBBY=1: el lobby navideño —LB_Navidad— en vez de un mapa; las vistas con JXM_OJOS)
     if std::env::var_os("JXM_LOBBY").is_some() { assert!(j.ir_al_lobby(), "no hay lobby"); for _ in 0..1500 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } if j.en_lobby() { break; } } j.aj.sin_ui = false; println!("lobby: {:?}", j.mapa.as_ref().map(|x| x.nombre.clone())); }
+    // (JXM_EXPORTAR=carpeta: vuelca el mapa —cabecera en JSON, los bloques de datos tal cual— para pasarlo a GLB —el video—)
+    if let Ok(dir) = std::env::var("JXM_EXPORTAR") {
+        let mp = j.mapa.as_ref().expect("sin mapa"); let c = &mp.esc.c; let _ = std::fs::create_dir_all(&dir);
+        let mallas: Vec<_> = c.mallas.iter().map(|m| serde_json::json!({"id": m.id, "v": m.v, "mn": m.mn, "sc": m.sc, "i32": m.i32, "ni": m.ni, "vo": m.vo, "io": m.io})).collect();
+        let mats: Vec<_> = c.mats.iter().map(|m| serde_json::json!({"id": m.id, "c": m.c, "t": m.t, "cut": m.cut, "blend": m.blend, "em": m.em, "pbr": m.pbr, "terr": m.terr, "agua": m.agua, "unlit": m.unlit})).collect();
+        let texs: Vec<_> = c.texs.iter().map(|t| serde_json::json!({"id": t.id, "n": t.n, "w": t.w, "h": t.h, "a": t.a, "o": t.o})).collect();
+        let items: Vec<_> = mp.items.iter().map(|it| serde_json::json!({"m": it.m, "s0": it.s0, "sn": it.sn, "mat": it.mat, "mm": it.mm, "esf": it.esf})).collect();
+        let cielo = c.cielo.as_ref().map(|k| serde_json::json!({"top": k.top, "mid": k.mid, "bot": k.bot}));
+        let luz = serde_json::json!({"sol": mp.luz.sol, "solC": mp.luz.sol_c, "ambS": mp.luz.amb_s, "ambG": mp.luz.amb_g, "nie": [mp.luz.nie.c, [mp.luz.nie.a, mp.luz.nie.b, 0.0]]});
+        let spawns: Vec<_> = mp.spawns.iter().map(|s| serde_json::json!([s.0, s.1])).collect();
+        let cab = serde_json::json!({"mapa": mp.nombre, "mallas": mallas, "mats": mats, "texs": texs, "items": items, "cielo": cielo, "luz": luz, "spawns": spawns, "luces": mp.luces});
+        std::fs::write(format!("{dir}/lobby.json"), serde_json::to_vec(&cab).unwrap()).unwrap();
+        std::fs::write(format!("{dir}/lobby.bin"), &mp.esc.datos).unwrap();
+        println!("exportado: {} mallas, {} mats, {} texs, {} items, {} MB de datos", c.mallas.len(), c.mats.len(), c.texs.len(), mp.items.len(), mp.esc.datos.len() / 1048576);
+        return;
+    }
     let cpu = std::cell::Cell::new(0.0f64);
     // (JXM_AB=1: los cuadros se alternan entre A —lo de siempre— y B —lo que se prueba, ver jxmotor::gpu::AB— y se miden aparte)
     let ab = std::env::var_os("JXM_AB").is_some(); let ab_t = std::cell::Cell::new([0.0f64; 2]); let ab_n = std::cell::Cell::new([0u32; 2]); let medir_ab = std::cell::Cell::new(false);

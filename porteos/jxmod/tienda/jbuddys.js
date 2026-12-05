@@ -23,8 +23,9 @@ const ORIGEN = `https://raw.githubusercontent.com/Juniorspro/Ports/${RAMA}/porte
 const TIPOS = {
   html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json',
   jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', mp3: 'audio/mpeg', ogg: 'audio/ogg', glb: 'model/gltf-binary',
+  bin: 'application/octet-stream', woff2: 'font/woff2', ttf: 'font/ttf',   // (el render de «El Traidor» en traidor/)
 };
-const PESADOS = new Set(['jpg', 'png', 'webp', 'mp3', 'ogg', 'glb']);
+const PESADOS = new Set(['jpg', 'png', 'webp', 'mp3', 'ogg', 'glb', 'bin', 'woff2', 'ttf']);
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-JB-Token', 'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS } });
