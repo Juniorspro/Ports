@@ -71,6 +71,9 @@ pub struct Efectos {
     pub alto_px: f32,
     /// si los impactos contra el mapa dejan un agujero (en la web no hay)
     pub agujeros: bool,
+    /// las de un momento importante (la pelea de JBuddys): pueden pasar el tope hasta 900 más, para que la nieve o el humo
+    /// del mapa no las dejen afuera
+    pub prioridad: bool,
     /// cuántas se mandaron y cuántas se saltaron en el último `bloques` (para medir)
     pub vistas: usize, pub saltadas: usize,
     fog: f32, fog_p: V,
@@ -86,7 +89,7 @@ pub struct Efectos {
 impl Efectos {
     /// vacío, en calidad Alto, con los números al azar de `semilla`
     pub fn nuevo(semilla: u32) -> Efectos {
-        let mut e = Efectos { l: Vec::with_capacity(900), part: 1.0, luz_cal: 2, lejos: 750.0, nivel: 3, luz: [1.0; 3], alto_px: 720.0, agujeros: true, vistas: 0, saltadas: 0,
+        let mut e = Efectos { l: Vec::with_capacity(900), part: 1.0, luz_cal: 2, lejos: 750.0, nivel: 3, luz: [1.0; 3], alto_px: 720.0, agujeros: true, prioridad: false, vistas: 0, saltadas: 0,
             fog: 0.0, fog_p: [0.0; 3], luces_t: vec![], trazas: vec![], fuegos: vec![],
             marcas: vec![0.0; MARCAS_MAX * 42], m_n: 0, m_ini: 0, aguj: vec![0.0; AGUJEROS_MAX * AGUJERO_F], a_n: 0, a_ini: 0, marcas_sucias: true, cam: [0.0; 3], sem: semilla };
         e.calidad(3); e
@@ -128,7 +131,7 @@ impl Efectos {
     }
     #[allow(clippy::too_many_arguments)]
     fn nueva(&mut self, p: V, v: V, vida: f32, tam: f32, col: [f32; 4], tipo: Tipo, crece: f32) -> bool {
-        if self.l.len() as f32 >= self.tope() { return false; }
+        if self.l.len() as f32 >= self.tope() + if self.prioridad { 900.0 } else { 0.0 } { return false; }
         let humo = tipo == Tipo::Humo;
         let rot = if humo { (self.azar() as f32 - 0.5) * 1.4 } else { self.azar() as f32 * TAU };
         let dr = (self.azar() as f32 - 0.5) * if humo { 0.5 } else { 1.6 };

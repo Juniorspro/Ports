@@ -165,7 +165,7 @@ fn regalo_desempacado() -> accesorio::Desempacado {
 /// el ángulo más corto de a hacia b
 fn dif_ang(a: f32, b: f32) -> f32 { let mut d = (b - a) % std::f32::consts::TAU; if d > std::f32::consts::PI { d -= std::f32::consts::TAU; } if d < -std::f32::consts::PI { d += std::f32::consts::TAU; } d }
 /// el texto partido en renglones de hasta `ancho` px (a lo sumo 3)
-fn renglones(l: &Letras, tam: f32, txt: &str, ancho: f32) -> Vec<String> {
+pub(super) fn renglones(l: &Letras, tam: f32, txt: &str, ancho: f32) -> Vec<String> {
     let mut v: Vec<String> = vec![]; let mut cur = String::new();
     for w in txt.split_whitespace() {
         let prueba = if cur.is_empty() { w.to_string() } else { format!("{cur} {w}") };
@@ -388,7 +388,7 @@ impl Juego {
         self.jb_remotos_paso(m, dt);
         if !self.jb.activa { return; }
         // (en un duelo PvP, nada; sin mapa, tampoco)
-        if self.en_pvp() || self.pvp.on { if let Some(id) = self.jb.npc.take() { self.npcs.quitar(id, &mut self.fis); } self.jb.puesto = false; return; }
+        if self.en_pvp() || self.pvp.on || self.jbp_activa() { if let Some(id) = self.jb.npc.take() { self.npcs.quitar(id, &mut self.fis); } self.jb.puesto = false; return; }
         let Some(nombre) = self.mapa.as_ref().map(|mp| mp.nombre.clone()) else { return };
         let dt = dt.clamp(0.0, 0.05); self.jb.t += dt;
         if nombre != self.jb.mapa { self.jb.mapa = nombre; self.jb.puesto = false; self.jb.npc = None; self.jb.regalo = None; self.jb.lejos = false; self.jb.prox_habla = self.jb.prox_habla.min(2.5); }
@@ -559,6 +559,26 @@ impl Juego {
     }
     pub fn jb_puesta(&self) -> bool { self.jb.activa && (self.jb.puesto || self.jb.npc.is_some()) }
     /// (Server 3) lo que mando de mi JBuddy para que los demás lo vean: su archivo y su alto
+    /// (para la pelea por turnos) mi JBuddy: id del catálogo, nombre, fase (0 a 2), nivel, archivo y alto; None si no hay uno listo
+    pub(crate) fn jb_para_pelea(&self) -> Option<(String, String, usize, u32, String, f32)> {
+        if !self.jb.activa || !self.jb.listo || self.jb.archivo.is_empty() { return None; }
+        let alto = match self.jb.tipo { TipoJb::Cubos => 0.6, TipoJb::Objeto => 0.75, TipoJb::Humanoide => self.jb.alto.clamp(0.5, 2.0) };
+        Some((self.jb.id.clone(), self.jb.nombre.clone(), self.jb.fase.saturating_sub(1).min(2), self.jb.nivel, self.jb.archivo.clone(), alto))
+    }
+    /// (para la pelea) pedir el modelo de un archivo del catálogo como objeto (se baja si falta) y, si ya está, sus partes,
+    /// su radio y su alto
+    pub(crate) fn jb_modelo_pelea(&mut self, archivo: &str, alto: f32) -> Option<(Vec<(i64, u32, u32, i64)>, f32, f32)> {
+        if !CATALOGO.iter().any(|c| c.3.contains(&archivo)) { return None; }
+        if let Some(m) = self.jb.rem_mod.get(archivo) { return Some(m.clone()); }
+        if !self.jb.rem_alto.contains_key(archivo) { self.jb.rem_alto.insert(archivo.to_string(), alto.clamp(0.4, 2.0)); self.jb_remoto_leer(archivo); }
+        None
+    }
+    /// (pruebas) poner como mío un JBuddy del catálogo sin código: id y fase (0 a 2)
+    pub fn jb_poner_prueba(&mut self, id: &str, fase: usize) {
+        let Some(c) = CATALOGO.iter().find(|c| c.0 == id) else { return };
+        self.jb.id = c.0.into(); self.jb.nombre = c.1.into(); self.jb.tipo = c.2; self.jb.fase = fase.min(2) + 1; self.jb.nivel = 5 + 5 * fase as u32;
+        self.jb.archivo = c.3[fase.min(2)].into(); self.jb.alto = 1.0; self.jb.listo = true; self.jb.activa = true;
+    }
     pub(crate) fn jb_info_red(&self) -> Option<Value> {
         if !self.jb.listo || self.jb.archivo.is_empty() { return None; }
         let alto = match self.jb.tipo { TipoJb::Cubos => 0.6, TipoJb::Objeto => 0.75, TipoJb::Humanoide => self.jb.alto.clamp(0.5, 2.0) };
@@ -584,7 +604,7 @@ impl Juego {
     pub(crate) fn jb_remoto_ver(&self, id: &str) -> bool { self.jb.rem.get(id).map(|r| r.ver).unwrap_or(false) }
     /// cada cuadro: los modelos que terminaron de leerse y dónde va cada JBuddy de los demás (sólo jugando en el Server 3)
     fn jb_remotos_paso(&mut self, m: &mut Motor3d, dt: f32) {
-        if self.jb.rem.is_empty() { return; }
+        if self.jb.rem.is_empty() && self.jb.rem_trab.is_empty() { return; }
         let listos: Vec<String> = self.jb.rem_trab.iter().filter(|(_, t)| t.lock().map(|g| g.is_some()).unwrap_or(false)).map(|(a, _)| a.clone()).collect();
         for a in listos {
             let Some(t) = self.jb.rem_trab.remove(&a) else { continue };
@@ -623,7 +643,7 @@ impl Juego {
         for r in self.jb.rem.values() { if !r.ver { continue; } let Some((p, radio, _)) = self.jb.rem_mod.get(&r.archivo) else { continue };
             let c = [r.mm[12], r.mm[13], r.mm[14], *radio];
             for &(ml, s0, sn, mat) in p { items.push(ItemDin { m: ml, s0, sn, mat, mm: r.mm, esf: c, fl: 0, h: vec![] }); } }
-        if !self.jb.activa || self.en_pvp() || self.pvp.on { return; }
+        if !self.jb.activa || self.en_pvp() || self.pvp.on || self.jbp_activa() { return; }
         if self.jb.puesto && self.jb.humano.is_none() {
             let c = [self.jb.mm[12], self.jb.mm[13], self.jb.mm[14], self.jb.radio];
             for &(ml, s0, sn, mat) in &self.jb.partes { items.push(ItemDin { m: ml, s0, sn, mat, mm: self.jb.mm, esf: c, fl: 0, h: vec![] }); }
@@ -634,7 +654,7 @@ impl Juego {
         }
     }
     /// del mundo a la pantalla: (x, y, profundidad)
-    fn jb_a_pantalla(&self, p: [f32; 3], wf: f32, hf: f32) -> Option<(f32, f32, f32)> {
+    pub(super) fn jb_a_pantalla(&self, p: [f32; 3], wf: f32, hf: f32) -> Option<(f32, f32, f32)> {
         let m = &self.vp_ult; let c = [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]];
         if c[2] <= 0.1 { return None; }
         Some(((c[0] / c[2] * 0.5 + 0.5) * wf, (0.5 - c[1] / c[2] * 0.5) * hf, c[2]))

@@ -88,6 +88,32 @@ fn main() {
         if medir_ab.get() { let k = b as usize; let mut tt = ab_t.get(); tt[k] += ms; ab_t.set(tt); let mut nn = ab_n.get(); nn[k] += 1; ab_n.set(nn); }
         ms };
     for _ in 0..90 { paso(&mut j, &mut m); }
+    // (JXM_JBP_LOTE=id,id,…;rival: para cada uno y cada fase, los 4 ataques —los livianos y el fuerte con una foto en el golpe,
+    // la ulti con tres: la cinemática, el ataque y el impacto—: JXM_FOTO{id}_{fase}_{k}.png)
+    if let Ok(t) = std::env::var("JXM_JBP_LOTE") { let pr: Vec<&str> = t.split(';').collect(); let rival = pr.get(1).copied().unwrap_or("messi").trim().to_string();
+        let pre = std::env::var("JXM_FOTO").unwrap_or("jbp".into()); j.aj.fps = false; j.aj.dinamica = false;
+        for id in pr[0].split(',') { let id = id.trim(); for fase in 0..3usize {
+            j.jbp_prueba(id, fase, &rival, 1); j.dt_fijo = Some(0.05); for _ in 0..400 { paso(&mut j, &mut m); if j.jbp_listo() { break; } }
+            let mut k = 0;
+            for lugar in 0..4usize {
+                j.jbp_prueba(id, fase, &rival, 1); j.dt_fijo = Some(0.05); for _ in 0..3 { paso(&mut j, &mut m); } j.jbp_forzar(true, lugar);
+                let ts: &[f32] = match lugar { 3 => &[1.0, 3.9, 4.72], 2 => &[1.45], _ => &[0.9] };
+                let mut tt = 0.0f32;
+                for &x in ts { while tt + 1e-4 < x { let d = if x - tt > 0.12 { 0.05 } else { 1.0 / 30.0 }; j.dt_fijo = Some(d); paso(&mut j, &mut m); tt += d; }
+                    guardar(&mut m, w, h, &format!("{pre}{id}_{fase}_{k}.png")); k += 1; }
+            }
+            println!("{id} fase {fase}: listo ({} partículas)", j.ef.cuantas());
+        } }
+        return; }
+    // (JXM_JBP=yo,fase,rival,fase;mio(1/0),lugar;t1,t2,…: una pelea de JBuddys contra el bot, un ataque y fotos a esos segundos)
+    if let Ok(t) = std::env::var("JXM_JBP") { let pr: Vec<&str> = t.split(';').collect(); let a: Vec<&str> = pr[0].split(',').collect(); let n = |s: &str| s.trim().parse::<usize>().unwrap_or(0);
+        j.jbp_prueba(a[0], n(a[1]), a[2], n(a[3])); j.dt_fijo = Some(1.0 / 30.0); if std::env::var_os("JXM_SIN_UI").is_some() { j.aj.sin_ui = true; }
+        for _ in 0..400 { paso(&mut j, &mut m); if j.jbp_listo() { break; } } println!("modelos listos: {}", j.jbp_listo());
+        let pre = std::env::var("JXM_FOTO").unwrap_or("jbp".into()); let b: Vec<&str> = pr[1].split(',').collect();
+        let ts: Vec<f32> = pr.get(2).map(|x| x.split(',').filter_map(|y| y.trim().parse().ok()).collect()).unwrap_or_default();
+        if b[1].trim() == "intro" { j.jbp_prueba(a[0], n(a[1]), a[2], n(a[3])); } else { for _ in 0..4 { paso(&mut j, &mut m); } j.jbp_forzar(b[0].trim() == "1", n(b[1])); }
+        let mut tt = 0.0f32; for (k, &x) in ts.iter().enumerate() { while tt + 1e-4 < x { paso(&mut j, &mut m); tt += 1.0 / 30.0; } guardar(&mut m, w, h, &format!("{pre}{k}.png")); }
+        return; }
     // (JXM_FOTOS=x,y,z,giro,incl;…: una foto por vista —JXM_FOTO es el prefijo— y termina; JXM_SIN_UI: sin la interfaz)
     if let Ok(t) = std::env::var("JXM_FOTOS") { let pre = std::env::var("JXM_FOTO").unwrap_or("foto".into()); if std::env::var_os("JXM_SIN_UI").is_some() { j.aj.sin_ui = true; } let instr: Vec<u8> = std::env::var("JXM_INSTR").map(|x| x.split(',').filter_map(|y| y.trim().parse().ok()).collect()).unwrap_or_default();
         for (k, vs) in t.split(';').enumerate() { let v: Vec<f32> = vs.split(',').filter_map(|x| x.trim().parse().ok()).collect(); if v.len() < 5 { continue; }

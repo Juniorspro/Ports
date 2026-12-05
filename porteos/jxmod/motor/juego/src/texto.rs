@@ -33,6 +33,11 @@ impl Letras {
         let (u, t) = (self.blanco.0 / self.lado.0, self.blanco.1 / self.lado.1); let p = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)];
         for i in [0usize, 1, 2, 0, 2, 3] { v.extend_from_slice(&[p[i].0, p[i].1, u, t, c[i][0], c[i][1], c[i][2], c[i][3]]); }
     }
+    /// un triángulo con un color en cada punta (las líneas de velocidad, los rayos de un impacto, una franja inclinada)
+    pub fn tri(&self, v: &mut Vec<f32>, p: [(f32, f32); 3], c: [[f32; 4]; 3]) {
+        let (u, t) = (self.blanco.0 / self.lado.0, self.blanco.1 / self.lado.1);
+        for i in 0..3 { v.extend_from_slice(&[p[i].0, p[i].1, u, t, c[i][0], c[i][1], c[i][2], c[i][3]]); }
+    }
     /// una parte del atlas (en píxeles del atlas) estirada en el rectángulo
     fn parte(&self, v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, p: [f32; 4], col: [f32; 4]) {
         let (lx, ly) = self.lado; Self::quad(v, x, y, w, h, p[0] / lx, p[1] / ly, (p[0] + p[2]) / lx, (p[1] + p[3]) / ly, col);
