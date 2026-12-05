@@ -379,6 +379,20 @@ addEventListener('pointerdown', () => { if (!hayGesto) { hayGesto = true; AC(); 
 /* ====================== 3D: escena, casa, mascota ====================== */
 const cont = $('#juego'), canvas = $('#gl'), MOVIL0 = matchMedia('(pointer:coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+// (si el celular suelta el 3D —le falta memoria, sobre todo después de un minijuego 3D—, la casa quedaba vacía, sólo el fondo celeste:
+// se guarda todo y se recarga sola; con el lienzo fuera de la página, se vuelve a poner)
+let casaPerdida = false;
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); casaPerdida = true; if (!minijugando) setTimeout(revisarCasa, 300); });
+canvas.addEventListener('webglcontextrestored', () => { casaPerdida = true; revisarCasa(); });
+function revisarCasa() {
+  if (!canvas.isConnected) { const j = $('#juego'); if (j) j.insertBefore(canvas, j.firstChild); canvas.style.cssText = ''; try { renderer.setRenderTarget(null); } catch (e) { /* nada */ } }
+  let perdido = casaPerdida; try { perdido = perdido || renderer.getContext().isContextLost(); } catch (e) { perdido = true; }
+  if (!perdido) return false;
+  try { cambio(); } catch (e) { /* nada */ }
+  try { toast('Volviendo a la casa…', false); } catch (e) { /* nada */ }
+  setTimeout(() => location.reload(), 900); return true;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !minijugando) revisarCasa(); });
 globalThis.__jbRenderer = renderer; // los juegos 3D usan este mismo (un solo contexto WebGL) // el suavizado de bordes (MSAA) lo hace post.js en su propio render target; el del canvas no serviría
 renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * ESC.k, MOVIL0 ? 1.75 : 2)); // tope; post.js lo baja o sube solo según los cuadros por segundo
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -2521,13 +2535,14 @@ async function lanzarJuego(id) {
   caja.innerHTML = ''; caja.hidden = true; cont.classList.remove('enjuego'); temaJuego = null; actualizarMusica(); // vuelve el tema de la casa
   minijugando = false;
   irTab('casa', true); encuadrar();
-  if (!r) return;
+  if (!r) { revisarCasa(); return; }
   const puntos = Math.max(0, Math.floor(+r.puntos || 0)), dio = pagarMini(Math.max(0, Math.floor(+r.plata || 0)));
   const mejor = S.minij.mejor[id] || 0, nuevo = puntos > mejor; if (nuevo) S.minij.mejor[id] = puntos;
   addStat('alegria', 14); addStat('energia', -6); addStat('hambre', -4);
   if (puntos > 0 || dio > 0) { evento('minijuego'); if (nuevo) darXP(8); }
   cambio(); pintarHUD();
   if (dio) { sfx('nivel'); volar(cont.clientWidth / 2, cont.clientHeight * 0.45, 7, 'plata'); }
+  if (revisarCasa()) return;
   const tope = plataHoy() >= TOPE_PLATA_DIA;
   const rs = await modal(`<div class="estrella-grande">${ic(dio ? 'plata' : 'estrella')}</div><h3>${puntos > 0 ? '¡Muy bien!' : '¡Buen intento!'}</h3><p>Hiciste <b>${puntos}</b> ${puntos === 1 ? 'punto' : 'puntos'}${nuevo && puntos > 0 ? '<br><b>¡Nuevo récord!</b>' : ''}</p>${dio ? `<div class="recompensa">${ic('plata')} +${dio}</div>` : ''}<p class="chica">Hoy: ${plataHoy()}/${TOPE_PLATA_DIA} de Plata${tope ? '<br>Llegaste al tope diario' : ''}</p>`, [{ t: 'Jugar otra vez', cls: 'cielo' }, { t: 'A la casa', cls: '' }]);
   if (rs.i === 0) { irTab('juegos'); lanzarJuego(id); }

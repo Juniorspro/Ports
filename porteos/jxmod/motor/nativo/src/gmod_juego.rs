@@ -324,6 +324,8 @@ pub struct EnGmod {
     pub carpeta_externa: Option<PathBuf>, datos: Option<PathBuf>,
     /// el panel «Mods» (y cuánto se bajó)
     pub panel: bool, pub scroll: f32,
+    /// hasta dónde baja la lista del panel Mods (la anota la geometría)
+    pub scroll_max: std::cell::Cell<f32>,
     /// las texturas de los materiales ya subidas y las órdenes de dibujo del último cuadro (en unidades de la pantalla)
     texs: Vec<i64>, hud_px: Vec<Cmd2D>, escala: f32,
     /// la tienda: el HTTP binario (lo pone la app), lo que se pidió y lo que llega
@@ -373,7 +375,7 @@ pub struct EnGmod {
 impl EnGmod {
     pub fn nueva(datos: Option<&Path>) -> EnGmod {
         let (tx, rx) = channel();
-        EnGmod { gm: None, addons: vec![], pendientes: vec![], arma: None, base: 0, teclas: vec![], teclas_de: String::new(), carpeta_externa: None, datos: datos.map(|d| d.to_path_buf()), panel: false, scroll: 0.0, texs: vec![], hud_px: vec![], escala: 1.0,
+        EnGmod { gm: None, addons: vec![], pendientes: vec![], arma: None, base: 0, teclas: vec![], teclas_de: String::new(), carpeta_externa: None, datos: datos.map(|d| d.to_path_buf()), scroll_max: Default::default(), panel: false, scroll: 0.0, texs: vec![], hud_px: vec![], escala: 1.0,
             http_bin: None, tienda: vec![], tx, rx, tienda_pedida: false, ms: 0.0, ms_prom: 0.0, pantalla: (1280.0, 720.0), buscado: false, cuenta: BTreeMap::new(), mods: Default::default(), rags: vec![], rag_sig: 0, sens: 1.0, ms_3d: 0.0, calc: None, usable: false, usar_ant: false, vgui_dedo: None, lector_rb: None, lib: None, jxp: None, menu: Default::default(), pm: Default::default(), veh_fis: HashMap::new(), modo_elegido: datos.and_then(|d| std::fs::read_to_string(d.join("gmod_modo.txt")).ok()).map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).unwrap_or_else(|| "auto".into()), modo_mapa: None, modo_fase: 0, modo_quiere: None, modo_barra: None, equipos_panel: false, muerto_t: 0.0, modo_t: 0, ws: Ws::default(), srv: Default::default(), emo: Default::default(), bucles: HashMap::new(), t_snd: 0.0, pill: Default::default() }
     }
     fn apagados_ruta(&self) -> Option<PathBuf> { self.datos.as_ref().map(|d| d.join("gmod_apagados.txt")) }
@@ -981,6 +983,7 @@ pub fn panel_mods_geo(w: f32, h: f32, en: &EnGmod) -> ([f32; 4], Vec<(BtnMods, [
         if !a.sweps.is_empty() || !a.sents.is_empty() { y += chip * 1.3; }
     }
     if !en.tienda.is_empty() { y += fila * 0.6; for (k, _) in en.tienda.iter().enumerate() { v.push((BtnMods::Bajar(k), [x0 + pw - fila * 3.2, y, fila * 2.8, fila * 0.8])); y += fila; } }
+    en.scroll_max.set((y + en.scroll - (y0 + ph) + fila * 0.3).max(0.0));
     (([x0, y0, pw, ph]), v.into_iter().filter(|(b, r)| matches!(b, BtnMods::Cerrar | BtnMods::Tienda) || (r[1] >= y0 + fila && r[1] + r[3] <= y0 + ph)).collect())
 }
 
@@ -988,7 +991,7 @@ impl Juego {
     /// abrir (o cerrar) el panel «Mods»
     pub fn gmod_abrir(&mut self) { self.gmod.panel = !self.gmod.panel; self.gmod.scroll = 0.0; if self.gmod.panel && self.gmod.addons.is_empty() { self.gmod.buscar(); } }
     /// arrastrar en el panel (baja la lista)
-    pub fn gmod_mueve(&mut self, dy: f32) { if self.gmod.menu.tab != gmod_menu::TAB_ADDONS { self.gmod.menu.scroll = (self.gmod.menu.scroll - dy).max(0.0); } else { self.gmod.scroll = (self.gmod.scroll - dy).max(0.0); } }
+    pub fn gmod_mueve(&mut self, dy: f32) { if self.gmod.menu.tab != gmod_menu::TAB_ADDONS { self.gmod.menu.scroll = (self.gmod.menu.scroll - dy).clamp(0.0, self.gmod.menu.scroll_max.get()); } else { self.gmod.scroll = (self.gmod.scroll - dy).clamp(0.0, self.gmod.scroll_max.get()); } }
     /// un toque en el panel; true si lo tomó
     pub fn gmod_toque(&mut self, x: f32, y: f32, w: f32, h: f32) -> bool {
         if !self.gmod.panel { return false; }

@@ -49,6 +49,8 @@ pub struct ObraB {
     mi_voto: Option<u8>,
     /// «/empezar»: arrancar aunque esté solo
     forzar: bool,
+    /// la tarjeta de la tarea (el objetivo): cuánto le queda en pantalla (se muestra sola al entrar y con el botón azul)
+    pub tarea_t: f32,
 }
 
 fn promedio(p: [u32; 2]) -> f32 { if p[1] == 0 { 0.0 } else { p[0] as f32 / p[1] as f32 } }
@@ -62,7 +64,7 @@ impl Juego {
         if !self.mapas.iter().any(|x| x == pm::OBRA) { self.mapas.push(pm::OBRA.to_string()); }
         self.lob.trans = Some(0.0); self.son_nav("jugar", Some("clic"));
         self.poner_mapa(pm::OBRA);
-        self.avisar("Build Battle navideño: construí el tema en tu parcela y después votan todos".into());
+        self.obra.tarea_t = 6.0;
     }
     pub(crate) fn obra_salir(&mut self) {
         self.obra = Default::default(); self.jug.noclip = false;
@@ -98,7 +100,10 @@ impl Juego {
     pub(super) fn obra_paso(&mut self, dt: f32) {
         if !self.en_obra() { if self.obra.on && self.mapa.is_some() && !self.recargar && self.lob.trans.is_none() { self.obra = Default::default(); self.jug.noclip = false; } return; }
         if !self.obra.on { self.obra.on = true; self.obra.ronda_vista = u32::MAX; }
-        self.obra.t += dt;
+        self.obra.t += dt; self.obra.tarea_t = (self.obra.tarea_t - dt).max(0.0);
+        // (la sala de este server: si seguía en la del lobby —o en otra—, se sale primero; si no, los objetos y el jugador de acá
+        // aparecían en el lobby de los demás)
+        if self.en_red.en_sala() && self.en_red.red.sala.as_ref().is_some_and(|s| s.m != pm::OBRA) { self.en_red.red.dejar(); }
         if self.en_red.puente.is_some() && !self.en_red.en_sala() {
             let mut s = jxjuego::red::Sala::oficial(pm::OBRA); s.n = "JXM Build Battle navideño".into(); s.pvp = false; s.vl = false; s.nb = false;
             if self.en_red.red.entrar(&s, None).is_ok() { self.en_red.empezar = true; }
@@ -111,7 +116,7 @@ impl Juego {
         if matches!(e.fase, FaseO::Tema | FaseO::Construir) && e.ronda != self.obra.ronda_vista {
             self.obra.ronda_vista = e.ronda; self.obra_limpiar(None); self.jug.noclip = false;
             if let Some(k) = self.obra_mia() { let c = pm::parcela_centro(k); if let Some(mp) = self.mapa.as_ref() { self.jug.aparecer(&mp.mundo, [c[0], 1.1, c[2]], None); } self.jug.yaw = if c[0] < 0.0 { PI / 2.0 } else { -PI / 2.0 }; }
-            self.avisar(format!("Tema: {}", TEMAS[e.tema % TEMAS.len()]));
+            self.obra.tarea_t = self.obra.tarea_t.max(0.0);
         }
         if self.obra.ronda_vista == u32::MAX { self.obra.ronda_vista = 0;
             if let Some(k) = self.obra_mia() { let c = pm::parcela_centro(k); if let Some(mp) = self.mapa.as_ref() { self.jug.aparecer(&mp.mundo, [c[0], 1.1, c[2]], None); } } }
@@ -254,6 +259,40 @@ impl Juego {
         }
         false
     }
+    /// en un server (PvP, Build Battle, isla JBuddys): ¿cuál? (0 PvP, 1 Build Battle, 2 isla)
+    fn srv_cual(&self) -> Option<u8> {
+        if !self.lob.on { return None; }
+        if self.pvp.on && self.mapa.as_ref().is_some_and(|m| m.nombre == crate::comun::pvp_juego::SALA) { return Some(0); }
+        if self.obra.on && self.en_obra() { return Some(1); }
+        if self.mapa.as_ref().is_some_and(|m| pm::es_jbs(&m.nombre)) { return Some(2); }
+        None
+    }
+    /// los botones de los servers, arriba a la izquierda: «Salir de la sala» (rojo) y, en el Build Battle, «Tarea» (azul)
+    fn srv_botones(&self, wf: f32, hf: f32) -> Vec<([f32; 4], u8)> {
+        let Some(c) = self.srv_cual() else { return vec![] };
+        let h = (hf * 0.07).max(30.0); let w = h * 2.6; let x = wf * 0.135; let y = hf * 0.03;
+        let mut v = vec![([x, y, w, h], 0u8)]; if c == 1 { v.push(([x + w + h * 0.25, y, w * 0.8, h], 1)); } v
+    }
+    pub(super) fn srv_toque(&mut self, x: f32, y: f32, w: f32, h: f32) -> bool {
+        for (r, k) in self.srv_botones(w, h) {
+            if x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3] {
+                self.son_nav("clic", None);
+                if k == 1 { self.obra.tarea_t = if self.obra.tarea_t > 0.5 { 0.4 } else { 6.0 }; return true; }
+                match self.srv_cual() { Some(0) => self.pvp_salir(), Some(1) => self.obra_salir(), Some(2) => self.jbs_salir(), _ => {} }
+                return true;
+            }
+        }
+        false
+    }
+    pub(super) fn srv_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
+        for (r, k) in self.srv_botones(wf, hf) {
+            let (col, txt) = if k == 0 { ([0.78, 0.16, 0.2, 0.92], "Salir de la sala") } else { ([0.12, 0.45, 0.92, 0.95], "Tarea") };
+            l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.5, col);
+            l.caja(u, r[0] + r[3] * 0.25, r[1] + r[3] * 0.08, r[2] - r[3] * 0.5, r[3] * 0.32, r[3] * 0.16, [1.0, 1.0, 1.0, 0.22]);
+            let mut t = r[3] * 0.38; while l.ancho(t, txt) > r[2] * 0.86 { t *= 0.92; }
+            l.texto(u, r[0] + (r[2] - l.ancho(t, txt)) / 2.0, r[1] + (r[3] - t) / 2.0 - t * 0.1, t, [1.0, 1.0, 1.0, 1.0], txt);
+        }
+    }
     /// el HUD: el tema y el reloj arriba, el cartel de cada parte, las estrellas al votar y el podio
     pub(super) fn obra_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
         if !self.obra.on || !self.en_obra() { return; }
@@ -271,11 +310,22 @@ impl Juego {
         let th = hf * 0.045; let y = hf * 0.035; let _ = (fondo, bl);
         adornos::cartel_titulo(l, u, cx, y, th, &arriba, &sub, self.lob.t, [0.07, 0.27, 0.55], 1.0);
         // (el tema grande al arrancar)
-        if e.fase == FaseO::Tema {
-            let t = hf * 0.07; let s = format!("Tema: {tema}"); let a = l.ancho(t, &s); let yy = hf * 0.34;
+        if e.fase == FaseO::Tema && e.t < 3.0 {
+            let t = hf * 0.042; let s = format!("Tema: {tema}"); let a = l.ancho(t, &s); let yy = hf * 0.34;
             adornos::cartel(l, u, cx - a / 2.0 - t * 0.6, yy - t * 0.3, a + t * 1.2, t * 2.3, self.lob.t, [0.6, 0.1, 0.18], 1.0);
             l.texto(u, cx - a / 2.0, yy, t, oro, &s);
             let s2 = format!("Construí en {} minutos", (T_OBRA / 60.0) as i32); l.texto(u, cx - l.ancho(t * 0.38, &s2) / 2.0, yy + t * 1.2, t * 0.38, bl, &s2);
+        }
+        // (la tarjeta de la tarea: el objetivo de lo que toca ahora)
+        if self.obra.tarea_t > 0.0 {
+            let a = (self.obra.tarea_t / 0.4).min(1.0);
+            let txt = match e.fase {
+                FaseO::Esperando => "Esperá a otro constructor (o escribí /empezar). Mientras, practicá en tu parcela.".to_string(),
+                FaseO::Tema | FaseO::Construir => match self.obra_mia() { Some(k) => format!("Construí «{tema}» en tu parcela {} con la Physics Gun y el botón de objetos. Quedan {}.", k + 1, reloj(if e.fase == FaseO::Tema { T_OBRA } else { T_OBRA - e.t })), None => format!("Tema: {tema}. No quedan parcelas libres: mirá y después votá.") },
+                FaseO::Votar => format!("Votá la parcela {} con las estrellas de abajo (1 a 5). Tu parcela no la votás vos.", e.mira + 1),
+                FaseO::Fin => "Mirá los resultados: en un ratito arranca otra ronda.".to_string(),
+            };
+            srv_tarjeta(l, u, wf, hf, "Tu tarea", &txt, a);
         }
         // (las estrellas para votar)
         if e.fase == FaseO::Votar {
@@ -302,4 +352,17 @@ impl Juego {
             }
         }
     }
+}
+
+/// una tarjeta chica con un título y un texto (en varias líneas), arriba al centro
+fn srv_tarjeta(l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32, tit: &str, txt: &str, a: f32) {
+    let t = (hf * 0.03).max(12.0); let ancho = (wf * 0.46).max(t * 14.0);
+    let mut lineas: Vec<String> = vec![]; let mut ac = String::new();
+    for p in txt.split(' ') { let prueba = if ac.is_empty() { p.to_string() } else { format!("{ac} {p}") }; if l.ancho(t, &prueba) > ancho - t * 1.6 && !ac.is_empty() { lineas.push(std::mem::take(&mut ac)); ac = p.to_string(); } else { ac = prueba; } }
+    if !ac.is_empty() { lineas.push(ac); }
+    let alto = t * (2.4 + lineas.len() as f32 * 1.3); let (x, y) = ((wf - ancho) / 2.0, hf * 0.16);
+    l.caja(u, x, y, ancho, alto, t * 0.8, [0.08, 0.32, 0.78, 0.9 * a]);
+    l.caja(u, x + t * 0.4, y + t * 0.3, ancho - t * 0.8, t * 0.55, t * 0.3, [1.0, 1.0, 1.0, 0.18 * a]);
+    l.texto(u, x + t * 0.8, y + t * 0.45, t * 1.05, [1.0, 0.9, 0.4, a], tit);
+    for (k, ln) in lineas.iter().enumerate() { l.texto(u, x + t * 0.8, y + t * (1.9 + k as f32 * 1.3), t, [1.0, 1.0, 1.0, a], ln); }
 }

@@ -94,6 +94,9 @@ impl Juego {
         if !self.pvp.on { self.pvp.on = true; }
         self.pvp.t += dt;
         // (la sala del duelo, si hay red)
+        // (la sala de este server: si seguía en la del lobby —o en otra—, se sale primero; si no, los objetos y el jugador de acá
+        // aparecían en el lobby de los demás)
+        if self.en_red.en_sala() && self.en_red.red.sala.as_ref().is_some_and(|s| s.m != SALA) { self.en_red.red.dejar(); }
         if self.en_red.puente.is_some() && !self.en_red.en_sala() {
             let mut s = jxjuego::red::Sala::oficial(SALA); s.n = "JXM Duelo navideño".into(); s.pvp = true; s.vl = false; s.nb = false;
             if self.en_red.red.entrar(&s, None).is_ok() { self.en_red.empezar = true; }

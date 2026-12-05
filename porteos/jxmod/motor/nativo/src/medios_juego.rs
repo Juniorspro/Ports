@@ -125,6 +125,10 @@ pub struct Medios {
     negro: HashMap<u32, (u32, bool)>,
     /// (pruebas en la compu: JXM_TELE_FOTOS) los cuadros de un video, ya subidos
     tex_fotos: Vec<u32>,
+    /// la miniatura de cada video como textura (se ve en la pantalla mientras el video no llega, o si el reproductor no se ve)
+    tapas: HashMap<String, u32>,
+    /// dónde cae cada pantalla en la imagen (x0, y0, x1, y1) y si se ve: para escribir debajo cómo va el video
+    pub rect: HashMap<u32, ([f32; 4], bool)>,
 }
 
 impl Juego {
@@ -185,6 +189,7 @@ impl Juego {
     fn med_ids_minis(&self) -> Vec<String> {
         let m = &self.med; let mut v: Vec<String> = vec![];
         if let Some(t) = m.teles.get(&m.cual) { v.push(t.0.split('@').next().unwrap_or("").to_string()); }
+        for t in m.teles.values() { v.push(t.0.split('@').next().unwrap_or("").to_string()); }
         if let Some(r) = m.radios.get(&m.cual) { if let Some(x) = r.0.strip_prefix("yt:") { v.push(x.to_string()); } }
         if m.modo == 2 { for (id, _) in m.lista.iter().flatten() { v.push(id.clone()); } }
         for x in &m.res { if let Some(id) = x["id"].as_str() { v.push(id.to_string()); } }
@@ -291,6 +296,8 @@ impl Juego {
         if let Some(t) = self.med.modo_aviso.take() { self.avisar(t.to_string()); }
         if self.med.radios.is_empty() && self.med.teles.is_empty() { return; }
         self.med.cuadro = self.med.cuadro.wrapping_add(1); self.med.t_oclu += dt;
+        // (las miniaturas de los videos que están puestos —también los que puso otro—: se piden una vez)
+        if self.med.cuadro % 120 == 1 { self.med_pedir_minis(); }
         // (si YouTube da un error en una tele o en la radio de YouTube, se avisa una vez qué pasó)
         self.med.t_err += dt;
         if self.med.t_err > 1.0 { self.med.t_err = 0.0; let mut aviso = None; if let Some(a) = &self.med.app {
@@ -328,7 +335,9 @@ impl Juego {
                 let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; let v = r(cam, centro); let de_frente = n[0] * v[0] + n[1] * v[1] + n[2] * v[2] >= 0.0;
                 let e4 = if de_frente { [esq[0], esq[1], esq[2], esq[3]] } else { [esq[1], esq[0], esq[3], esq[2]] };
                 self.med.esq_mundo.insert(id, (e4, dist < 60.0 && (de_frente || pant.is_none()))); }
-            let mut ve = !menu && dist < 30.0;
+            // (de lejos se esconde; las pantallas grandes —el cine, 25 m— se ven desde toda la sala)
+            let ancho = if esq.len() >= 2 { ((esq[1][0] - esq[0][0]).powi(2) + (esq[1][1] - esq[0][1]).powi(2) + (esq[1][2] - esq[0][2]).powi(2)).sqrt() } else { 3.0 };
+            let mut ve = !menu && dist < (ancho * 6.0).max(30.0);
             // (la pantalla de video: de atrás o casi de canto no se ve la imagen —el video encima quedaría flotando al lado—;
             // la normal de las esquinas —abajo A, abajo B, arriba A— es la del frente, el lado de la imagen)
             if pant.is_some() && esq.len() >= 4 { let r = |a: V, b: V| [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; let (a, b) = (r(esq[1], esq[0]), r(esq[3], esq[0])); let n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; let ln = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
@@ -341,6 +350,7 @@ impl Juego {
             // (tapada: el rayo de los ojos al centro de la pantalla pega antes)
             if ve && self.med.cuadro % 4 == 0 { if let Some(mp) = self.mapa.as_ref() { let v = [centro[0] - cam[0], centro[1] - cam[1], centro[2] - cam[2]]; if dist > 0.5 { if let Some(g) = mp.mundo.rayo(cam, [v[0] / dist, v[1] / dist, v[2] / dist], dist) { if g.t < dist - 0.3 { ve = false; } } } } }
             let vol = self.med.teles.get(&id).map(|t| t.2).unwrap_or(0.0); let vv = if ve || dist < 12.0 { ((1.0 - dist / 25.0).clamp(0.0, 1.0) * vol * self.sonido.volumen * 100.0) as i32 } else { 0 };
+            self.med.rect.insert(id, ([x0, y0, x1, y1], ve && !menu));
             if let Some(a) = &self.med.app { let r = [x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32];
                 if self.med.en_tex != Some(true) { a.tele_forma(id as i32, r, ve, forma_tele(&sp, r[0] as f32, r[1] as f32)); }
                 if let Some(t) = self.med.teles.get_mut(&id) { if (t.3 - vv).abs() >= 3 { t.3 = vv; a.tele_vol(id as i32, vv); } } }
@@ -353,6 +363,9 @@ impl Juego {
         let mut v = vec![];
         let ids: Vec<u32> = self.med.esq_mundo.keys().copied().collect();
         for id in ids { if !self.med.teles.contains_key(&id) { self.med.esq_mundo.remove(&id); } }
+        // (las miniaturas de los videos puestos, como texturas: se arman antes, fuera del préstamo de la app)
+        let mut tapa_de: HashMap<u32, u32> = HashMap::new();
+        for id in self.med.esq_mundo.keys().copied().collect::<Vec<_>>() { if let Some(t) = self.med_tapa(m, id) { tapa_de.insert(id, t); } }
         match self.med.app.as_ref() {
             Some(app) => {
                 // (el video va encima del juego —como en la web, que anda en todos los celulares—; dentro del mundo, sólo si se
@@ -366,7 +379,9 @@ impl Juego {
                     let tex = match self.med.texs.get(&id) { Some(&t) => t, None => { let t = m.textura_externa(); if t == 0 || !app.tele_textura(id as i32, t) { continue; } self.med.texs.insert(id, t); t } };
                     // (si la textura dejó de andar —se perdió el contexto—, se arma otra el cuadro que viene)
                     if !app.tele_cuadro(id as i32) { self.med.texs.remove(&id); continue; }
-                    if ve { v.push(jxmotor::escena::Pantalla { esq, tex, externa: true }); }
+                    let llego = self.med.negro.get(&id).is_some_and(|k| k.1);
+                    if ve && llego { v.push(jxmotor::escena::Pantalla { esq, tex, externa: true }); }
+                    else if let Some(&t) = tapa_de.get(&id) { v.push(jxmotor::escena::Pantalla { esq, tex: t, externa: false }); }
                     // (¿el video llega a la textura? mientras reproduce, el centro de la imagen se mide cada medio segundo; negro
                     // durante 8 s seguidos sin haberse visto nunca nada: en este celular va por otra capa)
                     if self.med.cuadro % 30 == 0 && ve {
@@ -376,6 +391,9 @@ impl Juego {
                         if !k.1 && ((est == "estado 1" && k.0 >= 16) || (k.0 >= 40 && !est.starts_with("error"))) { cambiar = true; }
                     }
                 } }
+                // (encima del juego: abajo, en el mundo, la miniatura del video —si el reproductor de arriba no se viera, queda
+                // la imagen del video y no la pantalla blanca—)
+                if !en { for (id, (esq, ve)) in self.med.esq_mundo.clone() { if ve { if let Some(&t) = tapa_de.get(&id) { v.push(jxmotor::escena::Pantalla { esq, tex: t, externa: false }); } } } }
                 if cambiar {
                     // (se apagan y se vuelven a poner en el otro modo: si no se veía dentro del mundo, encima del juego; a mano,
                     // el que no estaba. Queda anotado para la próxima)
@@ -408,6 +426,28 @@ impl Juego {
         }
         self.arte_pantallas(m, &mut v);
         m.poner_pantallas(v);
+    }
+    /// (hilo de GL) la miniatura del video de la tele `id` como textura (None si todavía no llegó)
+    unsafe fn med_tapa(&mut self, m: &mut crate::motor::Motor3d, id: u32) -> Option<u32> {
+        let vid = self.med.teles.get(&id)?.0.split('@').next().unwrap_or("").to_string();
+        if let Some(&t) = self.med.tapas.get(&vid) { return Some(t); }
+        let Some(Some((w, h, px))) = self.med.minis.get(&vid) else { return None };
+        let t = m.textura_comun(*w, *h, px); if t == 0 { return None; }
+        if self.med.tapas.len() > 24 { self.med.tapas.clear(); }
+        self.med.tapas.insert(vid, t); Some(t)
+    }
+    /// debajo de cada pantalla que se ve: qué video es y cómo va (cargando, reproduciendo, el error de YouTube) y el modo
+    pub(crate) fn med_hud(&self, l: &Letras, u: &mut Vec<f32>, _wf: f32, hf: f32) {
+        if self.ini.abierto || self.ini.panel.is_some() { return; }
+        for (id, t) in self.med.teles.iter() {
+            let Some((r, ve)) = self.med.rect.get(id) else { continue }; if !*ve { continue; }
+            let est = self.med.app.as_ref().map(|a| a.tele_estado(*id as i32)).unwrap_or_default();
+            let capa = TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed);
+            let txt = format!("{} · {}{}", t.1.chars().take(40).collect::<String>(), yt_estado(est, "Esperando a YouTube…"), if capa { "" } else { " · dentro del mundo" });
+            let tam = (hf * 0.026).max(11.0); let an = l.ancho(tam, &txt); let x = ((r[0] + r[2]) / 2.0 - an / 2.0).max(4.0); let y = (r[3] + tam * 0.6).min(hf - tam * 3.0);
+            l.caja(u, x - tam * 0.6, y - tam * 0.3, an + tam * 1.2, tam * 1.6, tam * 0.7, [0.02, 0.1, 0.2, 0.6]);
+            l.texto(u, x, y, tam, [1.0, 1.0, 1.0, 0.95], &txt);
+        }
     }
     /// se sale de la partida o se arma otro mapa: se apagan todas las teles y las radios de la partida (la música del menú
     /// y la estación Frutiger siguen: no están en estas listas)

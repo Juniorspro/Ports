@@ -143,6 +143,9 @@ impl Juego {
         if !self.en_jbs() { if self.jbs.on && self.mapa.is_some() && !self.recargar && self.lob.trans.is_none() { self.jbs_destransformar(); self.jbs = Default::default(); } return; }
         if !self.jbs.on { self.jbs.on = true; }
         self.jbs.t += dt;
+        // (la sala de este server: si seguía en la del lobby —o en otra—, se sale primero; si no, los objetos y el jugador de acá
+        // aparecían en el lobby de los demás)
+        if self.en_red.en_sala() && self.en_red.red.sala.as_ref().is_some_and(|s| s.m != pm::JBS) { self.en_red.red.dejar(); }
         if self.en_red.puente.is_some() && !self.en_red.en_sala() {
             let mut s = jxjuego::red::Sala::oficial(pm::JBS); s.n = "JXM Isla JBuddys".into(); s.pvp = false; s.vl = false; s.nb = false;
             if self.en_red.red.entrar(&s, None).is_ok() { self.en_red.empezar = true; }
