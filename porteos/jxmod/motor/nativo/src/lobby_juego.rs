@@ -39,7 +39,7 @@ pub struct Lobby {
     /// los destellos del árbol que faltan tirar
     brillo: f32,
     /// los villancicos y coros: cuál suena (la voz del mezclador), cuál va, el que se está decodificando y por dónde iba
-    vill_voz: Option<u64>, vill_i: usize, vill_dec: Option<std::sync::mpsc::Receiver<Option<crate::sonido::Pcm>>>, vill_ult: f32,
+    pub mus: MusLobby,
 }
 impl Lobby { pub fn estaba_pub(&self) -> bool { self.estaba } }
 
@@ -93,6 +93,7 @@ impl Juego {
     }
     pub(super) fn lobby_paso(&mut self, m: &mut Motor3d, dt: f32) {
         self.lob.t += dt;
+        self.lobby_musica(dt);
         let en = self.en_lobby();
         // (la ráfaga sigue en cuanto el mapa nuevo está puesto: lobby, PvP, Build Battle, sala de los JBuddys o el que sea)
         let listo = self.mapa.is_some() && !self.recargar && !self.carga.activa; if let Some(t) = self.lob.trans.as_mut() { if listo { *t += dt; } if *t > 1.6 { self.lob.trans = None; } }
@@ -133,13 +134,20 @@ impl Juego {
             let tam = 0.07 + self.azar() * 0.09;
             if let Some(q) = self.ef.particula(p, v, 9.0, tam, [1.0, 1.0, 1.0, 0.95], Tipo::Humo, 0.0) { q.grav = 0.0; q.fr = 0.0; q.suelo = Some(0.0); }
         }
-        self.lobby_efectos(dt); self.lobby_villancicos();
+        self.lobby_efectos(dt);
         // (lo que se puede usar cerca: el botón Usar dice qué)
         self.lob.usable = None;
         let jp = self.jug.pos;
         for (k, (p, txt, _)) in usables().into_iter().enumerate() {
             let d = ((p[0] - jp[0]).powi(2) + (p[2] - jp[2]).powi(2)).sqrt();
             if d < 4.5 && (p[1] - jp[1]).abs() < 4.0 { self.lob.usable = Some((k, txt)); break; }
+        }
+        // (el cine: «Poner video» desde cualquier lugar de adentro —el hall o la sala—, no sólo al lado de la pantalla)
+        if self.lob.usable.is_none() {
+            let (cu, cv) = lm::mundo_a_zona(2, jp);
+            let sala = (-96.0..-56.0).contains(&cu) && (204.0..240.0).contains(&cv) && jp[1] < -0.6;
+            let hall = (-58.0..-40.0).contains(&cu) && (206.0..238.0).contains(&cv) && jp[1] > -0.6 && jp[1] < 7.0;
+            if sala || hall { if let Some(k) = usables().iter().position(|u| u.1 == "Poner video") { self.lob.usable = Some((k, "Poner video")); } }
         }
         if let Some((_, txt)) = self.lob.usable { self.jg.usar_txt = Some(txt); }
         // (los personajes que flotan: se cargan una vez)
@@ -363,33 +371,136 @@ impl Juego {
 
 /// los villancicos y coros del lobby (assets/lobby/*.webm de la APK del lobby)
 const VILLANCICOS: [&str; 3] = ["villancicos_1.webm", "coro_navidad.webm", "villancicos_2.webm"];
+/// la tele escondida que hace sonar la estación Frutiger Aero de YouTube en las zonas que la llevan (como la del menú)
+pub const LOBBY_YT: u32 = 0x7fff_fff2;
+/// la música de cada lugar: 0 el centro (villancicos), 1..=5 las zonas, 6 el PvP, 7 el Build Battle, 8 la isla JBuddys
+const P_CENTRO: u8 = 0;
+/// los temas de Kevin MacLeod (paquete a_musica, CC BY 4.0) de cada lugar; las zonas con YouTube los usan sin internet
+fn temas_de(p: u8) -> &'static [&'static str] {
+    match p {
+        1 => &["mu_wallpaper", "mu_life_of_riley"],
+        2 => &["mu_hyperfun", "mu_run_amok", "mu_rollin_at_5"],
+        3 => &["mu_bossa_antigua", "mu_airport_lounge", "mu_local_forecast_elevator"],
+        4 => &["mu_cipher", "mu_hidden_agenda", "mu_volatile_reaction"],
+        5 => &["mu_amazing_plan", "mu_carefree"],
+        6 => &["mu_volatile_reaction", "mu_cipher"],
+        7 => &["mu_the_builder", "mu_kool_kats"],
+        _ => &["mu_carefree", "mu_fluffing_a_duck", "mu_monkeys_spinning_monkeys"],
+    }
+}
+/// las zonas que suenan con YouTube (Frutiger Aero) y desde qué tema de la estación empiezan
+fn yt_de(p: u8) -> Option<usize> { match p { 1 => Some(0), 5 => Some(13), _ => None } }
+/// la música del lobby: lo que suena, lo que se decodifica, lo que se apaga de a poco y el crédito que se muestra
+#[derive(Default)]
+pub struct MusLobby {
+    pista: Option<u8>, voz: Option<(u64, u8)>, dec: Option<(std::sync::mpsc::Receiver<Option<crate::sonido::Pcm>>, u8, String)>,
+    ult: f32, gan: f32, fuera: Vec<(u64, f32)>, i: [usize; 9], red: bool, red_t: f32,
+    /// YouTube: qué lugar suena por la tele escondida, desde cuándo, y los lugares donde dio error (van con Kevin)
+    yt: Option<u8>, yt_t: f32, yt_mal: [bool; 9],
+    /// el crédito del tema que empezó (título, tiempo) —CC BY: se nombra a Kevin MacLeod cada vez que arranca uno—
+    pub credito: Option<(String, f32)>,
+}
 impl Juego {
-    /// suenan de fondo y en bucle mientras se está en el lobby (uno tras otro); al salir se cortan
-    fn lobby_villancicos(&mut self) {
-        let quiere = self.en_lobby() && self.sonido.suena();
-        if !quiere { if let Some(id) = self.lob.vill_voz.take() { self.sonido.voz_quitar(id); } return; }
-        if self.lob.vill_voz.is_none() && self.lob.vill_dec.is_none() {
-            let n = VILLANCICOS[self.lob.vill_i % VILLANCICOS.len()];
-            let Some(dir) = self.bajas.as_ref().map(|b| b.dir().to_path_buf()) else { return };
-            let ruta = dir.join(format!("lobby_{n}"));
-            if !ruta.is_file() { match self.ini_leer(&format!("lobby/{n}")) { Some(b) => { let _ = std::fs::write(&ruta, b); } None => { self.lob.vill_i += 1; return; } } }
-            let len = std::fs::metadata(&ruta).map(|m| m.len()).unwrap_or(0);
-            let (tx, rx) = std::sync::mpsc::channel(); self.lob.vill_dec = Some(rx);
-            let _ = std::thread::Builder::new().name("villancicos".into()).spawn(move || { let _ = tx.send(crate::sonido::Sonido::decodificar_trozo(&ruta, 0, len)); });
+    /// qué música va acá: en el lobby, la de la zona (en el centro, villancicos); en cada server, la suya
+    fn lobby_pista(&self) -> Option<u8> {
+        if !self.lob.on { return None; }
+        let n = self.mapa.as_ref().map(|m| m.nombre.as_str())?;
+        if n == LOBBY { return Some(match self.lob.zona { Some(z) => z as u8 + 1, None => P_CENTRO }); }
+        if n == crate::comun::pvp_juego::SALA { return Some(6); }
+        if n == lm::pvp::OBRA { return Some(7); }
+        if lm::pvp::es_jbs(n) { return Some(8); }
+        None
+    }
+    /// cada cuadro (también fuera del lobby, para cortarla): la música del lugar, con fundido al cambiar de zona. Una sola a la
+    /// vez: mientras suena, la del menú (y su estación de YouTube) se calla; con «Mi música» puesta, manda la tuya
+    pub(super) fn lobby_musica(&mut self, dt: f32) {
+        let sonido = self.sonido.suena() && self.aj.musica && !self.med.musica_on && !self.recargar;
+        let quiere = if sonido { self.lobby_pista() } else { None };
+        // (el paquete de Kevin MacLeod —26 MB— se pide al llegar, mientras suenan los villancicos del centro; se mira cada 5 s)
+        if quiere.is_some() && (self.lob.t / 5.0).floor() != ((self.lob.t - dt) / 5.0).floor() {
+            let nom = self.musica_paquete(); if let Some(b) = self.bajas.as_ref() { if b.archivo(&nom).is_none() { b.pedir(&nom); } } }
+        let m = &mut self.lob.mus;
+        if let Some((_, t)) = m.credito.as_mut() { *t += dt; if *t > 7.0 { m.credito = None; } }
+        // (lo que se va: baja en 1,2 s y se saca)
+        let mut quitar = vec![];
+        for f in m.fuera.iter_mut() { f.1 -= dt / 1.2; if f.1 <= 0.0 { quitar.push(f.0); } else { self.sonido.voz_vol(f.0, f.1.max(0.0) * 0.32 * self.aj.volumen()); } }
+        let m = &mut self.lob.mus; m.fuera.retain(|f| f.1 > 0.0); for id in quitar { self.sonido.voz_quitar(id); }
+        // (cambió el lugar: lo que sonaba se apaga de a poco y se prepara lo nuevo)
+        if quiere != self.lob.mus.pista {
+            let m = &mut self.lob.mus; m.pista = quiere; m.dec = None;
+            if let Some((id, _)) = m.voz.take() { m.fuera.push((id, m.gan)); }
+            if m.yt.take().is_some() { if let Some(a) = &self.med.app { a.tele_parar(LOBBY_YT as i32); } }
         }
-        if let Some(rx) = &self.lob.vill_dec {
+        let Some(p) = quiere else { return };
+        // (YouTube: la estación Frutiger Aero en una tele escondida, si hay internet y no dio error acá)
+        { let m = &mut self.lob.mus; m.red_t -= dt; if m.red_t <= 0.0 { m.red_t = 10.0; m.red = self.med.app.as_ref().is_some_and(|a| a.hay_red()); } }
+        let red = self.lob.mus.red;
+        if let (Some(k0), Some(a)) = (yt_de(p), self.med.app.as_ref()) { if red && !self.lob.mus.yt_mal[p as usize] {
+            let m = &mut self.lob.mus;
+            if m.yt != Some(p) {
+                let l: Vec<&str> = crate::comun::paneles_juego::medios::FRUTIGER_IDS.split(',').filter(|x| x.len() == 11).collect();
+                if !l.is_empty() { let k = (k0 + m.i[p as usize]) % l.len(); let orden: Vec<&str> = l[k..].iter().chain(l[..k].iter()).copied().collect();
+                    a.tele_poner(LOBBY_YT as i32, &orden.join(",")); a.tele_lugar(LOBBY_YT as i32, [-4000, -4000, 220, 220], true); m.yt = Some(p); m.yt_t = 0.0; m.i[p as usize] += 1; }
+            } else {
+                m.yt_t += dt;
+                a.tele_vol(LOBBY_YT as i32, ((45.0 * self.aj.volumen()).round() as i32).clamp(0, 100));
+                // (si YouTube da error, o a los 25 s todavía no arrancó, esa zona sigue con Kevin MacLeod)
+                let e = a.tele_estado(LOBBY_YT as i32);
+                if e.starts_with("error") || (m.yt_t > 25.0 && !e.starts_with("estado 1") && !e.starts_with("estado 2") && !e.starts_with("estado 3")) {
+                    a.tele_parar(LOBBY_YT as i32); m.yt = None; m.yt_mal[p as usize] = true;
+                } else if m.yt_t < 0.1 { m.credito = Some(("Frutiger Aero · YouTube".into(), 0.0)); }
+            }
+            if self.lob.mus.yt.is_some() { return; }
+        } }
+        // (los villancicos —de la APK del lobby— o un tema de Kevin MacLeod —del paquete a_musica, que se baja una vez—)
+        if self.lob.mus.voz.is_none() && self.lob.mus.dec.is_none() {
+            let k = self.lob.mus.i[p as usize];
+            let (ruta, desde, largo, nom) = if p == P_CENTRO {
+                let n = VILLANCICOS[k % VILLANCICOS.len()];
+                let Some(dir) = self.bajas.as_ref().map(|b| b.dir().to_path_buf()) else { return };
+                let ruta = dir.join(format!("lobby_{n}"));
+                if !ruta.is_file() { match self.ini_leer(&format!("lobby/{n}")) { Some(b) => { let _ = std::fs::write(&ruta, b); } None => { self.lob.mus.i[0] += 1; return; } } }
+                let len = std::fs::metadata(&ruta).map(|m| m.len()).unwrap_or(0); (ruta, 0, len, String::new())
+            } else {
+                let nom = self.musica_paquete();
+                let Some(b) = self.bajas.as_ref() else { return };
+                let Some(ar) = b.archivo(&nom) else { return };
+                let Some(ind) = crate::comun::musica_juego::leer_indice(&ar) else { return };
+                let l = temas_de(p); let clave = l[k % l.len()];
+                let Some(&(_, o, n)) = ind.iter().find(|x| x.0 == clave) else { self.lob.mus.i[p as usize] += 1; return };
+                (ar, o, n, clave.to_string())
+            };
+            let (tx, rx) = std::sync::mpsc::channel(); self.lob.mus.dec = Some((rx, p, nom));
+            let _ = std::thread::Builder::new().name("musica_lobby".into()).spawn(move || { let _ = tx.send(crate::sonido::Sonido::decodificar_trozo(&ruta, desde, largo)); });
+        }
+        let m = &mut self.lob.mus;
+        if let Some((rx, dp, nom)) = &m.dec {
             match rx.try_recv() {
-                Ok(Some(pcm)) => { self.lob.vill_dec = None; self.lob.vill_voz = Some(self.sonido.voz_larga(std::sync::Arc::new(pcm), 0.0, 0.0)); self.lob.vill_ult = 0.0; }
-                Ok(None) | Err(std::sync::mpsc::TryRecvError::Disconnected) => { self.lob.vill_dec = None; self.lob.vill_i += 1; }
+                Ok(Some(pcm)) => { let (dp, nom) = (*dp, nom.clone()); m.dec = None;
+                    if dp == p { m.voz = Some((self.sonido.voz_larga(std::sync::Arc::new(pcm), 0.0, 0.0), p)); m.ult = 0.0; m.gan = 0.0;
+                        if !nom.is_empty() { m.credito = Some((format!("{} · Kevin MacLeod (CC BY 4.0)", crate::comun::musica_juego::titulo(&nom)), 0.0)); } } }
+                Ok(None) | Err(std::sync::mpsc::TryRecvError::Disconnected) => { m.dec = None; m.i[p as usize] += 1; }
                 Err(std::sync::mpsc::TryRecvError::Empty) => {}
             }
         }
-        if let Some(id) = self.lob.vill_voz {
-            self.sonido.voz_vol(id, 0.32 * self.aj.volumen());
+        let m = &mut self.lob.mus;
+        if let Some((id, _)) = m.voz {
+            m.gan = (m.gan + dt / 1.2).min(1.0);
+            self.sonido.voz_vol(id, m.gan * 0.32 * self.aj.volumen());
             match self.sonido.voz_pos(id) {
-                Some(p) if p + 0.5 >= self.lob.vill_ult => self.lob.vill_ult = p,
-                _ => { self.sonido.voz_quitar(id); self.lob.vill_voz = None; self.lob.vill_i += 1; }
+                Some(q) if q + 0.5 >= m.ult => m.ult = q,
+                _ => { self.sonido.voz_quitar(id); m.voz = None; m.i[p as usize] += 1; }
             }
         }
     }
+    /// el crédito del tema que empezó (abajo al centro, 7 s, con fundido)
+    pub(super) fn lobby_musica_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
+        let Some((txt, t)) = self.lob.mus.credito.as_ref() else { return };
+        let a = if *t < 0.5 { t / 0.5 } else if *t < 6.0 { 1.0 } else { (1.0 - (t - 6.0)).max(0.0) };
+        let txt = format!("Música: {txt}"); let tam = (hf * 0.03).max(12.0); let an = l.ancho(tam, &txt); let (x, y) = ((wf - an) / 2.0, hf * 0.74);
+        l.caja(u, x - tam * 0.7, y - tam * 0.3, an + tam * 1.4, tam * 1.6, tam * 0.8, [0.04, 0.22, 0.45, 0.6 * a]);
+        l.texto(u, x, y, tam, [1.0, 1.0, 1.0, a], &txt);
+    }
+    /// ¿suena la música del lobby? (entonces la del menú se calla)
+    pub(crate) fn lobby_musica_suena(&self) -> bool { self.lob.mus.pista.is_some() }
 }

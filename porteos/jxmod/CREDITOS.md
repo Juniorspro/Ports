@@ -13,6 +13,8 @@ está en la pestaña Música. Mientras el paquete no está guardado, Casual suen
 «Kevin MacLeod Archive»).
 En JXMod nativo suenan los mismos (el mismo paquete `a_musica`, `motor/nativo/src/musica_juego.rs`) y el crédito va en la placa del menú con lo que suena: «*Título* · Kevin MacLeod (CC BY 4.0)».
 
+En el lobby (APK del lobby, `motor/nativo/src/lobby_juego.rs`) cada zona tiene su música: el centro, los villancicos de la APK; Deportes, Social, PvP y los tres servers, temas de Kevin MacLeod del mismo paquete `a_musica` (CC BY 4.0, con el crédito «*Título* · Kevin MacLeod (CC BY 4.0)» abajo de la pantalla cada vez que arranca uno); Servers y Trofeos, la estación Frutiger Aero de YouTube (el reproductor oficial, sin bajar nada; sin internet, Kevin MacLeod).
+
 | Tema | Autor / origen | Dónde | Licencia |
 |---|---|---|---|
 | «Monkeys Spinning Monkeys» (2:05) | Kevin MacLeod (incompetech.com), ISRC USUAN1400011 | `mu_monkeys_spinning_monkeys` en el paquete aparte `a_musica` | Creative Commons Atribución 4.0 (CC BY 4.0) |

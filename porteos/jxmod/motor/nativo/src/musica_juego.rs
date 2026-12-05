@@ -51,11 +51,11 @@ fn mezclar(n: usize, mut s: u64) -> Vec<usize> {
 }
 
 impl Juego {
-    fn musica_paquete(&self) -> String { self.paq.as_ref().and_then(|p| p.d["rbp"]["a_musica"][0].as_str().map(String::from)).unwrap_or_else(|| PAQUETE.into()) }
+    pub(crate) fn musica_paquete(&self) -> String { self.paq.as_ref().and_then(|p| p.d["rbp"]["a_musica"][0].as_str().map(String::from)).unwrap_or_else(|| PAQUETE.into()) }
     /// cada cuadro: bajar el paquete, el tema que sigue, el fundido
     pub fn musica_paso(&mut self) {
         let ahora = Instant::now(); let dt = self.musica.t.map(|t| (ahora - t).as_secs_f32().min(0.2)).unwrap_or(0.0); self.musica.t = Some(ahora);
-        let quiere = self.aj.musica && !self.med.musica_on && self.ini.abierto && !self.ini.desde_juego && !self.recargar && self.sonido.suena();
+        let quiere = self.aj.musica && !self.med.musica_on && !self.lobby_musica_suena() && self.ini.abierto && !self.ini.desde_juego && !self.recargar && self.sonido.suena();
         // (con internet, la estación Frutiger Aero por YouTube; sin internet, la de música libre del paquete)
         let quiere = quiere && !self.med_frutiger(quiere, dt);
         let m = &mut self.musica;

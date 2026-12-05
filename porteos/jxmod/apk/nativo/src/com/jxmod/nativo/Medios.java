@@ -263,7 +263,7 @@ public class Medios {
         + "f.onload=function(){oir();cmd('setVolume',[vv]);cmd('playVideo');est('listo')};var k=0,iv=setInterval(function(){oir();if(++k>20)clearInterval(iv)},500);"
         + "addEventListener('message',function(ev){if(!/youtube/.test(ev.origin))return;var d;try{d=typeof ev.data=='string'?JSON.parse(ev.data):ev.data}catch(e){return}if(!d)return;"
         + "if(d.event=='onReady'){cmd('setVolume',[vv]);cmd('playVideo');est('listo')}"
-        + "else if(d.event=='onError'){var c=+d.info;est('error '+c);if(!cayo&&F&&(c==5||c==152||c==153||c==2)){cayo=true;location.replace(F)}}"
+        + "else if(d.event=='onError'){var c=+d.info;est('error '+c);if(!cayo&&F&&(c==5||c==152||c==153||c==2||c==150||c==101)){cayo=true;location.replace(F)}}"
         + "else{var st=d.event=='onStateChange'?d.info:(d.info&&d.info.playerState!=null?d.info.playerState:null);if(st!=null){est('estado '+st);"
         + "if(st==0&&A!=null&&!L){cmd('seekTo',[+A,true]);cmd('playVideo')}if(st==5||st==-1){cmd('playVideo')}}}});"
         + "</script></body></html>";

@@ -1937,6 +1937,9 @@ fn cine(o: &mut Obra) {
     o.piso_zona(z, "alfombra", s0, s1 - 30.0, w0, w1, piso + 0.02);
     o.caja_zona(z, "perla", "madera", s0 + 3.5, (w0 + w1) / 2.0, piso, 3.2, 0.7, 14.0, true);
     o.caja_zona(z, "pantalla", "pantalla", s0 + 0.4, (w0 + w1) / 2.0, piso + 1.6, 0.06, 6.6, 12.5, false);
+    // (los carteles: arriba de la pantalla, «PONER VIDEO» —con Usar desde cualquier butaca—; en el hall, «SALA» sobre la escalera)
+    o.cartel("PONER VIDEO", zm(s0 + 1.2, (w0 + w1) / 2.0, -1.54), frente, 0.14);
+    o.cartel("SALA", zm(u0 + 0.6, vc, 4.6), frente, 0.16);
     for (a, b) in [((-12.8f32, 1.4f32), (12.8, 1.4)), ((12.8, 1.4), (12.8, 8.4)), ((12.8, 8.4), (-12.8, 8.4)), ((-12.8, 8.4), (-12.8, 1.4))] {
         o.viga("oro_orn", zm(s0 + 0.5, (w0 + w1) / 2.0 + a.0, piso + a.1), zm(s0 + 0.5, (w0 + w1) / 2.0 + b.0, piso + b.1), 0.25, false); }
     for s in [-1.0f32, 1.0] { for k in 0..7 { let v = (w0 + w1) / 2.0 + s * (13.4 + k as f32 * 0.45); o.caja_zona(z, "terciopelo", "oro_orn", s0 + 0.7 + (k % 2) as f32 * 0.15, v, piso, 0.12, 9.8, 0.24, false); } }

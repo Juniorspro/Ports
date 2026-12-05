@@ -1777,7 +1777,7 @@ impl Juego {
             self.wz_hud(l, &mut u, x, y, bw, bh);
         }
         if !abierto { self.jb_hud(l, &mut u, wf, hf); }
-        self.lobby_hud(l, &mut u, wf, hf); self.pvp_hud(l, &mut u, wf, hf); self.obra_hud(l, &mut u, wf, hf); self.jbs_hud(l, &mut u, wf, hf); self.can_hud(l, &mut u, wf, hf); self.zs_hud(l, &mut u, wf, hf); self.aut_hud(l, &mut u, wf, hf);
+        self.lobby_hud(l, &mut u, wf, hf); self.lobby_musica_hud(l, &mut u, wf, hf); self.pvp_hud(l, &mut u, wf, hf); self.obra_hud(l, &mut u, wf, hf); self.jbs_hud(l, &mut u, wf, hf); self.can_hud(l, &mut u, wf, hf); self.zs_hud(l, &mut u, wf, hf); self.aut_hud(l, &mut u, wf, hf);
         // (la mira del francotirador: todo negro menos un círculo, con la cruz; y el rojo cuando a uno le pegan)
         if self.armas.zoom && self.camara == 0 {
             let r = hf * 0.46; let (cx, cy) = (wf / 2.0, hf / 2.0); let ng = [0.0, 0.0, 0.0, 1.0];

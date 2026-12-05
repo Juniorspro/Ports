@@ -77,7 +77,7 @@ fn mini(p: &mut Pincel, atlas: &[String], id: &str, x: f32, y: f32, h: f32) -> f
 /// Passion Pit, Kero Kero Bonito, Aphex Twin, frutiger dillon, scizzie, Takeshi Abo y la música de la Wii, la DS y Tomodachi Life);
 /// con internet suena apenas se abre el juego; sin internet, la de música libre del paquete)
 pub const FRUTIGER: u32 = 0x7fff_fff1;
-const FRUTIGER_IDS: &str = "psuRGfAaju4,E9s1ltPGQOo,04mfKJWDSzI,yyjUmv1gJEg,eimgRedLkkU,XdBzSSMyC58,MmZexg8sxyk,2qvAxPqy2wA,4JkIs37a2JE,NoWJIeNtFds,0wrsZog8qXg,iX6ex5fYT7o,vyut3GyQtn0,Bz0r-JfhYJo,68ugkg9RePc,DP3rDP02lE0,FxzBvqY5PP0,UAb6r1HoNf0,iJP73zJbBZg,tjlvmb8SGEs,T0RvPYRRRbE,_leCDwul69I,pIz2K3ArrWk,-yNHlKAzyVA,sOS9aOIXPEk";
+pub(crate) const FRUTIGER_IDS: &str = "psuRGfAaju4,E9s1ltPGQOo,04mfKJWDSzI,yyjUmv1gJEg,eimgRedLkkU,XdBzSSMyC58,MmZexg8sxyk,2qvAxPqy2wA,4JkIs37a2JE,NoWJIeNtFds,0wrsZog8qXg,iX6ex5fYT7o,vyut3GyQtn0,Bz0r-JfhYJo,68ugkg9RePc,DP3rDP02lE0,FxzBvqY5PP0,UAb6r1HoNf0,iJP73zJbBZg,tjlvmb8SGEs,T0RvPYRRRbE,_leCDwul69I,pIz2K3ArrWk,-yNHlKAzyVA,sOS9aOIXPEk";
 /// la tele escondida que hace sonar una canción de YouTube en una radio (el número de la entidad con este bit)
 pub const RADIO_YT: u32 = 0x4000_0000;
 /// la tele que es una pantalla de video (entidad, con este bit) y no el objeto TV
@@ -85,13 +85,15 @@ pub const PANT_BIT: u32 = 0x2000_0000;
 /// (la tele) en este celular el WebView no dibuja el video en la textura (va por otra capa de Android: la textura queda negra):
 /// las pantallas de video usan el reproductor encima del juego, llevado a donde se ve la pantalla. Lo lee la parte de
 /// Android (red_android.rs) para pedirle a Java ese modo
-pub static TELE_CAPA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static TELE_CAPA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 /// el número que va a Java de una tele: con TELE_CAPA, las pantallas de video llevan el bit del modo «encima»
 pub fn tele_java(id: i32) -> i32 { let u = id as u32; if TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed) && u & PANT_BIT != 0 && u & RADIO_YT == 0 { (u | RADIO_YT) as i32 } else { id } }
 /// el estado de la radio y la tele
 #[derive(Default)]
 pub struct Medios {
     pub app: Option<Box<dyn MediosApp>>,
+    /// se tocó «cambiar el modo de la pantalla» en el panel (se hace en el hilo de GL, con las texturas)
+    pub cambiar_modo: bool,
     /// el panel: 0 radio, 1 tele; de cuál (el número de la entidad o del objeto); lo encontrado, lo buscado y el género
     /// Mi música: la lista (id y título), si está sonando y su volumen
     pub lista: Option<Vec<(String, String)>>, pub musica_on: bool, pub musica_vol: f32,
@@ -106,6 +108,8 @@ pub struct Medios {
     pub teles: HashMap<u32, (String, String, f32, i32)>,
     /// el último error de YouTube avisado de cada tele (para avisarlo una vez)
     yt_err: HashMap<u32, String>, t_err: f32,
+    /// el aviso de que cambió el modo de la pantalla (se muestra en el cuadro que sigue)
+    pub modo_aviso: Option<&'static str>,
     t_oclu: f32, cuadro: u32,
     /// el tamaño de la pantalla del último cuadro
     pub pantalla: (f32, f32),
@@ -254,6 +258,7 @@ impl Juego {
                 if self.med.modo == 1 { if let Some(a) = &self.med.app { a.tele_poner(cual as i32, &id); } self.med.teles.insert(cual, (id, t, 0.8, -1)); if cual & PANT_BIT != 0 { self.ent_contar("radio", cual & !PANT_BIT); } }
                 else if self.med.radio_yt && id.len() == 11 { self.med_poner_radio_yt(cual, id, t); self.ent_contar("radio", cual); }
                 else { self.med_poner_radio(cual, id, t); self.ent_contar("radio", cual); } }
+            "modo" => { self.med.cambiar_modo = true; }
             "apagar" => { let c = self.med.cual; if self.med.modo == 1 { self.med.teles.remove(&c); if let Some(a) = &self.med.app { a.tele_parar(c as i32); } if c & PANT_BIT != 0 { self.ent_contar("radio", c & !PANT_BIT); } } else { self.med_quitar_radio(c); self.ent_contar("radio", c); } }
             "vol" => { let d: f32 = b.parse().unwrap_or(0.0); let c = self.med.cual;
                 if self.med.modo == 1 { if let Some(t) = self.med.teles.get_mut(&c) { t.2 = (t.2 + d).clamp(0.0, 1.0); t.3 = -1; } } else if let Some(r) = self.med.radios.get_mut(&c) { r.2 = (r.2 + d).clamp(0.0, 1.0); } }
@@ -283,6 +288,7 @@ impl Juego {
     /// cada cuadro jugando (después de la cámara): el volumen de cada radio y dónde se ve cada tele
     pub(crate) fn med_paso(&mut self, dt: f32) {
         let (wf, hf) = self.med.pantalla;
+        if let Some(t) = self.med.modo_aviso.take() { self.avisar(t.to_string()); }
         if self.med.radios.is_empty() && self.med.teles.is_empty() { return; }
         self.med.cuadro = self.med.cuadro.wrapping_add(1); self.med.t_oclu += dt;
         // (si YouTube da un error en una tele o en la radio de YouTube, se avisa una vez qué pasó)
@@ -349,9 +355,11 @@ impl Juego {
         for id in ids { if !self.med.teles.contains_key(&id) { self.med.esq_mundo.remove(&id); } }
         match self.med.app.as_ref() {
             Some(app) => {
-                if self.med.en_tex.is_none() && self.datos.as_ref().is_some_and(|d| d.join("tele_capa").exists()) { TELE_CAPA.store(true, std::sync::atomic::Ordering::Relaxed); }
+                // (el video va encima del juego —como en la web, que anda en todos los celulares—; dentro del mundo, sólo si se
+                // eligió en el panel —«tele_mundo»— y el celular puede)
+                if self.med.en_tex.is_none() { TELE_CAPA.store(!self.datos.as_ref().is_some_and(|d| d.join("tele_mundo").exists()), std::sync::atomic::Ordering::Relaxed); }
                 let en = *self.med.en_tex.get_or_insert_with(|| !TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed) && app.tele_en_textura());
-                let mut cambiar = false;
+                let mut cambiar = std::mem::take(&mut self.med.cambiar_modo); let a_mano = cambiar;
                 let fuera: Vec<u32> = self.med.texs.keys().copied().filter(|id| !self.med.teles.contains_key(id)).collect();
                 for id in fuera { app.tele_tex_soltar(id as i32); self.med.texs.remove(&id); }
                 if en { for (id, (esq, ve)) in self.med.esq_mundo.clone() {
@@ -361,19 +369,24 @@ impl Juego {
                     if ve { v.push(jxmotor::escena::Pantalla { esq, tex, externa: true }); }
                     // (¿el video llega a la textura? mientras reproduce, el centro de la imagen se mide cada medio segundo; negro
                     // durante 8 s seguidos sin haberse visto nunca nada: en este celular va por otra capa)
-                    if self.med.cuadro % 30 == 0 && app.tele_estado(id as i32) == "estado 1" {
-                        let k = self.med.negro.entry(id).or_insert((0, false));
-                        match m.brillo_externa(tex) { Some(b) if b < 0.012 => k.0 += 1, Some(_) => { k.0 = 0; k.1 = true; } None => {} }
-                        if !k.1 && k.0 >= 16 { cambiar = true; }
+                    if self.med.cuadro % 30 == 0 && ve {
+                        let est = app.tele_estado(id as i32); let k = self.med.negro.entry(id).or_insert((0, false));
+                        match m.brillo_externa(tex) { Some(b) if b >= 0.012 => { k.0 = 0; k.1 = true; } _ => k.0 += 1 }
+                        // (negro 8 s reproduciendo, o 20 s sin verse nada aunque no diga que reproduce —y sin error de YouTube—)
+                        if !k.1 && ((est == "estado 1" && k.0 >= 16) || (k.0 >= 40 && !est.starts_with("error"))) { cambiar = true; }
                     }
                 } }
                 if cambiar {
-                    // (se apagan las de la textura y se vuelven a poner encima del juego; queda anotado para la próxima)
+                    // (se apagan y se vuelven a poner en el otro modo: si no se veía dentro del mundo, encima del juego; a mano,
+                    // el que no estaba. Queda anotado para la próxima)
                     let teles: Vec<(u32, String)> = self.med.teles.iter().map(|(k, v)| (*k, v.0.clone())).collect();
                     for (id, _) in &teles { app.tele_parar(*id as i32); app.tele_tex_soltar(*id as i32); }
-                    self.med.texs.clear(); self.med.negro.clear(); self.med.esq_mundo.clear();
-                    TELE_CAPA.store(true, std::sync::atomic::Ordering::Relaxed); self.med.en_tex = Some(false);
-                    if let Some(d) = &self.datos { let _ = std::fs::write(d.join("tele_capa"), "1"); }
+                    for (id, _) in self.med.texs.drain() { app.tele_tex_soltar(id as i32); }
+                    self.med.negro.clear(); self.med.esq_mundo.clear();
+                    let mundo = a_mano && !en && app.tele_en_textura();
+                    TELE_CAPA.store(!mundo, std::sync::atomic::Ordering::Relaxed); self.med.en_tex = Some(mundo);
+                    if let Some(d) = &self.datos { if mundo { let _ = std::fs::write(d.join("tele_mundo"), "1"); } else { let _ = std::fs::remove_file(d.join("tele_mundo")); } }
+                    self.med.modo_aviso = Some(if mundo { "Pantalla: el video ahora va dentro del mundo" } else { "Pantalla: el video ahora va encima del juego (como en la web)" });
                     for (id, vid) in &teles { app.tele_poner(*id as i32, vid); if let Some(t) = self.med.teles.get_mut(id) { t.3 = -1; } }
                 }
             }
@@ -446,7 +459,11 @@ impl Juego {
                     p.texto(Cara::S4, m.ft, x0, y + bh / 2.0 + m.ft * 0.35, PN_T2, 0.0, "Tamaño"); let mut x = x0 + m.ft * 4.5;
                     for (k, tw) in crate::comun::jugabilidad::ent_juego::PANT_TAM.iter().enumerate() { let s = format!("{tw} m").replace('.', ","); let sel = (wa - tw).abs() < 0.05;
                         let bw = self.pn_boton_ancho(p, m, &s, false, sel); if x + bw > x0 + w { x = x0 + m.ft * 4.5; y += bh + u * 0.4; } self.pn_boton(p, m, [x, y, bw, bh], &s, None, sel, Acc::Med(format!("tam|{k}")), z); x += bw + u * 0.4; }
-                    y += bh + u; }
+                    y += bh + u;
+                    // (si el video no se ve: el otro modo —encima del juego como la web, o dentro del mundo—)
+                    let capa = TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed);
+                    let s = if capa { "¿No se ve bien? Probar dentro del mundo" } else { "¿No se ve el video? Ponerlo encima del juego" };
+                    let bw = self.pn_boton_ancho(p, m, s, false, false).min(w); self.pn_boton(p, m, [x0, y, bw, bh], s, Some("video"), false, Acc::Med("modo|".into()), z); y += bh + u; }
                 // (la radio: el botón de las canciones de YouTube y, con emisoras, los géneros)
                 if !tele { let s = "Canciones de YouTube"; let bw = self.pn_boton_ancho(p, m, s, false, self.med.radio_yt); self.pn_boton(p, m, [x0, y, bw, m.ph * 0.85], s, Some("video"), self.med.radio_yt, Acc::Med("ytradio".into()), z); y += m.ph * 0.85 + u * 0.6; }
                 if !tele && !self.med.radio_yt { let mut x = x0; for g in GENEROS { let bw = self.pn_boton_ancho(p, m, g, false, self.med.tag == g); if x + bw > x0 + w { x = x0; y += m.ph * 0.85 + u * 0.4; }
