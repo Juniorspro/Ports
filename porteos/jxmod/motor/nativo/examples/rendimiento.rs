@@ -55,13 +55,15 @@ fn main() {
     let cal: usize = std::env::var("JXM_CALIDAD").ok().and_then(|v| v.parse().ok()).unwrap_or(4); j.aj.poner_calidad(cal);
     if let Ok(r) = std::env::var("JXM_RES") { j.aj.res = r.parse().unwrap(); }
     let sin = std::env::var("JXM_SIN").unwrap_or_default();
-    for k in sin.split(',') { match k { "sombras" => j.aj.sombras = false, "ao" => j.aj.ao = false, "reflejo" => j.aj.reflejo = false, "retoque" => j.aj.retoque = false, _ => {} } }
+    for k in sin.split(',') { match k { "sombras" => j.aj.sombras = false, "ao" => j.aj.ao = false, "reflejo" => j.aj.reflejo = false, "retoque" => j.aj.retoque = false, "taa" => j.aj.taa = false, _ => {} } }
     if std::env::var("JXM_DIN").as_deref() == Ok("0") { j.aj.dinamica = false; }
     // (JXM_REFRESCO: el refresco de la pantalla que se simula —60 de fábrica—)
     // (JX Turbo viene prendido de fábrica: JXM_TURBO=0 lo apaga)
     if let Ok(t) = std::env::var("JXM_TURBO") { j.aj.turbo = t != "0"; }
     if let Some(r) = std::env::var("JXM_REFRESCO").ok().and_then(|v| v.parse().ok()) { j.refresco = r; }
     if let Ok(mp) = std::env::var("JXM_MAPA") { assert!(j.poner_mapa(&mp), "no existe el mapa {mp}"); }
+    // (JXM_LOBBY=1: el lobby navideño —LB_Navidad— en vez de un mapa; las vistas con JXM_OJOS)
+    if std::env::var_os("JXM_LOBBY").is_some() { assert!(j.ir_al_lobby(), "no hay lobby"); for _ in 0..1500 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } if j.en_lobby() { break; } } j.aj.sin_ui = false; println!("lobby: {:?}", j.mapa.as_ref().map(|x| x.nombre.clone())); }
     let cpu = std::cell::Cell::new(0.0f64);
     // (JXM_AB=1: los cuadros se alternan entre A —lo de siempre— y B —lo que se prueba, ver jxmotor::gpu::AB— y se miden aparte)
     let ab = std::env::var_os("JXM_AB").is_some(); let ab_t = std::cell::Cell::new([0.0f64; 2]); let ab_n = std::cell::Cell::new([0u32; 2]); let medir_ab = std::cell::Cell::new(false);

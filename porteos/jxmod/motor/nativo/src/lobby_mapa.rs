@@ -454,13 +454,16 @@ fn pixel(n: &str, u: f32, v: f32) -> [u8; 4] {
 #[derive(Default)]
 struct Trozo { p: Vec<[f32; 3]>, n: Vec<[f32; 3]>, uv: Vec<[f32; 2]>, por: Vec<(u32, Vec<u32>)> }
 #[derive(Default)]
-pub(crate) struct Obra { trozos: HashMap<(i32, i32), Trozo>, grueso: bool, detalle: bool, ramas: bool, estilo: Option<(&'static str, &'static str, bool)>, pub humos: Vec<[f32; 3]>, pub choque: Vec<f32>, pub luces: Vec<[f32; 12]>, pub spawns: Vec<([f32; 3], Option<f32>)> }
+pub(crate) struct Obra { trozos: HashMap<(i32, i32), Trozo>, grueso: bool, detalle: bool, ramas: bool, chico: bool, estilo: Option<(&'static str, &'static str, bool)>, pub humos: Vec<[f32; 3]>, pub choque: Vec<f32>, pub luces: Vec<[f32; 12]>, pub spawns: Vec<([f32; 3], Option<f32>)> }
 const TROZO: f32 = 80.0;
 /// los pedazos de «detalle» (props, luces, pasto, modelos chicos) van aparte: de lejos no se dibujan
 const DETALLE: i32 = 5000;
 /// (las ramas recortadas del árbol central: en Patata no se dibujan —queda el árbol 3D de base con los adornos—)
 const RAMAS: i32 = 9000;
 const LEJOS_DETALLE: f32 = 170.0;
+/// (los modelos chicos —pingüinos, galletas, muñecos, faroles—: en pedazos de 40 m y sólo de cerca; se repiten mucho y de lejos no se ven)
+const CHICO: i32 = 3000;
+const LEJOS_CHICO: f32 = 110.0;
 fn sub(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
 fn cruz(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
 fn nrm(a: [f32; 3]) -> [f32; 3] { let l = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt().max(1e-9); [a[0] / l, a[1] / l, a[2] / l] }
@@ -471,8 +474,8 @@ fn mas(a: [f32; 3], b: [f32; 3]) -> [f32; 3] { [a[0] + b[0], a[1] + b[1], a[2] +
 impl Obra {
     fn trozo(&mut self, c: [f32; 3]) -> &mut Trozo {
         // (lo de lejos —el bosque de afuera, las montañas— y el piso grande van en pedazos más grandes: menos dibujos)
-        let r = (c[0] * c[0] + c[2] * c[2]).sqrt(); let lado = if self.grueso || r > 430.0 { 280.0 } else { TROZO };
-        let k = ((c[0] / lado).floor() as i32 + if lado > TROZO { 1000 } else if self.ramas { RAMAS } else if self.detalle { DETALLE } else { 0 }, (c[2] / lado).floor() as i32);
+        let r = (c[0] * c[0] + c[2] * c[2]).sqrt(); let lado = if self.grueso || r > 430.0 { 280.0 } else if self.chico && !self.ramas { TROZO / 2.0 } else { TROZO };
+        let k = ((c[0] / lado).floor() as i32 + if lado > TROZO { 1000 } else if self.ramas { RAMAS } else if self.chico { CHICO } else if self.detalle { DETALLE } else { 0 }, (c[2] / lado).floor() as i32);
         self.trozos.entry(k).or_default() }
     /// triángulos sueltos de un material (con sus normales y UV), en el pedazo de `centro`; con `choca`, también chocan
     fn tris(&mut self, mat: u32, centro: [f32; 3], vs: &[([f32; 3], [f32; 3], [f32; 2])], ix: &[u32], choca: bool) {
@@ -1082,13 +1085,23 @@ impl Juego {
                 blend: 0, cut: 0, unlit: 0, add: 0, agua: 0, em: [0.0; 3] }); }
         let mat_de = |r: MatRef| -> Option<i64> { match r { MatRef::Tex(i) => Some(ID_LB - 10_000 - i as i64), _ => None } };
         let mut mallas = vec![]; let mut items = vec![]; let mut lejos_items = vec![];
+        // (JXM_LOBBY_STATS: cuántos triángulos hay por capa y por material —para ver qué pesa—)
+        if std::env::var_os("JXM_LOBBY_STATS").is_some() {
+            let mut cat = [0usize; 5]; let mut por_mat: HashMap<(usize, u32), usize> = HashMap::new();
+            for (c, t) in &o.trozos { let k = if c.0 >= 7000 { 3 } else if c.0 >= 4000 { 2 } else if c.0 >= 2500 { 4 } else if c.0 >= 500 { 1 } else { 0 };
+                for (m, ix) in &t.por { cat[k] += ix.len() / 3; *por_mat.entry((k, *m)).or_default() += ix.len() / 3; } }
+            let mut v: Vec<_> = por_mat.into_iter().collect(); v.sort_by(|a, b| b.1.cmp(&a.1));
+            let nom = |m: u32| MATS.get(m as usize).map(|d| d.n.to_string()).unwrap_or_else(|| format!("terr{m}"));
+            eprintln!("lobby {nombre}: tris base {} grueso {} detalle {} ramas {} chico {} · trozos {}", cat[0], cat[1], cat[2], cat[3], cat[4], o.trozos.len());
+            for ((k, m), n) in v.iter().take(30) { eprintln!("  [{}] {} {}", ["base", "grueso", "detalle", "ramas", "chico"][*k], nom(*m), n); }
+        }
         let mut claves: Vec<_> = o.trozos.keys().copied().collect(); claves.sort();
         for (k, c) in claves.iter().enumerate() {
             let t = &o.trozos[c];
             let pz = Pieza { p: t.p.clone(), n: t.n.clone(), uv: t.uv.clone(), lm: vec![], por: t.por.iter().map(|x| (MatRef::Tex(x.0), x.1.clone())).collect(), c: vec![], cc: vec![], h: vec![], tren: false };
             if let Some((ml, partes, esf)) = malla_de(ID_LB - k as i64, &pz, None, &mat_de, &mut datos) {
-                let det = c.0 >= DETALLE / 2;
-                for (s0, sn, mat) in partes { items.push(ItemDin { m: ml.id, s0, sn, mat, mm: m4::id(), esf, fl: 0, h: vec![] }); lejos_items.push((if c.0 >= RAMAS / 2 + DETALLE / 2 { -1.0f32 } else { 0.0 }, if det { LEJOS_DETALLE } else { 0.0 })); }
+                let det = c.0 >= DETALLE / 2; let chico = c.0 >= (CHICO + DETALLE / 2) / 2 && c.0 < (CHICO + DETALLE) / 2;
+                for (s0, sn, mat) in partes { items.push(ItemDin { m: ml.id, s0, sn, mat, mm: m4::id(), esf, fl: 0, h: vec![] }); lejos_items.push((if c.0 >= RAMAS / 2 + DETALLE / 2 { -1.0f32 } else { 0.0 }, if chico { LEJOS_CHICO } else if det { LEJOS_DETALLE } else { 0.0 })); }
                 mallas.push(ml);
             }
         }
@@ -1149,9 +1162,9 @@ impl Obra {
     /// un modelo 3D generado parado en `c`, de `alto` metros, girado `giro` (con `choca`, una caja alrededor)
     fn modelo(&mut self, n: &str, c: [f32; 3], alto: f32, giro: f32, choca: bool) {
         let Some(k) = MODELOS.iter().position(|m| m.0 == n) else { return }; let Some(m) = mods()[k].as_ref() else { return };
-        let antes = self.detalle; if alto < 9.0 { self.detalle = true; }
+        let antes = (self.detalle, self.chico); if alto < 9.0 { self.detalle = true; } if alto < 3.5 { self.chico = true; }
         let vs: Vec<_> = m.v.iter().map(|(p, nn, uv)| (mas(c, gy([p[0] * alto, p[1] * alto, p[2] * alto], giro)), gy(*nn, giro), *uv)).collect();
-        self.tris((MATS.len() + k) as u32, c, &vs, &m.ix, false); self.detalle = antes;
+        self.tris((MATS.len() + k) as u32, c, &vs, &m.ix, false); (self.detalle, self.chico) = antes;
         if choca { self.choque_caja(c, m.caja[0] * alto * 0.85, alto * 0.95, m.caja[1] * alto * 0.85, giro); }
     }
     /// el logo de JXM en 3D (capas recortadas que le dan grosor) en un cuadro dorado gigante con focos, sobre un pedestal;
