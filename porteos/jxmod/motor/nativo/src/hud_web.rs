@@ -134,7 +134,7 @@ pub fn palanca(w: f32, h: f32) -> (f32, f32, f32) {
 
 // ---- los íconos ----
 /// los de HUD_SVG (hud.js, viewBox 0 0 24 24), con «volar» propio (las alas y la flecha para arriba)
-pub const ICONOS: [(&str, &str); 36] = [
+pub const ICONOS: [(&str, &str); 50] = [
     // (la placa de blindaje: un escudo con tres franjas)
     ("placa", r##"<path d="M12 2.6l7.6 2.9v6.1c0 4.6-3.2 8.2-7.6 9.8-4.4-1.6-7.6-5.2-7.6-9.8V5.5z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M8 9h8M8 12.3h8M9.2 15.6h5.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>"##),
     ("micro", r##"<rect x="8.6" y="2.8" width="6.8" height="11.4" rx="3.4" fill="none" stroke="#fff" stroke-width="2"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0M12 17.8v3.4M8.6 21.2h6.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M10.6 6.6h2.8M10.6 9.4h2.8" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".75"/>"##),
@@ -174,6 +174,22 @@ pub const ICONOS: [(&str, &str); 36] = [
     ("hueco", r##"<path d="M0 0H24V24H0Z M12 0A12 12 0 0 0 0 12A12 12 0 0 0 12 24A12 12 0 0 0 24 12A12 12 0 0 0 12 0Z" fill="#fff"/>"##),
     ("caja_aro", r##"<rect x="0.3" y="0.3" width="23.4" height="23.4" rx="2.6" fill="none" stroke="#fff" stroke-width="0.6"/>"##),
     ("volar", r##"<path d="M11.4 9.6C9.6 6.4 6.6 4.6 2.2 4.4c.8 3.3 2.4 5.6 4.9 6.7-1.6.6-2.6 1.7-3.1 3.2 2.7.5 5.1-.2 7.4-2.4z" fill="#fff"/><path d="M12.6 9.6c1.8-3.2 4.8-5 9.2-5.2-.8 3.3-2.4 5.6-4.9 6.7 1.6.6 2.6 1.7 3.1 3.2-2.7.5-5.1-.2-7.4-2.4z" fill="#fff"/><path d="M12 8.6v11.4M9.4 17.4l2.6 2.6 2.6-2.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>"##),
+    // (los de las canchas del lobby, hechos acá: patear, pase, tirar al aro, truco, raqueta y remate)
+    ("can_patear", r##"<circle cx="15" cy="12" r="6.2" fill="none" stroke="#fff" stroke-width="2.1"/><path d="M15 9l2.8 2-1.1 3.2h-3.4l-1.1-3.2z" fill="#fff"/><path d="M2.5 8.4h5.2M1.8 12h4.6M2.5 15.6h5.2" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>"##),
+    ("can_pase", r##"<circle cx="5" cy="17.5" r="2.8" fill="#fff"/><path d="M7.4 14.6C10 7.4 14.6 5.8 18.6 7.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="2.6 2.3"/><path d="M16.6 4.4l4.6 3.7-5.3 2.5z" fill="#fff"/>"##),
+    ("can_tirar", r##"<path d="M13.6 6.2h8.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M14.8 6.4l1.3 5.3h3.4l1.3-5.3M16.4 6.6l.7 5M19.2 6.6l-.7 5" fill="none" stroke="#fff" stroke-width="1.3"/><circle cx="6" cy="17" r="4.3" fill="none" stroke="#fff" stroke-width="2.1"/><path d="M1.9 17h8.2M6 12.8v8.4" stroke="#fff" stroke-width="1.3"/><path d="M8.4 11.8C9.6 6 12.4 3.6 15.6 4" fill="none" stroke="#fff" stroke-width="1.7" stroke-dasharray="2 2" stroke-linecap="round"/>"##),
+    ("can_truco", r##"<circle cx="12" cy="13.4" r="5.4" fill="none" stroke="#fff" stroke-width="2.1"/><path d="M6.6 13.4h10.8M12 8v10.8" stroke="#fff" stroke-width="1.3"/><path d="M3.6 9A9.4 9.4 0 0 1 16.6 4.4" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/><path d="M15.6 2.2l3 2.3-3.4 1.8z" fill="#fff"/><path d="M20 15.2l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" fill="#fff"/>"##),
+    ("can_raqueta", r##"<ellipse cx="9.6" cy="9.2" rx="5.6" ry="6.6" transform="rotate(-38 9.6 9.2)" fill="none" stroke="#fff" stroke-width="2.1"/><path d="M13.4 13.8l6.4 6.4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M6 7l7 4.8M7.8 4.4l6.4 4.4M5.2 10.2l6.2 4M7.6 3.8l-2.2 9.4M10.6 4.6l-2.4 9.6M13.4 6.4l-2.2 8.2" stroke="#fff" stroke-width="1" opacity=".85"/><circle cx="19.6" cy="4.8" r="2.3" fill="#fff"/>"##),
+    ("can_remate", r##"<circle cx="7" cy="6.4" r="3.8" fill="none" stroke="#fff" stroke-width="2.1"/><path d="M4.4 4.2l5.2 4.4M9.4 3.8L4.6 9" stroke="#fff" stroke-width="1.1"/><path d="M10 9.6l6.8 7.4" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><path d="M19.8 20.6l-1.3-6.6-5.2 4.7z" fill="#fff"/><path d="M1.8 21.6h9.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1.7 1.7"/>"##),
+    // (los íconos chicos de las notificaciones)
+    ("av_info", r##"<circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 10.6v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.4" r="1.5" fill="#fff"/>"##),
+    ("av_alerta", r##"<path d="M12 3.2L22 20.4H2z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 9.4v5.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.4" fill="#fff"/>"##),
+    ("av_ok", r##"<circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M7.4 12.4l3.2 3.2 6-6.4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>"##),
+    ("av_error", r##"<circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M8.6 8.6l6.8 6.8M15.4 8.6l-6.8 6.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>"##),
+    ("av_estrella", r##"<path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" fill="#fff"/>"##),
+    ("av_regalo", r##"<rect x="3.5" y="9" width="17" height="11.5" rx="1.2" fill="none" stroke="#fff" stroke-width="2.1"/><path d="M2.6 9h18.8M12 9v11.5" stroke="#fff" stroke-width="2.1"/><path d="M12 8.6C10 4 6.4 4.6 7.2 7.2 7.8 8.8 10.6 8.8 12 8.6zM12 8.6c2-4.6 5.6-4 4.8-1.4-.6 1.6-3.4 1.6-4.8 1.4z" fill="#fff"/>"##),
+    ("av_chat", r##"<path d="M4 4.6h16a1.4 1.4 0 0 1 1.4 1.4v9.4a1.4 1.4 0 0 1-1.4 1.4H10l-4.8 3.8v-3.8H4a1.4 1.4 0 0 1-1.4-1.4V6A1.4 1.4 0 0 1 4 4.6z" fill="none" stroke="#fff" stroke-width="2.1" stroke-linejoin="round"/><path d="M7 9.4h10M7 12.6h6.4" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>"##),
+    ("av_lugar", r##"<path d="M12 21.4s-6.8-6.6-6.8-11.6a6.8 6.8 0 0 1 13.6 0c0 5-6.8 11.6-6.8 11.6z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="9.8" r="2.5" fill="#fff"/>"##),
 ];
 /// las piezas de vidrio líquido de los botones (pintadas acá, no son SVG), después de los íconos
 pub const VIDRIOS: [&str; 4] = ["vl_disco", "vl_caja", "vl_sombra_d", "vl_sombra_c"];
@@ -323,6 +339,7 @@ pub(super) fn pieza9(v: &mut Vec<f32>, n: &str, x: f32, y: f32, w: f32, h: f32, 
         super::rect_uv(v, xs[i], ys[j], w2, h2, [us[i], vs[j], us[i + 1], vs[j + 1]], col); } }
 }
 /// la sombra de abajo de un botón (box-shadow: 0 2px 10px rgba(0,0,0,.28)): capas apenas oscuras, cada vez más grandes
+pub(super) fn sombra_pub(v: &mut Vec<f32>, n: &str, x: f32, y: f32, w: f32, h: f32, c: f32) { sombra(v, n, x, y, w, h, c) }
 fn sombra(v: &mut Vec<f32>, n: &str, x: f32, y: f32, w: f32, h: f32, c: f32) {
     // (una sola pieza ya esfumada: la forma en el medio y la sombra alrededor —antes, tres capas—)
     let k = 1.0 / (1.0 - 2.0 * SOMBRA_M); let (ww, hh) = (w * k, h * k); let s = if n == "disco" { "vl_sombra_d" } else { "vl_sombra_c" };
@@ -458,6 +475,7 @@ impl super::Juego {
                 let tt = 10.0 * c; l.texto_sombra(u, b.x - l.ancho(tt, t) / 2.0, b.y + bh / 2.0 + 3.0 * c, tt, [1.0; 4], t);
             }
         }
+        self.can_botones_hud(&mut v, l, u, wf, hf, c);
         if self.ed.activo { self.ed_dibujar(l, u, &mut v, wf, hf); }
         v
     }

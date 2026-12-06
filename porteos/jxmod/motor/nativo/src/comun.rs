@@ -1086,7 +1086,7 @@ impl Juego {
     /// para las pruebas: los ojos en un lugar fijo (volando, para que no caiga)
     /// (las pruebas: arrastrar el dedo `dx` píxeles de costado en una pantalla de alto `h`, como en tocar)
     /// la cámara de verdad: la elegida o la tercera persona que pide un addon (el sable: CalcView con drawviewer)
-    pub(crate) fn camara_ef(&self) -> u8 { if self.jg.cam_sel.is_some() { return 1; } if self.camara == 0 && self.vehs.jugador.is_none() && self.gmod.calc.as_ref().map(|c| c.ver_jug).unwrap_or(false) { 1 } else { self.camara } }
+    pub(crate) fn camara_ef(&self) -> u8 { if self.jg.cam_sel.is_some() || (self.can.mia.is_some() && self.camara == 0 && self.en_lobby()) { return 1; } if self.camara == 0 && self.vehs.jugador.is_none() && self.gmod.calc.as_ref().map(|c| c.ver_jug).unwrap_or(false) { 1 } else { self.camara } }
     pub fn arrastre_prueba(&mut self, dx: f32, h: f32) { self.mdx += dx * 1080.0 / h.max(1.0) / 2.5; self.jug.yaw -= dx * 0.0045 * 1080.0 / h.max(1.0) * self.aj.sens as f32 / 12.0; }
     pub fn poner_ojos(&mut self, ojos: [f32; 3], yaw: f32, pitch: f32) {
         self.jug.noclip = true; self.jug.pos = [ojos[0], ojos[1] - 0.72, ojos[2]]; self.jug.vel = [0.0; 3]; self.jug.yaw = yaw; self.jug.pitch = pitch;
@@ -1342,6 +1342,7 @@ impl Juego {
         let ver_cuerpo = (cam_ef != 0 || (en_veh.is_some() && !self.vehs.primera) || self.jg.cuerpo_en_primera()) && !self.jg.sin_cuerpo() && !self.jbs_transformado();
         // (con un arma de un addon que trae su modelo de mundo, ése va en la mano: gmod_juego.rs)
         let gm_mano = self.gmod_arma_mundo();
+        let pose_can = if ver_cuerpo { let yo = self.en_red.red.id.clone(); self.can_pose_de(&yo) } else { None };
         if let (Some(pj), Some(paq)) = (self.pj.as_mut(), self.paq.as_mut()) {
             if ver_cuerpo {
                 let arma = if en_veh.is_some() { None } else { Some(self.armas.def().n) }; pj.arma_oculta = gm_mano;
@@ -1362,6 +1363,7 @@ impl Juego {
                 let e = jugabilidad::estado(&self.jg, e); pj.animar(dt, &e);
                 jugabilidad::pose_jugador(&mut self.jg, pj, &self.jug, self.mapa.as_ref().map(|m| &m.mundo), cam_ef, dt);
                 personajes::pose_jugador(&mut self.pjs, pj, self.armas.def().tipo == "celu", self.emote.is_some(), en_veh.is_some());
+                if let Some(pc) = &pose_can { canchas_juego::posar(pj, pc); }
             }
         }
         let tj = [self.azar() - 0.5, self.azar() - 0.5, self.azar() - 0.5];
@@ -1402,6 +1404,7 @@ impl Juego {
             } };
             let (cam, mira) = jugabilidad::camara(&mut self.jg, cam, mira);
             let (cam, mira) = self.jbp_camara(cam, mira);
+            let (cam, mira) = self.jbs_camara(cam, mira);
             // (el temblor de las explosiones)
             let cam = if self.temblor > 0.001 { let k = self.temblor * 0.06; [cam[0] + tj[0] * k, cam[1] + tj[1] * k, cam[2] + tj[2] * k] } else { cam };
             self.temblor = (self.temblor - dt * 1.5).max(0.0); if self.golpe_t > 0.0 { self.golpe_t -= dt; }
@@ -1501,7 +1504,7 @@ impl Juego {
             } }
             // los NPC: su animación (sólo los que se ven) y lo que se dibuja
             let vpm = m4::mul(&p, &vista); self.vp_ult = vpm; self.med.pantalla = (wf, hf);
-            self.npcs.animar(dt, cam, Some(&vpm), &self.fis); self.npcs.items(&mut items); self.gmp_items_npcs(&mut items, cam, dt); self.red_items(&mut items); self.mapas_items(&mut items); self.lobby_items(&mut items); self.jbs_items(&mut items); self.can_items(&mut items); self.zs_items(&mut items); self.aut_items(&mut items); self.jb_items(&mut items); self.jbp_items(&mut items); self.jg_items(&mut items, cam); personajes::celu_juego::antes_items(&mut self.pjs.celu, self.ojos_ult, qcam(self.jug.yaw, self.jug.pitch), self.fov_b, wf / hf.max(1.0), self.sway); self.pjs_items(&mut items, cam, ver_cuerpo); self.gmod_items(ojos, yaw, pitch, &mut items); self.gm_lentes_cuadro(ojos, yaw, pitch, &vpm, wf, hf);
+            self.npcs.animar(dt, cam, Some(&vpm), &self.fis); self.npcs.items(&mut items); self.gmp_items_npcs(&mut items, cam, dt); self.red_items(&mut items); self.mapas_items(&mut items); self.lobby_items(&mut items); self.jbs_items(&mut items); self.can_items(&mut items); self.can_raquetas(&mut items); self.zs_items(&mut items); self.aut_items(&mut items); self.jb_items(&mut items); self.jbp_items(&mut items); self.jg_items(&mut items, cam); personajes::celu_juego::antes_items(&mut self.pjs.celu, self.ojos_ult, qcam(self.jug.yaw, self.jug.pitch), self.fov_b, wf / hf.max(1.0), self.sway); self.pjs_items(&mut items, cam, ver_cuerpo); self.gmod_items(ojos, yaw, pitch, &mut items); self.gm_lentes_cuadro(ojos, yaw, pitch, &vpm, wf, hf);
             // los efectos: avanzan, y sus bloques (partículas, trazas, marcas) y sus luces —primero: GL2 usa 4—
             self.ef.calidad(self.aj.calidad.min(4)); self.ef.alto_px = hf; self.ef.paso(dt, efx::GRAV);
             self.jg.nuk.vol = m.hongo_listo(); let mut efectos = self.ef.bloques(&vpm, cam); self.jg_efectos(&mut efectos, &vpm, cam); self.gmod_bloques(self.letras.as_ref(), &mut efectos, cam); self.agua_bloque(&mut efectos, &vpm, cam, &luz); if let Some(o) = &self.aguas.olas { efectos.push((jxmotor::escena::EF_OLAS, o.bloque())); }

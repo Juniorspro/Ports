@@ -83,26 +83,42 @@ pub fn vida(t: f32, dura: f32) -> (f32, f32, f32) {
 /// `h` (por `esc`, que lo agranda desde el medio), sin pasarse de `ancho_max`; `a` es la opacidad. Queda en la cola de este
 /// cuadro. Devuelve false si la pieza todavía no se subió (el que llama dibuja lo de antes)
 pub fn dibujar(l: &Letras, n: &str, cx: f32, cy: f32, h: f32, ancho_max: f32, lineas: &[(&str, f32, [f32; 4])], a: f32, esc: f32) -> bool {
-    let Some(t) = tex(n) else { return false };
-    let Some(&(_, _, asp, p)) = CARTELES.iter().find(|c| c.0 == n) else { return false };
+    // (minimalista, como una notificación: una tarjeta oscura chica, esquinas apenas redondeadas, una franja fina del color
+    // del tipo a la izquierda y el texto parejo, sin contorno; nada de arte, ni íconos grandes, ni rebote exagerado)
     if a <= 0.01 { return true; }
-    let h = h * esc; let nat = asp * h; let (izq, der) = (p[0] * nat, (1.0 - p[1]) * nat); let alto_p = (p[3] - p[2]) * h;
-    // (cada renglón a su tamaño, achicado hasta que entre)
-    let max_txt = (ancho_max * esc - izq - der - h * 0.3).max(h);
-    let tams: Vec<f32> = lineas.iter().map(|(s, k, _)| { let mut tm = alto_p * k; while tm > 4.0 && l.ancho(tm, s) > max_txt { tm *= 0.93; } tm }).collect();
+    let h = h * 0.5 * (0.96 + 0.04 * esc.min(1.1)); let pad = h * 0.34; let barra = (h * 0.06).max(2.0); let r = (h * 0.1).clamp(2.0, 6.0);
+    let max_txt = (ancho_max * 0.8 - pad * 2.0 - barra).max(h);
+    let tams: Vec<f32> = lineas.iter().enumerate().map(|(i, (s, k, _))| { let mut tm = h * (k * 0.95).clamp(0.3, 0.62) * if i == 0 { 1.0 } else { 0.9 }; while tm > 4.0 && l.ancho(tm, s) > max_txt { tm *= 0.93; } tm }).collect();
     let txt_w = lineas.iter().zip(&tams).map(|((s, ..), tm)| l.ancho(*tm, s)).fold(0.0f32, f32::max);
-    let pw = (txt_w + h * 0.36).max((p[1] - p[0]) * nat * 0.5);
-    let w = izq + pw + der; let x = cx - w / 2.0; let y = cy - h / 2.0;
-    // (en 3 partes: la punta de la izquierda con el ícono, el medio estirado y la punta de la derecha con el destello)
-    let (ul, ur) = (p[0] + 0.04, p[1] - 0.15); let (wl, wr) = (ul * nat, (1.0 - ur) * nat); let wm = (w - wl - wr).max(0.0);
-    let c = [1.0, 1.0, 1.0, a]; let mut q = Vec::with_capacity(144);
-    quad(&mut q, x, y, wl, h, 0.0, ul, c); quad(&mut q, x + wl, y, wm, h, ul, ur, c); quad(&mut q, x + wl + wm, y, wr, h, ur, 1.0, c);
-    // (los renglones, centrados en el panel)
-    let mut u = vec![]; let alto_txt: f32 = tams.iter().map(|t| t * 1.12).sum::<f32>() - tams.last().map(|t| t * 0.12).unwrap_or(0.0);
-    let (tcx, tcy) = (x + izq + pw / 2.0, y + (p[2] + p[3]) / 2.0 * h); let mut ty = tcy - alto_txt / 2.0 - tams.first().map(|t| t * 0.06).unwrap_or(0.0);
-    for ((s, _, col), tm) in lineas.iter().zip(&tams) { con_borde(l, &mut u, tcx, ty, *tm, [col[0], col[1], col[2], col[3] * a], s); ty += tm * 1.12; }
-    COLA.with(|cl| { let mut cl = cl.borrow_mut(); cl.push((t, q)); cl.push((jxmotor::gpu::TEX_LETRAS, u)); });
+    let alto_txt: f32 = tams.iter().map(|t| t * 1.2).sum::<f32>() - tams.last().map(|t| t * 0.2).unwrap_or(0.0);
+    let ico = (hh_de(alto_txt, pad) * 0.5).min(h * 0.62); let hueco = ico + pad * 0.7;
+    let (w, hh) = (txt_w + pad * 2.0 + barra + hueco, alto_txt + pad * 1.3); let (x, y) = (cx - w / 2.0, cy - hh / 2.0);
+    let ac = acento(n); let mut u = vec![];
+    l.caja(&mut u, x, y + 1.5, w, hh, r, [0.0, 0.0, 0.0, 0.22 * a]);
+    l.caja(&mut u, x, y, w, hh, r, [0.055, 0.06, 0.075, 0.86 * a]);
+    l.rect(&mut u, x + r * 0.4, y + r * 0.6, barra, hh - r * 1.2, [ac[0], ac[1], ac[2], a]);
+    let mut ty = y + (hh - alto_txt) / 2.0; let tx = x + barra + pad + hueco;
+    // (el ícono del tipo, del color de la franja: va después del fondo, si no lo tapa)
+    let mut ico_q: Vec<f32> = vec![];
+    if let Some(uv) = crate::comun::hud_web::uv(icono(n)) { let (ix, iy) = (x + barra + pad * 0.9, y + (hh - ico) / 2.0); let c = [ac[0], ac[1], ac[2], a]; let mut q = vec![];
+        let ps = [(ix, iy, uv[0], uv[1]), (ix + ico, iy, uv[2], uv[1]), (ix + ico, iy + ico, uv[2], uv[3]), (ix, iy + ico, uv[0], uv[3])];
+        for i in [0, 1, 2, 0, 2, 3] { let (px, py, pu, pv) = ps[i]; q.extend_from_slice(&[px, py, pu, pv, c[0], c[1], c[2], c[3]]); }
+        ico_q = q; }
+    for (i, ((s, _, col), tm)) in lineas.iter().zip(&tams).enumerate() {
+        let c = if i == 0 { [1.0, 1.0, 1.0, a] } else { [0.78, 0.8, 0.84, col[3] * a] }; l.texto(&mut u, tx, ty, *tm, c, s); ty += tm * 1.2; }
+    COLA.with(|cl| cl.borrow_mut().push((jxmotor::gpu::TEX_LETRAS, u)));
+    if !ico_q.is_empty() { COLA.with(|cl| cl.borrow_mut().push((crate::comun::hud_web::TEX_HUD, ico_q))); }
     true
+}
+fn hh_de(alto_txt: f32, pad: f32) -> f32 { alto_txt + pad * 1.3 }
+/// el ícono de cada tipo de aviso (del atlas del HUD)
+fn icono(n: &str) -> &'static str {
+    match n { "error" => "av_error", "alerta" => "av_alerta", "exito" => "av_ok", "logro" | "jbuddy" | "nuevo" => "av_estrella", "regalo" => "av_regalo", "chat" => "av_chat", "zona" => "av_lugar", _ => "av_info" }
+}
+/// el color de la franja de cada tipo de aviso
+fn acento(n: &str) -> [f32; 3] {
+    match n { "error" => [0.94, 0.33, 0.33], "alerta" => [0.98, 0.72, 0.24], "exito" => [0.35, 0.82, 0.48], "logro" => [0.98, 0.8, 0.3], "regalo" => [0.95, 0.45, 0.62],
+        "jbuddy" => [0.96, 0.5, 0.78], "mision" => [0.62, 0.5, 0.98], "nuevo" => [0.3, 0.8, 0.95], "chat" => [0.55, 0.72, 0.98], "zona" => [0.32, 0.82, 0.78], "mod" => [0.7, 0.55, 0.95], _ => [0.4, 0.66, 0.98] }
 }
 
 /// un aviso común (lo que se manda con `avisar`): su cartel según lo que dice, en uno o dos renglones, centrado en `cx` a la

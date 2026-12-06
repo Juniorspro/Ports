@@ -346,6 +346,7 @@ impl Juego {
         let nps: Vec<red::NpcRemoto> = self.en_red.red.npcs_remotos().iter().filter(|n| !n.oculto).cloned().collect();
         self.en_red.cuerpos.retain(|id, _| rem.iter().any(|r| &r.id == id) || nps.iter().any(|n| id.strip_prefix("npc:") == Some(n.clave.as_str())));
         { let c = &self.en_red.cuerpos; self.en_red.emotes.retain(|id, _| c.contains_key(id)); }
+        let poses_can = self.can_poses_remotos();
         let Some(paq) = self.paq.as_mut() else { return };
         for r in &rem {
             if self.en_red.cuerpos.get(&r.id).map(|c| c.1 != r.skin).unwrap_or(true) {
@@ -370,6 +371,7 @@ impl Juego {
             pj.sentar(paq, asiento);
             let e = personaje::Estado { piso: [pos[0], pos[1] - 0.95, pos[2]], vel: [r.vel[0] as f32, r.vel[1] as f32, r.vel[2] as f32], yaw: r.yaw as f32, mira: r.mira as f32, en_suelo: r.suelo, agachado: r.agachado, agua: None };
             pj.animar(dt, &e);
+            if let Some(pc) = poses_can.get(&r.id) { super::canchas_juego::posar(pj, pc); }
         }
         // (los NPC de otros: su cuerpo con su arma, donde los manda su dueño)
         for n in &nps {

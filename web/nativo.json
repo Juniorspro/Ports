@@ -1,9 +1,9 @@
 {
- "codigo": 26120604,
- "version": "4.0.1",
+ "codigo": 26120607,
+ "version": "4.0.2",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99127495,
- "sha256": "0120c3da773e182189c8e856d6edb64a6c4b38c1f731f133ae8a0bfb98c9b93b",
- "notas_es": "JXMod 4.0.1: tu JBuddy habla con su voz propia (la misma de la app JBuddys) en vez de la voz del celu; ya no desaparece al volver a entrar al lobby; y la Physics Gun, la Gravity Gun y la Tool Gun ya no se van al medio de la pantalla al correr.",
- "notas_en": "JXMod 4.0.1: your JBuddy speaks with its own voice (the same as in the JBuddys app) instead of the phone's voice; it no longer disappears when you re-enter the lobby; and the Physics Gun, Gravity Gun and Tool Gun no longer jump to the middle of the screen when running."
+ "tam": 99201223,
+ "sha256": "a125a67674be7b1a1b597f8c39cc15aebd4a89529893e50915feee40fba34482",
+ "notas_es": "Canchas hechas con código: aros, arcos con red, alambrado de tenis y postes de vóley. Deportes en tercera persona: básquet con pique, Tirar y Truco; tenis con raqueta y Golpe; fútbol con Patear y Pase; vóley con Remate. Botones de acción redondos. Notificaciones minimalistas con íconos. Isla JBuddys: regalos gigantes decorados, pantalla Jugar solo o Sala aleatoria y animación del regalo abriéndose. Arreglo: ya no te caés en los minijuegos.",
+ "notas_en": "Courts made with code: hoops, goals with nets, tennis fence and volleyball posts. Sports in third person: basketball with dribbling, Shoot and Trick; tennis with a racket and Hit; football with Kick and Pass; volleyball with Spike. Round action buttons. Minimal notifications with icons. JBuddys island: decorated giant gifts, Play solo or Random room screen and a gift-opening animation. Fix: no more falling in the minigames."
 }

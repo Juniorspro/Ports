@@ -465,6 +465,15 @@ pub fn ambiente_jbs(nombre: &str) -> Option<Amb> {
 pub(crate) fn armar_jbs_juego(j: usize) -> Obra { match j { 0 => mapa_estrellas(), 1 => mapa_carrera(), 2 => mapa_rey(), _ => mapa_pintura() } }
 /// los cuatro bloques gigantes de los minijuegos: dónde está el centro de cada uno (en el piso)
 pub fn cajas() -> [[f32; 3]; 4] { [[-15.0, 0.0, -27.0], [15.0, 0.0, -27.0], [-15.0, 0.0, 27.0], [15.0, 0.0, 27.0]] }
+/// el papel, la cinta y el color del moño (de la paleta de tubos: 0 amarillo, 1 blanco, 2 rosa) de cada regalo gigante
+pub const REGALOS: [(&str, &str, u8); 4] = [("rg_estrellas", "pl_amarillo", 0), ("rg_rayas", "blanco", 1), ("rg_lunares", "pl_amarillo", 0), ("rg_confeti", "pl_rosa", 2)];
+/// un regalito cerrado: la caja de papel, la cinta en cruz y el moño de dos bolitas
+fn regalito(o: &mut Obra, c: [f32; 3], lado: f32, alto: f32, giro: f32, papel: &str, cinta: &str) {
+    o.caja(papel, papel, c, lado / 2.0, alto, lado / 2.0, giro, true);
+    o.caja(cinta, cinta, c, lado / 2.0 + 0.015, alto + 0.015, lado * 0.09, giro, false); o.caja(cinta, cinta, c, lado * 0.09, alto + 0.015, lado / 2.0 + 0.015, giro, false);
+    let top = [c[0], c[1] + alto, c[2]];
+    for s in [-1.0f32, 1.0] { o.esfera(cinta, mas(top, gy([s * lado * 0.13, lado * 0.08, 0.0], giro)), lado * 0.13, 0.65, 8, false); }
+}
 /// medio lado y alto de los bloques
 pub const CAJA_MEDIA: f32 = 4.2; pub const CAJA_ALTO: f32 = 5.6;
 /// los plásticos de juguete
@@ -483,27 +492,37 @@ pub(crate) fn armar_jbs() -> Obra {
         placa(&mut o, "pl_azul", a[0], a[1], b[0], b[1], 0.06); }
     for c in cajas() { let s = c[2].signum(); placa(&mut o, "madera", c[0] - 1.6, s * 14.4, c[0] + 1.6, s * (c[2].abs() - CAJA_MEDIA - 0.2), 0.04); }
     cerco_bloques(&mut o);
-    // (los bloques de los juegos: cada pared de un color, el canto blanco, una letra grande en los costados y el nombre adelante)
-    let nombres = ["ESTRELLAS", "ARCOIRIS", "REY", "PINTURA"]; let letras = ["E", "A", "R", "P"];
-    let colores = [("pl_azul", "pl_amarillo"), ("pl_rojo", "pl_verde"), ("pl_lila", "pl_naranja"), ("pl_verde", "pl_rosa")];
+    // (los juegos son regalos gigantes cerrados: papel de verano en las cuatro paredes, la cinta que baja por el medio de
+    // cada cara, los cantos blancos, la tarjeta con el nombre colgando adelante, una alfombra redonda donde se toca «Jugar»
+    // y regalitos alrededor; la tapa con el moño se dibuja aparte —jbs_juego.rs— y se abre al acercarse)
+    let nombres = ["ESTRELLAS", "ARCOIRIS", "REY", "PINTURA"];
     for (k, c) in cajas().iter().enumerate() {
-        let (h, a) = (CAJA_MEDIA, CAJA_ALTO); let t = 0.35; let (c1, c2) = colores[k];
-        // (las cuatro paredes, huecas; la del frente —hacia el medio— más baja: se ve adentro)
-        let frente = if c[2] < 0.0 { 1.0 } else { -1.0 };
-        pared(&mut o, c1, "blanco", [c[0] - h, c[2] - h], [c[0] - h, c[2] + h], 0.0, a, t);
-        pared(&mut o, c1, "blanco", [c[0] + h, c[2] - h], [c[0] + h, c[2] + h], 0.0, a, t);
-        pared(&mut o, c2, "blanco", [c[0] - h, c[2] - frente * h], [c[0] + h, c[2] - frente * h], 0.0, a, t);
-        pared(&mut o, c2, "blanco", [c[0] - h, c[2] + frente * h], [c[0] + h, c[2] + frente * h], 0.0, 1.2, t);
+        let (h, a) = (CAJA_MEDIA, CAJA_ALTO); let t = 0.35; let (papel, cinta, _) = REGALOS[k];
+        let frente = if c[2] < 0.0 { 1.0 } else { -1.0 }; let sup = h + t / 2.0;
+        pared(&mut o, papel, papel, [c[0] - h, c[2] - h], [c[0] - h, c[2] + h], 0.0, a, t);
+        pared(&mut o, papel, papel, [c[0] + h, c[2] - h], [c[0] + h, c[2] + h], 0.0, a, t);
+        pared(&mut o, papel, papel, [c[0] - h, c[2] - h], [c[0] + h, c[2] - h], 0.0, a, t);
+        pared(&mut o, papel, papel, [c[0] - h, c[2] + h], [c[0] + h, c[2] + h], 0.0, a, t);
+        placa(&mut o, papel, c[0] - h, c[2] - h, c[0] + h, c[2] + h, 0.04);
         o.detalle = true;
-        // (los cantos redondeados de juguete: columnas blancas en las cuatro esquinas)
-        for (sx, sz) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
-            let alto = if sz == frente { 1.25 } else { a + 0.05 }; o.cono("blanco", [c[0] + sx * h, 0.0, c[2] + sz * h], 0.3, 0.3, alto, 8, true, false); }
-        // (las letras gigantes separadas de la pared —antes se metían adentro y se encimaban—)
-        for (gx, sx) in [(PI / 2.0, 1.0f32), (-PI / 2.0, -1.0)] { o.letrero(letras[k], [c[0] + sx * (h + 0.38), 0.9, c[2]], gx, 0.5, "blanco"); }
-        o.letrero(letras[k], [c[0], 0.9, c[2] - frente * (h + 0.38)], if frente > 0.0 { PI } else { 0.0 }, 0.5, "blanco");
-        o.letrero(nombres[k], [c[0], 1.6, c[2] + frente * (h + 0.6)], if frente > 0.0 { 0.0 } else { PI }, 0.22, c2);
-        o.luz([c[0], 3.0, c[2]], 10.0, [1.0, 0.95, 0.9]);
-        globos(&mut o, [c[0] + if c[0] < 0.0 { 6.0 } else { -6.0 }, 0.0, c[2] - frente * 1.5], 60 + k as u32);
+        // (la cinta: una franja que sobresale en el medio de cada cara)
+        for s in [-1.0f32, 1.0] { o.caja(cinta, cinta, [c[0], 0.0, c[2] + s * (sup + 0.05)], 0.62, a + 0.02, 0.05, 0.0, false);
+            o.caja(cinta, cinta, [c[0] + s * (sup + 0.05), 0.0, c[2]], 0.05, a + 0.02, 0.62, 0.0, false); }
+        for (sx, sz) in [(-1.0f32, -1.0f32), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] { o.cono("blanco", [c[0] + sx * sup, 0.0, c[2] + sz * sup], 0.16, 0.16, a + 0.02, 8, true, false); }
+        // (la tarjeta blanca con el nombre, colgada de la cinta con un hilo)
+        let (zc, g) = (c[2] + frente * (sup + 0.19), if frente > 0.0 { 0.0 } else { PI });
+        let ancho = nombres[k].chars().count() as f32 * 6.0 * 0.075 / 2.0 + 0.35;
+        o.caja("blanco", "blanco", [c[0], 1.95, zc], ancho, 0.95, 0.04, 0.0, false);
+        o.caja(cinta, cinta, [c[0], 1.95, zc + frente * 0.01], ancho - 0.08, 0.06, 0.042, 0.0, false); o.caja(cinta, cinta, [c[0], 2.84, zc + frente * 0.01], ancho - 0.08, 0.06, 0.042, 0.0, false);
+        o.letrero(nombres[k], [c[0], 2.17, zc + frente * 0.09], g, 0.075, cinta);
+        o.viga("blanco", [c[0], 2.9, zc], [c[0], a, c[2] + frente * (sup + 0.1)], 0.03, false);
+        // (la alfombra redonda de adelante, con su borde)
+        let pz = c[2] + frente * (h + 2.7); elipse(&mut o, "blanco", [c[0], 0.065, pz], 2.5, 2.5, 28); elipse(&mut o, cinta, [c[0], 0.07, pz], 2.2, 2.2, 28);
+        // (regalitos a los costados: cajas con su cinta y su moño)
+        for (i, (dx, dz, l, al)) in [(-6.2f32, 0.8f32, 1.5f32, 1.2f32), (-5.6, -2.0, 1.0, 0.8), (6.0, 1.4, 1.3, 1.5), (6.4, -1.6, 0.9, 0.7)].iter().enumerate() {
+            let (p2, c2, _) = REGALOS[(k + i + 1) % 4]; regalito(&mut o, [c[0] + dx, 0.0, c[2] + frente * dz], *l, *al, (k * 4 + i) as f32 * 0.7, p2, c2); }
+        o.luz([c[0], 3.0, pz], 9.0, [1.0, 0.95, 0.9]);
+        globos(&mut o, [c[0] + if c[0] < 0.0 { 7.6 } else { -7.6 }, 0.0, c[2] - frente * 1.5], 60 + k as u32);
         o.detalle = false;
     }
     // (dos arcoíris atrás de los aros de punta, con nubes en las patas; otro enorme en el mar, de fondo)

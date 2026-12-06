@@ -90,7 +90,7 @@ fn dist_s(x: f32, y: f32) -> f32 {
 
 /// un material del lobby: su textura (lado, función) y cómo brilla
 struct MatDef { n: &'static str, lado: u32, tam: f32, rugoso: f32, metal: f32, em: [f32; 3], alfa: f32 }
-const MATS: [MatDef; 118] = [
+const MATS: [MatDef; 123] = [
     MatDef { n: "nieve", lado: 256, tam: 6.0, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "hielo", lado: 256, tam: 4.0, rugoso: 0.12, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "aero", lado: 256, tam: 3.0, rugoso: 0.1, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
@@ -211,6 +211,11 @@ const MATS: [MatDef; 118] = [
     // (los cuadros de la casa de arte y los afiches del cine: un atlas de 4 × 4 pintado por herramientas/cuadros.py)
     MatDef { n: "cuadros", lado: 1024, tam: 0.0, rugoso: 0.55, metal: 0.0, em: [0.05, 0.05, 0.05], alfa: 1.0 },
     MatDef { n: "salpicado", lado: 512, tam: 5.0, rugoso: 0.85, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "alambrado", lado: 128, tam: 1.5, rugoso: 0.45, metal: 0.6, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "rg_estrellas", lado: 256, tam: 2.4, rugoso: 0.42, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "rg_rayas", lado: 256, tam: 2.4, rugoso: 0.42, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "rg_lunares", lado: 256, tam: 2.4, rugoso: 0.42, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "rg_confeti", lado: 256, tam: 2.4, rugoso: 0.42, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
 ];
 fn mi(n: &str) -> u32 { MATS.iter().position(|m| m.n == n).or_else(|| TERR.iter().position(|t| t.0 == n).map(|j| MAT_TERR + j)).unwrap_or(0) as u32 }
 
@@ -352,6 +357,14 @@ fn regalo(u: f32, v: f32, base: [f32; 3], cinta: [f32; 3]) -> [u8; 4] {
     if cin { c = mezcla(cinta, [1.0; 3], 0.25 * (1.0 - ((u - 0.5).abs().min((v - 0.5).abs()) / 0.07))); }
     px(c, 1.0)
 }
+/// el papel azul de noche con estrellas amarillas (dos grillas corridas, una más chica)
+fn papel_estrella(u: f32, v: f32) -> [f32; 3] {
+    let estrella = |a: f32, b: f32, r: f32| { let (x, y) = (a.fract() - 0.5, b.fract() - 0.5); let d = (x * x + y * y).sqrt(); let t = y.atan2(x) + PI / 2.0;
+        d < r * (0.42 + 0.58 * (0.5 + 0.5 * (5.0 * t).cos()).powf(2.2)) };
+    if estrella(u * 2.0, v * 2.0, 0.36) { col(0xffd447) } else if estrella(u * 2.0 + 0.5, v * 2.0 + 0.5, 0.16) { col(0xfff3c4) } else { col(0x24317e) }
+}
+/// la textura de un material por su nombre (para las piezas que se dibujan aparte: la tapa de los regalos gigantes)
+pub fn textura_de(n: &str) -> Option<(u32, Vec<u8>)> { MATS.iter().position(|m| m.n == n).map(textura) }
 fn pixel(n: &str, u: f32, v: f32) -> [u8; 4] {
     match n {
         "nieve" => { let f = fbm(u, v, 4, 1); let g = hash((u * 256.0) as i32, (v * 256.0) as i32, 9); let brilla = if g > 0.985 { 0.25 } else { 0.0 };
@@ -407,6 +420,17 @@ fn pixel(n: &str, u: f32, v: f32) -> [u8; 4] {
             if borde { c = col(0xf8fdff); } px(c, 1.0) }
         "blanco" => px(mezcla(col(0xeef3f8), col(0xffffff), fbm(u, v, 4, 13)), 1.0),
         // (la red de los arcos y de tenis y vóley: hilos blancos en cuadraditos de 10 cm, los huecos se recortan)
+        // (los papeles de los regalos gigantes de la isla de los JBuddys: de verano, nada de nieve)
+        "rg_estrellas" => { let c = papel_estrella(u, v); px(c, 1.0) }
+        "rg_rayas" => { let s = (u + v) * 3.0; let i = (s.floor() as i32).rem_euclid(6) as usize; let f = s.fract();
+            let cs = [0xff5d6c, 0xffa142, 0xffde4f, 0x63d66a, 0x4fb0ff, 0xb184ff]; px(if f < 0.08 { col(0xffffff) } else { col(cs[i]) }, 1.0) }
+        "rg_lunares" => { let d = |a: f32, b: f32| { let (x, y) = ((a * 3.0).fract() - 0.5, (b * 3.0).fract() - 0.5); (x * x + y * y).sqrt() };
+            let lun = d(u, v) < 0.2 || d(u + 1.0 / 6.0, v + 1.0 / 6.0) < 0.11; px(if lun { col(0xfff6ff) } else { col(0xb27cf2) }, 1.0) }
+        "rg_confeti" => { let (cx, cy) = ((u * 7.0).floor() as i32, (v * 7.0).floor() as i32); let h1 = hash(cx, cy, 71); let h2 = hash(cx, cy, 72); let h3 = hash(cx, cy, 73);
+            let (lx, ly) = ((u * 7.0).fract() - 0.25 - h1 * 0.5, (v * 7.0).fract() - 0.25 - h2 * 0.5); let a = h3 * PI; let (rx, ry) = (lx * a.cos() + ly * a.sin(), -lx * a.sin() + ly * a.cos());
+            let pieza = if h3 < 0.5 { rx.abs() < 0.17 && ry.abs() < 0.07 } else { (lx * lx + ly * ly).sqrt() < 0.11 };
+            let cs = [0xff5d6c, 0xffa142, 0xffd23f, 0x4fc96b, 0x4fa8ff, 0xb184ff, 0xff7fc8]; px(if pieza { col(cs[(hash(cx, cy, 74) * 7.0) as usize % 7]) } else { col(0xfffaf0) }, 1.0) }
+        "alambrado" => { let (a, b) = (((u + v) * 6.0).fract(), ((u - v + 4.0) * 6.0).fract()); let hilo = a < 0.09 || b < 0.09; px(if hilo { col(0xc3ccd6) } else { [0.0; 3] }, if hilo { 1.0 } else { 0.0 }) }
         "red_malla" => { let (a, b) = ((u * 10.0).fract(), (v * 10.0).fract()); let hilo = a < 0.17 || b < 0.17; px(if hilo { col(0xf4f7fb) } else { [0.0; 3] }, if hilo { 1.0 } else { 0.0 }) }
         "ventana" => { let (a, b) = ((u * 2.0).fract(), (v * 2.0).fract()); let marco = a < 0.06 || b < 0.06; px(if marco { col(0xf2f6fa) } else { mezcla(col(0x3a8fd8), col(0xbfe8ff), suave(0.9, 0.1, b) * 0.6 + suave(0.2, 0.6, a) * 0.2) }, 1.0) }
         "pantalla" => { let (x, y) = (u - 0.5, v - 0.5); let r = (x * x * 0.4 + y * y).sqrt(); px(mezcla(col(0xeaf6ff), col(0x7fbfff), suave(0.1, 0.6, r)), 1.0) }
@@ -931,32 +955,151 @@ fn zona_deportes(o: &mut Obra) {
         o.pared_zona(z, "hielo_bloque", pu_puerta, pv0, pu_puerta, pv_puerta - 3.0, 0.0, 1.2, 0.6); o.pared_zona(z, "hielo_bloque", pu_puerta, pv_puerta + 3.0, pu_puerta, pv1, 0.0, 1.2, 0.6);
         // (las tribunas: tres escalones de aero a un costado)
         for k in 0..3 { o.caja_zona(z, "aero", "blanco", cu, cv - a / 2.0 - 4.0 - k as f32 * 1.2, 0.0, l / 2.0 * 0.8, 0.5 + k as f32 * 0.5, 0.6, true); }
+        // (el borde de afuera de cada cancha, un poco más abajo que su piso: pasto, azul, verde o ladrillo)
+        let borde = match mat { "futbol" => ("cesped", 3.0, 2.5), "basquet" => ("es_marino", 2.2, 2.2), "tenis" => ("es_hoja", 3.5, 2.5), _ => ("es_terracota", 2.6, 2.6) };
+        o.piso_zona(z, borde.0, u0 - borde.1, u1 + borde.1, w0 - borde.2, w1 + borde.2, 0.055);
         match mat {
-            "futbol" => for s in [-1.0f32, 1.0] {
-                let u = cu + s * (l / 2.0 - 0.3);
-                for w in [cv - 3.66, cv + 3.66] { let p = zona_a_mundo(z, u, w, 0.0); o.cono("blanco", p, 0.08, 0.08, 2.44, 8, true, true); }
-                o.caja_zona(z, "blanco", "blanco", u, cv, 2.36, 0.08, 0.16, 3.74, true);
-                // (la red del arco: atrás, a los costados y arriba, de malla)
-                o.caja_zona(z, "red_malla", "red_malla", u + s * 1.5, cv, 0.0, 0.02, 2.4, 3.7, true);
-                for w in [cv - 3.72, cv + 3.72] { o.caja_zona(z, "red_malla", "red_malla", u + s * 0.75, w, 0.0, 0.75, 2.4, 0.02, true); }
-                o.caja_zona(z, "red_malla", "red_malla", u + s * 0.75, cv, 2.4, 0.75, 0.02, 3.72, false); }
-            "tenis" | "voley" => { let alto = if mat == "tenis" { 1.0 } else { 2.43 }; // (la red: postes, la malla y la faja blanca de arriba)
-                for w in [cv - a / 2.0 - 0.5, cv + a / 2.0 + 0.5] { o.cono("cromo", zona_a_mundo(z, cu, w, 0.0), 0.06, 0.06, alto + 0.1, 8, true, true); }
-                let y0 = if mat == "tenis" { 0.0 } else { 1.43 };
-                o.caja_zona(z, "red_malla", "red_malla", cu, cv, y0, 0.015, alto - y0 - 0.07, a / 2.0 + 0.5, true);
-                o.caja_zona(z, "blanco", "blanco", cu, cv, alto - 0.07, 0.03, 0.07, a / 2.0 + 0.5, true); }
-            "basquet" => for s in [-1.0f32, 1.0] { o.modelo("aro", zona_a_mundo(z, cu + s * (l / 2.0 + 0.4), cv, 0.06), 3.9, ZONAS[z].1.to_radians() + if s < 0.0 { PI / 2.0 } else { -PI / 2.0 }, true); },
+            "futbol" => futbol_cancha(o, z, cu, cv, l, a, if cu < 0.0 { 1.0 } else { -1.0 }),
+            "basquet" => basquet_cancha(o, z, cu, cv, l, a),
+            "tenis" => tenis_cancha(o, z, cu, cv, l, a, if cu < 0.0 { 1.0 } else { -1.0 }),
+            "voley" => voley_cancha(o, z, cu, cv, l, a, if cu < 0.0 { 1.0 } else { -1.0 }),
             _ => {}
         }
         for s in [-1.0f32, 1.0] { o.farol(zona_a_mundo(z, cu + s * (l / 2.0 + 3.0), cv + a / 2.0 + 3.0, 0.0), s > 0.0); }
         marcador(o, zona_a_mundo(z, cu, cv + a / 2.0 + 5.5, 0.0), ZONAS[z].1.to_radians() + PI);
         // (lo que queda libre en la parcela: casa del club, abetos, bancos, muñecos, regalos, faroles, pingüinos)
-        let mut res = vec![[cu - l / 2.0 - 2.5, cu + l / 2.0 + 2.5, cv - a / 2.0 - 8.0, cv + a / 2.0 + 4.5], [-hw, hw, v1 - 8.0, v1], [-12.0, 12.0, vm - 12.0, vm + 12.0]];
+        let mut res = vec![[cu - l / 2.0 - 4.5, cu + l / 2.0 + 4.5, cv - a / 2.0 - 8.0, cv + a / 2.0 + 4.5], [-hw, hw, v1 - 8.0, v1], [-12.0, 12.0, vm - 12.0, vm + 12.0]];
         for (su, sv) in [(-1.0f32, -1.0f32), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] { let (tu, tv) = (cu + su * 34.0, cv + sv * 30.0); res.push([tu - 2.0, tu + 2.0, tv - 2.0, tv + 2.0]); }
         let (pu0, pu1) = if cu < 0.0 { (-hw + 3.0, -7.0) } else { (7.0, hw - 3.0) }; let (pv0, pv1) = if cv < vm { (v0 + 3.0, vm - 6.0) } else { (vm + 6.0, v1 - 3.0) };
         rellenar(o, z, [pu0, pu1, pv0, pv1], 0.0, &res, &[(Cosa::Casa, 2), (Cosa::AbetoDeco, 2), (Cosa::Abeto, 11), (Cosa::Banco, 3), (Cosa::Muneco, 2), (Cosa::Regalos, 2), (Cosa::Farol, 4),
             (Cosa::Pinguinos, 1), (Cosa::Adorno, 2), (Cosa::Monticulo, 4), (Cosa::Reno, 1)], (cu.abs() + cv) as u32);
     }
+}
+
+// ---------------- las canchas de la zona Deportes, hechas con código (u, v, y de la zona) ----------------
+/// un caño entre dos puntos de la zona
+fn cano_z(o: &mut Obra, z: usize, mat: &str, a: [f32; 3], b: [f32; 3], g: f32, choca: bool) { o.viga(mat, zona_a_mundo(z, a[0], a[1], a[2]), zona_a_mundo(z, b[0], b[1], b[2]), g, choca); }
+/// un aro acostado (centro u, v, y) de `n` tramos
+fn aro_z(o: &mut Obra, z: usize, mat: &str, c: [f32; 3], r: f32, g: f32, n: usize) {
+    for i in 0..n { let (a0, a1) = (i as f32 / n as f32 * TAU, (i + 1) as f32 / n as f32 * TAU);
+        cano_z(o, z, mat, [c[0] + r * a0.cos(), c[1] + r * a0.sin(), c[2]], [c[0] + r * a1.cos(), c[1] + r * a1.sin(), c[2]], g, false); }
+}
+/// una red de dos caras (cuatro puntos de la zona)
+fn red_z(o: &mut Obra, z: usize, q: [[f32; 3]; 4]) {
+    let w = q.map(|p| zona_a_mundo(z, p[0], p[1], p[2])); let n = cruz(sub(w[1], w[0]), sub(w[2], w[0]));
+    o.quad_hacia("red_malla", w, n, false); o.quad_hacia("red_malla", w, [-n[0], -n[1], -n[2]], false);
+}
+/// un banco de suplentes: asiento, respaldo y patas
+fn banco_z(o: &mut Obra, z: usize, u: f32, v: f32, largo: f32, hacia: f32) {
+    o.caja_zona(z, "es_silla", "es_silla", u, v, 0.42, largo / 2.0, 0.06, 0.22, true);
+    o.caja_zona(z, "es_silla", "es_silla", u, v + hacia * 0.2, 0.48, largo / 2.0, 0.42, 0.03, false);
+    for s in [-1.0f32, 1.0] { o.caja_zona(z, "es_metal", "es_metal", u + s * (largo / 2.0 - 0.1), v, 0.0, 0.03, 0.42, 0.18, false); }
+}
+/// fútbol: arcos con red inclinada, banderines en las esquinas y carteles de publicidad alrededor (con huecos para entrar)
+fn futbol_cancha(o: &mut Obra, z: usize, cu: f32, cv: f32, l: f32, a: f32, camino: f32) {
+    for s in [-1.0f32, 1.0] {
+        let u = cu + s * l / 2.0; let (d1, d2, h) = (0.9, 1.8, 2.44);
+        for w in [cv - 3.66, cv + 3.66] {
+            o.cono("blanco", zona_a_mundo(z, u, w, 0.0), 0.06, 0.06, h, 10, true, true);
+            cano_z(o, z, "blanco", [u, w, h], [u + s * d1, w, h], 0.05, false); cano_z(o, z, "blanco", [u + s * d1, w, h], [u + s * d2, w, 0.04], 0.05, false);
+            cano_z(o, z, "blanco", [u, w, 0.03], [u + s * d2, w, 0.03], 0.05, false);
+            red_z(o, z, [[u, w, 0.02], [u, w, h], [u + s * d1, w, h], [u + s * d2, w, 0.02]]);
+        }
+        cano_z(o, z, "blanco", [u, cv - 3.72, h], [u, cv + 3.72, h], 0.12, true); cano_z(o, z, "blanco", [u + s * d2, cv - 3.66, 0.03], [u + s * d2, cv + 3.66, 0.03], 0.05, false);
+        red_z(o, z, [[u, cv - 3.66, h], [u, cv + 3.66, h], [u + s * d1, cv + 3.66, h], [u + s * d1, cv - 3.66, h]]);
+        red_z(o, z, [[u + s * d1, cv - 3.66, h], [u + s * d1, cv + 3.66, h], [u + s * d2, cv + 3.66, 0.02], [u + s * d2, cv - 3.66, 0.02]]);
+        // (los banderines de las esquinas)
+        for w in [cv - a / 2.0, cv + a / 2.0] { let p = zona_a_mundo(z, u, w, 0.0); o.cono("blanco", p, 0.025, 0.025, 1.5, 6, true, false);
+            let f = |du: f32, y: f32| zona_a_mundo(z, u + s * du, w, y); let q = [f(0.0, 1.5), f(0.0, 1.18), f(0.42, 1.25), f(0.42, 1.48)];
+            let n = cruz(sub(q[1], q[0]), sub(q[2], q[0])); o.quad_hacia(if s < 0.0 { "es_rojo" } else { "es_amarillo" }, q, n, false); o.quad_hacia(if s < 0.0 { "es_rojo" } else { "es_amarillo" }, q, [-n[0], -n[1], -n[2]], false); }
+    }
+    // (los carteles: tramos de 5 m de colores con una franja blanca; huecos en el medio de los costados y del lado del camino)
+    let cols = ["es_azul", "es_rojo", "es_amarillo", "es_turquesa", "es_naranja"];
+    let (bu, bv) = (l / 2.0 + 2.6, a / 2.0 + 1.6); let mut n = 0;
+    for sv in [-1.0f32, 1.0] { let mut u = cu - bu; while u < cu + bu - 0.1 { let u2 = (u + 5.0).min(cu + bu); let m = (u + u2) / 2.0;
+        if (m - cu).abs() > 3.5 { let col = cols[n % cols.len()]; n += 1; o.caja_zona(z, col, col, m, cv + sv * bv, 0.0, (u2 - u) / 2.0 - 0.05, 0.9, 0.08, true);
+            o.caja_zona(z, "blanco", "blanco", m, cv + sv * (bv - 0.09), 0.35, (u2 - u) / 2.0 - 0.6, 0.18, 0.012, false); }
+        u = u2; } }
+    for su in [-1.0f32, 1.0] { let mut v = cv - bv; while v < cv + bv - 0.1 { let v2 = (v + 5.0).min(cv + bv); let m = (v + v2) / 2.0;
+        if !(su == camino && (m - cv).abs() < 2.6) { let col = cols[n % cols.len()]; n += 1; o.caja_zona(z, col, col, cu + su * bu, m, 0.0, 0.08, 0.9, (v2 - v) / 2.0 - 0.05, true); }
+        v = v2; } }
+}
+/// básquet: dos tableros con su aro (a 3,05 m, donde lo busca el juego), red de hilos, brazo, poste acolchado y base; bancos y mesa
+fn basquet_cancha(o: &mut Obra, z: usize, cu: f32, cv: f32, l: f32, a: f32) {
+    for s in [-1.0f32, 1.0] {
+        let ur = cu + s * (l / 2.0 - 0.8); let ub = ur + s * 0.38; let up = cu + s * (l / 2.0 + 1.25);
+        // (el tablero: blanco con el marco y el cuadradito rojos de cara a la cancha)
+        o.caja_zona(z, "blanco", "blanco", ub + s * 0.03, cv, 2.9, 0.03, 1.05, 0.9, true);
+        let fu = ub - s * 0.006;
+        for (y, alto) in [(2.9, 0.05), (3.9, 0.05)] { o.caja_zona(z, "es_rojo", "es_rojo", fu, cv, y, 0.008, alto, 0.9, false); }
+        for w in [cv - 0.875, cv + 0.875] { o.caja_zona(z, "es_rojo", "es_rojo", fu, w, 2.9, 0.008, 1.05, 0.025, false); }
+        for (y, alto) in [(3.05, 0.045), (3.455, 0.045)] { o.caja_zona(z, "es_rojo", "es_rojo", fu, cv, y, 0.008, alto, 0.295, false); }
+        for w in [cv - 0.272, cv + 0.272] { o.caja_zona(z, "es_rojo", "es_rojo", fu, w, 3.05, 0.008, 0.45, 0.022, false); }
+        // (el aro naranja, su soporte al tablero y la red: hilos cruzados que se cierran hacia abajo)
+        aro_z(o, z, "es_naranja", [ur, cv, 3.05], 0.235, 0.028, 20);
+        cano_z(o, z, "es_naranja", [ur + s * 0.235, cv, 3.04], [ub, cv, 3.04], 0.05, false); cano_z(o, z, "es_naranja", [ur + s * 0.3, cv, 3.03], [ub, cv, 2.93], 0.035, false);
+        let n = 12; let (r0, r1, r2) = (0.225, 0.17, 0.13);
+        for i in 0..n { let a0 = i as f32 / n as f32 * TAU; let st = TAU / n as f32;
+            let p = |r: f32, a: f32, y: f32| [ur + r * a.cos(), cv + r * a.sin(), y];
+            for d in [-0.5f32, 0.5] { cano_z(o, z, "blanco", p(r0, a0, 3.03), p(r1, a0 + d * st, 2.8), 0.012, false); cano_z(o, z, "blanco", p(r1, a0 + d * st, 2.8), p(r2, a0, 2.6), 0.012, false); } }
+        aro_z(o, z, "blanco", [ur, cv, 2.6], r2, 0.012, 12);
+        // (el brazo y el poste acolchado, con su base pesada atrás de la línea)
+        cano_z(o, z, "es_metal", [ub + s * 0.06, cv, 3.4], [up, cv, 3.4], 0.12, false); cano_z(o, z, "es_metal", [up, cv, 2.55], [ub + s * 0.06, cv, 3.0], 0.08, false);
+        o.cono("es_metal", zona_a_mundo(z, up, cv, 0.0), 0.1, 0.1, 3.46, 10, true, true); o.cono("es_azul", zona_a_mundo(z, up, cv, 0.0), 0.17, 0.17, 2.0, 12, true, true);
+        o.caja_zona(z, "es_azul", "es_azul", up + s * 0.55, cv, 0.0, 0.75, 0.55, 0.65, true);
+    }
+    // (los bancos de los dos equipos y la mesa de control en el medio, del lado de enfrente de la tribuna)
+    let vb = cv + a / 2.0 + 1.5;
+    for s in [-1.0f32, 1.0] { banco_z(o, z, cu + s * 5.5, vb + 0.2, 4.0, 1.0); }
+    o.caja_zona(z, "es_marino", "blanco", cu, vb, 0.0, 1.6, 0.85, 0.35, true);
+    o.caja_zona(z, "es_naranja", "es_naranja", cu, vb - 0.36, 0.3, 1.5, 0.25, 0.01, false);
+}
+/// tenis: alambrado de 3 m alrededor (con su puerta del lado del camino y lona verde al fondo), red con faja y cinta, silla del juez y bancos
+fn tenis_cancha(o: &mut Obra, z: usize, cu: f32, cv: f32, l: f32, a: f32, camino: f32) {
+    let (fu, fv, h) = (l / 2.0 + 3.5, a / 2.0 + 2.5, 3.0);
+    // (los costados del alambrado: postes cada 3 m, la malla y el caño de arriba)
+    let tramo = |o: &mut Obra, a: [f32; 2], b: [f32; 2], lona: bool| {
+        let (du, dv) = (b[0] - a[0], b[1] - a[1]); let lg = (du * du + dv * dv).sqrt(); let n = (lg / 3.0).ceil().max(1.0) as usize;
+        for i in 0..=n { let t = i as f32 / n as f32; o.cono("es_metal", zona_a_mundo(z, a[0] + du * t, a[1] + dv * t, 0.0), 0.04, 0.04, h, 6, true, true); }
+        let (mu, mv) = ((a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0); let (hu, hv) = (du.abs() / 2.0 + 0.01, dv.abs() / 2.0 + 0.01);
+        o.caja_zona(z, "alambrado", "alambrado", mu, mv, 0.0, hu.max(0.012), h, hv.max(0.012), true);
+        cano_z(o, z, "es_metal", [a[0], a[1], h], [b[0], b[1], h], 0.05, false); cano_z(o, z, "es_metal", [a[0], a[1], 0.04], [b[0], b[1], 0.04], 0.04, false);
+        if lona { let adentro = if dv.abs() > du.abs() { [-(mu - cu).signum() * 0.05, 0.0] } else { [0.0, -(mv - cv).signum() * 0.05] };
+            o.caja_zona(z, "es_hoja", "es_hoja", mu + adentro[0], mv + adentro[1], 0.1, hu.max(0.015), 1.9, hv.max(0.015), false); }
+    };
+    tramo(o, [cu - fu, cv - fv], [cu + fu, cv - fv], false); tramo(o, [cu - fu, cv + fv], [cu + fu, cv + fv], false);
+    let (puerta0, puerta1) = (cv + 2.6, cv + 4.8);
+    for su in [-1.0f32, 1.0] { let u = cu + su * fu;
+        if su == camino { tramo(o, [u, cv - fv], [u, puerta0], true); tramo(o, [u, puerta1], [u, cv + fv], true); cano_z(o, z, "es_metal", [u, puerta0, h], [u, puerta1, h], 0.05, false); }
+        else { tramo(o, [u, cv - fv], [u, cv + fv], true); } }
+    // (la red: postes afuera de la línea de dobles, la malla, la faja blanca y la cinta del medio)
+    for w in [cv - a / 2.0 - 0.9, cv + a / 2.0 + 0.9] { o.cono("es_metal", zona_a_mundo(z, cu, w, 0.0), 0.05, 0.05, 1.07, 8, true, true); }
+    o.caja_zona(z, "red_malla", "red_malla", cu, cv, 0.02, 0.012, 0.9, a / 2.0 + 0.9, true);
+    o.caja_zona(z, "blanco", "blanco", cu, cv, 0.92, 0.025, 0.07, a / 2.0 + 0.9, true); o.caja_zona(z, "blanco", "blanco", cu, cv, 0.02, 0.02, 0.92, 0.025, false);
+    // (la silla del juez: patas, escalones, asiento y respaldo, junto a un poste)
+    let (ju, jv) = (cu, cv - a / 2.0 - 1.6);
+    for (du, dv) in [(-0.3f32, -0.3f32), (0.3, -0.3), (-0.3, 0.3), (0.3, 0.3)] { cano_z(o, z, "es_metal", [ju + du, jv + dv, 0.0], [ju + du * 0.7, jv + dv * 0.7, 1.6], 0.05, false); }
+    for k in 1..5 { let y = k as f32 * 0.35; cano_z(o, z, "es_metal", [ju - 0.28, jv + 0.3 - y * 0.06, y], [ju + 0.28, jv + 0.3 - y * 0.06, y], 0.035, false); }
+    o.caja_zona(z, "es_silla", "es_silla", ju, jv, 1.6, 0.3, 0.06, 0.3, true); o.caja_zona(z, "es_silla", "es_silla", ju, jv - 0.27, 1.66, 0.3, 0.6, 0.03, false);
+    for s in [-1.0f32, 1.0] { banco_z(o, z, cu + s * 2.8, cv + a / 2.0 + 1.5, 2.2, 1.0); }
+}
+/// vóley: postes acolchados, red con faja arriba y abajo, antenas rojas y blancas, el banquito del árbitro y vallas bajas
+fn voley_cancha(o: &mut Obra, z: usize, cu: f32, cv: f32, l: f32, a: f32, camino: f32) {
+    for w in [cv - a / 2.0 - 1.0, cv + a / 2.0 + 1.0] { o.cono("es_metal", zona_a_mundo(z, cu, w, 0.0), 0.06, 0.06, 2.6, 8, true, true); o.cono("es_azul", zona_a_mundo(z, cu, w, 0.0), 0.14, 0.14, 1.9, 12, true, true); }
+    o.caja_zona(z, "red_malla", "red_malla", cu, cv, 1.48, 0.012, 0.88, a / 2.0 + 1.0, true);
+    o.caja_zona(z, "blanco", "blanco", cu, cv, 2.36, 0.025, 0.07, a / 2.0 + 1.0, true); o.caja_zona(z, "blanco", "blanco", cu, cv, 1.43, 0.02, 0.05, a / 2.0 + 1.0, false);
+    for w in [cv - a / 2.0, cv + a / 2.0] { for k in 0..18 { let y = 1.43 + k as f32 * 0.1; cano_z(o, z, if k % 2 == 0 { "es_rojo" } else { "blanco" }, [cu, w, y], [cu, w, y + 0.1], 0.025, false); } }
+    // (el árbitro: una tarima con escalones junto al poste)
+    let jv = cv - a / 2.0 - 1.7; o.caja_zona(z, "es_metal", "es_silla", cu, jv, 0.0, 0.35, 1.1, 0.35, true);
+    o.caja_zona(z, "es_metal", "es_silla", cu, jv - 0.5, 0.0, 0.3, 0.55, 0.15, false);
+    o.caja_zona(z, "es_silla", "es_silla", cu, jv - 0.2, 1.1, 0.3, 0.7, 0.03, false);
+    // (vallas bajas alrededor, con un hueco del lado del camino)
+    let (bu, bv) = (l / 2.0 + 2.6, a / 2.0 + 2.6);
+    for sv in [-1.0f32, 1.0] { o.caja_zona(z, "es_azul", "blanco", cu, cv + sv * bv, 0.0, bu, 0.6, 0.06, true); }
+    for su in [-1.0f32, 1.0] { let u = cu + su * bu;
+        if su == camino { o.caja_zona(z, "es_azul", "blanco", u, cv - (bv + 1.5) / 2.0, 0.0, 0.06, 0.6, (bv - 1.5) / 2.0, true); o.caja_zona(z, "es_azul", "blanco", u, cv + (bv + 1.5) / 2.0, 0.0, 0.06, 0.6, (bv - 1.5) / 2.0, true); }
+        else { o.caja_zona(z, "es_azul", "blanco", u, cv, 0.0, 0.06, 0.6, bv, true); } }
+    for s in [-1.0f32, 1.0] { banco_z(o, z, cu + s * 3.5, cv + bv + 1.0, 2.0, 1.0); }
 }
 
 /// un edificio rectangular de la zona `z` (paredes con un hueco de puerta al frente —hacia v0—, techo, piso), con ventanas

@@ -87,6 +87,8 @@ const PREMIOS: [&str; 6] = ["una pegatina exclusiva", "un abrazo", "una foto jun
 pub struct Jb {
     /// ya se leyó jbuddy.json
     cargado: bool,
+    /// (humano, mientras sos tu JBuddy en un minijuego) su cuerpo no choca: se pega a vos y su cápsula te hundía en el piso
+    npc_fantasma: bool,
     /// el ranking de la sala de los JBuddys (nombre, mascota, nivel, victorias, partidas) y hace cuánto se pidió
     pub rank: Vec<(String, String, u32, u32, u32)>, pub rank_t: f32,
     /// lo último que ganó en JXMod (oro de hoy, el tope y las victorias), para el cartel de la sala
@@ -419,7 +421,10 @@ impl Juego {
         let (pos, d) = (n.piso(), ((n.pos()[0] - pj[0]).powi(2) + (n.pos()[2] - pj[2]).powi(2)).sqrt());
         let cayo = pos[1] < pj[1] - 30.0 || self.mapa.as_ref().map(|mp| pos[1] < mp.mundo.lo[1] - 20.0).unwrap_or(false);
         self.jb.pos = pos;
-        if self.jbs_transformado() { self.jb_teletransportar(id, pj); self.jb.pos = pj; return; }
+        let trans = self.jbs_transformado();
+        if trans != self.jb.npc_fantasma { self.jb.npc_fantasma = trans;
+            if let Some(b) = self.npcs.get(id).and_then(|n| n.cuerpo).and_then(|c| self.fis.cuerpo_mut(c)) { b.sin_fisica = trans; b.no_rayo = trans; } }
+        if trans { self.jb_teletransportar(id, pj); self.jb.pos = pj; return; }
         if d > 25.0 || cayo { let p = self.jb_lado(1.0, 1.1); self.jb_teletransportar(id, p); self.jb.pos = p; }
         let d = if d > 25.0 { 1.4 } else { d };
         self.jb_lejania(d);

@@ -71,6 +71,34 @@ fn main() {
             for _ in 0..7 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } } unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } guardar(&mut m, w, h, &format!("{dir}/a{k:02}.png")); }
         return;
     }
+    // (JXM_JBS=k:carpeta: la isla de los JBuddys y a la fila del juego k; cada 0,5 s dónde estoy y una foto cada 2 s)
+    if let Ok(v) = std::env::var("JXM_JBS") { let (k, dir) = v.split_once(':').expect("k:carpeta"); let k: usize = k.parse().unwrap(); j.aj.fps = false; j.aj.dinamica = false; j.dt_fijo = Some(1.0 / 30.0);
+        let cuadros: Vec<usize> = std::env::var("JXM_JBS_CUADROS").map(|x| x.split(',').filter_map(|y| y.trim().parse().ok()).collect()).unwrap_or_default();
+        let solo = std::env::var_os("JXM_JBS_SOLO").is_some();
+        j.jbs_entrar(); for _ in 0..60 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } }
+        if let Ok(fs) = std::env::var("JXM_JBS_FOTOS") { j.aj.sin_ui = true; for (i, vs) in fs.split(';').enumerate() { let v: Vec<f32> = vs.split(',').filter_map(|x| x.trim().parse().ok()).collect(); if v.len() < 5 { continue; }
+            j.poner_ojos([v[0], v[1], v[2]], v[3].to_radians(), v[4].to_radians()); for _ in 0..12 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } } guardar(&mut m, w, h, &format!("{dir}/isla{i}.png")); } return; }
+        for f in 0..std::env::var("JXM_JBS_N").ok().and_then(|x| x.parse().ok()).unwrap_or(900) { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); }
+            if solo { if f == 30 { j.jbs_prueba_panel(k); } if f == 90 { j.jbs_prueba_solo(k); } } else if f == 150 { j.jbs_prueba(k); }
+            if cuadros.contains(&f) { guardar(&mut m, w, h, &format!("{dir}/c{f:04}.png")); } if f > 380 { j.prueba_palanca(Some(((f as f32 * 0.02).sin() * 0.6, std::env::var("JXM_JBS_DY").ok().and_then(|x| x.parse().ok()).unwrap_or(0.0)))); }
+            if f % 15 == 0 { eprintln!("{f} {}", j.jbs_estado_prueba()); } if cuadros.is_empty() && f % 60 == 59 { guardar(&mut m, w, h, &format!("{dir}/j{:02}.png", f / 60)); } }
+        return; }
+    // (JXM_CAN=k:carpeta: practicar solo en la cancha k; JXM_CAN_ANDAR=desde-hasta:dx:dy (palanca), JXM_CAN_BOTONES=cuadro:boton,…,
+    // JXM_CAN_CUADROS=los cuadros con foto, JXM_CAN_N cuántos)
+    if let Ok(v) = std::env::var("JXM_CAN") { let (k, dir) = v.split_once(':').expect("k:carpeta"); let k: usize = k.parse().unwrap(); j.aj.fps = false; j.aj.dinamica = false; j.dt_fijo = Some(1.0 / 30.0);
+        if std::env::var_os("JXM_SIN_UI").is_some() { j.aj.sin_ui = true; }
+        let lista = |n: &str| -> Vec<String> { std::env::var(n).map(|x| x.split(',').map(|y| y.trim().to_string()).filter(|y| !y.is_empty()).collect()).unwrap_or_default() };
+        let cuadros: Vec<usize> = lista("JXM_CAN_CUADROS").iter().filter_map(|x| x.parse().ok()).collect();
+        let botones: Vec<(usize, String)> = lista("JXM_CAN_BOTONES").iter().filter_map(|x| x.split_once(':').and_then(|(a, b)| a.parse().ok().map(|a| (a, b.to_string())))).collect();
+        let andar: Vec<(usize, usize, f32, f32)> = lista("JXM_CAN_ANDAR").iter().filter_map(|x| { let p: Vec<&str> = x.split(':').collect(); let (a, b) = p.first()?.split_once('-')?; Some((a.parse().ok()?, b.parse().ok()?, p.get(1)?.parse().ok()?, p.get(2)?.parse().ok()?)) }).collect();
+        for _ in 0..20 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } } j.can_prueba_solo(k); if let Ok(c) = std::env::var("JXM_CAN_CAM") { j.camara = c.parse().unwrap_or(1); }
+        for f in 0..std::env::var("JXM_CAN_N").ok().and_then(|x| x.parse().ok()).unwrap_or(240) {
+            j.prueba_palanca(andar.iter().find(|a| f >= a.0 && f < a.1).map(|a| (a.2, a.3)));
+            for (_, b) in botones.iter().filter(|b| b.0 == f) { j.can_prueba_boton(b); }
+            unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); }
+            if cuadros.contains(&f) { guardar(&mut m, w, h, &format!("{dir}/c{f:04}.png")); }
+        }
+        return; }
     // (JXM_JB_LOCAL=archivo.glb:id: la mascota con un GLB de acá; JXM_JB_RECARGA=1: después se vuelve a entrar al lobby —se vacía la
     //  placa— y se fija que el JBuddy vuelva; JXM_JB_FOTO=ruta: una foto mirándolo)
     if let Ok(v) = std::env::var("JXM_JB_LOCAL") {

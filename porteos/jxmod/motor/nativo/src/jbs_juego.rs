@@ -82,7 +82,15 @@ pub struct Jbs {
     jb_env: f32,
     /// la última ronda que se cobró (el oro y la victoria van una vez por ronda)
     premio_ronda: u32,
+    /// la pantalla de un regalo (Jugar solo o unirse a una sala), de cuál
+    pub panel: Option<usize>,
+    /// jugando solo: la ronda es sólo mía (fuera de la sala de la isla hasta que termina)
+    pub solo: bool,
+    /// la entrada al juego: el regalo que se abre y la cámara que se mete adentro (cuál y cuánto lleva)
+    pub anim: Option<(usize, f32)>,
 }
+/// lo que dura la entrada al regalo (s)
+const ANIM: f32 = 1.9;
 
 fn hash(k: u32, s: u32) -> f32 { let mut h = k.wrapping_mul(2654435761) ^ s.wrapping_mul(40503); h ^= h >> 15; h = h.wrapping_mul(2246822519); h ^= h >> 13; (h & 0xffff) as f32 / 65536.0 }
 
@@ -146,7 +154,9 @@ impl Juego {
         // (la sala de este server: si seguía en la del lobby —o en otra—, se sale primero; si no, los objetos y el jugador de acá
         // aparecían en el lobby de los demás)
         if self.en_red.en_sala() && self.en_red.red.sala.as_ref().is_some_and(|s| s.m != pm::JBS) { self.en_red.red.dejar(); }
-        if self.en_red.puente.is_some() && !self.en_red.en_sala() {
+        if self.jbs.solo && self.jbs.e.fase == FaseJ::Libre { self.jbs.solo = false; }
+        if let Some((_, ta)) = self.jbs.anim.as_mut() { *ta += dt; }
+        if self.en_red.puente.is_some() && !self.en_red.en_sala() && !self.jbs.solo {
             let mut s = jxjuego::red::Sala::oficial(pm::JBS); s.n = "JXM Isla JBuddys".into(); s.pvp = false; s.vl = false; s.nb = false;
             if self.en_red.red.entrar(&s, None).is_ok() { self.en_red.empezar = true; }
         }
@@ -158,7 +168,12 @@ impl Juego {
         if manda { self.jbs_mandar(dt); }
         // (cada juego en su mapa: al arrancar mi ronda voy al mapa del juego; al terminar el podio, vuelvo a la isla)
         let destino = self.jbs_destino(); let ahora = self.mapa.as_ref().map(|m| m.nombre.clone()).unwrap_or_default();
-        if destino != ahora && !self.recargar && !self.carga.activa {
+        // (de la isla a un juego: primero el regalo se abre y la cámara se mete adentro; después, el mapa del juego)
+        let entrando = destino != ahora && ahora == pm::JBS;
+        if !entrando { self.jbs.anim = None; }
+        let listo = if entrando { match self.jbs.anim { None => { self.jbs.anim = Some((self.jbs.e.juego, 0.0)); self.jbs.panel = None; self.son_nav("abrir", Some("clic")); false } Some((_, ta)) => ta >= ANIM } } else { true };
+        if destino != ahora && !self.recargar && !self.carga.activa && listo {
+            self.jbs.anim = None;
             if !self.mapas.iter().any(|x| *x == destino) { self.mapas.push(destino.clone()); }
             self.lob.trans = Some(0.0); self.son_nav("jugar", Some("clic")); self.poner_mapa(&destino);
         }
@@ -172,6 +187,12 @@ impl Juego {
             if antes < 0.3 && self.jbs.tapa[k] >= 0.3 { self.son_nav("abrir", Some("clic")); }
             if d < 7.5 && self.jbs.e.fase == FaseJ::Libre { self.jbs.cerca = Some(k); }
         } }
+        if self.jbs.cerca.is_none() { if let Some(k) = self.jbs.panel { let c = pm::cajas()[k]; if ((p[0] - c[0]).powi(2) + (p[2] - c[2]).powi(2)).sqrt() > 12.0 || en_juego.is_some() { self.jbs.panel = None; } } }
+        // (si algo me hizo caer abajo del piso —en un juego o al mar hondo—, vuelvo arriba)
+        if !self.recargar && self.mapa.is_some() && self.jug.pos[1] < if en_juego.is_some() { -6.0 } else { pm::MAR_Y - 9.0 } {
+            let q = match en_juego { Some(1) => [AROS[0][0], 1.2, AROS[0][1] - 4.0], Some(_) => [0.0, 1.2, 6.0], None => [0.0, 1.2, 18.0] };
+            if let Some(mp) = self.mapa.as_ref() { self.jug.aparecer(&mp.mundo, q, None); } self.jug.vel = [0.0; 3];
+        }
         // (transformarse o volver)
         let trans = self.jbs_transformado();
         if trans && self.jbs.antes.is_none() { self.jbs.antes = Some((self.camara, self.jug.vel_max)); self.camara = 1; let h = self.jbs_habil(); self.jug.vel_max = self.jbs.antes.unwrap().1 * (0.9 + 0.35 * h[0]); }
@@ -240,7 +261,7 @@ impl Juego {
         // (alguien que juega pero no figura —entró con la ronda empezada o se reconectó—: se lo suma, así sus puntos cuentan)
         if i.is_none() && e.fase == FaseJ::Jugando && matches!(k, "jbsc" | "jbsp" | "jbst") && e.jug.len() < 6 { e.jug.push(de.to_string()); e.pts.push(0); i = Some(e.jug.len() - 1); }
         match k {
-            "jbsq" => { let j = d["j"].as_u64().unwrap_or(0) as usize % 4; for f in e.fila.iter_mut() { f.retain(|x| x != de); } if e.fase == FaseJ::Libre { e.fila[j].push(de.to_string()); } }
+            "jbsq" => { let j = d["j"].as_u64().unwrap_or(0) as usize % 4; for f in e.fila.iter_mut() { f.retain(|x| x != de); } if !d["no"].as_bool().unwrap_or(false) { e.fila[j].push(de.to_string()); } }
             "jbsc" => if let (Some(i), Some(g)) = (i, d["g"].as_u64()) {
                 if let Some(r) = e.regalos.iter().position(|r| r.0 == g as u32) { let oro = e.regalos[r].3; e.regalos.remove(r);
                     let extra = hash(g as u32, e.ronda) < d["s"].as_f64().unwrap_or(0.4) as f32 * 0.35; e.pts[i] += if oro { 3 } else { 1 } + extra as u32; }
@@ -330,6 +351,13 @@ impl Juego {
         }
         true
     }
+    /// (pruebas en la compu) a la fila del juego `k` y que arranque ya; y cómo va (mapa, posición, fase)
+    pub fn jbs_prueba(&mut self, k: usize) { self.jbs_enviar("jbsq", json!({"j": k})); self.jbs.forzar = true; }
+    /// (pruebas) parado frente al regalo `k` con su pantalla abierta; y «Jugar solo»
+    pub fn jbs_prueba_panel(&mut self, k: usize) { let c = pm::cajas()[k]; let fr = if c[2] < 0.0 { 1.0 } else { -1.0 };
+        if let Some(mp) = self.mapa.as_ref() { self.jug.aparecer(&mp.mundo, [c[0], 1.1, c[2] + fr * (pm::CAJA_MEDIA + 3.0)], None); } self.jug.yaw = if fr > 0.0 { PI } else { 0.0 }; self.jug.pitch = 0.1; self.jbs.panel = Some(k); }
+    pub fn jbs_prueba_solo(&mut self, k: usize) { self.jbs.panel = None; self.jbs_solo(k); }
+    pub fn jbs_estado_prueba(&self) -> String { format!("{:?} {:?} fase {} t {:.1} bolas {}", self.mapa.as_ref().map(|m| m.nombre.clone()), self.jug.pos, self.jbs.e.fase.n(), self.jbs.e.t, self.can.bolas) }
     /// el chat: «/salir», «/empezar»
     pub(crate) fn jbs_orden(&mut self, t: &str) -> bool {
         if !self.jbs.on || !t.starts_with('/') { return false; }
@@ -348,8 +376,25 @@ impl Juego {
     fn jbs_boton_geo(wf: f32, hf: f32) -> [f32; 4] { let h = (hf * 0.09).max(44.0); let w = h * 3.4; [(wf - w) / 2.0, hf - h - hf * 0.16, w, h] }
     pub(super) fn jbs_toque(&mut self, x: f32, y: f32, w: f32, h: f32) -> bool {
         if !self.jbs.on || !self.en_jbs() { return false; }
+        if self.jbs.anim.is_some() { return true; }
+        // (la pantalla del regalo: Jugar solo, Unirse a una sala, cerrar)
+        if let Some(k) = self.jbs.panel {
+            let (r, bs) = Self::jbs_panel_geo(w, h);
+            if let Some(acc) = bs.iter().find(|b| x >= b.0[0] && x <= b.0[0] + b.0[2] && y >= b.0[1] && y <= b.0[1] + b.0[3]).map(|b| b.1) {
+                self.son_nav("clic", Some("clic"));
+                match acc {
+                    0 => { self.jbs.panel = None; self.jbs_solo(k); }
+                    1 => { self.jbs.panel = None; self.jbs_enviar("jbsq", json!({"j": k}));
+                        let ocupado = self.jbs.e.fase != FaseJ::Libre && !self.jbs.solo;
+                        self.avisar(if ocupado { format!("Hay una partida de {} en juego: entrás en la que sigue", JUEGOS[self.jbs.e.juego].0) } else { format!("Buscando sala para {}… con otro arranca a los 4 s; si no, a los 10", JUEGOS[k].0) }); }
+                    _ => self.jbs.panel = None,
+                }
+                return true;
+            }
+            return x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
+        }
         let r = Self::jbs_boton_geo(w, h); if !(x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]) { return false; }
-        if let Some(k) = self.jbs.cerca { self.son_nav("clic", Some("clic")); self.jbs_enviar("jbsq", json!({"j": k})); self.avisar(format!("Fila de {}: arranca enseguida", JUEGOS[k].0)); return true; }
+        if let Some(k) = self.jbs.cerca { self.son_nav("abrir", Some("clic")); self.jbs.panel = Some(k); return true; }
         if self.jbs.e.fase == FaseJ::Jugando && self.jbs.e.juego == 2 && self.jbs_yo().is_some() && self.jbs.empuje_cd <= 0.0 {
             // (el más cercano a menos de 3 m, para donde lo tengo)
             let p = self.jug.pos; let h = self.jbs_habil();
@@ -361,18 +406,37 @@ impl Juego {
         }
         false
     }
+    /// jugar solo: una ronda sólo mía, fuera de la sala de la isla (vuelvo a la sala cuando termina)
+    fn jbs_solo(&mut self, k: usize) {
+        let yo = self.en_red.red.id.clone();
+        if self.en_red.en_sala() { self.jbs_enviar("jbsq", json!({"j": k, "no": true})); self.en_red.red.dejar(); }
+        self.jbs.solo = true; let r = self.jbs.e.ronda.max(self.jbs.ronda_vista) + 1;
+        self.jbs.e = EstadoJ { ronda: r, juego: k, fase: FaseJ::Cuenta, t: 0.0, jug: vec![yo], pts: vec![0], piso: ".".repeat(BX * BZ), ..Default::default() };
+        self.jbs.fila_t = 0.0; self.jbs.regalo_t = 0.0;
+    }
+    /// la pantalla del regalo: el cartel y sus botones (0 solo, 1 sala, 2 cerrar), los mismos para dibujar y para tocar
+    fn jbs_panel_geo(wf: f32, hf: f32) -> ([f32; 4], Vec<([f32; 4], u8)>) {
+        let w = (wf * 0.6).min(hf * 1.25); let h = hf * 0.62; let x = (wf - w) / 2.0; let y = hf * 0.2;
+        let bh = (h * 0.15).max(44.0); let bw = w * 0.74; let bx = x + (w - bw) / 2.0;
+        (([x, y, w, h]), vec![([bx, y + h * 0.43, bw, bh], 0), ([bx, y + h * 0.43 + bh * 1.3, bw, bh], 1), ([x + w - bh * 0.95, y + bh * 0.15, bh * 0.8, bh * 0.8], 2)])
+    }
+    /// la cámara de la entrada: se acerca al regalo mientras se abre y se mete por arriba
+    pub(super) fn jbs_camara(&self, cam: [f32; 3], mira: [f32; 3]) -> ([f32; 3], [f32; 3]) {
+        let Some((k, ta)) = self.jbs.anim else { return (cam, mira) }; let c = pm::cajas()[k]; let fr = if c[2] < 0.0 { 1.0 } else { -1.0 };
+        let ss = |a: f32, b: f32, x: f32| { let t = ((x - a) / (b - a)).clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) };
+        let mz = |a: [f32; 3], b: [f32; 3], k: f32| [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+        let nz = |a: [f32; 3]| { let l = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt().max(1e-5); [a[0] / l, a[1] / l, a[2] / l] };
+        let p1 = [c[0] + 3.0, 8.6, c[2] + fr * 13.5]; let m1 = nz([c[0] - p1[0], pm::CAJA_ALTO + 1.0 - p1[1], c[2] - p1[2]]);
+        let p2 = [c[0], pm::CAJA_ALTO + 1.6, c[2] + fr * 0.6]; let m2 = nz([0.0, -1.0, -fr * 0.35]);
+        let (w1, w2) = (ss(0.0, 0.75, ta), ss(1.05, 1.85, ta));
+        (mz(mz(cam, p1, w1), p2, w2), nz(mz(mz(mira, m1, w1), m2, w2)))
+    }
     /// lo que se dibuja: las tapas de los bloques, las estrellas, los aros, el círculo del rey y las placas pintadas
     pub(super) fn jbs_items(&self, items: &mut Vec<jxmotor::escena::ItemDin>) {
         if !self.jbs.on || !self.en_jbs() { return; }
         let en_juego = self.jbs_en_juego();
-        // (las tapas: tablones de colores que giran sobre la bisagra de atrás —sólo en la isla—)
-        if en_juego.is_none() { for (k, c) in pm::cajas().iter().enumerate() {
-            let a = self.jbs.tapa[k] * 1.9; let hm = pm::CAJA_MEDIA + 0.25; let atras = if c[2] < 0.0 { -1.0 } else { 1.0 };
-            let bis = [c[2] + atras * hm, pm::CAJA_ALTO];
-            for s in 0..9 { let u = (s as f32 + 0.5) / 9.0 * 2.0 * hm; // (distancia de la bisagra hacia adelante)
-                let z = bis[0] - atras * u * a.cos(); let y = bis[1] + u * a.sin();
-                vista::tramo([c[0] - hm, y, z], [c[0] + hm, y, z], 0.26, if s % 3 == 1 { vista::TUBO_AMARILLO } else { [vista::TUBO_VERDE, vista::TUBO_AZUL, vista::TUBO_AMBAR, vista::TUBO_AMARILLO][k] }, items); }
-        } }
+        // (las tapas de los regalos con su moño —sólo en la isla—)
+        if en_juego.is_none() { for (k, c) in pm::cajas().iter().enumerate() { self.jbs_tapa(k, *c, items); } }
         let e = &self.jbs.e; if !matches!(e.fase, FaseJ::Cuenta | FaseJ::Jugando) || en_juego != Some(e.juego) { return; }
         let t = self.jbs.t;
         match e.juego {
@@ -395,10 +459,48 @@ impl Juego {
             // (las placas pintadas: llenas, del color de cada uno —antes eran tubos huecos y se veían sólo los bordes—)
             _ => for (b, ch) in e.piso.chars().enumerate() { let Some(i) = ch.to_digit(10) else { continue };
                 let (x, z) = (-CX + 1.0 + (b % BX) as f32 * 2.0, -CZ + 1.0 + (b / BX) as f32 * 2.0);
-                if self.can.bolas { let mut mm = m4::id(); mm[0] = 1.86; mm[5] = 0.08; mm[10] = 1.86; mm[12] = x; mm[13] = 0.07; mm[14] = z;
-                    items.push(jxmotor::escena::ItemDin { m: super::canchas_juego::CAJA_MALLA, s0: 0, sn: super::canchas_juego::CAJA_IDX, mat: super::canchas_juego::COLOR_MAT[i as usize % 4], mm, esf: [x, 0.07, z, 1.4], fl: 0, h: vec![] }); }
-                else { vista::tramo([x, 0.06, z], [x, 0.1, z], 0.92, COLORES[i as usize % 4], items); } },
+                vista::tramo([x, 0.06, z], [x, 0.1, z], 0.92, COLORES[i as usize % 4], items); },
         }
+    }
+    /// la tapa de un regalo gigante: la caja con su papel, la cinta en cruz y el moño de cuatro lazos; se entreabre y se
+    /// mueve cuando uno se acerca, y en la entrada sale volando y girando entre papelitos
+    fn jbs_tapa(&self, k: usize, c: [f32; 3], items: &mut Vec<jxmotor::escena::ItemDin>) {
+        use super::canchas_juego::{CAJA_MALLA, CAJA_IDX, COLOR_MAT, COLOR_EXTRA, TAPA_MALLA, TAPA_MAT, ESFERA_MALLA, ESFERA_IDX};
+        if !self.can.bolas { return; }
+        let ss = |a: f32, b: f32, x: f32| { let t = ((x - a) / (b - a)).clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) };
+        let t = self.jbs.t; let atras = if c[2] < 0.0 { -1.0 } else { 1.0 }; let hm = pm::CAJA_MEDIA + 0.25;
+        let anim = self.jbs.anim.filter(|a| a.0 == k).map(|a| a.1);
+        let (abre, sube, gira) = match anim { Some(ta) => { let s = ss(0.4, 1.2, ta); (0.12 + 0.5 * s, s * 6.5 + (ta - 1.2).max(0.0) * 7.0, s * 2.8) }
+            None => { let a = self.jbs.tapa[k]; (a * 0.38 + a * 0.05 * (t * 6.0).sin(), a * 0.1 * (0.5 + 0.5 * (t * 3.2).sin()), 0.0) } };
+        // (los ejes de la tapa: abierta sobre la bisagra de atrás y, al volar, girando)
+        let an = abre * atras; let (sa, ca) = an.sin_cos(); let (sg, cg) = gira.sin_cos();
+        let ry = |v: [f32; 3]| [v[0] * cg + v[2] * sg, v[1], -v[0] * sg + v[2] * cg];
+        let ej = [ry([1.0, 0.0, 0.0]), ry([0.0, ca, sa]), ry([0.0, -sa, ca])];
+        let bis = [c[0], pm::CAJA_ALTO, c[2] + atras * hm];
+        let cl = [0.0, 0.4, -atras * hm]; let cc = [bis[0], bis[1] + cl[1] * ca - cl[2] * sa + sube, bis[2] + cl[1] * sa + cl[2] * ca];
+        let w = |o: [f32; 3]| [cc[0] + ej[0][0] * o[0] + ej[1][0] * o[1] + ej[2][0] * o[2], cc[1] + ej[0][1] * o[0] + ej[1][1] * o[1] + ej[2][1] * o[2], cc[2] + ej[0][2] * o[0] + ej[1][2] * o[1] + ej[2][2] * o[2]];
+        let _wd = |d: [f32; 3]| [ej[0][0] * d[0] + ej[1][0] * d[1] + ej[2][0] * d[2], ej[0][1] * d[0] + ej[1][1] * d[1] + ej[2][1] * d[2], ej[0][2] * d[0] + ej[1][2] * d[1] + ej[2][2] * d[2]];
+        let pieza = |items: &mut Vec<jxmotor::escena::ItemDin>, m: i64, sn: u32, mat: i64, p: [f32; 3], a: [[f32; 3]; 3], s: [f32; 3], r: f32| {
+            let mm = [a[0][0] * s[0], a[0][1] * s[0], a[0][2] * s[0], 0.0, a[1][0] * s[1], a[1][1] * s[1], a[1][2] * s[1], 0.0, a[2][0] * s[2], a[2][1] * s[2], a[2][2] * s[2], 0.0, p[0], p[1], p[2], 1.0];
+            items.push(jxmotor::escena::ItemDin { m, s0: 0, sn, mat, mm, esf: [p[0], p[1], p[2], r], fl: 0, h: vec![] }); };
+        let _ = (pieza, CAJA_MALLA, CAJA_IDX, COLOR_MAT, COLOR_EXTRA, TAPA_MALLA, TAPA_MAT, ESFERA_MALLA, ESFERA_IDX);
+        let tubo = |items: &mut Vec<jxmotor::escena::ItemDin>, p: [f32; 3], q: [f32; 3], r: f32, m: i64| vista::tramo(w(p), w(q), r, m, items);
+        let papel = [vista::TUBO_AZUL, vista::TUBO_AMBAR, vista::TUBO_VERDE, vista::TUBO_AMARILLO][k]; let cinta = if k == 3 { vista::TUBO_AZUL } else { vista::TUBO_AMARILLO };
+        // (la tapa en tablones del papel, la cinta en cruz encima y el moño de dos lazos con su nudo; late un poco)
+        for s in 0..9 { let z = -hm + (s as f32 + 0.5) / 9.0 * 2.0 * hm; tubo(items, [-hm, 0.0, z], [hm, 0.0, z], 0.26, papel); }
+        tubo(items, [-hm - 0.03, 0.28, 0.0], [hm + 0.03, 0.28, 0.0], 0.3, cinta); tubo(items, [0.0, 0.28, -hm - 0.03], [0.0, 0.28, hm + 0.03], 0.3, cinta);
+        let late = 1.0 + 0.06 * (t * 4.5).sin() + 0.15 * anim.map(|ta| ss(0.3, 0.6, ta) * (1.0 - ss(0.6, 1.0, ta))).unwrap_or(0.0);
+        for sg in [-1.0f32, 1.0] { for q in 0..14 { let (a0, a1) = (q as f32 / 14.0 * TAU, (q + 1) as f32 / 14.0 * TAU);
+            let pt = |g: f32| [sg * (0.85 + 0.62 * g.cos()) * late, 0.95 + 0.42 * g.sin() * late, 0.0]; tubo(items, pt(a0), pt(a1), 0.13, cinta); } }
+        tubo(items, [0.0, 0.5, 0.0], [0.0, 1.05, 0.0], 0.28, cinta);
+        for sg in [-1.0f32, 1.0] { tubo(items, [0.0, 0.7, 0.0], [sg * 0.7, 0.35, -atras * 1.6], 0.1, cinta); }
+        // (los papelitos que salen del regalo al abrirse)
+        if let Some(ta) = anim { let tau = ta - 0.45; if tau > 0.0 {
+            let cols = [vista::TUBO_VERDE, vista::TUBO_AZUL, vista::TUBO_AMARILLO, vista::TUBO_AMBAR];
+            for i in 0..48u32 { let (h1, h2, h3) = (hash(i, 11 + k as u32), hash(i, 12), hash(i, 13)); let th = h1 * TAU; let rr = 1.5 + h2 * 4.5;
+                let p = [c[0] + th.cos() * rr * tau, pm::CAJA_ALTO + 0.6 + (5.5 + h3 * 5.0) * tau - 4.0 * tau * tau, c[2] + th.sin() * rr * tau];
+                let g = tau * (6.0 + h2 * 6.0) + h1 * 9.0; let d = [g.cos() * 0.14, g.sin() * 0.14, 0.05];
+                vista::tramo([p[0] - d[0], p[1] - d[1], p[2] - d[2]], [p[0] + d[0], p[1] + d[1], p[2] + d[2]], 0.05, cols[i as usize % 4], items); } } }
     }
     /// el HUD: el juego y su reloj, los puntos, la cuenta, el podio y el botón grande
     pub(super) fn jbs_hud(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
@@ -407,7 +509,7 @@ impl Juego {
         let th = hf * 0.042; let y = hf * 0.02;
         let (arriba, sub): (String, String) = match e.fase {
             FaseJ::Libre => ("Isla JBuddys".into(), { let f: Vec<String> = (0..4).filter(|&g| !e.fila[g].is_empty()).map(|g| format!("{}: {} en la fila", JUEGOS[g].0, e.fila[g].len())).collect();
-                if f.is_empty() { "Acercate a un bloque gigante para entrar · /salir vuelve al lobby".into() } else { f.join(" · ") } }),
+                if f.is_empty() { "Acercate a un regalo gigante y tocá Jugar · /salir vuelve al lobby".into() } else { f.join(" · ") } }),
             FaseJ::Cuenta | FaseJ::Jugando => (format!("{}  ·  {}", JUEGOS[e.juego].0, { let s = (if e.fase == FaseJ::Cuenta { DURA[e.juego] } else { DURA[e.juego] - e.t }).max(0.0).ceil() as i32; format!("{}:{:02}", s / 60, s % 60) }), JUEGOS[e.juego].1.into()),
             FaseJ::Fin => ("Resultados".into(), JUEGOS[e.juego].0.into()),
         };
@@ -448,9 +550,24 @@ impl Juego {
         if let Some((a, b)) = grande { let t = hf * if e.fase == FaseJ::Cuenta { 0.13 } else { 0.07 }; let yy = hf * 0.3; let an = l.ancho(t, &a).max(l.ancho(t * 0.32, &b));
             adornos::cartel(l, u, cx - an / 2.0 - t * 0.5, yy - t * 0.2, an + t, t * 1.9, self.jbs.t, [0.36, 0.12, 0.5], 1.0); adornos::titulo(l, u, cx, yy, t, oro, &a); l.texto(u, cx - l.ancho(t * 0.32, &b) / 2.0, yy + t * 1.08, t * 0.32, bl, &b); }
         // (el botón grande)
-        let txt = if let Some(k) = self.jbs.cerca { Some(format!("Entrar: {}", JUEGOS[k].0)) } else if e.fase == FaseJ::Jugando && e.juego == 2 && self.jbs_yo().is_some() { Some(if self.jbs.empuje_cd > 0.0 { "…".into() } else { "Empujar".into() }) } else { None };
-        if let Some(s) = txt { let r = Self::jbs_boton_geo(wf, hf); let t = r[3] * 0.36; let s = if l.ancho(t, &s) > r[2] * 0.92 { s.replace("Entrar: ", "") } else { s }; adornos::boton(l, u, r, &s, [0.2, 0.7, 0.3, 0.95]);
+        let txt = if self.jbs.anim.is_some() || self.jbs.panel.is_some() { None } else if let Some(k) = self.jbs.cerca { Some(format!("Jugar: {}", JUEGOS[k].0)) } else if e.fase == FaseJ::Jugando && e.juego == 2 && self.jbs_yo().is_some() { Some(if self.jbs.empuje_cd > 0.0 { "…".into() } else { "Empujar".into() }) } else { None };
+        if let Some(s) = txt { let r = Self::jbs_boton_geo(wf, hf); let t = r[3] * 0.36; let s = if l.ancho(t, &s) > r[2] * 0.92 { s.replace("Jugar: ", "") } else { s }; adornos::boton(l, u, r, &s, [0.2, 0.7, 0.3, 0.95]);
             if let Some(k) = self.jbs.cerca { let d = JUEGOS[k].1; let t2 = hf * 0.026; l.texto(u, cx - l.ancho(t2, d) / 2.0, r[1] - t2 * 1.6, t2, [1.0, 1.0, 0.85, 1.0], d); } }
+        // (la pantalla del regalo)
+        if let (Some(k), None) = (self.jbs.panel, self.jbs.anim) {
+            let (r, bs) = Self::jbs_panel_geo(wf, hf); let (x, y, w, h) = (r[0], r[1], r[2], r[3]);
+            adornos::cartel(l, u, x, y, w, h, self.jbs.t, [0.36, 0.12, 0.5], 0.97);
+            let t = h * 0.085; adornos::titulo(l, u, x + w / 2.0, y + h * 0.06, t, oro, JUEGOS[k].0);
+            let ajusta = |s: &str, t: f32| { let a = l.ancho(t, s); if a > w * 0.9 { t * w * 0.9 / a } else { t } };
+            let d = JUEGOS[k].1; let td = ajusta(d, t * 0.4); l.texto(u, x + (w - l.ancho(td, d)) / 2.0, y + h * 0.21, td, [1.0, 0.92, 0.98, 1.0], d);
+            let fila = self.jbs.e.fila[k].len();
+            let info = if self.jbs.e.fase != FaseJ::Libre && !self.jbs.solo { format!("Ahora se juega {}: si te unís, entrás en la que sigue", JUEGOS[self.jbs.e.juego].0) }
+                else if fila > 0 { format!("{fila} esperando para {}", JUEGOS[k].0) } else { "Nadie esperando: si no viene nadie, arranca igual a los 10 s".into() };
+            let ti = ajusta(&info, t * 0.36); l.texto(u, x + (w - l.ancho(ti, &info)) / 2.0, y + h * 0.31, ti, oro, &info);
+            for (rb, a) in &bs { let (s, col) = match a { 0 => ("Jugar solo", [0.98, 0.55, 0.15, 1.0]), 1 => ("Unirse a una sala aleatoria", [0.2, 0.72, 0.35, 1.0]), _ => ("X", [0.85, 0.25, 0.25, 1.0]) }; adornos::boton(l, u, *rb, s, col); }
+        }
+        // (la entrada: al final de la zambullida, un destello que tapa el cambio de mapa)
+        if let Some((_, ta)) = self.jbs.anim { let a = ((ta - 1.45) / 0.4).clamp(0.0, 1.0); if a > 0.01 { l.caja(u, 0.0, 0.0, wf, hf, 0.0, [1.0, 0.97, 0.9, a]); } }
     }
 }
 
