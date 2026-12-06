@@ -1,9 +1,9 @@
 {
- "codigo": 26120603,
- "version": "4.0",
+ "codigo": 26120604,
+ "version": "4.0.1",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99115207,
- "sha256": "a2412cbfff6afdd9c576b528a4883fd27eb535388281244c2906b5e1ab9032a2",
- "notas_es": "JXMod 4.0: la versión web terminó y JXMod pasa a ser esta app hecha en Rust. Lobby navideño en línea con zonas, canchas, Build Battle, sala JBuddys y peleas de JBuddys por turnos (Interactuar → pedir pelea) con ultis y cinemáticas, y la escuela nueva con pasillos, lockers y 16 aulas.",
- "notas_en": "JXMod 4.0: the web version is over and JXMod is now this app made in Rust. Online Christmas lobby with zones, courts, Build Battle, the JBuddys room and turn-based JBuddy battles (Interact → ask to fight) with ultimates and cutscenes, and the new school with hallways, lockers and 16 classrooms."
+ "tam": 99127495,
+ "sha256": "0120c3da773e182189c8e856d6edb64a6c4b38c1f731f133ae8a0bfb98c9b93b",
+ "notas_es": "JXMod 4.0.1: tu JBuddy habla con su voz propia (la misma de la app JBuddys) en vez de la voz del celu; ya no desaparece al volver a entrar al lobby; y la Physics Gun, la Gravity Gun y la Tool Gun ya no se van al medio de la pantalla al correr.",
+ "notas_en": "JXMod 4.0.1: your JBuddy speaks with its own voice (the same as in the JBuddys app) instead of the phone's voice; it no longer disappears when you re-enter the lobby; and the Physics Gun, Gravity Gun and Tool Gun no longer jump to the middle of the screen when running."
 }

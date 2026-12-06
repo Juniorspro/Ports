@@ -266,7 +266,8 @@ async function jbIA(req, env, r) {
     const m = jbLimpio(url.searchParams.get('m'), 40), t = jbLimpio(url.searchParams.get('t'), 300).trim();
     if (!t || !JB_PERSONAS[m]) return json({ error: 'pedido inválido' }, 400);
     const c = caches.default, ck = new Request('https://cache.rezobox/jb/voz4/' + m + '/' + (await huella(m + '|' + t)).slice(0, 40));
-    const hit = await c.match(ck); if (hit) return new Response(hit.body, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'public, max-age=604800', 'X-Voz': hit.headers.get('X-Voz') || 'propia', 'Access-Control-Expose-Headers': 'X-Voz', ...CORS } });
+    const solo = url.searchParams.get('solo') === 'propia'; // (JXMod: sólo la voz propia; si no se puede, error y la app balbucea)
+    const hit = await c.match(ck); if (hit && !(solo && hit.headers.get('X-Voz') === 'base')) return new Response(hit.body, { headers: { 'Content-Type': 'audio/wav', 'Cache-Control': 'public, max-age=604800', 'X-Voz': hit.headers.get('X-Voz') || 'propia', 'Access-Control-Expose-Headers': 'X-Voz', ...CORS } });
     const lim = await iaCupo(env, ip, 'v'); if (lim) return json({ error: 'sin voz por hoy' }, 429);
     let wav = null, cual = 'propia';
     if (env.GEMINI_KEY && VERITY_GEMINI_VOCES.some((mo) => GEM_AGOTADO.get(mo) !== hoy()) && (await gemCupo(env, 'gv'))) {
@@ -274,7 +275,7 @@ async function jbIA(req, env, r) {
         generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: p.v } } } } };
       for (const mo of VERITY_GEMINI_VOCES) { try { const o = await gemini(env, mo, cuerpo, 25000); if (o && o.audio) { wav = wavLiviano(verityWav(o.audio.inlineData.data, o.audio.inlineData.mimeType)); break; } } catch (e) {} }
     }
-    if (!wav && env.AI && (await iaQueda(env))) {
+    if (!wav && !solo && env.AI && (await iaQueda(env))) {
       try { wav = wavLiviano(await bytesDe(await env.AI.run('@cf/myshell-ai/melotts', { prompt: t, lang: 'es' })) || new Uint8Array(0)); cual = 'base';
         await iaGasto(env, ((wav.length - 44) / 2 / 22050) * 18.7 / 60); } catch (e) { wav = null; }
     }

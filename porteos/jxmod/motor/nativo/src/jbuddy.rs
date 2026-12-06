@@ -116,6 +116,12 @@ pub struct Jb {
     /// radio y alto), los que se están leyendo y los ya pedidos (con su alto)
     rem: std::collections::HashMap<String, JbRemoto>, rem_mod: std::collections::HashMap<String, (Vec<(i64, u32, u32, i64)>, f32, f32)>,
     rem_trab: std::collections::HashMap<String, Arc<Mutex<Option<Result<(Vec<u8>, f32, f32), String>>>>>, rem_alto: std::collections::HashMap<String, f32>,
+    /// el modelo del objeto empaquetado (para volver a armarlo cuando un mapa nuevo vacía la placa) y si hay que hacerlo
+    pack_o: Option<Arc<Vec<u8>>>, rearmar: bool,
+    /// la voz propia de cada frase (la del servidor, la misma de la app): las que ya llegaron (muestras y Hz), lo que deja el
+    /// hilo que las baja, las pedidas, y para qué JBuddy ya se pidieron todas sus frases
+    voces: std::collections::HashMap<String, Arc<(Vec<f32>, u32)>>, voz_buzon: Arc<Mutex<Vec<(String, Option<(Vec<f32>, u32)>)>>>,
+    voz_pedidas: std::collections::HashSet<String>, voz_pre: String,
 }
 
 /// el JBuddy de otro jugador: su archivo, si se ve, la matriz, la fase del saltito y para dónde mira
@@ -226,7 +232,7 @@ impl Juego {
     /// sacar la mascota de ahora (su NPC y su cuerpo de objeto)
     fn jb_quitar(&mut self) {
         if let Some(id) = self.jb.npc.take() { self.npcs.quitar(id, &mut self.fis); }
-        self.jb.listo = false; self.jb.activa = false; self.jb.humano = None; self.jb.trabajo_h = None; self.jb.trabajo_o = None; self.jb.partes.clear(); self.jb.puesto = false;
+        self.jb.listo = false; self.jb.activa = false; self.jb.humano = None; self.jb.trabajo_h = None; self.jb.trabajo_o = None; self.jb.partes.clear(); self.jb.pack_o = None; self.jb.puesto = false;
         self.jb.dice = None; self.jb.id.clear(); self.jb.regalo = None; self.jb_voz_parar();
     }
     /// lo que llegó del servidor: la info (jb:info:CÓDIGO) o un GLB (jb:glb:ARCHIVO)
@@ -376,6 +382,7 @@ impl Juego {
                 match h {
                     Ok((pack, alto, lado)) => {
                         let partes = accesorio::desempacar(&pack).ok().and_then(|u| { self.jb.k_modelo += 1; unsafe { accesorio::armar_escena(m, &u, ID_JB - 2000 * self.jb.k_modelo, "jb") } });
+                        self.jb.pack_o = Some(Arc::new(pack));
                         match partes {
                             Some(p) => { self.jb.partes = p; self.jb.alto = alto; self.jb.radio = lado * 0.75 + 0.1; self.jb_lista(); }
                             None => self.avisar("No se pudo armar tu JBuddy".into()),
@@ -385,6 +392,10 @@ impl Juego {
                 }
             }
         }
+        // (un mapa nuevo vació la placa: el objeto se vuelve a armar con lo que ya estaba bajado)
+        if self.jb.rearmar { self.jb.rearmar = false;
+            if self.jb.humano.is_none() { if let Some(pack) = self.jb.pack_o.clone() {
+                if let Some(p) = accesorio::desempacar(&pack).ok().and_then(|u| { self.jb.k_modelo += 1; unsafe { accesorio::armar_escena(m, &u, ID_JB - 2000 * self.jb.k_modelo, "jb") } }) { self.jb.partes = p; } } } }
         self.jb_remotos_paso(m, dt);
         if !self.jb.activa { return; }
         // (en un duelo PvP, nada; sin mapa, tampoco)
@@ -480,6 +491,11 @@ impl Juego {
     }
     /// habla cada 15 a 30 s (y al llegar o al volver de lejos); el globo dura 4 s
     fn jb_paso_habla(&mut self, dt: f32) {
+        // (la voz propia de todas sus frases, una vez por JBuddy: así casi siempre habla con su voz desde la primera vez)
+        if self.aj.voz_jb && !self.jb.id.is_empty() && self.jb.voz_pre != self.jb.id {
+            self.jb.voz_pre = self.jb.id.clone(); let mut l: Vec<String> = frases(&self.jb.id).iter().map(|x| x.to_string()).collect();
+            l.extend(GENERICAS.iter().map(|x| x.to_string())); self.jb_voz_pedir(l);
+        }
         if let Some((_, t)) = self.jb.dice.as_mut() { *t += dt; }
         if self.jb.dice.as_ref().map(|d| d.1 > 4.0).unwrap_or(false) { self.jb.dice = None; }
         self.jb.prox_habla -= dt;
@@ -490,15 +506,46 @@ impl Juego {
         let t = if k < esp.len() { esp[k] } else { GENERICAS[k - esp.len()] };
         self.jb_decir(t);
     }
-    /// la voz del JBuddy diciendo `t` (si el ajuste «Voz del JBuddy» está prendido y el juego no está en silencio): el TextToSpeech
-    /// de Android con su tono y velocidad; si no se puede, su balbuceo propio. Lo anterior se corta. Nunca frena el juego.
+    /// la voz del JBuddy diciendo `t` (si el ajuste «Voz del JBuddy» está prendido y el juego no está en silencio): su voz
+    /// propia, la misma de la app JBuddys; si esa frase todavía no llegó, se pide y por esta vez balbucea. Nunca la voz del
+    /// sistema. Lo anterior se corta. Nunca frena el juego.
     fn jb_voz(&mut self, t: &str) {
         let vol = (self.aj.volumen() * 0.9).clamp(0.0, 1.0);
         if !self.aj.voz_jb || vol <= 0.0 { self.jb_voz_parar(); return; }
+        if let Some(h) = self.jb.tts.as_ref() { (h.parar)(); }
+        if let Some(v) = self.jb_voz_lista(t) { self.sonido.tocar_muestras(&v.0, v.1, vol); return; }
+        self.jb_voz_pedir(vec![t.to_string()]);
         let p = jb_voz::perfil(&self.jb.id, self.jb.fase);
-        if self.jb.tts.as_ref().map(|h| (h.decir)(t, p.tono, p.vel, vol)).unwrap_or(false) { self.sonido.parar_muestras(); return; }
         const HZ: u32 = 22050;
         let b = jb_voz::balbuceo(t, &p, HZ); self.sonido.tocar_muestras(&b, HZ, vol * 0.8);
+    }
+    /// la voz propia de esta frase, si ya llegó (antes se guarda lo que dejó el hilo; lo que falló se puede volver a pedir)
+    fn jb_voz_lista(&mut self, t: &str) -> Option<Arc<(Vec<f32>, u32)>> {
+        let llegadas: Vec<_> = self.jb.voz_buzon.lock().map(|mut b| b.drain(..).collect()).unwrap_or_default();
+        for (k, v) in llegadas { match v { Some(v) => { self.jb.voces.insert(k, Arc::new(v)); } None => { self.jb.voz_pedidas.remove(&k); } } }
+        self.jb.voces.get(&format!("{}|{}", self.jb.id, t)).cloned()
+    }
+    /// pide al servidor la voz propia de estas frases, de a una en otro hilo (las que ya están o se están pidiendo no se repiten);
+    /// sólo la propia (`solo=propia`): si el servidor no la puede hacer, contesta error y queda el balbuceo, no una voz genérica
+    fn jb_voz_pedir(&mut self, frases: Vec<String>) {
+        let id = self.jb.id.clone(); if id.is_empty() { return; }
+        let l: Vec<(String, String)> = frases.into_iter().map(|t| (format!("{id}|{t}"), t)).filter(|(k, _)| !self.jb.voces.contains_key(k) && !self.jb.voz_pedidas.contains(k)).collect();
+        if l.is_empty() { return; }
+        let Some(h) = self.gmod_http_bin() else { return };
+        for (k, _) in &l { self.jb.voz_pedidas.insert(k.clone()); }
+        let buzon = self.jb.voz_buzon.clone(); let tono = jb_voz::tono_propio(&id);
+        std::thread::spawn(move || {
+            for (k, t) in l {
+                let url = format!("{URL_JB}api/voz?solo=propia&m={}&t={}", jb_voz::url_cod(&id), jb_voz::url_cod(&t));
+                let r = h(&url).ok().filter(|(c, _)| *c == 200).and_then(|(_, b)| jb_voz::leer_wav(&b)).map(|(v, hz)| (v, (hz as f32 * tono).round() as u32));
+                if let Ok(mut b) = buzon.lock() { b.push((k, r)); }
+            }
+        });
+    }
+    /// un mapa nuevo vació la placa y los NPC: el JBuddy (su objeto o su NPC), su regalo y los de los demás se vuelven a armar
+    pub(super) fn jb_mapa_vaciado(&mut self) {
+        self.jb.rearmar = true; self.jb.partes.clear(); self.jb.r_listo = false; self.jb.partes_r.clear(); self.jb.rem_mod.clear();
+        self.jb.npc = None; self.jb.puesto = false; self.jb.mapa.clear();
     }
     /// calla la voz (el ajuste apagado, la mascota que se va)
     fn jb_voz_parar(&mut self) { if let Some(h) = self.jb.tts.as_ref() { (h.parar)(); } self.sonido.parar_muestras(); }
@@ -574,6 +621,8 @@ impl Juego {
         None
     }
     /// (pruebas) poner como mío un JBuddy del catálogo sin código: id y fase (0 a 2)
+    /// (pruebas) dónde está la mascota y cuántas partes tiene armadas en la placa
+    pub fn jb_estado_prueba(&self) -> ([f32; 3], usize) { (self.jb.pos, self.jb.partes.len()) }
     pub fn jb_poner_prueba(&mut self, id: &str, fase: usize) {
         let Some(c) = CATALOGO.iter().find(|c| c.0 == id) else { return };
         self.jb.id = c.0.into(); self.jb.nombre = c.1.into(); self.jb.tipo = c.2; self.jb.fase = fase.min(2) + 1; self.jb.nivel = 5 + 5 * fase as u32;

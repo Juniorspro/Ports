@@ -3,6 +3,9 @@
 //! 1. el TextToSpeech de Android por JNI (`Hablar.java`, en español; `red_android::Teclado::hablar`), con el `Perfil` de cada JBuddy;
 //! 2. si no hay motor de voz, no tiene español, falla o todavía está iniciando: un balbuceo propio sintetizado acá (sílabas cortas
 //!    con las vocales del texto, a la altura de voz del personaje), que `Sonido::tocar_muestras` hace sonar por el motor de audio.
+//! 0. Antes que nada, la VOZ PROPIA de cada JBuddy, la misma de la app (el servidor la arma con Gemini con la forma de hablar de
+//!    cada personaje y la guarda): `leer_wav` la pasa a muestras y `tono_propio` le da el toque de altura de la app. Mientras no
+//!    llegó, el balbuceo; el TextToSpeech del sistema ya no se usa (en casi todos los celus es la misma voz para todos).
 //! Este archivo no depende del resto del crate (se prueba suelto: `rustc --edition 2021 --test src/jb_voz.rs`).
 use std::f32::consts::PI;
 
@@ -163,5 +166,51 @@ mod pruebas {
         let q = balbuceo("a a a a a a a a a a a a?", &p, hz); let d = balbuceo("a a a a a a a a a a a a.", &p, hz);
         let fin = |x: &[f32]| altura(&x[x.len() * 3 / 4..], hz, 80.0, 500.0);
         assert!(fin(&q) > fin(&d) * 1.1, "{} {}", fin(&q), fin(&d));
+    }
+}
+
+/// el toque de altura de la voz propia (como en la app: TONO_VOZ de JBuddys, la primera columna): >1 un poco más aguda
+pub fn tono_propio(id: &str) -> f32 {
+    match id {
+        "morty" => 1.04, "steven" => 1.06, "hello_kitty" | "cinnamoroll" | "my_melody" | "pusheen" => 1.1, "keys" => 1.06, "gato_oiia" => 1.14,
+        "tung_tung_sahur" => 0.96, "astronauta_colorado" | "astronauta_lentes" => 1.02, "astronauta_sonriente" => 1.04, _ => 1.0,
+    }
+}
+/// para poner un texto en una dirección (?t=…)
+pub fn url_cod(s: &str) -> String { s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect() }
+/// un WAV (PCM de 16 bits o flotante de 32, mono o estéreo) → muestras mono en [-1, 1] y su frecuencia
+pub fn leer_wav(b: &[u8]) -> Option<(Vec<f32>, u32)> {
+    if b.len() < 44 || &b[0..4] != b"RIFF" || &b[8..12] != b"WAVE" { return None; }
+    let (mut i, mut fmt, mut ch, mut hz, mut bits) = (12usize, 0u16, 0u16, 0u32, 0u16);
+    let u16a = |o: usize| u16::from_le_bytes([b[o], b[o + 1]]); let u32a = |o: usize| u32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
+    while i + 8 <= b.len() {
+        let (id, n) = (&b[i..i + 4], u32a(i + 4) as usize); let d = i + 8;
+        if id == b"fmt " && d + 16 <= b.len() { fmt = u16a(d); ch = u16a(d + 2); hz = u32a(d + 4); bits = u16a(d + 14); }
+        else if id == b"data" {
+            if ch == 0 || hz == 0 { return None; }
+            let fin = (d + n).min(b.len()); let datos = &b[d..fin]; let c = ch as usize;
+            let v: Vec<f32> = match (fmt, bits) {
+                (1, 16) => datos.chunks_exact(2 * c).map(|f| (0..c).map(|k| i16::from_le_bytes([f[2 * k], f[2 * k + 1]]) as f32 / 32768.0).sum::<f32>() / c as f32).collect(),
+                (3, 32) => datos.chunks_exact(4 * c).map(|f| (0..c).map(|k| f32::from_le_bytes([f[4 * k], f[4 * k + 1], f[4 * k + 2], f[4 * k + 3]])).sum::<f32>() / c as f32).collect(),
+                _ => return None,
+            };
+            return if v.is_empty() { None } else { Some((v, hz)) };
+        }
+        i = d + n + (n & 1);
+    }
+    None
+}
+
+#[cfg(test)]
+mod pruebas_wav {
+    use super::*;
+    #[test]
+    fn wav_mono_16() {
+        let datos: Vec<i16> = vec![0, 16384, -16384, 32767];
+        let mut b = b"RIFF\0\0\0\0WAVEfmt ".to_vec(); b.extend_from_slice(&16u32.to_le_bytes()); b.extend_from_slice(&1u16.to_le_bytes()); b.extend_from_slice(&1u16.to_le_bytes());
+        b.extend_from_slice(&22050u32.to_le_bytes()); b.extend_from_slice(&44100u32.to_le_bytes()); b.extend_from_slice(&2u16.to_le_bytes()); b.extend_from_slice(&16u16.to_le_bytes());
+        b.extend_from_slice(b"data"); b.extend_from_slice(&8u32.to_le_bytes()); for x in &datos { b.extend_from_slice(&x.to_le_bytes()); }
+        let (v, hz) = leer_wav(&b).unwrap(); assert_eq!(hz, 22050); assert_eq!(v.len(), 4); assert!((v[1] - 0.5).abs() < 1e-4);
+        assert_eq!(url_cod("¡Hola!"), "%C2%A1Hola%21");
     }
 }

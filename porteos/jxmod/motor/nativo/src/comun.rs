@@ -493,6 +493,11 @@ impl Juego {
     pub fn poner_mapa(&mut self, nombre: &str) -> bool {
         match self.mapas.iter().position(|m| m == nombre) { Some(i) => { self.mapa_i = i; self.recargar = true; true } None => false }
     }
+    /// (pruebas) la palanca de caminar empujada (dx, dy: -1 a 1, y para arriba es adelante; más de 1 corre); None la suelta
+    pub fn prueba_palanca(&mut self, d: Option<(f32, f32)>) {
+        self.dedos.retain(|x| x.id != 9999);
+        if let Some((dx, dy)) = d { self.dedos.push(Dedo { id: 9999, palanca: true, boton: None, x0: 0.0, y0: 0.0, x: dx * 1000.0, y: -dy * 1000.0 }); }
+    }
     /// un aviso de unos segundos en el medio de la pantalla
     pub fn avisar(&mut self, t: String) { self.aviso = Some((t, Instant::now())); }
     /// el motor que pidió el jugador y el que se puede usar (OpenGL 2 todavía no: OpenGL 3)
@@ -817,7 +822,10 @@ impl Juego {
         s[0] += (self.bob_arma.sin() * 0.012 * a + (-self.jg.vm_vel[0] * 0.003).clamp(-0.03, 0.03) - s[0]) * k;
         s[1] += (self.bob_arma.cos().abs() * 0.01 * a - s[0] * 0.1 - s[1]) * k;
         // (sprint táctico de Warzone: el arma levantada y girada hacia adentro; trepando, abajo)
-        let (tk, tr) = (self.jug.tac_k, self.jug.trepa.is_some() as u8 as f32);
+        // (las herramientas —Physics, Gravity y Tool Gun— no: girada alrededor del ojo quedaba en el medio de la pantalla y de
+        //  costado; corriendo siguen en su lugar con el vaivén de siempre)
+        let herramienta = matches!(self.armas.def().tipo, "fisica" | "grav" | "tool");
+        let (tk, tr) = (if herramienta { 0.0 } else { self.jug.tac_k }, self.jug.trepa.is_some() as u8 as f32);
         s[2] += (-0.04 * tk + 0.02 * tr - s[2]) * k; s[3] += (-0.16 * tk + 0.25 * tr - s[3]) * k; s[4] += (0.12 * tk - s[4]) * k;
         self.mdx = 0.0;
     }
@@ -1120,7 +1128,7 @@ impl Juego {
         self.objs.clear(); self.prefabs.clear(); self.cargados.olvidar(); if let Some(mm) = self.menu.as_mut() { mm.atlas_de = None; }
         self.npcs.olvidar(); self.npc_skins.olvidar(); self.vehs = Vehiculos::nuevo(); self.pila.clear(); self.jg_limpiar(); self.pjs_limpiar();
         self.fis = Fisica::nueva(); self.gmod.rags.clear(); self.acum_fis = 0.0; self.armas.olvidar(); self.proys.clear(); self.por_explotar.clear(); self.her.cable = None; self.her.trazas.clear(); self.her.tirados.clear(); self.her.spawn = None; self.pj = None; self.pj_cargados.olvidar(); self.vista = None; self.vista_cargados.olvidar(); self.tubo_ok = false; self.armas_ico = false; self.hud_ico = false; self.ef_atlas = false;
-        unsafe { m.vaciar(); }
+        unsafe { m.vaciar(); } self.jb_mapa_vaciado();
         // (lo propio que se cargó una vez —las armas de diseño nuevo, el tubo del rayo— se fue con el motor: otra vez)
         self.aero = None; self.tubo_ok = false;
         self.mapas_vaciado();

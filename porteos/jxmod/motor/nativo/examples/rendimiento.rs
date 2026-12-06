@@ -64,6 +64,23 @@ fn main() {
     if let Ok(mp) = std::env::var("JXM_MAPA") { assert!(j.poner_mapa(&mp), "no existe el mapa {mp}"); }
     // (JXM_LOBBY=1: el lobby navideño —LB_Navidad— en vez de un mapa; las vistas con JXM_OJOS)
     if std::env::var_os("JXM_LOBBY").is_some() { assert!(j.ir_al_lobby(), "no hay lobby"); for _ in 0..1500 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } if j.en_lobby() { break; } } j.aj.sin_ui = false; println!("lobby: {:?}", j.mapa.as_ref().map(|x| x.nombre.clone())); }
+    // (JXM_ANDAR=dy:carpeta: camina/corre para adelante —dy 1 camina, 3 sprint táctico— y saca una foto cada 0,25 s, con el arma en la mano)
+    if let Ok(v) = std::env::var("JXM_ANDAR") {
+        let (dy, dir) = v.split_once(':').expect("dy:carpeta"); let dy: f32 = dy.parse().unwrap(); j.aj.fps = false; j.aj.dinamica = false;
+        for k in 0..24 { j.prueba_palanca(if k < 16 { Some((0.0, dy)) } else { None }); j.dt_fijo = Some(1.0 / 30.0);
+            for _ in 0..7 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } } unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } guardar(&mut m, w, h, &format!("{dir}/a{k:02}.png")); }
+        return;
+    }
+    // (JXM_JB_LOCAL=archivo.glb:id: la mascota con un GLB de acá; JXM_JB_RECARGA=1: después se vuelve a entrar al lobby —se vacía la
+    //  placa— y se fija que el JBuddy vuelva; JXM_JB_FOTO=ruta: una foto mirándolo)
+    if let Ok(v) = std::env::var("JXM_JB_LOCAL") {
+        let (f, id) = v.split_once(':').expect("archivo:id"); j.jb_poner_local(std::path::Path::new(f), id);
+        for _ in 0..300 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } }
+        if std::env::var_os("JXM_JB_RECARGA").is_some() { assert!(j.ir_al_lobby()); for _ in 0..1500 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } if j.en_lobby() { break; } } for _ in 0..300 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } } }
+        if let Ok(f) = std::env::var("JXM_JB_FOTO") { j.aj.sin_ui = true;
+            let (a, b) = (j.jb_estado_prueba().0, j.jug.pos); j.jug.yaw = (a[0] - b[0]).atan2(a[2] - b[2]); j.jug.pitch = -0.35;
+            for _ in 0..5 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } } guardar(&mut m, w, h, &f); println!("jbuddy (pos, partes) {:?}, jugador en {:?}", j.jb_estado_prueba(), j.jug.pos); return; }
+    }
     // (JXM_EXPORTAR=carpeta: vuelca el mapa —cabecera en JSON, los bloques de datos tal cual— para pasarlo a GLB —el video—)
     if let Ok(dir) = std::env::var("JXM_EXPORTAR") {
         let mp = j.mapa.as_ref().expect("sin mapa"); let c = &mp.esc.c; let _ = std::fs::create_dir_all(&dir);

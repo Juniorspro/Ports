@@ -92,6 +92,9 @@ impl Juego {
     pub(crate) fn gm_olvidar_motor(&mut self) {
         let mm = &mut self.gmod.mods; mm.modelos.clear(); mm.lejos.clear(); mm.texs.clear(); mm.bytes = 0; mm.mats.clear(); mm.mats_spr.clear(); mm.quad = false; mm.lote = None;
         self.gmod.texs.clear();
+        // (los modelos de jugador armados —de GMod y los personajes importados, como el JBuddy humanoide— tenían sus mallas en el
+        //  motor, que se vació: se vuelven a armar cuando alguien los tenga puestos; si no, quedaban invisibles al volver al lobby)
+        self.gmod.pm.defs.clear(); self.gmod.pm.prep.borrow_mut().clear(); self.gmod.pm.pedidos.clear();
     }
     /// lo que se dio por faltante (texturas y modelos) se vuelve a buscar: llegó contenido de Steam
     pub(crate) fn gm_reintentar_faltantes(&mut self) { self.gmod.mods.texs.retain(|_, v| v.is_some()); self.gmod.mods.modelos.retain(|_, v| v.is_some()); }
