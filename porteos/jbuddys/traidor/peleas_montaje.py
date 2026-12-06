@@ -43,31 +43,31 @@ T = [
 # los golpes de la canción: impact frames (desde, hasta, toma, seg. de la toma, texto)
 IMPACTOS = [(17.45, 17.78, 'u1', 5.0, 'ULTIS'), (23.75, 24.0, 'u1', 4.9, 'FASE 3'), (31.9, 32.15, 'u3', 4.95, 'SIN FRENO')]
 # los textos: (desde, hasta, texto, lugar, tamaño, color, fuente, giro)
-AMA, ROJO, ROSA, CEL, BL = (255, 212, 40), (255, 70, 60), (255, 120, 190), (120, 210, 255), (255, 255, 255)
+AMA, ROJO, ROSA, CEL, BL = (255, 212, 40), (255, 70, 60), (255, 150, 205), (150, 220, 255), (255, 255, 255)
 TX = [
     (0.25, 1.15, 'JXMOD PRESENTA', 'centro', 70, BL, F_BEB, 0),
-    (1.3, 3.875, 'PELEAS DE', 'arriba1', 92, BL, F_LIL, -2),
-    (1.45, 3.875, 'JBUDDYS', 'arriba2', 190, AMA, F_LIL, -3),
-    (3.95, 5.625, 'POR TURNOS', 'arriba', 150, BL, F_LIL, -3),
-    (5.7, 7.0, '21 JBUDDYS', 'arriba', 160, AMA, F_LIL, 2),
-    (7.05, 8.25, '¡CRÍTICO!', 'arriba', 170, ROJO, F_LIL, -4),
-    (9.05, 11.0, '3 FASES', 'arriba', 180, CEL, F_LIL, 3),
-    (11.05, 12.875, '4 ATAQUES', 'arriba1', 150, BL, F_LIL, -2),
-    (11.2, 12.875, 'POR FASE', 'arriba2', 120, AMA, F_LIL, -2),
-    (15.05, 17.45, 'Y CUANDO SE LLENA', 'abajo1', 92, BL, F_LIL, -1),
-    (15.4, 17.45, 'LA ENERGÍA…', 'abajo2', 110, AMA, F_LIL, -1),
-    (17.85, 23.75, 'EL TRAIDOR', 'arriba', 170, ROJO, F_LIL, -3),
-    (18.0, 19.3, 'DOMINIO EN JÚPITER', 'abajo2', 96, AMA, F_LIL, -2),
-    (24.15, 25.4, 'SAHUR DORADO', 'abajo2', 110, AMA, F_LIL, 2),
-    (28.75, 29.9, 'OCHO BALONES DE ORO', 'abajo2', 92, AMA, F_LIL, -2),
-    (24.05, 28.6, 'TUNG TUNG SAHUR', 'arriba', 120, AMA, F_LIL, 2),
-    (28.65, 31.9, 'MESSI', 'arriba', 200, CEL, F_LIL, -3),
-    (34.62, 35.4, '¿QUIÉN GANA?', 'centro', 130, BL, F_LIL, 0),
-    (35.6, 46.2, 'JBUDDYS', 'logo1', 240, AMA, F_LIL, -3),
-    (36.1, 46.2, 'BATALLAS', 'logo2', 150, BL, F_LIL, -3),
-    (36.9, 46.2, 'EN JXMOD 4.0', 'logo3', 96, ROSA, F_LIL, 0),
+    (1.3, 3.875, 'PELEAS DE', 'arriba1', 92, BL, F_ANT, -2),
+    (1.45, 3.875, 'JBUDDYS', 'arriba2', 190, BL, F_ANT, -3),
+    (3.95, 5.625, 'POR TURNOS', 'arriba', 150, BL, F_ANT, -3),
+    (5.7, 7.0, '21 JBUDDYS', 'arriba', 160, BL, F_ANT, 2),
+    (7.05, 8.25, '¡CRÍTICO!', 'arriba', 170, ROJO, F_ANT, -4),
+    (9.05, 11.0, '3 FASES', 'arriba', 180, CEL, F_ANT, 3),
+    (11.05, 12.875, '4 ATAQUES', 'arriba1', 150, BL, F_ANT, -2),
+    (11.2, 12.875, 'POR FASE', 'arriba2', 120, BL, F_ANT, -2),
+    (15.05, 17.45, 'Y CUANDO SE LLENA', 'abajo1', 92, BL, F_ANT, -1),
+    (15.4, 17.45, 'LA ENERGÍA…', 'abajo2', 110, BL, F_ANT, -1),
+    (17.85, 23.75, 'EL TRAIDOR', 'arriba', 170, ROJO, F_ANT, -3),
+    (18.0, 19.3, 'DOMINIO EN JÚPITER', 'abajo2', 96, BL, F_ANT, -2),
+    (24.15, 25.4, 'SAHUR DORADO', 'abajo2', 110, BL, F_ANT, 2),
+    (28.75, 29.9, 'OCHO BALONES DE ORO', 'abajo2', 92, BL, F_ANT, -2),
+    (24.05, 28.6, 'TUNG TUNG SAHUR', 'arriba', 120, BL, F_ANT, 2),
+    (28.65, 31.9, 'MESSI', 'arriba', 200, CEL, F_ANT, -3),
+    (34.62, 35.4, '¿QUIÉN GANA?', 'centro', 130, BL, F_ANT, 0),
+    (35.6, 46.2, 'JBUDDYS', 'logo1', 240, BL, F_ANT, -3),
+    (36.1, 46.2, 'BATALLAS', 'logo2', 150, BL, F_ANT, -3),
+    (36.9, 46.2, 'EN JXMOD 4.0', 'logo3', 96, ROSA, F_ANT, 0),
     (38.0, 46.2, 'GRATIS EN ANDROID', 'pie1', 76, BL, F_BEB, 0),
-    (38.4, 46.2, 'LINK EN EL PERFIL', 'pie2', 64, AMA, F_BEB, 0),
+    (38.4, 46.2, 'LINK EN EL PERFIL', 'pie2', 64, CEL, F_BEB, 0),
 ]
 # los carteles de quién pelea (abajo, en una píldora): (desde, hasta, izquierda, derecha)
 VS = [(1.4, 3.875, 'EL TRAIDOR', 'MATEO'), (3.95, 5.625, 'TUNG TUNG SAHUR', 'RICK'), (5.7, 7.0, 'MESSI', 'MRBEAST'), (19.4, 23.7, 'EL TRAIDOR', 'MATEO'), (25.5, 28.55, 'TUNG TUNG SAHUR', 'RICK'), (30.0, 31.85, 'MESSI', 'MRBEAST')]
@@ -119,12 +119,16 @@ def poner_toma(lienzo, fr, modo, esc=1.0, dx=0, dy=0):
     lienzo.paste(im, (x, y))
 
 def texto_capa(txt, tam, col, f, borde=None):
-    ft = fuente(f, tam); b = borde if borde is not None else max(6, tam // 11)
-    x0, y0, x1, y1 = ft.getbbox(txt, stroke_width=b)
-    im = Image.new('RGBA', (x1 - x0 + 40, y1 - y0 + 40 + tam // 6), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    # (la sombra corrida y después la letra con su borde negro)
-    d.text((20 - x0 + tam // 18, 20 - y0 + tam // 10), txt, font=ft, fill=(0, 0, 0, 150), stroke_width=b, stroke_fill=(0, 0, 0, 150))
-    d.text((20 - x0, 20 - y0), txt, font=ft, fill=col + (255,), stroke_width=b, stroke_fill=(12, 10, 20, 255))
+    # (letra limpia: sin borde grueso; una sombra suave y difusa abajo para que se lea sobre cualquier toma)
+    ft = fuente(f, tam); m = tam // 3
+    x0, y0, x1, y1 = ft.getbbox(txt)
+    w, h = x1 - x0 + 2 * m, y1 - y0 + 2 * m
+    som = Image.new('L', (w, h), 0); ImageDraw.Draw(som).text((m - x0, m - y0 + tam // 22), txt, font=ft, fill=200)
+    som = som.filter(ImageFilter.GaussianBlur(max(3, tam // 12)))
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); im.putalpha(som)
+    d = ImageDraw.Draw(im)
+    d.text((m - x0, m - y0), txt, font=ft, fill=(0, 0, 0, 70), stroke_width=max(1, tam // 60), stroke_fill=(0, 0, 0, 70))
+    d.text((m - x0, m - y0), txt, font=ft, fill=col + (255,))
     return im
 
 def pegar(lienzo, capa, cx, cy, esc=1.0, giro=0.0, alfa=1.0):
@@ -147,7 +151,7 @@ def impacto(fr, txt, k):
     w, h = g.size; cw = int(h * 9 / 16); x0 = (w - cw) // 2
     im = g.crop((x0, 0, x0 + cw, h)).resize((W, H), Image.NEAREST).convert('RGB')
     rojo = Image.new('RGB', (W, H), (230, 30, 40)); im = ImageChops.multiply(im, rojo) if k % 2 == 0 else ImageChops.screen(ImageChops.multiply(im, Image.new('RGB', (W, H), (40, 0, 0))), Image.new('RGB', (W, H), (0, 0, 0)))
-    if txt: pegar(im, texto_capa(txt, 230, (255, 255, 255), F_LIL, 18), W / 2, H / 2, 1.0 + 0.05 * (k % 3), -4)
+    if txt: pegar(im, texto_capa(txt, 250, (255, 255, 255), F_ANT), W / 2, H / 2, 1.0 + 0.05 * (k % 3), -4)
     return im
 
 def cuadro(n):
@@ -190,13 +194,13 @@ def cuadro(n):
             k = rebote((t - a) / 0.22) * (1 - ss(b - 0.12, b, t))
             capa = Image.new('RGBA', (980, 150), (0, 0, 0, 0)); dc = ImageDraw.Draw(capa)
             dc.rounded_rectangle((0, 0, 979, 149), 75, fill=(12, 14, 30, 225), outline=(255, 255, 255, 230), width=4)
-            fv = fuente(F_LIL, 74)
+            fv = fuente(F_ANT, 70)
             # (cada nombre en su mitad: si no entra, la letra se achica)
             for nom, cx in ((iz, 245), (de, 735)):
                 tam = 82
                 while tam > 40 and fuente(F_BEB, tam).getlength(nom) > 380: tam -= 4
                 dc.text((cx, 78), nom, font=fuente(F_BEB, tam), fill=(255, 255, 255, 255), anchor='mm')
-            dc.text((490, 76), 'VS', font=fv, fill=AMA + (255,), anchor='mm', stroke_width=5, stroke_fill=(0, 0, 0, 255))
+            dc.text((490, 76), 'VS', font=fv, fill=(255, 255, 255, 255), anchor='mm')
             pegar(lienzo, capa, W / 2, 1600, max(0.01, k), 0, min(1, k * 1.5))
     # (los textos)
     for a, b, txt, lu, tam, col, f, giro in TX:
@@ -207,7 +211,7 @@ def cuadro(n):
             pegar(lienzo, texto_capa(txt, tam, col, f), W / 2, LUGAR[lu] + flota, max(0.01, k) * latido, giro, min(1.0, k * 2) * sale)
     # (la marca, chiquita arriba a la izquierda, salvo en el cierre)
     if 1.2 <= t < 35.4 and not imp:
-        pegar(lienzo, texto_capa('JXMOD', 46, (255, 255, 255), F_LIL, 4), 150, 200, 1, 0, 0.75)
+        pegar(lienzo, texto_capa('JXMOD', 46, (255, 255, 255), F_ANT), 150, 200, 1, 0, 0.75)
     # (el fundido final)
     if t > DUR - 0.6: lienzo = Image.blend(lienzo, Image.new('RGB', (W, H), (0, 0, 0)), ss(DUR - 0.6, DUR, t))
     return lienzo

@@ -1,9 +1,9 @@
 {
- "codigo": 26120608,
- "version": "4.0.3",
+ "codigo": 26120617,
+ "version": "4.0.4",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99201223,
- "sha256": "1bd2d93369335178f4e39c03027c03ec49a0fa27f6d34c4e9ac4a07cfc42c99f",
- "notas_es": "Pantalla de carga nueva al abrir la app: los pixel amigos, el logo que salta y las auroras, con lo que se va preparando. ActMod quedó afuera: la sección de emotes ahora es «Workshop» y ya no ofrece bajarlo.",
- "notas_en": "New loading screen when the app opens: the pixel friends, the jumping logo and the auroras, showing what is being prepared. ActMod was removed: the emotes section is now «Workshop» and no longer offers to download it."
+ "tam": 99229895,
+ "sha256": "bcf70e6eaf9ffa6978f551848c7bf32c86d4e94fb22f1f36b04a025b0ebc3ffc",
+ "notas_es": "Peleas de JBuddys con el cuerpo animado: los humanoides mueven brazos, piernas y torso en piñas, patadas, tajos, tiros y ultis; se cubren y salen despedidos al recibir. Primer plano de la ulti con el cuerpo entero.",
+ "notas_en": "JBuddy battles with animated bodies: humanoids move arms, legs and torso in punches, kicks, slashes, shots and ultimates; they block and get knocked back when hit. Ultimate close-up shows the full body."
 }

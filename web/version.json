@@ -1,10 +1,10 @@
 {
  "codigo": 4000,
- "version": "4.0.3",
+ "version": "4.0.4",
  "apk": "https://raw.githubusercontent.com/Juniorspro/Ports/claude/ports-continuation-dm754a/jxmod/JXModNativo.apk",
  "web": "https://raw.githack.com/Juniorspro/Ports/claude/ports-continuation-dm754a/web/index.html",
- "notas_es": "Pantalla de carga nueva al abrir la app: los pixel amigos, el logo que salta y las auroras, con lo que se va preparando. ActMod quedó afuera: la sección de emotes ahora es «Workshop» y ya no ofrece bajarlo.",
- "notas_en": "New loading screen when the app opens: the pixel friends, the jumping logo and the auroras, showing what is being prepared. ActMod was removed: the emotes section is now «Workshop» and no longer offers to download it.",
+ "notas_es": "Peleas de JBuddys con el cuerpo animado: los humanoides mueven brazos, piernas y torso en piñas, patadas, tajos, tiros y ultis; se cubren y salen despedidos al recibir. Primer plano de la ulti con el cuerpo entero.",
+ "notas_en": "JBuddy battles with animated bodies: humanoids move arms, legs and torso in punches, kicks, slashes, shots and ultimates; they block and get knocked back when hit. Ultimate close-up shows the full body.",
  "ota": {
   "apkMin": 3912
  }

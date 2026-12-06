@@ -222,6 +222,7 @@ impl Juego {
         // (mis NPC: npcRedMandar —cada 0,15 s lo manda red.rs—)
         l.npcs.clear();
         for p in &self.npcs.lista {
+            if self.jbp_es_cuerpo(p.id) { continue; }
             let f = (p.cap.suelo as i32) | if p.rag.is_some() { 2 } else { 0 } | if !p.vivo { 4 } else { 0 } | if p.act.hostil { 8 } else { 0 } | if p.act.modo == npc::Modo::Defender { 16 } else { 0 };
             l.npcs.push(NpcLocal { id: p.id as i32, skin: p.skin.clone(), pos: p.cap.pos, yaw: p.yaw, vel: p.cap.vel, f, emote: p.emote.clone().unwrap_or_default(), arma: p.arma.map(|a| a.nombre().to_string()).unwrap_or_default(), tiros: 0, mira: None });
         }

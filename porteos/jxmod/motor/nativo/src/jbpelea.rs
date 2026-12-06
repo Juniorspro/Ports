@@ -44,7 +44,14 @@ struct Luchador {
     modelo: Option<(Vec<(i64, u32, u32, i64)>, f32, f32)>,
     /// los pies (fijos) y la pose de este cuadro: hacia el otro, de costado, arriba, inclinado, aplastado, girado, caído
     base: V3, av: f32, lado: f32, alza: f32, incl: f32, apl: f32, giro: f32, ko: f32,
+    /// lo que hacen los brazos, las piernas y el torso (los humanoides, con esqueleto)
+    pz: PoseJb,
 }
+
+/// una pose de pelea sobre el esqueleto: cada mano y el pie derecho van a `hombro (o cadera) + dir · largo · alcance`;
+/// `dir` es del lado de cada brazo (x positiva = hacia afuera), y = arriba, z = adelante
+#[derive(Clone, Copy, Default)]
+struct PoseJb { md: (V3, f32, f32), mi: (V3, f32, f32), pie: (V3, f32, f32), torso: f32, pecho: f32, abrir: f32 }
 
 #[derive(Clone)]
 struct Golpe { mio: bool, i: usize, m: Mov, t: f32, dur: f32, vs: f32, hit: f32, d: f32, cr: bool, cura: f32, hecho: bool, ulti: bool, k: f32 }
@@ -64,6 +71,10 @@ pub struct Pelea {
     flash: f32, marco: f32, marco_c: V3, vacio: f32, lineas: f32, cinta: f32, tinte: Option<(V3, f32)>, pausa: f32,
     titulo: Option<(String, String, V3, f32, bool)>,
     cam: V3, mira: V3, cam_ok: bool, toma: u8, part_antes: Option<f32>, secuela: bool,
+    /// los cuerpos con esqueleto (NPC sin física) de los humanoides y el alto de su paquete; `sin_pk`: no hay (rígido)
+    npc: [Option<u32>; 2], pub pk_alto: [f32; 2], pub sin_pk: [bool; 2], pk_t: [f32; 2], humano: [bool; 2],
+    /// (pruebas y videos) la cámara fija cerca de uno: luchador, distancia, alto y giro (grados) desde el frente
+    pub cam_fija: Option<(usize, f32, f32, f32)>,
 }
 
 // ———————————————————————— cuentas chicas ————————————————————————
@@ -490,6 +501,7 @@ impl Juego {
     /// empezar la pelea: la arena, los dos, la cámara en tercera persona y el cartel
     #[allow(clippy::too_many_arguments)]
     fn jbp_empezar(&mut self, rival: String, a: Luchador, b: Luchador, centro: V3, eje: [f32; 2], empiezo: bool, bot: bool) {
+        self.jbp_quitar_cuerpos();
         let props = std::mem::take(&mut self.jbp.props); let props_ok = self.jbp.props_ok;
         let piso = self.jug.pos[1] - 0.95; let c = [centro[0], piso, centro[2]];
         let l = (eje[0] * eje[0] + eje[1] * eje[1]).sqrt().max(1e-4); let eje = [eje[0] / l, eje[1] / l];
@@ -501,6 +513,7 @@ impl Juego {
     }
     fn jbp_salir(&mut self) {
         if !self.jbp.on { return; }
+        self.jbp_quitar_cuerpos();
         if let Some(c) = self.jbp.antes.take() { self.camara = c; }
         if let Some(pa) = self.jbp.part_antes.take() { self.ef.part = pa; }
         self.jbp.on = false; self.jbp.g = None; self.jbp.cola = None; self.jbp.tinte = None; self.jbp.cinta = 0.0; self.jbp.nums.clear();
@@ -515,7 +528,7 @@ impl Juego {
         self.jbp_empezar("bot".into(), a, b, [p[0] + f[0] * LEJOS_JUG, p[1], p[2] + f[1] * LEJOS_JUG], f, true, true);
     }
     /// (pruebas) ¿ya están los dos modelos?
-    pub fn jbp_listo(&self) -> bool { self.jbp.a.modelo.is_some() && self.jbp.b.modelo.is_some() }
+    pub fn jbp_listo(&self) -> bool { self.jbp.a.modelo.is_some() && self.jbp.b.modelo.is_some() && (0..2).all(|k| self.jbp.npc[k].is_some() || self.jbp.sin_pk[k]) }
     /// (pruebas) saltar la intro y tirar un ataque ya
     pub fn jbp_forzar(&mut self, mio: bool, i: usize) {
         self.jbp.t = self.jbp.t.max(T_INTRO + 0.1); self.jbp.g = None; self.jbp.turno = mio; self.jbp.titulo = None;
@@ -652,6 +665,7 @@ impl Juego {
         // (los modelos de los dos: se piden hasta que estén)
         for k in 0..2 { let (a, al, falta) = { let l = if k == 0 { &self.jbp.a } else { &self.jbp.b }; (l.archivo.clone(), l.alto, l.modelo.is_none()) };
             if falta { if let Some(md) = self.jb_modelo_pelea(&a, al) { if k == 0 { self.jbp.a.modelo = Some(md); } else { self.jbp.b.modelo = Some(md); } } } }
+        self.jbp_cuerpos(m);
         // (el otro se fue de la sala)
         if !self.jbp.bot && self.jbp.fin.is_none() {
             if self.en_red.red.remoto(&self.jbp.rival).is_none() { self.jbp.sin_rival += dt; } else { self.jbp.sin_rival = 0.0; }
@@ -759,7 +773,65 @@ impl Juego {
             if caido { l.ko = (l.ko + dt * 2.0).min(1.0); }
             if l.ko > 0.0 { let f = sale(l.ko); incl = incl * (1.0 - f) - PI * 0.5 * f; alza *= 1.0 - f; apl *= 1.0 - f; }
             if let Some((gane, tf)) = fin { if gane == mio && l.vida > 0.0 { alza = 0.35 * (tf * 5.0).sin().abs(); giro = (tf * 1.5).sin() * 0.6; apl = 0.08 * (tf * 10.0).cos(); } }
+            l.pz = pose_jb(g.as_ref(), mio, t, l.ko, fin, l.vida > 0.0);
             l.av = av; l.lado = lado; l.alza = alza; l.incl = incl; l.apl = apl; l.giro = giro;
+        }
+    }
+    // ———————————————————————— los cuerpos con esqueleto ————————————————————————
+    fn jbp_quitar_cuerpos(&mut self) {
+        for k in 0..2 { if let Some(id) = self.jbp.npc[k].take() { self.npcs.quitar(id, &mut self.fis); } }
+    }
+    /// ¿este NPC es uno de los cuerpos de la pelea? (no se manda por la red)
+    pub(crate) fn jbp_es_cuerpo(&self, id: u32) -> bool { self.jbp.on && self.jbp.npc.contains(&Some(id)) }
+    /// los humanoides pelean con su cuerpo con esqueleto (el paquete importado de su GLB): un NPC sin física ni IA que
+    /// se pone donde va el modelo; si no hay paquete (o no es humanoide) queda el modelo rígido
+    fn jbp_cuerpos(&mut self, m: &mut Motor3d) {
+        for k in 0..2 {
+            let (archivo, jb, base) = { let l = if k == 0 { &self.jbp.a } else { &self.jbp.b }; (l.archivo.clone(), l.jb.clone(), l.base) };
+            if let Some(id) = self.jbp.npc[k] {
+                match self.npcs.get_mut(id) {
+                    // (sin física nunca toca el piso: se lo marca en el suelo para que la animación no sea la de caer)
+                    Some(n) => { n.cap.pos = [base[0] as f64, base[1] as f64 + 0.96, base[2] as f64]; n.cap.vel = [0.0; 3]; n.cap.suelo = true; }
+                    None => { self.jbp.npc[k] = None; self.jbp.sin_pk[k] = true; }
+                }
+                continue;
+            }
+            if self.jbp.sin_pk[k] || self.jbp.t < self.jbp.pk_t[k] { continue; } self.jbp.pk_t[k] = self.jbp.t + 0.5;
+            if !CATALOGO.iter().any(|c| c.0 == jb && c.2 == super::jbuddy::TipoJb::Humanoide) { self.jbp.sin_pk[k] = true; continue; }
+            self.jbp.humano[k] = true;
+            let Some((pk, alto)) = self.jb_pk_pelea(&archivo) else { if self.jb_pk_fallo(&archivo) { self.jbp.sin_pk[k] = true; } continue };
+            let Some(paq) = self.paq.as_mut() else { continue };
+            let Ok((mut c, e)) = self.npc_skins.pedir(paq, "Hero", &mut self.pj_cargados) else { self.jbp.sin_pk[k] = true; continue };
+            if let Some(e) = e { if unsafe { m.cargar(&e) }.is_err() { self.jbp.sin_pk[k] = true; continue; } }
+            c.pj.skin = Self::pji_skin(&pk);
+            let act = npc::Actitud { modo: npc::Modo::Quieto, hostil: false, vida: 1e6, ..Default::default() };
+            match self.npcs.crear(c, base, 0.0, Some(act), &mut self.fis) {
+                Some(id) => {
+                    if let Some(b) = self.npcs.get(id).and_then(|n| n.cuerpo).and_then(|c| self.fis.cuerpo_mut(c)) { b.sin_fisica = true; b.no_rayo = true; }
+                    self.jbp.npc[k] = Some(id); self.jbp.pk_alto[k] = alto;
+                }
+                None => self.jbp.sin_pk[k] = true,
+            }
+        }
+    }
+    /// (después de animar a los NPC) el cuerpo de cada uno: donde va el modelo, con su inclinación y aplastado, y los
+    /// brazos, las piernas y el torso de la pose de este cuadro
+    pub(super) fn jbp_posar(pl: &Pelea, npcs: &mut npc::Npcs) {
+        if !pl.on { return; }
+        let e3 = [pl.eje[0], 0.0, pl.eje[1]];
+        for k in 0..2 {
+            let Some(id) = pl.npc[k] else { continue };
+            let (l, d) = if k == 0 { (&pl.a, e3) } else { (&pl.b, ml(e3, -1.0)) };
+            let (pz, al) = (l.pz, alto_de(l));
+            let q = q_mul(q_eje(ARR, d[0].atan2(d[2]) + l.giro), q_eje([1.0, 0.0, 0.0], l.incl));
+            let (sy, sx) = ((1.0 + l.apl).max(0.4), (1.0 - l.apl * 0.5).max(0.5));
+            let pie = [l.base[0] + d[0] * l.av - d[2] * l.lado, l.base[1] + l.alza, l.base[2] + d[2] * l.av + d[0] * l.lado];
+            let s = al / pl.pk_alto[k].max(0.3);
+            let Some(n) = npcs.get_mut(id) else { continue };
+            if !n.animado() { continue; }
+            let baja = posar_jb(&mut n.pj, &pz);
+            let pie = ad(pie, q_rot(q, [0.0, -baja * s * sy, 0.0]));
+            n.poner_base(mapa::trs(pie, q, [sx * s, sy * s, sx * s]));
         }
     }
     // ———————————————————————— la cámara ————————————————————————
@@ -775,7 +847,8 @@ impl Juego {
             let e = self.jbp_escena(g.mio); let mid = mz(e.a, e.d, 0.5);
             if g.ulti {
                 if g.t < 1.55 { let th = -0.9 + 1.5 * suave(g.t / 1.55); let off = ad(ml(e.dir, th.cos()), ml(ls, th.sin())); let dd = 1.5 + e.alto_a * 0.7;
-                    cp = ad(ad(e.a, ml(off, dd)), [0.0, 0.12 * e.alto_a, 0.0]); mp = ad(e.a, [0.0, 0.05, 0.0]); toma = 1; }
+                    // (mira un poco más abajo del centro: el cuerpo entero queda arriba del cartel de la ulti)
+                    cp = ad(ad(e.a, ml(off, dd)), [0.0, 0.12 * e.alto_a, 0.0]); mp = ad(e.a, [0.0, -0.32 * e.alto_a, 0.0]); toma = 1; }
                 else if g.t < g.hit {
                     if g.m.v == Verbo::Dominio { let f = vent(g.t, 1.85, g.hit); cp = ad(ad(sb(c, ml(e3, 1.2)), ml(ls, 5.4 - 1.2 * f)), [0.0, 2.9 - 0.6 * f, 0.0]); mp = ad(c, [0.0, 0.8, 0.0]); }
                     else { let f = vent(g.t, 1.85, g.hit); mp = ad(mz(e.a, e.d, 0.6), [0.0, 0.5, 0.0]); cp = ad(ad(sb(mid, ml(e.dir, 0.8)), ml(ls, 4.4)), [0.0, 1.8, 0.0]); cp = mz(cp, mp, 0.2 * f); }
@@ -786,6 +859,11 @@ impl Juego {
         }
         if let Some((gane, tf)) = p.fin { let l = if gane { &p.a } else { &p.b }; let d = if gane { e3 } else { ml(e3, -1.0) }; let w = centro_de(l, d);
             let a = tf * 0.45 + 0.6; let r = 2.6 + alto_de(l); cp = [w[0] + (d[0] * a.cos() + ls[0] * a.sin()) * r, w[1] + 1.0, w[2] + (d[2] * a.cos() + ls[2] * a.sin()) * r]; mp = w; toma = 5; }
+        if let Some((k, dd, al, gr)) = p.cam_fija {
+            let (l, d) = if k == 0 { (&p.a, e3) } else { (&p.b, ml(e3, -1.0)) }; let lz = [-d[2], 0.0, d[0]]; let g = gr.to_radians();
+            let o = ad(ml(d, g.cos()), ml(lz, g.sin())); let h = alto_de(l);
+            cp = ad(ad(l.base, ml(o, dd)), [0.0, al, 0.0]); mp = ad(ad(l.base, [0.0, h * 0.5, 0.0]), ml(d, 0.4)); toma = 1;
+        }
         let corte = !p.cam_ok || (toma != p.toma && matches!(toma, 1 | 2 | 3));
         let p = &mut self.jbp;
         if corte { p.cam = cp; p.mira = mp; } else { let k = 1.0 - (-5.0 * dt).exp(); p.cam = mz(p.cam, cp, k); p.mira = mz(p.mira, mp, k); }
@@ -1023,7 +1101,9 @@ impl Juego {
     pub(super) fn jbp_items(&self, items: &mut Vec<ItemDin>) {
         let p = &self.jbp; if !p.on { return; }
         let e3 = [p.eje[0], 0.0, p.eje[1]];
-        for (l, d) in [(&p.a, e3), (&p.b, ml(e3, -1.0))] {
+        for (k, (l, d)) in [(&p.a, e3), (&p.b, ml(e3, -1.0))].into_iter().enumerate() {
+            // (el humanoide espera un rato su cuerpo con esqueleto —mientras dura la intro— para no cambiar de golpe)
+            if p.npc[k].is_some() || (p.humano[k] && !p.sin_pk[k] && p.t < 2.5) { continue; }
             let Some((partes, radio, _)) = &l.modelo else { continue };
             let (mm, c) = pose_mm(l, d);
             for &(mi, s0, sn, mat) in partes { items.push(ItemDin { m: mi, s0, sn, mat, mm, esf: [c[0], c[1], c[2], radio * 1.4 * ESC_JB + 0.2], fl: 0, h: vec![] }); }
@@ -1264,3 +1344,140 @@ fn self_proy(e: &Esc, f: f32, pr: Prop) -> V3 {
 }
 /// dónde aparece lo invocado (al costado del que invoca, un poco adelante)
 fn self_pinv(e: &Esc, piso: f32) -> V3 { let p = ad(sb(e.pa, ml(e.ls, 1.1)), ml(e.dir, 0.3)); [p[0], piso + 0.03, p[2]] }
+
+// ———————————————————————— las poses con esqueleto ————————————————————————
+/// mezcla un brazo (dirección, alcance, peso) hacia otra pose con peso `w`
+fn mezc(a: (V3, f32, f32), d: V3, r: f32, w: f32) -> (V3, f32, f32) {
+    let w = sat(w); if w <= 0.0 { return a; }
+    if a.2 <= 0.001 { return (d, r, w); }
+    (mz(a.0, d, w), a.1 + (r - a.1) * w, a.2 + (1.0 - a.2) * w)
+}
+/// la pose de brazos, piernas y torso de un luchador en este cuadro (la guardia de siempre y lo de cada ataque)
+fn pose_jb(g: Option<&Golpe>, mio: bool, t: f32, ko: f32, fin: Option<(bool, f32)>, vivo: bool) -> PoseJb {
+    let fz = if mio { 0.0 } else { 1.7 }; let b = 0.05 * (t * 2.4 + fz).sin();
+    // (la guardia: los puños delante de la cara, el de adelante más lejos; aparece al empezar)
+    let gu = suave(t / 0.7);
+    let mut p = PoseJb { md: ([-0.38, -0.2 + b, 0.8], 0.6, gu), mi: ([-0.3, -0.1 + b, 0.85], 0.7, gu), torso: -0.15 * gu, ..Default::default() };
+    if let Some(g) = g {
+        let gt = g.t;
+        if g.mio == mio {
+            // (el que ataca) la carga de la ulti: abierto de piernas, puños abajo temblando y después los brazos arriba
+            if g.ulti && gt < 1.85 {
+                let f = suave(vent(gt, 0.1, 0.5)) * (1.0 - suave(vent(gt, 1.6, 1.85))); let tr = 0.05 * (gt * 43.0).sin() * f; let up = suave(vent(gt, 1.05, 1.4));
+                let d = mz([0.5, -0.85 + tr, 0.15], [0.35, 1.0, 0.2], up);
+                p.md = mezc(p.md, d, 0.95, f); p.mi = mezc(p.mi, d, 0.95, f); p.abrir = f;
+                p.pecho += (0.25 * (1.0 - up) - 0.3 * up) * f; p.torso *= 1.0 - f;
+            }
+            match g.m.v {
+                Verbo::Golpe | Verbo::Corte => {
+                    let barr = g.ulti; let (w0, w1) = if barr { (g.hit - 1.6, g.hit - 1.3) } else { (g.hit - 0.55, g.hit - 0.22) };
+                    let f1 = sale(vent(gt, w0, w1)); let f2 = entra(vent(gt, w1, w1 + if barr { 0.12 } else { 0.2 })); let f3 = sale(vent(gt, g.hit + 0.2, g.hit + 0.6));
+                    let w = f1 * (1.0 - f3);
+                    if g.m.v == Verbo::Corte {
+                        // (el tajo: el brazo arriba atrás y barre en diagonal cruzando el cuerpo)
+                        p.md = mezc(p.md, mz([0.45, 0.9, -0.35], [-0.8, -0.45, 0.55], f2), 0.97, w);
+                        p.mi = mezc(p.mi, mz([0.55, -0.25, -0.1], [0.7, -0.05, 0.3], f2), 0.85, w);
+                        p.torso += (-0.55 * (1.0 - f2) + 0.65 * f2) * w; p.pecho += (-0.1 * (1.0 - f2) + 0.3 * f2) * w;
+                    } else if g.i == 1 && !barr {
+                        // (la patada: la rodilla arriba, el pie lejos al frente y los brazos abiertos para el equilibrio)
+                        p.pie = (mz([0.05, -0.55, 0.55], [0.0, -0.1, 1.0], f2), 0.72 + 0.26 * f2, w);
+                        p.md = mezc(p.md, [0.8, -0.15, -0.25], 0.85, w); p.mi = mezc(p.mi, [0.75, 0.1, 0.3], 0.85, w);
+                        p.pecho -= 0.3 * f2 * w; p.torso *= 1.0 - w;
+                    } else if barr && gt > w1 && gt < g.hit - 0.05 {
+                        // (la ráfaga de la ulti: un brazo y el otro, rápido)
+                        let c = (gt - w1) * 11.0; let (a, o) = ((c * PI).sin().abs(), (c * PI + PI * 0.5).sin().abs());
+                        let (atras, pega) = ([0.25, -0.35, 0.05], [-0.15, 0.1, 1.0]);
+                        p.md = (mz(atras, pega, a), 0.55 + 0.45 * a, 1.0); p.mi = (mz(atras, pega, o), 0.55 + 0.45 * o, 1.0);
+                        p.torso = 0.35 * (a - o); p.pecho = 0.2; p.abrir = 0.6;
+                    } else {
+                        // (la piña: atrás con el torso girado y adelante con todo; en la ulti termina con un gancho arriba)
+                        let pega = if barr { [-0.1, 0.55, 0.85] } else { [-0.18, 0.08, 1.0] };
+                        p.md = mezc(p.md, mz([0.3, -0.35, -0.5], pega, f2), 0.72 + 0.28 * f2, w); p.mi = mezc(p.mi, [-0.3, -0.3, 0.45], 0.5, w * f2);
+                        p.torso += (-0.45 * (1.0 - f2) + 0.55 * f2) * w; p.pecho += (0.18 * f2 - if barr { 0.25 * f2 } else { 0.0 }) * w;
+                    }
+                }
+                Verbo::Escudo | Verbo::Curar => {
+                    let f = suave(vent(gt, g.vs, g.vs + 0.3)) * (1.0 - suave(vent(gt, g.dur - 0.45, g.dur)));
+                    if g.m.v == Verbo::Escudo { p.md = mezc(p.md, [-0.75, 0.32, 0.6], 0.6, f); p.mi = mezc(p.mi, [-0.75, 0.45, 0.55], 0.6, f); p.pecho += 0.15 * f; }
+                    else { p.md = mezc(p.md, [0.45, 1.0, 0.1], 0.97, f); p.mi = mezc(p.mi, [0.45, 1.0, 0.1], 0.97, f); p.pecho -= 0.25 * f; p.torso *= 1.0 - f; }
+                }
+                Verbo::Grito => {
+                    let f = suave(vent(gt, g.hit - 0.6, g.hit - 0.45)) * (1.0 - suave(vent(gt, g.hit + 0.1, g.hit + 0.5)));
+                    p.md = mezc(p.md, [0.85, -0.1, -0.4], 0.95, f); p.mi = mezc(p.mi, [0.85, -0.1, -0.4], 0.95, f);
+                    p.pecho -= 0.4 * f; p.torso *= 1.0 - f; p.abrir = p.abrir.max(0.8 * f);
+                }
+                Verbo::Dominio | Verbo::Lluvia | Verbo::Vortice | Verbo::Portal | Verbo::Invocar | Verbo::Explosion => {
+                    // (los brazos arriba juntando poder y el golpe abajo en el impacto)
+                    let v0 = g.vs.min(g.hit - 0.45).max(0.0);
+                    let f = suave(vent(gt, v0, v0 + 0.3)) * (1.0 - suave(vent(gt, g.hit + 0.4, g.hit + 0.9))); let sl = sale(vent(gt, g.hit - 0.12, g.hit + 0.04));
+                    let d = mz([0.3, 1.0, 0.15], [-0.1, -0.35, 1.0], sl);
+                    p.md = mezc(p.md, d, 0.97, f); p.mi = mezc(p.mi, d, 0.97, f);
+                    p.pecho += (-0.2 * (1.0 - sl) + 0.4 * sl) * f; p.torso *= 1.0 - f; p.abrir = p.abrir.max(0.6 * f);
+                }
+                _ => {
+                    // (los tiros: cargan en la cadera y empujan las dos manos al frente; el rayo las deja hasta que termina)
+                    let ln = g.hit - match g.m.v { Verbo::Proyectil => if g.ulti { 0.9 } else if g.i == 2 { 0.55 } else { 0.42 }, Verbo::Rayo => if g.ulti { 0.9 } else { 0.35 }, Verbo::Onda => if g.ulti { 0.9 } else { 0.5 }, _ => 0.3 };
+                    let f1 = sale(vent(gt, ln - 0.35, ln)); let th = gt - ln;
+                    let (cd, ci) = ([0.35, -0.75, -0.1], [-0.95, -0.6, 0.3]);
+                    if th < 0.0 { p.md = mezc(p.md, cd, 0.7, f1); p.mi = mezc(p.mi, ci, 0.8, f1); p.torso -= 0.5 * f1; p.pecho += 0.12 * f1; }
+                    else {
+                        let r = if g.m.v == Verbo::Rayo { 1.0 - suave(vent(gt, g.hit + 0.3, g.hit + 0.8)) } else { (-3.0 * (th - 0.3).max(0.0)).exp() };
+                        let e = sale(th / 0.08);
+                        p.md = mezc(p.md, mz(cd, [-0.12, 0.05, 1.0], e), 0.75 + 0.25 * e, r); p.mi = mezc(p.mi, mz(ci, [-0.12, 0.1, 1.0], e), 0.8 + 0.2 * e, r);
+                        p.torso += (-0.5 * (1.0 - e) + 0.12 * e) * r; p.pecho += 0.22 * e * r; p.abrir = p.abrir.max(0.4 * r);
+                    }
+                }
+            }
+        } else if !matches!(g.m.v, Verbo::Escudo | Verbo::Curar) {
+            // (el que recibe: se cubre justo antes y después sale despedido con los brazos y una pierna al aire)
+            let th = gt - g.hit;
+            if g.m.v == Verbo::Vortice && gt > g.vs && th < 0.0 { let f = suave(vent(gt, g.vs, g.vs + 0.4)); let s = (gt * 9.0).sin();
+                p.md = mezc(p.md, [0.7, 0.5 + 0.3 * s, -0.2], 0.95, f); p.mi = mezc(p.mi, [0.7, 0.5 - 0.3 * s, -0.2], 0.95, f); p.pie = ([0.1, -0.7, 0.4 + 0.3 * s], 0.75, 0.6 * f); }
+            else if th < 0.0 { let f = suave(vent(gt, g.hit - 0.35, g.hit - 0.08)); p.md = mezc(p.md, [-0.7, 0.32, 0.6], 0.6, f); p.mi = mezc(p.mi, [-0.7, 0.45, 0.55], 0.6, f); p.pecho += 0.12 * f; }
+            else { let r = ((-4.0 * th).exp() * (1.0 - (-30.0 * th).exp()) * 1.5).min(1.0) * g.k.sqrt().clamp(0.6, 1.2).min(1.0);
+                p.md = mezc(p.md, [0.6, 0.7, -0.5], 0.95, r); p.mi = mezc(p.mi, [0.65, 0.55, -0.45], 0.95, r);
+                p.pecho -= 0.5 * r; p.torso += 0.25 * r * (th * 18.0).sin(); p.pie = ([0.05, -0.7, 0.45], 0.75, 0.7 * r); }
+        }
+    }
+    // (caído: los brazos abiertos y flojos; el que ganó festeja con el puño arriba y la otra mano en la cintura)
+    if ko > 0.0 { let f = sale(ko); p.md = mezc(p.md, [0.95, 0.2, 0.0], 0.95, f); p.mi = mezc(p.mi, [0.95, 0.1, 0.1], 0.95, f); p.pecho *= 1.0 - f; p.torso *= 1.0 - f; p.pie.2 *= 1.0 - f; p.abrir *= 1.0 - f; }
+    if let Some((gane, tf)) = fin { if gane == mio && vivo { let s = (tf * 5.0).sin().abs(); let f = suave(tf / 0.4);
+        p.md = mezc(p.md, [0.12, 1.0, 0.1], 0.6 + 0.38 * s, f); p.mi = mezc(p.mi, [0.65, -0.9, -0.25], 0.6, f); p.pecho = -0.15 * f; p.torso = 0.0; p.pie.2 = 0.0; } }
+    p
+}
+/// pone la pose sobre la animación recién hecha (en el espacio del personaje: x a la izquierda, z adelante); devuelve
+/// cuánto hay que bajar el cuerpo para que las piernas abiertas sigan en el piso
+fn posar_jb(pj: &mut personaje::Personaje, p: &PoseJb) -> f32 {
+    use super::jugabilidad::{girar_mundo, ik2, pos_de};
+    let up = [0.0, 1.0, 0.0]; let x = [1.0, 0.0, 0.0];
+    if p.torso.abs() > 1e-3 { girar_mundo(pj, pj.indice("Spine1"), up, p.torso * 0.55); girar_mundo(pj, pj.indice("Spine2"), up, p.torso * 0.45); }
+    if p.pecho.abs() > 1e-3 { girar_mundo(pj, pj.indice("Spine1"), x, p.pecho * 0.5); girar_mundo(pj, pj.indice("Spine2"), x, p.pecho * 0.5); }
+    pj.rehacer_matrices();
+    let cadena = |pj: &personaje::Personaje, n: [&str; 3]| -> Option<([Option<usize>; 3], V3, V3, f32)> {
+        let (a, b, c) = (pj.indice(n[0])?, pj.indice(n[1])?, pj.indice(n[2])?);
+        let (pa, pb, pc) = (pos_de(&pj.mundo(a)), pos_de(&pj.mundo(b)), pos_de(&pj.mundo(c)));
+        Some(([Some(a), Some(b), Some(c)], pa, pc, lg(sb(pb, pa)) + lg(sb(pc, pb))))
+    };
+    // (las piernas: abiertas, con las rodillas dobladas, y la patada del pie derecho)
+    let mut baja = 0.0;
+    if p.abrir > 0.01 || p.pie.2 > 0.01 {
+        let ll = cadena(pj, ["RightUpLeg", "RightLeg", "RightFoot"]).map(|c| c.3).unwrap_or(0.9);
+        baja = 0.09 * ll * sat(p.abrir);
+        for der in [true, false] {
+            let Some((ix, h, cur, largo)) = cadena(pj, if der { ["RightUpLeg", "RightLeg", "RightFoot"] } else { ["LeftUpLeg", "LeftLeg", "LeftFoot"] }) else { continue };
+            let lado = if der { -1.0 } else { 1.0 };
+            let mut t = [cur[0] + lado * 0.16 * largo * sat(p.abrir), cur[1] + baja, cur[2]];
+            if der && p.pie.2 > 0.01 { let (d, r, w) = p.pie; let pt = ad(h, ml(nm([-d[0], d[1], d[2]]), largo * r)); t = mz(t, pt, sat(w)); }
+            ik2(pj, ix[0], ix[1], ix[2], t, [0.0, 0.0, 1.0], None);
+        }
+    }
+    // (los brazos: hombro + dirección · largo del brazo · alcance, desde donde los dejó la animación)
+    for der in [true, false] {
+        let (d, r, w) = if der { p.md } else { p.mi }; if w <= 0.01 { continue; }
+        let Some((ix, h, cur, largo)) = cadena(pj, if der { ["RightArm", "RightForeArm", "RightHand"] } else { ["LeftArm", "LeftForeArm", "LeftHand"] }) else { continue };
+        let t = ad(h, ml(nm([if der { -d[0] } else { d[0] }, d[1], d[2]]), largo * r));
+        ik2(pj, ix[0], ix[1], ix[2], mz(cur, t, w.min(1.0)), if der { [-1.0, -0.7, -0.35] } else { [1.0, -0.7, -0.35] }, None);
+    }
+    pj.rehacer_matrices();
+    baja
+}

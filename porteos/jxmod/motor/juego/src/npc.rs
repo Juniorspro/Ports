@@ -368,6 +368,10 @@ impl Npc {
     pub fn en_pie(&self) -> bool { self.vivo && self.rag.is_none() }
     /// la matriz de la raíz del cuerpo en el último cuadro animado (de pie; tirado es la identidad: el muñeco está en el mundo)
     pub fn base(&self) -> M4 { if self.rag.is_some() { m4::id() } else { self.base_ult } }
+    /// (la pelea de JBuddys) la matriz del cuerpo puesta a mano después de animar: inclinado, aplastado, escalado
+    pub fn poner_base(&mut self, b: M4) { self.base_ult = b; }
+    /// ¿se animó en este cuadro? (las poses a mano van encima de la animación recién hecha)
+    pub fn animado(&self) -> bool { self.visible && self.dt_junto == 0.0 && self.rag.is_none() }
     fn propio(&self) -> &[u32] { self.cuerpo.as_slice() }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

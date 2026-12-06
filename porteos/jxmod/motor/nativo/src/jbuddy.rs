@@ -118,6 +118,8 @@ pub struct Jb {
     /// radio y alto), los que se están leyendo y los ya pedidos (con su alto)
     rem: std::collections::HashMap<String, JbRemoto>, rem_mod: std::collections::HashMap<String, (Vec<(i64, u32, u32, i64)>, f32, f32)>,
     rem_trab: std::collections::HashMap<String, Arc<Mutex<Option<Result<(Vec<u8>, f32, f32), String>>>>>, rem_alto: std::collections::HashMap<String, f32>,
+    /// (la pelea) los humanoides que se están importando como personaje y los que no se pudieron
+    pk_trab: std::collections::HashMap<String, Arc<Mutex<Option<Result<(String, f32), String>>>>>, pk_falla: std::collections::HashSet<String>,
     /// el modelo del objeto empaquetado (para volver a armarlo cuando un mapa nuevo vacía la placa) y si hay que hacerlo
     pack_o: Option<Arc<Vec<u8>>>, rearmar: bool,
     /// la voz propia de cada frase (la del servidor, la misma de la app): las que ya llegaron (muestras y Hz), lo que deja el
@@ -623,6 +625,38 @@ impl Juego {
         if !CATALOGO.iter().any(|c| c.3.contains(&archivo)) { return None; }
         if let Some(m) = self.jb.rem_mod.get(archivo) { return Some(m.clone()); }
         if !self.jb.rem_alto.contains_key(archivo) { self.jb.rem_alto.insert(archivo.to_string(), alto.clamp(0.4, 2.0)); self.jb_remoto_leer(archivo); }
+        None
+    }
+    /// el paquete del personaje importado de un humanoide del catálogo (el cuerpo con esqueleto para pelear): el mío ya lo
+    /// tiene; los demás se importan del GLB bajado, en otro hilo y una vez (queda anotado en indice.json)
+    pub(crate) fn jb_pk_fallo(&self, archivo: &str) -> bool { self.jb.pk_falla.contains(archivo) }
+    pub(crate) fn jb_pk_pelea(&mut self, archivo: &str) -> Option<(String, f32)> {
+        if self.jb.archivo == archivo { if let Some(h) = &self.jb.humano { return Some((h.clone(), self.jb.alto.max(0.3))); } }
+        let (pdir, d) = (self.pji_dir()?, self.jb_dir()?);
+        let leer = |d: &Path| -> Value { serde_json::from_str(&std::fs::read_to_string(d.join("indice.json")).unwrap_or_default()).unwrap_or(Value::Null) };
+        let ind = leer(&d);
+        if let Some(pk) = ind[archivo]["id"].as_str().filter(|pk| pdir.join(format!("{pk}.pk")).exists()) { return Some((pk.to_string(), ind[archivo]["alto"].as_f64().unwrap_or(1.7).max(0.3) as f32)); }
+        if let Some(r) = self.jb.pk_trab.get(archivo).cloned() {
+            let h = r.lock().ok().and_then(|mut g| g.take())?; self.jb.pk_trab.remove(archivo);
+            match h {
+                Ok((id, alto)) => { let mut ind = leer(&d); if !ind.is_object() { ind = json!({}); } ind[archivo] = json!({ "id": id, "alto": alto }); escribir_atomico(&d.join("indice.json"), ind.to_string().as_bytes()); return Some((id, alto)); }
+                Err(_) => { self.jb.pk_falla.insert(archivo.to_string()); return None; }
+            }
+        }
+        if self.jb.pk_falla.contains(archivo) { return None; }
+        let glb = d.join(format!("{archivo}.glb")); if !std::fs::metadata(&glb).map(|m| m.len() > 1000).unwrap_or(false) { return None; }
+        let r = Arc::new(Mutex::new(None)); self.jb.pk_trab.insert(archivo.to_string(), r.clone());
+        std::thread::spawn(move || {
+            let h = (|| -> Result<(String, f32), String> {
+                let (meta, pack) = crate::comun::gmod_juego::pj_importar::importar(&glb)?;
+                let u = accesorio::desempacar(&pack)?; let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+                for i in 0..u.pos.len() / 3 { lo = lo.min(u.pos[i * 3 + 1]); hi = hi.max(u.pos[i * 3 + 1]); }
+                let _ = std::fs::create_dir_all(&pdir);
+                if !escribir_atomico(&pdir.join(format!("{}.pk", meta.id)), &pack) { return Err("no se pudo guardar".into()); }
+                Ok((meta.id, (hi - lo).max(0.3)))
+            })();
+            if let Ok(mut g) = r.lock() { *g = Some(h); }
+        });
         None
     }
     /// (pruebas) poner como mío un JBuddy del catálogo sin código: id y fase (0 a 2)
