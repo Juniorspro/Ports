@@ -34,7 +34,10 @@ const faseDeSuma = (n) => (n >= MEJORAS_FASE3 ? 3 : n >= MEJORAS_FASE2 ? 2 : 1);
 let BETA = TEST; // sólo en las pruebas (y con el link del dueño): todos los juegos abiertos; en el público se destraban con el nivel
 // el link del dueño (?dueno=CLAVE): todo desbloqueado y fuera de Rezona; la clave no está en ningún lado, sólo su hash
 let DUENO = false; const DUENO_HASH = '1953dc5d1b7f4a205fb999ef9114a5e9ad6132f1c223d135dcdb1ca570944772';
-async function esDueno() { const k = Q.get('dueno'); if (!k || !(window.crypto && crypto.subtle)) return false; try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('') === DUENO_HASH; } catch { return false; } }
+// (o el código secreto del dueño —Ajustes → Código secreto—: letras y números, sin guiones; queda guardado en este aparato)
+const DUENO_HASH2 = 'f557c6751a3bf89d02d38944c18750e1201a4d511510001b04ba67170462916b';
+async function claveDueno(k) { if (!k || !(window.crypto && crypto.subtle)) return false; try { if (await sha256hex(k) === DUENO_HASH) return true; return await sha256hex(String(k).toUpperCase().replace(/[^A-Z0-9]/g, '')) === DUENO_HASH2; } catch { return false; } }
+async function esDueno() { let g = null; try { g = localStorage.getItem('jb_dueno'); } catch { /* sin almacenamiento */ } return (await claveDueno(Q.get('dueno'))) || (await claveDueno(g)); }
 const nivelDeSuma = (n) => Math.floor(n / 6) + 1; // (viejo: el nivel salía de las habilidades; sólo para pasar la XP de los estados guardados)
 // Nivel del JBuddy por experiencia (XP): se gana cuidándolo, jugando, con tareas y regalos. Aparte de la fase (que sube con habilidades).
 const NIVEL_MAX = 30;
@@ -2614,6 +2617,30 @@ async function incubarOtro() {
   cambio(); pintarAlbum();
   await nuevoHuevo(elegirHuevo());
 }
+/* ====================== el menú del dueño (sólo con el link o el código secreto) ====================== */
+async function menuDueno() {
+  const OP = ['Elegir JBuddy', 'Fase 1', 'Fase 2', 'Fase 3', 'Elegir nivel', 'Nivel y habilidades al máximo', '+10.000 de cada moneda', 'Todos los adornos', 'Toda la casa (paredes, pisos y muebles)', 'Galería completa (los ' + MASCOTAS.length + ')', 'Llenar comida, alegría, energía y limpieza', 'Cerrar'];
+  const ponerFase = async (f) => { const v = f === 1 ? 0 : f === 2 ? 1 : 6; for (const [k] of HABS) S.habilidades[k] = Math.max(f === 3 ? S.habilidades[k] : 0, v); if (f < 3) for (const [k] of HABS) S.habilidades[k] = v;
+    if (S.mascota) S.mascota.fase = faseDeSuma(sumaHab(S.habilidades)); cambio(); pintarHUD(); await aparecerPet(); };
+  for (;;) {
+    const e = entrada(); const nv = nivelActual();
+    const r = await modal(`<div class="estrella-grande">${ic('corona')}</div><h3>Menú de dueño</h3><p>${e ? esc(e.nombre) + ' · ' : ''}Nv ${nv} · Fase ${e ? e.fase : 1}</p>`, OP.map((t, i) => ({ t, cls: i === OP.length - 1 ? '' : i === 0 ? 'limon' : 'lila' })), { cerrarFuera: true });
+    const i = r && typeof r.i === 'number' ? r.i : -1; if (i < 0 || i === OP.length - 1) return;
+    if (i === 0) {
+      const lista = MASCOTAS.filter((m) => !m.oculto);
+      const q = await modal('<h3>Elegí tu JBuddy</h3>', [...lista.map((m) => ({ t: m.nombre, cls: S.mascota && S.mascota.id === m.id ? 'limon' : '' })), { t: 'Volver' }], { cerrarFuera: true });
+      const m = lista[q && q.i]; if (!m) continue;
+      S.mascota = { id: m.id, nombre: m.nombre, fase: faseDeSuma(sumaHab(S.habilidades)) }; cambio(); irTab('casa', true); pintarHUD(); await aparecerPet(); toast(m.nombre + ' es tu JBuddy');
+    } else if (i <= 3) { await ponerFase(i); toast('Fase ' + i); }
+    else if (i === 4) { const n = parseInt(prompt('Nivel (1 a ' + NIVEL_MAX + ')', String(nv)), 10); if (n >= 1) { S.xp = xpTotal(clamp(n, 1, NIVEL_MAX)); cambio(); pintarHUD(); toast('Nivel ' + nivelActual()); } }
+    else if (i === 5) { S.xp = xpTotal(NIVEL_MAX); for (const [k] of HABS) S.habilidades[k] = TOPE_HAB; if (S.mascota) S.mascota.fase = 3; cambio(); pintarHUD(); await aparecerPet(); toast('Al máximo'); }
+    else if (i === 6) { for (const k of ['plata', 'oro', 'rayos', 'rayos_premium']) S[k] = (S[k] | 0) + 10000; cambio(); pintarHUD(); sfx('moneda'); toast('+10.000 de cada moneda'); }
+    else if (i === 7) { S.adornos.tiene = [...new Set([...S.adornos.tiene, ...Object.keys(ADORNOS)])]; cambio(); toast('Todos los adornos'); }
+    else if (i === 8) { S.casa.tengo = [...new Set([...S.casa.tengo, ...Object.keys(PAREDES).map((k) => 'pared_' + k), ...Object.keys(PISOS).map((k) => 'piso_' + k), ...Object.keys(DECO)])]; S.casa.off = []; aplicarDeco(); cambio(); toast('Toda la casa'); }
+    else if (i === 9) { const ya = new Set([S.mascota && S.mascota.id, ...(S.coleccion || []).map((c) => c.id)]); for (const m of MASCOTAS) if (!ya.has(m.id)) S.coleccion.push({ id: m.id, nombre: m.nombre, hab: Object.fromEntries(HABS.map(([k]) => [k, TOPE_HAB])) }); cambio(); toast('Galería completa'); }
+    else if (i === 10) { Object.assign(S.stats, { hambre: 100, alegria: 100, energia: 100, limpieza: 100 }); cambio(); pintarHUD(); toast('¡Feliz y llenito!'); }
+  }
+}
 /* ====================== foto del JBuddy para Discord (/cap del bot JBuddyX) ====================== */
 let capPend = null;
 const capturarGL = () => new Promise((res) => { capPend = res; setTimeout(() => { if (capPend === res) { capPend = null; res(null); } }, 1500); });
@@ -2696,6 +2723,8 @@ function pintarAjustes() {
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Vincular con JXMod</b><div class="codigo" id="codigoJX"></div><div style="text-align:center"><button class="btn cielo chico" data-act="copiar">${ic('copiar')}Copiar código</button></div>
     <p class="pasos"><b>Abrí JXMod</b>, entrá a <b>JBuddys</b> y poné este código. Así tu JBuddy te sigue a todos lados.<br><span id="codigoNota" style="color:var(--rosa-d)"></span></p></div>`;
   h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div>${TEST || DUENO ? `<div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div><div class="fila"><div class="ic" style="background:#ffe0e0;color:#e5484d">${ic('repetir')}</div><div class="tx">Reiniciar juego<small>Empezá de cero: intro, cinemática y un huevo nuevo</small></div><button class="btn rojo chico" data-act="reiniciar">Reiniciar</button></div>` : ''}</div>`;
+  h += DUENO ? `<div class="card"><div class="fila"><div class="ic" style="background:#ffe7a8;color:#c98a00">${ic('corona')}</div><div class="tx">Menú de dueño<small>Todos los JBuddys, nivel, fase, monedas, adornos y la casa entera</small></div><button class="btn limon chico" data-act="modMenu">Abrir</button></div><div class="fila"><div class="ic" style="background:#eee;color:#888">${ic('repetir')}</div><div class="tx">Salir del modo dueño<small>Vuelve a tu cuenta normal</small></div><button class="btn chico" data-act="salirDueno">Salir</button></div></div>`
+    : `<div class="card"><div class="fila"><div class="ic" style="background:#eee;color:#777">${ic('candado')}</div><div class="tx">Código secreto</div></div><div style="display:flex;gap:8px;margin-top:8px"><input id="codSecreto" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXX-XXXX-XXXX" style="flex:1;min-width:0;font:700 16px var(--f-cuerpo);padding:10px 12px;border-radius:14px;border:2px solid #e4dcf0;text-transform:uppercase"><button class="btn lila chico" data-act="codSecreto">Usar</button></div></div>`;
   h += `<div class="card"><div class="fila"><div class="ic" style="background:#fff1c9;color:#e0a100">${ic('estrella')}</div><div class="tx">Créditos<small>Personajes, música, modelos y licencias</small></div><button class="btn limon chico" data-act="creditos">Ver</button></div></div>`;
   h += `<p style="text-align:center;font-size:12px;color:var(--tinta2);margin:14px 0 4px">JBuddys v2</p>`;
   p.innerHTML = h; p.scrollTop = sc;
@@ -2719,6 +2748,11 @@ function verCreditos() {
   modal(`<h3>Créditos</h3><div class="cred-lista">${h}</div>`, [{ t: 'Cerrar', cls: 'cielo' }], { cerrarFuera: true });
 }
 const ajusteAcc = {
+  codSecreto: async () => { const el = $('#codSecreto'); const k = el ? el.value.trim() : ''; if (!k) return;
+    if (await claveDueno(k)) { try { localStorage.setItem('jb_dueno', k); } catch { /* nada */ } sfx('moneda'); toast('Modo dueño activado'); setTimeout(() => location.reload(), 700); }
+    else { sfx('no'); toast('Ese código no existe', true); } },
+  salirDueno: () => { try { localStorage.removeItem('jb_dueno'); } catch { /* nada */ } const u = new URL(location.href); u.searchParams.delete('dueno'); location.href = u.href; },
+  modMenu: () => { if (DUENO) menuDueno(); },
   salirCuenta: () => salirCuenta(),
   creditos: () => verCreditos(),
   tMusica: () => { S.ajustes.musica = !S.ajustes.musica; actualizarMusica(); cambio(); pintarAjustes(); },
