@@ -63,7 +63,7 @@ pub struct Pelea {
     nums: Vec<(V3, String, [f32; 4], f32, bool)>,
     flash: f32, marco: f32, marco_c: V3, vacio: f32, lineas: f32, cinta: f32, tinte: Option<(V3, f32)>, pausa: f32,
     titulo: Option<(String, String, V3, f32, bool)>,
-    cam: V3, mira: V3, cam_ok: bool, toma: u8, part_antes: Option<f32>,
+    cam: V3, mira: V3, cam_ok: bool, toma: u8, part_antes: Option<f32>, secuela: bool,
 }
 
 // ———————————————————————— cuentas chicas ————————————————————————
@@ -681,6 +681,10 @@ impl Juego {
             else { self.jbp.espera += dt; if self.jbp.espera > 45.0 { self.jbp.fin = Some((true, 0.0)); self.jbp.b.vida = 0.0; self.avisar("El otro no jugó: ¡ganaste!".into()); } }
         }
         if let Some(f) = &mut self.jbp.fin { f.1 += dt; if f.1 > 9.0 { self.jbp_salir(); return; } }
+        // (la segunda ola: recién cuando terminan la pausa y los cuadros de impacto, así no los tapa el destello)
+        if self.jbp.secuela && self.jbp.pausa <= 0.0 && self.jbp.marco <= 0.0 { self.jbp.secuela = false;
+            if let Some(g) = self.jbp.g.clone() { let e = self.jbp_escena(g.mio); let fd = [e.pd[0], self.jbp.piso + 0.03, e.pd[2]];
+                self.ef.prioridad = true; fx_secuela(&mut self.ef, e.d, fd, g.m.col(), g.m.col2(), g.k); self.ef.prioridad = false; self.jbp.flash = if g.ulti { 0.55 } else { 0.25 }; } }
         self.jbp_poses(dt);
         // (lo de la pantalla)
         let p = &mut self.jbp;
@@ -701,12 +705,13 @@ impl Juego {
             de.vida = (de.vida - g.d).max(0.0); if de.escudo { de.escudo = false; }
             if g.cura > 0.0 { at.vida = (at.vida + g.cura).min(VIDA); }
             if g.m.v == Verbo::Escudo { at.escudo = true; } }
+        self.jbp.secuela = g.ulti || g.i == 2;
         let up = ad(e.d, [0.0, e.alto_d * 0.55, 0.0]);
         self.jbp.nums.push((up, format!("{:.0}", g.d), if g.cr { [1.0, 0.86, 0.2, 1.0] } else { [1.0, 1.0, 1.0, 1.0] }, 0.0, g.cr));
         if g.cura > 0.0 { self.jbp.nums.push((ad(e.a, [0.0, e.alto_a * 0.55, 0.0]), format!("+{:.0}", g.cura), [0.45, 1.0, 0.5, 1.0], -0.15, false)); }
         let (c1, c2) = (g.m.col(), g.m.col2());
-        if g.ulti { self.jbp.marco = 0.2; self.jbp.marco_c = c1; self.jbp.pausa = 0.24; self.temblor = self.temblor.max(3.2); self.jbp.flash = 0.6; self.jbp_son("GrenadeExplode", 1.0, 0.85, e.d); }
-        else if g.i == 2 { self.jbp.marco = 0.05; self.jbp.marco_c = c1; self.jbp.pausa = 0.14; self.temblor = self.temblor.max(1.6); self.jbp.flash = 0.25; self.jbp_son("CB_Impact1", 1.0, 0.9, e.d); }
+        if g.ulti { self.jbp.marco = 0.2; self.jbp.marco_c = c1; self.jbp.pausa = 0.24; self.temblor = self.temblor.max(3.2); self.jbp_son("GrenadeExplode", 1.0, 0.85, e.d); }
+        else if g.i == 2 { self.jbp.marco = 0.05; self.jbp.marco_c = c1; self.jbp.pausa = 0.14; self.temblor = self.temblor.max(1.6); self.jbp_son("CB_Impact1", 1.0, 0.9, e.d); }
         else { self.jbp.pausa = 0.09; self.temblor = self.temblor.max(0.8); let tn = 1.0 + 0.1 * self.ef.azar() as f32; self.jbp_son("CB_Impact", 0.9, tn, e.d); }
         let _ = c2;
     }
@@ -724,7 +729,7 @@ impl Juego {
                     if g.ulti && gt < 1.85 { let f = suave(vent(gt, 0.1, 0.8)); alza += 0.35 * f; apl += 0.05 * (gt * 22.0).sin() * f; giro += 0.25 * (gt * 2.0).sin() * f; }
                     match g.m.v {
                         Verbo::Golpe | Verbo::Corte => {
-                            let barr = g.ulti && g.m.v == Verbo::Golpe; let reach = (dist - if g.m.v == Verbo::Corte { 0.55 } else { 0.95 }).max(0.5);
+                            let barr = g.ulti; let reach = (dist - if g.m.v == Verbo::Corte { 0.55 } else { 0.95 }).max(0.5);
                             let (w0, w1) = if barr { (g.hit - 1.6, g.hit - 1.3) } else { (g.hit - 0.55, g.hit - 0.22) };
                             let f1 = sale(vent(gt, w0, w1)); let f2 = entra(vent(gt, w1, w1 + if barr { 0.12 } else { 0.2 })); let f3 = sale(vent(gt, g.hit + 0.2, g.hit + 0.6));
                             av = (-0.3 * f1 * (1.0 - f2) + reach * f2) * (1.0 - f3); apl += -0.15 * f1 * (1.0 - f2) + 0.18 * f2 * (1.0 - f3) * (1.0 - vent(gt, g.hit, g.hit + 0.1));
@@ -906,17 +911,20 @@ impl Juego {
             Verbo::Dominio => {
                 if pasa(g.vs) { self.jbp.tinte = Some((c2, 0.0)); son.push(("GG_Launch2", 1.0, 0.5, ce)); }
                 if t1 > g.vs && t1 < g.hit + 0.3 && (t1 / 0.45).floor() > (t0 / 0.45).floor() { fx_anillo_piso(ef, ce, c1, 7.5, 0.8);
-                    for j in 0..8 { let a = TAU * j as f32 / 8.0 + t1 * 0.3; let p = [ce[0] + a.cos() * 5.5, piso, ce[2] + a.sin() * 5.5]; fx_pilar(ef, p, c1, 6.0, 0.7, 0.6); } }
+                    for j in 0..8 { let a = TAU * j as f32 / 8.0 + t1 * 0.3; let p = [ce[0] + a.cos() * 5.5, piso, ce[2] + a.sin() * 5.5]; fx_pilar(ef, p, c1, 6.0, 0.7, 0.6); }
+                    // (la cúpula: una pared de humo oscuro alrededor, para que la energía resalte aunque el mapa sea claro)
+                    let f = vent(t1, g.vs, g.vs + 0.6); for j in 0..26 { let a = TAU * j as f32 / 26.0 + az(ef, -0.1, 0.1); let r = az(ef, 6.3, 7.2); let h = az(ef, 0.3, 5.5) * f.max(0.3);
+                        let p = [ce[0] + a.cos() * r, piso + h, ce[2] + a.sin() * r]; let v = [-a.cos() * 0.3, az(ef, -0.1, 0.3), -a.sin() * 0.3];
+                        if let Some(q) = ef.particula(p, v, 0.95, 1.7, c4(mz(ml(c2, 0.22), [0.03, 0.0, 0.06], 0.5), 0.88), Te::Humo, 0.35) { q.fr = 0.5; q.suelo = Some(piso); } } }
                 if t1 > g.vs && t1 < g.hit { for _ in 0..4 { let a = az(ef, 0.0, TAU); let r = az(ef, 0.5, 6.0); let p = [ce[0] + a.cos() * r, piso + az(ef, 0.0, 2.5), ce[2] + a.sin() * r]; let v = [0.0, az(ef, 0.3, 1.0), 0.0];
                     if let Some(q) = ef.particula(p, v, 1.2, 0.06, c4(mz(c1, BL, 0.3), 1.0), Te::Chispa, 0.0) { q.modo = 0; q.grav = 0.0; } }
                     let f = vent(t1, g.vs, g.hit - 0.45); if t1 < g.hit - 0.45 { if let Some(q) = ef.particula(ad(e.d, [0.0, 3.5, 0.0]), [0.0; 3], 0.05, 0.2 + 0.9 * f, c4(c1, 0.9), Te::Chispa, 0.0) { q.modo = 0; } } }
                 if pasa(g.hit - 0.45) { fx_cometa(ef, ad(e.d, [0.0, 3.5, 0.0]), e.d, 0.45, c1, 0.9); }
-                if pasa(g.hit) { ef.explosion(e.d, 0.9, None); fx_estallido(ef, e.d, c1, c2, k * 1.2); fx_anillo_piso(ef, fd, c1, 6.0, 0.8); fx_grietas(ef, fd, c1, 10, 3.0, 1.4); fx_escombros(ef, e.d, piso, 20, 2.0); }
+                if pasa(g.hit) { ef.explosion(e.d, 0.55, None); fx_estallido(ef, e.d, c1, c2, k * 1.2); fx_anillo_piso(ef, fd, c1, 6.0, 0.8); fx_grietas(ef, fd, c1, 10, 3.0, 1.4); fx_escombros(ef, e.d, piso, 20, 2.0); }
             }
         }
         self.ef.prioridad = true;
         // (la segunda ola, justo cuando terminan la pausa y los cuadros de impacto: lo que queda flotando)
-        if (g.ulti || g.i == 2) && pasa(g.hit + 0.02) { fx_secuela(&mut self.ef, e.d, fd, c1, c2, k); }
         if temblor > 0.0 { self.temblor = self.temblor.max(temblor.min(2.5)); }
         self.ef.prioridad = false;
         for (n, v, t, p) in son { self.jbp_son(n, v, t, p); }
@@ -940,7 +948,7 @@ impl Juego {
             }
             (Verbo::Golpe | Verbo::Corte, Prop::Bate | Prop::Pico | Prop::Llave | Prop::Espada) => {
                 if gt > g.vs && gt < g.hit + 0.45 {
-                    let sw = if g.ulti && g.m.v == Verbo::Golpe { let f = vent(gt, g.hit - 1.3, g.hit); 1.9 * (f * 30.0).cos() } else { let f = vent(gt, g.hit - 0.18, g.hit + 0.04); 1.9 - 3.8 * sale(f) };
+                    let sw = if g.ulti { let f = vent(gt, g.hit - 1.05, g.hit); 1.9 * (f * if g.m.v == Verbo::Corte { 9.4 } else { 30.0 }).cos() } else { let f = vent(gt, g.hit - 0.18, g.hit + 0.04); 1.9 - 3.8 * sale(f) };
                     let sube = 1.0 - vent(gt, g.hit - 0.4, g.hit - 0.18); let q = q_mul(qd, q_mul(q_eje(ARR, sw), q_eje([1.0, 0.0, 0.0], -0.2 - 0.9 * sube)));
                     let pos = ad(ad(e.a, ml(e.lat, 0.3 + e.alto_a * 0.15)), [0.0, 0.05, 0.0]); let s = s0 * pop(g.vs) * (1.0 - vent(gt, g.hit + 0.3, g.hit + 0.45));
                     let s = if pi == 9 { s * 1.6 } else { s }; v.push((pi, pos, q, s));
@@ -1090,8 +1098,8 @@ impl Juego {
             let (fondo, rayo) = match k % 3 { 0 => ([1.0, 1.0, 1.0, 1.0], [0.0, 0.0, 0.0, 1.0]), 1 => ([0.0, 0.0, 0.0, 1.0], [1.0, 1.0, 1.0, 1.0]), _ => (c4(col, 1.0), [0.0, 0.0, 0.0, 1.0]) };
             l.rect(u, 0.0, 0.0, wf, hf, fondo);
             let (sx, sy) = g.and_then(|g| { let e = self.jbp_escena(g.mio); self.jb_a_pantalla(e.d, wf, hf) }).map(|(x, y, _)| (x.clamp(0.0, wf), y.clamp(0.0, hf))).unwrap_or((wf * 0.5, hf * 0.5));
-            for i in 0..28u32 { let a = hsh(i + k * 31) * TAU; let r1 = hf * (0.45 + 1.0 * hsh(i + 7 + k * 13)); let w = 0.025 + 0.06 * hsh(i + 3 + k * 5);
-                l.tri(u, [(sx + a.cos() * hf * 0.04, sy + a.sin() * hf * 0.04), (sx + (a - w).cos() * r1, sy + (a - w).sin() * r1), (sx + (a + w).cos() * r1, sy + (a + w).sin() * r1)], [rayo, rayo, c4([rayo[0], rayo[1], rayo[2]], 0.0)]); }
+            for i in 0..30u32 { let a = hsh(i + k * 31) * TAU; let r1 = hf * (0.5 + 1.1 * hsh(i + 7 + k * 13)); let w = 0.012 + 0.04 * hsh(i + 3 + k * 5);
+                l.tri(u, [(sx + a.cos() * hf * 0.04, sy + a.sin() * hf * 0.04), (sx + (a - w).cos() * r1, sy + (a - w).sin() * r1), (sx + (a + w).cos() * r1, sy + (a + w).sin() * r1)], [rayo, rayo, rayo]); }
             l.disco(u, sx, sy, hf * 0.1, rayo);
         }
         if p.flash > 0.0 { l.rect(u, 0.0, 0.0, wf, hf, [1.0, 1.0, 1.0, p.flash.min(1.0)]); }

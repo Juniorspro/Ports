@@ -95,9 +95,10 @@ fn main() {
         for id in pr[0].split(',') { let id = id.trim(); for fase in 0..3usize {
             j.jbp_prueba(id, fase, &rival, 1); j.dt_fijo = Some(0.05); for _ in 0..400 { paso(&mut j, &mut m); if j.jbp_listo() { break; } }
             let mut k = 0;
-            for lugar in 0..4usize {
+            let solo_ulti = std::env::var_os("JXM_JBP_SOLO_ULTI").is_some();
+            for lugar in (if solo_ulti { 3 } else { 0 })..4usize {
                 j.jbp_prueba(id, fase, &rival, 1); j.dt_fijo = Some(0.05); for _ in 0..3 { paso(&mut j, &mut m); } j.jbp_forzar(true, lugar);
-                let ts: &[f32] = match lugar { 3 => &[1.0, 3.9, 4.72], 2 => &[1.45], _ => &[0.9] };
+                let ts: &[f32] = match lugar { 3 if solo_ulti => &[0.4, 1.1, 1.66, 2.4, 3.4, 4.1, 4.45, 4.75], 3 => &[1.0, 3.9, 4.72], 2 => &[1.45], _ => &[0.9] };
                 let mut tt = 0.0f32;
                 for &x in ts { while tt + 1e-4 < x { let d = if x - tt > 0.12 { 0.05 } else { 1.0 / 30.0 }; j.dt_fijo = Some(d); paso(&mut j, &mut m); tt += d; }
                     guardar(&mut m, w, h, &format!("{pre}{id}_{fase}_{k}.png")); k += 1; }
