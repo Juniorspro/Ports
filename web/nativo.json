@@ -1,9 +1,9 @@
 {
- "codigo": 26120617,
- "version": "4.0.4",
+ "codigo": 26120620,
+ "version": "4.0.5",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99229895,
- "sha256": "bcf70e6eaf9ffa6978f551848c7bf32c86d4e94fb22f1f36b04a025b0ebc3ffc",
- "notas_es": "Peleas de JBuddys con el cuerpo animado: los humanoides mueven brazos, piernas y torso en piñas, patadas, tajos, tiros y ultis; se cubren y salen despedidos al recibir. Primer plano de la ulti con el cuerpo entero.",
- "notas_en": "JBuddy battles with animated bodies: humanoids move arms, legs and torso in punches, kicks, slashes, shots and ultimates; they block and get knocked back when hit. Ultimate close-up shows the full body."
+ "tam": 99242183,
+ "sha256": "276a9e6bea06972b9407a59623c9a36436fec26d6877ac713869d02b1a6e185f",
+ "notas_es": "Estilo gráfico Vaciló (2.5D, colores fuertes, sin sombras realistas; se cambia en Ajustes). Deslizamiento de CoD de verdad (también caminando). La tele se ve dentro del mundo y suena según la distancia. Ves el JBuddy de los demás. Tocá a tu JBuddy: menú con Cariño, Callarlo y Cuidarlo en Rezona; levanta los brazos cuando te acercás. Reflejos sólo en Definitivo, sin árboles en los caminos, sin armas en el lobby y aviso del chat de voz.",
+ "notas_en": "Vaciló graphics style (2.5D, bold colors, no realistic shadows; toggle in Settings). Real CoD slide (also while walking). The TV plays inside the world with distance-based volume. You can see other players' JBuddy. Tap your JBuddy: menu with Cuddle, Mute and Care on Rezona; it raises its arms when you come close. Reflections only on Ultimate, no trees on paths, no weapons in the lobby and voice chat status."
 }
