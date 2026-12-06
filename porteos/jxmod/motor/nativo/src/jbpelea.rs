@@ -12,6 +12,7 @@
 //! «jbpm» un ataque (lugar, daño, crítico) y «jbpx» rendirse; todo dirigido con «para».
 use super::jbpelea_movs::{self as mv, Mov, Prop, Verbo};
 use super::jbuddy::CATALOGO;
+use super::jbvfx::{self as vx, Forma as Fo};
 use super::*;
 use jxjuego::efectos::{Efectos, Tipo as Te};
 use jxmotor::escena::ItemDin;
@@ -134,27 +135,36 @@ fn partir(l: &Letras, tam: f32, s: &str, ancho: f32) -> Vec<String> {
 // ———————————————————————— los efectos (partículas) ————————————————————————
 fn az(ef: &mut Efectos, a: f32, b: f32) -> f32 { a + (b - a) * ef.azar() as f32 }
 fn esf_az(ef: &mut Efectos) -> V3 { for _ in 0..12 { let v = [az(ef, -1.0, 1.0), az(ef, -1.0, 1.0), az(ef, -1.0, 1.0)]; let l = lg(v); if l > 0.05 && l <= 1.0 { return ml(v, 1.0 / l); } } ARR }
-/// el estallido de un golpe: destello blanco, el del color, un aro, rayos estirados y estrellitas que caen
+/// el estallido de un golpe (skill game-vfx, nativo/vfx/golpe_jbuddy.json): las formas dibujadas (jbvfx: la estrella de
+/// púas, la esfera y dos anillos), chispas chicas estiradas por la velocidad y unas pocas estrellitas que caen. Nada de
+/// resplandores grandes de partículas: se veían como un rectángulo blanco borroso que tapaba a los dos
 fn fx_estallido(ef: &mut Efectos, p: V3, c1: V3, c2: V3, k: f32) {
-    // (los resplandores crecen con la raíz de la fuerza: grandes se meterían en el piso y quedarían cortados)
     let r = k.sqrt();
-    if let Some(q) = ef.particula(p, [0.0; 3], 0.12, 0.35 * r, [1.0; 4], Te::Chispa, 1.2) { q.modo = 0; }
-    if let Some(q) = ef.particula(p, [0.0; 3], 0.24, 0.5 * r, c4(c1, 0.85), Te::Chispa, 0.5) { q.modo = 0; }
-    if let Some(q) = ef.particula(p, [0.0; 3], 0.32, 0.25 * r, c4(c2, 1.0), Te::Chispa, 8.0) { q.modo = 0; q.tile = 3.0; q.suave = true; }
-    let n = (12.0 * k).min(40.0) as usize;
+    // (las formas: la estrella de púas del color con el centro blanco, la esfera que revienta y dos anillos torcidos)
+    let qa = vx::q_arriba(esf_az(ef));
+    vx::pon(Fo::Puas, c1, p, qa, [0.3 * r; 3], [1.0 * r; 3], 0.17, 0.0, 0, 0);
+    vx::pon(Fo::Puas, BL, p, qa, [0.2 * r; 3], [0.55 * r; 3], 0.13, 0.0, 0, 0);
+    vx::pon(Fo::Esfera, c2, p, qa, [0.15 * r; 3], [0.75 * r; 3], 0.2, 0.0, 0, 1);
+    for _ in 0..2 { let q = vx::q_arriba(esf_az(ef)); let e1 = [1.5 * r, 1.0, 1.5 * r];
+        vx::pon(Fo::Anillo, c1, p, q, [0.3 * r, 1.0, 0.3 * r], e1, 0.26, 0.0, 0, 0); vx::pon(Fo::AnilloC, BL, p, q, [0.3 * r, 1.0, 0.3 * r], e1, 0.2, 0.0, 0, 0); }
+    let n = (10.0 * k).min(30.0) as usize;
     for i in 0..n {
-        let d = esf_az(ef); let s = az(ef, 7.0, 16.0) * k.sqrt(); let vida = az(ef, 0.14, 0.3); let c = if i % 3 == 0 { BL } else { c2 };
-        if let Some(q) = ef.particula(p, ml(d, s), vida, 0.045 * k.sqrt(), c4(c, 1.0), Te::Chispa, 0.0) { q.fr = 6.0; q.grav = 0.15; }
+        let d = esf_az(ef); let s = az(ef, 8.0, 18.0) * r; let vida = az(ef, 0.12, 0.26); let c = if i % 4 == 0 { BL } else { mz(c1, BL, 0.25) };
+        if let Some(q) = ef.particula(p, ml(d, s), vida, 0.035 * r, c4(c, 1.0), Te::Chispa, -0.5) { q.fr = 5.0; q.grav = 0.2; }
     }
-    for _ in 0..(5.0 * k).min(16.0) as usize {
-        let d = esf_az(ef); let s = az(ef, 1.5, 3.5) * k.sqrt(); let vida = az(ef, 0.6, 1.0); let v = ad(ml(d, s), [0.0, 2.0, 0.0]);
-        if let Some(q) = ef.particula(p, v, vida, 0.07 * k.sqrt(), c4(mz(c2, BL, 0.5), 1.0), Te::Chispa, 0.0) { q.modo = 0; q.grav = 0.7; q.fr = 1.5; }
+    for _ in 0..(4.0 * k).min(10.0) as usize {
+        let d = esf_az(ef); let s = az(ef, 1.5, 3.5) * r; let vida = az(ef, 0.5, 0.9); let v = ad(ml(d, s), [0.0, 2.0, 0.0]);
+        if let Some(q) = ef.particula(p, v, vida, 0.06 * r, c4(mz(c2, BL, 0.5), 1.0), Te::Chispa, -0.6) { q.modo = 0; q.grav = 0.7; q.fr = 1.5; }
     }
-    ef.luz_temporal(p, 4.0 + 3.0 * k, ml(c1, 5.0), 0.25);
+    ef.luz_temporal(p, 2.5 + 1.5 * k, ml(c1, 2.2), 0.18);
 }
 /// un corte de pincel: un arco de dos tonos que se dibuja de punta a punta (afuera el claro, adentro el del color)
 #[allow(clippy::too_many_arguments)]
 fn fx_arco(ef: &mut Efectos, c: V3, u: V3, v: V3, r: f32, a0: f32, a1: f32, c1: V3, c2: V3, ancho: f32) {
+    // (la medialuna dibujada: en el plano del corte, con la punta gruesa adelante y girando con el golpe)
+    { let (v2, b0, b1) = if a1 < a0 { (ml(v, -1.0), -a0, -a1) } else { (v, a0, a1) }; let am = 0.5 * (b0 + b1);
+      let q = q_mul(vx::q_ejes(u, cz(v2, u)), q_eje(ARR, -am)); let e0 = [r * 0.9, 1.0, r * 0.9]; let e1 = [r * 1.1, 1.0, r * 1.1];
+      vx::pon(Fo::Corte, c2, c, q, e0, e1, 0.24, -2.2, 0, 0); vx::pon(Fo::CorteC, BL, c, q, e0, e1, 0.2, -2.2, 0, 0); let _ = c1; }
     let n = 22;
     for i in 0..n {
         let f = i as f32 / (n - 1) as f32; let a = a0 + (a1 - a0) * f; let (ca, sa) = (a.cos(), a.sin());
@@ -166,10 +176,14 @@ fn fx_arco(ef: &mut Efectos, c: V3, u: V3, v: V3, r: f32, a0: f32, a1: f32, c1: 
     }
 }
 fn fx_anillo_piso(ef: &mut Efectos, p: V3, col: V3, r: f32, vida: f32) {
-    if let Some(q) = ef.particula(p, [0.0; 3], vida, r * 0.15, c4(col, 1.0), Te::Chispa, 1.0 / 0.15 - 1.0) { q.modo = 2; q.tile = 3.0; q.suave = true; }
+    { let q = [0.0, 0.0, 0.0, 1.0]; let pp = ad(p, [0.0, 0.04, 0.0]); let (e0, e1) = ([0.15 * r, 1.0, 0.15 * r], [r, 1.0, r]);
+      vx::pon(Fo::Anillo, col, pp, q, e0, e1, vida.min(0.5), 0.0, 0, 0); vx::pon(Fo::AnilloC, BL, pp, q, e0, e1, vida.min(0.4), 0.0, 0, 0); }
 }
 /// grietas que brillan: caminos quebrados de puntos planos en el piso que se prenden desde el centro
 fn fx_grietas(ef: &mut Efectos, p: V3, col: V3, n: usize, largo: f32, k: f32) {
+    // (la corona de púas que sale del piso, se queda un momento y se hunde)
+    { let q = q_eje(ARR, az(ef, 0.0, TAU)); let e = [largo * 0.3, largo * 0.42 * k, largo * 0.3];
+      vx::pon(Fo::Corona, col, p, q, e, e, 0.6, 0.0, 1, 0); vx::pon(Fo::CoronaC, BL, p, q, e, e, 0.5, 0.0, 1, 0); }
     for i in 0..n {
         let mut a = TAU * i as f32 / n as f32 + az(ef, -0.3, 0.3); let mut q0 = p; let pasos = (largo / 0.22) as usize;
         for j in 0..pasos {
@@ -179,6 +193,9 @@ fn fx_grietas(ef: &mut Efectos, p: V3, col: V3, n: usize, largo: f32, k: f32) {
     }
 }
 fn fx_pilar(ef: &mut Efectos, p: V3, col: V3, alto: f32, ancho: f32, vida: f32) {
+    { let q = [0.0, 0.0, 0.0, 1.0]; let d = (vida * 0.85).max(0.2);
+      vx::pon(Fo::Muro, col, p, q, [ancho * 0.25, alto * 0.4, ancho * 0.25], [ancho * 0.5, alto, ancho * 0.5], d, 3.0, 0, 1);
+      vx::pon(Fo::Muro, BL, p, q, [ancho * 0.1, alto * 0.4, ancho * 0.1], [ancho * 0.2, alto, ancho * 0.2], d * 0.8, 3.0, 0, 1); }
     let m = ad(p, [0.0, alto * 0.5, 0.0]);
     for (w, c, a) in [(ancho, col, 0.8), (ancho * 0.4, BL, 1.0)] { if let Some(q) = ef.particula(m, [0.0; 3], vida, w, c4(c, a), Te::Chispa, 0.3) { q.modo = 1; q.sv = Some([0.0, alto, 0.0]); } }
     for _ in 0..12 {
@@ -190,7 +207,7 @@ fn fx_pilar(ef: &mut Efectos, p: V3, col: V3, alto: f32, ancho: f32, vida: f32) 
 fn fx_polvo(ef: &mut Efectos, p: V3, n: usize, k: f32) {
     for _ in 0..n {
         let a = az(ef, 0.0, TAU); let s = az(ef, 1.5, 4.0) * k.sqrt(); let v = [a.cos() * s, az(ef, 0.2, 0.9), a.sin() * s]; let vida = az(ef, 0.7, 1.3);
-        if let Some(q) = ef.particula(ad(p, [0.0, 0.1, 0.0]), v, vida, 0.22 * k.sqrt(), [0.86, 0.82, 0.76, 0.5], Te::Humo, 2.6) { q.fr = 2.6; q.suelo = Some(p[1]); }
+        if let Some(q) = ef.particula(ad(p, [0.0, 0.1, 0.0]), v, vida, 0.18 * k.sqrt(), [0.72, 0.68, 0.62, 0.3], Te::Humo, 2.2) { q.fr = 2.6; q.suelo = Some(p[1]); }
     }
 }
 fn fx_escombros(ef: &mut Efectos, p: V3, piso: f32, n: usize, k: f32) {
@@ -227,7 +244,8 @@ fn fx_espiral(ef: &mut Efectos, pie: V3, col: V3, col2: V3, r: f32, alto: f32, t
     }
 }
 fn fx_aro(ef: &mut Efectos, p: V3, v: V3, col: V3, tam: f32, crece: f32, vida: f32) {
-    if let Some(q) = ef.particula(p, v, vida, tam, c4(col, 0.85), Te::Chispa, crece) { q.modo = 0; q.tile = 3.0; q.grav = 0.0; q.suave = true; }
+    let q = vx::q_arriba(if lg(v) > 0.1 { v } else { esf_az(ef) }); let e1 = [tam * (1.0 + crece * 0.5), 1.0, tam * (1.0 + crece * 0.5)];
+    vx::pon(Fo::Anillo, col, p, q, [tam, 1.0, tam], e1, vida, 0.0, 0, 1); vx::mover_ultima(v);
 }
 fn fx_brillitos(ef: &mut Efectos, c: V3, col: V3, r: f32, n: usize) {
     for _ in 0..n {
@@ -237,13 +255,13 @@ fn fx_brillitos(ef: &mut Efectos, c: V3, col: V3, r: f32, n: usize) {
 }
 /// lo que queda después de un golpe grande: otro estallido, aros, humo, brasas que suben, el aro del piso y la luz
 fn fx_secuela(ef: &mut Efectos, d: V3, fd: V3, c1: V3, c2: V3, k: f32) {
+    { let r = k.sqrt(); let q = vx::q_arriba(esf_az(ef)); vx::pon(Fo::Esfera, c1, d, q, [0.3 * r; 3], [1.1 * r; 3], 0.3, 0.0, 0, 1);
+      vx::pon(Fo::Esfera, BL, d, q, [0.15 * r; 3], [0.6 * r; 3], 0.2, 0.0, 0, 1); }
     fx_estallido(ef, d, c1, c2, k * 0.85);
     for j in 0..3 { fx_aro(ef, d, [0.0; 3], if j == 1 { BL } else { c1 }, 0.35 * k.sqrt(), 7.0 + 4.0 * j as f32, 0.45 + 0.15 * j as f32); }
-    for _ in 0..(8.0 * k) as usize { let o = ml(esf_az(ef), 0.4 * k.sqrt()); let v = [o[0] * 2.0, az(ef, 0.3, 1.2), o[2] * 2.0]; let vida = az(ef, 1.1, 1.9);
-        if let Some(q) = ef.particula(ad(d, o), v, vida, 0.35 * k.sqrt(), [0.78, 0.74, 0.82, 0.45], Te::Humo, 2.4) { q.fr = 1.5; q.suelo = Some(fd[1]); } }
     for _ in 0..(14.0 * k) as usize { let o = ml(esf_az(ef), 0.6 * k.sqrt()); let v = [o[0], az(ef, 0.6, 2.0), o[2]]; let vida = az(ef, 1.0, 1.8);
         if let Some(q) = ef.particula(ad(d, o), v, vida, 0.05, c4(mz(c1, BL, 0.45), 1.0), Te::Chispa, 0.0) { q.modo = 0; q.grav = -0.05; q.fr = 0.8; } }
-    fx_anillo_piso(ef, fd, c1, 2.4 * k.sqrt(), 0.9); ef.luz_temporal(d, 6.0 + 2.0 * k, ml(c1, 6.0), 0.6);
+    fx_anillo_piso(ef, fd, c1, 2.4 * k.sqrt(), 0.9); ef.luz_temporal(d, 4.0 + 1.5 * k, ml(c1, 2.5), 0.5);
 }
 /// algo que cae brillando de `desde` a `hasta` en `vida` segundos (cometas, el orbe del dominio)
 fn fx_cometa(ef: &mut Efectos, desde: V3, hasta: V3, vida: f32, col: V3, tam: f32) {
@@ -516,7 +534,7 @@ impl Juego {
         self.jbp_quitar_cuerpos();
         if let Some(c) = self.jbp.antes.take() { self.camara = c; }
         if let Some(pa) = self.jbp.part_antes.take() { self.ef.part = pa; }
-        self.jbp.on = false; self.jbp.g = None; self.jbp.cola = None; self.jbp.tinte = None; self.jbp.cinta = 0.0; self.jbp.nums.clear();
+        vx::limpiar(); self.jbp.on = false; self.jbp.g = None; self.jbp.cola = None; self.jbp.tinte = None; self.jbp.cinta = 0.0; self.jbp.nums.clear();
     }
     /// (pruebas) una pelea contra un bot, con mi JBuddy puesto sin código
     pub fn jbp_prueba(&mut self, yo: &str, fy: usize, el: &str, fe: usize) {
@@ -661,7 +679,8 @@ impl Juego {
         if !self.jbp.on { self.jbp_cerca(); return; }
         if !self.jbp.bot && !self.en_red.en_sala() { self.jbp_salir(); return; }
         if !self.jbp.props_ok { self.jbp.props_ok = true; self.jbp.props = vec![None; N_GEO];
-            for i in 1..N_GEO { if let Some(d) = geo(i) { self.jbp.props[i] = unsafe { accesorio::armar_escena(m, &d, ID_PROP - 1000 * i as i64, "jbp") }; } } }
+            for i in 1..N_GEO { if let Some(d) = geo(i) { self.jbp.props[i] = unsafe { accesorio::armar_escena(m, &d, ID_PROP - 1000 * i as i64, "jbp") }; } }
+            unsafe { vx::subir(m); } }
         // (los modelos de los dos: se piden hasta que estén)
         for k in 0..2 { let (a, al, falta) = { let l = if k == 0 { &self.jbp.a } else { &self.jbp.b }; (l.archivo.clone(), l.alto, l.modelo.is_none()) };
             if falta { if let Some(md) = self.jb_modelo_pelea(&a, al) { if k == 0 { self.jbp.a.modelo = Some(md); } else { self.jbp.b.modelo = Some(md); } } } }
@@ -679,6 +698,7 @@ impl Juego {
         if self.ef.part < 1.0 { self.jbp.part_antes.get_or_insert(self.ef.part); self.ef.part = 1.0; }
         // (el ataque que está pasando: con la pausa del impacto)
         let dtg = if self.jbp.pausa > 0.0 { self.jbp.pausa -= dt; dt * 0.06 } else { dt };
+        vx::paso(dtg);
         if let Some(t0) = self.jbp.g.as_ref().map(|g| g.t) {
             let t1 = t0 + dtg; if let Some(g) = self.jbp.g.as_mut() { g.t = t1; }
             self.jbp_fx(t0, t1);
@@ -698,7 +718,7 @@ impl Juego {
         // (la segunda ola: recién cuando terminan la pausa y los cuadros de impacto, así no los tapa el destello)
         if self.jbp.secuela && self.jbp.pausa <= 0.0 && self.jbp.marco <= 0.0 { self.jbp.secuela = false;
             if let Some(g) = self.jbp.g.clone() { let e = self.jbp_escena(g.mio); let fd = [e.pd[0], self.jbp.piso + 0.03, e.pd[2]];
-                self.ef.prioridad = true; fx_secuela(&mut self.ef, e.d, fd, g.m.col(), g.m.col2(), g.k); self.ef.prioridad = false; self.jbp.flash = if g.ulti { 0.55 } else { 0.25 }; } }
+                self.ef.prioridad = true; fx_secuela(&mut self.ef, e.d, fd, g.m.col(), g.m.col2(), g.k); self.ef.prioridad = false; self.jbp.flash = if g.ulti { 0.3 } else { 0.1 }; } }
         self.jbp_poses(dt);
         // (lo de la pantalla)
         let p = &mut self.jbp;
@@ -961,14 +981,17 @@ impl Juego {
                     if g.ulti { for j in 0..3 { fx_aro(ef, e.d, [0.0; 3], if j == 1 { BL } else { c1 }, 0.4, 10.0 + 4.0 * j as f32, 0.55 + 0.15 * j as f32); } fx_escombros(ef, ad(fd, [0.0, 0.3, 0.0]), piso, 16, 2.0); } }
             }
             Verbo::Vortice => {
-                if pasa(g.vs) { fx_anillo_piso(ef, fd, c1, 2.0 * k.sqrt(), 1.0); son.push(("TG_Fire1", 0.6, 1.3, e.d)); }
+                if pasa(g.vs) { fx_anillo_piso(ef, fd, c1, 2.0 * k.sqrt(), 1.0); son.push(("TG_Fire1", 0.6, 1.3, e.d));
+                    let (q, r) = ([0.0, 0.0, 0.0, 1.0], k.sqrt()); let d = (g.hit - g.vs).max(0.3);
+                    vx::pon(Fo::Tornado, c1, fd, q, [0.3 * r, 0.5 * r, 0.3 * r], [1.1 * r, 2.4 * r, 1.1 * r], d, 9.0, 0, 0);
+                    vx::pon(Fo::Tornado, c2, fd, q_eje(ARR, PI), [0.2 * r, 0.4 * r, 0.2 * r], [0.8 * r, 2.0 * r, 0.8 * r], d, 12.0, 0, 1); }
                 if t1 > g.vs && t1 < g.hit { fx_espiral(ef, fd, c1, c2, 1.0 * k.sqrt(), 2.2 * k.sqrt(), t1, (4.0 * k) as usize); if g.ulti && ef.azar() < 0.4 { fx_escombros(ef, ad(fd, [0.0, 0.2, 0.0]), piso, 1, 1.0); } }
                 if pasa(g.hit) { fx_estallido(ef, e.d, c1, c2, k); fx_anillo_piso(ef, fd, c2, 2.5 * k.sqrt(), 0.5); }
             }
             Verbo::Explosion => {
                 if t1 > g.vs && t1 < g.hit { let f = vent(t1, g.vs, g.hit); if let Some(q) = ef.particula(e.d, [0.0; 3], 0.05, (0.15 + 0.5 * f) * k.sqrt(), c4(c1, 0.35 + 0.4 * f), Te::Chispa, 0.0) { q.modo = 0; }
                     let pulso = ((t1 * 4.0).floor() - (t0 * 4.0).floor()) >= 1.0; if pulso { fx_anillo_piso(ef, fd, c1, 1.2 * k.sqrt(), 0.3); } }
-                if pasa(g.hit) { ef.explosion(e.d, 0.35 * k, None); fx_estallido(ef, e.d, c1, c2, k); fx_anillo_piso(ef, fd, c2, 3.0 * k.sqrt(), 0.7); fx_escombros(ef, e.d, piso, (10.0 * k) as usize, k); temblor += k; son.push(("GrenadeExplode", 0.9, 1.0, e.d)); }
+                if pasa(g.hit) { { let q = vx::q_arriba(esf_az(ef)); vx::pon(Fo::Esfera, c1, e.d, q, [0.3; 3], [0.9 * k; 3], 0.32, 0.0, 0, 0); vx::pon(Fo::Esfera, BL, e.d, q, [0.2; 3], [0.9 * k * 0.55; 3], 0.22, 0.0, 0, 0); vx::pon(Fo::Puas, c2, e.d, q, [0.4; 3], [0.9 * k * 1.3; 3], 0.2, 0.0, 0, 0); } fx_estallido(ef, e.d, c1, c2, k); fx_anillo_piso(ef, fd, c2, 3.0 * k.sqrt(), 0.7); fx_escombros(ef, e.d, piso, (10.0 * k) as usize, k); temblor += k; son.push(("GrenadeExplode", 0.9, 1.0, e.d)); }
             }
             Verbo::Curar => {
                 if t1 > g.vs && t1 < g.hit + 0.3 { fx_brillitos(ef, e.a, c1, 0.7, 2); }
@@ -993,12 +1016,12 @@ impl Juego {
                     // (la cúpula: una pared de humo oscuro alrededor, para que la energía resalte aunque el mapa sea claro)
                     let f = vent(t1, g.vs, g.vs + 0.6); for j in 0..26 { let a = TAU * j as f32 / 26.0 + az(ef, -0.1, 0.1); let r = az(ef, 6.3, 7.2); let h = az(ef, 0.3, 5.5) * f.max(0.3);
                         let p = [ce[0] + a.cos() * r, piso + h, ce[2] + a.sin() * r]; let v = [-a.cos() * 0.3, az(ef, -0.1, 0.3), -a.sin() * 0.3];
-                        if let Some(q) = ef.particula(p, v, 0.95, 1.7, c4(mz(ml(c2, 0.22), [0.03, 0.0, 0.06], 0.5), 0.88), Te::Humo, 0.35) { q.fr = 0.5; q.suelo = Some(piso); } } }
+                        if let Some(q) = ef.particula(p, v, 0.95, 1.7, c4(mz(ml(c2, 0.4), [0.05, 0.0, 0.1], 0.35), 0.72), Te::Humo, 0.35) { q.fr = 0.5; q.suelo = Some(piso); } } }
                 if t1 > g.vs && t1 < g.hit { for _ in 0..4 { let a = az(ef, 0.0, TAU); let r = az(ef, 0.5, 6.0); let p = [ce[0] + a.cos() * r, piso + az(ef, 0.0, 2.5), ce[2] + a.sin() * r]; let v = [0.0, az(ef, 0.3, 1.0), 0.0];
                     if let Some(q) = ef.particula(p, v, 1.2, 0.06, c4(mz(c1, BL, 0.3), 1.0), Te::Chispa, 0.0) { q.modo = 0; q.grav = 0.0; } }
                     let f = vent(t1, g.vs, g.hit - 0.45); if t1 < g.hit - 0.45 { if let Some(q) = ef.particula(ad(e.d, [0.0, 3.5, 0.0]), [0.0; 3], 0.05, 0.2 + 0.9 * f, c4(c1, 0.9), Te::Chispa, 0.0) { q.modo = 0; } } }
                 if pasa(g.hit - 0.45) { fx_cometa(ef, ad(e.d, [0.0, 3.5, 0.0]), e.d, 0.45, c1, 0.9); }
-                if pasa(g.hit) { ef.explosion(e.d, 0.55, None); fx_estallido(ef, e.d, c1, c2, k * 1.2); fx_anillo_piso(ef, fd, c1, 6.0, 0.8); fx_grietas(ef, fd, c1, 10, 3.0, 1.4); fx_escombros(ef, e.d, piso, 20, 2.0); }
+                if pasa(g.hit) { { let q = vx::q_arriba(esf_az(ef)); vx::pon(Fo::Esfera, c1, e.d, q, [0.3; 3], [2.2; 3], 0.32, 0.0, 0, 0); vx::pon(Fo::Esfera, BL, e.d, q, [0.2; 3], [2.2 * 0.55; 3], 0.22, 0.0, 0, 0); vx::pon(Fo::Puas, c2, e.d, q, [0.4; 3], [2.2 * 1.3; 3], 0.2, 0.0, 0, 0); } fx_estallido(ef, e.d, c1, c2, k * 1.2); fx_anillo_piso(ef, fd, c1, 6.0, 0.8); fx_grietas(ef, fd, c1, 10, 3.0, 1.4); fx_escombros(ef, e.d, piso, 20, 2.0); }
             }
         }
         self.ef.prioridad = true;
@@ -1100,6 +1123,7 @@ impl Juego {
     }
     pub(super) fn jbp_items(&self, items: &mut Vec<ItemDin>) {
         let p = &self.jbp; if !p.on { return; }
+        vx::items(items);
         let e3 = [p.eje[0], 0.0, p.eje[1]];
         for (k, (l, d)) in [(&p.a, e3), (&p.b, ml(e3, -1.0))].into_iter().enumerate() {
             // (el humanoide espera un rato su cuerpo con esqueleto —mientras dura la intro— para no cambiar de golpe)

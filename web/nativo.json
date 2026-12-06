@@ -1,9 +1,9 @@
 {
- "codigo": 26120620,
- "version": "4.0.5",
+ "codigo": 26120621,
+ "version": "4.0.6",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99242183,
- "sha256": "276a9e6bea06972b9407a59623c9a36436fec26d6877ac713869d02b1a6e185f",
- "notas_es": "Estilo gráfico Vaciló (2.5D, colores fuertes, sin sombras realistas; se cambia en Ajustes). Deslizamiento de CoD de verdad (también caminando). La tele se ve dentro del mundo y suena según la distancia. Ves el JBuddy de los demás. Tocá a tu JBuddy: menú con Cariño, Callarlo y Cuidarlo en Rezona; levanta los brazos cuando te acercás. Reflejos sólo en Definitivo, sin árboles en los caminos, sin armas en el lobby y aviso del chat de voz.",
- "notas_en": "Vaciló graphics style (2.5D, bold colors, no realistic shadows; toggle in Settings). Real CoD slide (also while walking). The TV plays inside the world with distance-based volume. You can see other players' JBuddy. Tap your JBuddy: menu with Cuddle, Mute and Care on Rezona; it raises its arms when you come close. Reflections only on Ultimate, no trees on paths, no weapons in the lobby and voice chat status."
+ "tam": 99262663,
+ "sha256": "07e9de6458655c19189652465f7303078ea908a50e3b2d23c35216f427198d97",
+ "notas_es": "Peleas de JBuddys con efectos nuevos estilo anime: formas dibujadas de colores llenos (estrellas de púas, medialunas de corte, coronas de púas que salen del piso, anillos, tornados y columnas) a 24 cuadros. Sin resplandores borrosos ni el rectángulo blanco en los golpes. Los JBuddys ya no se ven jorobados: conservan su cuerpo original. Se sacó el estilo gráfico Vaciló.",
+ "notas_en": "JBuddy battles with new anime-style effects: hand-drawn solid shapes (spike stars, slash crescents, ground spike crowns, rings, tornadoes and pillars) at 24 fps. No more blurry glows or the white rectangle on hits. JBuddys no longer look hunched: they keep their original body. The Vaciló graphics style was removed."
 }

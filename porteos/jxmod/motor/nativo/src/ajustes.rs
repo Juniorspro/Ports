@@ -109,7 +109,7 @@ pub struct Ajustes {
     pub sens_ads: u32, pub giro: u8, pub sens_giro: u32, pub inv_y: bool,
 }
 impl Default for Ajustes {
-    fn default() -> Self { Ajustes { m9k: true, calidad: 4, res: 0, sombras: true, ao: true, reflejo: true, retoque: true, vacilo: true, sens: 12, fov: 70, fps: true, vol: 80, ambiente: true, espacial: true, voces: true, voz_jb: true, npc_max: 24, sin_ui: false, quien: true, ruleta: true, mun_lim: false, fps_max: 0, taa: true, cielo: 0, manos_cam: false, vr_brazos: 150, simple: false, dist: 100, hora: 12.0, ciclo: false, auto: true, medido: None, hud: 80, pal: 100, hud_pos: String::new(), tut: false, cont: false, dinamica: true, apuntar_mantener: false, turbo: true, idioma: None, musica: true, menus: 80, navidad: true, sens_ads: 70, giro: 0, sens_giro: 100, inv_y: false } }
+    fn default() -> Self { Ajustes { m9k: true, calidad: 4, res: 0, sombras: true, ao: true, reflejo: true, retoque: true, vacilo: false, sens: 12, fov: 70, fps: true, vol: 80, ambiente: true, espacial: true, voces: true, voz_jb: true, npc_max: 24, sin_ui: false, quien: true, ruleta: true, mun_lim: false, fps_max: 0, taa: true, cielo: 0, manos_cam: false, vr_brazos: 150, simple: false, dist: 100, hora: 12.0, ciclo: false, auto: true, medido: None, hud: 80, pal: 100, hud_pos: String::new(), tut: false, cont: false, dinamica: true, apuntar_mantener: false, turbo: true, idioma: None, musica: true, menus: 80, navidad: true, sens_ads: 70, giro: 0, sens_giro: 100, inv_y: false } }
 }
 
 /// lo que se puede tocar en el menú, un renglón cada uno
@@ -127,7 +127,7 @@ pub const SENS_ADS: [u32; 8] = [30, 40, 50, 60, 70, 85, 100, 120];
 pub const SENS_GIRO: [u32; 8] = [25, 50, 75, 100, 125, 150, 200, 300];
 pub fn claves(pestana: usize) -> &'static [Clave] {
     match pestana {
-        0 => &[Clave::Vacilo, Clave::Calidad, Clave::Res, Clave::Taa, Clave::Dinamica, Clave::Turbo, Clave::FpsMax, Clave::Sombras, Clave::Ao, Clave::Reflejo, Clave::Retoque, Clave::NpcMax, Clave::Dist, Clave::Cielo],
+        0 => &[Clave::Calidad, Clave::Res, Clave::Taa, Clave::Dinamica, Clave::Turbo, Clave::FpsMax, Clave::Sombras, Clave::Ao, Clave::Reflejo, Clave::Retoque, Clave::NpcMax, Clave::Dist, Clave::Cielo],
         1 => &[Clave::Fov, Clave::Fps, Clave::SinUi, Clave::Ruleta, Clave::Logo, Clave::TamMenus, Clave::TamBotones, Clave::TamPalanca, Clave::Botones, Clave::Apuntar, Clave::M9k, Clave::ManosCam, Clave::VrBrazos],
         2 => &[Clave::Sens, Clave::SensAds, Clave::InvY, Clave::Giro, Clave::SensGiro],
         3 => &[Clave::Vol, Clave::MiMusica, Clave::Ambiente, Clave::Espacial, Clave::Voces, Clave::VozJb, Clave::Quien, Clave::Musica],
@@ -159,7 +159,7 @@ impl Ajustes {
                 "calidad2" => if let Some(n) = n { a.calidad = (n as usize).min(PERSONAL) },
                 // («res» era la de la calidad —la ponía cada calidad—: ahora va aparte en «res2»; la de antes queda en Automática)
                 "res2" => if let Some(n) = n { a.res = if n == 0 { 0 } else { n.clamp(10, 100) } },
-                "sombras" => a.sombras = b, "ao" => a.ao = b, "reflejo" => a.reflejo = b, "retoque" => a.retoque = b, "vacilo" => a.vacilo = b,
+                "sombras" => a.sombras = b, "ao" => a.ao = b, "reflejo" => a.reflejo = b, "retoque" => a.retoque = b, "vacilo" => { let _ = b; }
                 "sens" => if let Some(n) = n { a.sens = n.clamp(1, 40) },
                 "fov" => if let Some(n) = n { a.fov = n.clamp(50, 110) },
                 "fps" => a.fps = b, "musica" => a.musica = b, "navidad" => {}, "menus" => if let Some(n) = n { a.menus = n.clamp(50, 120) }, "vol" => if let Some(n) = n { a.vol = n.min(100) }, "ambiente" => a.ambiente = b, "espacial" => a.espacial = b, "voces" => a.voces = b, "vozjb" => a.voz_jb = b, "sinui" => a.sin_ui = b, "quien" => a.quien = b, "ruleta" => a.ruleta = b, "munlim" => a.mun_lim = b, "taa" => a.taa = b, "cielo" => if let Some(n) = n { a.cielo = n.min(2) as u8 }, "manoscam" => a.manos_cam = b, "vrbrazos" => if let Some(n) = n { a.vr_brazos = (n as u32).clamp(100, 220) }, "simple" => a.simple = b, "fpsmax" => if let Some(n) = n { a.fps_max = if FPS_MAX.contains(&n) { n } else { 0 } }, "dist" => if let Some(n) = n { a.dist = if DIST.contains(&n) { n } else { 100 } }, "npcmax" => if let Some(n) = n { a.npc_max = if [0, 24, 50, 100, 200].contains(&(n as usize)) { n as usize } else { 24 } },

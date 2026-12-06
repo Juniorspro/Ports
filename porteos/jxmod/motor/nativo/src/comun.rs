@@ -81,6 +81,7 @@ use herramientas::{Herramientas, Logica, Valor};
 // (JBuddy: la mascota que te sigue, con el código de la web)
 #[path = "jbuddy.rs"] pub mod jbuddy;
 #[path = "jbpelea.rs"] pub mod jbpelea;
+#[path = "jbvfx.rs"] pub mod jbvfx;
 #[path = "jbpelea_movs.rs"] pub mod jbpelea_movs;
 #[path = "jb_voz.rs"] pub mod jb_voz;
 // (el pad de memes: memes.js)

@@ -116,6 +116,9 @@ impl HeroD {
 }
 
 /// las secuencias de un modelo sin esqueleto de Valve, por actividad (calcSecs): quieto, camina, corre, agachado, salta
+/// los huesos del tronco y la cabeza (los nombres de mixamo)
+const TORSO: [&str; 5] = ["Spine", "Spine1", "Spine2", "Neck", "Head"];
+
 #[derive(Clone, Copy, Debug)]
 pub struct Secs { pub quieto: i32, pub camina: i32, pub corre: i32, pub agachado: i32, pub salta: i32 }
 
@@ -198,6 +201,9 @@ pub struct PrepPm {
     pub def: Rc<DefPm>,
     hero: Vec<i32>, alin: Vec<Option<Q>>, esc: HashMap<&'static str, f32>, otra_esc: bool, rest_q: Vec<Q>, k: f32,
     q: Vec<Q>, pw: Vec<V>, s: Vec<f32>, bajar: f32,
+    /// cuánto del giro del Hero toman la columna, el cuello y la cabeza (1; los cabezones —piernas cortas para su alto,
+    /// como los JBuddys—, menos: si no, el balanceo de la espalda del Hero en ellos se ve como una joroba)
+    calma: f32,
     /// el arma en la mano derecha (G.armaD): la mano del Hero, la del modelo y la escala
     pub arma_d: Option<(V, V, f32)>,
     /// lejos (menos del 15 % del alto de la pantalla: sin IK)
@@ -209,7 +215,7 @@ impl PrepPm {
     /// gmpPreparar
     pub fn de(def: Rc<DefPm>, d: &HeroD) -> Option<PrepPm> {
         let n = def.nb + 1;
-        let vacio = |def: Rc<DefPm>| PrepPm { def, hero: vec![], alin: vec![], esc: HashMap::new(), otra_esc: false, rest_q: vec![], k: 1.0, q: vec![[0.0, 0.0, 0.0, 1.0]; n], pw: vec![[0.0; 3]; n], s: vec![1.0; n], bajar: 0.0, arma_d: None, lejos: false, t: 0.0, sec: -1 };
+        let vacio = |def: Rc<DefPm>| PrepPm { def, hero: vec![], alin: vec![], esc: HashMap::new(), otra_esc: false, rest_q: vec![], k: 1.0, q: vec![[0.0, 0.0, 0.0, 1.0]; n], pw: vec![[0.0; 3]; n], s: vec![1.0; n], bajar: 0.0, calma: 1.0, arma_d: None, lejos: false, t: 0.0, sec: -1 };
         if def.secs.is_some() { return Some(vacio(def)); }
         let hips_h = d.h("Hips")?;
         // (los modelos de GMod miran para otro lado que el Hero en reposo: se gira todo el esqueleto para que la línea de la
@@ -224,7 +230,9 @@ impl PrepPm {
         for i in 0..n {
             let Some(m) = def.mix[i].as_deref() else { continue }; let Some(h) = d.h(m) else { continue }; hero[i] = h as i32;
             let Some(pm) = punta_de(m) else { continue }; let (Some(g_t), Some(h_t)) = (def.m(&pm), d.h(&pm)) else { continue };
-            if m == "Hips" { continue; }
+            // (la columna, el cuello y la cabeza no se tuercen para apuntar como los del Hero: conservan la forma del modelo —el
+            // Hero en reposo tiene la espalda y el cuello inclinados para adelante y los modelos derechos quedaban jorobados—)
+            if m == "Hips" || TORSO.contains(&m) { continue; }
             let dg = sub(rest_p[g_t], rest_p[i]); let dh = sub(d.rp[h_t], d.rp[h]);
             if largo(dg) > 1e-4 && largo(dh) > 1e-4 { alin[i] = Some(rot_entre(dg, dh)); }
         }
@@ -239,6 +247,8 @@ impl PrepPm {
         } }
         let otra_esc = ((esc["pLeft"] + esc["pRight"]) / 2.0 - 1.0).abs() > 0.25;
         let mut p = vacio(def.clone()); p.hero = hero; p.alin = alin; p.esc = esc; p.otra_esc = otra_esc; p.rest_q = rest_q; p.k = hips_g / hips_hy;
+        let piernas = (largo3(&def.rest_p, def.m("LeftUpLeg"), def.m("LeftLeg"), def.m("LeftFoot")) + largo3(&def.rest_p, def.m("RightUpLeg"), def.m("RightLeg"), def.m("RightFoot"))) / 2.0;
+        if piernas > 0.0 && piernas / def.alto < 0.36 { p.calma = 0.35; }
         Some(p)
     }
     pub fn propio(&self) -> bool { self.def.secs.is_some() }
@@ -275,7 +285,9 @@ pub fn posar(g: &mut PrepPm, d: &HeroD, hw: &[M4], raiz: &M4, hace: &Hace, mundo
     // (1) los giros de los huesos del esqueleto: (Hero ahora · Hero en reposo⁻¹) · alineación · reposo del .mdl
     for i in 1..=nb {
         let h = g.hero[i]; if h < 0 { continue; } let h = h as usize; let Some(w) = hw.get(h) else { continue };
-        let mut q = qmul(m4quat(w), qconj(d.rw[h])); if let Some(a) = g.alin[i] { q = qmul(q, a); } g.q[i] = qnorm(qmul(q, g.rest_q[i]));
+        let mut q = qmul(m4quat(w), qconj(d.rw[h]));
+        if g.calma < 1.0 && def.mix[i].as_deref().is_some_and(|m| TORSO.contains(&m)) { if q[3] < 0.0 { q = [-q[0], -q[1], -q[2], -q[3]]; } let c = g.calma; q = qnorm([q[0] * c, q[1] * c, q[2] * c, 1.0 - c + q[3] * c]); }
+        if let Some(a) = g.alin[i] { q = qmul(q, a); } g.q[i] = qnorm(qmul(q, g.rest_q[i]));
         g.s[i] = (w[0] * w[0] + w[1] * w[1] + w[2] * w[2]).sqrt() / d.esc[h];
     }
     // (2) los demás giros y todas las posiciones, de la raíz a las puntas

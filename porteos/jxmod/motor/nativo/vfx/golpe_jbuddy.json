@@ -1,0 +1,110 @@
+{
+  "efecto": "golpe_jbuddy",
+  "evento": "un JBuddy le pega al otro en la pelea por turnos (fx_estallido en jbpelea.rs, escala k: liviano 0,7, fuerte 1,1, ulti 1,2+)",
+  "objetivo": "que se lea dónde pegó y qué tan fuerte con formas dibujadas (estilo anime: bordes duros, colores llenos, a 24 cuadros), sin resplandores borrosos ni tapar a los dos",
+  "motor": "JXMod nativo (Rust, OpenGL 3 / OpenGL 2), estilo Vaciló encendido",
+  "fps_objetivo": 60,
+  "duracion_s": 1.0,
+  "fases": [
+    {
+      "id": "anticipacion",
+      "desde_s": 0.0,
+      "hasta_s": 0.25
+    },
+    {
+      "id": "golpe",
+      "desde_s": 0.25,
+      "hasta_s": 0.4
+    },
+    {
+      "id": "resto",
+      "desde_s": 0.4,
+      "hasta_s": 1.0
+    }
+  ],
+  "capas": [
+    {
+      "id": "junta",
+      "fase": "anticipacion",
+      "tipo": "particulas",
+      "mezcla": "aditiva",
+      "particulas": 12,
+      "dibujos": 1
+    },
+    {
+      "id": "puas",
+      "fase": "golpe",
+      "tipo": "malla_puas",
+      "mezcla": "normal",
+      "particulas": 0,
+      "dibujos": 2,
+      "principal": true
+    },
+    {
+      "id": "esfera",
+      "fase": "golpe",
+      "tipo": "malla_esfera",
+      "mezcla": "normal",
+      "particulas": 0,
+      "dibujos": 1
+    },
+    {
+      "id": "anillos",
+      "fase": "golpe",
+      "tipo": "malla_anillo",
+      "mezcla": "normal",
+      "particulas": 0,
+      "dibujos": 4
+    },
+    {
+      "id": "chispas",
+      "fase": "golpe",
+      "tipo": "particulas",
+      "mezcla": "aditiva",
+      "particulas": 30,
+      "dibujos": 1
+    },
+    {
+      "id": "estrellitas",
+      "fase": "resto",
+      "tipo": "particulas",
+      "mezcla": "aditiva",
+      "particulas": 10,
+      "dibujos": 1
+    },
+    {
+      "id": "polvo",
+      "fase": "resto",
+      "tipo": "humo",
+      "mezcla": "normal",
+      "particulas": 10,
+      "dibujos": 1
+    }
+  ],
+  "presupuesto": {
+    "particulas_max": 120,
+    "dibujos_max": 12,
+    "ms_max": 1.5,
+    "difuminado_max_px": 16
+  },
+  "camara": {
+    "temblor_cuadros": 5,
+    "temblor_m": 0.04
+  },
+  "sonido": {
+    "en_golpe": "impacto"
+  },
+  "calidad_baja": {
+    "particulas_factor": 0.5,
+    "sin": [
+      "polvo",
+      "estrellitas"
+    ]
+  },
+  "movimiento_reducido": {
+    "sin": [
+      "temblor"
+    ],
+    "reemplazo": "aro"
+  }
+}
