@@ -37,7 +37,9 @@ let DUENO = false; const DUENO_HASH = '1953dc5d1b7f4a205fb999ef9114a5e9ad6132f1c
 // (o el código secreto del dueño —Ajustes → Código secreto—: letras y números, sin guiones; queda guardado en este aparato)
 const DUENO_HASH2 = 'f557c6751a3bf89d02d38944c18750e1201a4d511510001b04ba67170462916b';
 async function claveDueno(k) { if (!k || !(window.crypto && crypto.subtle)) return false; try { if (await sha256hex(k) === DUENO_HASH) return true; return await sha256hex(String(k).toUpperCase().replace(/[^A-Z0-9]/g, '')) === DUENO_HASH2; } catch { return false; } }
-async function esDueno() { let g = null; try { g = localStorage.getItem('jb_dueno'); } catch { /* sin almacenamiento */ } return (await claveDueno(Q.get('dueno'))) || (await claveDueno(g)); }
+// (DUENO_URL: el link del dueño —partida aparte, sin Google—; el código secreto, en cambio, se queda en tu cuenta y tu partida)
+let DUENO_URL = false;
+async function esDueno() { let g = null; try { g = localStorage.getItem('jb_dueno'); } catch { /* sin almacenamiento */ } DUENO_URL = await claveDueno(Q.get('dueno')); return DUENO_URL || (await claveDueno(g)); }
 const nivelDeSuma = (n) => Math.floor(n / 6) + 1; // (viejo: el nivel salía de las habilidades; sólo para pasar la XP de los estados guardados)
 // Nivel del JBuddy por experiencia (XP): se gana cuidándolo, jugando, con tareas y regalos. Aparte de la fase (que sube con habilidades).
 const NIVEL_MAX = 30;
@@ -2723,7 +2725,7 @@ function pintarAjustes() {
   h += `<div class="card"><b style="font:800 20px var(--f-titulo)">Vincular con JXMod</b><div class="codigo" id="codigoJX"></div><div style="text-align:center"><button class="btn cielo chico" data-act="copiar">${ic('copiar')}Copiar código</button></div>
     <p class="pasos"><b>Abrí JXMod</b>, entrá a <b>JBuddys</b> y poné este código. Así tu JBuddy te sigue a todos lados.<br><span id="codigoNota" style="color:var(--rosa-d)"></span></p></div>`;
   h += `<div class="card"><div class="fila"><div class="ic" style="background:#e6dcff;color:#8f76e0">${ic('repetir')}</div><div class="tx">Ver la intro otra vez<small>Manga y cinemática, sin cambiar tu JBuddy</small></div><button class="btn lila chico" data-act="intro">Ver</button></div>${TEST || DUENO ? `<div class="fila"><div class="ic" style="background:#dcf1ff;color:#4ba8e6">${ic('album')}</div><div class="tx">Ver todos los JBuddys<small>Los ${MASCOTAS.length} en sus 3 fases, probá sus animaciones</small></div><button class="btn cielo chico" data-act="visor">Abrir</button></div><div class="fila"><div class="ic" style="background:#ffe0e0;color:#e5484d">${ic('repetir')}</div><div class="tx">Reiniciar juego<small>Empezá de cero: intro, cinemática y un huevo nuevo</small></div><button class="btn rojo chico" data-act="reiniciar">Reiniciar</button></div>` : ''}</div>`;
-  h += DUENO ? `<div class="card"><div class="fila"><div class="ic" style="background:#ffe7a8;color:#c98a00">${ic('corona')}</div><div class="tx">Menú de dueño<small>Todos los JBuddys, nivel, fase, monedas, adornos y la casa entera</small></div><button class="btn limon chico" data-act="modMenu">Abrir</button></div><div class="fila"><div class="ic" style="background:#eee;color:#888">${ic('repetir')}</div><div class="tx">Salir del modo dueño<small>Vuelve a tu cuenta normal</small></div><button class="btn chico" data-act="salirDueno">Salir</button></div></div>`
+  h += DUENO ? `<div class="card"><div class="fila"><div class="ic" style="background:#ffe7a8;color:#c98a00">${ic('corona')}</div><div class="tx">Menú de dueño<small>Todos los JBuddys, nivel, fase, monedas, adornos y la casa entera</small></div><button class="btn limon chico" data-act="modMenu">Abrir</button></div><div class="fila"><div class="ic" style="background:#eee;color:#888">${ic('repetir')}</div><div class="tx">Salir del modo dueño<small>Se apaga el menú (lo que cambiaste queda)</small></div><button class="btn chico" data-act="salirDueno">Salir</button></div></div>`
     : `<div class="card"><div class="fila"><div class="ic" style="background:#eee;color:#777">${ic('candado')}</div><div class="tx">Código secreto</div></div><div style="display:flex;gap:8px;margin-top:8px"><input id="codSecreto" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="XXXX-XXXX-XXXX" style="flex:1;min-width:0;font:700 16px var(--f-cuerpo);padding:10px 12px;border-radius:14px;border:2px solid #e4dcf0;text-transform:uppercase"><button class="btn lila chico" data-act="codSecreto">Usar</button></div></div>`;
   h += `<div class="card"><div class="fila"><div class="ic" style="background:#fff1c9;color:#e0a100">${ic('estrella')}</div><div class="tx">Créditos<small>Personajes, música, modelos y licencias</small></div><button class="btn limon chico" data-act="creditos">Ver</button></div></div>`;
   h += `<p style="text-align:center;font-size:12px;color:var(--tinta2);margin:14px 0 4px">JBuddys v2</p>`;
@@ -2749,9 +2751,13 @@ function verCreditos() {
 }
 const ajusteAcc = {
   codSecreto: async () => { const el = $('#codSecreto'); const k = el ? el.value.trim() : ''; if (!k) return;
-    if (await claveDueno(k)) { try { localStorage.setItem('jb_dueno', k); } catch { /* nada */ } sfx('moneda'); toast('Modo dueño activado'); setTimeout(() => location.reload(), 700); }
+    try { el.blur(); window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } catch { /* nada */ }
+    // (sin recargar la página: adentro de Rezona recargar perdía el modo y mostraba «se juega en Rezona»)
+    if (await claveDueno(k)) { try { localStorage.setItem('jb_dueno', k); } catch { /* nada */ } S.ajustes.dueno = k; DUENO = true; BETA = true; cambio(); sfx('moneda'); toast('Modo dueño activado'); pintarAjustes(); setTimeout(() => menuDueno(), 500); }
     else { sfx('no'); toast('Ese código no existe', true); } },
-  salirDueno: () => { try { localStorage.removeItem('jb_dueno'); } catch { /* nada */ } const u = new URL(location.href); u.searchParams.delete('dueno'); location.href = u.href; },
+  salirDueno: () => { try { localStorage.removeItem('jb_dueno'); } catch { /* nada */ } delete S.ajustes.dueno; cambio();
+    if (DUENO_URL) { const u = new URL(location.href); u.searchParams.delete('dueno'); location.href = u.href; return; }
+    DUENO = false; BETA = TEST; toast('Saliste del modo dueño'); pintarAjustes(); },
   modMenu: () => { if (DUENO) menuDueno(); },
   salirCuenta: () => salirCuenta(),
   creditos: () => verCreditos(),
@@ -3147,10 +3153,12 @@ async function main() {
     if (!enRezona()) { bloqueoFuera(); ocultarSplash(); return; }
     const c = cuentaGuardada();
     if (c) { S = cargarLocal(); if (!S || !S.mascota) { const r = await restaurarDelServidor(); if (r) S = r; } if (S) S.cuenta = { codigo: c.codigo, token: c.token }; }
-    else if (Q.get('sl') === '1' || DUENO) { S = cargarLocal(); if (!S) { const r = await restaurarDelServidor(); if (r) S = r; } }   // (sin login: la cuenta anónima de este aparato)
+    else if (Q.get('sl') === '1' || DUENO_URL) { S = cargarLocal(); if (!S) { const r = await restaurarDelServidor(); if (r) S = r; } }   // (sin login: la cuenta anónima de este aparato)
     else { const g = await entrarGoogle(); S = partidaDe(g); if (!S) { S = estadoNuevo(); S.cuenta = { codigo: g.codigo, token: g.token }; } guardar(); programarSync(); }
   }
   if (!S) S = estadoNuevo();
+  // (el código secreto guardado en la partida: vale en cualquier aparato y aunque el navegador no guarde nada adentro de Rezona)
+  if (!DUENO && S.ajustes && S.ajustes.dueno && await claveDueno(S.ajustes.dueno)) { DUENO = true; BETA = true; }
   S.stats.t = S.stats.t || Date.now();
   actualizarMusica(); actualizarVoz();
   // precarga real (carga.js): GLB de las 3 fases de tu mascota (o la fase 1 + cine.js si es la primera vez); quedan en THREE.Cache y cargarPet no los vuelve a bajar
