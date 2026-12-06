@@ -59,3 +59,4 @@ En la app están todos juntos en Ajustes → Créditos (ventana con grupos que s
 - `traidor/mod/Soldier.glb` y `traidor/mod/Xbot.glb`: modelos de ejemplo de three.js (personajes y animaciones de Mixamo), MIT.
 - `traidor/lob/`: el lobby de JXMod exportado (nuestro). Fuentes en `traidor/f/`: Anton, Bebas Neue, Lilita One e Inter (OFL).
 - La canción no está en el repo: se elige en el celu al renderizar.
+- `sprites/vick.png` (+ `vick.json`): Vick, el JBuddy en 2.5D — 24 sprites (8 direcciones, caminata de frente y de espaldas, poses) generados con Rezona Lab (propios), recortados y armados en atlas con una herramienta propia. Personaje inspirado en el vestuario de los videos de Vick Vaciló (homenaje de fan, uso personal).
