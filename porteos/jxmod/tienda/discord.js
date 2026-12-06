@@ -72,7 +72,7 @@ function embedJxmod(v, titulo) {
   const notas = corto(String(v.notas_es || '').replace(/\r/g, ''), 1500);
   return { title: titulo || `JXMod ${v.version}`, description: notas || 'Versión nueva de JXMod.', color: VIOLETA,
     fields: [{ name: 'Celular (APK)', value: v.apk ? `[Bajar JXMod ${v.version}](${v.apk})` : '—', inline: true },
-      { name: 'Navegador', value: v.web ? `[Jugar en la web](${v.web}) · pedí el código a los admins` : '—', inline: true }],
+      { name: 'Página', value: v.web ? `[Descargar desde la web](${v.web})` : '—', inline: true }],
     footer: { text: 'JXApps · si ya lo tenés instalado, se actualiza solo' } };
 }
 function embedStickerazo(a, titulo) {
