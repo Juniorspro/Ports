@@ -14,6 +14,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 /// el servidor de los JBuddys
+#[path = "jbsprite.rs"] mod jbsprite;
+pub use jbsprite::es_sprite;
 const URL_JB: &str = "https://rezobox-tienda.holasoyjuniors365.workers.dev/jb/";
 /// los ids de lo que se sube al motor (mallas base−i, materiales base−300−i, texturas base−500−i)
 const ID_JB: i64 = -8_000_000;
@@ -129,6 +131,8 @@ pub struct Jb {
     /// hilo que las baja, las pedidas, y para qué JBuddy ya se pidieron todas sus frases
     voces: std::collections::HashMap<String, Arc<(Vec<f32>, u32)>>, voz_buzon: Arc<Mutex<Vec<(String, Option<(Vec<f32>, u32)>)>>>,
     voz_pedidas: std::collections::HashSet<String>, voz_pre: String,
+    /// el JBuddy de láminas (Vick; jbsprite.rs) y (pruebas) una cámara fija: dónde y hacia dónde mira
+    pub spr: Option<Box<jbsprite::Spr>>, pub cam_prueba: Option<([f32; 3], [f32; 3])>,
 }
 
 /// el JBuddy de otro jugador: su archivo, si se ve, la matriz, la fase del saltito y para dónde mira
@@ -242,10 +246,11 @@ impl Juego {
     fn jb_quitar(&mut self) {
         if let Some(id) = self.jb.npc.take() { self.npcs.quitar(id, &mut self.fis); }
         self.jb.listo = false; self.jb.activa = false; self.jb.humano = None; self.jb.trabajo_h = None; self.jb.trabajo_o = None; self.jb.partes.clear(); self.jb.pack_o = None; self.jb.puesto = false;
-        self.jb.dice = None; self.jb.id.clear(); self.jb.regalo = None; self.jb_voz_parar();
+        self.jb.dice = None; self.jb.id.clear(); self.jb.regalo = None; self.jb.spr = None; self.jb_voz_parar();
     }
     /// lo que llegó del servidor: la info (jb:info:CÓDIGO) o un GLB (jb:glb:ARCHIVO)
     pub(crate) fn jb_llego(&mut self, c: &str, r: Result<Vec<u8>, String>) {
+        if let Some(x) = c.strip_prefix("spr:") { self.spr_llego(x, r); return; }
         if c == "rank" {
             if let Some(v) = r.ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()) {
                 self.jb.rank = v["top"].as_array().map(|a| a.iter().take(10).map(|x| (x["n"].as_str().unwrap_or("JBuddy").chars().take(18).collect(), x["m"].as_str().unwrap_or("").to_string(), x["nv"].as_u64().unwrap_or(1) as u32, x["v"].as_u64().unwrap_or(0) as u32, x["p"].as_u64().unwrap_or(0) as u32)).collect()).unwrap_or_default();
@@ -273,6 +278,7 @@ impl Juego {
             if nuevo { self.jb.codigo = cod.to_string(); self.jb.tentativa.clear(); self.jb_guardar(); }
                         let Some(act) = v["activa"].as_str() else { self.avisar("Tu JBuddy todavía no tiene mascota activa".into()); return };
             let (fase, nivel) = v["mascotas"].as_array().and_then(|a| a.iter().find(|x| x["id"].as_str() == Some(act))).map(|x| (x["fase"].as_u64().unwrap_or(1) as usize, x["nivel"].as_u64().unwrap_or(1) as u32)).unwrap_or((1, 1));
+            if es_sprite(act) { self.spr_activar(act, fase.clamp(1, 3), nivel, None); return; }
             if !CATALOGO.iter().any(|x| x.0 == act) { self.avisar("Esa mascota todavía no está en el juego".into()); return; }
             self.jb_activar(act, fase.clamp(1, 3), nivel);
         } else if let Some(f) = c.strip_prefix("rglb:") {
@@ -291,6 +297,7 @@ impl Juego {
     }
     /// una mascota nueva: se queda con su info y baja su modelo si no lo tiene
     fn jb_activar(&mut self, id: &str, fase: usize, nivel: u32) {
+        if es_sprite(id) { self.spr_activar(id, fase, nivel, None); return; }
         let Some(e) = CATALOGO.iter().find(|x| x.0 == id) else { return };
         self.jb_quitar();
         self.jb.id = id.into(); self.jb.nombre = e.1.into(); self.jb.nivel = nivel; self.jb.fase = fase; self.jb.tipo = e.2; self.jb.archivo = e.3[fase - 1].into();
@@ -402,6 +409,7 @@ impl Juego {
             }
         }
         // (un mapa nuevo vació la placa: el objeto se vuelve a armar con lo que ya estaba bajado)
+        self.spr_paso(m, self.jb.rearmar);
         if self.jb.rearmar { self.jb.rearmar = false;
             if self.jb.humano.is_none() { if let Some(pack) = self.jb.pack_o.clone() {
                 if let Some(p) = accesorio::desempacar(&pack).ok().and_then(|u| { self.jb.k_modelo += 1; unsafe { accesorio::armar_escena(m, &u, ID_JB - 2000 * self.jb.k_modelo, "jb") } }) { self.jb.partes = p; } } } }
@@ -413,6 +421,7 @@ impl Juego {
         let dt = dt.clamp(0.0, 0.05); self.jb.t += dt;
         if nombre != self.jb.mapa { self.jb.mapa = nombre; self.jb.puesto = false; self.jb.npc = None; self.jb.regalo = None; self.jb.lejos = false; self.jb.prox_habla = self.jb.prox_habla.min(2.5); }
         if self.jb.humano.is_some() { self.jb_paso_humano(m, dt); } else { self.jb_paso_objeto(dt); }
+        if self.jb.spr.is_some() { self.spr_anim_paso(dt); }
         self.jb_paso_habla(dt); self.jb_paso_regalo(m, dt); self.jb_paso_menu(dt);
     }
     /// el menú circular: cerca (a menos de 2,6 m) aparece el botón sobre el JBuddy y levanta los brazos; Rezona
@@ -536,6 +545,7 @@ impl Juego {
     }
     /// el objeto: lo sigue con aceleración suave, pegado al piso, mirando para donde va; saltitos, aplastarse al caer y balanceo
     fn jb_paso_objeto(&mut self, dt: f32) {
+        if self.jb.cam_prueba.is_some() && self.jb.spr.is_some() { return; }
         use std::f32::consts::{PI, TAU};
         let (pj, yaw) = self.jb_jugador(); let (f, r) = ([yaw.sin(), yaw.cos()], [-yaw.cos(), yaw.sin()]);
         if !self.jb.puesto {
@@ -748,6 +758,12 @@ impl Juego {
     /// (pruebas) abrir el menú circular
     pub fn jb_prueba_menu(&mut self, abrir: bool) { self.jb.menu = abrir; }
     pub fn jb_estado_prueba(&self) -> ([f32; 3], usize) { (self.jb.pos, self.jb.partes.len()) }
+    /// (pruebas) un JBuddy de láminas leyendo sus archivos de una carpeta (sin red); `forzar`: animación y cuadro fijos
+    pub fn jb_poner_sprite(&mut self, id: &str, dir: &Path) { self.spr_activar(id, 2, 10, Some(dir.to_path_buf())); }
+    pub fn jb_sprite_forzar(&mut self, a: Option<String>, f: usize) { if let Some(s) = self.jb.spr.as_mut() { s.forzar = Some((a, f)); } }
+    pub fn jb_sprite_listo(&self, a: &str) -> bool { self.jb.spr.as_ref().is_some_and(|s| s.listo_pag(a)) }
+    pub fn jb_cam_prueba(&mut self, c: Option<([f32; 3], [f32; 3])>) { self.jb.cam_prueba = c; }
+    pub fn jb_pos_prueba(&mut self, p: [f32; 3], yaw: f32) { self.jb.pos = p; self.jb.yaw = yaw; self.jb.vel = [0.0; 3]; self.jb.puesto = true; }
     pub fn jb_poner_prueba(&mut self, id: &str, fase: usize) {
         let Some(c) = CATALOGO.iter().find(|c| c.0 == id) else { return };
         self.jb.id = c.0.into(); self.jb.nombre = c.1.into(); self.jb.tipo = c.2; self.jb.fase = fase.min(2) + 1; self.jb.nivel = 5 + 5 * fase as u32;
@@ -841,13 +857,14 @@ impl Juego {
         }
     }
     /// lo que se dibuja de la mascota de objeto y del regalo
-    pub(super) fn jb_items(&self, items: &mut Vec<ItemDin>) {
+    pub(super) fn jb_items(&self, items: &mut Vec<ItemDin>, cam: [f32; 3]) {
         // (los JBuddys de los demás en el Server 3)
         for r in self.jb.rem.values() { if !r.ver { continue; } let Some((p, radio, _)) = self.jb.rem_mod.get(&r.archivo) else { continue };
             let c = [r.mm[12], r.mm[13], r.mm[14], *radio];
             for &(ml, s0, sn, mat) in p { items.push(ItemDin { m: ml, s0, sn, mat, mm: r.mm, esf: c, fl: 0, h: vec![] }); } }
         if !self.jb.activa || self.en_pvp() || self.pvp.on || self.jbp_activa() { return; }
-        if self.jb.puesto && self.jb.humano.is_none() {
+        if self.jb.puesto && self.jb.spr.is_some() { self.spr_items(items, cam); }
+        else if self.jb.puesto && self.jb.humano.is_none() {
             let c = [self.jb.mm[12], self.jb.mm[13], self.jb.mm[14], self.jb.radio];
             for &(ml, s0, sn, mat) in &self.jb.partes { items.push(ItemDin { m: ml, s0, sn, mat, mm: self.jb.mm, esf: c, fl: 0, h: vec![] }); }
         }

@@ -1,10 +1,10 @@
 {
   "codigo": 4000,
-  "version": "4.0.6",
+  "version": "4.0.7",
   "apk": "https://raw.githubusercontent.com/Juniorspro/Ports/claude/ports-continuation-dm754a/jxmod/JXModNativo.apk",
   "web": "https://raw.githack.com/Juniorspro/Ports/claude/ports-continuation-dm754a/web/index.html",
-  "notas_es": "Peleas de JBuddys con efectos nuevos estilo anime: formas dibujadas de colores llenos (estrellas de púas, medialunas de corte, coronas de púas que salen del piso, anillos, tornados y columnas) a 24 cuadros. Sin resplandores borrosos ni el rectángulo blanco en los golpes. Los JBuddys ya no se ven jorobados: conservan su cuerpo original. Se sacó el estilo gráfico Vaciló.",
-  "notas_en": "JBuddy battles with new anime-style effects: hand-drawn solid shapes (spike stars, slash crescents, ground spike crowns, rings, tornadoes and pillars) at 24 fps. No more blurry glows or the white rectangle on hits. JBuddys no longer look hunched: they keep their original body. The Vaciló graphics style was removed.",
+  "notas_es": "Vick llega a JXMod: el primer JBuddy 2.5D, con fotos de actor digitalizado como en el video. Se ve desde todos lados (8 giros y 5 alturas: a la altura, casi arriba, arriba total, casi abajo y abajo total), camina, habla, saluda y baila sus 5 bailes. Vinculalo con el código de la app JBuddys.",
+  "notas_en": "Vick arrives in JXMod: the first 2.5D JBuddy, made of digitized actor photos like in the video. Seen from every side (8 turns and 5 heights: eye level, almost above, straight above, almost below and straight below), he walks, talks, waves and does his 5 dances. Link him with your JBuddys app code.",
   "ota": {
     "apkMin": 3912
   }

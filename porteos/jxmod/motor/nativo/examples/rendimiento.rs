@@ -99,6 +99,49 @@ fn main() {
             if cuadros.contains(&f) { guardar(&mut m, w, h, &format!("{dir}/c{f:04}.png")); }
         }
         return; }
+    // (JXM_VICK=carpeta: Vick —el JBuddy de láminas— visto desde todos lados: 8 giros × 5 alturas, quieto, caminando y con sus 9
+    //  animaciones; un cuadro por foto a 24 por segundo y carpeta/etiquetas.txt con qué muestra cada una. JXM_VICK_SEG=a-b: sólo esos
+    //  tramos; JXM_VICK_CADA=n: una foto cada n cuadros —para mirar rápido—)
+    if let Ok(dir) = std::env::var("JXM_VICK") {
+        j.aj.sin_ui = true; j.aj.fps = false; j.aj.dinamica = false; j.dt_fijo = Some(1.0 / 24.0);
+        j.jb_poner_sprite("vick", std::path::Path::new("/home/user/Ports/porteos/jbuddys/sprites"));
+        let todas = ["base", "hablar", "saludar", "correr", "patear", "baile_gangnam", "baile_ymca", "baile_gracioso", "baile_hiphop", "baile_all_night"];
+        for _ in 0..600 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } if todas.iter().all(|a| j.jb_sprite_listo(a)) { break; } }
+        for _ in 0..40 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } }
+        let p = j.jb_estado_prueba().0; let yaw = j.jug.yaw + std::f32::consts::PI; j.jb_pos_prueba(p, yaw);
+        // (el jugador lejos, en tercera persona, para que no aparezca su mano delante)
+        j.camara = 1; j.jug.pos[0] -= yaw.sin() * 14.0; j.jug.pos[2] -= yaw.cos() * 14.0;
+        let tramos: Vec<(&str, Option<&str>, f32, f32, f32)> = vec![
+            ("Quieto · a la altura de los ojos", None, 6.0, 4.0, 4.0), ("Quieto · casi arriba", None, 4.0, 45.0, 45.0), ("Quieto · arriba total", None, 3.0, 84.0, 84.0),
+            ("Quieto · casi abajo", None, 4.0, -45.0, -45.0), ("Quieto · abajo total", None, 3.0, -84.0, -84.0), ("Caminando · 8 direcciones", Some("caminar"), 6.0, 4.0, 4.0),
+            ("Hablar", Some("hablar"), 5.0, 999.0, 0.0), ("Saludar", Some("saludar"), 5.0, 999.0, 0.0), ("Correr", Some("correr"), 5.0, 999.0, 0.0), ("Patear", Some("patear"), 5.0, 999.0, 0.0),
+            ("Baile: Gangnam", Some("baile_gangnam"), 5.0, 999.0, 0.0), ("Baile: YMCA", Some("baile_ymca"), 5.0, 999.0, 0.0), ("Baile: gracioso", Some("baile_gracioso"), 5.0, 999.0, 0.0),
+            ("Baile: hip hop", Some("baile_hiphop"), 5.0, 999.0, 0.0), ("Baile: All Night", Some("baile_all_night"), 5.0, 999.0, 0.0)];
+        let durs = |a: &str| match a { "saludar" => 2.4, "correr" => 0.75, "patear" => 1.6, "caminar" => 1.0, _ => 3.2 };
+        let (s0, s1) = std::env::var("JXM_VICK_SEG").ok().and_then(|x| { let (a, b) = x.split_once('-')?; Some((a.parse().ok()?, b.parse().ok()?)) }).unwrap_or((0usize, 99usize));
+        let cada = std::env::var("JXM_VICK_CADA").ok().and_then(|x| x.parse().ok()).unwrap_or(1usize).max(1);
+        let _ = std::fs::create_dir_all(&dir); let mut et = String::new(); let mut nf = 0usize;
+        for (ti, &(eti, an, seg, e0, _)) in tramos.iter().enumerate() {
+            let n = (seg * 24.0) as usize;
+            for i in 0..n {
+                let k = nf + i; if ti < s0 || ti > s1 || i % cada != 0 { continue; }
+                let t = i as f32 / n as f32; let ts = i as f32 / 24.0;
+                // (la cámara da una vuelta entera; en las animaciones además sube hasta casi arriba y baja hasta casi abajo)
+                let az = yaw + t * std::f32::consts::TAU; let el = if e0 > 900.0 { 55.0 * (t * std::f32::consts::TAU).sin() } else { e0 };
+                let (elr, d) = (el.to_radians(), if el.abs() > 70.0 { 3.0 } else { 3.6 });
+                // (para verlo desde abajo, levita 3 m: si no, el piso lo tapa)
+                let alza = if el < -1.0 || (e0 > 900.0 && t >= 0.5) { 3.0 } else { 0.0 }; let pv = [p[0], p[1] + alza, p[2]]; j.jb_pos_prueba(pv, yaw);
+                let c = [pv[0], pv[1] + 0.9, pv[2]]; let cam = [c[0] + az.sin() * elr.cos() * d, c[1] + elr.sin() * d, c[2] + az.cos() * elr.cos() * d];
+                let mut mira = [c[0] - cam[0], c[1] - cam[1], c[2] - cam[2]]; let l = (mira[0] * mira[0] + mira[1] * mira[1] + mira[2] * mira[2]).sqrt(); for x in &mut mira { *x /= l; }
+                j.jb_cam_prueba(Some((cam, mira)));
+                let f = an.map(|a| ((ts / durs(a) * 8.0) as usize) % 8).unwrap_or(0); j.jb_sprite_forzar(an.map(|a| a.to_string()), f);
+                unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); }
+                guardar(&mut m, w, h, &format!("{dir}/v{k:05}.png")); et += &format!("{k} {eti}{}\n", if alza > 0.0 { " · levitando para verlo desde abajo" } else { "" });
+            }
+            nf += n;
+        }
+        let _ = std::fs::write(format!("{dir}/etiquetas_{s0}_{s1}.txt"), et); println!("vick: {nf} cuadros");
+        return; }
     // (JXM_JB_LOCAL=archivo.glb:id: la mascota con un GLB de acá; JXM_JB_RECARGA=1: después se vuelve a entrar al lobby —se vacía la
     //  placa— y se fija que el JBuddy vuelva; JXM_JB_FOTO=ruta: una foto mirándolo)
     if let Ok(v) = std::env::var("JXM_JB_LOCAL") {
