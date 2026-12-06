@@ -2,6 +2,7 @@
 // partículas, estelas, sonido, cuenta regresiva, resultado animado y limpieza completa al salir.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { esSprite8, cargarSprite8 } from '../../sprite8.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export { THREE };
@@ -881,7 +882,7 @@ export async function crearBase({ contenedor, mascota, sonido = true, id = 'jueg
       try {
         const url = new URL('../../' + mascota.glb, import.meta.url).href;
         J.hud.ayuda('Llamando a ' + (mascota.nombre || 'tu JBuddy') + '...', 0);
-        const gltf = await Promise.race([new GLTFLoader().loadAsync(url), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 45000))]);
+        const gltf = await Promise.race([esSprite8(url) ? cargarSprite8(url) : new GLTFLoader().loadAsync(url), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 45000))]);
         J.hud.ayuda('');
         if (J.cerrado) return pet;
         const modelo = gltf.scene; prepararModelo(modelo);

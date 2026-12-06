@@ -1,4 +1,4 @@
-// el catálogo de los 21 JBuddys (los 5 astronautas repiten el mismo GLB en las 3 fases): 3 fases cada uno (glb/<id>_<fase>_<variante>.glb). tipo: humanoide (con esqueleto,
+// el catálogo de los 22 JBuddys (los 5 astronautas repiten el mismo GLB en las 3 fases): 3 fases cada uno (glb/<id>_<fase>_<variante>.glb). tipo: humanoide (con esqueleto,
 // pies en y=0), objeto (sin esqueleto, centrado en el origen) o cubos (armado con bloques, muy liviano)
 export const MASCOTAS = [
  {
@@ -209,6 +209,17 @@ export const MASCOTAS = [
    "glb/astronauta_sonriente.glb",
    "glb/astronauta_sonriente.glb",
    "glb/astronauta_sonriente.glb"
+  ]
+ },
+ {
+  "id": "vick",
+  "nombre": "Vick",
+  "tipo": "objeto",
+  "sprite8": true,
+  "fases": [
+   "sprites/vick_jb.json?f=1",
+   "sprites/vick_jb.json?f=2",
+   "sprites/vick_jb.json?f=3"
   ]
  }
 ];

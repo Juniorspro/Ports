@@ -29,6 +29,7 @@ const PERFILES = {
   astronauta_lentes: { tono: 0.95, vel: 1.0, f0: 180, onda: 'sawtooth' },
   mrbeast: { tono: 0.8, vel: 1.05, f0: 150, onda: 'sawtooth' },
   rick: { tono: 0.7, vel: 1.08, f0: 135, onda: 'sawtooth' },
+  vick: { tono: 0.9, vel: 0.96, f0: 140, onda: 'triangle' },
   steve_minecraft: { tono: 0.65, vel: 0.95, f0: 125, onda: 'square' },
   tung_tung_sahur: { tono: 0.55, vel: 0.9, f0: 105, onda: 'square' },
   astronauta_serio: { tono: 0.6, vel: 0.92, f0: 115, onda: 'sawtooth' },

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MASCOTAS, mascota } from './mascotas.js';
+import { esSprite8, cargarSprite8 } from './sprite8.js';
 import { crearCasa, PAREDES, PISOS, miniatura, muestra } from './casa.js';
 import { crearPost } from './post.js';
 import { POOL, defT, crearExt } from './misiones.js';
@@ -44,7 +45,7 @@ const XP_EV = { hablar: 2, comer: 6, bailar: 3, banar: 6, dormir: 8, comprar: 4,
 const TOPE_XP_EV = { hablar: 40, bailar: 30 }; // por día: tocarlo sin parar no es la forma de subir
 // Rarezas: el huevo sale según estas chances (la rareza es de colección, no da ventaja)
 const RAREZAS = { comun: { n: 'Común', c: '#7f93a8', p: 55 }, raro: { n: 'Raro', c: '#2f8cff', p: 28 }, epico: { n: 'Épico', c: '#a24dff', p: 13 }, legendario: { n: 'Legendario', c: '#f5a300', p: 4 } };
-const RAREZA_DE = { messi: 'legendario', mrbeast: 'legendario', rick: 'legendario', hello_kitty: 'epico', steve_minecraft: 'epico', marshmello: 'epico', tung_tung_sahur: 'epico', morty: 'raro', cinnamoroll: 'raro', my_melody: 'raro', gato_oiia: 'raro', mr_bean: 'raro', steven: 'raro' };
+const RAREZA_DE = { vick: 'legendario', messi: 'legendario', mrbeast: 'legendario', rick: 'legendario', hello_kitty: 'epico', steve_minecraft: 'epico', marshmello: 'epico', tung_tung_sahur: 'epico', morty: 'raro', cinnamoroll: 'raro', my_melody: 'raro', gato_oiia: 'raro', mr_bean: 'raro', steven: 'raro' };
 const rarezaDe = (id) => RAREZA_DE[id] || 'comun';
 const pildoraRz = (id) => { const r = RAREZAS[rarezaDe(id)]; return `<span class="rz" style="--rc:${r.c}">${r.n}</span>`; };
 const dStr = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -486,6 +487,8 @@ const brillo = (() => { const t = lienzo(128, 128, (g) => { const r = g.createRa
 scene.add(brillo);
 
 const loader = new GLTFLoader();
+// (los JBuddys en 2.5D —Vick—: un atlas de fotos en vez de un GLB; sprite8.js le da la forma de un glTF)
+{ const cargar = loader.loadAsync.bind(loader); loader.loadAsync = (url, ...r) => (esSprite8(url) ? cargarSprite8(url) : cargar(url, ...r)); }
 function liberar(obj) {
   obj.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
@@ -1586,7 +1589,7 @@ function irTab(t, forzar = false) {
 // tono por JBuddy: [con voz propia, con voz base]. Propia 1.0-1.15, base 1.15-1.45 (más agudos arriba, más graves abajo)
 const TONO_VOZ = { // la voz propia ya suena como el personaje: sólo un toque más aguda en los tiernos
   morty: [1.04, 1.24], rick: [1.0, 1.15], steven: [1.06, 1.28], hello_kitty: [1.1, 1.42], cinnamoroll: [1.1, 1.4], marshmello: [1.0, 1.2], my_melody: [1.1, 1.43], messi: [1.0, 1.22],
-  mrbeast: [1.0, 1.18], mr_bean: [1.0, 1.26], tung_tung_sahur: [0.96, 1.16], keys: [1.06, 1.3], pusheen: [1.1, 1.44], gato_oiia: [1.14, 1.45], steve_minecraft: [1.0, 1.15], no_signal: [1.0, 1.21],
+  vick: [1.0, 1.12], mrbeast: [1.0, 1.18], mr_bean: [1.0, 1.26], tung_tung_sahur: [0.96, 1.16], keys: [1.06, 1.3], pusheen: [1.1, 1.44], gato_oiia: [1.14, 1.45], steve_minecraft: [1.0, 1.15], no_signal: [1.0, 1.21],
   astronauta_pelado: [1.0, 1.16], astronauta_serio: [1.0, 1.14], astronauta_colorado: [1.02, 1.2], astronauta_lentes: [1.02, 1.2], astronauta_sonriente: [1.04, 1.24],
 };
 const chatH = []; // { r: 'u' | 'b', t, err? }
@@ -2980,7 +2983,7 @@ async function visorCargar() {
   visor.cargando = false;
   if (visor.pend) { visor.pend = false; return visorCargar(); }
   if (P) { const cl = Object.keys(P.clips); $('#vClips').innerHTML = cl.length ? cl.map((n) => `<button class="btn chico" data-clip="${n}">${esc(n.replace(/_/g, ' '))}</button>`).join('') : '<small>Sin animaciones: se mueve solo</small>'; }
-  const a = $('#vCont'); if (a) a.textContent = m.tipo === 'humanoide' ? 'Humanoide' : m.tipo === 'cubos' ? 'De cubos' : 'Objeto';
+  const a = $('#vCont'); if (a) a.textContent = m.sprite8 ? '2.5D (8 direcciones)' : m.tipo === 'humanoide' ? 'Humanoide' : m.tipo === 'cubos' ? 'De cubos' : 'Objeto';
 }
 function visorIr(d) { visor.i = (visor.i + d + MASCOTAS.length) % MASCOTAS.length; visorCargar(); }
 function visorFase(f) { visor.fase = f; visorCargar(); }
