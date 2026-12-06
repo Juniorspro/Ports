@@ -153,7 +153,9 @@ fn main() {
     // la ulti con tres: la cinemática, el ataque y el impacto—: JXM_FOTO{id}_{fase}_{k}.png)
     if let Ok(t) = std::env::var("JXM_JBP_LOTE") { let pr: Vec<&str> = t.split(';').collect(); let rival = pr.get(1).copied().unwrap_or("messi").trim().to_string();
         let pre = std::env::var("JXM_FOTO").unwrap_or("jbp".into()); j.aj.fps = false; j.aj.dinamica = false;
-        for id in pr[0].split(',') { let id = id.trim(); for fase in 0..3usize {
+        // (JXM_JBP_FASES=1,2: sólo esas fases —0, 1 o 2—)
+        let fases: Vec<usize> = std::env::var("JXM_JBP_FASES").ok().map(|x| x.split(',').filter_map(|f| f.trim().parse().ok()).collect()).unwrap_or(vec![0, 1, 2]);
+        for id in pr[0].split(',') { let id = id.trim(); for &fase in &fases {
             j.jbp_prueba(id, fase, &rival, 1); j.dt_fijo = Some(0.05); for _ in 0..400 { paso(&mut j, &mut m); if j.jbp_listo() { break; } }
             let mut k = 0;
             let solo_ulti = std::env::var_os("JXM_JBP_SOLO_ULTI").is_some();
