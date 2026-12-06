@@ -855,7 +855,7 @@ pub(crate) fn armar() -> Obra {
     };
     let mut n = 0; let mut k = 0;
     while n < 70 && k < 2000 { let a = hash(k, 1, 50) * TAU; let r = pl + 4.0 + hash(k, 2, 50) * (R_HUB - pl - 8.0); let p = [a.sin() * r, 0.0, a.cos() * r];
-        if libre(p, 3.0) { o.pino(p, 7.0 + hash(k, 3, 50) * 7.0, true); n += 1; } k += 1; }
+        let al = 7.0 + hash(k, 3, 50) * 7.0; if libre(p, 3.0 + al * 0.35) { o.pino(p, al, true); n += 1; } k += 1; }
     n = 0; while n < 24 && k < 4000 { let a = hash(k, 1, 51) * TAU; let r = pl + 4.0 + hash(k, 2, 51) * (R_HUB - pl - 8.0); let p = [a.sin() * r, 0.0, a.cos() * r];
         if libre(p, 2.0) { o.roca(p, 1.0 + hash(k, 3, 51) * 1.8, k as u32); n += 1; } k += 1; }
     for j in 0..5 { let a = (j as f32 * 72.0 + 36.0).to_radians(); let r = pl + 9.0; o.muneco([a.sin() * r, 0.0, a.cos() * r], 1.3, a + PI); }
@@ -866,7 +866,7 @@ pub(crate) fn armar() -> Obra {
         if libre(p, 1.5) { for q in 0..3 { o.cristal(mas(p, [hash(k, 10 + q, 53) * 2.0 - 1.0, 0.0, hash(k, 20 + q, 53) * 2.0 - 1.0]), 2.5 + hash(k, 30 + q, 53) * 3.0); } n += 1; } k += 1; }
 
     // —— afuera: el bosque nevado y las montañas del horizonte ——
-    let fuera_de_zonas = |p: [f32; 3]| -> bool { (0..5).all(|z| { let (u, v) = mundo_a_zona(z, p); !(u.abs() < ZONAS[z].4 + 10.0 && v > R_HUB - 5.0 && v < ZONAS[z].3 + 10.0) && !(u.abs() < 10.0 && v > 0.0 && v < ZONAS[z].2 + 5.0) }) };
+    let fuera_de_zonas = |p: [f32; 3]| -> bool { (0..5).all(|z| { let (u, v) = mundo_a_zona(z, p); !(u.abs() < ZONAS[z].4 + 10.0 && v > R_HUB - 5.0 && v < ZONAS[z].3 + 10.0) && !(u.abs() < 16.0 && v > 0.0 && v < ZONAS[z].2 + 5.0) }) };
     n = 0; while n < 110 && k < 12000 { let a = hash(k, 1, 54) * TAU; let r = R_HUB + 6.0 + hash(k, 2, 54) * 330.0; let p = [a.sin() * r, 0.0, a.cos() * r];
         if fuera_de_zonas(p) { o.pino([p[0], altura(p[0], p[2]) - 0.3, p[2]], 9.0 + hash(k, 3, 54) * 10.0, false); n += 1; } k += 1; }
     for (k, (c, g)) in casas_hub().into_iter().enumerate() { if k % 3 != 0 { o.estilo = Some(if k % 3 == 1 { ("galleta_glas", "nieve", true) } else { ("troncos", "techo_madera", false) }); o.casa(c, g, 8.5, 7.0, (c[0].abs() * 7.0) as u32); o.estilo = None; } else { o.casa(c, g, 8.0, 6.5, (c[0].abs() * 7.0) as u32); } }
@@ -910,7 +910,7 @@ fn zona_servers(o: &mut Obra) {
             let q2 = [zona_a_mundo(z, u - s * 1.2, b, 0.0), zona_a_mundo(z, u - s * 1.2, a, 0.0), zona_a_mundo(z, u - s * 1.2, a, ya + 6.0), zona_a_mundo(z, u - s * 1.2, b, yb + 6.0)];
             o.quad(mi("hielo_bloque"), if s < 0.0 { q2 } else { [q2[1], q2[0], q2[3], q2[2]] }, true);
         }
-        if k % 2 == 0 { for s in [-1.0f32, 1.0] { o.pino(zona_a_mundo(z, s * 8.5, (a + b) / 2.0, (ya + yb) / 2.0), 6.0, true); } }
+        // (sin pinos al costado del pasillo: quedaban encima del camino)
     }
     // (el pasillo se abre a la rampa)
     for s in [-1.0f32, 1.0] { o.pared_zona(z, "hielo_bloque", s * 6.0, v0, s * hw, v0, 0.0, 4.5, 1.0); }
@@ -1763,7 +1763,7 @@ fn decorar(o: &mut Obra) {
         if libre(p, 2.0) { o.regalos(p, 5 + (k % 4) as usize, k as u32); n += 1; } k += 1; }
     for j in 0..6 { let a = (j as f32 * 60.0 + 10.0).to_radians(); let r = pl + 26.0; if libre([a.sin() * r, 0.0, a.cos() * r], 1.0) { o.muneco([a.sin() * r, 0.0, a.cos() * r], 1.1, a + PI); } }
     // —— el bosque de afuera, más tupido ——
-    let fuera = |p: [f32; 3]| -> bool { (0..5).all(|z| { let (u, v) = mundo_a_zona(z, p); !(u.abs() < ZONAS[z].4 + 10.0 && v > R_HUB - 5.0 && v < ZONAS[z].3 + 10.0) && !(u.abs() < 10.0 && v > 0.0 && v < ZONAS[z].2 + 5.0) }) };
+    let fuera = |p: [f32; 3]| -> bool { (0..5).all(|z| { let (u, v) = mundo_a_zona(z, p); !(u.abs() < ZONAS[z].4 + 10.0 && v > R_HUB - 5.0 && v < ZONAS[z].3 + 10.0) && !(u.abs() < 16.0 && v > 0.0 && v < ZONAS[z].2 + 5.0) }) };
     n = 0; while n < 160 && k < 30000 { let a = hash(k, 1, 94) * TAU; let r = R_HUB + 8.0 + hash(k, 2, 94) * 360.0; let p = [a.sin() * r, 0.0, a.cos() * r];
         if fuera(p) { let p = [p[0], altura(p[0], p[2]) - 0.3, p[2]]; o.abeto(p, 10.0 + hash(k, 3, 94) * 12.0, 6, 3, false, k as u32); if hash(k, 4, 94) < 0.3 { o.monticulo(mas(p, [3.0, 0.0, 2.0]), 4.0, 3.0, 1.2, 0.0); } n += 1; } k += 1; }
 

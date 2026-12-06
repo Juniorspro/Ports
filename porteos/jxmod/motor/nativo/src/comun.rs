@@ -520,7 +520,7 @@ impl Juego {
 
     // —— el tacto (coordenadas en píxeles de la pantalla) ——
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, w: f32, h: f32) {
-        if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && (self.jbp_toque(x, y, w, h) || self.srv_toque(x, y, w, h) || self.can_toque(x, y, w, h) || self.aut_toque(x, y, w, h) || self.zs_toque(x, y, w, h) || self.lobby_toque(x, y, w, h) || self.obra_toque(x, y, w, h) || self.jbs_toque(x, y, w, h)) { return; }
+        if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && (self.jbp_toque(x, y, w, h) || self.jb_toque(x, y, w, h) || self.srv_toque(x, y, w, h) || self.can_toque(x, y, w, h) || self.aut_toque(x, y, w, h) || self.zs_toque(x, y, w, h) || self.lobby_toque(x, y, w, h) || self.obra_toque(x, y, w, h) || self.jbs_toque(x, y, w, h)) { return; }
         // (mientras se miden los gráficos o se precarga está la pantalla de carga: no se toca nada)
         if self.gfxa.midiendo() || self.carga.activa { return; }
         if self.banco_activo() { self.banco_toque(x, y, w, h); return; }
@@ -1504,7 +1504,7 @@ impl Juego {
             } }
             // los NPC: su animación (sólo los que se ven) y lo que se dibuja
             let vpm = m4::mul(&p, &vista); self.vp_ult = vpm; self.med.pantalla = (wf, hf);
-            self.npcs.animar(dt, cam, Some(&vpm), &self.fis); Self::jbp_posar(&self.jbp, &mut self.npcs); self.npcs.items(&mut items); self.gmp_items_npcs(&mut items, cam, dt); self.red_items(&mut items); self.mapas_items(&mut items); self.lobby_items(&mut items); self.jbs_items(&mut items); self.can_items(&mut items); self.can_raquetas(&mut items); self.zs_items(&mut items); self.aut_items(&mut items); self.jb_items(&mut items); self.jbp_items(&mut items); self.jg_items(&mut items, cam); personajes::celu_juego::antes_items(&mut self.pjs.celu, self.ojos_ult, qcam(self.jug.yaw, self.jug.pitch), self.fov_b, wf / hf.max(1.0), self.sway); self.pjs_items(&mut items, cam, ver_cuerpo); self.gmod_items(ojos, yaw, pitch, &mut items); self.gm_lentes_cuadro(ojos, yaw, pitch, &vpm, wf, hf);
+            self.npcs.animar(dt, cam, Some(&vpm), &self.fis); Self::jbp_posar(&self.jbp, &mut self.npcs); Self::jb_posar(&self.jb, &mut self.npcs); self.npcs.items(&mut items); self.gmp_items_npcs(&mut items, cam, dt); self.red_items(&mut items); self.mapas_items(&mut items); self.lobby_items(&mut items); self.jbs_items(&mut items); self.can_items(&mut items); self.can_raquetas(&mut items); self.zs_items(&mut items); self.aut_items(&mut items); self.jb_items(&mut items); self.jbp_items(&mut items); self.jg_items(&mut items, cam); personajes::celu_juego::antes_items(&mut self.pjs.celu, self.ojos_ult, qcam(self.jug.yaw, self.jug.pitch), self.fov_b, wf / hf.max(1.0), self.sway); self.pjs_items(&mut items, cam, ver_cuerpo); self.gmod_items(ojos, yaw, pitch, &mut items); self.gm_lentes_cuadro(ojos, yaw, pitch, &vpm, wf, hf);
             // los efectos: avanzan, y sus bloques (partículas, trazas, marcas) y sus luces —primero: GL2 usa 4—
             self.ef.calidad(self.aj.calidad.min(4)); self.ef.alto_px = hf; self.ef.paso(dt, efx::GRAV);
             self.jg.nuk.vol = m.hongo_listo(); let mut efectos = self.ef.bloques(&vpm, cam); self.jg_efectos(&mut efectos, &vpm, cam); self.gmod_bloques(self.letras.as_ref(), &mut efectos, cam); self.agua_bloque(&mut efectos, &vpm, cam, &luz); if let Some(o) = &self.aguas.olas { efectos.push((jxmotor::escena::EF_OLAS, o.bloque())); }
@@ -1799,7 +1799,7 @@ impl Juego {
             l.texto(&mut u, x + bw - an - bh * 0.45, y + (bh - tv) / 2.0 - hf * 0.003, tv, bl, &v);
             self.wz_hud(l, &mut u, x, y, bw, bh);
         }
-        if !abierto { self.jb_hud(l, &mut u, wf, hf); }
+        if !abierto { self.jb_hud(l, &mut u, wf, hf); self.jb_hud_menu(l, &mut u, wf, hf); }
         if !self.jbp.on { self.lobby_hud(l, &mut u, wf, hf); } self.lobby_musica_hud(l, &mut u, wf, hf); self.med_hud(l, &mut u, wf, hf); self.srv_hud(l, &mut u, wf, hf); self.pvp_hud(l, &mut u, wf, hf); self.obra_hud(l, &mut u, wf, hf); self.jbs_hud(l, &mut u, wf, hf); self.jbp_hud(l, &mut u, wf, hf); self.can_hud(l, &mut u, wf, hf); self.zs_hud(l, &mut u, wf, hf); self.aut_hud(l, &mut u, wf, hf);
         // (la mira del francotirador: todo negro menos un círculo, con la cruz; y el rojo cuando a uno le pegan)
         if self.armas.zoom && self.camara == 0 {

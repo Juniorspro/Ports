@@ -204,7 +204,9 @@ impl Juego {
         let mut l = std::mem::take(&mut self.en_red.local);
         l.jug = red::Jugador { skin: self.skin.clone(), gorro: self.pjs.prefs.gorro.clone(), gorro_aj: self.pjs.prefs.gorro_aj.as_ref().map(|g| g.json().to_string()).unwrap_or_default(), acc: self.pjs.prefs.acc.as_ref().map(|a| a.json().to_string()).unwrap_or_default(), pos: p64(j.pos), yaw: j.yaw as f64, pitch: -j.pitch as f64, vel: p64(j.vel),
             suelo: j.suelo, agachado: j.agachado, vivo: !self.muerto && !self.pvp.espectando, bits: if j.noclip { 16 } else { 0 } | if self.jg.lint { 128 } else { 0 } | self.pvp_bits(), arma: Some(self.armas.def().n.to_string()), emote: self.emote.clone(), vida: j.vida as f64,
-            vehiculo: veh, reloj: self.en_red.reloj, voz: self.aj.voces, musica: mu, ..Default::default() };
+            vehiculo: veh, reloj: self.en_red.reloj, voz: self.aj.voces, musica: mu,
+            // (mi JBuddy: los demás lo ven siguiéndome —su modelo, al costado—)
+            jbuddy: if self.jb_sigue_visible() { self.jb_info_red().map(|v| v.to_string()).unwrap_or_default() } else { String::new() }, ..Default::default() };
         // (mis entidades de las Opciones, para el que entra: ROOM/w/ID)
         l.entidades = self.ent_mias_json();
         l.objs.clear(); l.simulo.clear();
@@ -222,7 +224,8 @@ impl Juego {
         // (mis NPC: npcRedMandar —cada 0,15 s lo manda red.rs—)
         l.npcs.clear();
         for p in &self.npcs.lista {
-            if self.jbp_es_cuerpo(p.id) { continue; }
+            // (los cuerpos de la pelea y mi JBuddy no van: los demás lo dibujan con el «jb» de mi estado)
+            if self.jbp_es_cuerpo(p.id) || self.jb.npc == Some(p.id) { continue; }
             let f = (p.cap.suelo as i32) | if p.rag.is_some() { 2 } else { 0 } | if !p.vivo { 4 } else { 0 } | if p.act.hostil { 8 } else { 0 } | if p.act.modo == npc::Modo::Defender { 16 } else { 0 };
             l.npcs.push(NpcLocal { id: p.id as i32, skin: p.skin.clone(), pos: p.cap.pos, yaw: p.yaw, vel: p.cap.vel, f, emote: p.emote.clone().unwrap_or_default(), arma: p.arma.map(|a| a.nombre().to_string()).unwrap_or_default(), tiros: 0, mira: None });
         }
@@ -348,6 +351,7 @@ impl Juego {
         self.en_red.cuerpos.retain(|id, _| rem.iter().any(|r| &r.id == id) || nps.iter().any(|n| id.strip_prefix("npc:") == Some(n.clave.as_str())));
         { let c = &self.en_red.cuerpos; self.en_red.emotes.retain(|id, _| c.contains_key(id)); }
         let poses_can = self.can_poses_remotos();
+        let sin_armas = self.en_lobby() && !self.en_pvp() && !self.pvp.on;
         let Some(paq) = self.paq.as_mut() else { return };
         for r in &rem {
             if self.en_red.cuerpos.get(&r.id).map(|c| c.1 != r.skin).unwrap_or(true) {
@@ -357,7 +361,8 @@ impl Juego {
             let Some((pj, _)) = self.en_red.cuerpos.get_mut(&r.id) else { continue };
             // (su emote: el clip del paquete; sin emote, la animación de siempre)
             if self.en_red.emotes.get(&r.id) != Some(&r.emote) { self.en_red.emotes.insert(r.id.clone(), r.emote.clone()); let c = r.emote.as_deref().and_then(|e| personaje::ClipEmote::de(&paq.d, e)); pj.emote(c.as_ref()); personajes::emotes_juego::aplicar_remoto(&mut self.pjs.emo, pj, r.emote.as_deref(), &r.id); }
-            let arma = if r.veh.is_some() || r.emote.is_some() { None } else { r.arma.as_deref().filter(|a| ARMAS.iter().any(|d| d.n == *a)) };
+            // (en el lobby nadie anda armado —salvo en el PvP—: un jugador con otra versión no aparece con la Physics Gun)
+            let arma = if r.veh.is_some() || r.emote.is_some() || sin_armas { None } else { r.arma.as_deref().filter(|a| ARMAS.iter().any(|d| d.n == *a)) };
             if let Some(e) = pj.poner_arma(paq, arma, &mut self.pj_cargados) { let _ = m.cargar(&e); }
             let pos = [r.pos[0] as f32, r.pos[1] as f32, r.pos[2] as f32];
             // (en un vehículo: el asiento; la clave es la de una cosa mía o la de otro)

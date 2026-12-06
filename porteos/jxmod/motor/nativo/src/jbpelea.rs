@@ -51,7 +51,7 @@ struct Luchador {
 /// una pose de pelea sobre el esqueleto: cada mano y el pie derecho van a `hombro (o cadera) + dir · largo · alcance`;
 /// `dir` es del lado de cada brazo (x positiva = hacia afuera), y = arriba, z = adelante
 #[derive(Clone, Copy, Default)]
-struct PoseJb { md: (V3, f32, f32), mi: (V3, f32, f32), pie: (V3, f32, f32), torso: f32, pecho: f32, abrir: f32 }
+pub(crate) struct PoseJb { pub md: (V3, f32, f32), pub mi: (V3, f32, f32), pub pie: (V3, f32, f32), pub torso: f32, pub pecho: f32, pub abrir: f32 }
 
 #[derive(Clone)]
 struct Golpe { mio: bool, i: usize, m: Mov, t: f32, dur: f32, vs: f32, hit: f32, d: f32, cr: bool, cura: f32, hecho: bool, ulti: bool, k: f32 }
@@ -1447,7 +1447,7 @@ fn pose_jb(g: Option<&Golpe>, mio: bool, t: f32, ko: f32, fin: Option<(bool, f32
 }
 /// pone la pose sobre la animación recién hecha (en el espacio del personaje: x a la izquierda, z adelante); devuelve
 /// cuánto hay que bajar el cuerpo para que las piernas abiertas sigan en el piso
-fn posar_jb(pj: &mut personaje::Personaje, p: &PoseJb) -> f32 {
+pub(crate) fn posar_jb(pj: &mut personaje::Personaje, p: &PoseJb) -> f32 {
     use super::jugabilidad::{girar_mundo, ik2, pos_de};
     let up = [0.0, 1.0, 0.0]; let x = [1.0, 0.0, 0.0];
     if p.torso.abs() > 1e-3 { girar_mundo(pj, pj.indice("Spine1"), up, p.torso * 0.55); girar_mundo(pj, pj.indice("Spine2"), up, p.torso * 0.45); }

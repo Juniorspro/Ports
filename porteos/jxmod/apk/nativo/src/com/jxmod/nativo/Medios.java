@@ -92,7 +92,7 @@ public class Medios {
     private static String html(String vid) {
         return "<!doctype html><html><head><meta name=viewport content='width=device-width,initial-scale=1'><meta name=referrer content='strict-origin-when-cross-origin'><style>html,body,#p{margin:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head><body><div id=p></div>"
             + "<script src='https://www.youtube.com/iframe_api'></script><script>var pl,vv=100;function onYouTubeIframeAPIReady(){pl=new YT.Player('p',{width:'100%',height:'100%',videoId:'" + vid.split(",")[0]
-            + "',playerVars:{" + (vid.contains(",") ? "playlist:'" + vid.substring(vid.indexOf(',') + 1) + "',loop:1," : "") + "origin:'" + ORIGEN + "',widget_referrer:'" + ORIGEN + "/',autoplay:1,controls:0,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,fs:0,disablekb:1},events:{onReady:function(e){e.target.setVolume(vv);e.target.playVideo();},onStateChange:function(e){if(e.data===0&&!e.target.getPlaylist())e.target.playVideo();},onError:function(e){e.target.nextVideo();}}});}"
+            + "',playerVars:{" + (vid.contains(",") ? "playlist:'" + vid.substring(vid.indexOf(',') + 1) + "',loop:1," : "") + "origin:'" + ORIGEN + "',widget_referrer:'" + ORIGEN + "/',autoplay:1,controls:0,playsinline:1,rel:0,modestbranding:1,iv_load_policy:3,fs:0,disablekb:1},events:{onReady:function(e){e.target.setVolume(vv);e.target.playVideo();},onStateChange:function(e){if(e.data===-1||e.data===1||e.data===3||e.data===5)e.target.setVolume(vv);if(e.data===0&&!e.target.getPlaylist())e.target.playVideo();},onError:function(e){e.target.nextVideo();}}});}"
             + "function vol(v){vv=v;if(pl&&pl.setVolume)pl.setVolume(v);}</script></body></html>";
     }
     /** pone el video `vid` (11 letras) en la tele `id` (escondida hasta que Rust diga dónde) */
@@ -207,7 +207,8 @@ public class Medios {
     // ventana transparente sólo donde la pantalla pasa la prueba de profundidad: lo que pasa por delante la tapa y el video es el
     // de verdad (compuesto por Android), sin copiar cuadros.
     public static volatile boolean ventanaAlfa = false;
-    public static boolean teleDetras() { return ventanaAlfa && Build.VERSION.SDK_INT >= 24; }
+    // (ya no se usa: el video detrás con el hueco llegaba tarde al girar; siempre dentro del mundo por copia)
+    public static boolean teleDetras() { return false; }
     private static final HashMap<Integer, View> detrasV = new HashMap<Integer, View>();
     private static final HashMap<Integer, String> detrasU = new HashMap<Integer, String>();
     public static void telePorImagen(boolean on) { porImagen = on; }
@@ -368,7 +369,7 @@ public class Medios {
         + "if(d.event=='onReady'){cmd('setVolume',[vv]);cmd('playVideo');est('listo')}"
         + "else if(d.event=='onError'){var c=+d.info;est('error '+c);if(!cayo&&F&&(c==5||c==152||c==153||c==2||c==150||c==101)){cayo=true;location.replace(F)}}"
         + "else{var st=d.event=='onStateChange'?d.info:(d.info&&d.info.playerState!=null?d.info.playerState:null);if(st!=null){est('estado '+st);"
-        + "if(st==0&&A!=null&&!L){cmd('seekTo',[+A,true]);cmd('playVideo')}if(st==5||st==-1){cmd('playVideo')}}}});"
+        + "if(st==-1||st==1||st==3||st==5)cmd('setVolume',[vv]);if(st==0&&A!=null&&!L){cmd('seekTo',[+A,true]);cmd('playVideo')}if(st==5||st==-1){cmd('playVideo')}}}});"
         + "</script></body></html>";
     /** el volumen (0..100) */
     public static void teleVol(final Activity a, final int id, final int v) {

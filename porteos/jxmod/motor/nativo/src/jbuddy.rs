@@ -108,6 +108,9 @@ pub struct Jb {
     trabajo_o: Option<Arc<Mutex<Option<Result<(Vec<u8>, f32, f32), String>>>>>, partes: Vec<(i64, u32, u32, i64)>, k_modelo: i64, radio: f32,
     /// el objeto: dónde está (los pies), su velocidad, para dónde mira, la fase del salto, el aplastado, el giro del OIIA y la matriz
     pub pos: [f32; 3], vel: [f32; 3], yaw: f32, fase_salto: f32, aplast: f32, giro: f32, mm: M4, puesto: bool,
+    /// el menú circular (tocándolo): abierto y su animación, lo cerca que está (levanta los brazos), callado, el mimo de
+    /// ahora y la cuenta para ir a Rezona
+    menu: bool, menu_k: f32, cerca_k: f32, callado: bool, cari_t: f32, rezona_t: f32, callado_leido: bool,
     /// el mapa de antes (para saber cuándo se cambió) y el reloj
     mapa: String, t: f32,
     /// lo que dice (texto, segundos que lleva), cuánto falta para hablar, un salto de alegría, lo último dicho y si estaba lejos
@@ -116,7 +119,7 @@ pub struct Jb {
     prox_regalo: f32, regalo: Option<([f32; 3], f32)>, partes_r: Vec<(i64, u32, u32, i64)>, rmm: M4, r_listo: bool,
     /// (Server 3) los JBuddys de los demás: de cada jugador, el suyo y dónde va; los modelos listos (por archivo: partes,
     /// radio y alto), los que se están leyendo y los ya pedidos (con su alto)
-    rem: std::collections::HashMap<String, JbRemoto>, rem_mod: std::collections::HashMap<String, (Vec<(i64, u32, u32, i64)>, f32, f32)>,
+    rem: std::collections::HashMap<String, JbRemoto>, rem_t: f32, rem_mod: std::collections::HashMap<String, (Vec<(i64, u32, u32, i64)>, f32, f32)>,
     rem_trab: std::collections::HashMap<String, Arc<Mutex<Option<Result<(Vec<u8>, f32, f32), String>>>>>, rem_alto: std::collections::HashMap<String, f32>,
     /// (la pelea) los humanoides que se están importando como personaje y los que no se pudieron
     pk_trab: std::collections::HashMap<String, Arc<Mutex<Option<Result<(String, f32), String>>>>>, pk_falla: std::collections::HashSet<String>,
@@ -130,7 +133,9 @@ pub struct Jb {
 
 /// el JBuddy de otro jugador: su archivo, si se ve, la matriz, la fase del saltito y para dónde mira
 #[derive(Default)]
-pub struct JbRemoto { archivo: String, ver: bool, mm: M4, fase: f32, yaw: f32 }
+pub struct JbRemoto { archivo: String, ver: bool, mm: M4, fase: f32, yaw: f32,
+    /// (en el lobby) sigue a su dueño al costado —el dueño se ve— en vez de ser su cuerpo (Server 3); dónde va
+    sigue: bool, pos: [f32; 3] }
 
 /// leer un GLB como objeto: centrado, de `alto` m (sin pasar de 1,2 m de largo) y empacado; da el paquete, el alto y el largo
 fn leer_objeto(ruta: &Path, alto: f32) -> Result<(Vec<u8>, f32, f32), String> {
@@ -408,7 +413,86 @@ impl Juego {
         let dt = dt.clamp(0.0, 0.05); self.jb.t += dt;
         if nombre != self.jb.mapa { self.jb.mapa = nombre; self.jb.puesto = false; self.jb.npc = None; self.jb.regalo = None; self.jb.lejos = false; self.jb.prox_habla = self.jb.prox_habla.min(2.5); }
         if self.jb.humano.is_some() { self.jb_paso_humano(m, dt); } else { self.jb_paso_objeto(dt); }
-        self.jb_paso_habla(dt); self.jb_paso_regalo(m, dt);
+        self.jb_paso_habla(dt); self.jb_paso_regalo(m, dt); self.jb_paso_menu(dt);
+    }
+    /// el menú circular: cerca (a menos de 2,6 m) aparece el botón sobre el JBuddy y levanta los brazos; Rezona
+    fn jb_paso_menu(&mut self, dt: f32) {
+        if !self.jb.callado_leido { self.jb.callado_leido = true; self.jb.callado = self.datos.as_ref().is_some_and(|d| d.join("jb_callado").exists()); }
+        let (pj, _) = self.jb_jugador();
+        let p = match self.jb.npc.and_then(|id| self.npcs.get(id)) { Some(n) => n.piso(), None => self.jb.pos };
+        let d = ((p[0] - pj[0]).powi(2) + (p[2] - pj[2]).powi(2)).sqrt();
+        let visible = self.jb.puesto || self.jb.npc.is_some();
+        let cerca = visible && d < 2.6 && (p[1] - pj[1]).abs() < 2.0;
+        if !cerca { self.jb.menu = false; }
+        let k = 1.0 - (-6.0 * dt).exp();
+        self.jb.cerca_k += ((if cerca { 1.0 } else { 0.0 }) - self.jb.cerca_k) * k;
+        self.jb.menu_k += ((if self.jb.menu { 1.0 } else { 0.0 }) - self.jb.menu_k) * (1.0 - (-12.0 * dt).exp());
+        self.jb.cari_t = (self.jb.cari_t - dt).max(0.0);
+        if self.jb.rezona_t > 0.0 { let antes = self.jb.rezona_t; self.jb.rezona_t -= dt; if antes > 1.0 && self.jb.rezona_t <= 1.0 { if let Some(f) = &self.soc.abrir { f("https://rezona.ai"); } } }
+    }
+    /// (después de animar a los NPC) mi JBuddy humanoide: los brazos arriba al acercarme (saluda)
+    pub(super) fn jb_posar(jb: &Jb, npcs: &mut npc::Npcs) {
+        let Some(id) = jb.npc else { return }; let Some(n) = npcs.get_mut(id) else { return }; if !n.animado() { return; }
+        use super::jbpelea::{posar_jb, PoseJb};
+        let t = jb.t;
+        let k = jb.cerca_k; if k < 0.02 { return; }
+        // (contento de verte: los dos brazos arriba, saludando)
+        let w = (t * 7.0).sin() * 0.28;
+        let pz = PoseJb { md: ([0.35 + w, 1.0, 0.2], 0.97, k), mi: ([0.35 - w, 1.0, 0.2], 0.97, k), pecho: -0.15 * k, ..Default::default() };
+        posar_jb(&mut n.pj, &pz);
+    }
+    /// el botón sobre el JBuddy y el menú circular: centro y radio en la pantalla (None: no se muestra)
+    fn jb_geo_menu(&self, wf: f32, hf: f32) -> Option<([f32; 2], f32)> {
+        if !self.jb.activa || self.en_pvp() || self.pvp.on || self.jbp_activa() || self.aj.sin_ui { return None; }
+        if self.jb.cerca_k < 0.05 && !self.jb.menu { return None; }
+        let r = hf * 0.05;
+        let p = match self.jb.npc.and_then(|id| self.npcs.get(id)) { Some(n) => n.piso(), None => self.jb.pos };
+        let al = if self.jb.humano.is_some() { 1.0 } else { self.jb.alto * 0.6 };
+        let (x, y, _) = self.jb_a_pantalla([p[0], p[1] + al, p[2]], wf, hf)?;
+        Some(([x.clamp(r * 3.5, wf - r * 3.5), y.clamp(r * 3.5, hf - r * 3.5)], r))
+    }
+    /// las 3 opciones del menú: (texto, ángulo)
+    fn jb_opciones(&self) -> [(&'static str, f32); 3] {
+        { use std::f32::consts::PI; [("Cariño", -PI / 2.0), (if self.jb.callado { "Que hable" } else { "Callarlo" }, PI / 6.0), ("Cuidarlo", PI * 5.0 / 6.0)] }
+    }
+    pub(super) fn jb_hud_menu(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
+        let Some((c, r)) = self.jb_geo_menu(wf, hf) else { return };
+        let a = self.jb.cerca_k.min(1.0);
+        let late = 1.0 + 0.06 * (self.jb.t * 4.0).sin();
+        // (el botón del centro: rosa, con brillo arriba, «Tocá» o la cruz para cerrar)
+        let rr = r * late; l.caja(u, c[0] - rr, c[1] - rr + 3.0, rr * 2.0, rr * 2.0, rr, [0.0, 0.0, 0.0, 0.3 * a]);
+        l.caja(u, c[0] - rr, c[1] - rr, rr * 2.0, rr * 2.0, rr, [0.98, 0.42, 0.66, 0.95 * a]);
+        l.caja(u, c[0] - rr * 0.7, c[1] - rr * 0.85, rr * 1.4, rr * 0.7, rr * 0.35, [1.0, 1.0, 1.0, 0.28 * a]);
+        let s = if self.jb.menu { "X" } else { "Tocá" }; let t = r * if self.jb.menu { 0.9 } else { 0.55 }; let w = l.ancho(t, s); sombra(l, u, c[0] - w / 2.0, c[1] - t * 0.55, t, [1.0, 1.0, 1.0, a], s);
+        let m = self.jb.menu_k; if m < 0.02 { return; }
+        for (s, ang) in self.jb_opciones() {
+            let d = r * 2.6 * (0.6 + 0.4 * m); let (x, y) = (c[0] + ang.cos() * d, c[1] + ang.sin() * d);
+            let t = r * 0.5; let w = l.ancho(t, s) + r * 0.9; let h = r * 1.05;
+            l.caja(u, x - w / 2.0, y - h / 2.0 + 3.0, w, h, h / 2.0, [0.0, 0.0, 0.0, 0.3 * m]);
+            l.caja(u, x - w / 2.0, y - h / 2.0, w, h, h / 2.0, [0.1, 0.16, 0.34, 0.92 * m]);
+            l.caja(u, x - w / 2.0 + 3.0, y - h / 2.0 + 3.0, w - 6.0, h * 0.42, h * 0.3, [1.0, 1.0, 1.0, 0.12 * m]);
+            let tw = l.ancho(t, s); sombra(l, u, x - tw / 2.0, y - t * 0.55, t, [1.0, 0.95, 0.85, m], s);
+        }
+    }
+    /// tocar el botón o una opción
+    pub(super) fn jb_toque(&mut self, x: f32, y: f32, wf: f32, hf: f32) -> bool {
+        let Some((c, r)) = self.jb_geo_menu(wf, hf) else { return false };
+        if ((x - c[0]).powi(2) + (y - c[1]).powi(2)).sqrt() < r * 1.25 { self.jb.menu = !self.jb.menu; self.son_nav("clic", Some("clic")); return true; }
+        if !self.jb.menu { return false; }
+        for (k, (_, ang)) in self.jb_opciones().into_iter().enumerate() {
+            let d = r * 2.6; let (bx, by) = (c[0] + ang.cos() * d, c[1] + ang.sin() * d);
+            if (x - bx).abs() < r * 2.2 && (y - by).abs() < r * 0.7 {
+                self.son_nav("clic", Some("clic"));
+                match k {
+                    0 => { self.jb.cari_t = 2.5; let l = ["¡Te quiero mucho!", "¡Qué lindo mimo!", "Jiji, me hacés cosquillas", "¡Gracias por cuidarme!", "¡Sos mi persona favorita!"]; let i = (self.azar() * l.len() as f32) as usize % l.len(); self.jb_decir(l[i]); }
+                    1 => { self.jb.callado = !self.jb.callado; if let Some(d) = &self.datos { if self.jb.callado { let _ = std::fs::write(d.join("jb_callado"), "1"); } else { let _ = std::fs::remove_file(d.join("jb_callado")); } }
+                        if self.jb.callado { self.jb.dice = None; self.jb_voz_parar(); self.avisar(format!("{} no va a hablar", self.jb.nombre)); } else { self.jb_decir("¡Ya puedo hablar de nuevo!"); } }
+                    _ => { self.jb.menu = false; self.jb.rezona_t = 2.2; self.avisar(format!("Te llevamos a JBuddys en Rezona para cuidar a {}", self.jb.nombre)); }
+                }
+                return true;
+            }
+        }
+        false
     }
     /// el humanoide: si falta su NPC (cambió el mapa) se lo pone al lado; si se fue lejos o se cayó, vuelve al lado
     fn jb_paso_humano(&mut self, m: &mut Motor3d, dt: f32) {
@@ -506,7 +590,7 @@ impl Juego {
         if let Some((_, t)) = self.jb.dice.as_mut() { *t += dt; }
         if self.jb.dice.as_ref().map(|d| d.1 > 4.0).unwrap_or(false) { self.jb.dice = None; }
         self.jb.prox_habla -= dt;
-        if self.jb.prox_habla > 0.0 || self.jb.dice.is_some() { return; }
+        if self.jb.prox_habla > 0.0 || self.jb.dice.is_some() || self.jb.callado { return; }
         self.jb.prox_habla = 15.0 + self.azar() * 15.0;
         let esp = frases(&self.jb.id); let n = esp.len() + GENERICAS.len();
         let mut k = (self.azar() * n as f32) as usize % n; if k == self.jb.ult { k = (k + 1) % n; } self.jb.ult = k;
@@ -661,12 +745,16 @@ impl Juego {
     }
     /// (pruebas) poner como mío un JBuddy del catálogo sin código: id y fase (0 a 2)
     /// (pruebas) dónde está la mascota y cuántas partes tiene armadas en la placa
+    /// (pruebas) abrir el menú circular
+    pub fn jb_prueba_menu(&mut self, abrir: bool) { self.jb.menu = abrir; }
     pub fn jb_estado_prueba(&self) -> ([f32; 3], usize) { (self.jb.pos, self.jb.partes.len()) }
     pub fn jb_poner_prueba(&mut self, id: &str, fase: usize) {
         let Some(c) = CATALOGO.iter().find(|c| c.0 == id) else { return };
         self.jb.id = c.0.into(); self.jb.nombre = c.1.into(); self.jb.tipo = c.2; self.jb.fase = fase.min(2) + 1; self.jb.nivel = 5 + 5 * fase as u32;
         self.jb.archivo = c.3[fase.min(2)].into(); self.jb.alto = 1.0; self.jb.listo = true; self.jb.activa = true;
     }
+    /// ¿mi JBuddy anda conmigo y se ve? (para mandarlo en el estado)
+    pub(crate) fn jb_sigue_visible(&self) -> bool { self.jb.activa && self.jb.listo && !self.en_pvp() && !self.pvp.on && !self.jbp_activa() }
     pub(crate) fn jb_info_red(&self) -> Option<Value> {
         if !self.jb.listo || self.jb.archivo.is_empty() { return None; }
         let alto = match self.jb.tipo { TipoJb::Cubos => 0.6, TipoJb::Objeto => 0.75, TipoJb::Humanoide => self.jb.alto.clamp(0.5, 2.0) };
@@ -689,9 +777,18 @@ impl Juego {
         } else { self.jb_get(format!("jb:rglb:{a}"), format!("{URL_JB}glb/{a}.glb")); }
     }
     /// ¿el cuerpo de este jugador va escondido? (es su JBuddy ahora)
-    pub(crate) fn jb_remoto_ver(&self, id: &str) -> bool { self.jb.rem.get(id).map(|r| r.ver).unwrap_or(false) }
+    pub(crate) fn jb_remoto_ver(&self, id: &str) -> bool { self.jb.rem.get(id).map(|r| r.ver && !r.sigue).unwrap_or(false) }
     /// cada cuadro: los modelos que terminaron de leerse y dónde va cada JBuddy de los demás (sólo jugando en el Server 3)
     fn jb_remotos_paso(&mut self, m: &mut Motor3d, dt: f32) {
+        // (en el lobby: el JBuddy que cada uno manda en su estado —«jb»— lo sigue al costado, cada medio segundo se mira)
+        self.jb.rem_t -= dt;
+        if self.jb.rem_t <= 0.0 { self.jb.rem_t = 0.5;
+            let lobby = self.en_lobby() && !self.en_pvp() && !self.pvp.on && !(self.jbs.on && self.en_jbs());
+            let l: Vec<(String, Value)> = if lobby { self.en_red.red.remotos().iter().filter(|r| r.visible).filter_map(|r| r.jbuddy.clone().map(|j| (r.id.clone(), j))).collect() } else { vec![] };
+            for (id, j) in &l { self.jb_remoto(id, j); if let Some(r) = self.jb.rem.get_mut(id) { if !r.sigue { r.sigue = true; r.ver = false; } } }
+            for (id, r) in self.jb.rem.iter_mut() { if r.sigue && !l.iter().any(|(i, _)| i == id) { r.sigue = false; r.ver = false; } }
+            if !lobby { self.jb.rem.retain(|_, r| !r.sigue); }
+        }
         if self.jb.rem.is_empty() && self.jb.rem_trab.is_empty() { return; }
         let listos: Vec<String> = self.jb.rem_trab.iter().filter(|(_, t)| t.lock().map(|g| g.is_some()).unwrap_or(false)).map(|(a, _)| a.clone()).collect();
         for a in listos {
@@ -711,8 +808,26 @@ impl Juego {
         for id in ids {
             let Some((p, v, yaw)) = self.en_red.red.remoto(&id).map(|r| ([r.pos[0] as f32, r.pos[1] as f32 - 0.95, r.pos[2] as f32], ((r.vel[0] * r.vel[0] + r.vel[2] * r.vel[2]) as f32).sqrt(), r.yaw as f32)) else { self.jb.rem.remove(&id); continue };
             let juega = en && self.jbs_remoto_jugando(&id) && self.jbs_en_juego().is_some() && !self.jbs_oculto(&id);
+            let sigue = !juega && self.jb.rem.get(&id).is_some_and(|r| r.sigue);
+            // (siguiendo: al costado y un poco atrás de su dueño, en el piso; se acerca suave)
+            let meta = if sigue { let (f, rr) = ([yaw.sin(), yaw.cos()], [-yaw.cos(), yaw.sin()]); let (x, z) = (p[0] - f[0] * 1.0 + rr[0] * 1.1, p[2] - f[1] * 1.0 + rr[1] * 1.1);
+                Some([x, self.jb_suelo(x, p[1] + 1.6, z).unwrap_or(p[1]), z]) } else { None };
             let Some(r) = self.jb.rem.get_mut(&id) else { continue };
             let Some(&(_, _, alto)) = self.jb.rem_mod.get(&r.archivo) else { r.ver = false; continue };
+            if let Some(t) = meta {
+                if !r.ver { r.pos = t; r.yaw = yaw; r.fase = 0.0; } r.ver = true;
+                let antes_p = r.pos; let k = 1.0 - (-4.0 * dt).exp(); for i in 0..3 { r.pos[i] += (t[i] - r.pos[i]) * k; }
+                if ((r.pos[0] - t[0]).powi(2) + (r.pos[2] - t[2]).powi(2)).sqrt() > 12.0 { r.pos = t; }
+                let vv = ((r.pos[0] - antes_p[0]).powi(2) + (r.pos[2] - antes_p[2]).powi(2)).sqrt() / dt.max(1e-3);
+                r.yaw += dif_ang(r.yaw, yaw) * (1.0 - (-6.0 * dt).exp());
+                let antes = r.fase;
+                if vv > 0.6 || antes.fract() > 0.02 { r.fase += dt * (2.2 + vv * 0.5); if vv <= 0.6 && r.fase.floor() > antes.floor() { r.fase = r.fase.floor(); } }
+                let fr = r.fase.fract(); let hop = (0.06 + 0.045 * vv.min(6.0)) * 4.0 * fr * (1.0 - fr);
+                let estira = (1.0 - 2.0 * fr) * 0.12 * (vv / 6.0).min(1.0); let (sy, sx) = (1.0 + estira, 1.0 - estira * 0.5);
+                let a = r.yaw + GIRO_MODELO; let q = [0.0, (a / 2.0).sin(), 0.0, (a / 2.0).cos()];
+                r.mm = mapa::trs([r.pos[0], r.pos[1] + hop + alto * 0.5 * sy, r.pos[2]], q, [sx, sy, sx]);
+                continue;
+            }
             if !juega { r.ver = false; continue; }
             if !r.ver { r.yaw = yaw; r.fase = 0.0; } r.ver = true;
             r.yaw += dif_ang(r.yaw, yaw) * (1.0 - (-10.0 * dt).exp());
@@ -774,3 +889,5 @@ impl Juego {
         for (i, s) in ls.iter().enumerate() { l.texto(u, bx + (w - l.ancho(tb, s)) / 2.0, by + tb * 0.35 + i as f32 * tb * 1.25, tb, [0.08, 0.12, 0.25, a], s); }
     }
 }
+/// texto con una sombrita abajo (se lee arriba de cualquier fondo)
+fn sombra(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, t: f32, c: [f32; 4], s: &str) { let o = (t * 0.06).max(1.0); l.texto(u, x + o, y + o * 1.5, t, [0.0, 0.0, 0.0, 0.45 * c[3]], s); l.texto(u, x, y, t, c, s); }

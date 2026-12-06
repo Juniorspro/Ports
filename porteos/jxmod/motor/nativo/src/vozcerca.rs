@@ -95,6 +95,8 @@ pub struct VozCerca {
     pend: Vec<i16>, est: (i32, i32), pub habla: Habla, paquete: Vec<u8>, nfr: u8, seq: u8, antes: Option<Vec<i16>>,
     /// hasta cuándo me muestro hablando
     pub yo_habla: f32,
+    /// (diagnóstico) cuánto hace que el micrófono no entrega muestras, cuántas veces se reinició y cuántos te escuchan
+    pub sin_audio: f32, pub reinicios: u8, pub oyentes: usize,
     pub oyendo: HashMap<String, Oyendo>,
     /// lo mandado (bytes), para medir
     pub mandado: usize,
@@ -172,7 +174,13 @@ impl super::Juego {
         let yo = { let p = self.jug.pos; [p[0], p[1] + 0.7, p[2]] };
         if self.vz.on {
             let muestras = self.vz.micro.as_ref().map(|m| m.leer()).unwrap_or_default();
-            let mandar = self.en_red.red.remotos().iter().any(|r| r.voz && { let d = [r.pos[0] as f32 - yo[0], r.pos[1] as f32 + 0.7 - yo[1], r.pos[2] as f32 - yo[2]]; (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt() < CERCA });
+            let oyentes = self.en_red.red.remotos().iter().filter(|r| r.voz && { let d = [r.pos[0] as f32 - yo[0], r.pos[1] as f32 + 0.7 - yo[1], r.pos[2] as f32 - yo[2]]; (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt() < CERCA }).count();
+            let mandar = oyentes > 0; self.vz.oyentes = oyentes;
+            // (el micrófono no entrega nada hace 3 s: se reinicia —hasta 3 veces— y si sigue, se avisa)
+            if muestras.is_empty() { self.vz.sin_audio += dt; } else { self.vz.sin_audio = 0.0; }
+            if self.vz.sin_audio > 3.0 { self.vz.sin_audio = 0.0;
+                if self.vz.reinicios < 3 { self.vz.reinicios += 1; if let Some(m) = &self.vz.micro { m.apagar(); let _ = m.prender(); } }
+                else if self.vz.reinicios == 3 { self.vz.reinicios = 4; self.avisar("El micrófono no manda sonido: revisá el permiso o si otra app lo usa".into()); } }
             for p in self.vz.micro_paso(&muestras, mandar) { self.en_red.red.publicar_voz(p); }
         }
         self.vz.yo_habla = (self.vz.yo_habla - dt).max(0.0);
@@ -202,6 +210,8 @@ impl super::Juego {
         let mut quien: Vec<String> = self.vz.oyendo.iter().filter(|(_, o)| o.habla > 0.0).filter_map(|(id, _)| self.en_red.red.remoto(id).map(|r| jxjuego::censura::censurar(&r.nombre))).collect();
         quien.sort();
         if self.vz.yo_habla > 0.0 { quien.insert(0, format!("{} (vos)", jxjuego::censura::censurar(&self.en_red.red.nombre))); }
+        // (con el micrófono prendido: a cuántos les llega tu voz, aunque no hables)
+        if self.vz.on && self.vz.yo_habla <= 0.0 { quien.insert(0, if self.vz.oyentes == 0 { "Micrófono: nadie cerca".to_string() } else { format!("Micrófono: te escuchan {}", self.vz.oyentes) }); }
         if quien.is_empty() { return; }
         let tt = t * 0.62; let alto = tt * 1.7; let y = alto * 0.7;
         let anchos: Vec<f32> = quien.iter().take(5).map(|n| l.ancho(tt, n) + alto * 1.3).collect();

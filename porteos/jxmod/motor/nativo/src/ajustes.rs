@@ -204,7 +204,7 @@ impl Ajustes {
         // arriba, las dos. Definitivo: el reflejo del piso cada 2 cuadros y la sombra hasta 50 m)
         let k = self.calidad.min(5); let muy = k <= 1;
         let mut o = Opciones { escala: self.res_efectiva() as f32 / 100.0, sombras: self.sombras, sombra_px: [512, 512, 1024, 1024, 2048, 2048][k], sombra_cada: [3, 3, 2, 2, 2, 1][k], sombra_radio: [20.0, 25.0, 35.0, 45.0, 45.0, 50.0][k], cascadas: [1, 1, 2, 2, 2, 2][k],
-            reflejo: self.reflejo, reflejo_div: if muy { 4 } else if k == 5 { 2 } else { 3 }, reflejo_cada: 2, ao: self.ao, ao_fuerza: if self.calidad == 5 { 1.0 } else { 0.6 }, retoque: self.retoque, adapta: self.retoque, prepaso: self.ao || k >= 4, rayos: self.calidad >= 4, hongo: self.calidad.min(4) as u8, aaa: self.calidad == 5, turbo: self.turbo, taa: self.taa, cielo_frutiger: self.cielo == 2, simple: self.simple, patata: false };
+            reflejo: self.reflejo && self.calidad >= 5, reflejo_div: if muy { 4 } else if k == 5 { 2 } else { 3 }, reflejo_cada: 2, ao: self.ao, ao_fuerza: if self.calidad == 5 { 1.0 } else { 0.6 }, retoque: self.retoque, adapta: self.retoque, prepaso: self.ao || k >= 4, rayos: self.calidad >= 4, hongo: self.calidad.min(4) as u8, aaa: self.calidad == 5, turbo: self.turbo, taa: self.taa, cielo_frutiger: self.cielo == 2, simple: self.simple, patata: false };
         // (Simple —como Hyper Sandbox—: sólo la sombra del sol, chica y cada 3 cuadros; sin reflejos, oclusión, rayos, retoque,
         // exposición, resplandor ni luces de las cosas —comun.rs—: lo más liviano que sigue viéndose con sombras)
         // (la pasada previa de profundidad sólo hace falta para la oclusión ambiental —y la de las cajas tapadas, que rinde en los

@@ -357,7 +357,8 @@ impl Juego {
             self.med.rect.insert(id, ([x0, y0, x1, y1], ve && !menu));
             if let Some(a) = &self.med.app { let r = [x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32];
                 if self.med.en_tex != Some(true) || self.med.detras { a.tele_forma(id as i32, r, ve, forma_tele(&sp, r[0] as f32, r[1] as f32)); }
-                if let Some(t) = self.med.teles.get_mut(&id) { if (t.3 - vv).abs() >= 3 { t.3 = vv; a.tele_vol(id as i32, vv); } } }
+                // (cada ~1 s se manda de nuevo: el video que sigue en la lista no arranca con el volumen de YouTube a todo)
+                if let Some(t) = self.med.teles.get_mut(&id) { if (t.3 - vv).abs() >= 3 || self.med.cuadro % 45 == 0 { t.3 = vv; a.tele_vol(id as i32, vv); } } }
         }
         if self.med.t_oclu > 0.4 { self.med.t_oclu = 0.0; }
     }
@@ -374,9 +375,11 @@ impl Juego {
             Some(app) => {
                 // (el video va dentro del mundo, como textura —como en la web—; encima del juego sólo si se eligió en el panel
                 // —«tele_capa»— o si en este celular no llegan los cuadros)
-                if self.med.en_tex.is_none() { TELE_CAPA.store(self.datos.as_ref().is_some_and(|d| d.join("tele_capa").exists()), std::sync::atomic::Ordering::Relaxed); }
+                // (el video encima del juego y el de detrás con el hueco ya no se usan: atravesaban lo que pasaba por delante y
+                // llegaban tarde al girar. Siempre dentro del mundo; si en un celular no llegan los cuadros, su miniatura)
+                if self.med.en_tex.is_none() { TELE_CAPA.store(false, std::sync::atomic::Ordering::Relaxed); if let Some(d) = &self.datos { let _ = std::fs::remove_file(d.join("tele_capa")); } }
                 let en = *self.med.en_tex.get_or_insert_with(|| !TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed) && app.tele_en_textura());
-                if self.med.cuadro % 60 == 0 || !en { self.med.detras = en && app.tele_detras(); }
+                self.med.detras = false;
                 // (detrás del juego, como la web 3.9.14: el video de verdad va en una ventana detrás y el juego abre un hueco
                 // donde está la pantalla —la más grande en la pantalla de las que se ven y ya reproducen—; las demás, su miniatura)
                 if en && self.med.detras {
@@ -411,7 +414,7 @@ impl Juego {
                     if self.med.cuadro % 30 == 0 && ve {
                         let est = app.tele_estado(id as i32); let k = self.med.negro.entry(id).or_insert((0, false));
                         if !k.1 { k.0 += 1; }
-                        if !k.1 && ((est == "estado 1" && k.0 >= 20) || (k.0 >= 40 && !est.starts_with("error"))) { cambiar = true; }
+                        let _ = est;
                     }
                 } }
                 // (encima del juego: abajo, en el mundo, la miniatura del video —si el reproductor de arriba no se viera, queda
@@ -468,8 +471,9 @@ impl Juego {
         for (id, t) in self.med.teles.iter() {
             let Some((r, ve)) = self.med.rect.get(id) else { continue }; if !*ve { continue; }
             let est = self.med.app.as_ref().map(|a| a.tele_estado(*id as i32)).unwrap_or_default();
-            let capa = TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed);
-            let txt = format!("{} · {}{}", t.1.chars().take(40).collect::<String>(), yt_estado(est, "Esperando a YouTube…"), if capa { "" } else { " · dentro del mundo" });
+            // (reproduciendo hace rato y nunca llegó un cuadro con imagen: en este celular se escucha y se ve la miniatura)
+            let sin_img = est == "estado 1" && self.med.negro.get(id).is_some_and(|k| !k.1 && k.0 >= 20);
+            let txt = format!("{} · {}", t.1.chars().take(40).collect::<String>(), if sin_img { "Sólo audio en este celular".to_string() } else { yt_estado(est, "Esperando a YouTube…").to_string() });
             let tam = (hf * 0.026).max(11.0); let an = l.ancho(tam, &txt); let x = ((r[0] + r[2]) / 2.0 - an / 2.0).max(4.0); let y = (r[3] + tam * 0.6).min(hf - tam * 3.0);
             l.caja(u, x - tam * 0.6, y - tam * 0.3, an + tam * 1.2, tam * 1.6, tam * 0.7, [0.02, 0.1, 0.2, 0.6]);
             l.texto(u, x, y, tam, [1.0, 1.0, 1.0, 0.95], &txt);
@@ -525,11 +529,7 @@ impl Juego {
                     p.texto(Cara::S4, m.ft, x0, y + bh / 2.0 + m.ft * 0.35, PN_T2, 0.0, "Tamaño"); let mut x = x0 + m.ft * 4.5;
                     for (k, tw) in crate::comun::jugabilidad::ent_juego::PANT_TAM.iter().enumerate() { let s = format!("{tw} m").replace('.', ","); let sel = (wa - tw).abs() < 0.05;
                         let bw = self.pn_boton_ancho(p, m, &s, false, sel); if x + bw > x0 + w { x = x0 + m.ft * 4.5; y += bh + u * 0.4; } self.pn_boton(p, m, [x, y, bw, bh], &s, None, sel, Acc::Med(format!("tam|{k}")), z); x += bw + u * 0.4; }
-                    y += bh + u;
-                    // (si el video no se ve: el otro modo —encima del juego como la web, o dentro del mundo—)
-                    let capa = TELE_CAPA.load(std::sync::atomic::Ordering::Relaxed);
-                    let s = if capa { "¿No se ve bien? Probar dentro del mundo" } else { "¿No se ve el video? Ponerlo encima del juego" };
-                    let bw = self.pn_boton_ancho(p, m, s, false, false).min(w); self.pn_boton(p, m, [x0, y, bw, bh], s, Some("video"), false, Acc::Med("modo|".into()), z); y += bh + u; }
+                    y += bh + u; }
                 // (la radio: el botón de las canciones de YouTube y, con emisoras, los géneros)
                 if !tele { let s = "Canciones de YouTube"; let bw = self.pn_boton_ancho(p, m, s, false, self.med.radio_yt); self.pn_boton(p, m, [x0, y, bw, m.ph * 0.85], s, Some("video"), self.med.radio_yt, Acc::Med("ytradio".into()), z); y += m.ph * 0.85 + u * 0.6; }
                 if !tele && !self.med.radio_yt { let mut x = x0; for g in GENEROS { let bw = self.pn_boton_ancho(p, m, g, false, self.med.tag == g); if x + bw > x0 + w { x = x0; y += m.ph * 0.85 + u * 0.4; }

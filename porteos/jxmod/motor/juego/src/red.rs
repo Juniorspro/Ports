@@ -319,6 +319,8 @@ pub struct Jugador {
     pub arma: Option<String>, pub emote: Option<String>, pub vida: f64,
     /// la música del emote (emuRed), Verity (verRedEstado) y Pill Packs (pillRed): JSON tal cual (vacío: 0 / no va)
     pub musica: String, pub verity: String, pub pill: String,
+    /// el JBuddy que me sigue (id, fase, nivel, nombre, archivo y alto): JSON tal cual (vacío: no va)
+    pub jbuddy: String,
     /// el vehículo (la clave de la cosa: `clave_propia(id)` o la de otro) y el asiento
     pub vehiculo: Option<(String, i32)>,
     /// el ID de Social (8 números) y el reloj de su física (J.reloj: segundos de física, para que lo dibujen entre muestras)
@@ -383,6 +385,8 @@ pub struct Remoto {
     /// en un vehículo: la clave de la cosa y el asiento (el cuerpo va al asiento)
     pub veh: Option<(String, i32)>, pub arriba: Option<[f64; 3]>,
     pub musica: Option<Value>, pub verity: Option<Value>, pub pill: Option<Value>, pub social: Option<String>,
+    /// el JBuddy que lo sigue («jb»)
+    pub jbuddy: Option<Value>,
     /// escucha la voz por cercanía de la nativa («vz»)
     pub voz: bool,
     /// el globito del chat y hasta cuándo (tiempo del juego)
@@ -396,7 +400,7 @@ impl Remoto {
     fn nuevo(id: &str, t: f64) -> Remoto {
         Remoto { id: id.into(), nombre: String::new(), skin: "Hero".into(), skin_wid: String::new(), gorro: "HatEmpty".into(), gorro_aj: Value::Null, acc: Value::Null, color: String::new(),
             pos: [0.0; 3], yaw: 0.0, mira: 0.0, vel: [0.0; 3], suelo: false, agachado: false, sentado: false, vivo: true, rag: false, visible: true, f: 0, hp: 100.0, arma: None, emote: None,
-            veh: None, arriba: None, musica: None, verity: None, pill: None, social: None, voz: false, globo: None, globo_hasta: 0.0, nace: t, t,
+            veh: None, arriba: None, musica: None, verity: None, pill: None, jbuddy: None, social: None, voz: false, globo: None, globo_hasta: 0.0, nace: t, t,
             meta: [0.0; 3], vel_red: [0.0; 3], yaw_m: 0.0, mm: None, mm_h: None, rr: None, rr_err: 0.0, mm_t: 0.0, mm_rit: 0.0, mm_rit_s: 0.0, mm_int: 0.0, mm_jit: 0.0, mm_v: [0.0; 3], mm_f: 0 }
     }
     /// la cápsula de choque recién llegado no empuja (3 s)
@@ -871,7 +875,7 @@ impl Red {
         r.veh = d.get("w").and_then(|w| w.as_array()).map(|w| (js_string(w.first()), int32(w.get(1))));
         r.arriba = d.get("u").filter(|u| u.is_array()).map(|u| { let a = arr3(Some(u), -1.0, 1.0, [0.0, 1.0, 0.0]); let l = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt(); if l > 1e-12 { [a[0] / l, a[1] / l, a[2] / l] } else { a } });
         r.color = d.get("c").and_then(|v| v.as_str()).filter(|c| es_hex_color(c)).unwrap_or("").into();
-        r.verity = d.get("vr").filter(|v| verdad(Some(v))).cloned(); r.pill = d.get("pl").filter(|v| verdad(Some(v))).cloned();
+        r.verity = d.get("vr").filter(|v| verdad(Some(v))).cloned(); r.pill = d.get("pl").filter(|v| verdad(Some(v))).cloned(); r.jbuddy = d.get("jb").filter(|v| v.is_object()).cloned();
         // (llegó uno nuevo mientras recién entré: ¿estoy parado donde está él?)
         if nuevo { if let Some(l) = &self.lugar { if l.mando && t < l.hasta_t { self.eventos.push(Evento::RevisarLugar); } } }
     }
@@ -1116,6 +1120,7 @@ impl Red {
         e += &format!(",\"e\":{},\"hp\":{},\"mu\":{},\"w\":{},\"vr\":{}", j.emote.as_deref().filter(|x| !x.is_empty()).map(js_str).unwrap_or("0".into()), js_num(js_round(j.vida).max(0.0)), raw(&j.musica),
             j.vehiculo.as_ref().map(|(k, a)| format!("[{},{a}]", js_str(k))).unwrap_or("0".into()), raw(&j.verity));
         if !j.pill.is_empty() && j.pill != "0" { e += &format!(",\"pl\":{}", j.pill); }
+        if !j.jbuddy.is_empty() { e += &format!(",\"jb\":{}", j.jbuddy); }
         if let (Some(a), Some(l)) = (&self.antes, &self.lugar) { if t - l.t0 < 20.0 { e += &format!(",\"an\":{}", js_str(a)); } }
         if let Some(s) = j.social.as_deref().filter(|s| digitos(s, 8, 8)) { e += &format!(",\"sp\":{}", js_str(s)); }
         if j.voz { e += ",\"vz\":1"; }

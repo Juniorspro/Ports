@@ -105,6 +105,13 @@ fn main() {
         let (f, id) = v.split_once(':').expect("archivo:id"); j.jb_poner_local(std::path::Path::new(f), id);
         for _ in 0..300 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } }
         if std::env::var_os("JXM_JB_RECARGA").is_some() { assert!(j.ir_al_lobby()); for _ in 0..1500 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } if j.en_lobby() { break; } } for _ in 0..300 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } } }
+        // (JXM_JB_MENU=prefijo: me acerco (brazos arriba y el botón), y abro el menú)
+        if let Ok(f) = std::env::var("JXM_JB_MENU") {
+            let a = j.jb_estado_prueba().0; let yaw = 0.6f32; j.jug.pos[0] = a[0] - yaw.sin() * 1.9; j.jug.pos[2] = a[2] - yaw.cos() * 1.9; j.jug.yaw = yaw; j.jug.pitch = -0.2;
+            for _ in 0..40 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } let b = j.jug.pos; let a = j.jb_estado_prueba().0; j.jug.yaw = (a[0] - b[0]).atan2(a[2] - b[2]); }
+            guardar(&mut m, w, h, &format!("{f}_a.png")); j.jb_prueba_menu(true);
+            for _ in 0..20 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } } guardar(&mut m, w, h, &format!("{f}_b.png"));
+            return; }
         if let Ok(f) = std::env::var("JXM_JB_FOTO") { j.aj.sin_ui = true;
             let (a, b) = (j.jb_estado_prueba().0, j.jug.pos); j.jug.yaw = (a[0] - b[0]).atan2(a[2] - b[2]); j.jug.pitch = -0.35;
             for _ in 0..5 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } } guardar(&mut m, w, h, &f); println!("jbuddy (pos, partes) {:?}, jugador en {:?}", j.jb_estado_prueba(), j.jug.pos); return; }
