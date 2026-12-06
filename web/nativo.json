@@ -1,9 +1,9 @@
 {
- "codigo": 26112765,
- "version": "0.98",
+ "codigo": 26120603,
+ "version": "4.0",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 87646380,
- "sha256": "a648aa6ecf11b5ca74dbc3da5e3a41d25ad146087ec45ffe2fac8c6d3d79cb54",
- "notas_es": "Terminó el evento de la grieta y se fue Pepe",
- "notas_en": "The Rift event is over and Pepe is gone"
+ "tam": 99115207,
+ "sha256": "a2412cbfff6afdd9c576b528a4883fd27eb535388281244c2906b5e1ab9032a2",
+ "notas_es": "JXMod 4.0: la versión web terminó y JXMod pasa a ser esta app hecha en Rust. Lobby navideño en línea con zonas, canchas, Build Battle, sala JBuddys y peleas de JBuddys por turnos (Interactuar → pedir pelea) con ultis y cinemáticas, y la escuela nueva con pasillos, lockers y 16 aulas.",
+ "notas_en": "JXMod 4.0: the web version is over and JXMod is now this app made in Rust. Online Christmas lobby with zones, courts, Build Battle, the JBuddys room and turn-based JBuddy battles (Interact → ask to fight) with ultimates and cutscenes, and the new school with hallways, lockers and 16 classrooms."
 }

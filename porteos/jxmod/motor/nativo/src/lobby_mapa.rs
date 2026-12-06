@@ -90,7 +90,7 @@ fn dist_s(x: f32, y: f32) -> f32 {
 
 /// un material del lobby: su textura (lado, función) y cómo brilla
 struct MatDef { n: &'static str, lado: u32, tam: f32, rugoso: f32, metal: f32, em: [f32; 3], alfa: f32 }
-const MATS: [MatDef; 96] = [
+const MATS: [MatDef; 118] = [
     MatDef { n: "nieve", lado: 256, tam: 6.0, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "hielo", lado: 256, tam: 4.0, rugoso: 0.12, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "aero", lado: 256, tam: 3.0, rugoso: 0.1, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
@@ -176,6 +176,28 @@ const MATS: [MatDef; 96] = [
     MatDef { n: "pl_azul", lado: 64, tam: 2.0, rugoso: 0.32, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "pl_lila", lado: 64, tam: 2.0, rugoso: 0.32, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "pl_rosa", lado: 64, tam: 2.0, rugoso: 0.32, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_crema", lado: 64, tam: 2.0, rugoso: 0.85, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_turquesa", lado: 64, tam: 2.0, rugoso: 0.5, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_turq_osc", lado: 64, tam: 2.0, rugoso: 0.5, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_naranja", lado: 64, tam: 2.0, rugoso: 0.55, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_naranja_osc", lado: 64, tam: 2.0, rugoso: 0.55, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_marco", lado: 64, tam: 2.0, rugoso: 0.6, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_marino", lado: 64, tam: 2.0, rugoso: 0.6, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_metal", lado: 64, tam: 2.0, rugoso: 0.35, metal: 0.5, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_silla", lado: 64, tam: 2.0, rugoso: 0.35, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_terracota", lado: 64, tam: 2.0, rugoso: 0.8, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_celeste", lado: 64, tam: 2.0, rugoso: 0.08, metal: 0.2, em: [0.06, 0.1, 0.14], alfa: 1.0 },
+    MatDef { n: "es_amarillo", lado: 64, tam: 2.0, rugoso: 0.35, metal: 0.15, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_rojo", lado: 64, tam: 2.0, rugoso: 0.35, metal: 0.15, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_azul", lado: 64, tam: 2.0, rugoso: 0.35, metal: 0.15, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_hoja", lado: 64, tam: 2.0, rugoso: 0.6, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_puerta", lado: 128, tam: 2.0, rugoso: 0.6, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_corcho", lado: 128, tam: 1.0, rugoso: 0.95, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_damero", lado: 256, tam: 1.2, rugoso: 0.15, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_cielorraso", lado: 256, tam: 1.2, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_parquet", lado: 256, tam: 3.0, rugoso: 0.45, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_pizarra", lado: 512, tam: 0.0, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
+    MatDef { n: "es_atardecer", lado: 256, tam: 0.0, rugoso: 0.1, metal: 0.0, em: [0.3, 0.2, 0.12], alfa: 1.0 },
     MatDef { n: "palma", lado: 128, tam: 1.2, rugoso: 0.9, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "hoja_palma", lado: 256, tam: 0.0, rugoso: 0.7, metal: 0.0, em: [0.0; 3], alfa: 1.0 },
     MatDef { n: "nube", lado: 64, tam: 0.0, rugoso: 1.0, metal: 0.0, em: [0.22, 0.23, 0.25], alfa: 1.0 },
@@ -447,6 +469,48 @@ fn pixel(n: &str, u: f32, v: f32) -> [u8; 4] {
         "nube" => px(mezcla([1.0; 3], col(0xd6e2f2), suave(0.45, 1.0, v) * 0.8), 1.0),
         "pelota" => { let gajos = [col(0xff4b5c), col(0xffffff), col(0x3d8bff), col(0xffd23d), col(0xffffff), col(0x52cc68)];
             let c = if v < 0.09 || v > 0.91 { [1.0; 3] } else { gajos[((u * 6.0) as usize).min(5)] }; px(c, 1.0) }
+        // —— la escuela del video «Okay»: colores lisos, madera de puerta, corcho, damero, cielorraso, parquet, pizarrón dibujado y el atardecer ——
+        "es_crema" | "es_turquesa" | "es_turq_osc" | "es_naranja" | "es_naranja_osc" | "es_marco" | "es_marino" | "es_metal" | "es_silla" | "es_terracota" | "es_celeste" | "es_amarillo" | "es_rojo" | "es_azul" | "es_hoja" => {
+            let b = col(match n { "es_crema" => 0xf3e9d2, "es_turquesa" => 0x4c9aa8, "es_turq_osc" => 0x2f6f7c, "es_naranja" => 0xe8a25a, "es_naranja_osc" => 0xc97a3a, "es_marco" => 0x5a3b22, "es_marino" => 0x22305e,
+                "es_metal" => 0x6d7a84, "es_silla" => 0x3b72c9, "es_terracota" => 0xc0623a, "es_celeste" => 0xa8d8f0, "es_amarillo" => 0xe2a23b, "es_rojo" => 0xd24545, "es_azul" => 0x2f63c9, _ => 0x3f9a4a });
+            px(mezcla(b, mezcla(b, [0.0; 3], 0.35), fbm(u, v, 6, 47) * 0.12), 1.0) }
+        "es_puerta" => { let f = fbm(u, v, 4, 48); let veta = ((v * 10.0 + f * 3.0) * TAU).sin() * 0.5 + 0.5; px(mezcla(mezcla(col(0x9c6a3e), col(0xc08a58), f), col(0x8a5a34), veta * 0.2), 1.0) }
+        "es_corcho" => { let g = hash((u * 128.0) as i32, (v * 128.0) as i32, 49); let mut c = mezcla(col(0xb88a52), col(0xd2a872), fbm(u, v, 8, 50));
+            if g > 0.82 { c = mezcla(c, col(0x6e4a28), 0.5); } else if g < 0.1 { c = mezcla(c, col(0xe8c48e), 0.4); } px(c, 1.0) }
+        "es_damero" => { let (a, b) = ((u * 2.0).floor() as i32, (v * 2.0).floor() as i32); let (fu, fv) = ((u * 2.0).fract(), (v * 2.0).fract());
+            let mut c = if (a + b) % 2 == 0 { col(0xe9e1cf) } else { col(0x3f8f8a) }; c = mezcla(c, [1.0; 3], fbm(u, v, 8, 51) * 0.08);
+            let borde = fu.min(1.0 - fu).min(fv.min(1.0 - fv)); if borde < 0.012 { c = mezcla(c, col(0x8a8478), 0.6); } else if borde < 0.03 { c = mezcla(c, [1.0; 3], 0.06); } px(c, 1.0) }
+        "es_cielorraso" => { let (fu, fv) = ((u * 2.0).fract(), (v * 2.0).fract()); let borde = fu.min(1.0 - fu).min(fv.min(1.0 - fv));
+            let mut c = mezcla(col(0xf6f5f0), col(0xe6e4dc), fbm(u, v, 16, 52) * 0.6); if hash((u * 256.0) as i32, (v * 256.0) as i32, 53) > 0.93 { c = mezcla(c, col(0xb8b6ae), 0.5); }
+            if borde < 0.012 { c = col(0xdcdcd8); } else if borde < 0.02 { c = col(0xa8a8a2); } px(c, 1.0) }
+        "es_parquet" => { let fila = (v * 6.0).floor() as i32; let fv = (v * 6.0).fract(); let off = hash(fila, 0, 54); let t = u * 2.0 + off; let (fu, tabla) = (t.fract(), t.floor() as i32);
+            let h = hash(tabla.rem_euclid(2), fila, 55); let f = fbm(u, v, 4, 56); let veta = ((v * 60.0 + f * 6.0) * TAU).sin() * 0.5 + 0.5;
+            let mut c = mezcla(col(0xb88a56), col(0xd4a872), h); c = mezcla(c, col(0x9a6e40), veta * 0.15 + f * 0.1);
+            if fv < 0.04 || fu < 0.008 { c = mezcla(c, col(0x5a3b22), 0.55); } px(c, 1.0) }
+        "es_pizarra" => { // (u: alto, 0 abajo; v: ancho, 1 a la izquierda; mide 6 × 1.35 m: el sol, las órbitas y los planetas en tiza, y la letra cursiva arriba)
+            let (x, y) = (v * 6.0, u * 1.35); let f = fbm(u, v, 6, 57); let mut c = mezcla(col(0x2a5240), col(0x3a6a52), f * 0.8);
+            c = mezcla(c, col(0x6a8a78), suave(0.55, 0.85, fbm(u, v, 3, 58)) * 0.3);
+            let (sx, sy) = (5.92, 0.55); let ds = ((x - sx).powi(2) + (y - sy).powi(2)).sqrt(); let mut tiza = 0.0f32;
+            if (ds - 0.38).abs() < 0.015 { tiza = 1.0; }
+            if ds > 0.45 && ds < 0.56 && (((y - sy).atan2(x - sx) * 12.0 / TAU).rem_euclid(1.0) - 0.5).abs() < 0.08 { tiza = 1.0; }
+            let pl = [(5.05f32, 0.06f32), (4.6, 0.08), (4.1, 0.085), (3.55, 0.07), (2.85, 0.2), (2.05, 0.16), (1.35, 0.11), (0.7, 0.1)];
+            for (i, &(p0, r)) in pl.iter().enumerate() { let q0 = 0.5 + if i % 2 == 0 { 0.06 } else { -0.06 }; let d = ((x - p0).powi(2) + (y - q0).powi(2)).sqrt();
+                if (d - r).abs() < 0.015 { tiza = 1.0; }
+                if i == 5 { let e = (((x - p0) / 0.32).powi(2) + ((y - q0) / 0.07).powi(2)).sqrt(); if (e - 1.0).abs() < 0.07 && d > r { tiza = 1.0; } }
+                let ro = ((p0 - sx).powi(2) + (q0 - sy).powi(2)).sqrt(); if (ds - ro).abs() < 0.008 && (y - sy).abs() < 0.48 && d > r + 0.04 { tiza = tiza.max(0.5); }
+                if d < r && i >= 4 && ((x + y) * 40.0).fract() < 0.3 { tiza = tiza.max(0.45); } }
+            let ly = 1.12 + 0.035 * (x * 22.0).sin() + 0.02 * (x * 9.0).cos(); if x > 2.2 && x < 4.6 && (y - ly).abs() < 0.01 { tiza = 1.0; }
+            if x > 2.1 && x < 4.8 && (y - 1.0).abs() < 0.007 { tiza = tiza.max(0.7); }
+            let g = hash((u * 512.0) as i32, (v * 512.0) as i32, 59); if tiza > 0.0 && g > 0.22 { c = mezcla(c, col(0xeef2ea), tiza * (0.7 + g * 0.3)); } px(c, 1.0) }
+        "es_atardecer" => { // (u: alto, 0 abajo; v: ancho): el cielo de la tarde, nubes, el sol bajo, lomas y árboles a contraluz
+            let (x, y) = (v, u);
+            let mut c = if y > 0.5 { mezcla(col(0xff9a6a), col(0x5a6fd6), suave(0.5, 1.0, y)) } else { mezcla(col(0xffd59a), col(0xff9a6a), suave(0.18, 0.5, y)) };
+            c = mezcla(c, col(0xffb8a0), suave(0.55, 0.7, fbm(x, y, 4, 60)) * suave(0.45, 0.75, y) * (1.0 - suave(0.85, 1.0, y)) * 0.6);
+            let d = (((x - 0.62) * 2.4).powi(2) + ((y - 0.3) * 1.7).powi(2)).sqrt(); c = mezcla(c, col(0xffe7b0), (1.0 - suave(0.0, 0.55, d)) * 0.55); if d < 0.15 { c = col(0xfff4d6); }
+            let loma = 0.12 + 0.04 * (x * TAU).sin() + 0.02 * (x * TAU * 3.0).cos();
+            let (k, fx) = ((x * 9.0).floor() as i32, (x * 9.0).fract()); let h = hash(k, 0, 61);
+            let copa = 0.14 + h * 0.1 + (1.0 - ((fx - 0.5) * 2.0).powi(2)).max(0.0).sqrt() * (0.06 + h * 0.05);
+            if y < loma { c = col(0x4a3050); } else if y < copa && h > 0.35 { c = col(0x3b2a4a); } px(c, 1.0) }
         _ => px([1.0, 0.0, 1.0], 1.0),
     }
 }
@@ -984,33 +1048,203 @@ fn zona_social(o: &mut Obra) {
     social_relleno(o);
 }
 
-/// la escuela: 72 × 42 m, pasillo de 6 m en el medio a lo largo, 4 aulas de 18 m a cada lado (8 por piso, 16 en total), dos
-/// pisos de 4 m; al piso de arriba se sube por la escalera de afuera, del lado oeste
+/// la escuela: 72 × 42 m, dos pisos de 4 m y un pasillo de 6 m en el medio a lo largo, con 4 aulas de cada lado por piso
+/// (16). Abajo, la puerta principal da a un hall (alfombra, vitrina de trofeos, banco) que lleva al pasillo; arriba se
+/// entra por la escalera de afuera, del lado oeste. Adentro: paredes de yeso, pisos de madera y baldosas, techo blanco con
+/// paneles de luz; en el pasillo, lockers de colores, carteleras y puertas con marco; en cada aula, el pizarrón con tiza y
+/// reloj, el escritorio del docente con el globo, 16 bancos con su silla, la biblioteca, ventanas y una planta
+/// los carteles del pasillo de la escuela: (título, abajo, fondo, letra)
+const CARTELES_ESC: [(&str, &str, &str, &str); 5] = [("JUPITER", "FERIA", "es_marino", "es_amarillo"), ("LEE!", "LIBROS", "pl_verde", "blanco"), ("FUTBOL", "TORNEO", "es_rojo", "blanco"), ("ARTE", "CLUB", "pl_lila", "es_amarillo"), ("CIENCIA", "LAB", "es_turq_osc", "blanco")];
+/// un zócalo pintado (de 1 m) con su franja de arriba, pegado a una pared a lo largo de a → b
+fn zocalo(o: &mut Obra, z: usize, bajo: &str, franja: &str, a: (f32, f32), b: (f32, f32), yb: f32) {
+    if (b.0 - a.0).abs() + (b.1 - a.1).abs() < 0.2 { return; }
+    o.pared_zona(z, bajo, a.0, a.1, b.0, b.1, yb, 1.0, 0.02);
+    o.pared_zona(z, franja, a.0, a.1, b.0, b.1, yb + 1.0, 0.12, 0.04);
+}
+/// una maceta de terracota con una planta de hojas grandes
+fn maceta_escuela(o: &mut Obra, c: [f32; 3], k: i32) {
+    o.cono("es_terracota", c, 0.2, 0.27, 0.42, 10, true, false); o.cono("es_terracota", [c[0], c[1] + 0.42, c[2]], 0.29, 0.29, 0.06, 10, true, false);
+    for j in 0..7 { let h = hash(k, j, 55); let a = j as f32 / 7.0 * TAU + h; let r = 0.1 + h * 0.12;
+        o.esfera(if j % 2 == 0 { "es_hoja" } else { "pino" }, [c[0] + a.sin() * r, c[1] + 0.62 + h * 0.35, c[2] + a.cos() * r], 0.16 + h * 0.06, 1.3, 6, false); }
+}
+/// un matafuego rojo apoyado contra la pared
+fn matafuego(o: &mut Obra, c: [f32; 3]) {
+    o.cono("es_rojo", [c[0], c[1] + 0.9, c[2]], 0.09, 0.09, 0.5, 10, true, false); o.esfera("es_rojo", [c[0], c[1] + 1.4, c[2]], 0.09, 0.6, 8, false);
+    o.cono("es_marco", [c[0], c[1] + 1.43, c[2]], 0.03, 0.03, 0.1, 6, true, false);
+}
+/// la escuela por dentro, como la del video «Okay»: pasillo con damero turquesa, zócalo turquesa, lockers de colores, puertas de madera con
+/// su cartel «AULA n», carteleras y carteles; las aulas con parquet, zócalo naranja, ventanas al atardecer, pizarrón verde dibujado y bancos azules
 fn escuela(o: &mut Obra, z: usize, cu: f32, cv: f32) {
-    let (hu, hv) = (36.0f32, 21.0f32); let alto = 4.0; let g = 0.5;
-    o.piso_zona(z, "madera", cu - hu, cu + hu, cv - hv, cv + hv, 0.06);
-    let (pa, pb) = (cv - hv + 10.5, cv - hv + 13.0);
-    for piso in 0..2 { let y = piso as f32 * alto;
-        o.pared_zona(z, "hielo_bloque", cu - hu, cv + hv, cu + hu, cv + hv, y, alto, g);
-        o.pared_zona(z, "hielo_bloque", cu + hu, cv - hv, cu + hu, cv + hv, y, alto, g);
-        if piso == 0 { o.pared_zona(z, "hielo_bloque", cu - hu, cv - hv, cu - hu, cv + hv, y, alto, g);
-            o.pared_zona(z, "hielo_bloque", cu - hu, cv - hv, cu - 3.0, cv - hv, y, alto, g); o.pared_zona(z, "hielo_bloque", cu + 3.0, cv - hv, cu + hu, cv - hv, y, alto, g); o.pared_zona(z, "hielo_bloque", cu - 3.0, cv - hv, cu + 3.0, cv - hv, 3.2, alto - 3.2, g); }
-        else { o.pared_zona(z, "hielo_bloque", cu - hu, cv - hv, cu + hu, cv - hv, y, alto, g);
-            o.pared_zona(z, "hielo_bloque", cu - hu, cv - hv, cu - hu, pa, y, alto, g); o.pared_zona(z, "hielo_bloque", cu - hu, pb, cu - hu, cv + hv, y, alto, g); o.pared_zona(z, "hielo_bloque", cu - hu, pa, cu - hu, pb, y + 2.6, alto - 2.6, g); }
-        for s in [-1.0f32, 1.0] { let vp = cv + s * 3.0;
-            for k in 0..4 { let (ua, ub) = (cu - hu + k as f32 * 18.0, cu - hu + (k + 1) as f32 * 18.0); let um = (ua + ub) / 2.0;
-                o.pared_zona(z, "blanco", ua, vp, um - 1.0, vp, y, alto, 0.25); o.pared_zona(z, "blanco", um + 1.0, vp, ub, vp, y, alto, 0.25);
-                o.pared_zona(z, "blanco", um - 1.0, vp, um + 1.0, vp, y + 2.4, alto - 2.4, 0.25);
-                if k > 0 { o.pared_zona(z, "blanco", ua, vp, ua, cv + s * hv, y, alto, 0.25); }
-                o.caja_zona(z, "pizarron", "pizarron", um, cv + s * (hv - 0.4), y + 1.0, 3.0, 1.3, 0.05, false);
-                for f in 0..3 { for c in 0..3 { o.caja_zona(z, "madera", "madera", um - 5.0 + c as f32 * 5.0, cv + s * (7.0 + f as f32 * 3.5), y + 0.06, 0.7, 0.75, 0.4, true); } }
-            } }
-        o.caja_zona(z, "blanco", if piso == 0 { "madera" } else { "aero" }, cu, cv, y + alto - 0.2, hu, 0.3, hv, true);
-        o.luz(zona_a_mundo(z, cu, cv, y + 3.2), 30.0, [1.2, 1.2, 1.1]);
+    let (hu, hv) = (36.0f32, 21.0f32); let alto = 4.0; let g = 0.5; let (u0, u1, v0, v1) = (cu - hu, cu + hu, cv - hv, cv + hv);
+    let az = ZONAS[z].1.to_radians();
+    let zm = |u: f32, v: f32, y: f32| zona_a_mundo(z, u, v, y);
+    o.piso_zona(z, "madera", u0, u1, v0, v1, 0.06);
+    let (pa, pb) = (v0 + 10.5, v0 + 13.0);
+    // (las ventanas: en los mismos lugares que las de afuera, cada 6 m salvo frente a la puerta)
+    let ventanas: Vec<f32> = { let mut l = vec![]; let mut u = u0 + 4.0; while u < u1 - 3.0 { if (u - cu).abs() > 6.0 { l.push(u); } u += 6.0; } l };
+    let libros = ["es_rojo", "es_azul", "es_amarillo", "pl_verde", "pl_lila", "papel"];
+    let lockers = ["es_azul", "es_rojo", "es_azul", "es_amarillo"];
+    let (ea, eb) = (u0 + 0.32, u1 - 0.32);
+    let (tu, tf, nu, nf) = ("es_turquesa", "es_turq_osc", "es_naranja", "es_naranja_osc");
+    let mut n_aula = 0;
+    for piso in 0..2i32 { let y = piso as f32 * alto; let yb = y + if piso == 0 { 0.07 } else { 0.11 };
+        // (las paredes de afuera, con la puerta principal abajo y la de la escalera arriba)
+        o.pared_zona(z, "hielo_bloque", u0, v1, u1, v1, y, alto, g);
+        o.pared_zona(z, "hielo_bloque", u1, v0, u1, v1, y, alto, g);
+        if piso == 0 { o.pared_zona(z, "hielo_bloque", u0, v0, u0, v1, y, alto, g);
+            o.pared_zona(z, "hielo_bloque", u0, v0, cu - 3.0, v0, y, alto, g); o.pared_zona(z, "hielo_bloque", cu + 3.0, v0, u1, v0, y, alto, g); o.pared_zona(z, "hielo_bloque", cu - 3.0, v0, cu + 3.0, v0, 3.2, alto - 3.2, g); }
+        else { o.pared_zona(z, "hielo_bloque", u0, v0, u1, v0, y, alto, g);
+            o.pared_zona(z, "hielo_bloque", u0, v0, u0, pa, y, alto, g); o.pared_zona(z, "hielo_bloque", u0, pb, u0, v1, y, alto, g); o.pared_zona(z, "hielo_bloque", u0, pa, u0, pb, y + 2.6, alto - 2.6, g); }
+        // (por dentro, crema: un forro fino delante de las paredes de hielo)
+        let f = 0.29;
+        let forros: Vec<(f32, f32, f32, f32)> = if piso == 0 { vec![(u0 + f, v1 - f, u1 - f, v1 - f), (u1 - f, v0 + f, u1 - f, v1 - f), (u0 + f, v0 + f, u0 + f, v1 - f), (u0 + f, v0 + f, cu - 3.0, v0 + f), (cu + 3.0, v0 + f, u1 - f, v0 + f)] }
+            else { vec![(u0 + f, v1 - f, u1 - f, v1 - f), (u1 - f, v0 + f, u1 - f, v1 - f), (u0 + f, v0 + f, u1 - f, v0 + f), (u0 + f, v0 + f, u0 + f, pa), (u0 + f, pb, u0 + f, v1 - f)] };
+        for (a, b, c, d) in forros { o.pared_zona(z, "es_crema", a, b, c, d, y, alto - 0.2, 0.04); }
+        // (el cielorraso de placas y el pasillo: damero brillante, zócalo turquesa en las puntas, paneles de luz cada 6 m)
+        let yt = y + alto - 0.205;
+        o.quad_hacia("es_cielorraso", [zm(u0, v0, yt), zm(u1, v0, yt), zm(u1, v1, yt), zm(u0, v1, yt)], [0.0, -1.0, 0.0], false);
+        o.piso_zona(z, "es_damero", u0 + 0.3, u1 - 0.3, cv - 3.0, cv + 3.0, yb + 0.005);
+        for ue in [ea, eb] { zocalo(o, z, tu, tf, (ue, cv - 2.88), (ue, cv + 2.88), yb); }
+        let mut u = u0 + 3.0; while u < u1 - 2.0 { o.caja_zona(z, "es_metal", "es_metal", u, cv, yt - 0.04, 0.62, 0.04, 0.62, false); o.caja_zona(z, "luz_calida", "luz_calida", u, cv, yt - 0.06, 0.55, 0.03, 0.55, false); u += 6.0; }
+        for uu in [cu - 24.0, cu, cu + 24.0] { o.luz(zm(uu, cv, y + 3.3), 16.0, [1.25, 1.18, 1.0]); }
+        // (en las puntas: matafuegos, plantas y el reloj de aro rojo)
+        matafuego(o, zm(ea + 0.12, cv + 1.6, yb)); matafuego(o, zm(eb - 0.12, cv - 1.6, yb));
+        maceta_escuela(o, zm(ea + 0.45, cv - 2.3, yb), piso * 2); maceta_escuela(o, zm(eb - 0.45, cv + 2.3, yb), piso * 2 + 1);
+        o.caja_zona(z, "es_rojo", "es_rojo", eb - 0.02, cv, y + 2.75, 0.02, 0.5, 0.25, false); o.caja_zona(z, "blanco", "blanco", eb - 0.03, cv, y + 2.79, 0.02, 0.42, 0.21, false);
+        o.caja_zona(z, "es_marco", "es_marco", eb - 0.055, cv, y + 3.0, 0.005, 0.16, 0.01, false); o.caja_zona(z, "es_marco", "es_marco", eb - 0.055, cv - 0.06, y + 2.99, 0.005, 0.02, 0.07, false);
+        for s in [-1.0f32, 1.0] { let vp = cv + s * 3.0; let gc = if s > 0.0 { az + PI } else { az };
+            // (las aulas de este lado: abajo, del lado de la puerta, dejan el hall en el medio)
+            let aulas: Vec<(f32, f32)> = if piso == 0 && s < 0.0 { vec![(u0, cu - 18.0), (cu - 18.0, cu - 3.0), (cu + 3.0, cu + 18.0), (cu + 18.0, u1)] } else { vec![(u0, cu - 18.0), (cu - 18.0, cu), (cu, cu + 18.0), (cu + 18.0, u1)] };
+            for (k, &(ua, ub)) in aulas.iter().enumerate() { n_aula += 1;
+                let um = (ua + ub) / 2.0; let vm = cv + s * 12.0; let vo = cv + s * hv;
+                // (la pared del pasillo con la puerta en el medio y la que la separa de la de al lado)
+                o.pared_zona(z, "es_crema", ua, vp, um - 1.0, vp, y, alto, 0.25); o.pared_zona(z, "es_crema", um + 1.0, vp, ub, vp, y, alto, 0.25);
+                o.pared_zona(z, "es_crema", um - 1.0, vp, um + 1.0, vp, y + 2.4, alto - 2.4, 0.25);
+                if k > 0 { o.pared_zona(z, "es_crema", ua, vp, ua, vo, y, alto, 0.25); }
+                if k == 1 && piso == 0 && s < 0.0 { o.pared_zona(z, "es_crema", ub, vp, ub, vo, y, alto, 0.25); }
+                o.piso_zona(z, "es_parquet", ua + 0.15, ub - 0.15, vp.min(vo) + if s > 0.0 { 0.15 } else { 0.3 }, vp.max(vo) - if s > 0.0 { 0.3 } else { 0.15 }, yb);
+                // (los zócalos: turquesa del lado del pasillo, naranja adentro del aula)
+                let (ci, ai, ao) = (vp - s * 0.14, vp + s * 0.14, vo - s * 0.32);
+                let (la, lb) = (if k == 0 { ea } else { ua + 0.14 }, if ub >= u1 - 0.01 { eb } else { ub - 0.14 });
+                zocalo(o, z, tu, tf, (ua.max(ea), ci), (um - 1.12, ci), yb); zocalo(o, z, tu, tf, (um + 1.12, ci), (ub.min(eb), ci), yb);
+                zocalo(o, z, nu, nf, (la, ai), (um - 1.12, ai), yb); zocalo(o, z, nu, nf, (um + 1.12, ai), (lb, ai), yb); zocalo(o, z, nu, nf, (la, ao), (lb, ao), yb);
+                for uu in [la, lb] { if piso == 1 && s < 0.0 && uu < u0 + 1.0 { zocalo(o, z, nu, nf, (uu, ai), (uu, pb), yb); zocalo(o, z, nu, nf, (uu, pa), (uu, ao), yb); }
+                    else { zocalo(o, z, nu, nf, (uu, ai), (uu, ao), yb); } }
+                // (la puerta: marco oscuro, la hoja de madera abierta con su ventanita celeste y el picaporte; arriba, el cartel azul «AULA n»)
+                for du in [-1.06f32, 1.06] { o.caja_zona(z, "es_marco", "es_marco", um + du, vp, y, 0.07, 2.47, 0.17, false); }
+                o.caja_zona(z, "es_marco", "es_marco", um, vp, y + 2.4, 1.13, 0.12, 0.17, false);
+                o.piso_zona(z, "es_marco", um - 1.0, um + 1.0, vp - 0.17, vp + 0.17, yb + 0.008);
+                let vh = vp + s * 0.62;
+                o.caja_zona(z, "es_puerta", "es_puerta", um + 0.93, vh, yb, 0.03, 2.3, 0.45, false);
+                o.caja_zona(z, "es_celeste", "es_celeste", um + 0.93, vh, yb + 1.35, 0.035, 0.6, 0.22, false);
+                for yy in [1.31f32, 1.95] { o.caja_zona(z, "es_marco", "es_marco", um + 0.93, vh, yb + yy, 0.04, 0.04, 0.26, false); }
+                o.caja_zona(z, "cromo2", "cromo2", um + 0.93, vp + s * 0.97, yb + 1.0, 0.07, 0.03, 0.03, false);
+                o.caja_zona(z, "es_marino", "es_marino", um, vp - s * 0.15, y + 2.6, 0.55, 0.3, 0.015, false);
+                o.letrero(&format!("AULA {}", n_aula), zm(um, vp - s * 0.18, y + 2.665), gc, 0.024, "blanco");
+                // (los lockers contra la pared del pasillo, uno de cada color, con rejillas y manija; arriba una cartelera de corcho o un cartel)
+                let vl = vp - s * 0.35; let fv = vl - s * 0.226;
+                for (banco, (a, b)) in [(ua.max(ea) + 0.4, um - 1.5), (um + 1.5, ub.min(eb) - 0.4)].into_iter().enumerate() { if b - a < 1.0 { continue; }
+                    let n = ((b - a) / 0.5).floor().max(1.0) as i32; let w = (b - a) / n as f32;
+                    for j in 0..n { let uj = a + (j as f32 + 0.5) * w; let c = lockers[((j + k as i32 * 3 + piso + banco as i32) % 4) as usize];
+                        o.caja_zona(z, c, c, uj, vl, yb, w / 2.0 - 0.01, 1.85, 0.22, true);
+                        for r in 0..3 { o.caja_zona(z, "es_marco", "es_marco", uj, fv, yb + 1.5 + r as f32 * 0.07, w * 0.28, 0.022, 0.006, false); }
+                        o.caja_zona(z, "cromo2", "cromo2", uj + w * 0.3, fv, yb + 0.92, 0.014, 0.17, 0.012, false); }
+                    o.caja_zona(z, "es_metal", "es_metal", (a + b) / 2.0, vl, yb, (b - a) / 2.0, 0.08, 0.225, false);
+                    let cm = (a + b) / 2.0; let hw = ((b - a) / 2.0 - 0.6).clamp(0.6, 2.0);
+                    if banco == 0 {
+                        o.caja_zona(z, "es_marco", "es_marco", cm, vp - s * 0.14, y + 2.2, hw + 0.06, 0.95, 0.02, false);
+                        o.caja_zona(z, "es_corcho", "es_corcho", cm, vp - s * 0.16, y + 2.25, hw, 0.85, 0.01, false);
+                        for j in 0..6u32 { let h = hash(k as i32 * 7 + j as i32, piso * 13 + (s > 0.0) as i32, 77); let pu = cm - hw + 0.3 + (2.0 * hw - 0.6) * (j as f32 + 0.5) / 6.0;
+                            o.caja_zona(z, ["papel", "pl_amarillo", "pl_rosa", "papel", "pl_verde", "pl_lila"][j as usize], "papel", pu, vp - s * 0.172, y + 2.35 + h * 0.35, 0.13 + h * 0.06, 0.28 + h * 0.08, 0.004, false);
+                            o.caja_zona(z, "es_rojo", "es_rojo", pu, vp - s * 0.178, y + 2.58 + h * 0.43, 0.012, 0.024, 0.006, false); }
+                    } else {
+                        let (t1, t2, fondo, letra) = CARTELES_ESC[(k + piso as usize * 2 + (s > 0.0) as usize * 3) % 5];
+                        o.caja_zona(z, "es_marco", "es_marco", cm, vp - s * 0.14, y + 2.12, 0.9, 1.06, 0.02, false);
+                        o.caja_zona(z, fondo, fondo, cm, vp - s * 0.16, y + 2.15, 0.85, 1.0, 0.01, false);
+                        o.letrero(t1, zm(cm, vp - s * 0.19, y + 2.75), gc, 0.036, letra);
+                        o.caja_zona(z, letra, letra, cm, vp - s * 0.172, y + 2.62, 0.7, 0.025, 0.004, false);
+                        o.letrero(t2, zm(cm, vp - s * 0.19, y + 2.32), gc, 0.026, letra); } }
+                // (adentro, sobre la pared del pasillo: dibujos de los chicos)
+                for (a, b) in [(la + 0.8, um - 1.4), (um + 1.4, lb - 0.8)] { if b - a < 1.0 { continue; }
+                    for j in 0..3 { let uj = a + (b - a) * (j as f32 + 0.5) / 3.0; let h = hash(n_aula * 5 + j, piso, 78);
+                        o.caja_zona(z, "papel", "papel", uj, ai + s * 0.012, y + 1.45 + h * 0.2, 0.3, 0.42, 0.004, false);
+                        o.caja_zona(z, libros[(j as usize + n_aula as usize) % 5], "papel", uj - 0.05, ai + s * 0.017, y + 1.52 + h * 0.2, 0.16, 0.2, 0.003, false);
+                        o.caja_zona(z, "es_amarillo", "es_amarillo", uj + 0.16, ai + s * 0.018, y + 1.7 + h * 0.2, 0.06, 0.1, 0.003, false); } }
+                // (el pizarrón verde en la pared de un costado: dibujado con tiza, marco, bandeja con tizas, «TAREA» y el reloj arriba)
+                let dw = if k == 0 { 0.31 } else { 0.14 }; let ub_ = ua + dw;
+                o.caja_zona(z, "es_pizarra", "es_pizarra", ub_ + 0.03, vm, y + 0.95, 0.03, 1.35, 3.0, false);
+                for vv in [vm - 3.04, vm + 3.04] { o.caja_zona(z, "es_marco", "es_marco", ub_ + 0.04, vv, y + 0.9, 0.04, 1.45, 0.04, false); }
+                o.caja_zona(z, "es_marco", "es_marco", ub_ + 0.04, vm, y + 2.3, 0.04, 0.05, 3.08, false);
+                o.caja_zona(z, "es_marco", "es_marco", ub_ + 0.09, vm, y + 0.9, 0.09, 0.05, 3.08, false);
+                for j in 0..3 { o.caja_zona(z, "blanco", "blanco", ub_ + 0.1, vm - 1.5 + j as f32 * 0.25, y + 0.95, 0.012, 0.024, 0.05, false); }
+                o.caja_zona(z, "es_marino", "es_amarillo", ub_ + 0.1, vm + 1.0, y + 0.95, 0.04, 0.05, 0.11, false);
+                o.letrero("TAREA", zm(ub_ + 0.075, vm + 2.4, y + 2.0), az + PI / 2.0, 0.03, "blanco");
+                o.caja_zona(z, "es_rojo", "es_rojo", ub_ + 0.02, vm, y + 2.58, 0.02, 0.5, 0.25, false); o.caja_zona(z, "blanco", "blanco", ub_ + 0.03, vm, y + 2.62, 0.02, 0.42, 0.21, false);
+                o.caja_zona(z, "es_marco", "es_marco", ub_ + 0.055, vm, y + 2.83, 0.006, 0.16, 0.012, false); o.caja_zona(z, "es_marco", "es_marco", ub_ + 0.055, vm + 0.06, y + 2.82, 0.006, 0.012, 0.11, false);
+                // (el escritorio del docente, su silla, el globo terráqueo, libros y la manzana)
+                let ud = ua + dw + 2.6;
+                o.caja_zona(z, "es_puerta", "es_puerta", ud, vm, yb + 0.72, 0.45, 0.05, 0.9, true);
+                o.caja_zona(z, "es_puerta", "es_puerta", ud + 0.4, vm, yb, 0.04, 0.72, 0.88, false);
+                for sv in [-1.0f32, 1.0] { o.caja_zona(z, "es_puerta", "es_puerta", ud, vm + sv * 0.84, yb, 0.42, 0.72, 0.04, false); }
+                o.caja_zona(z, "es_silla", "es_silla", ud - 0.75, vm, yb + 0.45, 0.24, 0.05, 0.24, false); o.caja_zona(z, "es_silla", "es_silla", ud - 0.97, vm, yb + 0.5, 0.03, 0.55, 0.22, false);
+                o.caja_zona(z, "es_metal", "es_metal", ud - 0.75, vm, yb, 0.03, 0.45, 0.03, false);
+                o.caja_zona(z, "es_metal", "es_metal", ud, vm - 0.6, yb + 0.77, 0.08, 0.03, 0.08, false); o.caja_zona(z, "es_metal", "es_metal", ud, vm - 0.6, yb + 0.8, 0.012, 0.14, 0.012, false);
+                o.esfera("pl_azul", zm(ud, vm - 0.6, yb + 1.08), 0.16, 1.0, 12, false); o.esfera("pl_verde", zm(ud + 0.04, vm - 0.56, yb + 1.12), 0.09, 0.7, 8, false);
+                for j in 0..3 { o.caja_zona(z, libros[j], libros[j], ud + 0.05, vm + 0.4, yb + 0.77 + j as f32 * 0.05, 0.14, 0.045, 0.1, false); }
+                o.esfera("bola_roja", zm(ud - 0.1, vm + 0.1, yb + 0.83), 0.055, 1.0, 8, false);
+                // (los bancos: 4 filas de 4, tapa de madera, patas grises y sillas azules; miran al pizarrón; algunas mochilas)
+                for r in 0..4 { for c in 0..4 { let up = ud + 2.4 + r as f32 * 2.4; let vv = vm + (c as f32 - 1.5) * 2.3 * s; if up > ub - 2.2 { continue; }
+                    o.caja_zona(z, "es_puerta", "es_puerta", up, vv, yb + 0.7, 0.28, 0.035, 0.36, true);
+                    for (du, dv) in [(-0.24f32, -0.32f32), (0.24, -0.32), (-0.24, 0.32), (0.24, 0.32)] { o.caja_zona(z, "es_metal", "es_metal", up + du, vv + dv, yb, 0.018, 0.7, 0.018, false); }
+                    o.caja_zona(z, "es_metal", "es_metal", up - 0.04, vv, yb + 0.52, 0.2, 0.02, 0.3, false);
+                    let us = up + 0.56; o.caja_zona(z, "es_silla", "es_silla", us, vv, yb + 0.42, 0.2, 0.04, 0.2, false); o.caja_zona(z, "es_silla", "es_silla", us + 0.19, vv, yb + 0.6, 0.025, 0.32, 0.19, false);
+                    for (du, dv) in [(-0.17f32, -0.17f32), (0.17, -0.17), (-0.17, 0.17), (0.17, 0.17)] { o.caja_zona(z, "es_metal", "es_metal", us + du, vv + dv, yb, 0.014, 0.42, 0.014, false); }
+                    o.caja_zona(z, "es_metal", "es_metal", us + 0.19, vv, yb + 0.46, 0.014, 0.16, 0.12, false);
+                    if (r * 4 + c + k) % 3 == 0 { o.caja_zona(z, libros[(r * 3 + c) % 6], "papel", up - 0.05, vv + 0.1, yb + 0.735, 0.1, 0.03, 0.14, false); }
+                    if (r * 5 + c * 3 + k) % 4 == 1 { let m = libros[(r + c * 2 + k) % 5]; o.caja_zona(z, m, m, us + 0.05, vv + 0.42, yb, 0.11, 0.36, 0.16, false);
+                        o.caja_zona(z, m, m, us - 0.08, vv + 0.42, yb + 0.06, 0.03, 0.16, 0.12, false); o.caja_zona(z, "es_marco", "es_marco", us + 0.05, vv + 0.42, yb + 0.3, 0.115, 0.03, 0.165, false); } } }
+                // (la biblioteca contra la pared del fondo, con libros de colores)
+                let dwb = if ub >= u1 - 0.01 { 0.31 } else { 0.14 }; let ul = ub - dwb - 0.2;
+                o.caja_zona(z, "madera_roja", "madera_roja", ul, vm, yb, 0.2, 1.9, 1.5, true);
+                for sh in 0..3 { let ys = yb + 0.12 + sh as f32 * 0.6; let mut vv = vm - 1.38;
+                    let mut j = 0u32; while vv < vm + 1.3 { let h = hash(j as i32 + sh * 40, k as i32 + piso * 5, 13 + (s > 0.0) as u32); let w = 0.04 + h * 0.05;
+                        o.caja_zona(z, libros[(j as usize + sh as usize) % 6], "papel", ul - 0.21, vv + w, ys, 0.14, 0.32 + h * 0.18, w * 0.9, false); vv += w * 2.0 + 0.01; j += 1; } }
+                // (las ventanas de la pared de afuera dan al atardecer: marco crema, alféizar y parteluz)
+                let vw = vo - s * 0.33;
+                for &uw in ventanas.iter().filter(|&&w| w > ua + 1.4 && w < ub - 1.4) {
+                    o.caja_zona(z, "es_atardecer", "es_atardecer", uw, vw, y + 1.1, 1.2, 1.7, 0.012, false);
+                    o.caja_zona(z, "madera_blanca", "madera_blanca", uw, vw - s * 0.06, y + 1.02, 1.36, 0.07, 0.13, false);
+                    o.caja_zona(z, "madera_blanca", "madera_blanca", uw, vw - s * 0.02, y + 2.8, 1.3, 0.07, 0.04, false);
+                    for du in [-1.25f32, 0.0, 1.25] { o.caja_zona(z, "madera_blanca", "madera_blanca", uw + du, vw - s * 0.02, y + 1.1, 0.045, 1.7, 0.04, false); }
+                    o.caja_zona(z, "madera_blanca", "madera_blanca", uw, vw - s * 0.02, y + 1.95, 1.25, 0.04, 0.035, false); }
+                maceta_escuela(o, zm(ub - dwb - 0.6, vo - s * 0.75, yb), n_aula);
+                // (los paneles de luz del aula y su luz cálida de la tarde)
+                for (du, dv) in [(-4.0f32, -4.0f32), (4.0, -4.0), (-4.0, 4.0), (4.0, 4.0)] { o.caja_zona(z, "es_metal", "es_metal", um + du, vm + dv * 0.8, yt - 0.04, 0.62, 0.04, 0.62, false); o.caja_zona(z, "luz_calida", "luz_calida", um + du, vm + dv * 0.8, yt - 0.06, 0.55, 0.03, 0.55, false); }
+                o.luz(zm(um, vm, y + 3.3), 14.0, [1.35, 1.15, 0.9]);
+            }
+        }
+        // (el hall de abajo: damero, alfombra hasta el pasillo, la vitrina con copas, un banco, plantas y el estandarte «ESCUELA»)
+        if piso == 0 {
+            o.piso_zona(z, "es_damero", cu - 2.9, cu + 2.9, v0 + 0.3, cv - 3.1, yb);
+            o.piso_zona(z, "alfombra", cu - 1.2, cu + 1.2, v0 + 0.3, cv - 2.9, yb + 0.012);
+            for uu in [cu - 3.0 + 0.14, cu + 3.0 - 0.14] { zocalo(o, z, tu, tf, (uu, v0 + 0.32), (uu, cv - 3.14), yb); }
+            o.caja_zona(z, "es_marco", "es_marco", cu - 2.5, cv - 10.0, yb, 0.3, 0.9, 2.0, true);
+            o.caja_zona(z, "vidrio_aero", "vidrio_aero", cu - 2.5, cv - 10.0, yb + 0.9, 0.28, 1.3, 1.95, false);
+            for j in 0..4 { let vv = cv - 11.5 + j as f32; o.cono("oro", zm(cu - 2.5, vv, yb + 0.92), 0.08, 0.05, 0.25, 8, true, false); o.esfera("oro", zm(cu - 2.5, vv, yb + 1.25 + (j % 2) as f32 * 0.05), 0.11, 1.1, 8, false); }
+            o.caja_zona(z, "es_metal", "es_silla", cu + 2.6, cv - 10.0, yb, 0.25, 0.45, 1.6, true);
+            for vv in [v0 + 1.2, cv - 4.0] { maceta_escuela(o, zm(cu + 2.3, vv, yb), 40 + vv as i32); }
+            o.caja_zona(z, "es_marino", "es_marino", cu, cv - 3.2, y + 2.7, 2.6, 0.9, 0.03, false);
+            o.letrero("ESCUELA", zm(cu, cv - 3.265, y + 2.95), az + PI, 0.06, "es_amarillo");
+        }
     }
-    // (la escalera de afuera, pegada a la pared oeste, y su descanso frente a la puerta de arriba)
-    for e in 0..16 { o.caja_zona(z, "madera", "cromo", cu - hu - 1.6, pa - 9.5 + e as f32 * 0.55, 0.0, 1.2, 0.25 * (e + 1) as f32, 0.28, true); }
-    o.caja_zona(z, "madera", "madera", cu - hu - 1.6, (pa + pb) / 2.0, 0.0, 1.2, alto, (pb - pa) / 2.0 + 0.3, true);
+    // (las losas entre pisos y el techo plano de arriba)
+    o.caja_zona(z, "blanco", "madera", cu, cv, alto - 0.2, hu, 0.3, hv, true);
+    let yt2 = 2.0 * alto - 0.2; o.quad_hacia("es_cielorraso", [zm(u0, v0, yt2), zm(u1, v0, yt2), zm(u1, v1, yt2), zm(u0, v1, yt2)], [0.0, -1.0, 0.0], false);
+    // (la escalera de afuera, pegada a la pared oeste, su descanso frente a la puerta de arriba y la baranda turquesa)
+    for e in 0..16 { o.caja_zona(z, "madera", "cromo", u0 - 1.6, pa - 9.5 + e as f32 * 0.55, 0.0, 1.2, 0.25 * (e + 1) as f32, 0.28, true); }
+    o.caja_zona(z, "madera", "madera", u0 - 1.6, (pa + pb) / 2.0, 0.0, 1.2, alto, (pb - pa) / 2.0 + 0.3, true);
+    for e in (0..16).step_by(2) { o.caja_zona(z, tu, tu, u0 - 2.72, pa - 9.5 + e as f32 * 0.55, 0.25 * (e + 1) as f32, 0.03, 0.95, 0.03, false); }
+    o.viga(tu, zm(u0 - 2.72, pa - 9.5, 1.2), zm(u0 - 2.72, pa - 9.5 + 15.0 * 0.55, 4.95), 0.05, false);
 }
 
 /// zona 4: el PvP (libre: se puede construir; sin nucleares). Coberturas, rampas y torres
@@ -1409,7 +1643,7 @@ fn decorar(o: &mut Obra) {
     for (j, (u, v)) in [(-12.0f32, 250.0f32), (12.0, 250.0), (-12.0, 280.0), (12.0, 280.0)].iter().enumerate() { o.puesto(zona_a_mundo(z, *u, *v, 0.05), ZONAS[z].1.to_radians() + if *u < 0.0 { PI / 2.0 } else { -PI / 2.0 }, j); }
     o.iglu(zona_a_mundo(z, 30.0, 330.0, 0.0), 4.0, 0.0);
     for (j, (u, v)) in [(-30.0f32, 200.0f32), (30.0, 200.0), (-25.0, 360.0), (25.0, 360.0), (-100.0, 260.0), (100.0, 260.0)].iter().enumerate() { o.abeto_decorado(zona_a_mundo(z, *u, *v, 0.0), 9.0, j as u32 + 60); }
-    let mut v = 185.0; while v < 405.0 { for s in [-1.0f32, 1.0] { o.farol(zona_a_mundo(z, s * 6.0, v, 0.0), false); } v += 18.0; }
+    let mut v = 185.0; while v < 358.0 { for s in [-1.0f32, 1.0] { o.farol(zona_a_mundo(z, s * 6.0, v, 0.0), false); } v += 18.0; }
     for (u, v) in [(-40.0f32, 262.0f32), (40.0, 262.0), (-40.0, 345.0), (40.0, 345.0)] { o.regalos(zona_a_mundo(z, u, v, 0.05), 6, (u.abs() + v) as u32); }
     o.cerca(zona_a_mundo(z, -95.0, 282.0, 0.05), zona_a_mundo(z, -45.0, 282.0, 0.05)); o.cerca(zona_a_mundo(z, -95.0, 282.0, 0.05), zona_a_mundo(z, -95.0, 318.0, 0.05));
     for k in 0..40 { let (u, v) = (-110.0 + hash(k, 1, 95) * 220.0, 180.0 + hash(k, 2, 95) * 230.0); let p = zona_a_mundo(z, u, v, 0.0);
@@ -1556,7 +1790,10 @@ impl Obra {
 
 // ---------------- casas, letreros y relleno de las zonas ----------------
 /// las letras de los letreros (5 × 7; cada fila, 5 bits de izquierda a derecha)
-const FUENTE: [(char, [u8; 7]); 19] = [
+const FUENTE: [(char, [u8; 7]); 33] = [
+    ('0', [14, 17, 19, 21, 25, 17, 14]), ('1', [4, 12, 4, 4, 4, 4, 14]), ('2', [14, 17, 1, 2, 4, 8, 31]), ('3', [31, 2, 4, 2, 1, 17, 14]), ('4', [2, 6, 10, 18, 31, 2, 2]),
+    ('5', [31, 16, 30, 1, 1, 17, 14]), ('6', [6, 8, 16, 30, 17, 17, 14]), ('7', [31, 1, 2, 4, 8, 8, 8]), ('8', [14, 17, 17, 14, 17, 17, 14]), ('9', [14, 17, 17, 15, 1, 2, 12]),
+    ('B', [30, 17, 17, 30, 17, 17, 30]), ('G', [14, 17, 16, 23, 17, 17, 15]), ('H', [17, 17, 17, 31, 17, 17, 17]), ('!', [4, 4, 4, 4, 4, 0, 4]),
     ('A', [14, 17, 17, 31, 17, 17, 17]), ('C', [14, 17, 16, 16, 16, 17, 14]), ('D', [30, 17, 17, 17, 17, 17, 30]), ('E', [31, 16, 16, 30, 16, 16, 31]),
     ('F', [31, 16, 16, 30, 16, 16, 16]), ('I', [14, 4, 4, 4, 4, 4, 14]), ('L', [16, 16, 16, 16, 16, 16, 31]), ('M', [17, 27, 21, 21, 17, 17, 17]),
     ('N', [17, 25, 21, 19, 17, 17, 17]), ('O', [14, 17, 17, 17, 17, 17, 14]), ('P', [30, 17, 17, 30, 16, 16, 16]), ('R', [30, 17, 17, 30, 20, 18, 17]),
@@ -1764,9 +2001,11 @@ fn social_relleno(o: &mut Obra) {
 fn detalles_escuela(o: &mut Obra, z: usize, cu: f32, cv: f32) {
     let (hu, hv) = (36.0f32, 21.0f32); let (u0, u1, v0, v1) = (cu - hu, cu + hu, cv - hv, cv + hv); let az = ZONAS[z].1.to_radians(); let zm = |u: f32, v: f32, y: f32| zona_a_mundo(z, u, v, y);
     let dir = |u: f32, v: f32| sub(zm(u, v, 0.0), zm(0.0, 0.0, 0.0));
-    for (a, b) in [((u0, v1), (u1, v1)), ((u1, v0), (u1, v1)), ((u0, v0), (cu - 3.2, v0)), ((cu + 3.2, v0), (u1, v0))] { o.pared_zona(z, "adoquin", a.0, a.1, b.0, b.1, 0.0, 0.9, 0.95); }
-    for (a, b) in [((u0 - 0.3, v1), (u1 + 0.3, v1)), ((u0, v0 - 0.3), (u0, v1 + 0.3)), ((u1, v0 - 0.3), (u1, v1 + 0.3)), ((u0 - 0.3, v0), (u1 + 0.3, v0))] {
-        o.pared_zona(z, "perla", a.0, a.1, b.0, b.1, 7.5, 0.6, 1.1); o.pared_zona(z, "perla", a.0, a.1, b.0, b.1, 3.9, 0.3, 0.8); }
+    // (el zócalo de piedra y las dos cornisas van sólo hacia afuera: por dentro no asoman)
+    let afuera = |a: (f32, f32), b: (f32, f32), n: (f32, f32), gr: f32| { let d = gr / 2.0 - 0.22; ((a.0 + n.0 * d, a.1 + n.1 * d), (b.0 + n.0 * d, b.1 + n.1 * d)) };
+    for (a, b, n) in [((u0, v1), (u1, v1), (0.0, 1.0)), ((u1, v0), (u1, v1), (1.0, 0.0)), ((u0, v0), (cu - 3.2, v0), (0.0, -1.0)), ((cu + 3.2, v0), (u1, v0), (0.0, -1.0))] { let (a, b) = afuera(a, b, n, 0.95); o.pared_zona(z, "adoquin", a.0, a.1, b.0, b.1, 0.0, 0.9, 0.95); }
+    for (a, b, n) in [((u0 - 0.3, v1), (u1 + 0.3, v1), (0.0, 1.0)), ((u0, v0 - 0.3), (u0, v1 + 0.3), (-1.0, 0.0)), ((u1, v0 - 0.3), (u1, v1 + 0.3), (1.0, 0.0)), ((u0 - 0.3, v0), (u1 + 0.3, v0), (0.0, -1.0))] {
+        let (c, d) = afuera(a, b, n, 1.1); o.pared_zona(z, "perla", c.0, c.1, d.0, d.1, 7.5, 0.6, 1.1); let (c, d) = afuera(a, b, n, 0.8); o.pared_zona(z, "perla", c.0, c.1, d.0, d.1, 3.9, 0.3, 0.8); }
     let (ya, yc) = (8.3, 14.5);
     for s in [-1.0f32, 1.0] { let ve = if s < 0.0 { v0 - 1.0 } else { v1 + 1.0 };
         let q = [zm(u0 - 1.0, ve, ya - 0.4), zm(u1 + 1.0, ve, ya - 0.4), zm(u1 + 1.0, cv, yc), zm(u0 - 1.0, cv, yc)];
@@ -1779,6 +2018,7 @@ fn detalles_escuela(o: &mut Obra, z: usize, cu: f32, cv: f32) {
     o.caja_zona(z, "perla", "oro", cu, v0 - 0.1, ya, 3.5, 4.0, 0.4, false); o.esfera("blanco", zm(cu, v0 - 0.55, ya + 2.0), 1.4, 1.0, 16, false); o.esfera("oro", zm(cu, v0 - 0.62, ya + 2.0), 0.15, 1.0, 6, false);
     o.viga("pvp", zm(cu, v0 - 0.7, ya + 2.0), zm(cu, v0 - 0.7, ya + 3.0), 0.08, false); o.viga("pvp", zm(cu, v0 - 0.7, ya + 2.0), zm(cu + 0.7, v0 - 0.7, ya + 2.0), 0.08, false);
     let mut u = u0 + 4.0; while u < u1 - 3.0 { if (u - cu).abs() > 6.0 { for y in [2.0f32, 6.0] { o.ventana(zm(u, v0 - 0.3, y), az + PI, if y < 3.0 { "regalo_a" } else { "regalo_r" }, 1.5); } } u += 6.0; }
+    let mut u = u0 + 4.0; while u < u1 - 3.0 { if (u - cu).abs() > 6.0 { for y in [2.0f32, 6.0] { o.ventana(zm(u, v1 + 0.3, y), az, if y < 3.0 { "regalo_a" } else { "regalo_r" }, 1.5); } } u += 6.0; }
     o.cartel("ESCUELA", zm(cu, v0 - 0.85, 4.4), az + PI, 0.36);
     for s in [-1.0f32, 1.0] { o.abeto_decorado(zm(cu + s * 9.0, v0 - 4.0, 0.0), 5.0, (40.0 + s) as u32); o.farol(zm(cu + s * 4.5, v0 - 2.0, 0.0), false); }
 }
