@@ -116,6 +116,15 @@ fn main() {
             let (a, b) = (j.jb_estado_prueba().0, j.jug.pos); j.jug.yaw = (a[0] - b[0]).atan2(a[2] - b[2]); j.jug.pitch = -0.35;
             for _ in 0..5 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } } guardar(&mut m, w, h, &f); println!("jbuddy (pos, partes) {:?}, jugador en {:?}", j.jb_estado_prueba(), j.jug.pos); return; }
     }
+    // (JXM_DESL=prefijo: deslizándose, visto de frente, de atrás y de costado —tercera persona—)
+    if let Ok(f) = std::env::var("JXM_DESL") { j.aj.sin_ui = true;
+        for (k, cam) in [("a", 2u8), ("b", 1)] { j.camara = cam;
+            for _ in 0..30 { let y = j.jug.yaw; j.jug.desliz = 0.6; j.jug.vel[0] = y.sin() * 7.0; j.jug.vel[2] = y.cos() * 7.0; unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } }
+            println!("desl_k {}", j.jug.desl_k); guardar(&mut m, w, h, &format!("{f}_{k}.png"));
+            if let Some(pj) = &j.pj { let p = j.jug.pos; let y = j.jug.yaw; let b = jxmod::comun::cuerpo_base(&jxjuego::personaje::base([p[0], p[1] - 0.95, p[2]], y), j.jug.tumb_k, j.jug.desl_k, 0);
+                for n in ["Hips", "Head", "RightUpLeg", "RightLeg", "RightFoot", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightHand", "LeftHand"] { if let Some(i) = pj.indice(n) { let m = jxmotor::mat::mul(&b, &pj.mundo(i));
+                    let d = [m[12] - p[0], m[13] - (p[1] - 0.95), m[14] - p[2]]; println!("{n:12} adelante {:+.2} arriba {:+.2} lado {:+.2}", d[0] * y.sin() + d[2] * y.cos(), d[1], d[0] * y.cos() - d[2] * y.sin()); } } } }
+        return; }
     // (JXM_EXPORTAR=carpeta: vuelca el mapa —cabecera en JSON, los bloques de datos tal cual— para pasarlo a GLB —el video—)
     if let Ok(dir) = std::env::var("JXM_EXPORTAR") {
         let mp = j.mapa.as_ref().expect("sin mapa"); let c = &mp.esc.c; let _ = std::fs::create_dir_all(&dir);

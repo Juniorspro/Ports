@@ -50,14 +50,17 @@ pub struct Opciones {
     /// Patata (celulares muy flojos —Adreno 308, PowerVR GE8100—): en OpenGL 2 el sombreado mínimo (PATATA), lo lejano y lo
     /// diminuto sin dibujar y la copia final sin efectos
     pub patata: bool,
+    /// el estilo Vaciló: los personajes aplanados como recortes de papel (2.5D) y la imagen final pixelada, con colores
+    /// fuertes en pocos escalones, bordes negros y grano (FS_FINAL)
+    pub vacilo: bool,
 }
 impl Default for Opciones {
-    fn default() -> Self { Opciones { escala: 1.0, sombras: true, sombra_px: 2048, sombra_cada: 1, sombra_radio: 45.0, cascadas: 2, cielo_frutiger: false, reflejo: true, reflejo_div: 2, reflejo_cada: 1, adapta: true, ao: true, ao_fuerza: 0.6, retoque: true, prepaso: true, rayos: false, hongo: 3, aaa: false, turbo: false, taa: false, simple: false, patata: false } }
+    fn default() -> Self { Opciones { escala: 1.0, sombras: true, sombra_px: 2048, sombra_cada: 1, sombra_radio: 45.0, cascadas: 2, cielo_frutiger: false, reflejo: true, reflejo_div: 2, reflejo_cada: 1, adapta: true, ao: true, ao_fuerza: 0.6, retoque: true, prepaso: true, rayos: false, hongo: 3, aaa: false, turbo: false, taa: false, simple: false, patata: false, vacilo: false } }
 }
 impl Opciones {
     /// lo que se elige para un celular de 1 GB con una placa floja: dos tercios de la resolución, sombra de 1024 cada 2
     /// cuadros y reflejo a un cuarto cada 2
-    pub fn celular_flojo() -> Self { Opciones { escala: 0.67, sombras: true, sombra_px: 1024, sombra_cada: 2, sombra_radio: 35.0, cascadas: 2, cielo_frutiger: false, reflejo: true, reflejo_div: 4, reflejo_cada: 2, adapta: true, ao: false, ao_fuerza: 0.6, retoque: true, prepaso: true, rayos: false, hongo: 3, aaa: false, turbo: false, taa: false, simple: false, patata: false } }
+    pub fn celular_flojo() -> Self { Opciones { escala: 0.67, sombras: true, sombra_px: 1024, sombra_cada: 2, sombra_radio: 35.0, cascadas: 2, cielo_frutiger: false, reflejo: true, reflejo_div: 4, reflejo_cada: 2, adapta: true, ao: false, ao_fuerza: 0.6, retoque: true, prepaso: true, rayos: false, hongo: 3, aaa: false, turbo: false, taa: false, simple: false, patata: false, vacilo: false } }
 }
 
 struct MallaGL { vao: glow::VertexArray, bufs: Vec<glow::Buffer>, i32: bool, mn: [f32; 3], sc: [f32; 3], lm: i64, piel: bool, bytes: usize }
@@ -66,9 +69,9 @@ struct Destino { fb: glow::Framebuffer, color: glow::Texture, prof: Option<glow:
 
 // los uniformes, por número (buscarlos por nombre en cada dibujo cuesta)
 #[derive(Clone, Copy)]
-enum U { Mat, NieS, Sesgo, VP, M, SVP, Mn, Sc, St, C, Em, Modo, S1, S3, Sol, SolC, AmbS, AmbG, NieC, Nie, Cam, Expo, Sombra, Clip, B, LP, LC, LD, LN, LE, F, H, S, Bq, D, RefInv, Tiempo, Top, Mid, Bot, Exp, Tinte, Dia, CieloK, TieneCubo, Radio, Inv, Fuerza, Retoque, Der, Arr, RefrOn, RefrK, IVP, SVP2, Sesgo2, Ti, Ti2, Ti3, AOk, NC, Ray0, RayX, RayY, Zl, RayP, RayK, Vol, Nubes, BloomK, RP, Adapta, Caus, CausB, Ond, OndN, GIo, GIn, Corte, Ma }
+enum U { Mat, NieS, Sesgo, VP, M, SVP, Mn, Sc, St, C, Em, Modo, S1, S3, Sol, SolC, AmbS, AmbG, NieC, Nie, Cam, Expo, Sombra, Clip, B, LP, LC, LD, LN, LE, F, H, S, Bq, D, RefInv, Tiempo, Top, Mid, Bot, Exp, Tinte, Dia, CieloK, TieneCubo, Radio, Inv, Fuerza, Retoque, Der, Arr, RefrOn, RefrK, IVP, SVP2, Sesgo2, Ti, Ti2, Ti3, AOk, NC, Ray0, RayX, RayY, Zl, RayP, RayK, Vol, Nubes, BloomK, RP, Adapta, Caus, CausB, Ond, OndN, GIo, GIn, Corte, Plano, Vaci, Ma }
 const NU: usize = U::Ma as usize + 1;
-const NOMBRES: [&str; NU] = ["uMat", "uNieS", "uSesgo", "uVP", "uM", "uSVP", "uMn", "uSc", "uSt", "uC", "uEm", "uModo", "uS1", "uS3", "uSol", "uSolC", "uAmbS", "uAmbG", "uNieC", "uNie", "uCam", "uExpo", "uSombra", "uClip", "uB", "uLP", "uLC", "uLD", "uLN", "uLE", "uF", "uH", "uS", "uBq", "uD", "uRefInv", "uTiempo", "uTop", "uMid", "uBot", "uExp", "uTinte", "uDia", "uCieloK", "uTieneCubo", "uRadio", "uInv", "uFuerza", "uRetoque", "uDer", "uArr", "uRefrOn", "uRefrK", "uIVP", "uSVP2", "uSesgo2", "uTi", "uTi2", "uTi3", "uAOk", "uNC", "uRay0", "uRayX", "uRayY", "uZl", "uRayP", "uRayK", "uVol", "uNubes", "uBloomK", "uRP", "uAdapta", "uCaus", "uCausB", "uOnd", "uOndN", "uGIo", "uGIn", "uCorte", "uMa"];
+const NOMBRES: [&str; NU] = ["uMat", "uNieS", "uSesgo", "uVP", "uM", "uSVP", "uMn", "uSc", "uSt", "uC", "uEm", "uModo", "uS1", "uS3", "uSol", "uSolC", "uAmbS", "uAmbG", "uNieC", "uNie", "uCam", "uExpo", "uSombra", "uClip", "uB", "uLP", "uLC", "uLD", "uLN", "uLE", "uF", "uH", "uS", "uBq", "uD", "uRefInv", "uTiempo", "uTop", "uMid", "uBot", "uExp", "uTinte", "uDia", "uCieloK", "uTieneCubo", "uRadio", "uInv", "uFuerza", "uRetoque", "uDer", "uArr", "uRefrOn", "uRefrK", "uIVP", "uSVP2", "uSesgo2", "uTi", "uTi2", "uTi3", "uAOk", "uNC", "uRay0", "uRayX", "uRayY", "uZl", "uRayP", "uRayK", "uVol", "uNubes", "uBloomK", "uRP", "uAdapta", "uCaus", "uCausB", "uOnd", "uOndN", "uGIo", "uGIn", "uCorte", "uPlano", "uVaci", "uMa"];
 struct Prog { p: glow::Program, u: Vec<Option<glow::UniformLocation>>, piel: bool, corte: bool }
 #[derive(Default)]
 struct Puesto3 { vao: Option<glow::VertexArray>, unidad: Option<u32>, tex: [Option<glow::Texture>; 8], mat: HashMap<glow::Program, (i64, i32)>, pos: HashMap<glow::Program, ([f32; 3], [f32; 3])>, mm: HashMap<glow::Program, [f32; 16]> }
@@ -81,7 +84,7 @@ pub const MAX_LUCES: usize = 12;
 const VS_LUZ: &str = r#"#version 300 es
 layout(location = 0) in vec3 aP; layout(location = 1) in vec4 aN; layout(location = 2) in vec2 aU; layout(location = 5) in vec2 aL;
 #ifdef PIEL
-layout(location = 3) in vec4 aJ; layout(location = 4) in vec4 aW; uniform vec4 uB[168];
+layout(location = 3) in vec4 aJ; layout(location = 4) in vec4 aW; uniform vec4 uB[168]; uniform vec4 uPlano; uniform vec3 uCam;
 #endif
 uniform mat4 uVP, uM, uSVP, uSVP2; uniform vec3 uMn, uSc; uniform vec4 uSt; uniform vec2 uSesgo, uSesgo2;
 #ifdef INST
@@ -103,7 +106,14 @@ void main() {
   vec4 q = vec4(p, 1.0); p = vec3(dot(r0, q), dot(r1, q), dot(r2, q)); n = vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));
 #endif
   mat4 M = MM; vec4 w = M * vec4(p, 1.0);
-  vMz = aN.w; vW = w.xyz; vN = mat3(M) * n; vU = aU * uSt.xy + uSt.zw; vL = aL;
+  vMz = aN.w; vW = w.xyz; vN = mat3(M) * n;
+#ifdef PIEL
+  // (estilo Vaciló: el personaje aplanado hacia la cámara, como un recorte de papel parado en el mundo —2.5D—, con la luz
+  // pareja de frente —sin la mitad oscura de lo que mira para el costado—)
+  if (uPlano.w > 0.0) { vec3 f = vec3(uPlano.x - uCam.x, 0.0, uPlano.z - uCam.z); float lf = length(f); if (lf > 0.05) { f /= lf; w.xyz -= f * dot(w.xyz - uPlano.xyz, f) * uPlano.w; vW = w.xyz;
+    vN = normalize(mix(normalize(vN + vec3(1e-6)), normalize(vec3(-f.x, 0.6, -f.z)), 0.8)); } }
+#endif
+  vU = aU * uSt.xy + uSt.zw; vL = aL;
   // (la sombra se lee corrida por la normal un píxel y medio de la sombra: sin acné y sin despegar la sombra de lo que toca)
 #ifndef SOMBRA_PX
   vec3 nn = normalize(vN + vec3(1e-6));
@@ -697,6 +707,9 @@ const FS_FINAL: &str = r#"#version 300 es
 precision highp float; uniform vec3 uCMa, uCMm; uniform vec4 uCMb, uPP1, uPP2, uPP3; uniform highp sampler2D uEsc; uniform sampler2D uRay, uBlo; uniform highp sampler2D uAd; uniform float uRetoque, uFuerza, uRayK, uBloomK; uniform vec4 uAdapta; uniform vec2 uInv; in vec2 vP; out vec4 o;
 float dec16(vec4 t) { return (floor(t.r * 255.0 + 0.5) + floor(t.g * 255.0 + 0.5) / 256.0) * (4.0 / 255.0); }
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+uniform float uVaci;
+// (estilo Vaciló: la matriz de Bayer 4×4 para los escalones de color con trama, como los juegos viejos)
+float bayer4(vec2 p) { p = mod(p, 4.0); int i = int(p.x) + int(p.y) * 4; float m[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0); return (m[i] + 0.5) / 16.0; }
 // el reescalado (la escena a menos píxeles que la pantalla —la resolución de Ajustes, hasta 10 %, o la dinámica—): Catmull-Rom
 // en 5 lecturas bilineales (sin las esquinas, que casi no pesan) y recortado entre lo más oscuro y lo más claro que leyó —sin
 // halos en los bordes—; mucho más nítido que estirar con el bilineal y sin escalones
@@ -716,6 +729,9 @@ vec3 subir(vec2 uv, float borde) {
 void main() {
   // (texture y no texelFetch aunque la escena sea del tamaño de la pantalla: en llvmpipe texelFetch es más lento)
   vec2 uv = vP * 0.5 + 0.5;
+  // (estilo Vaciló: la imagen en píxeles grandes —unas 200 filas—, como un juego viejo de PC)
+  vec2 gV = vec2(floor(200.0 * uInv.y / uInv.x), 200.0);
+  if (uVaci > 0.5) uv = (floor(uv * gV) + 0.5) / gV;
   // (con los ojos bajo el agua, la imagen se ondula apenas, como en HL2)
   if (uAdapta.y > 0.5) uv += vec2(sin(uv.y * 23.0 + uAdapta.z * 2.1), cos(uv.x * 19.0 + uAdapta.z * 1.7)) * 0.0028;
   vec3 c = uAdapta.w > 0.5 ? subir(uv, uAdapta.w - 1.0) : texture(uEsc, uv).rgb;
@@ -743,6 +759,19 @@ void main() {
     c = sqrt(c);
     vec2 q = uv - 0.5; c *= 1.0 - dot(q, q) * 0.32;
     c += (ign(gl_FragCoord.xy) - 0.5) / 255.0;
+  }
+  if (uVaci > 0.5) {
+    // (estilo Vaciló: colores fuertes —más saturados y con más contraste—, pocos escalones con trama, los bordes de las cosas
+    // en negro grueso —donde cambia mucho la luz entre píxeles grandes vecinos— y un poco de grano)
+    vec3 L = vec3(0.299, 0.587, 0.114); vec2 px = 1.0 / gV;
+    float lx = dot(texture(uEsc, uv + vec2(px.x, 0.0)).rgb, L) - dot(texture(uEsc, uv - vec2(px.x, 0.0)).rgb, L);
+    float ly = dot(texture(uEsc, uv + vec2(0.0, px.y)).rgb, L) - dot(texture(uEsc, uv - vec2(0.0, px.y)).rgb, L);
+    float ed = sqrt(lx * lx + ly * ly);
+    float l0 = dot(c, L); c = clamp(mix(vec3(l0), c, 1.6), 0.0, 1.0);
+    c = clamp((c - 0.5) * 1.3 + 0.53, 0.0, 1.0);
+    vec2 cel = floor(uv * gV); c = floor(c * 6.0 + 0.5 + (bayer4(cel) - 0.5) * 0.55) / 6.0;
+    c *= 1.0 - smoothstep(0.15, 0.3, ed) * 0.85;
+    c = clamp(c + (ign(cel + fract(uAdapta.z) * 61.0) - 0.5) * 0.02, 0.0, 1.0);
   }
   // (DrawColorModify de los addons: lo de gmod_rt.js —sumar, gris por «colour», brillo y contraste, multiplicar por la luminancia—)
   if (uCMb.w > 0.5) { c += uCMa; float lcm = dot(c, vec3(0.299, 0.587, 0.114)); c = mix(vec3(lcm), c, uCMb.z); c = (c + uCMb.x) * uCMb.y; c += uCMm * lcm; c = clamp(c, 0.0, 1.0); }
@@ -1451,7 +1480,8 @@ impl Motor {
         if hace(&pu, 1, &|x| x.vao != Some(m.vao)) { gl.bind_vertex_array(Some(m.vao)); if let Some(x) = pu.as_mut() { x.vao = Some(m.vao); } }
         if n <= 1 && hace(&pu, 1, &|x| x.mm.get(&p.p) != Some(&it.mm)) { gl.uniform_matrix_4_f32_slice(p.u(U::M), false, &it.mm); if let Some(x) = pu.as_mut() { x.mm.insert(p.p, it.mm); } }   // (con n > 1 las matrices ya están en el búfer de instancias)
         if hace(&pu, 2, &|x| x.pos.get(&p.p) != Some(&(m.mn, m.sc))) { gl.uniform_3_f32(p.u(U::Mn), m.mn[0], m.mn[1], m.mn[2]); gl.uniform_3_f32(p.u(U::Sc), m.sc[0], m.sc[1], m.sc[2]); if let Some(x) = pu.as_mut() { x.pos.insert(p.p, (m.mn, m.sc)); } }
-        if p.piel { let n = it.h.len().min(MAX_HUESOS * 12) / 4 * 4; gl.uniform_4_f32_slice(p.u(U::B), &it.h[..n]); }
+        if p.piel { let n = it.h.len().min(MAX_HUESOS * 12) / 4 * 4; gl.uniform_4_f32_slice(p.u(U::B), &it.h[..n]);
+            let k = if self.op.vacilo && it.fl & FL_ARMA == 0 && it.esf[3] > 0.0 { 0.9 } else { 0.0 }; gl.uniform_4_f32(p.u(U::Plano), it.esf[0], it.esf[1], it.esf[2], k); }
         if conluz {
             let Some(mt) = self.mats.get(&it.mat) else { return };
             let tx = |i: i64| self.texs.get(&i).map(|t| t.t).unwrap_or(self.blanca);
@@ -2517,7 +2547,7 @@ impl Motor {
         // (el segundo ojo del VR no borra lo del primero)
         if self.vx == 0 { gl.invalidate_framebuffer(glow::FRAMEBUFFER, todo); }
         gl.disable(glow::DEPTH_TEST); gl.depth_mask(false);
-        let p = &self.p_final; gl.use_program(Some(p.p)); gl.uniform_1_f32(p.u(U::Retoque), if self.op.retoque { 1.0 } else { 0.0 });
+        let p = &self.p_final; gl.use_program(Some(p.p)); gl.uniform_1_f32(p.u(U::Retoque), if self.op.retoque { 1.0 } else { 0.0 }); gl.uniform_1_f32(p.u(U::Vaci), if self.op.vacilo { 1.0 } else { 0.0 });
         { let pp = self.post_pp.unwrap_or([0.0; 10]); let u = |n: &str| gl.get_uniform_location(p.p, n); gl.uniform_4_f32(u("uPP1").as_ref(), pp[0], pp[1], pp[2], pp[3]); gl.uniform_4_f32(u("uPP2").as_ref(), pp[4], pp[5], pp[9], 0.0); gl.uniform_4_f32(u("uPP3").as_ref(), pp[6], pp[7], pp[8], 0.0); }
         { let cm = self.color_mod.unwrap_or([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0]); let u = |n: &str| gl.get_uniform_location(p.p, n);
           gl.uniform_3_f32(u("uCMa").as_ref(), cm[0], cm[1], cm[2]); gl.uniform_3_f32(u("uCMm").as_ref(), cm[3], cm[4], cm[5]); gl.uniform_4_f32(u("uCMb").as_ref(), cm[6], cm[7], cm[8], if self.color_mod.is_some() { 1.0 } else { 0.0 }); }

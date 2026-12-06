@@ -269,12 +269,38 @@ pub fn pose_jugador(jg: &mut Jugabilidad, pj: &mut Personaje, jug: &Jugador, mun
     if jg.nat.scp { pj.armar(None); if let Some(m) = mundo { scp_pose(jg, pj, jug, m, dt); cambio = true; } }
     if jg.cic.mia() || jg.cic.manos { cic_juego::pose(jg, pj, jug, mundo); cambio = true; }
     if !jg.nat.volando && !jg.nat.scp && tierra_pose(jg, pj, jug, mundo, dt) { cambio = true; }
+    if !jg.nat.volando && !jg.nat.scp && desliz_pose(pj, jug) { cambio = true; }
     // (pateando en primera persona: la cabeza y los brazos achicados a nada, se ve la pierna)
     if jg.pat.activa && camara == 0 {
         for n in ["Head", "LeftShoulder", "RightShoulder"] { if let Some(i) = pj.indice(n) { let s = pj.escala(i); jg.pat.escalas.push((i, s)); pj.poner_escala(i, esc(s, 0.001)); } }
         cambio = true;
     }
     if cambio { pj.rehacer(); }
+}
+/// el deslizamiento de CoD (sobre el cuerpo ya echado para atrás de `cuerpo_base`): la pierna de adelante estirada casi
+/// pegada al piso, la otra doblada por debajo con la rodilla abajo, el torso no tan acostado y la cabeza mirando adelante,
+/// la mano izquierda cerca del piso y la derecha adelante para equilibrar
+fn desliz_pose(pj: &mut Personaje, jug: &Jugador) -> bool {
+    let k = jug.desl_k; if k < 0.03 || jug.tumb_k > 0.03 || jug.noclip { return false; }
+    // (cada hueso apuntando a una dirección fija del cuerpo —adelante, arriba—, sin importar la animación de abajo; el
+    // cuerpo está echado 0,55 rad para atrás —cuerpo_base—: se pasa a las coordenadas del personaje)
+    let a = -0.55 * k; let (c, s_) = (a.cos(), a.sin());
+    let apuntar = |pj: &mut Personaje, h: &str, hijo: &str, d: [f32; 3]| {
+        let (Some(i), Some(ih)) = (pj.indice(h), pj.indice(hijo)) else { return }; pj.rehacer_matrices();
+        let (m0, m1) = (pj.mundo(i), pj.mundo(ih)); let ahora = norm([m1[12] - m0[12], m1[13] - m0[13], m1[14] - m0[14]]);
+        let quiero = norm([d[0], c * d[1] + s_ * d[2], -s_ * d[1] + c * d[2]]);
+        let eje = cruz(ahora, quiero); let l = largo(eje); if l < 1e-4 { return; }
+        let ang = (ahora[0] * quiero[0] + ahora[1] * quiero[1] + ahora[2] * quiero[2]).clamp(-1.0, 1.0).acos() * k; girar_mundo(pj, Some(i), esc(eje, 1.0 / l), ang);
+    };
+    // (como el video: la pierna derecha estirada adelante casi pegada al piso; la izquierda con la rodilla en el piso y la
+    // pantorrilla doblada para atrás por debajo)
+    apuntar(pj, "RightUpLeg", "RightLeg", [0.0, -0.34, 0.94]); apuntar(pj, "RightLeg", "RightFoot", [0.0, -0.26, 0.97]);
+    apuntar(pj, "LeftUpLeg", "LeftLeg", [0.0, -0.71, 0.71]); apuntar(pj, "LeftLeg", "LeftFoot", [0.0, -0.15, -0.99]);
+    // (los brazos: el derecho adelante, el izquierdo abajo y atrás buscando el piso)
+    apuntar(pj, "RightArm", "RightForeArm", [0.0, -0.64, 0.77]); apuntar(pj, "RightForeArm", "RightHand", [0.0, 0.1, 0.99]);
+    apuntar(pj, "LeftArm", "LeftForeArm", [0.0, -0.9, -0.43]); apuntar(pj, "LeftForeArm", "LeftHand", [0.0, -0.95, -0.3]);
+    { let i = pj.indice("Head"); girar_mundo(pj, i, [1.0, 0.0, 0.0], 0.2 * k); }
+    true
 }
 /// del espacio del personaje dibujado con `base` al mundo
 fn del_pj(b: &M4, v: V) -> V { [b[0] * v[0] + b[4] * v[1] + b[8] * v[2] + b[12], b[1] * v[0] + b[5] * v[1] + b[9] * v[2] + b[13], b[2] * v[0] + b[6] * v[1] + b[10] * v[2] + b[14]] }

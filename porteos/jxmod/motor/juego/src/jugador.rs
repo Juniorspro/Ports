@@ -282,13 +282,13 @@ impl Jugador {
         // apretado en el aire, al tocar el piso se desliza otra vez, una y otra vez: deslizar, saltar, deslizar…)
         let ag_sube = ent.agachar && !self.ag_ant; self.ag_ant = ent.agachar;
         let aterriza = self.suelo && !self.suelo_ant; self.suelo_ant = self.suelo;
-        let rapido = hv > 2.2; // (también caminando, no sólo corriendo)
+        let rapido = hv > 1.2; // (también caminando, no sólo corriendo)
         let pide = ent.deslizar || (rapido && !self.tumbado && (ag_sube || (aterriza && ent.agachar)));
-        if pide && self.suelo && !self.noclip && self.desliz <= 0.0 && hv > 2.2 {
+        if pide && self.suelo && !self.noclip && self.desliz <= 0.0 && hv > 1.2 {
             // (como CoD: un envión hacia donde se empuja la palanca —o hacia donde iba—, más largo; encadenados no se
             // acelera sin fin: hasta 13 m/s)
             let s = if hv > self.vel_max * 1.12 { (hv * 1.25).max(10.5).min(13.0) } else { (hv * 1.7).max(7.5).min(9.5) }; let d = if wl > 0.3 { wish } else { [self.vel[0] / hv, 0.0, self.vel[2] / hv] };
-            self.vel[0] = d[0] * s; self.vel[2] = d[2] * s; self.desliz = 1.05; self.tumbado = false; self.deslizados += 1;
+            self.vel[0] = d[0] * s; self.vel[2] = d[2] * s; self.desliz = 1.25; self.tumbado = false; self.deslizados += 1;
         }
         // (zambullida, como CoD: cuerpo a tierra corriendo es tirarse para adelante y caer acostado)
         // (de qué lado cae: hacia donde empuja la palanca —o hacia donde iba—; atrás de espalda, a los costados de costado)
@@ -320,7 +320,7 @@ impl Jugador {
         let acel = if self.desliz > 0.0 { 0.0 } else if self.suelo { self.acel } else { self.acel * 0.35 };
         if self.desliz > 0.0 && self.suelo {
             // (como CoD: casi sin frenar al principio y frenando cada vez más al final)
-            let t = ((1.05 - self.desliz) / 1.05).clamp(0.0, 1.0); let k = (-dt * (0.25 + 2.4 * t * t)).exp(); self.vel[0] *= k; self.vel[2] *= k;
+            let t = ((1.25 - self.desliz) / 1.25).clamp(0.0, 1.0); let k = (-dt * (0.2 + 2.0 * t * t)).exp(); self.vel[0] *= k; self.vel[2] *= k;
             // (deslizando se dobla un poco hacia la palanca)
             if wl > 0.3 { let hv2 = (self.vel[0] * self.vel[0] + self.vel[2] * self.vel[2]).sqrt(); let t = (dt * 2.0).min(1.0); let nx = self.vel[0] / hv2.max(1e-4) * (1.0 - t) + wish[0] * t; let nz = self.vel[2] / hv2.max(1e-4) * (1.0 - t) + wish[2] * t; let nl = (nx * nx + nz * nz).sqrt().max(1e-4); self.vel[0] = nx / nl * hv2; self.vel[2] = nz / nl * hv2; }
         }

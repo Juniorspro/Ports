@@ -1359,7 +1359,7 @@ impl Juego {
                 pj.sentar(paq, asiento);
                 let jp = self.jug.pos_vista(); let piso = [jp[0], jp[1] - 0.95, jp[2]];
                 let agua = if self.jug.nada { self.jug.aguas.iter().find(|v| jp[0] >= v[0] && jp[0] <= v[3] && jp[2] >= v[2] && jp[2] <= v[5] && piso[1] < v[4]).map(|v| v[4]) } else { None };
-                let e = personaje::Estado { piso, vel: self.jug.vel, yaw: self.jug.yaw, mira: -self.jug.pitch, en_suelo: self.jug.suelo || self.jug.noclip, agachado: self.jug.agachado && self.jug.tumb_k < 0.5, agua };
+                let desl = self.jug.desl_k > 0.05; let e = personaje::Estado { piso, vel: if desl { [0.0; 3] } else { self.jug.vel }, yaw: self.jug.yaw, mira: -self.jug.pitch, en_suelo: self.jug.suelo || self.jug.noclip, agachado: self.jug.agachado && self.jug.tumb_k < 0.5 && !desl, agua };
                 let e = jugabilidad::estado(&self.jg, e); pj.animar(dt, &e);
                 jugabilidad::pose_jugador(&mut self.jg, pj, &self.jug, self.mapa.as_ref().map(|m| &m.mundo), cam_ef, dt);
                 personajes::pose_jugador(&mut self.pjs, pj, self.armas.def().tipo == "celu", self.emote.is_some(), en_veh.is_some());
@@ -2046,12 +2046,12 @@ impl Juego {
 }
 
 /// cuerpo a tierra (`k` de 0 a 1): el cuerpo se acuesta boca abajo hacia adelante girando sobre la cadera y baja hasta el piso
-/// el cuerpo del jugador cuerpo a tierra (`tumb_k`) y deslizándose (`desl_k`: echado para atrás sobre la cadera, las
-/// piernas adelante y la cadera cerca del piso, como el deslizamiento de Warzone)
+/// el cuerpo del jugador cuerpo a tierra (`tumb_k`) y deslizándose (`desl_k`: un poco echado para atrás sobre la cadera
+/// y la cadera cerca del piso, como el deslizamiento de Warzone; las piernas las pone nat_juego::desliz_pose)
 pub fn cuerpo_base(b: &[f32; 16], tumb_k: f32, desl_k: f32, lado: u8) -> [f32; 16] {
     let b = tumbar_base(b, tumb_k, lado);
     if desl_k <= 0.01 { return b; }
-    let a = -0.95 * desl_k; let (c, s) = (a.cos(), a.sin()); let (pv, baja) = (0.95f32, 0.5 * desl_k);
+    let a = -0.55 * desl_k; let (c, s) = (a.cos(), a.sin()); let (pv, baja) = (0.95f32, 0.87 * desl_k);
     let l = [1.0, 0.0, 0.0, 0.0, 0.0, c, s, 0.0, 0.0, -s, c, 0.0, 0.0, pv - pv * c - baja, -pv * s, 1.0];
     m4::mul(&b, &l)
 }
