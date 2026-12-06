@@ -41,6 +41,8 @@ const BL: V3 = [1.0, 1.0, 1.0];
 #[derive(Clone, Default)]
 struct Luchador {
     id: String, nombre: String, jb: String, jb_nom: String, fase: usize, nivel: u32, archivo: String, alto: f32,
+    /// la fuerza y la defensa de su cuenta (0 a 100, las de la app)
+    fu: f32, df: f32,
     vida: f32, vida_ver: f32, en: u8, cd: u8, escudo: bool,
     modelo: Option<(Vec<(i64, u32, u32, i64)>, f32, f32)>,
     /// los pies (fijos) y la pose de este cuadro: hacia el otro, de costado, arriba, inclinado, aplastado, girado, caído
@@ -119,7 +121,8 @@ fn luchador(v: &Value, id: &str, nombre: &str) -> Option<Luchador> {
     let fase = v["f"].as_u64().unwrap_or(0).min(2) as usize;
     let archivo = v["a"].as_str().filter(|a| c.3.contains(a)).unwrap_or(c.3[fase]);
     Some(Luchador { id: id.into(), nombre: nombre.into(), jb: jb.into(), jb_nom: c.1.into(), fase, nivel: v["nv"].as_u64().unwrap_or(1).min(999) as u32,
-        archivo: archivo.into(), alto: v["al"].as_f64().unwrap_or(0.8).clamp(0.4, 2.0) as f32, vida: VIDA, vida_ver: VIDA, ..Default::default() })
+        archivo: archivo.into(), alto: v["al"].as_f64().unwrap_or(0.8).clamp(0.4, 2.0) as f32,
+        fu: v["fu"].as_f64().unwrap_or(0.0).clamp(0.0, 100.0) as f32, df: v["df"].as_f64().unwrap_or(0.0).clamp(0.0, 100.0) as f32, vida: VIDA, vida_ver: VIDA, ..Default::default() })
 }
 fn verbo_txt(v: Verbo) -> &'static str {
     match v { Verbo::Golpe => "Golpe", Verbo::Proyectil => "Disparo", Verbo::Rayo => "Rayo", Verbo::Corte => "Corte", Verbo::Lluvia => "Lluvia",
@@ -508,7 +511,7 @@ impl Juego {
     }
     fn jbp_mi_info(&self) -> Option<Value> {
         let (id, nom, fase, nv, archivo, alto) = self.jb_para_pelea()?;
-        Some(json!({"id": id, "n": nom, "f": fase, "nv": nv, "a": archivo, "al": alto}))
+        Some(json!({"id": id, "n": nom, "f": fase, "nv": nv, "a": archivo, "al": alto, "fu": self.jb.fu, "df": self.jb.df}))
     }
     fn jbp_son(&mut self, n: &str, vol: f32, tono: f32, p: V3) { self.sonido.tocar(n, vol, tono, Some(p)); }
     fn jbp_escena(&self, mio: bool) -> Esc {
@@ -559,6 +562,9 @@ impl Juego {
         let m = mv::movs(&at.jb, at.fase)[i]; let (fase, esc) = (at.fase, de.escudo);
         let r = self.ef.azar() as f32; let cr = i < 3 && (self.ef.azar() as f32) < 0.12;
         let mut d = mv::dano_base(i, fase) * (0.85 + 0.3 * r); if cr { d *= 1.5; }
+        // (el nivel y las habilidades de la cuenta pesan: nivel 30 con fuerza 100 pega ~1,6 veces; la defensa del otro baja)
+        let nv = |x: u32| (x.clamp(1, 30) - 1) as f32;
+        d *= (1.0 + 0.012 * nv(at.nivel)) * (1.0 + at.fu / 400.0) / ((1.0 + 0.008 * nv(de.nivel)) * (1.0 + de.df / 400.0));
         match m.v { Verbo::Curar => d *= 0.35, Verbo::Escudo => d *= 0.5, _ => {} }
         if esc { d *= 0.5; }
         (d.round().max(1.0), cr)

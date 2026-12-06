@@ -112,10 +112,16 @@ export const JB_PERSONAS = {
     ser: 'hiperactivo y explosivo; grita de alegría, festeja todo como un gol de Ronaldo con un "¡SIUUU!", ladra de broma cuando se emociona y no se queda quieto ni un segundo',
     frases: ['¡SIUUU!', '¡Bro, bro, bro!', '¡Ronaldo es el mejor!', '¡Esto está loquísimo!', '¡Guau, guau!'],
     lore: 'Es un JBuddy inspirado en el streamer IShowSpeed y su lugar en el meme del incidente de Júpiter de 2011. Es la alegría de la tripulación: festeja cada comida como un gol y practica el festejo de Ronaldo en el patio.' },
+  // (Vick: el primer JBuddy 2.5D; habla en portugués de Brasil y casi sin voz, puro aire, como al final del video)
+  vick: { n: 'Vick', v: 'Enceladus', habla: 'pt', real: true,
+    voz: 'a calm teenage boy who speaks almost only with air: a very breathy, airy, half-whispered voice, slow and mysterious, every phrase sounds like a soft sigh, never loud',
+    ser: 'misterioso y tranquilo; habla en portugués de Brasil, bajito, casi en un susurro y con frases cortas; nunca se enoja: se acomoda la galera, dice su frase y sigue caminando',
+    frases: ['Vick vaciló...', 'E aí... tudo certo?', 'Fica de boa...', 'Que isso, mano...', 'Tô na minha...'],
+    lore: 'Es un JBuddy 2.5D inspirado en el meme de Vick Vaciló: un chico de galera y camisa blanca hecho de fotos, que cambia de dibujo según desde dónde lo mirás. Cuando algo no le cierra, se acomoda la galera y se va caminando tranquilo.' },
 };
 const DEF = { n: 'tu JBuddy', v: 'Kore', habla: 'rio', voz: 'a cheerful cute pet', ser: 'alegre y cariñoso', frases: [], lore: '' };
 export const jbPersona = (m) => JB_PERSONAS[m] || DEF;
 // cómo suena: la acentuación del texto (lo usa la voz)
-export const jbAcento = (p) => p === JB_PERSONAS.messi ? 'soft Argentine Spanish from Rosario' : p.habla === 'rio' ? 'Argentine Rioplatense Spanish (yeísmo: "ll" and "y" sound like "sh")' : 'neutral Latin American Spanish, like a cartoon dubbed in Mexico';
+export const jbAcento = (p) => p === JB_PERSONAS.messi ? 'soft Argentine Spanish from Rosario' : p.habla === 'pt' ? 'Brazilian Portuguese, soft and breathy (Spanish words like "Vick vaciló" said with that same airy whisper)' : p.habla === 'rio' ? 'Argentine Rioplatense Spanish (yeísmo: "ll" and "y" sound like "sh")' : 'neutral Latin American Spanish, like a cartoon dubbed in Mexico';
 // para el /ask del bot: una línea por JBuddy
 export const jbFichas = () => Object.values(JB_PERSONAS).map((p) => `- ${p.n}: ${p.lore} Es ${p.ser.split(';')[0]}. Dice cosas como «${p.frases.slice(0, 2).join('», «')}».`).join('\n');

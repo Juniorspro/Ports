@@ -521,6 +521,7 @@ impl Juego {
 
     // —— el tacto (coordenadas en píxeles de la pantalla) ——
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, w: f32, h: f32) {
+        if self.jb.dm.is_some() { self.jb_toque_dueno(x, y, w, h); return; }
         if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && (self.jbp_toque(x, y, w, h) || self.jb_toque(x, y, w, h) || self.srv_toque(x, y, w, h) || self.can_toque(x, y, w, h) || self.aut_toque(x, y, w, h) || self.zs_toque(x, y, w, h) || self.lobby_toque(x, y, w, h) || self.obra_toque(x, y, w, h) || self.jbs_toque(x, y, w, h)) { return; }
         // (mientras se miden los gráficos o se precarga está la pantalla de carga: no se toca nada)
         if self.gfxa.midiendo() || self.carga.activa { return; }
@@ -1770,7 +1771,7 @@ impl Juego {
             if !self.detalle.is_empty() { l.texto_sombra(&mut u, t * 0.5, y0 + t * 3.65, t * 0.6, [1.0, 1.0, 1.0, 0.75], &format!("placa: {}", self.detalle)); }
         }
         // (los botones, como los de la web: hud_web.rs; con un menú abierto, ninguno —quedarían debajo del panel—)
-        let abierto = self.pjs.panel.is_some() || self.menu.is_some() || self.ajustes.is_some() || self.npc_panel.is_some() || self.en_red.panel || self.emotes_panel || self.ini.pz.abierta || self.ini.panel.is_some() || self.jbp.on;
+        let abierto = self.jb.dm.is_some() || self.pjs.panel.is_some() || self.menu.is_some() || self.ajustes.is_some() || self.npc_panel.is_some() || self.en_red.panel || self.emotes_panel || self.ini.pz.abierta || self.ini.panel.is_some() || self.jbp.on;
         let mut ih = self.hud_botones(l, &mut u, &mut ia, wf, hf, abierto);
         // (lo que dicen los NPC: un globo arriba de la cabeza, npcGloboPaso)
         if !abierto { for n in &self.npcs.lista {
@@ -1973,7 +1974,9 @@ impl Juego {
         if self.mapa.is_some() { self.mjx_hud(l, &mut u, wf, hf, t); }
         let jg_tex = self.jg_hud(l, &mut u, wf, hf, t);
         let pj_tex = self.pjs_hud(l, &mut u, wf, hf, t);
-        let mut r = vec![(hud_web::TEX_HUD, ih), (TEX_LETRAS, u), (TEX_ICONOS, ic), (TEX_ARMAS, ia)]; r.extend(gm_tex); r.extend(jg_tex); r.extend(pj_tex); r.extend(self.arte_tandas(l, wf, hf)); r.extend(carteles::tandas()); r
+        let mut r = vec![(hud_web::TEX_HUD, ih), (TEX_LETRAS, u), (TEX_ICONOS, ic), (TEX_ARMAS, ia)]; r.extend(gm_tex); r.extend(jg_tex); r.extend(pj_tex); r.extend(self.arte_tandas(l, wf, hf)); r.extend(carteles::tandas());
+        // (el panel del dueño de los JBuddys, arriba de todo)
+        let mut ud = vec![]; self.jb_hud_dueno(l, &mut ud, wf, hf); if !ud.is_empty() { r.push((TEX_LETRAS, ud)); } r
     }
 
     /// la calidad, para el HUD

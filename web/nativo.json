@@ -1,9 +1,9 @@
 {
- "codigo": 26120623,
- "version": "4.0.7",
+ "codigo": 26120624,
+ "version": "4.0.8",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99291335,
- "sha256": "ad50ac874df2469f4a1dd33bb7d380b3e4a3ed595265937381edd702ee75ffa1",
- "notas_es": "Vick llega a JXMod: el primer JBuddy 2.5D, con fotos de actor digitalizado como en el video. Se ve desde todos lados (8 giros y 5 alturas: a la altura, casi arriba, arriba total, casi abajo y abajo total), camina, habla, saluda y baila sus 5 bailes. Vinculalo con el código de la app JBuddys.",
- "notas_en": "Vick arrives in JXMod: the first 2.5D JBuddy, made of digitized actor photos like in the video. Seen from every side (8 turns and 5 heights: eye level, almost above, straight above, almost below and straight below), he walks, talks, waves and does his 5 dances. Link him with your JBuddys app code."
+ "tam": 99307719,
+ "sha256": "7862c333e8f5b82cd5bb87a271ef896d99e47248149ac192ea0136194ec3ba56",
+ "notas_es": "Vick habla en portugués con su voz de puro aire. Tu JBuddy usa el nivel y las habilidades de tu cuenta (se actualiza solo cada minuto) y pegan más en las peleas. Modo dueño: elegí cualquier JBuddy, fase y nivel.",
+ "notas_en": "Vick speaks Portuguese with his airy voice. Your JBuddy uses your account level and skills (refreshes every minute) and hits harder in battles. Owner mode: pick any JBuddy, phase and level."
 }

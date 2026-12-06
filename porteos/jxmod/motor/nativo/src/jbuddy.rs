@@ -15,6 +15,7 @@ use std::sync::{Arc, Mutex};
 
 /// el servidor de los JBuddys
 #[path = "jbsprite.rs"] mod jbsprite;
+#[path = "jbdueno.rs"] mod jbdueno;
 pub use jbsprite::es_sprite;
 const URL_JB: &str = "https://rezobox-tienda.holasoyjuniors365.workers.dev/jb/";
 /// los ids de lo que se sube al motor (mallas base−i, materiales base−300−i, texturas base−500−i)
@@ -67,6 +68,7 @@ fn frases(id: &str) -> &'static [&'static str] {
         "messi" => &["Pasame la pelota que lo resuelvo.", "Hoy me siento con ganas de gambetear.", "Tranqui, primero la jugada.", "Un mate y a entrenar, ¿venís?", "El equipo es lo primero, siempre.", "A la cancha, que se arma el picadito."],
         "mrbeast" => &["¡Hoy regalamos cosas, preparate!", "¿Y si hacemos un desafío gigante?", "Cada vez que ganás, yo me alegro más.", "Se viene un reto con premio grande.", "Tengo una idea loca y generosa.", "¡Ayudar es lo más divertido!"],
         "mr_bean" => &["Mmm... tengo un plan. Es absurdo, pero es un plan.", "¿Viste mi osito? Es mi mejor amigo.", "Cero palabras, mil gestos.", "Esto se arregla con cinta y paciencia.", "Voy a caminar como una persona normal. Fracasé.", "Ojo con el saco, que esconde sorpresas."],
+        "vick" => &["Vick vaciló...", "E aí... tudo certo?", "Fica de boa, mano...", "Que isso... deixa comigo.", "Tô na minha, só observando...", "Bora dar uma volta?"],
         "tung_tung_sahur" => &["¡Toc, toc, toc! ¿Quién despierta a esta hora?", "Mi palo suena más fuerte que tu alarma.", "A las tres de la mañana soy puntual.", "Ritmo de madera, ritmo de verdad.", "¡Despertá, que la noche se acaba!", "¿Ya desayunaste antes del amanecer?"],
         "keys" => &["Soy la llave de tu próxima puerta.", "Clin, clin: cada puerta tiene su secreto.", "No me pierdas, que me da cosa.", "Abro caminos, ¿cuál elegimos?", "Algún día voy a abrir algo grande.", "Brillo más que cualquier tesoro."],
         "pusheen" => &["Soy un gato redondo y feliz.", "¿Hay galletitas? Pregunto nomás.", "Siesta, merienda, siesta, ¿qué más?", "Mi forma favorita es la de bollito.", "Hoy no me muevo... salvo por un snack.", "¡Prrr! Eso fue un ronroneo de cariño."],
@@ -133,6 +135,10 @@ pub struct Jb {
     voz_pedidas: std::collections::HashSet<String>, voz_pre: String,
     /// el JBuddy de láminas (Vick; jbsprite.rs) y (pruebas) una cámara fija: dónde y hacia dónde mira
     pub spr: Option<Box<jbsprite::Spr>>, pub cam_prueba: Option<([f32; 3], [f32; 3])>,
+    /// (jbdueno.rs) el panel del dueño abierto (cuál, fase, nivel), si es el dueño, si eligió uno (la cuenta no lo pisa)
+    pub dm: Option<(usize, usize, u32)>, pub dueno: bool, pub fijo: bool,
+    /// cada cuánto se vuelve a leer la cuenta (sube de nivel en la app → acá también) y sus habilidades (fuerza, defensa: 0 a 100)
+    info_t: f32, pub fu: f32, pub df: f32,
 }
 
 /// el JBuddy de otro jugador: su archivo, si se ve, la matriz, la fase del saltito y para dónde mira
@@ -229,17 +235,19 @@ impl Juego {
     }
     /// el botón «JBuddy» de la barra: pedir el código (el de ahora de entrada)
     pub(crate) fn jb_abrir_codigo(&mut self) {
+        if self.jb.dueno { self.jb_dueno_abrir(); return; }
         let ini = self.jb.codigo.clone();
         let tit = if ini.is_empty() { "Código de 6 letras de tu JBuddy (en la app JBuddys: Ajustes)".to_string() }
             else { format!("{}: poné otro código para cambiarlo, o borralo para desvincularlo", if self.jb.nombre.is_empty() { "Tu JBuddy" } else { self.jb.nombre.as_str() }) };
-        self.pedir_texto(Escribir::JBuddy, &tit, &ini, 6, false);
+        self.pedir_texto(Escribir::JBuddy, &tit, &ini, 20, false);
     }
     /// lo escrito: vacío lo desvincula; si no, 6 letras o números
     pub(crate) fn jb_codigo_escrito(&mut self, t: &str) {
+        if Self::jb_es_dueno(t) { self.jb_dueno_activar(); return; }
         let c: String = t.trim().to_uppercase();
         if c.is_empty() { let n = if self.jb.nombre.is_empty() { "Tu JBuddy".to_string() } else { self.jb.nombre.clone() }; self.jb_quitar(); self.jb.codigo.clear(); self.jb.tentativa.clear(); self.jb.nombre.clear(); self.jb_guardar(); self.avisar(format!("{n} se desvinculó: podés poner el código de otro")); return; }
         if c.chars().count() != 6 || !c.chars().all(|x| x.is_ascii_alphanumeric()) { self.avisar("El código tiene 6 letras o números".into()); return; }
-        self.jb.tentativa = c.clone(); self.avisar("Buscando tu JBuddy…".into());
+        self.jb.tentativa = c.clone(); self.jb.fijo = false; self.avisar("Buscando tu JBuddy…".into());
         self.jb_get(format!("jb:info:{c}"), format!("{URL_JB}api/codigo/{c}"));
     }
     /// sacar la mascota de ahora (su NPC y su cuerpo de objeto)
@@ -277,7 +285,10 @@ impl Juego {
             let Some(v) = serde_json::from_slice::<Value>(&b).ok() else { self.avisar("Sin conexión: probá de nuevo".into()); return };
             if nuevo { self.jb.codigo = cod.to_string(); self.jb.tentativa.clear(); self.jb_guardar(); }
                         let Some(act) = v["activa"].as_str() else { self.avisar("Tu JBuddy todavía no tiene mascota activa".into()); return };
+            self.jb.fu = v["habilidades"]["fuerza"].as_f64().unwrap_or(0.0) as f32; self.jb.df = v["habilidades"]["defensa"].as_f64().unwrap_or(0.0) as f32;
             let (fase, nivel) = v["mascotas"].as_array().and_then(|a| a.iter().find(|x| x["id"].as_str() == Some(act))).map(|x| (x["fase"].as_u64().unwrap_or(1) as usize, x["nivel"].as_u64().unwrap_or(1) as u32)).unwrap_or((1, 1));
+            if self.jb.fijo && !nuevo { return; }
+            if act == self.jb.id && fase.clamp(1, 3) == self.jb.fase { if nivel > self.jb.nivel && !nuevo { self.avisar(format!("¡{} subió al nivel {nivel}!", self.jb.nombre)); } self.jb.nivel = nivel; return; }
             if es_sprite(act) { self.spr_activar(act, fase.clamp(1, 3), nivel, None); return; }
             if !CATALOGO.iter().any(|x| x.0 == act) { self.avisar("Esa mascota todavía no está en el juego".into()); return; }
             self.jb_activar(act, fase.clamp(1, 3), nivel);
@@ -368,9 +379,12 @@ impl Juego {
     pub(super) fn jb_paso(&mut self, m: &mut Motor3d, dt: f32) {
         if !self.jb.cargado {
             if self.datos.is_none() { return; }
-            self.jb.cargado = true; self.jb_leer();
+            self.jb.cargado = true; self.jb_leer(); self.jb_dueno_leer();
             if !self.jb.codigo.is_empty() { let c = self.jb.codigo.clone(); self.jb_get(format!("jb:info:{c}"), format!("{URL_JB}api/codigo/{c}")); }
         }
+        // (cada minuto se vuelve a leer la cuenta: lo que subió en la app se ve acá sin volver a poner el código)
+        self.jb.info_t += dt;
+        if self.jb.info_t > 60.0 { self.jb.info_t = 0.0; if !self.jb.codigo.is_empty() && self.jb.tentativa.is_empty() { let c = self.jb.codigo.clone(); self.jb_get(format!("jb:info:{c}"), format!("{URL_JB}api/codigo/{c}")); } }
         // (lo que terminó de importarse o leerse)
         if let Some(r) = self.jb.trabajo_h.clone() {
             if let Some(h) = r.lock().ok().and_then(|mut g| g.take()) {

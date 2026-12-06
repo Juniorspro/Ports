@@ -883,7 +883,7 @@ function precalentarVoz(id) {
   let m = {}; try { m = JSON.parse(lsGet(k) || '{}'); } catch { m = {}; }
   if (m[id] === hoyD) return;
   setTimeout(() => { if (!Voz || !S || !S.ajustes.sonido || S.ajustes.voz === false || !P || P.entrada.id !== id) return;
-    m[id] = hoyD; lsSet(k, JSON.stringify(m)); Voz.precalentar(id, FRASES_VOZ); }, 7000);
+    m[id] = hoyD; lsSet(k, JSON.stringify(m)); Voz.precalentar(id, id === 'vick' ? FRASES_VOZ.map((x) => PT_VICK[x] || x) : FRASES_VOZ); }, 7000);
 }
 async function cargarPet(id, fase) {
   const e = mascota(id); if (!e) return null;
@@ -1465,8 +1465,12 @@ function modal(html, botones, { cerrarFuera = false } = {}) {
   return p;
 }
 let burbujaT = 0, burbujaUlt = 0;
+// (Vick habla en portugués de Brasil: sus frases de siempre ya traducidas)
+const PT_VICK = { '¡Qué rico!': 'Que delícia...', '¡Mmm, gracias!': 'Hmm, valeu...', '¡Delicioso!': 'Delicioso...', '¡Qué limpio!': 'Que limpinho...', '¡Buen día!': 'Bom dia...',
+  'Buenas noches...': 'Boa noite...', '¡Ay, basta!': 'Ai, para...', 'Estoy muy cansado...': 'Tô muito cansado...', 'Te escucho...': 'Tô te ouvindo...', '¡Estoy lleno!': 'Tô cheio...',
+  'No me alcanza la Plata': 'Não tenho Prata suficiente...', 'Mmm, me encantan los mimos': 'Hmm, adoro carinho...', '¡Seguí, seguí!': 'Continua, continua...', '¡Hola!': 'E aí... Vick vaciló.', 'Uy, no te escuché bien...': 'Ih, não te ouvi direito...' };
 function decir(txt, ms = 2800, sinVoz = false) {
-  txt = tr(txt);
+  txt = S && S.mascota && S.mascota.id === 'vick' && PT_VICK[txt] ? PT_VICK[txt] : tr(txt);
   const b = $('#burbuja'); b.textContent = txt; b.classList.add('on');
   if (!sinVoz && Voz && txt && S && S.mascota && !minijugando && !cineActivo) Voz.decir(txt, S.mascota.id); // voz.js: se escucha lo que dice
   clearTimeout(burbujaT); burbujaT = setTimeout(() => b.classList.remove('on'), ms);
@@ -1594,7 +1598,7 @@ function irTab(t, forzar = false) {
 // tono por JBuddy: [con voz propia, con voz base]. Propia 1.0-1.15, base 1.15-1.45 (más agudos arriba, más graves abajo)
 const TONO_VOZ = { // la voz propia ya suena como el personaje: sólo un toque más aguda en los tiernos
   morty: [1.04, 1.24], rick: [1.0, 1.15], steven: [1.06, 1.28], hello_kitty: [1.1, 1.42], cinnamoroll: [1.1, 1.4], marshmello: [1.0, 1.2], my_melody: [1.1, 1.43], messi: [1.0, 1.22],
-  vick: [1.0, 1.12], mrbeast: [1.0, 1.18], mr_bean: [1.0, 1.26], tung_tung_sahur: [0.96, 1.16], keys: [1.06, 1.3], pusheen: [1.1, 1.44], gato_oiia: [1.14, 1.45], steve_minecraft: [1.0, 1.15], no_signal: [1.0, 1.21],
+  vick: [1.0, 1.0], mrbeast: [1.0, 1.18], mr_bean: [1.0, 1.26], tung_tung_sahur: [0.96, 1.16], keys: [1.06, 1.3], pusheen: [1.1, 1.44], gato_oiia: [1.14, 1.45], steve_minecraft: [1.0, 1.15], no_signal: [1.0, 1.21],
   astronauta_pelado: [1.0, 1.16], astronauta_serio: [1.0, 1.14], astronauta_colorado: [1.02, 1.2], astronauta_lentes: [1.02, 1.2], astronauta_sonriente: [1.04, 1.24],
 };
 const chatH = []; // { r: 'u' | 'b', t, err? }

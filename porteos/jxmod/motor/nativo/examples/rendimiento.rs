@@ -99,6 +99,10 @@ fn main() {
             if cuadros.contains(&f) { guardar(&mut m, w, h, &format!("{dir}/c{f:04}.png")); }
         }
         return; }
+    // (JXM_JB_DUENO=foto.png: el panel del dueño abierto —elegir JBuddy, fase y nivel—, tocando un JBuddy y la fase 2)
+    if let Ok(f) = std::env::var("JXM_JB_DUENO") { j.aj.fps = false; for _ in 0..30 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } }
+        j.jb_dueno_prueba(); for k in 0..6 { unsafe { j.cuadro(&mut m, w, h, &placa).expect("cuadro"); } if k == 2 { j.jb_dueno_prueba_toque(w as f32, h as f32); } }
+        guardar(&mut m, w, h, &f); return; }
     // (JXM_VICK=carpeta: Vick —el JBuddy de láminas— visto desde todos lados: 8 giros × 5 alturas, quieto, caminando y con sus 9
     //  animaciones; un cuadro por foto a 24 por segundo y carpeta/etiquetas.txt con qué muestra cada una. JXM_VICK_SEG=a-b: sólo esos
     //  tramos; JXM_VICK_CADA=n: una foto cada n cuadros —para mirar rápido—)

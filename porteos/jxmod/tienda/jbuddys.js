@@ -82,7 +82,9 @@ function resumen(datos) {
   // (cada uno tiene un solo JBuddy: «mascota»; las 6 habilidades van de 0 a 100, para las batallas en JXMod)
   if (d.mascota && typeof d.mascota === 'object' && d.mascota.id) {
     const m = d.mascota; const h = d.habilidades && typeof d.habilidades === 'object' ? d.habilidades : {};
-    const uno = { id: String(m.id).slice(0, 40), fase: Math.max(1, Math.min(3, m.fase | 0 || 1)), nombre: String(m.nombre || '').slice(0, 24), nivel: Math.max(1, m.nivel | 0 || 1) };
+    // (la mascota no guarda el nivel: sale de la lista que arma la app —resumirMascotas, con la XP—; antes quedaba siempre en 1)
+    const prev = mascotas.find((x) => x.id === String(m.id).slice(0, 40));
+    const uno = { id: String(m.id).slice(0, 40), fase: Math.max(1, Math.min(3, m.fase | 0 || 1)), nombre: String(m.nombre || '').slice(0, 24), nivel: Math.max(1, m.nivel | 0 || (prev && prev.nivel) || 1) };
     if (!mascotas.some((x) => x.id === uno.id)) mascotas.unshift(uno); else mascotas.splice(mascotas.findIndex((x) => x.id === uno.id), 1, uno);
     d.activa = uno.id;
     d.habilidades = Object.fromEntries(['fuerza', 'velocidad', 'defensa', 'energia', 'carisma', 'suerte'].map((k) => [k, Math.max(0, Math.min(100, h[k] | 0))]));
