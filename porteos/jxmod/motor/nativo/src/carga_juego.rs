@@ -21,7 +21,11 @@ pub struct Carga {
     /// cuántas cargas van (la primera muestra más el blanco)
     n: u32,
     prueba: bool,
+    /// la pantalla de carga al abrir la app (una vez): cuánto lleva y si ya terminó
+    pub arranque: f32, pub arranque_listo: bool,
 }
+/// cuánto dura la de abrir la app: el blanco con los pixel amigos, las auroras con los pasos y el fundido al menú
+pub const ARRANQUE: f32 = 4.2; pub const ARRANQUE_FUNDIDO: f32 = 0.6;
 
 fn hs(k: usize, s: usize) -> f32 { let mut h = (k as u32).wrapping_mul(2654435761) ^ (s as u32).wrapping_mul(40503); h ^= h >> 15; h = h.wrapping_mul(2246822519); h ^= h >> 13; (h & 0xffff) as f32 / 65536.0 }
 fn suave(x: f32) -> f32 { let x = x.clamp(0.0, 1.0); x * x * (3.0 - 2.0 * x) }
@@ -74,14 +78,37 @@ impl Juego {
             _ => { self.carga.txt = "¡Listo!".into(); if self.carga.t >= self.carga_blanco() + 1.2 { self.carga.activa = false; self.carga.n += 1; } }
         }
     }
+    /// (cada cuadro del inicio) la pantalla de carga al abrir la app: corre su reloj (espera al atlas de los menús, sin el
+    /// cual no hay nada que dibujar) y al terminar deja entrar el menú con su animación de entrada
+    pub(super) fn arranque_paso(&mut self, dt: f32, listo: bool) {
+        if self.carga.arranque_listo || self.carga.prueba { return; }
+        if !listo { return; }
+        self.carga.arranque += dt.min(0.1);
+        if self.carga.arranque >= ARRANQUE + ARRANQUE_FUNDIDO { self.carga.arranque_listo = true; self.carga.n = self.carga.n.max(1); }
+        // (el menú entra cuando empieza el fundido: así se ve rasgar las barras)
+        if (self.carga.arranque - ARRANQUE).abs() < dt.max(1e-3) { self.ini.entrada = self.ini.reloj; }
+    }
+    /// (las fotos de prueba de los menús) sin la pantalla de carga de abrir la app
+    pub fn arranque_saltar(&mut self) { self.carga.arranque_listo = true; self.carga.n = self.carga.n.max(1); }
+    /// si la de abrir la app tapa el menú (no se toca nada abajo)
+    pub(super) fn arranque_tapa(&self) -> bool { !self.carga.arranque_listo && !self.carga.prueba && self.carga.arranque < ARRANQUE }
+    /// la de abrir la app: la misma pantalla de carga, con lo que se prepara y la barra que se llena; al final se funde
+    pub(super) fn arranque_dibujar(&self, p: &mut Pincel, w: f32, h: f32) {
+        if self.carga.arranque_listo { return; }
+        let t = self.carga.arranque; let k = 1.0 - suave((t - ARRANQUE) / ARRANQUE_FUNDIDO);
+        if k <= 0.0 { return; }
+        let pasos = ["Preparando el menú…", "Cargando las escenas…", "Despertando a los JBuddys…", "Conectando con la sala…", "¡Listo!"];
+        let a = ((t - 1.7) / (ARRANQUE - 1.9)).clamp(0.0, 1.0); let txt = pasos[((a * 4.0) as usize).min(4)];
+        p.con_alfa(k, |p| self.carga_dibujar_t(p, w, h, txt, 0.08 + 0.92 * suave(a), t));
+    }
     /// cuánto va la precarga (de 0,5 a 1: la otra mitad es el mapa)
     pub(super) fn carga_avance(&self) -> f32 { 0.5 + 0.5 * (self.carga.paso as f32 / 5.0).min(1.0) }
     /// (las fotos de prueba) la pantalla quieta en el segundo `t`
     pub fn carga_prueba(&mut self, t: f32) { self.carga.prueba = true; self.carga.activa = true; self.carga.t = t; self.carga.paso = 2; self.carga.txt = "Montando JXM Armas…".into(); }
 
     /// la pantalla entera: el blanco con los amigos encima de las auroras (se va), el logo que pasa de uno a otro y abajo el estado
-    pub(super) fn carga_dibujar(&self, p: &mut Pincel, w: f32, h: f32, txt: &str, lleno: f32) {
-        let t = self.carga.t; let tb = self.carga_blanco(); let k = suave((t - tb) / 0.7); let u = w.min(h) / 100.0;
+    pub(super) fn carga_dibujar(&self, p: &mut Pincel, w: f32, h: f32, txt: &str, lleno: f32) { self.carga_dibujar_t(p, w, h, txt, lleno, self.carga.t) }
+    fn carga_dibujar_t(&self, p: &mut Pincel, w: f32, h: f32, txt: &str, lleno: f32, t: f32) { let tb = self.carga_blanco(); let k = suave((t - tb) / 0.7); let u = w.min(h) / 100.0;
         if k > 0.0 { self.carga_auroras(p, w, h, t, k); }
         if k < 1.0 { p.con_alfa(1.0 - k, |p| self.carga_blanca(p, w, h, t)); }
         // (el logo: salta arriba en el blanco y baja al centro de las auroras, más grande y con brillo)
@@ -109,7 +136,7 @@ impl Juego {
             p.disco(cx + g.cos() * d, h * 0.25 + g.sin() * d * 0.7, u * (1.3 * (1.0 - e) + 0.2), [c[0] * 0.9, c[1] * 0.9, c[2] * 0.9, (1.0 - e) * (1.0 - k)]); } }
         // (el mapa, abajo del logo, ya en las auroras)
         if k > 0.0 && self.mapa.is_some() || k > 0.0 && self.recargar {
-            let mn = self.mapas.get(self.mapa_i).cloned().unwrap_or_default(); let nom = if mn.starts_with("LB_") { "JXM LOBBY".to_string() } else { super::paneles_juego::nombre_mapa(&mn).to_uppercase() };
+            let mn = self.mapas.get(self.mapa_i).cloned().unwrap_or_default(); let nom = if !self.carga.arranque_listo { format!("VERSIÓN {}", super::latido_juego::VERSION) } else if mn.starts_with("LB_") { "JXM LOBBY".to_string() } else { super::paneles_juego::nombre_mapa(&mn).to_uppercase() };
             let f = (3.0 * u).max(13.0); let y = cy + lh * 0.62 + f * 1.4;
             p.texto_c(Cara::O5, f, cx + 1.5, y + 1.5, [0.0, 0.02, 0.08, 0.6 * k], 0.12, &nom); p.texto_c(Cara::O5, f, cx, y, [0.85, 0.97, 1.0, 0.9 * k], 0.12, &nom);
         }

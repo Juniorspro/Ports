@@ -1,4 +1,4 @@
-//! Los emotes de los addons de animaciones de GMod (ActMod y los packs del Workshop; gmod_personal.js jxpEmo*), nativos:
+//! Los emotes de los packs de animaciones del Workshop de GMod ( gmod_personal.js jxpEmo*), nativos:
 //! de los addons instalados se buscan los .mdl de animaciones (sin malla, o con anim/taunt/dance/emote/act en el nombre),
 //! se leen sus secuencias (de a pocos por cuadro: un pack grande no traba) y cada una, al usarla, se pasa al esqueleto del
 //! Hero cuadro a cuadro —como gmod_pm.rs pero al revés: manda el esqueleto de Valve y el Hero copia el giro de cada hueso
@@ -13,8 +13,6 @@ use std::collections::HashSet;
 
 type V = [f32; 3];
 type Q = [f32; 4];
-/// ActMod en la Workshop (el pack de emotes que se ofrece bajar)
-pub const ACTMOD_WS: &str = "2538387266";
 
 /// un emote de un pack: su id («w:ruta#secuencia»), el nombre que se muestra, el del pack y el sonido (si tiene)
 #[derive(Clone, Debug)]
@@ -44,9 +42,9 @@ pub fn nombre_lindo(s: &str) -> String {
 /// los .mdl de un addon que son de animaciones (jxpEmoModelos)
 pub fn modelos_de_animacion(rutas: &[String]) -> Vec<String> {
     let hay: HashSet<&str> = rutas.iter().map(|s| s.as_str()).collect();
-    rutas.iter().filter(|r| r.starts_with("models/") && r.ends_with(".mdl") && {
+    rutas.iter().filter(|r| r.starts_with("models/") && r.ends_with(".mdl") && !r.to_lowercase().contains("actmod") && {
         let base = &r[..r.len() - 4]; let l = r.to_lowercase();
-        !hay.contains(format!("{base}.vvd").as_str()) || ["anim", "taunt", "dance", "emote", "gesture", "wos", "actmod"].iter().any(|k| l.contains(k))
+        !hay.contains(format!("{base}.vvd").as_str()) || ["anim", "taunt", "dance", "emote", "gesture", "wos"].iter().any(|k| l.contains(k))
     }).cloned().collect()
 }
 /// el sonido del addon que va con una secuencia: el que se llama igual (sin carpeta ni extensión)
@@ -177,15 +175,6 @@ impl Juego {
         let n = self.gmod.emo.items.iter().find(|x| x.id == id).map(|x| x.n.clone()).unwrap_or_else(|| nombre_lindo(sq));
         clip_de(id, &n, &m, seq, &hd, pa)
     }
-    /// bajar ActMod de una (sin el buscador): sus detalles a la tienda y a bajar —se monta solo al terminar—
-    pub(crate) fn gme_bajar_actmod(&mut self) {
-        if self.gmod.tienda.iter().any(|t| t.id == ACTMOD_WS && t.estado != "Bajar") { self.avisar("ActMod ya se está bajando".into()); return; }
-        let Some(h) = self.gmod_http_bin() else { self.avisar("Para bajar ActMod hace falta internet (la conexión de la app)".into()); return };
-        let tx = self.gmod.tx.clone(); self.avisar("Pidiendo ActMod a la Workshop (527 MB)…".into());
-        std::thread::spawn(move || { let r = h(&format!("{}gmod/detalles?ids={}", TIENDA_URL, ACTMOD_WS)).and_then(|(c, b)| if c == 200 { Ok(b) } else { Err(format!("HTTP {c}")) }); let _ = tx.send(("actmod".into(), r)); });
-    }
-    /// cómo va la bajada de ActMod (para el cartel de la sección vacía)
-    pub(crate) fn gme_estado_actmod(&self) -> Option<String> { self.gmod.tienda.iter().find(|t| t.id == ACTMOD_WS).map(|t| t.estado.clone()).filter(|e| e != "Bajar") }
     /// el sonido del emote propio: arranca con el emote de un pack que tiene sonido y se corta al terminar
     pub(crate) fn gme_sonido(&mut self) {
         let quiere = self.emote.as_ref().filter(|e| e.starts_with("w:")).and_then(|e| self.gmod.emo.items.iter().find(|x| &x.id == e).and_then(|x| x.son.clone().map(|s| (e.clone(), s))));
@@ -204,8 +193,8 @@ mod pruebas {
         assert_eq!(nombre_lindo("am4_emote_floss"), "Floss");
         assert!(fuera("idle_all_01") && fuera("walk_knife") && fuera("aimlayer_ar2") && fuera("dance_layer") && !fuera("floss") && !fuera("default_dance"));
         let r: Vec<String> = ["models/actmod/anims.mdl", "models/player/kleiner.mdl", "models/player/kleiner.vvd", "models/wos/dances_a.mdl", "models/props/caja.mdl", "models/props/caja.vvd"].iter().map(|s| s.to_string()).collect();
-        assert_eq!(modelos_de_animacion(&r), vec!["models/actmod/anims.mdl".to_string(), "models/wos/dances_a.mdl".to_string()]);
-        let s: Vec<String> = ["sound/actmod/floss.mp3", "sound/otra/cosa.wav"].iter().map(|x| x.to_string()).collect();
-        assert_eq!(sonido_de("floss", &s), Some("sound/actmod/floss.mp3".to_string())); assert_eq!(sonido_de("dab", &s), None);
+        assert_eq!(modelos_de_animacion(&r), vec!["models/wos/dances_a.mdl".to_string()]);
+        let s: Vec<String> = ["sound/packs/floss.mp3", "sound/otra/cosa.wav"].iter().map(|x| x.to_string()).collect();
+        assert_eq!(sonido_de("floss", &s), Some("sound/packs/floss.mp3".to_string())); assert_eq!(sonido_de("dab", &s), None);
     }
 }

@@ -105,6 +105,9 @@ fn main() {
         let tocar = |j: &mut Juego, m: &mut Motor3d, x: f32, y: f32| { j.dedo_abajo(7, x, y, wf, hf); paso(j, m, 1); j.dedo_arriba_en(7, wf, hf); paso(j, m, 1); };
         let centro = |r: [f32; 4]| (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0);
         j.inicio_abrir(); j.ini.fondo_quieto();
+        // (JXM_ARRANQUE: la pantalla de carga al abrir la app, a 30 cuadros por segundo; si no, se salta)
+        if std::env::var_os("JXM_ARRANQUE").is_some() { j.dt_fijo = Some(1.0 / 30.0); for (k, n) in [(0, 15usize), (1, 30), (2, 30), (3, 22), (4, 23), (5, 10), (6, 12)] { paso(&mut j, &mut m, n); foto(&mut m, &format!("arranque_{k}")); } j.dt_fijo = None; continue; }
+        j.arranque_saltar();
         if hace("home") {
             paso(&mut j, &mut m, 1);
             paso(&mut j, &mut m, 17); foto(&mut m, "entrada_03");

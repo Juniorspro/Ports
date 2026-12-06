@@ -362,7 +362,7 @@ fn main() {
         j.dedo_abajo(1, wf * 0.15, hf * 0.75, wf, hf); j.dedo_mueve(1, wf * 0.15, hf * 0.75 - hf * 0.4, hf); paso(&mut j, &mut m, 30);
         println!("táctico: suelo {} nada {} y {:.2} · {:.2} m/s · tac_k {:.2} · queda {:.2} s", j.jug.suelo, j.jug.nada, j.jug.pos[1], (j.jug.vel[0].powi(2) + j.jug.vel[2].powi(2)).sqrt(), j.jug.tac_k, j.jug.tac_carga); foto(&mut m, "wz_tactico"); j.dedo_arriba(1); paso(&mut j, &mut m, 30);
     }
-    if hace("actmod") {
+    if hace("emotes_ws") {
         // (los emotes de los packs de GMod en el Hero: una secuencia de un .mdl con esqueleto de Valve pasada al Hero; se mide,
         // hueso por hueso, que la dirección del Hero sea la del esqueleto de Valve —girado como el Hero—, y se ve de afuera)
         use jxgmod::formatos as gmf; use jxmod::comun::gmod_juego::{gmod_emotes, gmod_pm};
@@ -375,7 +375,7 @@ fn main() {
             let Some(c) = gmod_emotes::clip_de(&format!("w:prueba#{}", s.n), &s.n, &md, s, &hd, &pa) else { println!("{}: sin clip", s.n); continue };
             println!("{}: {} huesos × {} cuadros a {:.0} fps", s.n, c.b.len(), c.nf, c.fps);
             let id = c.id.clone(); j.pjs.emo.clips.insert(id.clone(), std::sync::Arc::new(c)); j.hacer_emote(Some(id)); j.camara = 2;
-            paso(&mut j, &mut m, 40); foto(&mut m, &format!("actmod_{}", s.n)); j.jug.yaw += std::f32::consts::FRAC_PI_2; paso(&mut j, &mut m, 6); foto(&mut m, &format!("actmod_{}_b", s.n));
+            paso(&mut j, &mut m, 40); foto(&mut m, &format!("emote_ws_{}", s.n)); j.jug.yaw += std::f32::consts::FRAC_PI_2; paso(&mut j, &mut m, 6); foto(&mut m, &format!("emote_ws_{}_b", s.n));
         }
     }
     if hace("taa") {

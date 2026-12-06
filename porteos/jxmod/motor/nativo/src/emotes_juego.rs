@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 /// las secciones del panel (EMO_CATS sin la tienda, que es de la tienda de la red)
 pub const CATS: [(&str, &str); 16] = [("todos", "Todos"), ("fav", "Favoritos"), ("rec", "Recientes"), ("juntos", "Juntos"), ("clasico", "Clásicos"), ("baile", "Bailes"), ("gesto", "Gestos"), ("accion", "Acciones"),
-    ("pelea", "Peleas"), ("deporte", "Deportes"), ("acrobacia", "Acrobacias"), ("animal", "Animales"), ("caminar", "Caminar y correr"), ("otro", "Otros"), ("mio", "Míos"), ("ws", "ActMod y Workshop")];
+    ("pelea", "Peleas"), ("deporte", "Deportes"), ("acrobacia", "Acrobacias"), ("animal", "Animales"), ("caminar", "Caminar y correr"), ("otro", "Otros"), ("mio", "Míos"), ("ws", "Workshop")];
 /// los colores de cada sección (EMO_COL)
 fn color_cat(c: &str) -> ([f32; 3], [f32; 3]) {
     let h = |s: &str| [1, 3, 5].map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap_or(0) as f32 / 255.0);
@@ -142,7 +142,7 @@ impl Juego {
         if let Some(o) = p.d["emo"].as_object() { for (k, c) in o { l.push(Item { id: format!("rb:{k}"), n: nombre_rb(k, c["n"].as_str().unwrap_or(k)), cat: c["cat"].as_str().map(String::from).unwrap_or_else(|| if c["loop"].as_bool().unwrap_or(false) { "baile".into() } else { "gesto".into() }), dur: 0.0, cmu: false, ico: Some(format!("emo_{k}")), mio: false }); } }
         if let Some((_, it)) = &self.pjs.emo.cat { for x in it { let mut n: Vec<char> = x.1.chars().collect(); if let Some(c) = n.first_mut() { *c = c.to_uppercase().next().unwrap_or(*c); } l.push(Item { id: format!("c:{}", x.0), n: n.into_iter().collect(), cat: x.2.clone(), dur: x.3, cmu: true, ico: None, mio: false }); } }
         for (k, v) in &self.pjs.emo.remotos { l.push(Item { id: format!("u:{k}"), n: v["nombre"].as_str().unwrap_or(k).to_string(), cat: v["cat"].as_str().unwrap_or("baile").to_string(), dur: 0.0, cmu: false, ico: None, mio: true }); }
-        // (los de los addons de animaciones: ActMod y los packs del Workshop —gmod_emotes.rs—)
+        // (los de los packs de animaciones del Workshop —gmod_emotes.rs—)
         for x in &self.gmod.emo.items { l.push(Item { id: x.id.clone(), n: x.n.clone(), cat: "ws".into(), dur: 0.0, cmu: false, ico: None, mio: false }); }
         if let Some(i) = l.iter().position(|e| e.id == "c:99_01") { let e = l.remove(i); l.insert(0, e); }
         l
@@ -309,8 +309,6 @@ impl Juego {
             return;
         }
         let (cartas, _, _) = self.emo_cartas(w, h);
-        // (la sección ActMod y Workshop vacía: el cartel lleva a ActMod en el Workshop)
-        if cartas.is_empty() && CATS[p.cat].0 == "ws" { self.gme_bajar_actmod(); return; }
         for (id, r) in cartas {
             if !dentro(x, y, r) { continue; }
             // (la estrella de favorito, arriba a la derecha de la tarjeta)
@@ -387,8 +385,8 @@ impl Juego {
             let cu = format!("{n} emotes"); let an = l.ancho(tf * 0.9, &cu); l.texto(u, c[0] + c[2] - 22.0 * css - an, yb + 5.0 * css, tf * 0.9, [0.6, 0.6, 0.67, 1.0], &cu);
             if CATS[p.cat].0 == "juntos" { for (i, rr) in jugabilidad::partir(l, tf * 0.85, "Ponete frente a alguien (un jugador o un NPC, a menos de 3 m) y elegí uno: se lo pedís y, si acepta, lo hacen juntos.", c[2] - 30.0 * css).iter().enumerate() { l.texto(u, c[0] + 14.0 * css, c[3] + c[1] - 30.0 * css + i as f32 * tf, tf * 0.85, [1.0, 1.0, 1.0, 0.7], rr); } }
             let (cartas, _, _) = self.emo_cartas(wf, hf);
-            if cartas.is_empty() { let v = match CATS[p.cat].0 { "fav" => "Tocá la estrella de un emote para guardarlo acá.", "mio" => "Todavía no tenés: llegan los que hace la gente en la sala.", "ws" => "Tocá acá para bajar ActMod (527 MB, una sola vez): se instala solo y sus emotes aparecen en esta sección. También andan otros packs de animaciones del Workshop.", _ => "Sin resultados" };
-                let estado = if CATS[p.cat].0 == "ws" { self.gme_estado_actmod().map(|e| format!("ActMod: {e}")) } else { None }; let v = estado.as_deref().unwrap_or(v); l.texto(u, c[0] + 16.0 * css, c[1] + 116.0 * css, tf, [1.0, 1.0, 1.0, 0.7], v); }
+            if cartas.is_empty() { let v = match CATS[p.cat].0 { "fav" => "Tocá la estrella de un emote para guardarlo acá.", "mio" => "Todavía no tenés: llegan los que hace la gente en la sala.", "ws" => "Los emotes de los packs de animaciones que bajes del Workshop aparecen acá.", _ => "Sin resultados" };
+                l.texto(u, c[0] + 16.0 * css, c[1] + 116.0 * css, tf, [1.0, 1.0, 1.0, 0.7], v); }
             for (id, r) in cartas { self.emo_tarjeta(l, u, &mut ico, &mut icv, &mut encima, &id, r, css, &todos); }
         }
         // la ruleta

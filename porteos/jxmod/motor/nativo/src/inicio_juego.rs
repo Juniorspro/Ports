@@ -275,6 +275,8 @@ impl Juego {
         // (las letras del HUD, por si algo las usa —el cartel de error sin el atlas de los menús—)
         if !self.ini.letras_ok.get() { self.cargar_letras(m); self.ini.letras_ok.set(true); }
         self.ini_recursos(m);
+        // (la pantalla de carga al abrir la app: corre cuando ya está el atlas de los menús)
+        self.arranque_paso(dt, self.ini.rec.atlas.is_some());
         let u = self.ini_tandas(wf, hf);
         self.ini_recursos_ico(m);
         let tres = self.ini_lobby(m, wf, hf, dt);
@@ -364,6 +366,7 @@ impl Juego {
                 self.ini_fondo_dibujar(&mut p, w, h);
                 match self.ini.panel.clone() { None => { let z = self.aero_home(&mut p, w, h); self.ini.zonas = z; } Some(pn) => { self.ini.zonas.clear(); self.pn_dibujar(&mut p, &pn, w, h) } }
                 if self.cont.abierta { let z = self.cont_dibujar(&mut p, w, h); self.cont.zonas = z; }
+                self.arranque_dibujar(&mut p, w, h);
                 p.tandas
             }
             None => vec![],
@@ -469,6 +472,7 @@ impl Juego {
     // —— el tacto: devuelve true si el inicio (o algo de este módulo) se queda con el toque ——
     pub(super) fn ini_dedo_abajo(&mut self, id: i32, x: f32, y: f32, w: f32, h: f32) -> bool {
         if !self.ini.abierto { return self.pz_dedo_abajo(id, x, y, w, h); }
+        if self.arranque_tapa() { return true; }
         if self.cont.abierta { self.cont_dedo_abajo(id, x, y); return true; }
         if self.ajustes.is_some() || self.en_red.panel || self.gmod.panel { return false; }
         if self.ini.panel.is_some() { self.pn_dedo_abajo(id, x, y, w, h); return true; }

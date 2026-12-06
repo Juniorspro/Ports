@@ -368,7 +368,7 @@ pub struct EnGmod {
     pub ws: Ws,
     /// los addons de GMod del server de la sala (gmod_server.rs)
     pub srv: gmod_server::GmServer,
-    /// los emotes de los addons de animaciones (ActMod y los packs del Workshop)
+    /// los emotes de los packs de animaciones del Workshop
     pub emo: gmod_emotes::GmEmo,
 }
 
@@ -1111,7 +1111,6 @@ impl Juego {
             if k.starts_with("req:") { self.ws_requeridos(r); continue; }
             if k == "reqdet" { self.ws_requeridos_bajar(r, "También hace falta"); continue; }
             if k == "deps" { if let Ok(b) = r { let ids: Vec<String> = String::from_utf8_lossy(&b).split(',').filter(|x| !x.is_empty()).map(String::from).collect(); self.ws_pedir_faltan(ids); } continue; }
-            if k == "actmod" { self.ws_requeridos_bajar(r, "Bajando (se instala solo)"); continue; }
             if let Some(id) = k.strip_prefix("wsgif:") { if let Ok(b) = r { self.ws_hoja(id, &b); } continue; }
             if let Some(id) = k.strip_prefix("wsimg:") { if let Ok(b) = r { if b.len() > 8 { let w = u32::from_le_bytes(b[0..4].try_into().unwrap()); let h = u32::from_le_bytes(b[4..8].try_into().unwrap()); if (w * h * 4) as usize == b.len() - 8 { self.ws_guardar_foto(&format!("ws:{id}"), w, h, b[8..].to_vec()); } } } continue; }
             if k == "lista" {

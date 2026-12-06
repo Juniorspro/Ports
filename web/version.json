@@ -1,10 +1,10 @@
 {
  "codigo": 4000,
- "version": "4.0.2",
+ "version": "4.0.3",
  "apk": "https://raw.githubusercontent.com/Juniorspro/Ports/claude/ports-continuation-dm754a/jxmod/JXModNativo.apk",
  "web": "https://raw.githack.com/Juniorspro/Ports/claude/ports-continuation-dm754a/web/index.html",
- "notas_es": "Canchas hechas con código: aros, arcos con red, alambrado de tenis y postes de vóley. Deportes en tercera persona: básquet con pique, Tirar y Truco; tenis con raqueta y Golpe; fútbol con Patear y Pase; vóley con Remate. Botones de acción redondos. Notificaciones minimalistas con íconos. Isla JBuddys: regalos gigantes decorados, pantalla Jugar solo o Sala aleatoria y animación del regalo abriéndose. Arreglo: ya no te caés en los minijuegos.",
- "notas_en": "Courts made with code: hoops, goals with nets, tennis fence and volleyball posts. Sports in third person: basketball with dribbling, Shoot and Trick; tennis with a racket and Hit; football with Kick and Pass; volleyball with Spike. Round action buttons. Minimal notifications with icons. JBuddys island: decorated giant gifts, Play solo or Random room screen and a gift-opening animation. Fix: no more falling in the minigames.",
+ "notas_es": "Pantalla de carga nueva al abrir la app: los pixel amigos, el logo que salta y las auroras, con lo que se va preparando. ActMod quedó afuera: la sección de emotes ahora es «Workshop» y ya no ofrece bajarlo.",
+ "notas_en": "New loading screen when the app opens: the pixel friends, the jumping logo and the auroras, showing what is being prepared. ActMod was removed: the emotes section is now «Workshop» and no longer offers to download it.",
  "ota": {
   "apkMin": 3912
  }

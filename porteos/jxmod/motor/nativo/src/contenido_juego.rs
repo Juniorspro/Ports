@@ -91,7 +91,7 @@ impl Juego {
     /// cada cuadro (con el inicio o jugando): la ventana sale sola la primera vez, el índice de la biblioteca y la cola
     pub(super) fn cont_paso(&mut self) {
         let Some(b) = self.bajas.clone() else { return };
-        if !self.aj.cont && !self.cont.auto && self.ini.abierto && self.ini.panel.is_none() && self.ini.reloj - self.ini.entrada > 1.2 { self.cont.auto = true; self.cont_abrir(); }
+        if !self.aj.cont && !self.cont.auto && self.ini.abierto && self.ini.panel.is_none() && !self.arranque_tapa() && self.ini.reloj - self.ini.entrada > 1.2 { self.cont.auto = true; self.cont_abrir(); }
         // (el índice de la biblioteca: cuando está, se sabe qué trozos tiene; si ya se pidió la biblioteca, se piden también)
         if !self.cont.lib_leido && b.disponible(gmod_juego::GM_LIB) { if let Some(l) = self.gmod.lector_rb.clone() {
             self.cont.lib_leido = true; self.cont.lib = gmod_juego::gmod_base_archivos_lib(&l);
