@@ -153,10 +153,14 @@ fn main() {
         return; }
     // (JXM_JBP=yo,fase,rival,fase;mio(1/0),lugar;t1,t2,…: una pelea de JBuddys contra el bot, un ataque y fotos a esos segundos)
     if let Ok(t) = std::env::var("JXM_JBP") { let pr: Vec<&str> = t.split(';').collect(); let a: Vec<&str> = pr[0].split(',').collect(); let n = |s: &str| s.trim().parse::<usize>().unwrap_or(0);
+        // (JXM_JBP_POS=x,z,giro: la pelea en otro lugar del mapa —el jugador se para ahí antes—; JXM_JBP_CADA=n: una foto cada n cuadros desde 0 hasta el último segundo pedido)
+        j.aj.fps = false; j.aj.dinamica = false; println!("jugador: {:?} giro {:.2}", j.jug.pos, j.jug.yaw);
+        if let Ok(ps) = std::env::var("JXM_JBP_POS") { let v: Vec<f32> = ps.split(',').filter_map(|x| x.trim().parse().ok()).collect(); if v.len() >= 3 { j.jug.pos[0] = v[0]; j.jug.pos[2] = v[1]; j.jug.yaw = v[2].to_radians(); for _ in 0..30 { paso(&mut j, &mut m); } println!("ahora: {:?}", j.jug.pos); } }
         j.jbp_prueba(a[0], n(a[1]), a[2], n(a[3])); j.dt_fijo = Some(1.0 / 30.0); if std::env::var_os("JXM_SIN_UI").is_some() { j.aj.sin_ui = true; }
         for _ in 0..400 { paso(&mut j, &mut m); if j.jbp_listo() { break; } } println!("modelos listos: {}", j.jbp_listo());
         let pre = std::env::var("JXM_FOTO").unwrap_or("jbp".into()); let b: Vec<&str> = pr[1].split(',').collect();
-        let ts: Vec<f32> = pr.get(2).map(|x| x.split(',').filter_map(|y| y.trim().parse().ok()).collect()).unwrap_or_default();
+        let mut ts: Vec<f32> = pr.get(2).map(|x| x.split(',').filter_map(|y| y.trim().parse().ok()).collect()).unwrap_or_default();
+        if let Some(c) = std::env::var("JXM_JBP_CADA").ok().and_then(|x| x.parse::<usize>().ok()) { let fin = ts.last().copied().unwrap_or(3.0); ts = (0..=((fin * 30.0) as usize)).step_by(c.max(1)).map(|k| k as f32 / 30.0 + 1e-3).collect(); }
         if b[1].trim() == "intro" { j.jbp_prueba(a[0], n(a[1]), a[2], n(a[3])); } else { for _ in 0..4 { paso(&mut j, &mut m); } j.jbp_forzar(b[0].trim() == "1", n(b[1])); }
         let mut tt = 0.0f32; for (k, &x) in ts.iter().enumerate() { while tt + 1e-4 < x { paso(&mut j, &mut m); tt += 1.0 / 30.0; } guardar(&mut m, w, h, &format!("{pre}{k}.png")); }
         return; }

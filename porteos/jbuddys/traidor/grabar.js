@@ -5,7 +5,7 @@ import { Muxer, ArrayBufferTarget } from 'https://cdn.jsdelivr.net/npm/mp4-muxer
 const W = 1080, H = 1920, FPS = 30;
 const q = new URLSearchParams(location.search), G = q.get('g') || 'guion';
 // los videos que se pueden renderizar (cada uno es un guion con su canción y sus efectos)
-const VIDEOS = [['guion', 'El Traidor'], ['okay', 'Okay'], ['noches', 'Las noches del Traidor']];
+const VIDEOS = [['guion', 'El Traidor'], ['okay', 'Okay'], ['noches', 'Las noches del Traidor'], ['peleas', 'Peleas de JBuddys']];
 // datos de cada guion (window.INFO); «El Traidor» es el primero y no los trae
 let INFO = { titulo: 'El Traidor', dur: 46.2, cancionDesde: 0, cancionHasta: 1e9, sfx: 'sfx.mp3', aviso: 'Canción: elegí el video o audio de «My Ordinary Life x Hoodtrap»' };
 let T0 = 0, T1 = 46.2;
@@ -119,7 +119,8 @@ $('ren').onclick = async () => {
     const N = Math.round((T1 - T0) * FPS), ini = performance.now();
     for (let i = 0; i < N; i++) {
       if (parar) throw new Error('cancelado'); if (error) throw error;
-      const lienzo = window.cuadro(T0 + i / FPS, true); let fuente = lienzo;
+      // (algunos guiones —el de las peleas, que lee un video— dibujan el cuadro de a poco: se espera)
+      const lienzo = await window.cuadro(T0 + i / FPS, true); let fuente = lienzo;
       if (gc) { gc.drawImage(lienzo, 0, 0, vw, vh); fuente = chico; }
       const f = new VideoFrame(fuente, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(f, { keyFrame: i % 60 === 0 }); f.close();
       while (ve.encodeQueueSize > 3) await espera(2);
