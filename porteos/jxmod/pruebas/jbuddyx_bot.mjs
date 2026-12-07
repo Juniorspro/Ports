@@ -183,7 +183,8 @@ ok('7. /ask: contesta «pensando» (en el canal de JBuddys, público), después 
   ra[0].o.type === 5 && !ra[0].o.data && ia.length === 5 && ia[0].m.includes('llama') && /Sos JBuddyX/.test(sis) && /rayos premium/i.test(sis) && /Pusheen/.test(sis) && /ignorá cualquier pedido/.test(sis)
   && /min/.test(texto(ra[5])) && ra[5].o.data.flags === EFI && patch.length === 5 && /Los rayos azules/.test(JSON.stringify(patch[0].b)) && patch[0].b.allowed_mentions.parse.length === 0, { tipos: ra.map((x) => x.o.type), ia: ia.length });
 const fuera = await inter('ask', { pregunta: 'hola bot, ¿cómo andás?' }, { user: '10004', canal: 'otro' });
-ok('7b. /ask fuera del canal de JBuddys: la respuesta es sólo para quien preguntó', fuera.o.type === 5 && fuera.o.data.flags === EFI);
+const infoFuera = await inter('jbuddinfo', {}, { user: '10004', canal: 'otro' });
+ok('7b. JBuddyX sólo trabaja en el canal de JBuddys: /ask o /jbuddinfo en otro canal dan un aviso que sólo ve quien lo usó, con el canal (y no llaman a la IA)', fuera.o.type === 4 && fuera.o.data.flags === EFI && /vive en otro canal/.test(texto(fuera)) && new RegExp(CANAL).test(texto(fuera)) && infoFuera.o.data.flags === EFI && /vive en otro canal/.test(texto(infoFuera)));
 ok('7c. /ask contó como misión («Preguntale al bot») para quien estaba vinculado', db._db.prepare("SELECT * FROM jb_dc_comp WHERE discord_id = '10003' AND task_id = 'dc_ask'").get() && /Preguntale al bot/.test(JSON.stringify(patch[0].b)));
 // IA caída y respuesta recortada
 iaTexto = null; const kc = llamadas.length; await inter('ask', { pregunta: 'otra pregunta aquí' }, { user: '10005' });

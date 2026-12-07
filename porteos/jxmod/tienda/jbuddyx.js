@@ -32,7 +32,8 @@ const MEM_MAX = 60, MEM_LARGO = 1000, MEM_TOTAL = 15000;
 const MODELO_IA = '@cf/meta/llama-3.1-8b-instruct-fp8-fast';
 
 // el servidor de pruebas arranca ya configurado (meta 3 y pausa 5 s); el de Rezona se configura con /jbx-config
-export const SEMILLAS = { '1573901258845065298': { canal: '1578177486104166432', meta: 3, pausa: 5, reinicio: -180 } };
+export const SEMILLAS = { '1573901258845065298': { canal: '1578177486104166432', meta: 3, pausa: 5, reinicio: -180 },
+  '1407656026022477845': { canal: '1578326171547074650', reinicio: -180 } };   // (Rezona: sólo en ☃️jbuddys)
 const POR_DEFECTO = { canal: null, meta: 10, pausa: 30, reinicio: 0, bienv: null };
 
 // ---------------- la API de Discord con el token de JBuddyX ----------------
@@ -116,7 +117,7 @@ export async function confDe(env, guild) {
   const c = cacheConf.get(guild); if (c && Date.now() - c.t < 20e3) return c.v;
   await tablasJB(env);
   const f = await env.DB.prepare('SELECT * FROM jbx_conf WHERE guild = ?1').bind(String(guild || '')).first();
-  const v = { ...POR_DEFECTO, ...(SEMILLAS[guild] || {}), ...(f ? { canal: f.canal || null, meta: f.meta, pausa: f.pausa, reinicio: f.reinicio, bienv: f.bienv || null } : {}), guild };
+  const v = { ...POR_DEFECTO, ...(SEMILLAS[guild] || {}), ...(f ? { canal: f.canal || (SEMILLAS[guild] || {}).canal || null, meta: f.meta, pausa: f.pausa, reinicio: f.reinicio, bienv: f.bienv || null } : {}), guild };
   cacheConf.set(guild, { t: Date.now(), v }); return v;
 }
 async function guardarConf(env, guild, cambios) {
@@ -624,6 +625,9 @@ async function comando(env, it, ctx) {
     if (!esAdmin(it)) return efimero('🔒 Eso es para admins del servidor (permiso «Gestionar servidor»).');
     return n === 'jbx-config' ? cmdConfig(env, it, ctx) : cmdLore(env, it);
   }
+  // (JBuddyX trabaja sólo en el canal de JBuddys del servidor: en otro canal, un aviso que sólo ve quien lo usó)
+  if (it.guild_id) { const conf = await confDe(env, it.guild_id);
+    if (conf.canal && it.channel_id !== conf.canal) return privado([emb({ title: '📍 JBuddyX vive en otro canal', color: AMARILLO, description: `Usame en <#${conf.canal}> 🐾\n*I only work in <#${conf.canal}>.*` })]); }
   if (n === 'jxb') return cmdJxb(env, it, ctx, avisar);
   if (n === 'unlink') return cmdUnlink(env, it, avisar);
   if (n === 'checkin') return cmdCheckin(env, it);
