@@ -75,3 +75,5 @@ En la app están todos juntos en Ajustes → Créditos (ventana con grupos que s
 - `mundo/dom3d/*.webp`: texturas fotorrealistas de los dominios 3D (Júpiter, la Luna, la Tierra, la Vía Láctea, regolito lunar, Ío, suelo rojo, césped de estadio, hinchada, paneles de metal y billetes), generadas con Rezona Lab. `mundo/dominios3d.js`: los 22 dominios armados en 3D con código (propio).
 - `mundo/pj/*.webp`: retratos de los personajes, dibujados con three.js desde sus GLB.
 - `mundo/casas.js` y `mundo/pelea.js`: casas, efectos, dominios y peleas hechos con código (propios).
+- Corto «Don't Look» (traidor/dontlook.js): sprites de Juni en versión realista generados con Rezona Lab (traidor/dl/, cuadro por cuadro, degradados a PS1); efectos de sonido generados con Rezona Lab (traidor/sfx_dontlook.mp3); entorno 3D propio de biblioteca3d/.
+- biblioteca3d/: modelos propios hechos con código (minimercado, autos, árboles, farolas, estacionamiento, cielo); marcas inventadas.

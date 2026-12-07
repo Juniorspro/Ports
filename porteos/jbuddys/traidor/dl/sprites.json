@@ -1,0 +1,184 @@
+{
+ "espalda": {
+  "archivo": "espalda.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   111,
+   304
+  ],
+  "eje": 55.1,
+  "pie": 1,
+  "mpx": 0.005833,
+  "cuerpo": true
+ },
+ "lado": {
+  "archivo": "lado.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   171,
+   306
+  ],
+  "eje": 82.6,
+  "pie": 1,
+  "mpx": 0.005833,
+  "cuerpo": true
+ },
+ "sale": {
+  "archivo": "sale.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   105,
+   303
+  ],
+  "eje": 52.4,
+  "pie": 1,
+  "mpx": 0.005833,
+  "cuerpo": true
+ },
+ "mira1": {
+  "archivo": "mira1.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   135,
+   309
+  ],
+  "eje": 73.4,
+  "pie": 1,
+  "mpx": 0.005833,
+  "cuerpo": true
+ },
+ "mira2": {
+  "archivo": "mira2.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   138,
+   305
+  ],
+  "eje": 74.5,
+  "pie": 1,
+  "mpx": 0.005833,
+  "cuerpo": true
+ },
+ "agarra": {
+  "archivo": "agarra.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   176,
+   307
+  ],
+  "eje": 115.8,
+  "pie": 1,
+  "mpx": 0.005833,
+  "cuerpo": true
+ },
+ "lee": {
+  "archivo": "lee.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   166,
+   306
+  ],
+  "eje": 90.1,
+  "pie": 1,
+  "mpx": 0.005833,
+  "cuerpo": true
+ },
+ "caj1": {
+  "archivo": "caj1.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   87,
+   303
+  ],
+  "eje": 42.1,
+  "pie": 1,
+  "mpx": 0.005833,
+  "cuerpo": true
+ },
+ "caj2": {
+  "archivo": "caj2.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   143,
+   306
+  ],
+  "eje": 63.0,
+  "pie": 1,
+  "mpx": 0.005833,
+  "cuerpo": true
+ },
+ "cae": {
+  "archivo": "cae.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   227,
+   302
+  ],
+  "eje": 134.0,
+  "pie": 1,
+  "mpx": 0.005833,
+  "cuerpo": true
+ },
+ "mano": {
+  "archivo": "mano.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   314,
+   414
+  ],
+  "eje": 165.2,
+  "pie": 1,
+  "mpx": null,
+  "cuerpo": false
+ },
+ "mano_atras": {
+  "archivo": "mano_atras.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   314,
+   414
+  ],
+  "eje": 165.2,
+  "pie": 1,
+  "mpx": null,
+  "cuerpo": false
+ },
+ "pov": {
+  "archivo": "pov.png",
+  "cols": 4,
+  "filas": 2,
+  "n": 8,
+  "celda": [
+   318,
+   394
+  ],
+  "eje": 159.1,
+  "pie": 1,
+  "mpx": null,
+  "cuerpo": false
+ }
+}
