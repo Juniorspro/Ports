@@ -49,10 +49,10 @@ const nivelDeXp = (xp) => { let n = 1; while (n < NIVEL_MAX && xp >= xpTotal(n +
 const XP_EV = { hablar: 2, comer: 6, bailar: 3, banar: 6, dormir: 8, comprar: 4, regalo: 15, minijuego: 12, tarea: 20 };
 const TOPE_XP_EV = { hablar: 40, bailar: 30 }; // por día: tocarlo sin parar no es la forma de subir
 // Rarezas: el huevo sale según estas chances (la rareza es de colección, no da ventaja)
-const RAREZAS = { comun: { n: 'Común', c: '#7f93a8', p: 55 }, raro: { n: 'Raro', c: '#2f8cff', p: 28 }, epico: { n: 'Épico', c: '#a24dff', p: 13 }, legendario: { n: 'Legendario', c: '#f5a300', p: 4 } };
-const RAREZA_DE = { vick: 'legendario', messi: 'legendario', mrbeast: 'legendario', rick: 'legendario', hello_kitty: 'epico', steve_minecraft: 'epico', marshmello: 'epico', tung_tung_sahur: 'epico', morty: 'raro', cinnamoroll: 'raro', my_melody: 'raro', gato_oiia: 'raro', mr_bean: 'raro', steven: 'raro' };
+const RAREZAS = { comun: { n: 'Común', c: '#7f93a8', p: 55 }, raro: { n: 'Raro', c: '#2f8cff', p: 28 }, epico: { n: 'Épico', c: '#a24dff', p: 13 }, legendario: { n: 'Legendario', c: '#f5a300', p: 3 }, mitico: { n: 'Mítico', c: '#ff3fb4', p: 1 } };
+const RAREZA_DE = { vick: 'mitico', messi: 'legendario', mrbeast: 'legendario', rick: 'legendario', hello_kitty: 'epico', steve_minecraft: 'epico', marshmello: 'epico', tung_tung_sahur: 'epico', morty: 'raro', cinnamoroll: 'raro', my_melody: 'raro', gato_oiia: 'raro', mr_bean: 'raro', steven: 'raro' };
 const rarezaDe = (id) => RAREZA_DE[id] || 'comun';
-const pildoraRz = (id) => { const r = RAREZAS[rarezaDe(id)]; return `<span class="rz" style="--rc:${r.c}">${r.n}</span>`; };
+const pildoraRz = (id) => { const k = rarezaDe(id), r = RAREZAS[k]; return `<span class="rz ${k}" style="--rc:${r.c}">${tr(r.n)}</span>`; };
 const dStr = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const hoyStr = () => dStr(new Date());
 const semanaStr = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dStr(d); }; // lunes de esta semana
@@ -2582,7 +2582,7 @@ function pintarAlbum() { // la Galería: se destraba cuando llevás un JBuddy al
       <div class="gl-row"><span>Fase ${fase}/3</span><div class="prog fase"><i style="width:${((fase - 1) / 2) * 100}%"></i></div></div>
       <small class="gl-pista">Subís de nivel cuidándolo, jugando, con tareas y regalos. La fase sube con los rayos premium en Habilidades.</small></div></div>`;
   } else h += `<button class="btn limon brilla gl-incubar" data-act="incubar">Abrir un huevo nuevo</button>`;
-  h += `<div class="rarezas">${Object.values(RAREZAS).map((r) => `<span class="rz" style="--rc:${r.c}">${r.n} <small>${r.p}%</small></span>`).join('')}</div>`;
+  h += `<div class="rarezas">${Object.entries(RAREZAS).map(([k, r]) => `<span class="rz ${k}" style="--rc:${r.c}">${tr(r.n)} <small>${r.p}%</small></span>`).join('')}</div>`;
   h += `<div class="agrid ${abierta ? '' : 'cerrada'}">`;
   const slotMio = (m) => {
     const f = fotos[e.id + '_' + e.fase]; if (!f) pedirFoto(e.id, e.fase);
@@ -2825,7 +2825,7 @@ async function revelarSimple(c, m) {
   await wait(500);
   hv.style.transform = 'scale(1)'; hv.style.opacity = 1; hv.className = 'hv-wrap salio';
   hv.innerHTML = foto ? `<img src="${foto}" alt="${esc(m.nombre)}">` : ic('estrella');
-  tx.innerHTML = `¡Salió ${esc(m.nombre)}!<br>${pildoraRz(m.id)}`; sfx('nivel'); lluviaConfeti(rarezaDe(m.id) === 'legendario' ? 90 : rarezaDe(m.id) === 'epico' ? 60 : 40);
+  tx.innerHTML = `¡Salió ${esc(m.nombre)}!<br>${pildoraRz(m.id)}`; sfx('nivel'); lluviaConfeti(rarezaDe(m.id) === 'mitico' ? 140 : rarezaDe(m.id) === 'legendario' ? 90 : rarezaDe(m.id) === 'epico' ? 60 : 40);
   await new Promise((r) => { const b = document.createElement('button'); b.className = 'btn'; b.style.marginTop = '20px'; b.textContent = 'Seguir'; b.onclick = r; $('.toques', c).replaceWith(b); });
   c.style.background = '';
 }
