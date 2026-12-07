@@ -77,6 +77,7 @@ use herramientas::{Herramientas, Logica, Valor};
 #[path = "carga_juego.rs"] pub mod carga_juego;
 #[path = "arte_juego.rs"] pub mod arte_juego;
 #[path = "adornos.rs"] pub mod adornos;
+#[path = "inventos.rs"] pub mod inventos;
 #[path = "carteles.rs"] pub mod carteles;
 // (JBuddy: la mascota que te sigue, con el código de la web)
 #[path = "jbuddy.rs"] pub mod jbuddy;
@@ -1788,29 +1789,15 @@ impl Juego {
         // (la vida, abajo a la izquierda como la de la web —#vida—: la barra roja sobre el fondo oscuro, el corazón y el
         // número; 150 × 18 px a 1080 de alto)
         if !abierto && self.mapa.is_some() && !self.jg.sin_hud() {
-            // (skill «disenador-ui»: la vida anime —como un BillboardGui—: el pincelazo de tinta con púas, el rombo con el corazón,
-            // «HP 100 /100» y la barra que se vacía de celeste a rojo)
+            // (skill «disenador-ui»: la vida es un tubo de vidrio con líquido que se mueve, burbujas y grietas cuando queda poca;
+            // a la izquierda el corazón late —más rápido con poca vida— y a la derecha el número)
             use adornos::kit; let _ = &mut ih;
             let hk = hud_web::kb(wf, hf) * hud_web::tam() / 0.559; let cc = hud_web::css(wf, hf); let (bw, bh) = (150.0 * hk, (18.0 * hk).max(14.0 * cc));
             let fr = (self.jug.vida / 100.0).clamp(0.0, 1.0); let tt = kit::reloj();
-            let (tw, th) = (bw + bh * 3.4, bh * 2.1); let (cx, cy) = (8.0 * cc + bh * 1.2 + tw / 2.0, hf - th * 0.8 - 4.0 * cc);
-            let d0 = u.len(); kit::tinta(l, &mut u, cx, cy, tw, th, tt, 11, 1.0);
-            let (rx, ry) = (cx - tw / 2.0 + bh * 0.9, cy - th * 0.12);
-            kit::rombo(l, &mut u, rx, ry, bh * 1.15, [0.8, 0.88, 1.0, 1.0], [0.02, 0.03, 0.07, 1.0]); kit::rombo(l, &mut u, rx, ry, bh * 0.62, kit::c(kit::ROJO, 1.0), kit::c(kit::ROJO, 1.0));
-            // (el corazón: dos círculos y la punta hecha de franjas, adentro del rombo)
-            let (hx, hy, r) = (rx, ry - bh * 0.06, bh * 0.15);
-            l.disco(&mut u, hx - r * 0.95, hy, r, bl); l.disco(&mut u, hx + r * 0.95, hy, r, bl);
-            for i in 0..4 { let f = i as f32 / 4.0; let a = r * 2.0 * (1.0 - f); l.caja(&mut u, hx - a, hy + r * 0.1 + f * r * 1.6, a * 2.0, r * 0.45, 0.0, bl); }
-            let (x, y) = (rx + bh * 1.5, cy + th * 0.02); let bh2 = bh * 0.5;
-            l.rect(&mut u, x, y, bw, bh2, [0.0, 0.0, 0.0, 0.95]);
-            let col = if fr > 0.5 { [0.62, 0.92, 0.88] } else if fr > 0.25 { [1.0, 0.82, 0.35] } else { kit::ROJO };
-            if fr > 0.0 { l.rect(&mut u, x, y, bw * fr, bh2, kit::c(col, 1.0)); l.rect(&mut u, x, y, bw * fr, bh2 * 0.3, [1.0, 1.0, 1.0, 0.35]); }
-            let v = format!("{:.0}", self.jug.vida.max(0.0)); let (t1, t2) = (bh * 1.05, bh * 0.62); let wf2 = l.ancho(t2, "/100"); let wv = l.ancho(t1, &v);
-            let xr = x + bw; let yb = y - t1 * 1.08;
-            kit::texto(l, &mut u, xr - wf2, yb + t1 - t2 * 1.05, t2, [0.85, 0.9, 1.0, 1.0], "/100"); kit::texto(l, &mut u, xr - wf2 - wv - bh * 0.12, yb, t1, bl, &v);
-            kit::texto(l, &mut u, xr - wf2 - wv - l.ancho(t2, "HP") - bh * 0.4, yb + t1 - t2 * 1.05, t2, bl, "HP");
-            kit::girar(&mut u, d0, cx, cy, -0.035 + 0.008 * (tt * 1.2).sin(), 1.0);
-            let (x, y) = (x, cy - th * 0.62 + bh * 0.1);
+            let (x, y) = (8.0 * cc + bh * 1.9, hf - bh * 1.5 - 8.0 * cc);
+            inventos::latido(l, &mut u, x - bh * 0.95, y + bh * 0.5, bh * 0.78, fr, tt);
+            inventos::vida_liquida(l, &mut u, x, y, bw, bh, fr, tt);
+            let v = format!("{:.0}", self.jug.vida.max(0.0)); let tv = bh * 0.72; kit::texto(l, &mut u, x + bw - l.ancho(tv, &v) - bh * 0.4, y + (bh - tv) / 2.0, tv, bl, &v);
             self.wz_hud(l, &mut u, x, y, bw, bh);
         }
         if !abierto { self.jb_hud(l, &mut u, wf, hf); self.jb_hud_menu(l, &mut u, wf, hf); }
@@ -1823,7 +1810,7 @@ impl Juego {
                 l.caja(&mut u, cx - r, y0, r - a, y1 - y0 + 0.5, 0.0, ng); l.caja(&mut u, cx + a, y0, r - a, y1 - y0 + 0.5, 0.0, ng); }
             l.caja(&mut u, cx - r, cy - 1.0, r * 2.0, 2.0, 0.0, [0.0, 0.0, 0.0, 0.85]); l.caja(&mut u, cx - 1.0, cy - r, 2.0, r * 2.0, 0.0, [0.0, 0.0, 0.0, 0.85]);
         }
-        if self.golpe_t > 0.0 { l.caja(&mut u, 0.0, 0.0, wf, hf, 0.0, [0.7, 0.0, 0.0, (self.golpe_t / 0.4 * 0.35).min(0.35)]); }
+        if self.golpe_t > 0.0 { inventos::vineta_golpe(l, &mut u, wf, hf, (self.golpe_t / 0.4).min(1.0)); }
         // (la mira de la web —#mira—: una cruz blanca de 14 px con su sombrita)
         if !abierto && self.mapa.is_some() && !self.jg.sin_hud() && self.mira_activa().is_none() && !self.cruz_dinamica(l, &mut u, wf, hf) {
             let c = hud_web::css(wf, hf); let (cx, cy) = (wf / 2.0, hf / 2.0); let (la, gr) = (14.0 * c, 2.0 * c);

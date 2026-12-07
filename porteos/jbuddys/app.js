@@ -3216,3 +3216,18 @@ if (TEST || Q.get('dbg')) window.__jb = {
   medirBrazos: () => (P && P.idle && P.idle.sonda ? medirBrazos(P.idle.sonda, P.model) : null), // prueba: penetración (unid. del modelo) de [brazo izq, brazo der] en el torso
 };
 main().catch((e) => { console.error(e); const t = document.createElement('div'); t.className = 'toast mal'; t.textContent = 'Algo salió mal al arrancar: ' + e.message; $('#toasts').appendChild(t); ocultarSplash(); });
+
+/* ====================== las tarjetas se inclinan hacia el dedo (skill «disenador-ui»: inventos) ====================== */
+(() => {
+  let ult = null;
+  const poner = (c, rx, ry) => { c.style.setProperty('--rx', rx + 'deg'); c.style.setProperty('--ry', ry + 'deg'); };
+  document.addEventListener('pointermove', (e) => {
+    const c = e.target && e.target.closest ? e.target.closest('.panel .card') : null;
+    if (ult && ult !== c) { poner(ult, 0, 0); ult = null; }
+    if (!c || e.pointerType === 'mouse' && !e.buttons && false) return;
+    const r = c.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+    poner(c, (-y * 7).toFixed(2), (x * 9).toFixed(2)); ult = c;
+  }, { passive: true });
+  const soltar = () => { if (ult) { poner(ult, 0, 0); ult = null; } };
+  document.addEventListener('pointerup', soltar, { passive: true }); document.addEventListener('pointercancel', soltar, { passive: true });
+})();

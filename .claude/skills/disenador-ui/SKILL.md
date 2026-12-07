@@ -58,6 +58,9 @@ Entradas cortas (150–250 ms) con salida suave; lo elegido hace un pop chico; n
 3. Corregir y volver a capturar. Mandar las capturas al usuario.
 
 ## Anti-plantilla
+- **No repetir el mismo truco en todas las pantallas** (el mismo pincelazo, el mismo balanceo): cada lugar tiene su
+  invento propio que sale de lo que pasa ahí (la vida es líquido que se mueve, el turno es una moneda, el daño es un
+  globo de cómic, las zonas son banderas). Ver `motor/nativo/src/inventos.rs` y seguir inventando, no copiando.
 - Nada de «todo azul saturado con brillo blanco arriba» en cada caja.
 - Nada de emojis como íconos (se dibujan propios).
 - No mezclar tres estilos en una misma pantalla.

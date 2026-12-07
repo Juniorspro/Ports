@@ -1220,7 +1220,7 @@ impl Juego {
         for (pos, txt, col, tn, cr) in &p.nums { if *tn < 0.0 || tapa { continue; }
             let Some((x, y, _)) = self.jb_a_pantalla(ad(*pos, [0.0, tn * 0.7, 0.0]), wf, hf) else { continue };
             let pop = 1.0 + 0.7 * (1.0 - sale(tn / 0.15)); let a = 1.0 - vent(*tn, 1.0, 1.6); let tam = hf * if *cr { 0.11 } else { 0.085 } * pop;
-            let w = l.ancho(tam, txt); l.texto(u, x - w / 2.0 + tam * 0.06, y - tam / 2.0 + tam * 0.08, tam, [0.05, 0.02, 0.1, a * 0.85], txt); l.texto(u, x - w / 2.0, y - tam / 2.0, tam, c4([col[0], col[1], col[2]], a * col[3]), txt);
+            super::inventos::numero_comic(l, u, x, y, tam, txt, *col, *cr, a, (pos[0] * 97.0) as u32); 
             if *cr { let s = "¡CRÍTICO!"; let t2 = tam * 0.38; let w2 = l.ancho(t2, s); l.texto_sombra(u, x - w2 / 2.0, y - tam * 0.95, t2, [1.0, 0.9, 0.3, a], s); } }
         if tapa || p.cinta > 0.3 && p.fin.is_none() { return; }
         self.jbp_hud_barras(l, u, wf, hf, 1.0);
@@ -1229,8 +1229,9 @@ impl Juego {
         if g.is_none() && p.fin.is_none() && t > T_INTRO {
             let txt = if p.turno { format!("Tu turno · {:.0}", p.t_turno.ceil()) } else { format!("Turno de {}{}", p.b.jb_nom, [".", "..", "..."][(t * 2.5) as usize % 3]) };
             let tam = hf * 0.042; let w = l.ancho(tam, &txt); let y = hf * 0.205;
-            let rr = [wf / 2.0 - w / 2.0 - tam * 0.8, y - tam * 0.3, w + tam * 1.6, tam * 1.6];
-            if p.turno { adornos::kit::boton(l, u, rr, &txt, adornos::kit::Estilo::Primario(adornos::kit::ORO), 1.0); } else { adornos::kit::boton(l, u, rr, &txt, adornos::kit::Estilo::Secundario, 0.92); }
+            let _ = (w, y); let cara = if p.turno { format!("{:.0}", p.t_turno.ceil()) } else { "···".to_string() };
+            super::inventos::moneda_turno(l, u, wf / 2.0, hf * 0.12, hf * 0.06, p.turno, &cara, (p.t_turno / T_TURNO).clamp(0.0, 1.0), t);
+            let s2 = if p.turno { "Tu turno".to_string() } else { format!("Turno de {}", p.b.jb_nom) }; let t2 = tam * 0.8; adornos::kit::texto(l, u, wf / 2.0 - l.ancho(t2, &s2) / 2.0, hf * 0.205, t2, [1.0; 4], &s2); let _ = txt;
         }
         // (mis 4 ataques)
         if p.turno && g.is_none() && p.fin.is_none() && t > T_INTRO { self.jbp_hud_movs(l, u, wf, hf); }
@@ -1244,6 +1245,7 @@ impl Juego {
             if tam > 1.0 { adornos::titulo(l, u, wf / 2.0, hf * 0.3, tam, if gane { [1.0, 0.84, 0.25, a] } else { [0.7, 0.8, 1.0, a] }, if gane { "¡GANASTE!" } else { "PERDISTE" }); }
             let s = if gane { format!("{} venció a {}", p.a.jb_nom, p.b.jb_nom) } else { format!("{} venció a {}", p.b.jb_nom, p.a.jb_nom) };
             let t2 = hf * 0.045; let w = l.ancho(t2, &s); l.texto_sombra(u, (wf - w) / 2.0, hf * 0.3 + hf * 0.16, t2, [1.0, 1.0, 1.0, a], &s);
+            if gane { super::inventos::festejo(l, u, wf, hf, tf, hf * 0.62); }
             if tf > 1.0 { adornos::boton(l, u, Self::jbp_geo_salir(wf, hf), "Salir", [0.25, 0.6, 0.98, 1.0]); }
         }
     }
@@ -1372,7 +1374,10 @@ impl Juego {
             // (abajo, el daño; si no se puede, el motivo en su lugar)
             if ok { let tp = h * 0.11; let wp = l.ancho(tp, &pie); kit::texto(l, u, x + (w - wp) / 2.0, y + h - tp * 1.6, tp, kit::c(kit::TXT2, 1.0), &pie); }
             else { let s = if i == 2 { "Descansa".to_string() } else { format!("Energía {}/3", p.a.en) }; let eh2 = h * 0.17; let ew = kit::ancho_etiqueta(l, eh2, &s); kit::etiqueta(l, u, x + (w - ew) / 2.0, y + h - eh2 * 1.45, eh2, &s, kit::ORO, 1.0); }
-            let ang = if i % 2 == 0 { -0.025 } else { 0.022 } + 0.012 * (p.t * 1.5 + i as f32 * 1.4).sin(); kit::girar(u, d0, x + w / 2.0, y + h / 2.0, ang, if ok { 1.0 + 0.012 * (p.t * 2.2 + i as f32).sin() } else { 0.98 });
+            // (en abanico, como cartas en la mano: las de afuera más giradas y más abajo; el brillo holográfico cruza cada tanto)
+            if ok { super::inventos::brillo_holo(l, u, r, p.t, i); }
+            let k = i as f32 - 1.5; let n = u.len(); for v in u[d0..n].chunks_mut(8) { v[1] += k.abs() * k.abs() * h * 0.05; }
+            kit::girar(u, d0, x + w / 2.0, y + h * 1.6, k * 0.035, 1.0);
         }
     }
     fn jbp_hud_fuera(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
@@ -1401,7 +1406,7 @@ impl Juego {
             adornos::kit::boton_vivo(l, u, r1, "Pelear con JBuddys", adornos::kit::Estilo::Primario([0.98, 0.5, 0.22]), 1.0, self.lob.t, 0); adornos::kit::boton_vivo(l, u, r2, "Cerrar", adornos::kit::Estilo::Secundario, 1.0, self.lob.t, 1);
         } else {
             let s = format!("con {nombre}"); let t = r[3] * 0.32; let w = l.ancho(t, &s); l.texto_sombra(u, (wf - w) / 2.0, r[1] - t * 1.35, t, [1.0, 1.0, 1.0, 0.9], &s);
-            adornos::kit::boton_vivo(l, u, r, "Interactuar", adornos::kit::Estilo::Primario(adornos::kit::AGUA), 1.0, self.lob.t, 0);
+            super::inventos::ping(l, u, r, self.lob.t, adornos::kit::AGUA); adornos::kit::boton(l, u, r, "Interactuar", adornos::kit::Estilo::Primario(adornos::kit::AGUA), 1.0);
         }
     }
 }

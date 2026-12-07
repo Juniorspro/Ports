@@ -313,8 +313,16 @@ impl Juego {
             let p = lm::zona_a_mundo(z, 0.0, lm::R_HUB, 15.5); let Some((x, y, d)) = self.lobby_a_pantalla(p, wf, hf) else { continue };
             if d > 130.0 || x < -100.0 || x > wf + 100.0 { continue; }
             let tam = (hf * 0.05 * (40.0 / d.max(12.0))).clamp(hf * 0.022, hf * 0.06); let txt = format!("{} · {}", z + 1, n); let an = l.ancho(tam, &txt);
-            let _ = an; adornos::kit::etiqueta(l, u, x - adornos::kit::ancho_etiqueta(l, tam * 1.6, &txt) / 2.0, y - tam * 0.3, tam * 1.6, &txt, adornos::kit::AGUA, 0.95); let _ = bl;
+            let _ = (an, bl); let cs = [[0.25, 0.55, 0.95], [0.25, 0.72, 0.4], [0.9, 0.38, 0.6], [0.92, 0.35, 0.3], [0.95, 0.7, 0.2]];
+            super::inventos::bandera(l, u, x - l.ancho(tam, &txt) / 2.0 - tam * 0.8, y - tam * 0.4, tam, &txt, cs[z % 5], self.lob.t + z as f32, 0.95);
         } }
+        // (la brújula de arriba: las 5 zonas con su color; la más al frente, con el nombre)
+        if !self.aj.sin_ui && !self.jbp.on {
+            let cs = [[0.25, 0.55, 0.95], [0.25, 0.72, 0.4], [0.9, 0.38, 0.6], [0.92, 0.35, 0.3], [0.95, 0.7, 0.2]]; let yo = self.jug.pos;
+            let marcas: Vec<(f32, &str, [f32; 3])> = ZONAS.iter().enumerate().map(|(z, (n, ..))| { let p = lm::zona_a_mundo(z, 0.0, lm::R_HUB, 0.0);
+                let rumbo = (p[0] - yo[0]).atan2(p[2] - yo[2]); let rel = (rumbo - self.jug.yaw).to_degrees(); let rel = (rel + 540.0).rem_euclid(360.0) - 180.0; (-rel, *n, cs[z]) }).collect();
+            super::inventos::brujula(l, u, wf, hf, -self.jug.yaw, &marcas);
+        }
         // (el cartel de la zona al entrar: baja, se queda y se va)
         let (nombre, sub) = match self.lob.zona { Some(z) => (ZONAS[z].0, ["Subí la colina: los servers", "Fútbol, básquet, tenis y vóley", "Cine, arte, juegos, escuela y música", "Armas y construcción: todos contra todos", "Los mejores de cada juego"][z]), None => ("JXM Lobby", "Elegí un portal") };
         let ct = self.lob.zona_t; let a = if ct < 0.4 { ct / 0.4 } else if ct < 3.2 { 1.0 } else { (1.0 - (ct - 3.2) / 0.6).max(0.0) };
@@ -331,7 +339,8 @@ impl Juego {
             use adornos::kit;
             let cs = Self::lobby_barra(wf, hf); if let (Some(a), Some(b)) = (cs.first(), cs.last()) { let m = a[2] * 0.16; kit::panel(l, u, [a[0] - m, a[1] - m, b[0] + b[2] - a[0] + m * 2.0, a[2] + m * 2.0], 0.9); }
             for (k, c) in cs.into_iter().enumerate() {
-                let el = k == self.lob.sel; let r = [c[0], c[1], c[2], c[2]];
+                let el = k == self.lob.sel; let c = if el { [c[0], c[1] - c[2] * 0.12, c[2]] } else { c }; let r = [c[0], c[1], c[2], c[2]];
+                if el { super::inventos::orbitas(l, u, c[0] + c[2] / 2.0, c[1] + c[2] / 2.0, c[2] * 0.62, self.lob.t, kit::AGUA); }
                 kit::tarjeta(l, u, r, if el { Some(kit::AGUA) } else { None }, 1.0);
                 let n = format!("{}", k + 1); let tn = c[2] * 0.2; kit::texto(l, u, c[0] + c[2] * 0.12, c[1] + c[2] * 0.08, tn, [1.0, 1.0, 1.0, 0.85], &n);
                 if k == 4 { let mut tm = c[2] * 0.24; let txt = "JBuddy"; while l.ancho(tm, txt) > c[2] * 0.88 { tm *= 0.92; } kit::texto(l, u, c[0] + (c[2] - l.ancho(tm, txt)) / 2.0, c[1] + c[2] * 0.55, tm, kit::c(kit::ROSA, 1.0), txt); }

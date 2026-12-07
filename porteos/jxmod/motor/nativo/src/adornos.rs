@@ -167,7 +167,9 @@ fn claro(c: [f32; 3]) -> [f32; 3] { let m = c[0].max(c[1]).max(c[2]).max(0.05); 
 pub fn titulo(l: &Letras, u: &mut Vec<f32>, cx: f32, y: f32, tam: f32, col: [f32; 4], s: &str) {
     let w = l.ancho(tam, s); let x = cx - w / 2.0;
     // (los grandes, con el pincelazo de tinta anime detrás, que respira y se inclina un poco)
-    if tam > 34.0 { let d0 = u.len(); let t = kit::reloj(); kit::tinta(l, u, cx, y + tam * 0.5, w * 1.22 + tam, tam * 0.95, t, (w as u32) % 97, col[3]); kit::girar(u, d0, cx, y + tam * 0.5, -0.03, 1.0); }
+    // (los grandes, en una cinta con las puntas dobladas, de un color según el título)
+    if tam > 34.0 { let cs = [[0.93, 0.33, 0.55], [0.3, 0.52, 0.95], [0.55, 0.4, 0.92], [0.2, 0.68, 0.55]]; let k = s.chars().map(|c| c as usize).sum::<usize>() % 4;
+        super::inventos::cinta(l, u, cx, y, tam, s, cs[k], col[3]); return; }
     kit::texto(l, u, x, y, tam, col, s);
 }
 /// un texto chico con sombra, centrado en cx
@@ -187,5 +189,5 @@ pub fn cartel_titulo(l: &Letras, u: &mut Vec<f32>, cx: f32, y: f32, th: f32, arr
 pub fn boton(l: &Letras, u: &mut Vec<f32>, r: [f32; 4], s: &str, col: [f32; 4]) {
     let sat = col[0].max(col[1]).max(col[2]) - col[0].min(col[1]).min(col[2]);
     let e = if sat < 0.3 { kit::Estilo::Secundario } else { kit::Estilo::Primario([col[0], col[1], col[2]]) };
-    kit::boton_vivo(l, u, r, s, e, col[3], kit::reloj(), ((r[0] + r[1] * 3.0) / 37.0) as usize);
+    kit::boton(l, u, r, s, e, col[3]);
 }

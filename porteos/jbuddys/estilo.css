@@ -653,3 +653,24 @@ details.cred{overflow-wrap:anywhere}
 #modal .botones .btn:nth-child(even){rotate:1.2deg}
 .btn:active{scale:.93}
 @media (prefers-reduced-motion:reduce){#izq>.sq,#derecha>.rd{animation:none}}
+
+/* —— inventos de la interfaz (skill «disenador-ui»; cada lugar con su propio truco) —— */
+/* (la pestaña elegida rebota como gelatina al entrar y le gira un anillo de puntitos atrás) */
+@keyframes jbGelatina{0%{transform:scale(1.08)}25%{transform:scale(1.32,.82)}45%{transform:scale(.9,1.2)}65%{transform:scale(1.14,.95)}100%{transform:scale(1.08)}}
+@keyframes jbGira{to{rotate:360deg}}
+.tab.on img{animation:jbGelatina .6s cubic-bezier(.3,1.4,.5,1)}
+.tab.on::before{content:"";position:absolute;inset:-7px;border-radius:50%;border:2px dotted rgba(255,255,255,.55);animation:jbGira 6s linear infinite;pointer-events:none}
+/* (las barras de progreso: rayitas que avanzan y un brillo que cruza) */
+@keyframes jbRayas{to{background-position:28px 0}}
+@keyframes jbCruza{0%,70%{left:-40%}100%{left:120%}}
+.prog i::before{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.22) 0 7px,transparent 7px 14px);background-size:28px 100%;animation:jbRayas .9s linear infinite}
+.prog i::after{content:"";position:absolute;top:0;bottom:0;width:30%;left:-40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:jbCruza 3.2s ease-in-out infinite}
+/* (las tarjetas se inclinan en 3D hacia el dedo: app.js pone --rx y --ry) */
+.panel .card{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+/* (atrás de los carteles, burbujas de luz que flotan) */
+@keyframes jbBokeh{0%{background-position:10% 110%,80% 120%,40% 130%,90% 105%}100%{background-position:14% -20%,76% -30%,44% -40%,86% -10%}}
+#modal.on{background:radial-gradient(circle 46px,rgba(140,200,255,.28),transparent 70%) no-repeat,radial-gradient(circle 30px,rgba(255,170,230,.25),transparent 70%) no-repeat,radial-gradient(circle 60px,rgba(255,255,255,.14),transparent 70%) no-repeat,radial-gradient(circle 22px,rgba(160,255,200,.26),transparent 70%) no-repeat,rgba(8,20,70,.62);background-size:100% 100%;animation:jbBokeh 9s linear infinite}
+/* (los avisos entran como una pegatina que se pega: grande, girada y con un rebote) */
+@keyframes jbPegatina{0%{opacity:0;transform:scale(1.6) rotate(-14deg)}60%{opacity:1;transform:scale(.92) rotate(3deg)}100%{transform:scale(1) rotate(-1deg)}}
+#toasts>*{animation:jbPegatina .45s cubic-bezier(.3,1.5,.5,1) both}
+@media (prefers-reduced-motion:reduce){.tab.on img,.tab.on::before,.prog i::before,.prog i::after,#modal.on,#toasts>*{animation:none}}

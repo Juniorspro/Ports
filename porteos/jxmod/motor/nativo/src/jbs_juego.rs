@@ -547,6 +547,9 @@ impl Juego {
             _ => None,
         };
         let grande = match grande { Some((a, b)) if e.fase == FaseJ::Fin && carteles::dibujar(l, "logro", cx, hf * 0.38, hf * 0.2, wf * 0.85, &[(a.as_str(), 0.5, oro), (b.as_str(), 0.24, bl)], (e.t / 0.2).min(1.0) * ((FIN - e.t) / 0.4).clamp(0.0, 1.0), carteles::pop(e.t)) => None, g => g };
+        if let (Some((a, b)), FaseJ::Cuenta) = (&grande, e.fase) { let fr = 1.0 - (CUENTA - e.t).fract(); super::inventos::cuenta(l, u, cx, hf * 0.36, hf * 0.16, a, if fr >= 1.0 { 0.0 } else { fr });
+            let t2 = hf * 0.03; adornos::kit::texto(l, u, cx - l.ancho(t2, b) / 2.0, hf * 0.56, t2, [1.0; 4], b); }
+        let grande = if e.fase == FaseJ::Cuenta { None } else { grande };
         if let Some((a, b)) = grande { let t = hf * if e.fase == FaseJ::Cuenta { 0.13 } else { 0.07 }; let yy = hf * 0.3; let an = l.ancho(t, &a).max(l.ancho(t * 0.32, &b));
             adornos::cartel(l, u, cx - an / 2.0 - t * 0.5, yy - t * 0.2, an + t, t * 1.9, self.jbs.t, [0.36, 0.12, 0.5], 1.0); adornos::titulo(l, u, cx, yy, t, oro, &a); l.texto(u, cx - l.ancho(t * 0.32, &b) / 2.0, yy + t * 1.08, t * 0.32, bl, &b); }
         // (el botón grande)
