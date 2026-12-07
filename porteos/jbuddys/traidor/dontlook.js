@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { crearKit, hsh } from '../biblioteca3d/comun.js';
 import { minimercado, MM } from '../biblioteca3d/tienda/minimercado.js';
-import { auto, farola, estacionamiento, cieloNoche, bosque, pino, arbol } from '../biblioteca3d/exterior/exterior.js';
+import { farola, estacionamiento, cieloNoche, lamina, cieloFoto } from '../biblioteca3d/exterior/exterior.js';
 
 const DUR = 36.3;
 window.INFO = { titulo: "Don't Look", dur: DUR, cancionDesde: 0, cancionHasta: 0, sfx: 'sfx_dontlook.mp3', aviso: 'Ya trae todos los sonidos: no hace falta elegir canción' };
@@ -20,6 +20,7 @@ const suave = (t) => { t = cl(t); return t * t * (3 - 2 * t); }, eout = (t) => 1
 // ---------- render: la escena a una textura chica, el retoque (color, 15 bits, desenfoque) y la capa 2D ----------
 const ren = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
 ren.setPixelRatio(1); ren.setSize(Math.round(W * K), Math.round(H * K), false);
+ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
 ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 0.88; ren.outputColorSpace = THREE.LinearSRGBColorSpace;
 const RW = Math.round(432 * Math.min(1, K)), RH = Math.round(768 * Math.min(1, K));
 const rt = new THREE.WebGLRenderTarget(RW, RH, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
@@ -56,21 +57,38 @@ const gO = out.getContext('2d');
 // ---------- el mundo: el minimercado y, afuera, el estacionamiento-bosque de noche ----------
 const kit = crearKit({ ps1: true, grilla: [108, 192] });
 const pm = new THREE.PMREMGenerator(ren); esc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; esc.environmentIntensity = 0.22;
-const MERC = minimercado(kit, { nombre: 'MINIMERCADO', sub: '24 HS' }); esc.add(MERC.grupo);
+// (las fotos de la biblioteca: piso, techo, paredes, estanterías llenas, heladera, la pared de atrás de la caja, la vidriera, asfalto, vereda,
+// árboles, arbustos, autos y el cielo con la Vía Láctea)
+const TL = new THREE.TextureLoader(), BT = '../biblioteca3d/texturas/';
+const cargar = (p) => TL.loadAsync(BT + p).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.anisotropy = 4; return t; });
+const [fPiso, fTecho, fPared, fVereda, fAsf, fSnacks, fBebidas, fAlmacen, fLimpieza, fHel, fAtras, fVid, fCielo, fPino1, fPino2, fArb1, fArb2, fArbus, fAuto1, fAuto2, fAuto3] = await Promise.all([
+  'interior/piso_baldosas.jpg', 'interior/techo_placas.jpg', 'interior/pared_crema.jpg', 'exterior/vereda.jpg', 'exterior/asfalto.jpg', 'tienda/estante_snacks.jpg', 'tienda/estante_bebidas.jpg',
+  'tienda/estante_almacen.jpg', 'tienda/estante_limpieza.jpg', 'tienda/heladera_bebidas.jpg', 'tienda/pared_mostrador.jpg', 'tienda/vidriera_golosinas.jpg', 'cielos/noche_via_lactea.jpg',
+  'vegetacion/pino1.png', 'vegetacion/pino2.png', 'vegetacion/arbol1.png', 'vegetacion/arbol2.png', 'vegetacion/arbustos.png', 'vehiculos/sedan_atras.png', 'vehiculos/hatch_atras.png', 'vehiculos/camioneta_atras.png'].map(cargar));
+const MERC = minimercado(kit, { nombre: 'MINIMERCADO', sub: '24 HS', fotos: { piso: fPiso, techo: fTecho, pared: fPared, vereda: fVereda, snacks: fSnacks, bebidas: fBebidas, almacen: fAlmacen, limpieza: fLimpieza, heladera: fHel, atras: fAtras, vidriera: fVid } }); esc.add(MERC.grupo);
 const AFUERA = new THREE.Group(); esc.add(AFUERA);
 const cielo = cieloNoche(kit); AFUERA.add(cielo);
-const est = estacionamiento(kit, { ancho: 34, largo: 24, filas: 2 }); est.position.z = 3.2; AFUERA.add(est);
+AFUERA.add(cieloFoto(kit, fCielo));
+const est = estacionamiento(kit, { ancho: 34, largo: 24, filas: 2, foto: fAsf }); est.position.z = 3.2; AFUERA.add(est);
 // (el suelo más allá: pasto oscuro y tierra hasta el bosque)
 const pasto = kit.tex(64, 64, (c, w) => { c.fillStyle = '#18200f'; c.fillRect(0, 0, w, w); for (let i = 0; i < 900; i++) { c.fillStyle = `rgb(${20 + hsh(i, 1) * 25},${32 + hsh(i, 2) * 30},${14 + hsh(i, 3) * 12})`; c.fillRect(hsh(i, 4) * w, hsh(i, 5) * w, 1, 2); } }, [60, 60]);
 kit.plano(240, 240, kit.lam({ map: pasto }), 0, -0.02, 40, 0, AFUERA, -Math.PI / 2);
-const AUTOS = [['sedan', '#7d1616', -9.4, 5.6, 0.04], ['hatch', '#1d3f6e', -4.2, 5.7, -0.03], ['camioneta', '#3c3f42', 6.8, 5.8, 0.02], ['sedan', '#c9c4b8', 9.4, 5.5, -0.05],
-  ['hatch', '#4a5b2c', -6.8, 14.4, 3.1], ['sedan', '#252629', 1.6, 14.6, 3.16], ['camioneta', '#6e1f1f', 12.0, 14.3, 3.12]];
-AUTOS.forEach(([tp, col, x, z, ry], i) => { const a = auto(kit, { tipo: tp, color: col, semilla: i }); a.position.set(x, 0, z); a.rotation.y = Math.PI / 2 + ry; AFUERA.add(a); });
+// (autos de foto, estacionados; cada uno con su sombra de contacto)
+const CARTELES = [];
+const texSomb = kit.tex(64, 64, (c, w) => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,0.85)'); g.addColorStop(0.6, 'rgba(0,0,0,0.4)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); }); texSomb.magFilter = THREE.LinearFilter;
+const sombraPlano = (w, d, x, z, op = 0.8) => { const m = kit.plano(w, d, new THREE.MeshBasicMaterial({ map: texSomb, transparent: true, depthWrite: false, opacity: op }), x, 0.013, z, 0, AFUERA, -Math.PI / 2); m.renderOrder = 1; return m; };
+[[fAuto1, -8.8, 5.6, 1.55], [fAuto2, -3.6, 5.8, 1.5], [fAuto3, 6.8, 5.9, 1.85], [fAuto1, 10.4, 5.5, 1.55], [fAuto2, -6.6, 14.6, 1.5], [fAuto3, 3.2, 14.8, 1.85], [fAuto1, 12.6, 14.4, 1.55]].forEach(([f, x, z, h]) => {
+  const a = lamina(kit, f, { alto: h, color: '#b9b4ae' }); a.position.set(x, 0, z); AFUERA.add(a); CARTELES.push(a); sombraPlano(4.6, 2.4, x, z); });
 const FAROLAS = [[-12, 10], [-4.8, 10.4], [9, 10.2]].map(([x, z]) => { const f = farola(kit, { alto: 6.5 }); f.position.set(x, 0, z); f.rotation.y = Math.PI / 2; AFUERA.add(f); return f; });
-// (el bosque alrededor y unos árboles metidos entre los autos: «es tipo un bosque»)
-AFUERA.add(bosque(kit, { n: 120, z0: 25, z1: 75, x: 60, semilla: 3 }));
-AFUERA.add(bosque(kit, { n: 50, z0: 2, z1: 26, x: 60, semilla: 9, evitar: (x, z) => Math.abs(x) < 18 }));
-[[-14.5, 6.4], [3.6, 6.2], [-1.2, 12.8], [7.4, 13.0], [16.2, 6.0], [-11, 13.4]].forEach(([x, z], i) => { const a = i % 2 ? arbol(kit, { alto: 6.5, semilla: 40 + i }) : pino(kit, { alto: 8.5, semilla: 40 + i }); a.position.set(x, 0, z); AFUERA.add(a); });
+// (el bosque: árboles de foto alrededor —más tupido lejos— y unos metidos entre los autos; arbustos al borde de la vereda)
+{ const ARB = [fPino1, fPino2, fArb1, fArb2]; let sem = 7; const r = () => { sem = (sem * 1664525 + 1013904223) >>> 0; return sem / 4294967296; };
+  for (let i = 0; i < 150; i++) { const a = r() * Math.PI * 2, d = 26 + r() * 55, x = Math.sin(a) * d * 1.3, z = 12 + Math.cos(a) * d; if (z < 4) continue;
+    const t = lamina(kit, ARB[Math.floor(r() * 4)], { alto: 9 + r() * 9, color: '#6f7a70' }); t.position.set(x, 0, z); AFUERA.add(t); CARTELES.push(t); }
+  [[-14.5, 6.6, 10], [3.8, 6.4, 8.5], [-1.4, 12.9, 11], [7.6, 13.2, 9], [16.2, 6.2, 12], [-11, 13.6, 10], [-18, 9, 13], [19, 12, 12]].forEach(([x, z, h], i) => {
+    const t = lamina(kit, ARB[i % 4], { alto: h, color: '#8c958b' }); t.position.set(x, 0, z); AFUERA.add(t); CARTELES.push(t); sombraPlano(3.5, 3.5, x, z, 0.6); });
+  for (let x = -6.5; x <= 6.5; x += 2.6) if (Math.abs(x) > 1.8) { const b = lamina(kit, fArbus, { alto: 1.1, color: '#8a9288' }); b.position.set(x, 0.12, 3.05); AFUERA.add(b); CARTELES.push(b); } }
+const clave = new THREE.SpotLight('#f2fff2', 18, 14, 0.75, 0.7, 1.4); clave.castShadow = true; clave.shadow.mapSize.set(1024, 1024); clave.shadow.bias = -0.0008; clave.shadow.normalBias = 0.02; clave.shadow.radius = 3; esc.add(clave, clave.target);
+function foco(x, y, z, tx, tz, int = 18, col = '#f2fff2') { clave.visible = true; clave.position.set(x, y, z); clave.target.position.set(tx, 0, tz); clave.target.updateMatrixWorld(); clave.intensity = int; clave.color.set(col); }
 const luna = new THREE.DirectionalLight('#8ea2d8', 0.55); luna.position.set(-30, 40, 50); AFUERA.add(luna);
 const hemiAf = new THREE.HemisphereLight('#2a3550', '#0d0d0a', 0.5); AFUERA.add(hemiAf);
 const luzPuerta = new THREE.PointLight('#e8fff2', 6, 9, 1.6); luzPuerta.position.set(0, 2.4, 2.6); AFUERA.add(luzPuerta);
@@ -81,7 +99,7 @@ const META = await (await fetch('dl/sprites.json')).json();
 const TEXS = {};
 await Promise.all(Object.keys(META).map(async (k) => { const t = await new THREE.TextureLoader().loadAsync('dl/' + META[k].archivo); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; TEXS[k] = t; }));
 const IMGS = {}; for (const k of Object.keys(META)) IMGS[k] = TEXS[k].image;
-const spMat = new THREE.ShaderMaterial({ transparent: false,
+const spMat = new THREE.ShaderMaterial({ transparent: true,
   uniforms: { map: { value: null }, off: { value: new THREE.Vector2() }, rep: { value: new THREE.Vector2(1, 1) }, uT: kit.U.t, uPS1: kit.U.ps1, modo: { value: 0 }, glitch: { value: 0 }, herida: { value: 0 }, blur: { value: 0 }, ejeU: { value: 0.5 }, tinte: { value: new THREE.Color(1, 1, 1) }, texel: { value: new THREE.Vector2() } },
   vertexShader: `uniform float uPS1; varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     if (uPS1 > 0.5) { vec2 gr = vec2(108.0, 192.0); gl_Position.xy = floor(gl_Position.xy / gl_Position.w * gr + 0.5) / gr * gl_Position.w; } }`,
@@ -95,7 +113,7 @@ const spMat = new THREE.ShaderMaterial({ transparent: false,
         if (h(vec2(floor(u.y * 14.0), k + 7.0)) > 1.0 - glitch * 0.08) u.y += 0.04 * glitch; }
       vec4 c = tx(u);
       if (blur > 0.0) { vec4 s = c; for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; s += tx(u + vec2(cos(a), sin(a)) * blur * vec2(0.035, 0.02)); } c = s / 9.0; if (c.a < 0.3) discard; }
-      else if (c.a < 0.5) discard;
+      else if (c.a < 0.06) discard;
       vec3 col = c.rgb * tinte;
       if (modo > 0.5) {
         // (la silueta: negra, con un ruido violeta apenas, que hierve; a veces le faltan renglones)
@@ -118,13 +136,19 @@ const spMat = new THREE.ShaderMaterial({ transparent: false,
         float largo = (0.08 + r * 0.32) * clamp(herida * 1.4 - 0.25, 0.0, 1.0);
         if (r > 0.45 && abs(x) < 0.07 && u.y < yBot + 0.15 && u.y > yBot + 0.15 - largo) col = mix(col, vec3(0.01, 0.0, 0.0), 0.94);
       }
-      gl_FragColor = vec4(col, 1.0);
+      gl_FragColor = vec4(col, modo > 0.5 ? 1.0 : c.a);
     }` });
 // (un actor: una lámina con su propio material —copia del de arriba— que se para con los pies en el piso y mira a la cámara)
 function actor() {
   const m = spMat.clone(); m.uniforms.uT = kit.U.t; m.uniforms.uPS1 = kit.U.ps1;
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); mesh.frustumCulled = false; esc.add(mesh);
-  const a = { mesh, m, accion: null, cuadro: 0,
+  // (la que proyecta la sombra: misma lámina, no se dibuja, mira a la luz; su profundidad lee el mismo cuadro del atlas)
+  const caster = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); caster.castShadow = true; caster.frustumCulled = false; esc.add(caster);
+  caster.customDepthMaterial = new THREE.ShaderMaterial({ uniforms: { map: m.uniforms.map, off: m.uniforms.off, rep: m.uniforms.rep },
+    vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: '#include <packing>\nuniform sampler2D map; uniform vec2 off, rep; varying vec2 vU; void main(){ if (texture2D(map, off + clamp(vU, 0.003, 0.997) * rep).a < 0.5) discard; gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }' });
+  const pie = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texSomb, transparent: true, depthWrite: false, opacity: 0.6 })); pie.rotation.x = -Math.PI / 2; pie.renderOrder = 1; esc.add(pie);
+  const a = { mesh, m, caster, pie, accion: null, cuadro: 0,
     // (acción + número de cuadro; x/z del piso; y (para hundirse); escala)
     poner(accion, cuadro, x, y, z, esc = 1) {
       const M = META[accion], [cw, ch] = M.celda, mpx = M.mpx || 0.006; a.accion = accion; mesh.visible = true;
@@ -133,10 +157,14 @@ function actor() {
       m.uniforms.rep.value.set(1 / M.cols, 1 / M.filas); m.uniforms.off.value.set(col / M.cols, 1 - (fil + 1) / M.filas); m.uniforms.ejeU.value = M.eje / cw;
       const w = cw * mpx * esc, h = ch * mpx * esc; mesh.scale.set(w, h, 1);
       // (el pivote: los pies y el eje del torso)
-      a.base = new V3(x, y, z); a.w = w; a.h = h; a.dx = (0.5 - M.eje / cw) * w;
+      a.base = new V3(x, y + (M.alto_m && M.alto_m < 1.5 ? 0.86 : 0), z); a.w = w; a.h = h; a.dx = (0.5 - M.eje / cw) * w; a.medio = M.alto_m && M.alto_m < 1.5;
     },
-    apuntar() { if (!mesh.visible) return; const yaw = Math.atan2(cam.position.x - a.base.x, cam.position.z - a.base.z); mesh.rotation.set(0, yaw, 0);
-      const der = new V3(Math.cos(yaw), 0, -Math.sin(yaw)); mesh.position.copy(a.base).addScaledVector(der, a.dx); mesh.position.y = a.base.y + a.h / 2 - 0.004; },
+    apuntar(luz) { caster.visible = false; pie.visible = false; if (!mesh.visible) return; const yaw = Math.atan2(cam.position.x - a.base.x, cam.position.z - a.base.z); mesh.rotation.set(0, yaw, 0);
+      const der = new V3(Math.cos(yaw), 0, -Math.sin(yaw)); mesh.position.copy(a.base).addScaledVector(der, a.dx); mesh.position.y = a.base.y + a.h / 2 - 0.004;
+      if (a.medio || a.base.y < -0.05) return;
+      pie.visible = true; pie.position.set(a.base.x, 0.012 + Math.max(0, a.base.y), a.base.z); pie.scale.set(0.75, 0.45, 1);
+      if (luz && luz.visible) { const ly = Math.atan2(luz.position.x - a.base.x, luz.position.z - a.base.z); caster.visible = true; caster.scale.copy(mesh.scale); caster.rotation.set(0, ly, 0);
+        const d2 = new V3(Math.cos(ly), 0, -Math.sin(ly)); caster.position.copy(a.base).addScaledVector(d2, a.dx); caster.position.y = a.base.y + a.h / 2 - 0.004; } },
   };
   return a;
 }
@@ -223,23 +251,23 @@ async function cuadro(t) {
   const U = post.uniforms; U.expo.value = 1; U.negro.value = 0; U.flash.value = 0; U.quemado.value = 0; U.borroso.value = 0; U.verde.value = 0; U.sat.value = 0.9;
   yo.mesh.visible = false; cajero.mesh.visible = false; pregunta.visible = false; bolsa.visible = false; sinAura(); sinTent(); GOTAS.visible = false; charco.visible = false; VAPOR.forEach((s) => { s.visible = false; });
   for (const a of [yo, cajero]) { a.m.uniforms.modo.value = 0; a.m.uniforms.glitch.value = 0; a.m.uniforms.herida.value = 0; a.m.uniforms.blur.value = 0; }
-  MERC.puertas.abrir(0); capa2d = null; esc.fog.density = 0; yo.m.uniforms.tinte.value.setRGB(0.96, 1.0, 0.95);
+  MERC.puertas.abrir(0); capa2d = null; esc.fog.density = 0; clave.visible = false; yo.m.uniforms.tinte.value.setRGB(0.96, 1.0, 0.95);
   const clerk = (acc, f, glitch, aur) => { cajero.poner(acc, f, CAJ.x, 0, CAJ.z, 1.08); cajero.m.uniforms.modo.value = 1; cajero.m.uniforms.glitch.value = glitch;
     // (vibra: se corre unos centímetros de golpe)
     const sacudon = hsh(Math.floor(t * 16), 3) > 0.7 ? (hsh(Math.floor(t * 16), 5) - 0.5) * 0.08 : 0; cajero.base.x += sacudon;
     pregunta.visible = true; pregunta.position.set(CAJ.x + sacudon, 1.68 + Math.sin(t * 2) * 0.01, CAJ.z + 0.12); aura(new V3(CAJ.x, 0.45, CAJ.z - 0.05), aur, t); };
   if (t < T.agarra) {
     // 1) de espaldas por el pasillo de los snacks: la cámara lo sigue de cerca
-    adentro(); U.verde.value = 0.25; const z = -1.6 - t * 1.0; yo.poner('espalda', cuadroDe(t, 8, 8), -0.3, 0, z);
+    adentro(); U.verde.value = 0.25; const z = -1.6 - t * 1.0; yo.poner('espalda', cuadroDe(t, 8, 8), -0.3, 0, z); foco(-0.1, 3.0, z - 1.1, -0.3, z + 0.5);
     camara(new V3(0.12, 1.5, z + 1.45), new V3(-0.25, 1.15, z - 3.2), 58, t, 1.2);
   } else if (t < T.lee) {
     // 2) de costado: entra caminando, se para frente a las papas y agarra una
-    adentro(); U.verde.value = 0.25; const tt = t - T.agarra, ent = cl(tt / 0.8);
+    adentro(); U.verde.value = 0.25; foco(0.4, 3.0, -4.5, -0.45, -5.5); const tt = t - T.agarra, ent = cl(tt / 0.8);
     if (tt < 0.8) yo.poner('lado', cuadroDe(tt, 9, 8), lerp(0.55, -0.45, ent), 0, -5.3); else yo.poner('agarra', cuadroDe(tt - 0.8, 4.2, 8, false), -0.45, 0, -5.3);
     camara(new V3(0.55, 1.32, -2.75 - tt * 0.08), new V3(-0.55, 1.05, -5.4), 50, t, 0.9);
   } else if (t < T.mano) {
     // 3) lee la etiqueta
-    adentro(); U.verde.value = 0.25; const tt = t - T.lee; yo.poner('lee', Math.min(5, cuadroDe(tt, 6, 8, false)), -0.45, 0, -5.3);
+    adentro(); U.verde.value = 0.25; foco(0.4, 3.0, -4.5, -0.45, -5.5); const tt = t - T.lee; yo.poner('lee', Math.min(5, cuadroDe(tt, 6, 8, false)), -0.45, 0, -5.3);
     camara(new V3(0.35, 1.38, -3.6 - tt * 0.25), new V3(-0.6, 1.2, -5.35), 44, t, 0.8);
   } else if (t < T.pov) {
     // 4) la mano con las papas: «DON'T LOOK»
@@ -260,12 +288,12 @@ async function cuadro(t) {
     else { acc = 'mira2'; f = Math.min(7, Math.floor((tt - 2.5) / 0.17)); }
     yo.poner(acc, f, -0.25, 0, -6.0);
     const punch = tt > 3.75 ? eout((tt - 3.75) / 0.12) : 0;
-    camara(new V3(-0.2, 1.38, -8.0 + punch * 0.9), new V3(-0.25, 1.28, -6.0), 46 - punch * 6, t, 0.6);
+    camara(new V3(-0.22, 1.5, -7.35 + punch * 0.45), new V3(-0.25, 1.47, -6.0), 46 - punch * 6, t, 0.6);
     if (tt > 3.75) { U.quemado.value = 1; U.umbral.value = 0.3; U.expo.value = 1.75; }
   } else if (t < T.toma) {
     // 7) en primera persona en la caja: deja las papas en el mostrador; la silueta respira, glitchea más
     adentro(); const tt = t - T.cobro; clerk('caj1', cuadroDe(tt, 5, 8), 0.8, 1);
-    camara(new V3(0.12, 1.58, -9.85), new V3(0.22, 1.08, -11.2), 52, t, 0.7);
+    camara(new V3(0.12, 1.66, -9.35), new V3(0.2, 1.22, -11.2), 54, t, 0.7);
     const f = Math.min(7, Math.floor(tt / 0.3)); capa2d = { tipo: 'pov', accion: 'pov', cuadro: f, t: tt };
     if (f >= 5) { bolsa.visible = true; bolsa.position.set(0.18, 1.0 + 0.11, MM.MOSTRADOR_Z + 0.12); bolsa.rotation.set(-1.25, 0, 0.15); }
   } else if (t < T.ojo) {
@@ -280,7 +308,7 @@ async function cuadro(t) {
     adentro(); camara(new V3(0, 1.5, -9.0), new V3(0, 1.4, -11), 50, t, 0); U.negro.value = 1; capa2d = { tipo: 'ojo', t: t - T.ojo };
   } else if (t < T.atras) {
     // 10) afuera, mirando la puerta: aparece del otro lado del vidrio empañado, se abre y sale feliz con las papas
-    afuera(); MERC.luces.visible = true; const tt = t - T.puertas; yo.m.uniforms.tinte.value.setRGB(0.9, 0.95, 0.9);
+    afuera(); MERC.luces.visible = true; foco(0.0, 2.85, 2.0, 0.1, 6.5, 26, '#e8fff0'); const tt = t - T.puertas; yo.m.uniforms.tinte.value.setRGB(0.9, 0.95, 0.9);
     const abre = suave((tt - 1.35) / 0.8); MERC.puertas.abrir(abre); vapor(cl((tt - 1.35) / 2.2), t);
     const z = tt < 1.9 ? lerp(0.35, 1.0, cl(tt / 1.9)) : lerp(1.0, 4.4, cl((tt - 1.9) / 2.5));
     const mov = tt < 0.25 ? 0 : 1; yo.poner('sale', cuadroDe(tt, 8, 8) * mov, 0.05, 0, z); yo.m.uniforms.blur.value = (1 - abre) * 1.0;
@@ -295,7 +323,7 @@ async function cuadro(t) {
     capa2d = { tipo: 'mano', accion: 'mano_atras', cuadro: cuadroDe(tt, 6, 8), k: 1, zoom: 1.06, t: tt, bob: Math.abs(Math.sin(tt * 7.5)) * 26 };
   } else if (t < T.fin) {
     // 12) el piso del estacionamiento, cámara tirada y borrosa: entra con la espalda abierta, tentáculos, sangre negra; cae y atraviesa el suelo
-    afuera(); const tt = t - T.parking; esc.fog.density = 0.022; yo.m.uniforms.tinte.value.setRGB(0.78, 0.72, 0.66);
+    afuera(); foco(-4.8, 6.1, 9.2, 0.6, 5.5, 60, '#ffae5a'); const tt = t - T.parking; esc.fog.density = 0.022; yo.m.uniforms.tinte.value.setRGB(0.78, 0.72, 0.66);
     U.borroso.value = 0.9 + Math.sin(tt * 1.3) * 0.25; U.verde.value = 0.5;
     // (cámara mala: cuadros que se repiten —15 por segundo con trabas—)
     const tq = Math.floor(tt * 15) / 15 - (hsh(Math.floor(tt * 4), 2) > 0.85 ? 0.12 : 0);
@@ -315,7 +343,8 @@ async function cuadro(t) {
     // 13) negro con el título
     adentro(); camara(new V3(0, 1.5, -2), new V3(0, 1.5, -5), 50, t, 0); U.negro.value = 1; capa2d = { tipo: 'titulo', t: t - T.fin };
   }
-  yo.apuntar(); cajero.apuntar();
+  for (const c of CARTELES) if (AFUERA.visible) c.rotation.y = Math.atan2(cam.position.x - c.position.x, cam.position.z - c.position.z);
+  yo.apuntar(clave); cajero.apuntar(null);
   if (pregunta.visible) pregunta.quaternion.copy(cam.quaternion);
   bolsa.visible && bolsa.updateMatrixWorld();
   ren.setRenderTarget(rt); ren.render(esc, cam); ren.setRenderTarget(null); ren.render(postEsc, postCam);

@@ -48,7 +48,13 @@ function fila(kit, g, largo, alto, x, y, z, ry, tipo, semilla) {
 const TIPOS = ['bolsas', 'cajas', 'latas', 'botellas', 'cajas', 'bolsas'];
 
 // ---------- la góndola (isla de doble cara): estructura de chapa, fondo perforado, estantes con cenefa de precios ----------
-export function gondola(kit, { largo = 5, alto = 1.8, niveles = 5, tipos = TIPOS, semilla = 1, doble = true } = {}) {
+// (foto: una textura de estantería de frente —biblioteca3d/texturas/tienda/estante_*.jpg— reemplaza la mercadería pintada)
+function frenteFoto(kit, g, foto, largo, alto, z, ry) {
+  const { THREE } = kit, t = foto.clone(); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+  const asp = (foto.image && foto.image.width / foto.image.height) || 1.5; t.repeat.set(largo / (alto * asp), 1);
+  const m = kit.plano(largo, alto, kit.lam({ map: t }), 0, alto / 2 + 0.12, z, ry, g); m.receiveShadow = true; return m;
+}
+export function gondola(kit, { largo = 5, alto = 1.8, niveles = 5, tipos = TIPOS, semilla = 1, doble = true, foto = null } = {}) {
   const { THREE } = kit, g = new THREE.Group(), prof = doble ? 0.9 : 0.5;
   const chapa = kit.std({ color: '#d9dde0', roughness: 0.45, metalness: 0.35 }), gris = kit.std({ color: '#9aa2a8', roughness: 0.5, metalness: 0.5 });
   const perf = kit.tex(32, 32, (c, w) => { c.fillStyle = '#cfd4d7'; c.fillRect(0, 0, w, w); c.fillStyle = '#9ba1a5'; for (let i = 4; i < w; i += 8) for (let j = 4; j < w; j += 8) c.fillRect(i, j, 2, 2); }, [largo / 0.25, alto / 0.25]);
@@ -58,6 +64,7 @@ export function gondola(kit, { largo = 5, alto = 1.8, niveles = 5, tipos = TIPOS
   const caras = doble ? [1, -1] : [1];
   const cen = kit.tex(64, 8, (c, w, h) => { c.fillStyle = '#f2f2ee'; c.fillRect(0, 0, w, h); for (let i = 2; i < w; i += 16) { c.fillStyle = hsh(i, 3) > 0.7 ? '#ffde2e' : '#fff'; c.fillRect(i, 1, 10, 6); c.fillStyle = '#c4161c'; c.fillRect(i + 2, 3, 6, 2); } }, [largo / 0.8, 1]);
   const cenefa = kit.lam({ map: cen });
+  if (foto) { for (const s of caras) frenteFoto(kit, g, foto, largo - 0.06, alto - 0.14, s * (prof / 2 - 0.02), s > 0 ? 0 : Math.PI); kit.caja(largo, 0.05, prof, chapa, 0, alto, 0, g); return g; }
   for (const s of caras) {
     for (let n = 0; n < niveles; n++) {
       const y = 0.14 + n * (alto - 0.2) / niveles, z = s * prof / 4;
@@ -98,8 +105,9 @@ export function cajaRegistradora(kit) {
 }
 
 // ---------- vidriera de golosinas (mueble con frente de vidrio y estantes iluminados) ----------
-export function vidrieraGolosinas(kit, { largo = 1.3, alto = 1.0, prof = 0.62 } = {}) {
+export function vidrieraGolosinas(kit, { largo = 1.3, alto = 1.0, prof = 0.62, foto = null } = {}) {
   const { THREE } = kit, g = new THREE.Group();
+  if (foto) { const t = foto.clone(); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; kit.caja(largo, alto, prof - 0.02, kit.std({ color: '#c7ccd1', roughness: 0.35, metalness: 0.6 }), 0, alto / 2, -0.01, g); kit.plano(largo, alto, kit.brilla({ map: t, color: '#ececec' }), 0, alto / 2, prof / 2 + 0.002, 0, g); return g; }
   const marco = kit.std({ color: '#c7ccd1', roughness: 0.35, metalness: 0.6 }), madera = kit.std({ color: '#7a5434', roughness: 0.7 });
   kit.caja(largo, 0.14, prof, madera, 0, 0.07, 0, g);
   kit.caja(largo, alto - 0.14, 0.04, madera, 0, alto / 2 + 0.07, -prof / 2 + 0.02, g);
@@ -116,7 +124,7 @@ export function vidrieraGolosinas(kit, { largo = 1.3, alto = 1.0, prof = 0.62 } 
 }
 
 // ---------- el mostrador: laminado, zócalo, la vidriera de golosinas en una punta, la caja, exhibidor de chicles ----------
-export function mostrador(kit, { largo = 3.6, alto = 1.0, prof = 0.7 } = {}) {
+export function mostrador(kit, { largo = 3.6, alto = 1.0, prof = 0.7, fotoVidriera = null } = {}) {
   const { THREE } = kit, g = new THREE.Group();
   const lam = kit.tex(64, 32, (c, w, h) => { c.fillStyle = '#8c2a22'; c.fillRect(0, 0, w, h); for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(0,0,0,${hsh(i, 2) * 0.12})`; c.fillRect(0, hsh(i, 5) * h, w, 1); } c.fillStyle = '#e9e1cf'; c.fillRect(0, 2, w, 3); }, [2, 1]);
   const tapa = kit.std({ color: '#e8e3d6', roughness: 0.3 });
@@ -124,7 +132,7 @@ export function mostrador(kit, { largo = 3.6, alto = 1.0, prof = 0.7 } = {}) {
   kit.caja(resto, alto - 0.04, prof, kit.std({ map: lam, roughness: 0.55 }), vl / 2, (alto - 0.04) / 2, 0, g);
   kit.caja(largo + 0.06, 0.04, prof + 0.08, tapa, 0, alto - 0.02, 0.02, g);
   kit.caja(resto, 0.1, 0.02, kit.lam({ color: '#1f1b18' }), vl / 2, 0.05, prof / 2 + 0.001, g);
-  const vid = vidrieraGolosinas(kit, { largo: vl, alto: alto - 0.04, prof }); vid.position.set(-largo / 2 + vl / 2, 0, 0); g.add(vid);
+  const vid = vidrieraGolosinas(kit, { largo: vl, alto: alto - 0.04, prof, foto: fotoVidriera }); vid.position.set(-largo / 2 + vl / 2, 0, 0); g.add(vid);
   const caja = cajaRegistradora(kit); caja.position.set(largo / 2 - 0.75, alto, -0.08); caja.rotation.y = Math.PI; g.add(caja); // (la caja mira al cajero)
   // (exhibidor de chicles y caramelos arriba del mostrador, del lado del cliente)
   const ex = new THREE.Group(); ex.position.set(-largo / 2 + 0.45, alto, 0.18); g.add(ex);
@@ -137,8 +145,9 @@ export function mostrador(kit, { largo = 3.6, alto = 1.0, prof = 0.7 } = {}) {
 }
 
 // ---------- estantes colgados de la pared de atrás del mostrador (cigarrillos no: pilas, encendedores, remedios, bebidas) ----------
-export function estanteColgado(kit, { largo = 3.8, niveles = 4, alto0 = 1.35, paso = 0.32 } = {}) {
+export function estanteColgado(kit, { largo = 3.8, niveles = 4, alto0 = 1.35, paso = 0.32, foto = null } = {}) {
   const { THREE } = kit, g = new THREE.Group();
+  if (foto) { const t = foto.clone(); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; const h = niveles * paso + 0.5; kit.plano(largo, h, kit.lam({ map: t }), 0, alto0 - 0.25 + h / 2, 0.03, 0, g); return g; }
   const mad = kit.std({ color: '#5b3a22', roughness: 0.75 }), cremallera = kit.std({ color: '#888', metalness: 0.7, roughness: 0.4 });
   for (const x of [-largo / 2 + 0.05, 0, largo / 2 - 0.05]) kit.caja(0.03, niveles * paso + 0.2, 0.02, cremallera, x, alto0 + niveles * paso / 2 - 0.05, 0.01, g);
   const tipos = ['cajas', 'botellas', 'cajas', 'latas', 'golosinas'];
@@ -151,8 +160,14 @@ export function estanteColgado(kit, { largo = 3.8, niveles = 4, alto0 = 1.35, pa
 }
 
 // ---------- heladera de bebidas (puertas de vidrio, luz LED adentro, cartel de arriba) ----------
-export function heladera(kit, { ancho = 1.6, alto = 2.1, prof = 0.75, puertas = 2, marca = 'FRESCA' } = {}) {
+export function heladera(kit, { ancho = 1.6, alto = 2.1, prof = 0.75, puertas = 2, marca = 'FRESCA', foto = null } = {}) {
   const { THREE } = kit, g = new THREE.Group();
+  if (foto) {
+    const caja = kit.std({ color: '#d9dcdf', roughness: 0.4, metalness: 0.3 }), t = foto.clone(); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+    kit.caja(ancho, alto, prof - 0.02, caja, 0, alto / 2, -0.01, g);
+    kit.plano(ancho, alto, kit.brilla({ map: t, color: '#e8e8e8' }), 0, alto / 2, prof / 2 + 0.002, 0, g);
+    const luz = new THREE.PointLight('#cfeaff', 2.2, 3.5, 2); luz.position.set(0, alto * 0.6, prof / 2 + 0.3); g.add(luz); return g;
+  }
   const caja = kit.std({ color: '#e9ecef', roughness: 0.4, metalness: 0.2 }), negro = kit.std({ color: '#151719', roughness: 0.45 });
   kit.caja(ancho, alto, 0.05, caja, 0, alto / 2, -prof / 2, g); kit.caja(0.05, alto, prof, caja, -ancho / 2, alto / 2, 0, g); kit.caja(0.05, alto, prof, caja, ancho / 2, alto / 2, 0, g);
   kit.caja(ancho, 0.12, prof, negro, 0, 0.06, 0, g); kit.caja(ancho, 0.3, prof, caja, 0, alto - 0.15, 0, g);

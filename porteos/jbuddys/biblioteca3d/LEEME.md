@@ -46,3 +46,17 @@ Todo es original: las marcas de los productos son inventadas y ninguna textura s
 | Cielo de noche (estrellas, Vía Láctea, luna) | `cieloNoche()` | — (es un shader) |
 
 El viento de los árboles y el cielo funcionan en las fuentes JS. En los GLB, árboles y cielo quedan quietos.
+
+## Texturas de foto (`texturas/`, generadas con Rezona Lab)
+Para que los modelos se vean reales, en vez de colores pintados:
+- `interior/`: piso de baldosas, techo de placas, pared.
+- `tienda/`: estanterías llenas (snacks, bebidas, almacén, limpieza), la pared de atrás de la caja, la vidriera de golosinas y la heladera de bebidas.
+- `exterior/`: asfalto y vereda.
+- `vegetacion/`: pinos, árboles y arbustos con alfa, para usarlos de lámina.
+- `vehiculos/`: sedán, hatchback y camioneta de atrás en tres cuartos, con alfa.
+- `cielos/`: noche con la Vía Láctea y el bosque en el horizonte.
+
+Uso:
+- `minimercado(kit, { fotos: { piso, techo, pared, vereda, snacks, bebidas, almacen, limpieza, heladera, atras, vidriera } })`.
+- `gondola(kit, { foto })`, `heladera(kit, { foto })` y `estacionamiento(kit, { foto })`.
+- `lamina(kit, foto, { alto })` para árboles y autos, y `cieloFoto(kit, foto)` para el cielo.

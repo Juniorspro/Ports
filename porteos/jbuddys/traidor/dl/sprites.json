@@ -5,13 +5,14 @@
   "filas": 2,
   "n": 8,
   "celda": [
-   111,
-   304
+   113,
+   323
   ],
-  "eje": 55.1,
+  "eje": 55.6,
   "pie": 1,
-  "mpx": 0.005833,
-  "cuerpo": true
+  "mpx": 0.005469,
+  "cuerpo": true,
+  "alto_m": 1.75
  },
  "lado": {
   "archivo": "lado.png",
@@ -19,13 +20,14 @@
   "filas": 2,
   "n": 8,
   "celda": [
-   171,
-   306
+   177,
+   324
   ],
-  "eje": 82.6,
+  "eje": 84.3,
   "pie": 1,
-  "mpx": 0.005833,
-  "cuerpo": true
+  "mpx": 0.005469,
+  "cuerpo": true,
+  "alto_m": 1.75
  },
  "sale": {
   "archivo": "sale.png",
@@ -33,13 +35,14 @@
   "filas": 2,
   "n": 8,
   "celda": [
-   105,
-   303
+   114,
+   326
   ],
-  "eje": 52.4,
+  "eje": 56.2,
   "pie": 1,
-  "mpx": 0.005833,
-  "cuerpo": true
+  "mpx": 0.005469,
+  "cuerpo": true,
+  "alto_m": 1.75
  },
  "mira1": {
   "archivo": "mira1.png",
@@ -47,13 +50,14 @@
   "filas": 2,
   "n": 8,
   "celda": [
-   135,
-   309
+   212,
+   323
   ],
-  "eje": 73.4,
+  "eje": 105.5,
   "pie": 1,
-  "mpx": 0.005833,
-  "cuerpo": true
+  "mpx": 0.002875,
+  "cuerpo": true,
+  "alto_m": 0.92
  },
  "mira2": {
   "archivo": "mira2.png",
@@ -61,13 +65,14 @@
   "filas": 2,
   "n": 8,
   "celda": [
-   138,
-   305
+   202,
+   324
   ],
-  "eje": 74.5,
+  "eje": 99.9,
   "pie": 1,
-  "mpx": 0.005833,
-  "cuerpo": true
+  "mpx": 0.002875,
+  "cuerpo": true,
+  "alto_m": 0.92
  },
  "agarra": {
   "archivo": "agarra.png",
@@ -75,13 +80,14 @@
   "filas": 2,
   "n": 8,
   "celda": [
-   176,
-   307
+   215,
+   325
   ],
-  "eje": 115.8,
+  "eje": 151.1,
   "pie": 1,
-  "mpx": 0.005833,
-  "cuerpo": true
+  "mpx": 0.005469,
+  "cuerpo": true,
+  "alto_m": 1.75
  },
  "lee": {
   "archivo": "lee.png",
@@ -89,13 +95,14 @@
   "filas": 2,
   "n": 8,
   "celda": [
-   166,
-   306
+   138,
+   329
   ],
-  "eje": 90.1,
+  "eje": 88.5,
   "pie": 1,
-  "mpx": 0.005833,
-  "cuerpo": true
+  "mpx": 0.005469,
+  "cuerpo": true,
+  "alto_m": 1.75
  },
  "caj1": {
   "archivo": "caj1.png",
@@ -131,13 +138,14 @@
   "filas": 2,
   "n": 8,
   "celda": [
-   227,
-   302
+   234,
+   322
   ],
-  "eje": 134.0,
+  "eje": 126.3,
   "pie": 1,
-  "mpx": 0.005833,
-  "cuerpo": true
+  "mpx": 0.005469,
+  "cuerpo": true,
+  "alto_m": 1.75
  },
  "mano": {
   "archivo": "mano.png",
@@ -145,13 +153,14 @@
   "filas": 2,
   "n": 8,
   "celda": [
-   314,
-   414
+   330,
+   472
   ],
-  "eje": 165.2,
+  "eje": 162.1,
   "pie": 1,
   "mpx": null,
-  "cuerpo": false
+  "cuerpo": false,
+  "alto_m": 1.75
  },
  "mano_atras": {
   "archivo": "mano_atras.png",
@@ -159,13 +168,14 @@
   "filas": 2,
   "n": 8,
   "celda": [
-   314,
-   414
+   330,
+   472
   ],
-  "eje": 165.2,
+  "eje": 162.1,
   "pie": 1,
   "mpx": null,
-  "cuerpo": false
+  "cuerpo": false,
+  "alto_m": 1.75
  },
  "pov": {
   "archivo": "pov.png",
@@ -173,10 +183,10 @@
   "filas": 2,
   "n": 8,
   "celda": [
-   318,
-   394
+   320,
+   478
   ],
-  "eje": 159.1,
+  "eje": 160.0,
   "pie": 1,
   "mpx": null,
   "cuerpo": false

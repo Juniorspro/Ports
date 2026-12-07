@@ -7,20 +7,22 @@ import { hsh } from '../comun.js';
 
 export const MM = { X0: -5, X1: 5, Z0: 0, Z1: -14, ALTO: 3.2, GAL: 1.8, MOSTRADOR_Z: -11.0, CAJERO: [0.25, -11.75], ISLAS: [-1.6, 1.6], ISLA_Z: [-3, -8.5] };
 
-export function minimercado(kit, { nombre = 'MINIMERCADO', sub = '24 HS' } = {}) {
+// fotos (opcional): { piso, techo, pared, vereda, snacks, bebidas, almacen, limpieza, heladera, atras, vidriera } —texturas de biblioteca3d/texturas—
+export function minimercado(kit, { nombre = 'MINIMERCADO', sub = '24 HS', fotos = {} } = {}) {
+  const F = (k, rep) => { const t = fotos[k]; if (!t) return null; const c = t.clone(); c.colorSpace = kit.THREE.SRGBColorSpace; c.wrapS = c.wrapT = kit.THREE.RepeatWrapping; if (rep) c.repeat.set(rep[0], rep[1]); c.needsUpdate = true; return c; };
   const { THREE } = kit, g = new THREE.Group(), { X0, X1, Z1, ALTO, GAL } = MM;
   const luces = new THREE.Group(); g.add(luces);
   // ---- piso de baldosas vinílicas (brilla un poco: refleja los tubos) ----
   const pisoT = kit.tex(64, 64, (c, w) => { const s = w / 2; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const v = (i + j) % 2 ? 214 : 232; c.fillStyle = `rgb(${v},${v - 2},${v - 6})`; c.fillRect(i * s, j * s, s, s); }
     kit.mugre(c, w, w, 5, 'rgba(120,110,90,0.18)', 4); c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(0, 0, w, 1); c.fillRect(0, 0, 1, w); }, [(X1 - X0) / 0.6, -Z1 / 0.6]);
-  kit.plano(X1 - X0, -Z1, kit.std({ map: pisoT, roughness: 0.3, metalness: 0.0, color: '#d8dcd6' }), 0, 0, Z1 / 2, 0, g, -Math.PI / 2);
+  const piso = kit.plano(X1 - X0, -Z1, kit.std({ map: F('piso', [(X1 - X0) / 1.2, -Z1 / 1.2]) || pisoT, roughness: 0.3, metalness: 0.0, color: '#d8dcd6' }), 0, 0, Z1 / 2, 0, g, -Math.PI / 2); piso.receiveShadow = true;
   // ---- paredes (pintura clara con zócalo) y techo de placas ----
   const pared = kit.tex(32, 64, (c, w, h) => { c.fillStyle = '#e9e6dc'; c.fillRect(0, 0, w, h); kit.mugre(c, w, h, 3, 'rgba(150,140,120,0.15)', 7); c.fillStyle = '#5a6b6e'; c.fillRect(0, h - 6, w, 6); }, [1, 1]);
-  const pm = (l) => { const t = pared.clone(); t.needsUpdate = true; t.repeat.set(l / 1.2, 1); return kit.lam({ map: t }); };
+  const pm = (l) => { const t = F('pared', [l / 1.6, ALTO / 1.6]) || pared.clone(); if (!fotos.pared) { t.needsUpdate = true; t.repeat.set(l / 1.2, 1); } return kit.lam({ map: t }); };
   kit.plano(-Z1, ALTO, pm(-Z1), X0, ALTO / 2, Z1 / 2, Math.PI / 2, g); kit.plano(-Z1, ALTO, pm(-Z1), X1, ALTO / 2, Z1 / 2, -Math.PI / 2, g);
   kit.plano(X1 - X0, ALTO, pm(X1 - X0), 0, ALTO / 2, Z1, 0, g);
   const techo = kit.tex(32, 32, (c, w) => { c.fillStyle = '#d8d9d4'; c.fillRect(0, 0, w, w); c.fillStyle = '#b4b6b0'; c.fillRect(0, 0, w, 1); c.fillRect(0, 0, 1, w); for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(120,120,110,0.25)'; c.fillRect(hsh(i, 1) * w, hsh(i, 2) * w, 1, 1); } }, [(X1 - X0) / 0.6, -Z1 / 0.6]);
-  kit.plano(X1 - X0, -Z1, kit.lam({ map: techo }), 0, ALTO, Z1 / 2, 0, g, Math.PI / 2);
+  kit.plano(X1 - X0, -Z1, kit.lam({ map: F('techo', [(X1 - X0) / 1.2, -Z1 / 1.2]) || techo }), 0, ALTO, Z1 / 2, 0, g, Math.PI / 2);
   // ---- el frente: vidrieras a los costados de la entrada, la entrada (puerta de adentro) y arriba el muro ----
   const vidrio = kit.std({ color: '#b9d6de', roughness: 0.05, metalness: 0.4, transparent: true, opacity: 0.25, depthWrite: false });
   const alu = kit.std({ color: '#aab1b6', metalness: 0.75, roughness: 0.32 });
@@ -50,27 +52,27 @@ export function minimercado(kit, { nombre = 'MINIMERCADO', sub = '24 HS' } = {})
   kit.caja(X1 - X0 + 0.4, 0.14, 1.0, kit.std({ color: '#1f6b3a', roughness: 0.6 }), 0, ALTO - 0.05, 0.45, g);
   kit.caja(X1 - X0 + 0.6, 0.5, 0.4, kit.lam({ color: '#cfcac0' }), 0, ALTO + 0.15 + 0.9, -0.1, g);
   const vereda = kit.tex(32, 32, (c, w) => { c.fillStyle = '#8f8c86'; c.fillRect(0, 0, w, w); c.fillStyle = '#76736e'; c.fillRect(0, 0, w, 1); c.fillRect(0, 0, 1, w); kit.mugre(c, w, w, 4, 'rgba(40,40,40,0.3)', 3); }, [14, 3]);
-  kit.plano(14, 3.2, kit.lam({ map: vereda }), 0, 0.12, 1.6, 0, g, -Math.PI / 2);
+  const ver = kit.plano(14, 3.2, kit.lam({ map: F('vereda', [14 / 1.6, 3.2 / 1.6]) || vereda }), 0, 0.121, 1.6, 0, g, -Math.PI / 2); ver.receiveShadow = true;
   kit.caja(14, 0.12, 3.2, kit.lam({ color: '#6e6b66' }), 0, 0.06, 1.6, g);
   const luzCartel = new THREE.PointLight('#7dffb0', 5, 9, 1.6); luzCartel.position.set(0, ALTO + 0.3, 1.4); luces.add(luzCartel);
   // ---- las góndolas (dos islas, el pasillo del medio es el de los snacks) y las estanterías de las paredes ----
   const [ia, ib] = MM.ISLAS, [za, zb] = MM.ISLA_Z, largoIsla = za - zb;
-  const isA = gondola(kit, { largo: largoIsla, alto: 1.8, niveles: 5, tipos: ['bolsas', 'bolsas', 'cajas', 'bolsas', 'cajas'], semilla: 3 }); isA.rotation.y = Math.PI / 2; isA.position.set(ia, 0, (za + zb) / 2); g.add(isA);
-  const isB = gondola(kit, { largo: largoIsla, alto: 1.8, niveles: 5, tipos: ['latas', 'cajas', 'botellas', 'cajas', 'latas'], semilla: 7 }); isB.rotation.y = Math.PI / 2; isB.position.set(ib, 0, (za + zb) / 2); g.add(isB);
-  for (const [x, ry, z0, z1, sem] of [[X0 + 0.28, Math.PI / 2, -2.4, -12.2, 11], [X1 - 0.28, -Math.PI / 2, -2.4, -9.8, 17]]) {
-    const pl = gondola(kit, { largo: z0 - z1, alto: 2.1, niveles: 6, doble: false, tipos: ['cajas', 'botellas', 'latas', 'cajas', 'bolsas', 'cajas'], semilla: sem }); pl.rotation.y = ry; pl.position.set(x, 0, (z0 + z1) / 2); g.add(pl);
+  const isA = gondola(kit, { largo: largoIsla, alto: 1.8, niveles: 5, tipos: ['bolsas', 'bolsas', 'cajas', 'bolsas', 'cajas'], semilla: 3, foto: fotos.snacks }); isA.rotation.y = Math.PI / 2; isA.position.set(ia, 0, (za + zb) / 2); g.add(isA);
+  const isB = gondola(kit, { largo: largoIsla, alto: 1.8, niveles: 5, tipos: ['latas', 'cajas', 'botellas', 'cajas', 'latas'], semilla: 7, foto: fotos.bebidas }); isB.rotation.y = Math.PI / 2; isB.position.set(ib, 0, (za + zb) / 2); g.add(isB);
+  for (const [x, ry, z0, z1, sem, ft] of [[X0 + 0.28, Math.PI / 2, -2.4, -12.2, 11, fotos.almacen], [X1 - 0.28, -Math.PI / 2, -2.4, -9.8, 17, fotos.limpieza]]) {
+    const pl = gondola(kit, { largo: z0 - z1, alto: 2.1, niveles: 6, doble: false, tipos: ['cajas', 'botellas', 'latas', 'cajas', 'bolsas', 'cajas'], semilla: sem, foto: ft }); pl.rotation.y = ry; pl.position.set(x, 0, (z0 + z1) / 2); g.add(pl);
   }
   // (cabeceras de las islas, del lado del mostrador: ofertas apiladas)
   for (const x of [ia, ib]) { const c = kit.caja(0.9, 1.1, 0.45, kit.lam({ color: '#c4161c' }), x, 0.55, zb - 0.25, g); const t = texProductos(kit, 'cajas', 21 + x).clone(); t.wrapS = THREE.RepeatWrapping; t.needsUpdate = true; kit.plano(0.86, 0.5, kit.lam({ map: t, transparent: true, alphaTest: 0.5 }), x, 1.36, zb - 0.25, 0, g); }
   // (carteles colgantes de pasillo)
   [['SNACKS', 0, -5.6, '#d6262b'], ['BEBIDAS', 3.3, -5.6, '#1565c0'], ['ALMACEN', -3.3, -5.6, '#2e7d32']].forEach(([t, x, z, col]) => { const c = cartelPasillo(kit, t, col); c.position.set(x, 2.55, z); g.add(c); });
   // ---- el fondo: el mostrador, los estantes colgados, la heladera a la derecha (mirando al mostrador), cartel CAJA ----
-  const mos = mostrador(kit, { largo: 3.6, alto: 1.0, prof: 0.7 }); mos.position.set(0, 0, MM.MOSTRADOR_Z); g.add(mos);
-  const est = estanteColgado(kit, { largo: 3.8, niveles: 4 }); est.position.set(0, 0, Z1 + 0.02); g.add(est);
+  const mos = mostrador(kit, { largo: 3.6, alto: 1.0, prof: 0.7, fotoVidriera: fotos.vidriera }); mos.position.set(0, 0, MM.MOSTRADOR_Z); g.add(mos);
+  const est = estanteColgado(kit, { largo: 3.8, niveles: 4, foto: fotos.atras }); est.position.set(0, 0, Z1 + 0.02); g.add(est);
   // (debajo de los estantes: un mueble bajo con cajones y bidones)
   kit.caja(3.6, 0.9, 0.5, kit.std({ color: '#6b4a30', roughness: 0.7 }), 0, 0.45, Z1 + 0.26, g);
-  const hel = heladera(kit, { ancho: 1.8, alto: 2.15, prof: 0.78, puertas: 2, marca: 'FRESCA' }); hel.position.set(3.7, 0, Z1 + 0.42); g.add(hel);
-  const hel2 = heladera(kit, { ancho: 1.2, alto: 2.15, prof: 0.78, puertas: 1, marca: 'HELADOS' }); hel2.rotation.y = -Math.PI / 2; hel2.position.set(X1 - 0.42, 0, -10.9); g.add(hel2);
+  const hel = heladera(kit, { ancho: 1.8, alto: 2.15, prof: 0.78, puertas: 2, marca: 'FRESCA', foto: fotos.heladera }); hel.position.set(3.7, 0, Z1 + 0.42); g.add(hel);
+  const hel2 = heladera(kit, { ancho: 1.2, alto: 2.15, prof: 0.78, puertas: 1, marca: 'HELADOS', foto: fotos.heladera }); hel2.rotation.y = -Math.PI / 2; hel2.position.set(X1 - 0.42, 0, -10.9); g.add(hel2);
   const caja = cartelPasillo(kit, 'CAJA', '#111'); caja.position.set(0, 2.5, MM.MOSTRADOR_Z + 0.2); g.add(caja);
   // (reloj de pared, cámara de seguridad, espejo convexo)
   const reloj = kit.tex(32, 32, (c, w) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(16, 16, 15, 0, 7); c.fill(); c.strokeStyle = '#222'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(16, 16); c.lineTo(16, 6); c.moveTo(16, 16); c.lineTo(23, 19); c.stroke(); });

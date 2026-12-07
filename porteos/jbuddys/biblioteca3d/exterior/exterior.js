@@ -78,11 +78,12 @@ export function farola(kit, { alto = 6.5, brazo = 1.2, luz = true } = {}) {
 }
 
 // ---------- el estacionamiento: asfalto con manchas, líneas blancas, topes de cemento, el cordón ----------
-export function estacionamiento(kit, { ancho = 30, largo = 22, filas = 2, cajon = 2.6 } = {}) {
+export function estacionamiento(kit, { ancho = 30, largo = 22, filas = 2, cajon = 2.6, foto = null } = {}) {
   const { THREE } = kit, g = new THREE.Group();
   const asf = kit.tex(128, 128, (c, w) => { c.fillStyle = '#2b2c2e'; c.fillRect(0, 0, w, w); for (let i = 0; i < 2500; i++) { const v = 30 + hsh(i, 1) * 40; c.fillStyle = `rgb(${v},${v},${v + 2})`; c.fillRect(hsh(i, 2) * w, hsh(i, 3) * w, 1, 1); }
     kit.mugre(c, w, w, 8, 'rgba(10,10,12,0.5)', 5); c.strokeStyle = 'rgba(15,15,15,0.7)'; c.lineWidth = 1; c.beginPath(); for (let i = 0; i < 5; i++) { c.moveTo(hsh(i, 9) * w, 0); c.bezierCurveTo(hsh(i, 4) * w, w * 0.3, hsh(i, 7) * w, w * 0.6, hsh(i, 8) * w, w); } c.stroke(); }, [ancho / 6, largo / 6]);
-  kit.plano(ancho, largo, kit.std({ map: asf, roughness: 0.72, metalness: 0.05 }), 0, 0, largo / 2, 0, g, -Math.PI / 2);
+  let mapa = asf; if (foto) { mapa = foto.clone(); mapa.colorSpace = THREE.SRGBColorSpace; mapa.wrapS = mapa.wrapT = THREE.RepeatWrapping; mapa.repeat.set(ancho / 3, largo / 3); mapa.needsUpdate = true; }
+  const suelo = kit.plano(ancho, largo, kit.std({ map: mapa, roughness: 0.72, metalness: 0.05 }), 0, 0, largo / 2, 0, g, -Math.PI / 2); suelo.receiveShadow = true;
   const blanco = kit.lam({ color: '#d9d6cc' }), tope = kit.lam({ color: '#a19d93' });
   for (let f = 0; f < filas; f++) {
     const z0 = 3 + f * 9;
@@ -126,4 +127,19 @@ export function bosque(kit, { n = 70, z0 = 20, z1 = 70, x = 40, semilla = 5, evi
     a.position.set(px, 0, pz); a.rotation.y = r() * 6; g.add(a);
   }
   return g;
+}
+
+// ---------- de foto (biblioteca3d/texturas): árboles, arbustos y autos como láminas que miran a la cámara (giran sólo en
+// vertical: userData.cartel = true → la escena las apunta), y el cielo de foto en un cilindro alrededor ----------
+export function lamina(kit, foto, { alto = 8, color = '#ffffff', luz = false } = {}) {
+  const { THREE } = kit, t = foto.clone(); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+  const asp = (foto.image && foto.image.width / foto.image.height) || 0.7, g = new THREE.Group();
+  const mat = luz ? kit.lam({ map: t, color, alphaTest: 0.45, side: THREE.DoubleSide }) : kit.brilla({ map: t, color, alphaTest: 0.45, side: THREE.DoubleSide });
+  const m = kit.plano(alto * asp, alto, mat, 0, alto / 2 - 0.05, 0, 0, g); g.userData.cartel = true; g.userData.lamina = m;
+  return g;
+}
+export function cieloFoto(kit, foto, { radio = 420, alto = 230, vueltas = 4, y0 = -12 } = {}) {
+  const { THREE } = kit, t = foto.clone(); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; t.repeat.set(vueltas, 1); t.needsUpdate = true;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(radio, radio, alto, 48, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false }));
+  m.position.y = y0 + alto / 2; m.renderOrder = -2; return m;
 }
