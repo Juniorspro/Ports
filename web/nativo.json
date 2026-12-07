@@ -1,9 +1,9 @@
 {
- "codigo": 26120713,
- "version": "4.1.0",
+ "codigo": 26120714,
+ "version": "4.1.1",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99324103,
- "sha256": "56cad0432806f6c2031d54a37e6d43ea333b8311511189d9e55d0a3a42076bce",
- "notas_es": "Interfaz viva: barras de vida anime arriba de los JBuddys en las peleas, el nombre de tu JBuddy con su nivel en un pincelazo anime, y botones y cartas de ataque inclinados que se mecen.",
- "notas_en": "Living UI: anime health bars above JBuddies in battles, your JBuddy's name and level in an anime brush frame, and tilted swaying buttons and attack cards."
+ "tam": 99328199,
+ "sha256": "478a94b233d8d2b4dbb8e423f6509c1a53bd09c9a4e1fba470c9bb80b0e1ba87",
+ "notas_es": "Toda la interfaz con el estilo nuevo: tu vida en un pincelazo anime (HP, rombo con corazón y placas), botones de control de vidrio de colores, títulos con pincelazo y botones de los juegos inclinados que se mecen.",
+ "notas_en": "The whole UI in the new style: your health in an anime brush frame, colored glass control buttons, brush-framed titles and tilted swaying game buttons."
 }

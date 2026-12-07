@@ -639,3 +639,17 @@ html:is([lang=ar],[lang=th],[lang=hi],[lang=vi]) :is(.slot .nom,.chip.pet .info 
 html:is([lang=ar],[lang=th],[lang=hi],[lang=vi]) .chip.pet .info b{margin:-3px 0 -2px}
 details.cred{overflow-wrap:anywhere}
 .jb3-tit{white-space:nowrap;max-width:100%}
+
+/* —— interfaz viva (skill «disenador-ui»): los botones de los costados inclinados como tablas que se mecen, el pop de las
+   tarjetas al abrir y el golpecito al tocar. Con rotate/translate sueltos, no pisan los transform que ya tienen. —— */
+@keyframes jbMece{0%,100%{rotate:var(--r0,-3deg);translate:0 0}50%{rotate:calc(var(--r0,-3deg) * -.5);translate:0 -2px}}
+#izq>.sq,#derecha>.rd{animation:jbMece 3.4s ease-in-out infinite}
+#izq>.sq:nth-child(odd),#derecha>.rd:nth-child(even){--r0:-3deg}
+#izq>.sq:nth-child(even),#derecha>.rd:nth-child(odd){--r0:2.5deg;animation-delay:-1.3s}
+#izq>.sq:active,#derecha>.rd:active{animation-play-state:paused;scale:.9}
+#modal .tarjeta{rotate:-5deg;transition:transform .45s cubic-bezier(.3,1.5,.5,1),rotate .5s cubic-bezier(.3,1.6,.5,1)}
+#modal.on .tarjeta{rotate:-.6deg}
+#modal .botones .btn:nth-child(odd){rotate:-1.5deg}
+#modal .botones .btn:nth-child(even){rotate:1.2deg}
+.btn:active{scale:.93}
+@media (prefers-reduced-motion:reduce){#izq>.sq,#derecha>.rd{animation:none}}

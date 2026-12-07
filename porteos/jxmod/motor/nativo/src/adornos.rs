@@ -148,6 +148,8 @@ pub mod kit {
         };
         forma(u, 2.0, -2.0, [0.3, 0.5, 1.0, 0.6 * a]); forma(u, -1.0, 1.5, [0.05, 0.1, 0.25, 0.5 * a]); forma(u, 0.0, 0.0, [0.02, 0.03, 0.07, 0.94 * a]);
     }
+    /// el reloj de la interfaz (segundos; para que todo se mueva sin pasar el tiempo por cada función)
+    pub fn reloj() -> f32 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| (d.as_millis() % 1_000_000) as f32 / 1000.0).unwrap_or(0.0) }
     /// ¿el punto está adentro de la caja?
     pub fn dentro(r: [f32; 4], x: f32, y: f32) -> bool { x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3] }
 }
@@ -163,8 +165,10 @@ pub fn cartel(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, _t: 
 fn claro(c: [f32; 3]) -> [f32; 3] { let m = c[0].max(c[1]).max(c[2]).max(0.05); [(c[0] / m * 0.92).min(1.0), (c[1] / m * 0.92).min(1.0), (c[2] / m * 0.92).min(1.0)] }
 /// un título: el texto con una sombra chiquita, centrado en cx
 pub fn titulo(l: &Letras, u: &mut Vec<f32>, cx: f32, y: f32, tam: f32, col: [f32; 4], s: &str) {
-    let x = cx - l.ancho(tam, s) / 2.0; let o = (tam * 0.05).max(1.0);
-    l.texto(u, x, y + o, tam, [0.0, 0.0, 0.0, 0.35 * col[3]], s); l.texto(u, x, y, tam, col, s);
+    let w = l.ancho(tam, s); let x = cx - w / 2.0;
+    // (los grandes, con el pincelazo de tinta anime detrás, que respira y se inclina un poco)
+    if tam > 34.0 { let d0 = u.len(); let t = kit::reloj(); kit::tinta(l, u, cx, y + tam * 0.5, w * 1.22 + tam, tam * 0.95, t, (w as u32) % 97, col[3]); kit::girar(u, d0, cx, y + tam * 0.5, -0.03, 1.0); }
+    kit::texto(l, u, x, y, tam, col, s);
 }
 /// un texto chico con sombra, centrado en cx
 pub fn sub(l: &Letras, u: &mut Vec<f32>, cx: f32, y: f32, tam: f32, col: [f32; 4], s: &str) {
@@ -183,5 +187,5 @@ pub fn cartel_titulo(l: &Letras, u: &mut Vec<f32>, cx: f32, y: f32, th: f32, arr
 pub fn boton(l: &Letras, u: &mut Vec<f32>, r: [f32; 4], s: &str, col: [f32; 4]) {
     let sat = col[0].max(col[1]).max(col[2]) - col[0].min(col[1]).min(col[2]);
     let e = if sat < 0.3 { kit::Estilo::Secundario } else { kit::Estilo::Primario([col[0], col[1], col[2]]) };
-    kit::boton(l, u, r, s, e, col[3]);
+    kit::boton_vivo(l, u, r, s, e, col[3], kit::reloj(), ((r[0] + r[1] * 3.0) / 37.0) as usize);
 }

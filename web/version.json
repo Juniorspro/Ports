@@ -1,10 +1,10 @@
 {
  "codigo": 4000,
- "version": "4.1.0",
+ "version": "4.1.1",
  "apk": "https://raw.githubusercontent.com/Juniorspro/Ports/claude/ports-continuation-dm754a/jxmod/JXModNativo.apk",
  "web": "https://raw.githack.com/Juniorspro/Ports/claude/ports-continuation-dm754a/web/index.html",
- "notas_es": "Interfaz viva: barras de vida anime arriba de los JBuddys en las peleas, el nombre de tu JBuddy con su nivel en un pincelazo anime, y botones y cartas de ataque inclinados que se mecen.",
- "notas_en": "Living UI: anime health bars above JBuddies in battles, your JBuddy's name and level in an anime brush frame, and tilted swaying buttons and attack cards.",
+ "notas_es": "Toda la interfaz con el estilo nuevo: tu vida en un pincelazo anime (HP, rombo con corazón y placas), botones de control de vidrio de colores, títulos con pincelazo y botones de los juegos inclinados que se mecen.",
+ "notas_en": "The whole UI in the new style: your health in an anime brush frame, colored glass control buttons, brush-framed titles and tilted swaying game buttons.",
  "ota": {
   "apkMin": 3912
  }
