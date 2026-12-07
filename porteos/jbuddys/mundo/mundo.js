@@ -10,6 +10,7 @@ import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Mqtt, txt } from './mqtt.js';
 import { aldea } from './casas.js';
+import { esSprite8, cargarSprite8 } from '../sprite8.js';
 import { Pelea, CSS_PELEA } from './pelea.js';
 
 const V3 = THREE.Vector3, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k, suave = (t) => { t = cl(t); return t * t * (3 - 2 * t); };
@@ -495,8 +496,11 @@ export async function abrirMundo(o) {
   let av = await personaje(skin); prog(); esc3.add(av.raiz);
   const yo = { pos: new V3(0, ALDEA_Y, 21), vel: new V3(), yaw: Math.PI, suelo: true, desl: 0, deslK: 0, deslCd: 0, agachado: false, aterrizo: 0, gesto: null };
   yo.pos.y = altura(yo.pos.x, yo.pos.z);
+  // (los JBuddys en 2.5D —Vick— son una lámina de fotos: se cargan cada vez —no se clonan— y, como son una persona de
+  // proporciones reales y no un chibi cabezón, van un poco más altos para que no se vean chiquitos)
   async function jbuddy(ruta, alto = 0.78) {
-    const g = await glb(APP + ruta), m = SU.clone(g.scene); m.updateMatrixWorld(true);
+    const s8 = esSprite8(ruta); if (s8) alto *= 1.45;
+    const g = s8 ? await cargarSprite8(APP + ruta) : await glb(APP + ruta), m = s8 ? g.scene : SU.clone(g.scene); m.updateMatrixWorld(true);
     m.traverse((x) => { if (x.isSkinnedMesh) { x.skeleton.update(); x.computeBoundingBox(); } if (x.isMesh) { x.castShadow = true; x.frustumCulled = false; } });
     const b = new THREE.Box3().setFromObject(m, true), s = b.getSize(new V3()), c = b.getCenter(new V3()), k = alto / Math.max(1e-3, s.y);
     m.position.sub(new V3(c.x, b.min.y, c.z)); const cuerpo = new THREE.Group(); cuerpo.add(m); cuerpo.scale.setScalar(k); const raiz = new THREE.Group(); raiz.add(cuerpo);
@@ -504,7 +508,7 @@ export async function abrirMundo(o) {
     return { raiz, cuerpo, mixer, acc, alto, pos: new V3(), yaw: 0, hop: 0, clip: null };
   }
   const M = o.mascota || {}, miInfo = () => ({ id: M.id, n: M.nombre || 'JBuddy', f: cl((M.fase | 0) - 1, 0, 2), nv: M.nv | 0 || 1, fu: M.fu | 0, df: M.df | 0, a: M.glb });
-  let mio = null; try { if (M.glb && /\.glb/.test(M.glb)) { mio = await jbuddy(M.glb); mio.pos.set(1.4, 0, 22.5); mio.pos.y = altura(mio.pos.x, mio.pos.z); esc3.add(mio.raiz); } } catch { mio = null; }
+  let mio = null; try { if (M.glb) { mio = await jbuddy(M.glb); mio.pos.set(1.4, 0, 22.5); mio.pos.y = altura(mio.pos.x, mio.pos.z); esc3.add(mio.raiz); } } catch { mio = null; }
   prog();
   await Promise.all(espera.map((p) => p.catch(() => {}))); prog();
 
@@ -790,7 +794,7 @@ export async function abrirMundo(o) {
     yo.aterrizo = Math.max(0, yo.aterrizo - dt); const sq = 1 - Math.sin(yo.aterrizo / 0.25 * Math.PI) * 0.06; av.raiz.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
   }
   function seguidor(j, pos, yaw, dt) {
-    const ox = Math.sin(yaw + 2.3) * 1.5, oz = Math.cos(yaw + 2.3) * 1.5, meta = new V3(pos.x + ox, 0, pos.z + oz), d = new V3(meta.x - j.pos.x, 0, meta.z - j.pos.z), l = d.length();
+    const ox = Math.sin(yaw + 1.95) * 1.5, oz = Math.cos(yaw + 1.95) * 1.5, meta = new V3(pos.x + ox, 0, pos.z + oz), d = new V3(meta.x - j.pos.x, 0, meta.z - j.pos.z), l = d.length();
     if (l > 25) j.pos.set(meta.x, altura(meta.x, meta.z), meta.z);
     const anda = l > 0.35; if (anda) { const v = Math.min(l * 2.4, 7.5); j.pos.addScaledVector(d.normalize(), Math.min(l, v * dt)); let dy = Math.atan2(d.x, d.z) - j.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); j.yaw += dy * Math.min(1, dt * 8); }
     else { let dy = yaw - j.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); j.yaw += dy * Math.min(1, dt * 3); }

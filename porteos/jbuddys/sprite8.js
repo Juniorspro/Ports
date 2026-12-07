@@ -45,6 +45,10 @@ export async function cargarSprite8(url) {
   const MPX = 1.75 / meta.alto_px, [CW, CH] = meta.celda;
   const geo = new THREE.PlaneGeometry(CW * MPX, CH * MPX);
   const lam = new THREE.Mesh(geo, mat); lam.name = 'sprite8'; lam.frustumCulled = false;
+  // (para medirla: hasta que se dibuja, la lámina ocupa sólo el cuerpo —1,75 m de alto con los pies en el piso y el ancho de
+  // los hombros—, así la app, el Mundo y los minijuegos la escalan y la apoyan con Box3 igual que a un GLB, sin que flote ni
+  // quede chiquita por el aire transparente de la celda; al dibujarse vuelve al tamaño de la celda)
+  lam.scale.set(70 * MPX / (CW * MPX), meta.alto_px / CH, 1); lam.position.set(0, 0.875, 0);
   const raiz = new THREE.Group(); raiz.name = 'jbuddy_2_5d'; raiz.add(lam);
   const relojes = {}; for (const a of ANIMS) { const o = new THREE.Object3D(); o.name = 'reloj_' + a; raiz.add(o); relojes[a] = o; }
   const animations = ANIMS.filter((a) => meta.paginas[a]).map((a) => new THREE.AnimationClip(a, DUR[a], [
@@ -67,7 +71,7 @@ export async function cargarSprite8(url) {
     return { pag: 'base', n: `${nivel}_d${k}`, espejo: false };
   }
   lam.onBeforeRender = (r, s, cam) => {
-    const par = lam.parent; if (!par) return; par.updateWorldMatrix(true, false);
+    const par = lam.parent; if (!par) return; par.updateWorldMatrix(true, false); lam.scale.set(1, 1, 1);
     par.getWorldQuaternion(qp); pp.setFromMatrixPosition(par.matrixWorld); pc.setFromMatrixPosition(cam.matrixWorld);
     fw.set(0, 0, 1).applyQuaternion(qp); const yaw = Math.atan2(fw.x, fw.z), camYaw = Math.atan2(pc.x - pp.x, pc.z - pp.z);
     let rel = camYaw - yaw; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
