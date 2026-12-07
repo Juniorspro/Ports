@@ -19,6 +19,10 @@ import { emojiDe, FASES } from './jbuddyx_datos.js';
 export const AZUL = 0x4ea8ff, PREMIUM = 0xa46bff;
 export const JB_WEB = 'https://rezobox-tienda.holasoyjuniors365.workers.dev/jb/';
 const ICONO = (n) => `${JB_WEB}ui/iconos/${n}.png`;
+// (dónde se juega: JBuddys en Rezona y la APK de JXMod; en los mensajes van como «¡Jugá ya!» / «¡JUEGA JXMOD!», sin el link largo)
+export const JUGAR_JB = 'https://web.rezona.ai/share/game/MTExMTQyODc';
+export const APK_JXMOD = 'https://raw.githubusercontent.com/Juniorspro/Ports/claude/ports-continuation-dm754a/jxmod/JXModNativo.apk';
+const IMG_BIENV = `${JB_WEB}rezona/bienvenida.jpg`;
 const SITE = 'https://rezobox-tienda.holasoyjuniors365.workers.dev';
 export const MIN = 60e3, DIA = 86400e3;
 export const TOPE_DIA = 200, CADA_PREMIUM = 30, RAYOS_PREMIUM = 3, MIN_LETRAS = 8, MIN_DISTINTAS = 4;
@@ -100,6 +104,7 @@ export async function tablasJB(env) {
     'CREATE TABLE IF NOT EXISTS jbx_ask (u TEXT, t INTEGER)',
     'CREATE INDEX IF NOT EXISTS jbx_ask_u ON jbx_ask (u, t)',
     'CREATE TABLE IF NOT EXISTS jbx_lore (id INTEGER PRIMARY KEY AUTOINCREMENT, texto TEXT, autor TEXT, t INTEGER)',
+    'CREATE TABLE IF NOT EXISTS jbx_idioma (did TEXT PRIMARY KEY, lang TEXT)',
   ].map((s) => env.DB.prepare(s)));
   listas.add(env.DB);
 }
@@ -293,23 +298,30 @@ export function recortar(t, n = 1500) {
 // la IA buena (Gemini con la clave del dueño) la pone worker.js al arrancar; si no hay o no contesta, Workers AI
 let iaBuena = null;
 export const ponerIAJbx = (f) => { iaBuena = f; };
-export async function generarRespuesta(env, texto, nombre) {
+// (el idioma que eligió cada uno con /jesp o /jen; sin elegir, el del mensaje)
+export async function idiomaDe(env, did) { if (!did || !env.DB) return null; try { await tablasJB(env); const r = await env.DB.prepare('SELECT lang FROM jbx_idioma WHERE did = ?1').bind(String(did)).first(); return r ? r.lang : null; } catch (e) { return null; } }
+async function ponerIdioma(env, did, lang) { await tablasJB(env); await env.DB.prepare('INSERT INTO jbx_idioma (did, lang) VALUES (?1, ?2) ON CONFLICT(did) DO UPDATE SET lang = ?2').bind(String(did), lang).run(); }
+// (la charla de cada uno: los últimos intercambios, para que se acuerde de qué venían hablando)
+const charlas = new Map();
+function conCharla(did, texto) { const h = charlas.get(did) || []; if (!h.length) return texto; return 'Lo que veníamos charlando:\n' + h.map((x) => `${x.q ? 'Persona' : 'Vos (JBuddyX)'}: ${x.t}`).join('\n') + '\n\nLo nuevo que te escribe: ' + texto; }
+function anotarCharla(did, q, r) { if (!did) return; const h = (charlas.get(did) || []).concat([{ q: true, t: corto(q, 300) }, { q: false, t: corto(r, 300) }]).slice(-8); charlas.set(did, h); if (charlas.size > 3000) charlas.delete(charlas.keys().next().value); }
+export async function generarRespuesta(env, texto, nombre, did) {
   if (!env.AI && !iaBuena) return { ok: false, texto: '🔌 Todavía no tengo la IA prendida. Probá más tarde.' };
   try {
-    const sis = sistemaAsk(await lores(env), nombre);
-    if (iaBuena) { try { const g = recortar(limpiarIA(await iaBuena(env, sis, String(texto).slice(0, 500)))); if (g) return { ok: true, texto: g }; } catch (e) { console.error('jbx gemini', e && e.message); } }
+    const sis = sistemaAsk(await lores(env), nombre, await idiomaDe(env, did)); const orig = texto; texto = conCharla(did, String(texto).slice(0, 500));
+    if (iaBuena) { try { const g = recortar(limpiarIA(await iaBuena(env, sis, String(texto).slice(0, 2600)))); if (g) { anotarCharla(did, orig, g); return { ok: true, texto: g }; } } catch (e) { console.error('jbx gemini', e && e.message); } }
     if (!env.AI) return { ok: false, texto: '😵 Mi cerebro está desconectado un ratito. Probá en un minuto.' };
-    const o = await env.AI.run(MODELO_IA, { messages: [{ role: 'system', content: sis }, { role: 'user', content: String(texto).slice(0, 500) }], max_tokens: 380, temperature: 0.6 });
-    const t = recortar(limpiarIA(o && (o.response || o.result)));
+    const o = await env.AI.run(MODELO_IA, { messages: [{ role: 'system', content: sis }, { role: 'user', content: String(texto).slice(0, 2600) }], max_tokens: 380, temperature: 0.6 });
+    const t = recortar(limpiarIA(o && (o.response || o.result))); if (t) anotarCharla(did, orig, t);
     return t ? { ok: true, texto: t } : { ok: false, texto: '🤔 No se me ocurrió nada. Probá preguntarlo de otra forma.' };
   } catch (e) { console.error('jbx ia', e && e.message); return { ok: false, texto: '😵 Mi cerebro está desconectado un ratito. Probá en un minuto.' }; }
 }
 const embedRespuesta = (texto, pregunta, extra) => ({ title: '🔮 JBuddyX responde', description: texto, color: VIOLETA, thumbnail: { url: ICONO('charla') },
-  fields: [{ name: '❓ Tu pregunta', value: corto(pregunta, 200) }, ...(extra ? [{ name: '🎉 ¡Misión!', value: extra }] : [])], footer: { text: 'JBuddyX · sólo sé lo del lore de JBuddys 🐾' } });
+  fields: [{ name: '❓ Tu pregunta', value: corto(pregunta, 200) }, ...(extra ? [{ name: '🎉 ¡Misión!', value: extra }] : [])], footer: { text: 'JBuddyX · charlá conmigo: mencioname o respondé a mis mensajes 🐾' } });
 const lineaFestejo = (comps) => comps.map((c) => `${c.emoji} **${c.nombre}** · +${c.blueRays} ⚡${c.premiumRays ? ` · 💎 +${c.premiumRays}` : ''}`).join('\n');
 // /ask: lo hace la puerta (el pedido ya contestó «pensando…»)
 export async function contestarAsk(env, j, ahora = Date.now()) {
-  const r = await generarRespuesta(env, j.texto, j.nombre);
+  const r = await generarRespuesta(env, j.texto, j.nombre, j.usuario);
   let extra = '';
   if (r.ok && j.guild) { try { const conf = await confDe(env, j.guild); if (await vinculado(env, crearMem(), j.usuario, ahora)) extra = lineaFestejo(await avanzarTipo(env, j.usuario, 'command', ahora, conf, { command: 'ask' })); } catch (e) { console.error('jbx ask misión', e.message); } }
   await dcb(env, 'PATCH', `/webhooks/${j.app}/${j.token}/messages/@original`, { embeds: [r.ok ? embedRespuesta(r.texto, j.texto, extra) : { description: r.texto, color: ROJO }], allowed_mentions: { parse: [] } });
@@ -317,7 +329,8 @@ export async function contestarAsk(env, j, ahora = Date.now()) {
 // que lo mencionen en el canal de JBuddys
 export async function manejarMencion(env, m, yo, mem, ahora = Date.now()) {
   if (!m || !m.author || m.author.bot || m.webhook_id || !m.guild_id || !yo) return null;
-  if (!(m.mentions || []).some((u) => u.id === yo) && !new RegExp(`<@!?${yo}>`).test(m.content || '')) return null;
+  const respondeAlBot = !!(m.referenced_message && m.referenced_message.author && m.referenced_message.author.id === yo);
+  if (!respondeAlBot && !(m.mentions || []).some((u) => u.id === yo) && !new RegExp(`<@!?${yo}>`).test(m.content || '')) return null;
   const conf = await confDe(env, m.guild_id); if (conf.canal && conf.canal !== m.channel_id) return null;
   const q = String(m.content || '').replace(new RegExp(`<@!?${yo}>`, 'g'), ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
   const resp = (cuerpo) => dcb(env, 'POST', `/channels/${m.channel_id}/messages`, { allowed_mentions: { parse: [] }, message_reference: { message_id: m.id, fail_if_not_exists: false }, ...cuerpo });
@@ -330,7 +343,7 @@ export async function manejarMencion(env, m, yo, mem, ahora = Date.now()) {
   }
   dcb(env, 'POST', `/channels/${m.channel_id}/typing`).catch(() => {});
   const nombre = (m.member && m.member.nick) || m.author.global_name || m.author.username;
-  const r = await generarRespuesta(env, q, nombre);
+  const r = await generarRespuesta(env, q, nombre, m.author.id);
   let extra = '';
   if (r.ok && await vinculado(env, mem, m.author.id, ahora)) extra = lineaFestejo(await avanzarTipo(env, m.author.id, 'command', ahora, conf, { command: 'ask' }));
   await resp({ embeds: [r.ok ? embedRespuesta(r.texto, q, extra) : { description: r.texto, color: ROJO }] });
@@ -359,16 +372,86 @@ const emb = (o) => ({ color: VIOLETA, footer: PIE, timestamp: ahoraISO(), ...o }
 const btn = (label, emoji, id) => ({ type: 2, style: 1, label, emoji: { name: emoji }, custom_id: id });
 const enlace = (label, emoji, url) => ({ type: 2, style: 5, label, emoji: { name: emoji }, url });
 const fila = (...c) => [{ type: 1, components: c }];
-const BOTONES = fila(btn('Mis misiones', '📋', 'jbx:tareas'), btn('Mi JBuddy', '🐾', 'jbx:jbuddy'), btn('Ranking', '🏆', 'jbx:rank'), enlace('Abrir JBuddys', '🚀', JB_WEB));
+const BOTONES = fila(btn('Mis misiones', '📋', 'jbx:tareas'), btn('Mi JBuddy', '🐾', 'jbx:jbuddy'), btn('Ranking', '🏆', 'jbx:rank'), enlace('¡Jugá JBuddys ya!', '🐾', JUGAR_JB));
 const privado = (embeds, components) => msg({ flags: EFIMERO, embeds, components, allowed_mentions: { parse: [] } });
 const publico = (embeds, components) => msg({ embeds, components, allowed_mentions: { parse: [] } });
 const COMO_VINCULAR = 'Abrí **JBuddys**, tocá **Misión de Discord** para sacar tu código y escribí acá `/jxb` y el código. 🔑';
-const NO_VINCULADO = () => privado([emb({ title: '🔒 Todavía no estás vinculado', color: GRIS, description: COMO_VINCULAR, thumbnail: { url: ICONO('tareas') } })], fila(enlace('Abrir JBuddys', '🚀', JB_WEB)));
+const NO_VINCULADO = () => privado([emb({ title: '🔒 Todavía no estás vinculado', color: GRIS, description: COMO_VINCULAR, thumbnail: { url: ICONO('tareas') } })], fila(enlace('¡Jugá JBuddys ya!', '🐾', JUGAR_JB)));
 export function embedBienvenida(conf) {
   const c = conf.canal ? `<#${conf.canal}>` : 'el canal de JBuddys';
   return emb({ title: '🐾✨ ¡Bienvenid@ a JBuddys! ✨🐾', color: ROSA, thumbnail: { url: ICONO('regalo') },
     description: `Acá completás misiones de Discord y ganás **rayos** para tu JBuddy. ⚡💎\n\n**1️⃣ Sacá tu código** 🔑\nEn la app JBuddys tocá **Misión de Discord**.\n**2️⃣ Vinculate** 🔗\nEscribí \`/jxb\` y tu código (nadie lo ve).\n**3️⃣ ¡A jugar!** 🎮\nUsá \`/tasks\` para ver tus misiones y \`/checkin\` en ${c} todos los días.\n\n**Cómo se cuentan los mensajes** 💬\n• 8 letras o más, nada repetido\n• una pausa de ${conf.pausa} s entre uno y otro\n• hasta ${TOPE_DIA} por día\n• ¡el texto nunca se guarda! 🙈\n\n**Más misiones** 🎯\n📸 subí una captura de tu JBuddy · 🔗 compartí algo de Rezona · 💖 reaccioná · ↩️ respondé a otros\n\n**Y además** 🔮\nPreguntame lo que quieras con \`/ask\` (o mencionándome acá).\n\n🚪 \`/unlink\` te desvincula y borra tus datos del bot.` });
 }
+
+// ---------------- /jbuddinfo y la bienvenida a cada uno que entra ----------------
+const LINKS = () => fila(enlace('¡Jugá JBuddys ya!', '🐾', JUGAR_JB), enlace('¡JUEGA JXMOD!', '🎮', APK_JXMOD));
+export function embedsInfo(conf, lang) {
+  if (lang === 'en') return embedsInfoEn(conf);
+  const canal = conf && conf.canal ? `<#${conf.canal}>` : 'el canal de JBuddys';
+  return [
+    emb({ title: '🐾 JBuddys · tu mascota 3D', color: ROSA, image: { url: IMG_BIENV },
+      description: `**[¡Jugá JBuddys ya!](${JUGAR_JB})** 🐣 Abrí tu huevo en Rezona, cuidalo y hacelo crecer.\n**[¡JUEGA JXMOD!](${APK_JXMOD})** 🎮 El sandbox para Android donde tu JBuddy te acompaña, pelea y gana oro.` }),
+    emb({ title: '🔗 Conectá tu JBuddy a JXMod', color: AZUL,
+      description: '**1.** En JBuddys andá a **Ajustes → Vincular con JXMod** y copiá tu **código de 6 letras**. 🔑\n' +
+        '**2.** Bajá e instalá JXMod con el botón **¡JUEGA JXMOD!** 📲\n' +
+        '**3.** En JXMod tocá la casilla **JBuddy** (la 5 de la barra de abajo) y pegá el código. ✍️\n' +
+        '**4.** ¡Listo! Te sigue por el lobby, te habla, te deja regalos, pelea con los JBuddys de otros y gana **oro** para la app (hasta 20 por día). 🏆\n' +
+        '*Su nivel y sus habilidades se actualizan solos cada minuto.* Para cambiarlo, poné otro código; para soltarlo, borralo.' }),
+    emb({ title: '📈 Cómo mejorar tu JBuddy', color: VERDE,
+      description: '🍔 **Cuidalo:** darle de comer, mimarlo, bañarlo y que duerma le suma **XP** y sube de nivel (hasta el **30**).\n' +
+        '🎮 **Minijuegos y tareas** de la app: monedas y **rayos** ⚡.\n' +
+        '💎 **Rayos premium → Habilidades:** fuerza, velocidad, defensa, energía, carisma y suerte. Con más habilidades sube de **fase** (1 → 3) y cambia su look.\n' +
+        '⚔️ **En JXMod** el nivel, la fuerza y la defensa pesan en las peleas: un JBuddy cuidado pega más fuerte.\n' +
+        '🥚 **Nivel 30 y fase 3** destraban la Galería y otro huevo.' }),
+    emb({ title: '🎯 Tus misiones de Discord', color: PREMIUM,
+      description: `**1.** En JBuddys tocá **Misión de Discord** y copiá tu código.\n**2.** Escribí \`/jxb\` y pegalo (sólo vos lo ves). 🔒\n**3.** Cumplí misiones charlando en ${canal}, reaccionando, haciendo \`/checkin\`, mostrando tu JBuddy con \`/cap\`…\n\n` +
+        `⚡ Cada misión te da **rayos azules**; cada **${CADA_PREMIUM}** misiones, **${RAYOS_PREMIUM} rayos premium** 💎.\n` +
+        '📋 `/tasks` tus misiones · 🐾 `/jbuddy` tu progreso · 📸 `/cap` foto · 🏆 `/leaderboard` ranking · 🔮 `/ask` preguntale a JBuddyX · ℹ️ `/jbuddinfo` esto mismo' }),
+  ];
+}
+export function embedsInfoEn(conf) {
+  const canal = conf && conf.canal ? `<#${conf.canal}>` : 'the JBuddys channel';
+  return [
+    emb({ title: '🐾 JBuddys · your 3D pet', color: ROSA, image: { url: IMG_BIENV },
+      description: `**[Play JBuddys now!](${JUGAR_JB})** 🐣 Hatch your egg on Rezona, take care of it and watch it grow.\n**[PLAY JXMOD!](${APK_JXMOD})** 🎮 The Android sandbox where your JBuddy follows you, battles and earns gold.` }),
+    emb({ title: '🔗 Link your JBuddy to JXMod', color: AZUL,
+      description: '**1.** In JBuddys go to **Settings → Link with JXMod** and copy your **6-letter code**. 🔑\n' +
+        '**2.** Download and install JXMod with the **PLAY JXMOD!** button. 📲\n' +
+        '**3.** In JXMod tap the **JBuddy** slot (number 5 on the bottom bar) and paste the code. ✍️\n' +
+        '**4.** Done! It follows you around the lobby, talks, drops gifts, battles other JBuddies and earns **gold** for the app (up to 20 a day). 🏆\n' +
+        '*Its level and skills update by themselves every minute.* To change it, enter another code; to release it, clear it.' }),
+    emb({ title: '📈 How to level up your JBuddy', color: VERDE,
+      description: '🍔 **Take care of it:** feeding, cuddling, bathing and sleeping give **XP** and level it up (up to **30**).\n' +
+        '🎮 **Minigames and tasks** in the app: coins and **lightning** ⚡.\n' +
+        '💎 **Premium lightning → Skills:** strength, speed, defense, energy, charisma and luck. More skills raise its **phase** (1 → 3) and change its look.\n' +
+        '⚔️ **In JXMod** level, strength and defense matter in battles: a well-cared JBuddy hits harder.\n' +
+        '🥚 **Level 30 and phase 3** unlock the Gallery and a new egg.' }),
+    emb({ title: '🎯 Your Discord missions', color: PREMIUM,
+      description: `**1.** In JBuddys tap **Discord Mission** and copy your code.\n**2.** Type \`/jxb\` and paste it (only you can see it). 🔒\n**3.** Complete missions by chatting in ${canal}, reacting, doing \`/checkin\`, showing your JBuddy with \`/cap\`…\n\n` +
+        `⚡ Each mission gives **blue lightning**; every **${CADA_PREMIUM}** missions, **${RAYOS_PREMIUM} premium lightning** 💎.\n` +
+        '📋 `/tasks` missions · 🐾 `/jbuddy` progress · 📸 `/cap` photo · 🏆 `/leaderboard` ranking · 🔮 `/ask` or mention me to chat · 🌐 `/jesp` `/jen` language' }),
+  ];
+}
+const LINKS_EN = () => fila(enlace('Play JBuddys now!', '🐾', JUGAR_JB), enlace('PLAY JXMOD!', '🎮', APK_JXMOD));
+async function cmdInfo(env, it) { const u = usuarioDe(it); const conf = it.guild_id ? await confDe(env, it.guild_id) : {}; const lang = await idiomaDe(env, u.id);
+  return msg({ embeds: embedsInfo(conf, lang), components: lang === 'en' ? LINKS_EN() : LINKS(), allowed_mentions: { parse: [] } }); }
+async function cmdIdioma(env, it, lang) {
+  const u = usuarioDe(it); await ponerIdioma(env, u.id, lang);
+  return privado([emb(lang === 'en' ? { title: '🌐 English it is!', color: AZUL, description: 'From now on I\'ll talk to you in **English**: `/jbuddinfo`, the chat and my answers. Use `/jesp` to switch back to Spanish.' }
+    : { title: '🌐 ¡Listo, en castellano!', color: AZUL, description: 'Desde ahora te hablo en **castellano**: `/jbuddinfo`, la charla y mis respuestas. Usá `/jen` para pasar a inglés.' })]);
+}
+// (GUILD_MEMBER_ADD: un mensaje en el canal de JBuddys —o el del sistema— que lo nombra, le explica todo y le muestra a los JBuddys)
+export async function bienvenidaMiembro(env, d, sistema) {
+  const u = d.user || {}; if (!u.id || u.bot || !d.guild_id) return;
+  const conf = await confDe(env, d.guild_id); const canal = conf.canal || sistema; if (!canal) return;
+  const nombre = u.global_name || u.username || 'nuevo JBuddy';
+  const info = embedsInfo(conf);
+  info[0] = emb({ title: `🐾✨ ¡Bienvenid@, ${corto(nombre, 40)}! ✨🐾`, color: ROSA, image: { url: IMG_BIENV },
+    description: `Acá vivimos los **JBuddys**: mascotas 3D que nacen de un huevo, crecen con vos y te acompañan en **JXMod**. 🥚➡️🐾\n🇬🇧 *Welcome! JBuddys are 3D pets that hatch from an egg, grow with you and join you in JXMod. Type* \`/jen\` *to get everything in English.*\n\n**[¡Jugá JBuddys ya!](${JUGAR_JB})** · **[¡JUEGA JXMOD!](${APK_JXMOD})**\n💬 Mencioname o respondé a mis mensajes para charlar · *Mention me or reply to chat*` });
+  await dcb(env, 'POST', `/channels/${canal}/messages`, { content: `¡Hola <@${u.id}>! 👋`, allowed_mentions: { users: [u.id] }, embeds: info, components: LINKS() });
+}
+// (al entrar a un servidor nuevo, sus comandos: así /jbuddinfo y los demás aparecen sin registrarlos a mano)
+export async function registrarComandosEn(env, app, guild) { if (app && guild) await dcb(env, 'PUT', `/applications/${app}/guilds/${guild}/commands`, COMANDOS); }
 
 // ---------------- los comandos ----------------
 async function cmdJxb(env, it, ctx, avisar) {
@@ -445,7 +528,7 @@ async function cmdCap(env, it) {
   const u = usuarioDe(it), ahora = Date.now(), conf = await confDe(env, it.guild_id), key = claveDia(ahora, conf.reinicio);
   const est = await estadoDiscord(env, u.id, ahora, key); if (!est) return NO_VINCULADO();
   const j = await jbuddyDe(env, est.ownerId);
-  if (!j.foto) return privado([emb({ title: '📸 Todavía no hay foto de tu JBuddy', color: GRIS, description: 'Abrí **JBuddys** → **Álbum** → tocá tu JBuddy → **Mandar foto a Discord**. Después volvé a escribir `/cap`. ✨' })], fila(enlace('Abrir JBuddys', '🚀', JB_WEB)));
+  if (!j.foto) return privado([emb({ title: '📸 Todavía no hay foto de tu JBuddy', color: GRIS, description: 'Abrí **JBuddys** → **Álbum** → tocá tu JBuddy → **Mandar foto a Discord**. Después volvé a escribir `/cap`. ✨' })], fila(enlace('¡Jugá JBuddys ya!', '🐾', JUGAR_JB)));
   const rz = RZ[j.rareza];
   return publico([emb({ title: `📸 ${emojiDe(j.id)} ${j.nombre || 'Mi JBuddy'} ${FASES[j.fase - 1] || ''}`, color: rz ? rz.color : PREMIUM,
     description: `<@${u.id}> te presenta a su JBuddy 🐾\n⭐ Nivel **${j.nivel}** · fase **${j.fase}** de 3${rz ? ` · ${rz.e} **${rz.n}**` : ''}`, image: { url: j.foto } })], fila(enlace('Jugar JBuddys', '🚀', JB_WEB)));
@@ -469,7 +552,7 @@ async function cmdRanking(env) {
     description: J.length ? J.map((r, i) => `${M[i] || `**${i + 1}.**`} ${emojiDe(r.id)} **${r.nombre}** (Nv ${r.nivel}) · **${r.vict}** victorias · ${r.oro} 🪙 de oro`).join('\n')
       : 'Nadie ganó todavía en la Isla JBuddys. Entrá al Server 3 del lobby de JXMod con tu JBuddy vinculado y estrená el ranking 🏁',
     footer: { text: 'Lluvia de estrellas · Carrera arcoíris · Rey de la isla · Pintá la isla' } });
-  return publico([misiones, jx], fila(btn('Mis misiones', '📋', 'jbx:tareas'), enlace('Abrir JBuddys', '🚀', JB_WEB)));
+  return publico([misiones, jx], fila(btn('Mis misiones', '📋', 'jbx:tareas'), enlace('¡Jugá JBuddys ya!', '🐾', JUGAR_JB)));
 }
 async function cmdAsk(env, it, ctx, puertaAsk) {
   const u = usuarioDe(it), { op } = opciones(it), ahora = Date.now(), conf = await confDe(env, it.guild_id);
@@ -548,6 +631,8 @@ async function comando(env, it, ctx) {
   if (n === 'jbuddy') return cmdJbuddy(env, it);
   if (n === 'cap') return cmdCap(env, it);
   if (n === 'leaderboard') return cmdRanking(env);
+  if (n === 'jbuddinfo') return cmdInfo(env, it);
+  if (n === 'jesp' || n === 'jen') return cmdIdioma(env, it, n === 'jen' ? 'en' : 'es');
   if (n === 'ask') return cmdAsk(env, it, ctx, (t) => (hayPuerta ? puertaJB(env, '/ask', { method: 'POST', body: JSON.stringify(t) }) : contestarAsk(env, t)));
   return efimero('No conozco ese comando.');
 }
@@ -601,6 +686,9 @@ export const COMANDOS = [
   { name: 'cap', description: '📸 Mostrá en el canal la foto de tu JBuddy (la saca la app)', dm_permission: false },
   { name: 'checkin', description: '✅ El check-in diario (en el canal de JBuddys)', dm_permission: false },
   { name: 'leaderboard', description: '🏆 Los que más misiones hicieron y los campeones de la sala de JXMod', dm_permission: false },
+  { name: 'jbuddinfo', description: 'ℹ️ Links de JBuddys y JXMod, cómo vincular y mejorar tu JBuddy y tus misiones', description_localizations: { 'en-US': 'ℹ️ JBuddys and JXMod links, how to link and level up your JBuddy, and your missions', 'en-GB': 'ℹ️ JBuddys and JXMod links, how to link and level up your JBuddy, and your missions' }, dm_permission: false },
+  { name: 'jesp', description: '🇪🇸 Que JBuddyX te hable en castellano', description_localizations: { 'en-US': '🇪🇸 Make JBuddyX talk to you in Spanish', 'en-GB': '🇪🇸 Make JBuddyX talk to you in Spanish' }, dm_permission: false },
+  { name: 'jen', description: '🇬🇧 Que JBuddyX te hable en inglés', description_localizations: { 'en-US': '🇬🇧 Make JBuddyX talk to you in English', 'en-GB': '🇬🇧 Make JBuddyX talk to you in English' }, dm_permission: false },
   { name: 'unlink', description: '🚪 Dejar de contar tu actividad y borrar tus datos del bot', dm_permission: false },
   { name: 'ask', description: '🔮 Preguntale lo que quieras a JBuddyX sobre JBuddys', dm_permission: false, options: [
     { type: 3, name: 'pregunta', description: 'Tu pregunta sobre JBuddys', required: true, max_length: 500 }] },

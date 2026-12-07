@@ -162,7 +162,7 @@ ok('5c. /checkin en otro canal: pide el de JBuddys', /otro canal/.test(texto(ckM
 // 6. tasks, jbuddy, ranking, unlink
 const tk = await inter('tasks', {}, { user: '10002' });
 const e0 = tk.o.data.embeds[0];
-ok('6. /tasks: las 9 misiones con ▰▱, emojis, el avance y los botones (misiones, JBuddy, ranking y abrir la app); efímero', e0.fields.length === 9 && /▰/.test(texto(tk)) && /▱/.test(texto(tk)) && tk.o.data.flags === EFI && tk.o.data.components[0].components.some((c) => c.style === 5 && /\/jb\//.test(c.url)) && /\d+\/9/.test(e0.title) && e0.fields.some((f) => /✅/.test(f.name)) && /Premium/.test(e0.description), { titulo: e0.title });
+ok('6. /tasks: las 9 misiones con ▰▱, emojis, el avance y los botones (misiones, JBuddy, ranking y abrir la app); efímero', e0.fields.length === 9 && /▰/.test(texto(tk)) && /▱/.test(texto(tk)) && tk.o.data.flags === EFI && tk.o.data.components[0].components.some((c) => c.style === 5 && /\/jb\/|web\.rezona\.ai/.test(c.url)) && /\d+\/9/.test(e0.title) && e0.fields.some((f) => /✅/.test(f.name)) && /Premium/.test(e0.description), { titulo: e0.title });
 const jb = await inter('jbuddy', {}, { user: '10002' });
 ok('6b. /jbuddy: el nombre del JBuddy, nivel y fase, mensajes de hoy/semana/total, rayos azules y premium y cuánto falta', /Panqueque|pusheen|🐱/i.test(texto(jb)) && /Nivel \*\*4\*\*/.test(texto(jb)) && /Mensajes/.test(texto(jb)) && /Rayos azules/.test(texto(jb)) && /faltan/.test(texto(jb)), { t: jb.o.data.embeds[0].title });
 const lb = await inter('leaderboard', {}, { user: '10002' });
@@ -242,7 +242,7 @@ const e0b = await (await pu.fetch(new Request('https://puerta/asegurar'))).json(
 socks[0].recibir({ op: 10, d: { heartbeat_interval: 40000 } }); await espera(10);
 const ident = socks[0].enviados.find((x) => x.op === 2);
 socks[0].recibir({ op: 0, t: 'READY', s: 1, d: { user: { id: YO }, session_id: 's' } }); await espera(10);
-const INT = (1 << 0) | (1 << 9) | (1 << 10) | (1 << 15);
+const INT = (1 << 0) | (1 << 1) | (1 << 9) | (1 << 10) | (1 << 15);
 const ds = (n, extra = {}) => ({ id: 'pm' + n, guild_id: G, channel_id: CANAL, author: { id: '100050', username: 'c' }, content: 'un mensaje de verdad número ' + n + ' largo', ...extra });
 socks[0].recibir({ op: 0, t: 'MESSAGE_CREATE', s: 2, d: ds(1) }); await espera(80);
 const cont1 = db._db.prepare("SELECT hoy FROM jbx_msgs WHERE did = '100050'").get();
@@ -255,12 +255,29 @@ ok('9. la puerta: se identifica con servidores, mensajes, reacciones y texto, co
   ra0.ok && e0b && alarma && ident && ident.d.intents === INT && ident.d.token === 'tokJB' && e1.conectado && cont1 && cont1.hoy === 1 && e1.reacciones === 3 && db._db.prepare("SELECT * FROM jb_dc_comp WHERE discord_id = '100050' AND task_id = 'dc_reaccion'").get() && llamadas.slice(kr).some((c) => /Repartí amor/.test(JSON.stringify(c.b))) && llamadas.some((c) => c.auth === 'Bot tokJB'), { intents: ident && ident.d.intents, e1 });
 const mencionRes = llamadas.filter((c) => c.m === 'POST' && /¿qué es un JBuddy|ok/.test(JSON.stringify(c.b || {})));
 ok('9b. la mención llegó por la puerta y se contestó (con respuesta al mensaje)', llamadas.some((c) => c.m === 'POST' && c.b && c.b.message_reference && c.b.message_reference.message_id === 'pm2' && c.b.embeds));
+const kBienv = llamadas.length;
+socks[0].recibir({ op: 0, t: 'READY', s: 20, d: { user: { id: YO }, session_id: 's', application: { id: APP } } });
+socks[0].recibir({ op: 0, t: 'GUILD_CREATE', s: 21, d: { id: G, system_channel_id: OTRO } });
+socks[0].recibir({ op: 0, t: 'GUILD_MEMBER_ADD', s: 22, d: { guild_id: G, user: { id: '100077', username: 'nuevo', global_name: 'Nuevito' } } });
+socks[0].recibir({ op: 0, t: 'GUILD_MEMBER_ADD', s: 23, d: { guild_id: G, user: { id: '100078', username: 'robot', bot: true } } }); await espera(80);
+const bienvG = llamadas.slice(kBienv).filter((c) => c.m === 'POST' && /\/messages$/.test(c.ruta || '') && c.b && /100077/.test(c.b.content || ''));
+const regis = llamadas.slice(kBienv).find((c) => c.m === 'PUT' && /guilds\/1573901258845065298\/commands/.test(c.ruta || ''));
+ok('9g. la bienvenida: al que entra lo nombra en el canal de JBuddys con la explicación, la imagen y los botones «¡Jugá JBuddys ya!» y «¡JUEGA JXMOD!» (a los bots no); y al entrar a un servidor registra sus comandos (con /jbuddinfo)',
+  bienvG.length === 1 && new RegExp(CANAL).test(bienvG[0].ruta) && bienvG[0].b.embeds.length === 4 && /bienvenida\.jpg/.test(bienvG[0].b.embeds[0].image.url) && /Nuevito/.test(bienvG[0].b.embeds[0].title)
+  && bienvG[0].b.components[0].components.map((c) => c.label).join('|') === '¡Jugá JBuddys ya!|¡JUEGA JXMOD!' && regis && regis.b.some((c) => c.name === 'jbuddinfo'), { n: bienvG.length, regis: !!regis });
+const info = await inter('jbuddinfo', {}, { user: '10002' });
+ok('9h. /jbuddinfo: los links como «¡Jugá JBuddys ya!» y «¡JUEGA JXMOD!» (sin mostrar el link), cómo vincular a JXMod, cómo mejorarlo y las misiones', info.o.data.embeds.length === 4 && /\[¡JUEGA JXMOD!\]\(/.test(info.o.data.embeds[0].description) && /web\.rezona\.ai\/share\/game\/MTExMTQyODc/.test(JSON.stringify(info.o)) && /Vincular con JXMod/.test(texto(info)) && /\/jxb/.test(texto(info)) && /Habilidades/.test(texto(info)));
+const jen = await inter('jen', {}, { user: '10003' }); const infoEn = await inter('jbuddinfo', {}, { user: '10003' });
+const jesp = await inter('jesp', {}, { user: '10003' }); const infoEs = await inter('jbuddinfo', {}, { user: '10003' });
+ok('9i. /jen y /jesp: cada uno elige el idioma (efímero) y /jbuddinfo le contesta en inglés o en castellano, con los botones en su idioma',
+  jen.o.data.flags === EFI && /English/.test(texto(jen)) && /Link your JBuddy/.test(texto(infoEn)) && infoEn.o.data.components[0].components[1].label === 'PLAY JXMOD!' && /castellano/.test(texto(jesp)) && /Conectá tu JBuddy/.test(texto(infoEs)));
+pu.sinMiembros = true;   // (el 4014 de abajo: ya sin el permiso de miembros, ahora se va el del texto)
 socks[0].cortar(4014); await espera(20); socks[1].recibir({ op: 10, d: { heartbeat_interval: 40000 } }); await espera(10);
 const ident2 = socks[1].enviados.find((x) => x.op === 2);
 socks[1].recibir({ op: 0, t: 'READY', s: 1, d: { user: { id: YO }, session_id: 's' } });
 const antesC = db._db.prepare("SELECT hoy FROM jbx_msgs WHERE did = '100050'").get().hoy;
 socks[1].recibir({ op: 0, t: 'MESSAGE_CREATE', s: 9, d: ds(7) }); await espera(60);
-ok('9c. con 4014 (sin permiso de texto) se reconecta sin MESSAGE_CONTENT y entonces no cuenta mensajes (no ve el texto)', ident2 && ident2.d.intents === (INT & ~(1 << 15)) && db._db.prepare("SELECT hoy FROM jbx_msgs WHERE did = '100050'").get().hoy === antesC);
+ok('9c. con 4014 (sin permiso de texto) se reconecta sin MESSAGE_CONTENT y entonces no cuenta mensajes (no ve el texto)', ident2 && ident2.d.intents === (INT & ~(1 << 15) & ~(1 << 1)) && db._db.prepare("SELECT hoy FROM jbx_msgs WHERE did = '100050'").get().hoy === antesC);
 pu.ack = false; pu.latir(); await espera(20);
 let abortado = null; const est2 = { storage: est.storage, abort: (m) => { abortado = m; throw new Error('abortado: ' + m); } };
 const pv = new P.PuertaJB(est2, { ...envPuerta, CF_VERSION_METADATA: { id: 'v1' }, __abrirWs: async () => new WsFalso() });
@@ -283,7 +300,7 @@ db._db.prepare("INSERT INTO jbx_prog (did, tarea, periodo, n) VALUES ('z', 'dc_a
 await J.jbxCron(envB); await J.jbxCron({ ...env, JBUDDYX_TOKEN: '' });
 ok('10. el cron mantiene abierta la puerta (/asegurar) y limpia lo viejo; sin token, no hace nada', avisos.some(([u]) => /\/asegurar\?v=/.test(u)) && !db._db.prepare("SELECT * FROM jbx_prog WHERE did = 'z'").get());
 const nombres = J.COMANDOS.map((c) => c.name).join(' ');
-ok('10b. los comandos registrables: jxb tasks jbuddy cap checkin leaderboard unlink ask jbx-config jbx-lore (los de admin con permiso de gestionar el servidor)', nombres === 'jxb tasks jbuddy cap checkin leaderboard unlink ask jbx-config jbx-lore' && J.COMANDOS.filter((c) => /jbx-/.test(c.name)).every((c) => c.default_member_permissions === '32') && J.COMANDOS.every((c) => c.description.length <= 100 && c.dm_permission === false) && JSON.stringify(J.COMANDOS).length < 20000);
+ok('10b. los comandos registrables: jxb tasks jbuddy cap checkin leaderboard jbuddinfo jesp jen unlink ask jbx-config jbx-lore (los de admin con permiso de gestionar el servidor)', nombres === 'jxb tasks jbuddy cap checkin leaderboard jbuddinfo jesp jen unlink ask jbx-config jbx-lore' && J.COMANDOS.filter((c) => /jbx-/.test(c.name)).every((c) => c.default_member_permissions === '32') && J.COMANDOS.every((c) => c.description.length <= 100 && c.dm_permission === false) && JSON.stringify(J.COMANDOS).length < 20000);
 ok('10c. utilidades: barra ▰▱, semana ISO, normalizar', J.barra(3, 10, 10) === '▰▰▰▱▱▱▱▱▱▱' && J.claveSemana(Date.UTC(2026, 11, 3)) === '2026-W49' && J.normalizar('Hola <@12> https://x.y ¡Mundo!') === 'hola ¡mundo!');
 const falla = R.filter((x) => !x).length;
 console.log(falla ? `\n${falla} FALLAS de ${R.length}` : `\nTodo bien (${R.length})`); process.exit(falla ? 1 : 0);
