@@ -8,6 +8,12 @@ const HASH_DUENO: &str = "f557c6751a3bf89d02d38944c18750e1201a4d511510001b04ba67
 #[derive(Clone, Copy, PartialEq)]
 enum Boton { Jb(usize), Fase(usize), Nivel(i32), Listo, Cerrar, Codigo }
 
+/// la rareza de cada uno (la misma de la app) y su color
+fn rareza(id: &str) -> (&'static str, [f32; 3]) {
+    use adornos::kit;
+    match id { "vick" | "messi" | "mrbeast" | "rick" => ("Legendario", kit::ORO), "hello_kitty" | "steve_minecraft" | "marshmello" | "tung_tung_sahur" => ("Épico", kit::VIOLETA),
+        "morty" | "cinnamoroll" | "my_melody" | "gato_oiia" | "mr_bean" | "steven" => ("Raro", kit::AZUL), _ => ("Común", kit::TXT2) }
+}
 fn lista() -> Vec<(&'static str, &'static str)> { CATALOGO.iter().map(|c| (c.0, c.1)).chain(jbsprite::SPRITES.iter().map(|s| (s.0, s.1))).collect() }
 
 impl Juego {
@@ -35,50 +41,59 @@ impl Juego {
         self.jb.dueno = true; if let Some(d) = &self.datos { let _ = std::fs::create_dir_all(d); let _ = std::fs::write(d.join("jb_dueno"), "1"); }
         self.avisar("Modo dueño: elegí tu JBuddy".into()); self.jb_dueno_abrir();
     }
-    /// dónde va cada cosa del panel
+    /// dónde va cada cosa del panel (skill «disenador-ui»: cabecera, grilla de tarjetas y una barra de abajo con fase, nivel y Listo)
     fn jb_geo_dueno(wf: f32, hf: f32) -> ([f32; 4], Vec<(Boton, [f32; 4])>) {
-        let w = (wf * 0.94).min(hf * 1.7); let h = hf * 0.9; let (x0, y0) = ((wf - w) / 2.0, (hf - h) / 2.0); let pd = h * 0.03;
-        let th = h * 0.1; let mut b = vec![];
-        let cs = th * 0.8; b.push((Boton::Cerrar, [x0 + w - pd - cs, y0 + pd, cs, cs]));
-        b.push((Boton::Codigo, [x0 + w - pd * 2.0 - cs - w * 0.2, y0 + pd, w * 0.2, cs]));
-        let l = lista(); let (cols, filas) = (4usize, l.len().div_ceil(4)); let bh = h * 0.12;
-        let gy = y0 + pd + th; let gh = h - th - bh - pd * 3.0; let (cw, ch) = ((w - pd * (cols as f32 + 1.0)) / cols as f32, (gh - pd * 0.5 * (filas as f32 - 1.0)) / filas as f32);
-        for i in 0..l.len() { let (c, r) = (i % cols, i / cols); b.push((Boton::Jb(i), [x0 + pd + c as f32 * (cw + pd), gy + r as f32 * (ch + pd * 0.5), cw, ch])); }
-        let by = y0 + h - pd - bh; let u = (w - pd * 2.0) / 12.0; let x = x0 + pd;
-        for f in 0..3 { b.push((Boton::Fase(f + 1), [x + f as f32 * u * 1.25, by, u * 1.15, bh])); }
-        for (k, d) in [-10, -1, 1, 10].into_iter().enumerate() { let px = x + u * 4.0 + k as f32 * u * 0.95 + if k >= 2 { u * 1.6 } else { 0.0 }; b.push((Boton::Nivel(d), [px, by, u * 0.85, bh])); }
-        b.push((Boton::Listo, [x + u * 9.8, by, u * 2.2, bh]));
+        let w = (wf * 0.94).min(hf * 1.75); let h = hf * 0.92; let (x0, y0) = ((wf - w) / 2.0, (hf - h) / 2.0); let pd = h * 0.035;
+        let mut b = vec![]; let cab = h * 0.13; let bh = h * 0.085;
+        b.push((Boton::Cerrar, [x0 + w - pd - bh, y0 + pd, bh, bh]));
+        b.push((Boton::Codigo, [x0 + w - pd * 1.6 - bh - w * 0.15, y0 + pd, w * 0.15, bh]));
+        let l = lista(); let (cols, filas) = (4usize, l.len().div_ceil(4)); let pie = h * 0.11; let sep = pd * 0.45;
+        let gy = y0 + pd + cab; let gh = h - cab - pie - pd * 2.6; let (cw, ch) = ((w - pd * 2.0 - sep * (cols as f32 - 1.0)) / cols as f32, (gh - sep * (filas as f32 - 1.0)) / filas as f32);
+        for i in 0..l.len() { let (c, r) = (i % cols, i / cols); b.push((Boton::Jb(i), [x0 + pd + c as f32 * (cw + sep), gy + r as f32 * (ch + sep), cw, ch])); }
+        let by = y0 + h - pd - pie; let u = (w - pd * 2.0) / 12.0; let x = x0 + pd;
+        for f in 0..3 { b.push((Boton::Fase(f + 1), [x + u * 0.9 + f as f32 * u * 1.1, by, u, pie])); }
+        let nx = x + u * 4.5; for (k, d) in [-10, -1, 1, 10].into_iter().enumerate() { let px = nx + k as f32 * u * 0.82 + if k >= 2 { u * 1.5 } else { 0.0 }; b.push((Boton::Nivel(d), [px, by, u * 0.74, pie])); }
+        b.push((Boton::Listo, [x + w - pd * 2.0 - u * 2.3, by, u * 2.3, pie]));
         ([x0, y0, w, h], b)
     }
     pub(crate) fn jb_hud_dueno(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
+        use adornos::kit::{self, Estilo};
         let Some((sel, fase, nivel)) = self.jb.dm else { return };
-        l.caja(u, 0.0, 0.0, wf, hf, 0.0, [0.0, 0.0, 0.0, 0.55]);
-        let (p, bs) = Self::jb_geo_dueno(wf, hf); let r = p[3] * 0.04;
-        l.caja(u, p[0], p[1] + 4.0, p[2], p[3], r, [0.0, 0.0, 0.0, 0.35]); l.caja(u, p[0], p[1], p[2], p[3], r, [0.07, 0.1, 0.2, 0.97]);
-        l.caja(u, p[0] + 3.0, p[1] + 3.0, p[2] - 6.0, p[3] * 0.08, r, [1.0, 1.0, 1.0, 0.06]);
-        let t = p[3] * 0.05; sombra(l, u, p[0] + p[3] * 0.035, p[1] + p[3] * 0.035, t, [1.0, 0.9, 0.55, 1.0], "Elegí tu JBuddy");
+        l.caja(u, 0.0, 0.0, wf, hf, 0.0, [0.02, 0.08, 0.16, 0.45]);
+        let (p, bs) = Self::jb_geo_dueno(wf, hf); let pd = p[3] * 0.035; kit::panel(l, u, p, 1.0);
+        // (la cabecera: el título con el acento, lo que hace y cuál está elegido)
+        let tt = p[3] * 0.06; kit::titulo2(l, u, p[0] + pd, p[1] + pd * 0.8, tt, "Elegí tu", "JBuddy", kit::ROSA, 1.0);
         let ls = lista();
+        let sub = format!("Modo dueño · {} · Fase {fase} · Nv {nivel}", ls[sel].1);
+        kit::texto(l, u, p[0] + pd, p[1] + pd * 0.8 + tt * 1.3, p[3] * 0.03, kit::c(kit::TXT2, 1.0), &sub);
         for (b, q) in bs {
-            let (activo, txt, base): (bool, String, [f32; 4]) = match b {
-                Boton::Jb(i) => (i == sel, ls[i].1.to_string(), [0.15, 0.21, 0.4, 1.0]),
-                Boton::Fase(f) => (f == fase, format!("Fase {f}"), [0.15, 0.21, 0.4, 1.0]),
-                Boton::Nivel(d) => (false, if d > 0 { format!("+{d}") } else { format!("{d}") }, [0.2, 0.26, 0.45, 1.0]),
-                Boton::Listo => (true, "Listo".into(), [0.2, 0.68, 0.38, 1.0]),
-                Boton::Cerrar => (false, "X".into(), [0.55, 0.2, 0.28, 1.0]),
-                Boton::Codigo => (false, "Código".into(), [0.2, 0.26, 0.45, 1.0]),
-            };
-            let col = if activo && !matches!(b, Boton::Listo) { [0.98, 0.42, 0.66, 1.0] } else { base }; let rr = q[3] * 0.32;
-            l.caja(u, q[0], q[1] + 2.5, q[2], q[3], rr, [0.0, 0.0, 0.0, 0.3]); l.caja(u, q[0], q[1], q[2], q[3], rr, col);
-            l.caja(u, q[0] + 2.0, q[1] + 2.0, q[2] - 4.0, q[3] * 0.42, rr * 0.8, [1.0, 1.0, 1.0, 0.1]);
-            let mut tt = q[3] * 0.42; while tt > 6.0 && l.ancho(tt, &txt) > q[2] * 0.9 { tt *= 0.92; }
-            let tw = l.ancho(tt, &txt); sombra(l, u, q[0] + (q[2] - tw) / 2.0, q[1] + (q[3] - tt) / 2.0, tt, [1.0, 1.0, 1.0, 1.0], &txt);
+            match b {
+                Boton::Jb(i) => {
+                    let el = i == sel; kit::tarjeta(l, u, q, if el { Some(kit::ROSA) } else { None }, 1.0);
+                    let th = q[3] * 0.34; let num = format!("{:02}", i + 1);
+                    kit::texto(l, u, q[0] + q[3] * 0.28, q[1] + (q[3] - th) / 2.0, th, kit::c(if el { kit::ROSA } else { kit::VERDE }, 1.0), &num);
+                    let (rz, rc) = rareza(ls[i].0); let eh = q[3] * 0.32; let ew = kit::ancho_etiqueta(l, eh, rz);
+                    kit::etiqueta(l, u, q[0] + q[2] - ew - q[3] * 0.22, q[1] + (q[3] - eh) / 2.0, eh, rz, rc, 1.0);
+                    let nx = q[0] + q[3] * 0.28 + l.ancho(th, "00") + q[3] * 0.25; let disp = q[0] + q[2] - ew - q[3] * 0.35 - nx;
+                    let mut tn = q[3] * 0.3; while tn > q[3] * 0.18 && l.ancho(tn, ls[i].1) > disp { tn *= 0.95; }
+                    kit::texto(l, u, nx, q[1] + (q[3] - tn) / 2.0, tn, kit::c(kit::TXT, 1.0), ls[i].1);
+                }
+                Boton::Fase(f) => kit::boton(l, u, q, &format!("Fase {f}"), if f == fase { Estilo::Primario(kit::ROSA) } else { Estilo::Secundario }, 1.0),
+                Boton::Nivel(d) => kit::boton(l, u, q, &if d > 0 { format!("+{d}") } else { format!("{d}") }, Estilo::Secundario, 1.0),
+                Boton::Listo => kit::boton(l, u, q, "Listo", Estilo::Primario(kit::VERDE), 1.0),
+                Boton::Cerrar => kit::boton(l, u, q, "X", Estilo::Secundario, 1.0),
+                Boton::Codigo => kit::boton(l, u, q, "Código", Estilo::Secundario, 1.0),
+            }
         }
-        // (el nivel, entre los botones de bajar y subir)
+        // (las etiquetas de la barra de abajo y el nivel entre bajar y subir)
         let (_, bs) = Self::jb_geo_dueno(wf, hf);
+        let te = p[3] * 0.028;
+        if let Some((_, f1)) = bs.iter().find(|x| x.0 == Boton::Fase(1)) { kit::texto(l, u, p[0] + pd, f1[1] + (f1[3] - te) / 2.0, te, kit::c(kit::TXT2, 1.0), "Fase"); }
         if let (Some(a), Some(b)) = (bs.iter().find(|x| x.0 == Boton::Nivel(-1)), bs.iter().find(|x| x.0 == Boton::Nivel(1))) {
-            let s = format!("Nv {nivel}"); let tt = a.1[3] * 0.45; let tw = l.ancho(tt, &s); let cx = (a.1[0] + a.1[2] + b.1[0]) / 2.0;
-            sombra(l, u, cx - tw / 2.0, a.1[1] + (a.1[3] - tt) / 2.0, tt, [1.0, 0.92, 0.6, 1.0], &s);
+            let s = format!("Nv {nivel}"); let tn = a.1[3] * 0.42; let tw = l.ancho(tn, &s); let cx = (a.1[0] + a.1[2] + b.1[0]) / 2.0;
+            kit::texto(l, u, cx - tw / 2.0, a.1[1] + (a.1[3] - tn) / 2.0, tn, kit::c(kit::TXT, 1.0), &s);
         }
+        l.rect(u, p[0] + pd, bs.iter().find(|x| x.0 == Boton::Listo).map(|x| x.1[1]).unwrap_or(p[1]) - pd * 0.8, p[2] - pd * 2.0, 1.0, kit::LINEA);
     }
     /// con el panel abierto, se queda con todos los toques
     pub(crate) fn jb_toque_dueno(&mut self, x: f32, y: f32, wf: f32, hf: f32) {

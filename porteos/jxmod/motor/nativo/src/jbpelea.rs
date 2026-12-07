@@ -1228,15 +1228,14 @@ impl Juego {
         if g.is_none() && p.fin.is_none() && t > T_INTRO {
             let txt = if p.turno { format!("Tu turno · {:.0}", p.t_turno.ceil()) } else { format!("Turno de {}{}", p.b.jb_nom, [".", "..", "..."][(t * 2.5) as usize % 3]) };
             let tam = hf * 0.042; let w = l.ancho(tam, &txt); let y = hf * 0.205;
-            l.caja(u, wf / 2.0 - w / 2.0 - tam * 0.7, y - tam * 0.25, w + tam * 1.4, tam * 1.5, tam * 0.7, if p.turno { [0.98, 0.7, 0.15, 0.92] } else { [0.05, 0.1, 0.25, 0.75] });
-            l.texto(u, wf / 2.0 - w / 2.0, y, tam, [1.0; 4], &txt);
+            let rr = [wf / 2.0 - w / 2.0 - tam * 0.8, y - tam * 0.3, w + tam * 1.6, tam * 1.6];
+            if p.turno { adornos::kit::boton(l, u, rr, &txt, adornos::kit::Estilo::Primario(adornos::kit::ORO), 1.0); } else { adornos::kit::boton(l, u, rr, &txt, adornos::kit::Estilo::Secundario, 0.92); }
         }
         // (mis 4 ataques)
         if p.turno && g.is_none() && p.fin.is_none() && t > T_INTRO { self.jbp_hud_movs(l, u, wf, hf); }
         // (rendirse)
         if p.fin.is_none() { let r = Self::jbp_geo_rendir(wf, hf); let s = if p.rendir > 0.0 { "¿Seguro? Tocá otra vez" } else { "Rendirse" };
-            l.caja(u, r[0], r[1], r[2], r[3], r[3] * 0.4, if p.rendir > 0.0 { [0.85, 0.2, 0.25, 0.9] } else { [0.05, 0.08, 0.18, 0.7] });
-            let tam = (r[3] * 0.48).min(r[2] * 0.9 / l.ancho(1.0, s).max(0.01)); let w = l.ancho(tam, s); l.texto(u, r[0] + (r[2] - w) / 2.0, r[1] + (r[3] - tam) / 2.0, tam, [1.0; 4], s); }
+            adornos::kit::boton(l, u, r, s, if p.rendir > 0.0 { adornos::kit::Estilo::Peligro } else { adornos::kit::Estilo::Secundario }, 0.95); }
         // (el final)
         if let Some((gane, tf)) = p.fin {
             let a = vent(tf, 0.6, 1.2); l.rect(u, 0.0, 0.0, wf, hf, [0.0, 0.0, 0.05, 0.35 * a]);
@@ -1272,84 +1271,88 @@ impl Juego {
         } else {
             let a = vent(tt, 0.0, 0.15) * (1.0 - vent(tt, 1.3, 1.6)); let sl = (1.0 - sale(vent(tt, 0.0, 0.2))) * hf * 0.05;
             let tam = hf * 0.05; let s = format!("{de} usó {n}"); let w = l.ancho(tam, &s); let y = hf * 0.27 - sl;
-            l.caja(u, (wf - w) / 2.0 - tam * 0.8, y - tam * 0.3, w + tam * 1.6, tam * 1.6, tam * 0.5, c4(ml(c, 0.5), 0.85 * a));
-            l.caja(u, (wf - w) / 2.0 - tam * 0.8, y - tam * 0.3, tam * 0.3, tam * 1.6, tam * 0.15, c4(mz(c, BL, 0.4), a));
-            l.texto(u, (wf - w) / 2.0, y, tam, [1.0, 1.0, 1.0, a], &s);
+            let rr = [(wf - w) / 2.0 - tam * 0.9, y - tam * 0.3, w + tam * 1.8, tam * 1.6]; adornos::kit::panel(l, u, rr, a);
+            l.caja(u, rr[0] + tam * 0.3, rr[1] + tam * 0.35, tam * 0.16, rr[3] - tam * 0.7, tam * 0.08, c4(mz(c, BL, 0.3), a));
+            adornos::kit::texto(l, u, (wf - w) / 2.0 + tam * 0.1, y, tam, [1.0, 1.0, 1.0, a], &s);
         }
     }
     fn jbp_hud_barras(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32, al: f32) {
-        let p = &self.jbp; let bw = (wf * 0.36).min(hf * 0.95); let pad = hf * 0.025; let y = hf * 0.03 + hf * 0.11 * p.cinta.min(1.0) * 0.0;
+        // (skill «disenador-ui»: una tarjeta por luchador —nombre, etiquetas de nivel y fase, la vida y la energía—; la del turno, con el borde del acento)
+        use adornos::kit;
+        let p = &self.jbp; let bw = (wf * 0.34).min(hf * 0.92); let pad = hf * 0.028; let y = hf * 0.03;
         for (k, lu) in [&p.a, &p.b].into_iter().enumerate() {
             let der = k == 1; let x = if der { wf - bw - pad } else { pad }; let act = p.fin.is_none() && p.g.is_none() && p.t > T_INTRO && (p.turno != der);
-            let h = hf * 0.15; let tam = hf * 0.045;
-            if act { let pul = 0.6 + 0.4 * (p.t * 5.0).sin(); l.caja(u, x - 4.0, y - 4.0, bw + 8.0, h + 8.0, hf * 0.03, [1.0, 0.78, 0.2, 0.75 * pul * al]); }
-            l.caja(u, x, y, bw, h, hf * 0.025, [0.03, 0.06, 0.16, 0.78 * al]);
-            let nom = format!("{} · Nv {}", lu.jb_nom, lu.nivel); let fase = format!("Fase {}", lu.fase + 1);
-            let tx = if der { x + bw - pad * 0.6 - l.ancho(tam, &nom) } else { x + pad * 0.6 };
-            l.texto(u, tx, y + h * 0.08, tam, [1.0, 1.0, 1.0, al], &nom);
-            let t2 = tam * 0.62; let quien = if der { lu.nombre.clone() } else { "Vos".to_string() }; let s2 = format!("{quien} · {fase}");
-            let tx2 = if der { x + bw - pad * 0.6 - l.ancho(t2, &s2) } else { x + pad * 0.6 }; l.texto(u, tx2, y + h * 0.08 + tam * 1.05, t2, [0.75, 0.85, 1.0, al], &s2);
-            // (la vida: lo que se va perdiendo queda blanco un rato)
-            let (bx, by, bh, bww) = (x + pad * 0.6, y + h * 0.62, h * 0.2, bw - pad * 1.2);
-            l.caja(u, bx, by, bww, bh, bh * 0.4, [0.0, 0.0, 0.0, 0.6 * al]);
+            let h = hf * 0.15; let ac = if der { kit::ROJO } else { kit::VERDE }; let ip = h * 0.13;
+            if act { let pul = 0.55 + 0.45 * (p.t * 5.0).sin(); l.caja(u, x - 2.5, y - 2.5, bw + 5.0, h + 5.0, kit::radio(h * 0.25).max(8.0) + 2.5, kit::c(ac, 0.9 * pul * al)); }
+            kit::panel(l, u, [x, y, bw, h], al);
+            // (renglón 1: el nombre y las etiquetas; del lado de afuera de la pantalla)
+            let tam = h * 0.24; let eh = h * 0.19; let nv = format!("Nv {}", lu.nivel); let fs = format!("Fase {}", lu.fase + 1);
+            let (wn, wf2) = (kit::ancho_etiqueta(l, eh, &nv), kit::ancho_etiqueta(l, eh, &fs)); let wnom = l.ancho(tam, &lu.jb_nom);
+            let fila = wnom + h * 0.1 + wn + h * 0.06 + wf2; let x1 = if der { x + bw - ip - fila } else { x + ip }; let y1 = y + ip * 0.9;
+            kit::texto(l, u, x1, y1, tam, kit::c(kit::TXT, al), &lu.jb_nom);
+            let ex = x1 + wnom + h * 0.1; let ey = y1 + (tam - eh) / 2.0 + tam * 0.06;
+            let w1 = kit::etiqueta(l, u, ex, ey, eh, &nv, ac, al); kit::etiqueta(l, u, ex + w1 + h * 0.06, ey, eh, &fs, kit::ORO, al);
+            // (renglón 2: de quién es)
+            let t2 = h * 0.15; let quien = if der { lu.nombre.clone() } else { "Vos".to_string() }; let wq = l.ancho(t2, &quien);
+            kit::texto(l, u, if der { x + bw - ip - wq } else { x + ip }, y1 + tam * 1.18, t2, kit::c(kit::TXT2, al), &quien);
+            // (la vida: lo que se va perdiendo queda blanco un rato; el número del lado de adentro)
+            let (bx, by, bh, bww) = (x + ip, y + h * 0.66, h * 0.14, bw - ip * 2.0);
             let f = (lu.vida / VIDA).clamp(0.0, 1.0); let fv = (lu.vida_ver / VIDA).clamp(0.0, 1.0);
-            let col = if f > 0.5 { mz([1.0, 0.85, 0.2], [0.3, 0.95, 0.45], (f - 0.5) * 2.0) } else { mz([1.0, 0.25, 0.25], [1.0, 0.85, 0.2], f * 2.0) };
-            let (wv, wa) = (bww * fv, bww * f);
-            if der { l.caja(u, bx + bww - wv, by, wv, bh, bh * 0.4, [1.0, 1.0, 1.0, 0.85 * al]); l.caja(u, bx + bww - wa, by, wa, bh, bh * 0.4, c4(col, al)); }
-            else { l.caja(u, bx, by, wv, bh, bh * 0.4, [1.0, 1.0, 1.0, 0.85 * al]); l.caja(u, bx, by, wa, bh, bh * 0.4, c4(col, al)); }
-            if wa > 2.0 { let hx = if der { bx + bww - wa } else { bx }; l.rect(u, hx + bh * 0.3, by + bh * 0.15, (wa - bh * 0.6).max(0.0), bh * 0.25, [1.0, 1.0, 1.0, 0.3 * al]); }
-            let vt = format!("{:.0}", lu.vida.ceil()); let t3 = bh * 1.1; let vx = if der { bx + 4.0 } else { bx + bww - l.ancho(t3, &vt) - 4.0 };
-            l.texto_sombra(u, vx, by - t3 * 0.05, t3, [1.0, 1.0, 1.0, al], &vt);
-            // (la energía de la ulti: 3 rombos; el escudo)
-            for j in 0..3 { let lleno = lu.en as usize > j; let r = hf * 0.014; let cx = if der { bx + bww - r * 1.4 - j as f32 * r * 3.0 } else { bx + r * 1.4 + j as f32 * r * 3.0 }; let cy = by + bh + hf * 0.022;
-                let c = if lleno { if lu.en >= 3 { mz([1.0, 0.8, 0.2], BL, 0.3 + 0.3 * (p.t * 8.0).sin()) } else { [1.0, 0.75, 0.2] } } else { [0.2, 0.25, 0.35] };
-                l.tri(u, [(cx, cy - r), (cx + r, cy), (cx, cy + r)], [c4(c, al); 3]); l.tri(u, [(cx, cy - r), (cx, cy + r), (cx - r, cy)], [c4(c, al); 3]); }
-            if lu.en >= 3 { let s = "ULTI LISTA"; let t4 = hf * 0.026; let ex = if der { bx + bww - hf * 0.014 * 9.5 - l.ancho(t4, s) } else { bx + hf * 0.014 * 9.5 }; l.texto(u, ex, by + bh + hf * 0.008, t4, [1.0, 0.85, 0.3, al], s); }
-            if lu.escudo { let ex = if der { x + pad } else { x + bw - pad }; l.anillo(u, ex, y + h * 0.3, hf * 0.025, [0.6, 0.9, 1.0, al]); }
+            let col = if f > 0.5 { mz([1.0, 0.8, 0.3], kit::VERDE, (f - 0.5) * 2.0) } else { mz(kit::ROJO, [1.0, 0.8, 0.3], f * 2.0) };
+            let vt = format!("{:.0}", lu.vida.ceil()); let t3 = bh * 1.35; let wv = l.ancho(t3, &vt) + bh * 0.6; let bw2 = bww - wv;
+            let rb = if der { [bx + wv, by, bw2, bh] } else { [bx, by, bw2, bh] };
+            kit::barra(l, u, rb, 0.0, col, al);
+            if fv > f { let (wa, wb) = (bw2 * f, bw2 * fv); let x0 = if der { rb[0] + bw2 - wb } else { rb[0] + wa }; l.caja(u, x0, by, (wb - wa).max(bh), bh, bh / 2.0, [1.0, 1.0, 1.0, 0.8 * al]); }
+            if f > 0.0 { let wa = (bw2 * f).max(bh); let x0 = if der { rb[0] + bw2 - wa } else { rb[0] }; l.caja(u, x0, by, wa, bh, bh / 2.0, kit::c(col, al)); l.rect(u, x0 + bh * 0.4, by + bh * 0.18, (wa - bh * 0.8).max(0.0), (bh * 0.22).max(1.0), [1.0, 1.0, 1.0, 0.28 * al]); }
+            kit::texto(l, u, if der { bx } else { bx + bww - l.ancho(t3, &vt) }, by + (bh - t3) / 2.0, t3, kit::c(kit::TXT, al), &vt);
+            // (la energía de la ulti: 3 casillas; «ULTI LISTA» cuando están las 3; el escudo)
+            let r = h * 0.07; let ey2 = by + bh + h * 0.07;
+            for j in 0..3 { let lleno = lu.en as usize > j; let cx = if der { bx + bww - r - j as f32 * r * 2.6 } else { bx + j as f32 * r * 2.6 };
+                let c = if lleno { if lu.en >= 3 { mz(kit::ORO, BL, 0.25 + 0.25 * (p.t * 8.0).sin()) } else { kit::ORO } } else { [0.2, 0.24, 0.32] };
+                l.caja(u, cx, ey2, r * 1.8, r * 1.1, r * 0.4, kit::c(c, al)); }
+            if lu.en >= 3 { let s = "ULTI LISTA"; let eh2 = h * 0.15; let w3 = kit::ancho_etiqueta(l, eh2, s); let ex2 = if der { bx + bww - r * 8.2 - w3 } else { bx + r * 8.2 }; kit::etiqueta(l, u, ex2, ey2 - eh2 * 0.2, eh2, s, kit::ORO, al); }
+            if lu.escudo { let ex = if der { x + ip * 0.6 } else { x + bw - ip * 0.6 }; l.anillo(u, ex, y + h * 0.3, hf * 0.022, kit::c(kit::AZUL, al)); }
         }
     }
     fn jbp_hud_movs(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
+        // (skill «disenador-ui»: tarjetas oscuras; la etiqueta del tipo y la franja del color del ataque, el nombre grande y el daño abajo)
+        use adornos::kit;
         let p = &self.jbp; let ms = mv::movs(&p.a.jb, p.a.fase);
         for (i, m) in ms.iter().enumerate() {
             let r = Self::jbp_geo_mov(i, wf, hf); let ok = self.jbp_puedo(i).is_ok(); let c = m.col();
-            let base = if ok { if i == 3 { mz(c, [1.0, 0.8, 0.2], 0.35) } else { c } } else { [0.35, 0.37, 0.42] };
-            let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let ra = h * 0.18;
-            if i == 3 && ok { let pul = 0.5 + 0.5 * (p.t * 6.0).sin(); l.caja(u, x - 6.0, y - 6.0, w + 12.0, h + 12.0, ra + 6.0, [1.0, 0.85, 0.3, 0.45 + 0.4 * pul]); }
-            l.caja(u, x + 2.0, y + 4.0, w, h, ra, [0.0, 0.0, 0.05, 0.4]);
-            l.caja(u, x - 2.0, y - 2.0, w + 4.0, h + 4.0, ra + 2.0, [0.02, 0.04, 0.1, 0.95]);
-            l.caja(u, x, y, w, h, ra, c4(ml(base, 0.55), 1.0));
-            l.caja(u, x + 3.0, y + 3.0, w - 6.0, h * 0.55, ra * 0.8, c4(mz(base, BL, 0.15), 0.9));
-            l.caja(u, x + 5.0, y + 5.0, w - 10.0, h * 0.2, ra * 0.6, [1.0, 1.0, 1.0, 0.18]);
-            let tipo = ["LIVIANO", "LIVIANO", "FUERTE", "ULTI"][i]; let tc = hf * 0.022;
-            l.caja(u, x + h * 0.08, y + h * 0.08, l.ancho(tc, tipo) + tc * 1.0, tc * 1.4, tc * 0.5, [0.0, 0.0, 0.0, 0.35]);
-            l.texto(u, x + h * 0.08 + tc * 0.5, y + h * 0.08 + tc * 0.2, tc, [1.0, 1.0, 1.0, 0.95], tipo);
-            let vt = verbo_txt(m.v); let wv = l.ancho(tc, vt); l.texto(u, x + w - wv - h * 0.1, y + h * 0.08 + tc * 0.2, tc, [1.0, 1.0, 1.0, 0.75], vt);
-            let mut tam = h * 0.2; let mut ls = partir(l, tam, m.n, w * 0.88);
-            while (ls.len() > 2 || ls.iter().any(|s| l.ancho(tam, s) > w * 0.9)) && tam > h * 0.1 { tam *= 0.9; ls = partir(l, tam, m.n, w * 0.88); }
-            let y0 = y + h * 0.53 - ls.len() as f32 * tam * 0.55;
-            for (j, s) in ls.iter().enumerate() { let sw = l.ancho(tam, s); l.texto_sombra(u, x + (w - sw) / 2.0, y0 + j as f32 * tam * 1.08, tam, [1.0; 4], s); }
+            let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let ra = kit::radio(h);
+            if i == 3 && ok { let pul = 0.5 + 0.5 * (p.t * 6.0).sin(); l.caja(u, x - 4.0, y - 4.0, w + 8.0, h + 8.0, ra + 4.0, kit::c(kit::ORO, 0.35 + 0.45 * pul)); }
+            l.caja(u, x, y + 3.0, w, h, ra, [0.0, 0.0, 0.0, 0.3]);
+            kit::tarjeta(l, u, r, if i == 3 && ok { Some(kit::ORO) } else { None }, 1.0);
+            l.caja(u, x, y, w, h * 0.06 + ra, ra, kit::c(c, if ok { 0.95 } else { 0.35 })); l.rect(u, x, y + h * 0.06, w, ra, kit::c(if i == 3 && ok { mz(kit::CARTA, kit::ORO, 0.16) } else { kit::CARTA }, 0.96));
+            let tipo = ["LIVIANO", "LIVIANO", "FUERTE", "ULTI"][i]; let eh = h * 0.16;
+            kit::etiqueta(l, u, x + h * 0.09, y + h * 0.13, eh, tipo, if i == 3 { kit::ORO } else { c }, 1.0);
+            let tc = h * 0.11; let vt = verbo_txt(m.v); let wv = l.ancho(tc, vt); kit::texto(l, u, x + w - wv - h * 0.1, y + h * 0.13 + (eh - tc) / 2.0, tc, kit::c(kit::TXT2, 1.0), vt);
+            let mut tam = h * 0.19; let mut ls = partir(l, tam, m.n, w * 0.86);
+            while (ls.len() > 2 || ls.iter().any(|s| l.ancho(tam, s) > w * 0.88)) && tam > h * 0.1 { tam *= 0.9; ls = partir(l, tam, m.n, w * 0.86); }
+            let y0 = y + h * 0.56 - ls.len() as f32 * tam * 0.55;
+            for (j, s) in ls.iter().enumerate() { let sw = l.ancho(tam, s); kit::texto(l, u, x + (w - sw) / 2.0, y0 + j as f32 * tam * 1.08, tam, kit::c(kit::TXT, if ok { 1.0 } else { 0.5 }), s); }
             let dmg = mv::dano_base(i, p.a.fase); let pie = match m.v { Verbo::Curar => format!("Cura ~{:.0}", dmg * 0.9), Verbo::Escudo => format!("Escudo · ~{:.0}", dmg * 0.5), _ => format!("Daño ~{:.0}", dmg) };
-            let tp = hf * 0.021; let wp = l.ancho(tp, &pie); l.texto(u, x + (w - wp) / 2.0, y + h - tp * 1.45, tp, [1.0, 1.0, 1.0, 0.8], &pie);
-            if !ok { l.caja(u, x, y, w, h, ra, [0.02, 0.03, 0.08, 0.5]); let s = if i == 2 { "Descansa".to_string() } else { format!("Energía {}/3", p.a.en) }; let ts = hf * 0.028; let ws = l.ancho(ts, &s);
-                l.caja(u, x + (w - ws) / 2.0 - ts * 0.5, y + h * 0.5 - ts * 0.75, ws + ts, ts * 1.5, ts * 0.5, [0.0, 0.0, 0.0, 0.7]); l.texto(u, x + (w - ws) / 2.0, y + h * 0.5 - ts * 0.5, ts, [1.0, 0.85, 0.5, 1.0], &s); }
+            // (abajo, el daño; si no se puede, el motivo en su lugar)
+            if ok { let tp = h * 0.11; let wp = l.ancho(tp, &pie); kit::texto(l, u, x + (w - wp) / 2.0, y + h - tp * 1.6, tp, kit::c(kit::TXT2, 1.0), &pie); }
+            else { let s = if i == 2 { "Descansa".to_string() } else { format!("Energía {}/3", p.a.en) }; let eh2 = h * 0.17; let ew = kit::ancho_etiqueta(l, eh2, &s); kit::etiqueta(l, u, x + (w - ew) / 2.0, y + h - eh2 * 1.45, eh2, &s, kit::ORO, 1.0); }
         }
     }
     fn jbp_hud_fuera(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
         let p = &self.jbp;
         if let Some((_, nombre, _, tq)) = &p.invit {
             let (r, ra, rr) = Self::jbp_geo_invit(wf, hf);
-            l.caja(u, r[0] + 3.0, r[1] + 5.0, r[2], r[3], hf * 0.03, [0.0, 0.0, 0.05, 0.35]); l.caja(u, r[0], r[1], r[2], r[3], hf * 0.03, [0.04, 0.09, 0.22, 0.94]);
-            l.caja(u, r[0] + 4.0, r[1] + 4.0, r[2] - 8.0, r[3] * 0.4, hf * 0.025, [0.3, 0.55, 1.0, 0.25]);
+            adornos::kit::panel(l, u, r, 1.0);
             let s1 = format!("{nombre} te desafía"); let t1 = (r[3] * 0.2).min(r[2] * 0.85 / l.ancho(1.0, &s1).max(0.01)); let w1 = l.ancho(t1, &s1);
-            l.texto_sombra(u, r[0] + (r[2] - w1) / 2.0, r[1] + r[3] * 0.1, t1, [1.0, 0.9, 0.4, 1.0], &s1);
-            let s2 = "a una pelea de JBuddys"; let t2 = r[3] * 0.12; let w2 = l.ancho(t2, s2); l.texto(u, r[0] + (r[2] - w2) / 2.0, r[1] + r[3] * 0.1 + t1 * 1.15, t2, [1.0; 4], s2);
+            adornos::kit::texto(l, u, r[0] + (r[2] - w1) / 2.0, r[1] + r[3] * 0.1, t1, adornos::kit::c(adornos::kit::ORO, 1.0), &s1);
+            let s2 = "a una pelea de JBuddys"; let t2 = r[3] * 0.12; let w2 = l.ancho(t2, s2); adornos::kit::texto(l, u, r[0] + (r[2] - w2) / 2.0, r[1] + r[3] * 0.1 + t1 * 1.15, t2, adornos::kit::c(adornos::kit::TXT2, 1.0), s2);
             adornos::boton(l, u, ra, "Aceptar", [0.25, 0.75, 0.35, 1.0]); adornos::boton(l, u, rr, "No", [0.85, 0.3, 0.3, 1.0]);
             let f = (tq / 20.0).clamp(0.0, 1.0); l.rect(u, r[0] + r[2] * 0.08, r[1] + r[3] - 6.0, r[2] * 0.84 * f, 3.0, [1.0, 1.0, 1.0, 0.6]);
             return;
         }
         if let Some((_, n, tq)) = &p.pedido {
             let s = format!("Esperando a {n}{} ({:.0})", [".", "..", "..."][(tq * 2.5) as usize % 3], tq.ceil()); let tam = hf * 0.04; let w = l.ancho(tam, &s); let y = hf * 0.18;
-            l.caja(u, (wf - w) / 2.0 - tam * 0.8, y - tam * 0.3, w + tam * 1.6, tam * 1.6, tam * 0.6, [0.04, 0.1, 0.25, 0.85]); l.texto(u, (wf - w) / 2.0, y, tam, [1.0; 4], &s);
+            adornos::kit::panel(l, u, [(wf - w) / 2.0 - tam * 0.8, y - tam * 0.3, w + tam * 1.6, tam * 1.6], 1.0); adornos::kit::texto(l, u, (wf - w) / 2.0, y, tam, [1.0; 4], &s);
             return;
         }
         let Some((_, nombre)) = &p.cerca else { return };

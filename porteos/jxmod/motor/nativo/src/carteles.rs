@@ -94,9 +94,10 @@ pub fn dibujar(l: &Letras, n: &str, cx: f32, cy: f32, h: f32, ancho_max: f32, li
     let ico = (hh_de(alto_txt, pad) * 0.5).min(h * 0.62); let hueco = ico + pad * 0.7;
     let (w, hh) = (txt_w + pad * 2.0 + barra + hueco, alto_txt + pad * 1.3); let (x, y) = (cx - w / 2.0, cy - hh / 2.0);
     let ac = acento(n); let mut u = vec![];
-    l.caja(&mut u, x, y + 1.5, w, hh, r, [0.0, 0.0, 0.0, 0.22 * a]);
-    l.caja(&mut u, x, y, w, hh, r, [0.055, 0.06, 0.075, 0.86 * a]);
-    l.rect(&mut u, x + r * 0.4, y + r * 0.6, barra, hh - r * 1.2, [ac[0], ac[1], ac[2], a]);
+    // (skill «disenador-ui»: el marco de vidrio Frutiger Aero del kit, con la franja del color adentro del bisel)
+    use crate::comun::adornos::kit; let _ = r;
+    kit::panel(l, &mut u, [x, y, w, hh], a); let bz = (hh.min(w) * 0.03).clamp(4.0, 12.0);
+    l.caja(&mut u, x + bz + 3.0, y + bz + 3.0, barra, hh - bz * 2.0 - 6.0, barra * 0.5, [ac[0], ac[1], ac[2], a]);
     let mut ty = y + (hh - alto_txt) / 2.0; let tx = x + barra + pad + hueco;
     // (el ícono del tipo, del color de la franja: va después del fondo, si no lo tapa)
     let mut ico_q: Vec<f32> = vec![];
@@ -105,7 +106,7 @@ pub fn dibujar(l: &Letras, n: &str, cx: f32, cy: f32, h: f32, ancho_max: f32, li
         for i in [0, 1, 2, 0, 2, 3] { let (px, py, pu, pv) = ps[i]; q.extend_from_slice(&[px, py, pu, pv, c[0], c[1], c[2], c[3]]); }
         ico_q = q; }
     for (i, ((s, _, col), tm)) in lineas.iter().zip(&tams).enumerate() {
-        let c = if i == 0 { [1.0, 1.0, 1.0, a] } else { [0.78, 0.8, 0.84, col[3] * a] }; l.texto(&mut u, tx, ty, *tm, c, s); ty += tm * 1.2; }
+        let c = if i == 0 { [1.0, 1.0, 1.0, a] } else { kit::c(kit::TXT2, col[3] * a) }; kit::texto(l, &mut u, tx, ty, *tm, c, s); ty += tm * 1.2; }
     COLA.with(|cl| cl.borrow_mut().push((jxmotor::gpu::TEX_LETRAS, u)));
     if !ico_q.is_empty() { COLA.with(|cl| cl.borrow_mut().push((crate::comun::hud_web::TEX_HUD, ico_q))); }
     true

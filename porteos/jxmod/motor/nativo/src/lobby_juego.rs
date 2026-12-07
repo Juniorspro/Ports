@@ -313,8 +313,7 @@ impl Juego {
             let p = lm::zona_a_mundo(z, 0.0, lm::R_HUB, 15.5); let Some((x, y, d)) = self.lobby_a_pantalla(p, wf, hf) else { continue };
             if d > 130.0 || x < -100.0 || x > wf + 100.0 { continue; }
             let tam = (hf * 0.05 * (40.0 / d.max(12.0))).clamp(hf * 0.022, hf * 0.06); let txt = format!("{} · {}", z + 1, n); let an = l.ancho(tam, &txt);
-            l.caja(u, x - an / 2.0 - tam * 0.5, y - tam * 0.25, an + tam, tam * 1.5, tam * 0.5, [0.06, 0.32, 0.6, 0.55]);
-            l.texto(u, x - an / 2.0, y, tam, bl, &txt);
+            let _ = an; adornos::kit::etiqueta(l, u, x - adornos::kit::ancho_etiqueta(l, tam * 1.6, &txt) / 2.0, y - tam * 0.3, tam * 1.6, &txt, adornos::kit::AGUA, 0.95); let _ = bl;
         } }
         // (el cartel de la zona al entrar: baja, se queda y se va)
         let (nombre, sub) = match self.lob.zona { Some(z) => (ZONAS[z].0, ["Subí la colina: los servers", "Fútbol, básquet, tenis y vóley", "Cine, arte, juegos, escuela y música", "Armas y construcción: todos contra todos", "Los mejores de cada juego"][z]), None => ("JXM Lobby", "Elegí un portal") };
@@ -327,14 +326,18 @@ impl Juego {
         // (el PvP: las casillas de las armas, la vida debajo y el cambio rápido)
         if self.lob.zona == Some(3) { self.pvp_casillas_hud(l, u, wf, hf); }
         // (la barra de 5 casillas: la elegida, más clara; la 1 tiene las manos)
-        if self.lob.zona != Some(3) { for (k, c) in Self::lobby_barra(wf, hf).into_iter().enumerate() {
-            let el = k == self.lob.sel;
-            l.caja(u, c[0], c[1], c[2], c[2], c[2] * 0.22, if el { [0.55, 0.85, 1.0, 0.75] } else { [0.05, 0.2, 0.4, 0.45] });
-            if el { l.caja(u, c[0] + c[2] * 0.08, c[1] + c[2] * 0.06, c[2] * 0.84, c[2] * 0.2, c[2] * 0.1, [1.0, 1.0, 1.0, 0.35]); }
-            let n = format!("{}", k + 1); let tn = c[2] * 0.2; l.texto(u, c[0] + c[2] * 0.1, c[1] + c[2] * 0.08, tn, [1.0, 1.0, 1.0, 0.8], &n);
-            if k == 4 { let mut tm = c[2] * 0.24; let txt = "JBuddy"; while l.ancho(tm, txt) > c[2] * 0.92 { tm *= 0.92; } l.texto(u, c[0] + (c[2] - l.ancho(tm, txt)) / 2.0, c[1] + c[2] * 0.55, tm, [1.0, 0.92, 0.55, 1.0], txt); }
-            if k == 0 { let tm = c[2] * 0.24; let txt = "Manos"; l.texto(u, c[0] + (c[2] - l.ancho(tm, txt)) / 2.0, c[1] + c[2] * 0.55, tm, bl, txt); }
-        } }
+        if self.lob.zona != Some(3) {
+            // (skill «disenador-ui»: un marco de vidrio alrededor y casillas de vidrio; la elegida, del agua con su halo)
+            use adornos::kit;
+            let cs = Self::lobby_barra(wf, hf); if let (Some(a), Some(b)) = (cs.first(), cs.last()) { let m = a[2] * 0.16; kit::panel(l, u, [a[0] - m, a[1] - m, b[0] + b[2] - a[0] + m * 2.0, a[2] + m * 2.0], 0.9); }
+            for (k, c) in cs.into_iter().enumerate() {
+                let el = k == self.lob.sel; let r = [c[0], c[1], c[2], c[2]];
+                kit::tarjeta(l, u, r, if el { Some(kit::AGUA) } else { None }, 1.0);
+                let n = format!("{}", k + 1); let tn = c[2] * 0.2; kit::texto(l, u, c[0] + c[2] * 0.12, c[1] + c[2] * 0.08, tn, [1.0, 1.0, 1.0, 0.85], &n);
+                if k == 4 { let mut tm = c[2] * 0.24; let txt = "JBuddy"; while l.ancho(tm, txt) > c[2] * 0.88 { tm *= 0.92; } kit::texto(l, u, c[0] + (c[2] - l.ancho(tm, txt)) / 2.0, c[1] + c[2] * 0.55, tm, kit::c(kit::ROSA, 1.0), txt); }
+                if k == 0 { let tm = c[2] * 0.24; let txt = "Manos"; kit::texto(l, u, c[0] + (c[2] - l.ancho(tm, txt)) / 2.0, c[1] + c[2] * 0.55, tm, bl, txt); }
+            }
+        }
     }
 }
 fn lm_hash(k: i32, s: u32) -> f32 { let mut h = (k as u32).wrapping_mul(2654435761) ^ s.wrapping_mul(40503); h ^= h >> 15; h = h.wrapping_mul(2246822519); h ^= h >> 13; (h & 0xffff) as f32 / 65536.0 }

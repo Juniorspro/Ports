@@ -483,18 +483,16 @@ impl Juego {
         let a = self.jb.cerca_k.min(1.0);
         let late = 1.0 + 0.06 * (self.jb.t * 4.0).sin();
         // (el botón del centro: rosa, con brillo arriba, «Tocá» o la cruz para cerrar)
-        let rr = r * late; l.caja(u, c[0] - rr, c[1] - rr + 3.0, rr * 2.0, rr * 2.0, rr, [0.0, 0.0, 0.0, 0.3 * a]);
-        l.caja(u, c[0] - rr, c[1] - rr, rr * 2.0, rr * 2.0, rr, [0.98, 0.42, 0.66, 0.95 * a]);
-        l.caja(u, c[0] - rr * 0.7, c[1] - rr * 0.85, rr * 1.4, rr * 0.7, rr * 0.35, [1.0, 1.0, 1.0, 0.28 * a]);
+        // (skill «disenador-ui»: el disco del acento rosa con borde y filo, y las opciones como botones del kit)
+        use adornos::kit;
+        let rr = r * late; l.disco(u, c[0], c[1] + 3.0, rr, [0.0, 0.0, 0.0, 0.25 * a]); l.disco(u, c[0], c[1], rr + 1.5, kit::c([0.55, 0.16, 0.36], a));
+        l.disco(u, c[0], c[1], rr, kit::c(kit::ROSA, 0.97 * a)); l.anillo(u, c[0], c[1], rr * 0.86, [1.0, 1.0, 1.0, 0.22 * a]);
         let s = if self.jb.menu { "X" } else { "Tocá" }; let t = r * if self.jb.menu { 0.9 } else { 0.55 }; let w = l.ancho(t, s); sombra(l, u, c[0] - w / 2.0, c[1] - t * 0.55, t, [1.0, 1.0, 1.0, a], s);
         let m = self.jb.menu_k; if m < 0.02 { return; }
         for (s, ang) in self.jb_opciones() {
             let d = r * 2.6 * (0.6 + 0.4 * m); let (x, y) = (c[0] + ang.cos() * d, c[1] + ang.sin() * d);
-            let t = r * 0.5; let w = l.ancho(t, s) + r * 0.9; let h = r * 1.05;
-            l.caja(u, x - w / 2.0, y - h / 2.0 + 3.0, w, h, h / 2.0, [0.0, 0.0, 0.0, 0.3 * m]);
-            l.caja(u, x - w / 2.0, y - h / 2.0, w, h, h / 2.0, [0.1, 0.16, 0.34, 0.92 * m]);
-            l.caja(u, x - w / 2.0 + 3.0, y - h / 2.0 + 3.0, w - 6.0, h * 0.42, h * 0.3, [1.0, 1.0, 1.0, 0.12 * m]);
-            let tw = l.ancho(t, s); sombra(l, u, x - tw / 2.0, y - t * 0.55, t, [1.0, 0.95, 0.85, m], s);
+            let t = r * 0.5; let w = l.ancho(t, s) + r * 1.1; let h = r * 1.1;
+            kit::boton(l, u, [x - w / 2.0, y - h / 2.0, w, h], s, kit::Estilo::Secundario, m);
         }
     }
     /// tocar el botón o una opción

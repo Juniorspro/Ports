@@ -1,9 +1,9 @@
 {
- "codigo": 26120624,
- "version": "4.0.8",
+ "codigo": 26120710,
+ "version": "4.0.9",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99307719,
- "sha256": "7862c333e8f5b82cd5bb87a271ef896d99e47248149ac192ea0136194ec3ba56",
- "notas_es": "Vick habla en portugués con su voz de puro aire. Tu JBuddy usa el nivel y las habilidades de tu cuenta (se actualiza solo cada minuto) y pegan más en las peleas. Modo dueño: elegí cualquier JBuddy, fase y nivel.",
- "notas_en": "Vick speaks Portuguese with his airy voice. Your JBuddy uses your account level and skills (refreshes every minute) and hits harder in battles. Owner mode: pick any JBuddy, phase and level."
+ "tam": 99315911,
+ "sha256": "b7299be1830b969ddea45802f6e2d9b86abd681f4023e6050170986ccdeab8a1",
+ "notas_es": "Interfaz nueva de vidrio (Frutiger Aero): barra de casillas, carteles, peleas de JBuddys, menú del JBuddy y panel de dueño.",
+ "notas_en": "New glass UI (Frutiger Aero): hotbar, notices, JBuddy battles, JBuddy menu and owner panel."
 }
