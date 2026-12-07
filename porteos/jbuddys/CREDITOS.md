@@ -72,3 +72,6 @@ En la app están todos juntos en Ajustes → Créditos (ventana con grupos que s
 - `mundo/obj/*.glb`: adornos del lobby de JXMod (fuente, glorieta, puesto, carrusel, banco, farol, piano), hechos para JXMod con Rezona Lab.
 - `mundo/mundo.js`: el mapa (terreno, lago, muelle, bosque, casitas, molino, pasto) es procedural y propio; texturas del lobby de JXMod (`traidor/lob/tex`).
 - `ui/iconos3/puerta.png`: ícono generado con Rezona Lab.
+- `mundo/dom/*.webp`: los fondos de los dominios de las ultis (uno por JBuddy, según su lore), generados con Rezona Lab.
+- `mundo/pj/*.webp`: retratos de los personajes, dibujados con three.js desde sus GLB.
+- `mundo/casas.js` y `mundo/pelea.js`: casas, efectos, dominios y peleas hechos con código (propios).

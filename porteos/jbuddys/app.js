@@ -2542,8 +2542,9 @@ async function abrirMundoAbierto() {
   try { mod = await import('./mundo/mundo.js'); } catch (err) { console.warn('[jbuddys] mundo no disponible', err && err.message); toast('Pronto', false); return; }
   minijugando = true; cancelarModo(); cont.classList.add('enjuego'); if (Voz) Voz.parar();
   const e = entrada(), m = mascota(e.id), estR = guardarRender(); post.liberar();
-  const salvajes = MASCOTAS.filter((x) => x.id !== e.id && x.fases && x.fases[0]).sort(() => Math.random() - 0.5).slice(0, 8).map((x) => ({ nombre: x.nombre, glb: x.fases[0] }));
-  try { const w = await mod.abrirMundo({ mascota: { id: e.id, nombre: e.nombre, glb: m.fases[e.fase - 1] }, salvajes, sfx: (n) => sfx(n) }); await w.fin; }
+  const salvajes = MASCOTAS.filter((x) => x.id !== e.id && x.fases && /\.glb$/.test(x.fases[0])).sort(() => Math.random() - 0.5).slice(0, 8).map((x) => { const f = (Math.random() * 3) | 0; return { id: x.id, nombre: x.nombre, glb: x.fases[f] || x.fases[0], f }; });
+  const ganar = (bot) => { darXP(bot ? 6 : 10); const p = pagarMini(bot ? 6 : 12); cambio(); pintarHUD(); return p > 0 ? `+${p} de Plata por ganar` : '¡Ganaste la pelea!'; };
+  try { const w = await mod.abrirMundo({ mascota: { id: e.id, nombre: e.nombre, glb: m.fases[e.fase - 1], fase: e.fase, nv: nivelActual(), fu: S.habilidades.fuerza | 0, df: S.habilidades.defensa | 0 }, salvajes, ganar, sfx: (n) => sfx(n) }); await w.fin; }
   catch (err) { console.warn('[jbuddys] falló el mundo', err); toast('El mundo tuvo un problema', true); const d = document.getElementById('mundo'); if (d) d.remove(); }
   restaurarRender(estR); cont.classList.remove('enjuego'); minijugando = false;
   irTab('casa', true); encuadrar(); revisarCasa();
