@@ -539,7 +539,8 @@ function armarPet(gltf, entrada) {
 }
 function escalarPet(pet) {
   const { size, ctr, minY } = pet.raw;
-  const s = Math.min(PET_H / size.y, maxAncho / size.x);
+  // (Vick y los demás 2.5D son una persona flaca de proporciones reales al lado de chibis cabezones: van más altos para pesar igual)
+  const s = Math.min((pet.entrada && pet.entrada.sprite8 ? PET_H * 1.35 : PET_H) / size.y, maxAncho / size.x);
   pet.escala = s;
   pet.model.scale.setScalar(s);
   pet.model.position.set(-ctr.x * s, -minY * s, -ctr.z * s);
