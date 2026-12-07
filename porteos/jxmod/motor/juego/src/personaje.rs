@@ -1323,6 +1323,9 @@ impl Personaje {
     pub fn giro_base(&self, i: usize) -> Q { self.reposo.1.get(i).copied().unwrap_or([0.0, 0.0, 0.0, 1.0]) }
     /// las matrices de cada nodo en reposo desde la raíz (md.W de datosSkin: la pose del árbol, sin animar), para llevar a
     /// este esqueleto otro con otras medidas (los modelos de jugador de GMod: nativo/gmod_pm.rs)
+    /// (para exportar a GLB: personajes_prueba/examples/glb.rs) de cada piel: su nodo, la malla, los huesos de la paleta
+    /// (nodo, o -1: el de la piel), la pose de enlace (en filas) y las partes (desde, cuántos, material)
+    pub fn pieles(&self) -> Vec<(usize, i64, Vec<i32>, Vec<M4>, Vec<(u32, u32, i64)>)> { self.pieles.iter().map(|p| (p.i, p.m, p.bo.clone(), p.bp.clone(), p.partes.clone())).collect() }
     pub fn reposo_mundo(&self) -> Vec<M4> {
         let (p, r, s) = (&self.reposo.0, &self.reposo.1, &self.reposo.2); let mut w = vec![m4::id(); p.len()];
         for i in 0..p.len() { if !self.act[i] { continue; } let l = trs(p[i], r[i], s[i]); w[i] = if i == 0 || self.pa[i] < 0 { l } else { m4::mul(&w[self.pa[i] as usize], &l) }; }

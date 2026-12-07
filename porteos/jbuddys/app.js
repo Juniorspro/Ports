@@ -1493,7 +1493,7 @@ function posBurbuja() {
 const STATS = [['hambre', 'Hambre'], ['alegria', 'Alegría'], ['energia', 'Energía'], ['limpieza', 'Limpieza']];
 const TAREAS_ON = true; // pestaña Tareas: 30 misiones por día (misiones.js), algunas en Discord y en Rezona
 const TABS = [['casa', 'Casa', 'casa'], ...(TAREAS_ON ? [['tareas', 'Tareas', 'tareas']] : []), ['juegos', 'Juegos', 'juegos'], ['tienda', 'Tienda', 'tienda'], ['album', 'Álbum', 'album'], ['ajustes', 'Ajustes', 'ajustes']];
-const ACC = [['comer', 'Comer', 'comer', 'hambre'], ['minijuegos', 'Minijuegos', 'minijuegos', 'alegria'], ['bailar', 'Bailar', 'bailar', null], ['dormir', 'Dormir', 'dormir', 'energia'], ['repetir', 'Repetir', 'repetir', null]];
+const ACC = [['comer', 'Comer', 'comer', 'hambre'], ['minijuegos', 'Minijuegos', 'minijuegos', 'alegria'], ['mundo', 'Mundo', 'puerta', null], ['bailar', 'Bailar', 'bailar', null], ['dormir', 'Dormir', 'dormir', 'energia'], ['repetir', 'Repetir', 'repetir', null]];
 const SUP = [['regalo', 'Regalo', 'regalo'], ['calendario', 'Calendario', 'calendario'], ['ajustes', 'Ajustes', 'ajustes']];
 const DER = [['charla', 'Charla', 'charla'], ['mimos', 'Mimos', 'mimos'], ['banar', 'Bañar', 'banio']];
 const MON = [['plata', 'Plata', 'plata', 'Se gana en los juegos'], ['oro', 'Oro', 'oro', 'Se gana peleando en JXMod'], ['rayos', 'Rayos', 'rayo', 'Se ganan completando tareas'], ['rayos_premium', 'Rayos premium', 'rayoPremium', 'Sirven para subir habilidades']];
@@ -1514,7 +1514,7 @@ function construirUI() {
   $('#cerrar').innerHTML = ic('cruz');
   $$('#sup .sq').forEach((b) => b.addEventListener('click', () => { sfx('boton'); const k = b.dataset.ir; if (k === 'regalo') regaloRapido(); else if (k === 'calendario') irTab('regalos'); else irTab(k); }));
   $$('#derecha .rd').forEach((b) => b.addEventListener('click', () => { sfx('boton'); const d = b.dataset.d; if (d === 'banar') iniciarBano(); else if (d === 'mimos') mimosBoton(); else irTab(d); }));
-  $$('#izq .acc').forEach((b) => { if (b.dataset.a !== 'repetir') b.addEventListener('click', () => { sfx('boton'); ({ comer: alternarBandeja, minijuegos: abrirJuegos, bailar: jugar, dormir })[b.dataset.a](); }); });
+  $$('#izq .acc').forEach((b) => { if (b.dataset.a !== 'repetir') b.addEventListener('click', () => { sfx('boton'); ({ comer: alternarBandeja, minijuegos: abrirJuegos, mundo: abrirMundoAbierto, bailar: jugar, dormir })[b.dataset.a](); }); });
   $$('#barra .tab').forEach((b) => b.addEventListener('click', () => { sfx('boton'); const k = b.dataset.t; if (k === 'juegos') abrirJuegos(); else irTab(k); }));
   { // Repetir: mantener apretado y tu JBuddy repite tu voz
     const mic = $('#chatMic');
@@ -2533,6 +2533,21 @@ function restaurarRender(e) {
   canvas.style.cssText = e.css;
   if (canvas.parentNode !== e.padre && e.padre) e.padre.insertBefore(canvas, e.sig && e.sig.parentNode === e.padre ? e.sig : null);
   if ('sombraSucia' in casa) casa.sombraSucia = true;
+}
+// la puerta: el Mundo JBuddys (mundo/mundo.js): un mundo abierto con personajes de JXMod, tu JBuddy al lado y los demás online
+async function abrirMundoAbierto() {
+  if (bloqueo || minijugando || !S.mascota) return;
+  if (S.stats.dormido) { toast('Tu JBuddy está durmiendo', true); sfx('no'); return; }
+  let mod = null;
+  try { mod = await import('./mundo/mundo.js'); } catch (err) { console.warn('[jbuddys] mundo no disponible', err && err.message); toast('Pronto', false); return; }
+  minijugando = true; cancelarModo(); cont.classList.add('enjuego'); if (Voz) Voz.parar();
+  const e = entrada(), m = mascota(e.id), estR = guardarRender(); post.liberar();
+  const salvajes = MASCOTAS.filter((x) => x.id !== e.id && x.fases && x.fases[0]).sort(() => Math.random() - 0.5).slice(0, 8).map((x) => ({ nombre: x.nombre, glb: x.fases[0] }));
+  try { const w = await mod.abrirMundo({ mascota: { id: e.id, nombre: e.nombre, glb: m.fases[e.fase - 1] }, salvajes, sfx: (n) => sfx(n) }); await w.fin; }
+  catch (err) { console.warn('[jbuddys] falló el mundo', err); toast('El mundo tuvo un problema', true); const d = document.getElementById('mundo'); if (d) d.remove(); }
+  restaurarRender(estR); cont.classList.remove('enjuego'); minijugando = false;
+  irTab('casa', true); encuadrar(); revisarCasa();
+  addStat('alegria', 10); addStat('energia', -4);
 }
 async function lanzarJuego(id) {
   if (bloqueo || minijugando || !S.mascota) return;

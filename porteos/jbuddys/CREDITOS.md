@@ -68,3 +68,7 @@ En la app están todos juntos en Ajustes → Créditos (ventana con grupos que s
 - `traidor/juni/juni.glb`: el personaje del dueño, imagen → 3D con esqueleto generado con Rezona Lab desde su propia imagen (`juni/ref_juni.jpg`).
 - `traidor/juni/vk/*.webp`: fotogramas 2.5D nuevos de Vick generados con Rezona Lab (homenaje de fan al vestuario, uso personal; sin copiar la cara de nadie).
 - `traidor/juni/app_casa.jpg`: captura de la propia app JBuddys.
+- `mundo/pj/*.glb`: personajes de JXMod (malla, esqueleto y animaciones del juego horneadas por el motor de Rust con `jxmod/motor/personajes_prueba/examples/glb.rs`; texturas a WebP con `jxmod/herramientas/glb_webp.py`). Origen de cada skin: ver `jxmod/CREDITOS.md`.
+- `mundo/obj/*.glb`: adornos del lobby de JXMod (fuente, glorieta, puesto, carrusel, banco, farol, piano), hechos para JXMod con Rezona Lab.
+- `mundo/mundo.js`: el mapa (terreno, lago, muelle, bosque, casitas, molino, pasto) es procedural y propio; texturas del lobby de JXMod (`traidor/lob/tex`).
+- `ui/iconos3/puerta.png`: ícono generado con Rezona Lab.
