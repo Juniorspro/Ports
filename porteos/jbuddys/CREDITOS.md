@@ -75,3 +75,4 @@ En la app están todos juntos en Ajustes → Créditos (ventana con grupos que s
 - `mundo/dom/*.webp`: los fondos de los dominios de las ultis (uno por JBuddy, según su lore), generados con Rezona Lab.
 - `mundo/pj/*.webp`: retratos de los personajes, dibujados con three.js desde sus GLB.
 - `mundo/casas.js` y `mundo/pelea.js`: casas, efectos, dominios y peleas hechos con código (propios).
+- `traidor/mundojb.js` + `traidor/sfx_mundo.mp3`: el render «Mundo JBuddys»; efectos de sonido generados con Rezona Lab (y algunos del render de Vick); música de Kevin MacLeod («Pixelland», «Run Amok», «Hyperfun», CC BY 4.0).

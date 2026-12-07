@@ -5,7 +5,7 @@ import { Muxer, ArrayBufferTarget } from 'https://cdn.jsdelivr.net/npm/mp4-muxer
 const W = 1080, H = 1920, FPS = 30;
 const q = new URLSearchParams(location.search), G = q.get('g') || 'guion';
 // los videos que se pueden renderizar (cada uno es un guion con su canción y sus efectos)
-const VIDEOS = [['vickatrapado', 'Vick atrapado'], ['guion', 'El Traidor'], ['okay', 'Okay'], ['noches', 'Las noches del Traidor'], ['peleas', 'Peleas de JBuddys'], ['vick', 'Vick Vaciló']];
+const VIDEOS = [['mundojb', 'Mundo JBuddys'], ['vickatrapado', 'Vick atrapado'], ['guion', 'El Traidor'], ['okay', 'Okay'], ['noches', 'Las noches del Traidor'], ['peleas', 'Peleas de JBuddys'], ['vick', 'Vick Vaciló']];
 // datos de cada guion (window.INFO); «El Traidor» es el primero y no los trae
 let INFO = { titulo: 'El Traidor', dur: 46.2, cancionDesde: 0, cancionHasta: 1e9, sfx: 'sfx.mp3', aviso: 'Canción: elegí el video o audio de «My Ordinary Life x Hoodtrap»' };
 let T0 = 0, T1 = 46.2;

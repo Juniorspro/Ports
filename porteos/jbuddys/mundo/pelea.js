@@ -44,6 +44,10 @@ export const DOMINIOS = {
   vick: { t: 'El gorro mítico', pal: ['#ffd36b', '#b46bff', '#100820'], part: 1, piso: 2, imp: 'estrella', ent: 'esfera' },
 };
 const domDe = (id) => DOMINIOS[id] || DOMINIOS.vick;
+// (los fondos pintados se cargan una vez y se guardan; en la pelea se piden apenas empieza, así ya están en la ulti)
+const TEXS = {};
+export function texDom(id) { const k = DOMINIOS[id] ? id : 'vick'; if (!TEXS[k]) { TEXS[k] = new THREE.TextureLoader().load(BASE + 'dom/' + k + '.webp'); TEXS[k].colorSpace = THREE.SRGBColorSpace; TEXS[k].wrapS = THREE.MirroredRepeatWrapping; } return TEXS[k]; }
+export const precargarDominios = (ids) => Promise.all(ids.map((id) => new Promise((ok) => { const k = DOMINIOS[id] ? id : 'vick'; if (TEXS[k] && TEXS[k].image) return ok(); TEXS[k] = new THREE.TextureLoader().load(BASE + 'dom/' + k + '.webp', () => ok(), undefined, () => ok()); TEXS[k].colorSpace = THREE.SRGBColorSpace; TEXS[k].wrapS = THREE.MirroredRepeatWrapping; })));
 
 // ---------- el atlas de las partículas (8 dibujos hechos con código) ----------
 function atlas() {
@@ -62,7 +66,7 @@ function atlas() {
 }
 
 // ---------- partículas en la GPU (un solo dibujo para todas) ----------
-class Chispas {
+export class Chispas {
   constructor(esc3, N = 900) {
     this.N = N; this.i = 0;
     const g = new THREE.BufferGeometry();
@@ -136,6 +140,42 @@ function forma(nombre, c1, c2) {
 }
 
 // ---------- la pelea ----------
+// el dominio de un JBuddy (cielo pintado y piso), armado en `c` (se usa en la ulti y en la galería del render)
+export function escenaDominio(id, c = new V3()) {
+  const dm = domDe(id), pal = dm.pal.map((x) => new THREE.Color(x));
+
+    const tx = texDom(id);
+    const grupo = new THREE.Group();
+    const cielo = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: { tx: { value: tx }, c0: { value: pal[2] }, c1: { value: pal[0] }, t: { value: 0 }, giro: { value: id === 'gato_oiia' ? 1 : 0 }, u0: { value: 0 } },
+      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: `uniform sampler2D tx; uniform vec3 c0, c1; uniform float t, giro, u0; varying vec3 vD;
+        void main(){ float u = atan(vD.x, vD.z) / 3.14159 + u0 + t * (0.006 + giro * 0.05); float v = (vD.y + 0.22) / 0.95;
+          vec3 c = texture2D(tx, vec2(u, clamp(v, 0.01, 0.99))).rgb;
+          c = mix(c, c0, smoothstep(0.95, 1.25, v)); c = mix(c, c0 * 0.6 + c1 * 0.08, smoothstep(0.05, -0.2, v));
+          gl_FragColor = vec4(c, 1.0);
+          #include <colorspace_fragment>
+        }` }));
+    cielo.renderOrder = -1;
+    const piso = new THREE.Mesh(new THREE.CircleGeometry(40, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
+      uniforms: { c0: { value: pal[2] }, c1: { value: pal[0] }, c2: { value: pal[1] }, t: { value: 0 }, tipo: { value: dm.piso } },
+      vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: `uniform vec3 c0, c1, c2; uniform float t, tipo; varying vec2 vP;
+        void main(){ float r = length(vP), a = 0.0; vec3 c = c0 * 0.9;
+          if (tipo < 0.5) { vec2 g = abs(fract(vP * 0.5 - vec2(0.0, t * 0.4)) - 0.5); a = smoothstep(0.47, 0.5, max(g.x, g.y)); c += c1 * a * 0.7 * (1.0 - smoothstep(6.0, 30.0, r)); }
+          else if (tipo < 1.5) { vec2 q = vP * 0.7; vec2 h = abs(fract(q + vec2(q.y * 0.5, 0.0)) - 0.5); a = smoothstep(0.42, 0.5, max(h.x, h.y)); c += mix(c1, c2, 0.5 + 0.5 * sin(r * 0.6 - t * 2.0)) * a * 0.55 + c1 * 0.08; }
+          else if (tipo < 2.5) { a = 0.5 + 0.5 * sin(r * 2.2 - t * 4.0); c = mix(c0, mix(c1, c2, 0.5), a * 0.55) + c2 * smoothstep(0.92, 1.0, a) * 0.6; }
+          else if (tipo < 3.5) { vec2 q = floor(vP * 0.8); a = mod(q.x + q.y, 2.0); c = mix(c1 * 0.75, c2 * 0.8, a); }
+          else { a = step(0.5, fract(vP.x * 0.18)); c = mix(vec3(0.16,0.5,0.2), vec3(0.22,0.62,0.26), a) + vec3(1.0) * smoothstep(0.96, 1.0, sin(r * 0.5) * 0.5 + 0.5) * 0.4; }
+          float borde = 1.0 - smoothstep(24.0, 40.0, r);
+          gl_FragColor = vec4(c, borde);
+          #include <colorspace_fragment>
+        }` }));
+    piso.position.copy(c); piso.position.y += 0.03;
+    grupo.add(cielo, piso); cielo.position.copy(c);
+    return { grupo, cielo, piso };
+}
+
 export class Pelea {
   // o: { D (movs.json), esc3, cam, ren, dom (raíz del HUD), sfx, aviso, red: { publicar(k, d) } | null, rivalId, bot,
   //      yo: { info, jb, ent, nombre }, rival: { info, jb, ent, nombre }, arena: { centro, eje: [x, z] (hacia mí), empiezoYo },
@@ -147,7 +187,7 @@ export class Pelea {
       movs: movsDe(this.D, x.info.id, x.info.f | 0), dom: domDe(x.info.id), golpe: 0, k0: x.jb ? x.jb.cuerpo.scale.x : 1 });
     this.a = lu(o.yo, true); this.b = lu(o.rival, false);
     this.centro = o.arena.centro.clone(); const e = new V3(o.arena.eje[0], 0, o.arena.eje[1]); if (e.lengthSq() < 1e-6) e.set(0, 0, 1); this.eje = e.normalize();
-    this.turno = !!o.arena.empiezoYo; this.tTurno = T_TURNO;
+    this.turno = !!o.arena.empiezoYo; this.tTurno = T_TURNO; texDom(o.yo.info.id); texDom(o.rival.info.id);
     this.chispas = new Chispas(this.esc3); this.tBrillo = texBrillo();
     this.luz = new THREE.PointLight('#ffffff', 0, 14, 2); this.esc3.add(this.luz);
     for (const l of [this.a, this.b]) if (l.jb) { l.jb.cuerpo.scale.setScalar(l.k0 * ESC_JB); }
@@ -156,6 +196,7 @@ export class Pelea {
       vertexShader: 'varying vec3 vN, vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
       fragmentShader: 'uniform vec3 c; uniform float t; varying vec3 vN, vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.5); gl_FragColor = vec4(c * (0.25 + 1.6 * f) * (0.85 + 0.15 * sin(t * 4.0)), 0.15 + 0.85 * f); }' }));
       m.visible = false; this.esc3.add(m); return m; });
+    this.agenda = []; this.fl = { c: '#ffffff', a: 0 }; this.bandasOn = false; this.bandasK = 0; this.gl = 0; this.tit = null;
     this.ui(); this.colocar(0); this.intro = true; this.titulo('¡A pelear!', `${this.a.info.n} contra ${this.b.info.n}`, '#ffffff', 2.2);
     this.son('nivel');
   }
@@ -187,9 +228,10 @@ export class Pelea {
     tu.textContent = this.fin ? '' : this.intro ? '' : this.g ? '' : this.turno ? `Tu turno · ${Math.ceil(this.tTurno)}` : `Turno de ${this.b.info.n}`;
     tu.classList.toggle('on', !!tu.textContent);
   }
-  titulo(t, sub, color, dur = 1.6, grande = false) { const e = this.d.querySelector('.pb-tit'); e.querySelector('b').textContent = t; e.querySelector('span').textContent = sub; e.style.setProperty('--c', color); e.style.setProperty('--d', dur + 's'); e.querySelector('span').style.display = sub ? '' : 'none'; e.classList.toggle('grande', grande); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(this._tt); this._tt = setTimeout(() => e.classList.remove('on'), dur * 1000); }
-  flash(color = '#fff', a = 0.8) { const f = this.d.querySelector('.pb-flash'); f.style.background = color; f.style.transition = 'none'; f.style.opacity = a; void f.offsetWidth; f.style.transition = 'opacity .35s'; f.style.opacity = 0; }
-  bandas(on) { this.d.querySelector('.pb-bandas').classList.toggle('on', on); }
+  luego(s, f) { this.agenda.push([this.t + s, f]); }
+  titulo(t, sub, color, dur = 1.6, grande = false) { this.tit = { t, sub, color, t0: this.t, dur, grande }; const e = this.d.querySelector('.pb-tit'); e.querySelector('b').textContent = t; e.querySelector('span').textContent = sub; e.style.setProperty('--c', color); e.style.setProperty('--d', dur + 's'); e.querySelector('span').style.display = sub ? '' : 'none'; e.classList.toggle('grande', grande); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(this._tt); this._tt = setTimeout(() => e.classList.remove('on'), dur * 1000); }
+  flash(color = '#fff', a = 0.8) { this.fl = { c: color, a }; const f = this.d.querySelector('.pb-flash'); f.style.background = color; f.style.transition = 'none'; f.style.opacity = a; void f.offsetWidth; f.style.transition = 'opacity .35s'; f.style.opacity = 0; }
+  bandas(on) { this.bandasOn = on; this.d.querySelector('.pb-bandas').classList.toggle('on', on); }
   numero(p, txt, color, grande = false) { const n = document.createElement('div'); n.className = 'pb-num' + (grande ? ' gr' : ''); n.textContent = txt; n.style.color = color; this.d.querySelector('.pb-nums').appendChild(n); this.nums.push({ el: n, p: p.clone(), t: 0 }); }
   son(n) { try { this.o.sfx && this.o.sfx(n); } catch { /* sin sonido */ } }
 
@@ -245,7 +287,7 @@ export class Pelea {
 
   // ---------- dónde está cada uno ----------
   pj(l) { const s = l.mio ? 1 : -1; const p = this.centro.clone().addScaledVector(this.eje, s * LEJOS_JB); p.y = this.o.altura(p.x, p.z); return p; }
-  entP(l) { const s = l.mio ? 1 : -1; const p = this.centro.clone().addScaledVector(this.eje, s * LEJOS_ENT); const r = new V3(-this.eje.z, 0, this.eje.x); p.addScaledVector(r, s * 0.7); p.y = this.o.altura(p.x, p.z); return p; }
+  entP(l) { const s = l.mio ? 1 : -1; const p = this.centro.clone().addScaledVector(this.eje, s * LEJOS_ENT); const r = new V3(-this.eje.z, 0, this.eje.x); p.addScaledVector(r, -s * 1.25); p.y = this.o.altura(p.x, p.z); return p; }
   alto(l) { return (l.jb ? l.jb.alto : 0.8) * ESC_JB; }
   colocar(dt) {
     for (const l of [this.a, this.b]) {
@@ -260,13 +302,15 @@ export class Pelea {
   jbAnim(j, n, vez = false) {
     const a = j.acc[n]; if (!a) return; if (j.clip && j.acc[j.clip] && j.clip !== n) j.acc[j.clip].fadeOut(0.12);
     a.reset(); a.setLoop(vez ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); a.clampWhenFinished = vez; a.timeScale = vez ? 1.35 : 1; a.fadeIn(0.12).play(); j.clip = n;
-    if (vez) { clearTimeout(j._vuelve); j._vuelve = setTimeout(() => { if (j.clip === n && !this.fin) this.jbAnim(j, j.acc.hablar ? 'hablar' : 'correr'); }, 1500); }
+    if (vez) { const yo = (j._vez = (j._vez || 0) + 1); this.luego(1.5, () => { if (j._vez === yo && j.clip === n && !this.fin) this.jbAnim(j, j.acc.hablar ? 'hablar' : 'correr'); }); }
   }
 
   // ---------- cada cuadro ----------
   paso(dt) {
     if (this.cerrado) return;
     this.t += dt;
+    for (let k = this.agenda.length - 1; k >= 0; k--) if (this.agenda[k][0] <= this.t) { const f = this.agenda[k][1]; this.agenda.splice(k, 1); try { f(); } catch { /* nada */ } }
+    this.fl.a *= Math.exp(-dt * 7); this.bandasK += ((this.bandasOn ? 1 : 0) - this.bandasK) * Math.min(1, dt * 7);
     let dtl = dt; if (this.pausa > 0) { this.pausa -= dt; dtl = 0; }
     if (this.intro && this.t > T_INTRO) { this.intro = false; for (const l of [this.a, this.b]) if (l.jb) this.jbAnim(l.jb, l.jb.acc.hablar ? 'hablar' : 'correr'); }
     if (this.g) this.golpePaso(dtl);
@@ -286,7 +330,9 @@ export class Pelea {
     if (this.dominio) this.dominioPaso(dt);
     if (this.quiebre) this.quiebrePaso(dt);
     this.marco = Math.max(0, this.marco - dt);
-    this.ren.domElement.style.filter = this.marco > 0 ? ((this.marco * 14 | 0) % 2 ? 'grayscale(1) contrast(6) invert(1)' : 'grayscale(1) contrast(6)') : '';
+    this.gl = Math.max(0, this.gl - dt);
+    this.filtro = this.marco > 0 ? ((this.marco * 14 | 0) % 2 ? 'grayscale(1) contrast(6) invert(1)' : 'grayscale(1) contrast(6)') : this.gl > 0 ? `hue-rotate(${(Math.random() * 360) | 0}deg) saturate(3)` : '';
+    if (!this.o.render) { const c = this.ren.domElement; c.style.filter = this.filtro; c.style.transform = this.gl > 0 ? `translate(${((Math.random() - 0.5) * 14) | 0}px,${((Math.random() - 0.5) * 6) | 0}px)` : ''; }
     this.temblor = Math.max(0, this.temblor - dt * 3.5);
     this.camara(dt);
     // números
@@ -299,7 +345,7 @@ export class Pelea {
   camara(dt) {
     const e = this.eje, r = new V3(-e.z, 0, e.x), c = this.centro.clone(), g = this.g, apa = this.ren.domElement.clientWidth > this.ren.domElement.clientHeight;
     let pos, mira;
-    const general = () => { pos = c.clone().addScaledVector(e, apa ? 6.4 : 7.6).addScaledVector(r, apa ? 2.6 : 1.6); pos.y = c.y + (apa ? 2.4 : 3.0); mira = c.clone(); mira.y += 0.9; };
+    const general = () => { pos = c.clone().addScaledVector(e, apa ? 6.4 : 8.2).addScaledVector(r, apa ? 2.6 : 2.2); pos.y = c.y + (apa ? 2.4 : 3.2); mira = c.clone(); mira.y += 0.8; };
     if (this.intro) { const k = eio(this.t / T_INTRO), a = lerp(-1.3, 0.25, k); pos = c.clone().addScaledVector(e, Math.cos(a) * lerp(5, 7.4, k)).addScaledVector(r, Math.sin(a) * lerp(5, 7.4, k)); pos.y = c.y + lerp(1.2, 2.9, k); mira = c.clone(); mira.y += 0.8; }
     else if (g && g.ulti) {
       const at = this.pj(g.at), de = this.pj(g.de), s = g.at.mio ? 1 : -1, t = g.t;
@@ -369,10 +415,10 @@ export class Pelea {
         break; }
       case 'Lluvia': {
         for (let j = 0; j < 40 * k; j++) { const d = (Math.random() * 0.8) * viaje, p = pd.clone().add(new V3((Math.random() - 0.5) * 3, 6 + Math.random() * 3, (Math.random() - 0.5) * 3));
-          setTimeout(() => { if (!this.cerrado) this.chispas.soltar(p, new V3(0, -9, 0), j % 2 ? c1 : c2, { cel: m.p === 'Estrella' ? 1 : m.p === 'Corazon' ? 3 : m.p === 'Billete' ? 7 : m.p === 'Nota' ? 4 : 0, tam: 0.35, dur: 0.8, vg: 3 }); }, d * 1000); }
+          this.luego(d, () => { this.chispas.soltar(p, new V3(0, -9, 0), j % 2 ? c1 : c2, { cel: m.p === 'Estrella' ? 1 : m.p === 'Corazon' ? 3 : m.p === 'Billete' ? 7 : m.p === 'Nota' ? 4 : 0, tam: 0.35, dur: 0.8, vg: 3 }); }); }
         break; }
       case 'Onda': case 'Grito': {
-        for (let j = 0; j < 4; j++) setTimeout(() => { if (this.cerrado) return; if (m.v === 'Onda') this.aro(new V3(pa.x, this.pj(g.at).y + 0.05, pa.z), j % 2 ? c2 : c1, largo + 1.5, viaje); else this.aro(pa.clone(), j % 2 ? c2 : c1, 2.2 * k, viaje, dir); }, j * 110);
+        for (let j = 0; j < 4; j++) this.luego(j * 0.11, () => { if (m.v === 'Onda') this.aro(new V3(pa.x, this.pj(g.at).y + 0.05, pa.z), j % 2 ? c2 : c1, largo + 1.5, viaje); else this.aro(pa.clone(), j % 2 ? c2 : c1, 2.2 * k, viaje, dir); });
         break; }
       case 'Escudo': case 'Curar': {
         const p = this.pj(g.at); for (let j = 0; j < 40; j++) this.chispas.soltar(p.clone().add(new V3((Math.random() - 0.5) * 1.6, Math.random() * 0.4, (Math.random() - 0.5) * 1.6)), new V3(0, 1.5 + Math.random() * 2, 0), m.v === 'Curar' ? (j % 2 ? '#6bff8a' : '#ffffff') : (j % 2 ? '#7fd8ff' : '#ffffff'), { cel: m.v === 'Curar' ? 3 : 1, tam: 0.22, dur: 1.4, fr: 0.5 });
@@ -380,7 +426,7 @@ export class Pelea {
         // (y además un toque al otro)
         this.orbe(pa, pd, c1, viaje, k * 0.6, m.p); break; }
       case 'Vortice': {
-        const p0 = pd.clone(); p0.y -= 0.4; for (let j = 0; j < 60 * k; j++) { const d = Math.random() * viaje; setTimeout(() => { if (this.cerrado) return; const a = Math.random() * 6.28, r = 1.6; this.chispas.soltar(p0.clone().add(new V3(Math.cos(a) * r, Math.random() * 2.5, Math.sin(a) * r)), new V3(-Math.sin(a) * 6 - Math.cos(a) * 2.5, 0.8, Math.cos(a) * 6 - Math.sin(a) * 2.5), j % 2 ? c1 : c2, { cel: 0, tam: 0.3, dur: 0.6, fr: 1 }); }, d * 1000); }
+        const p0 = pd.clone(); p0.y -= 0.4; for (let j = 0; j < 60 * k; j++) { const d = Math.random() * viaje; this.luego(d, () => { const a = Math.random() * 6.28, r = 1.6; this.chispas.soltar(p0.clone().add(new V3(Math.cos(a) * r, Math.random() * 2.5, Math.sin(a) * r)), new V3(-Math.sin(a) * 6 - Math.cos(a) * 2.5, 0.8, Math.cos(a) * 6 - Math.sin(a) * 2.5), j % 2 ? c1 : c2, { cel: 0, tam: 0.3, dur: 0.6, fr: 1 }); }); }
         break; }
       case 'Portal': {
         const pr = new THREE.Mesh(new THREE.TorusGeometry(1, 0.08, 10, 48), sumar(c1)); pr.position.copy(pd).add(new V3(0, 1.6, 0)); pr.rotation.x = Math.PI / 2;
@@ -405,12 +451,12 @@ export class Pelea {
     de.golpe = 1; this.numero(pd.clone().add(new V3(0, 0.4, 0)), String(Math.round(g.d)), g.cr ? '#ffd23a' : '#ffffff', g.ulti || g.cr);
     if (g.cr && !g.ulti) this.titulo('¡Crítico!', '', '#ffd23a', 0.9);
     const piso = this.pj(de); piso.y += 0.06;
-    this.luz.position.copy(pd); this.luz.color.set(c1); this.luz.intensity = g.ulti ? 60 : g.i === 2 ? 30 : 16;
-    this.destello(pd, c1, g.ulti ? 7 : g.i === 2 ? 4 : 2.4, g.ulti ? 0.9 : 0.5); this.destello(pd, '#ffffff', g.ulti ? 3.5 : 1.6, 0.3);
+    this.luz.position.copy(pd); this.luz.color.set(c1); this.luz.intensity = g.ulti ? 34 : g.i === 2 ? 22 : 14;
+    this.destello(pd, c1, g.ulti ? 5 : g.i === 2 ? 3.4 : 2.2, g.ulti ? 0.9 : 0.5); this.destello(pd, '#ffffff', g.ulti ? 2.4 : 1.3, 0.3);
     this.estallido(pd, c1, c2, g.ulti ? 120 : g.i === 2 ? 60 : 32, g.ulti ? 11 : 6, g.ulti ? g.dom.part : 1);
     this.aro(piso, c1, g.ulti ? 9 : 3.2, g.ulti ? 1.1 : 0.55);
     if (g.ulti) {
-      const dm = g.dom; this.pausa = 0.26; this.marco = 0.32; this.temblor = 3.4; this.flash(dm.pal[1], 0.9); this.son('nivel');
+      const dm = g.dom; this.pausa = 0.26; this.marco = 0.32; this.temblor = 3.4; this.flash(dm.pal[1], 0.6); this.son('nivel');
       // (el impacto propio de cada dominio)
       if (dm.imp === 'estrella' || dm.imp === 'corazon' || dm.imp === 'cuadrado') { const cel = dm.imp === 'estrella' ? 1 : dm.imp === 'corazon' ? 3 : 5; for (let k = 0; k < 14; k++) { const a = k / 14 * 6.28; this.chispas.soltar(pd, new V3(Math.cos(a) * 9, Math.sin(a) * 9 * 0.6 + 2, Math.sin(a) * 4), k % 2 ? dm.pal[0] : dm.pal[1], { cel, tam: 1.1, tam1: 0.2, dur: 1.1, fr: 2.2 }); } this.aro(piso, dm.pal[1], 13, 1.4); }
       else if (dm.imp === 'glitch') { this.glitch(0.7); this.aro(piso, dm.pal[0], 12, 1.0); this.aro(piso, dm.pal[1], 9, 0.9); }
@@ -420,45 +466,17 @@ export class Pelea {
     else { this.pausa = 0.08; this.temblor = 0.9; this.son('boton'); }
     if (g.at.mio && this.a.ent) this.o.animEnt(this.a.ent, g.ulti ? 'victoria' : 'aplaudir');
   }
-  glitch(dur) { const c = this.ren.domElement; let n = 0; const id = setInterval(() => { n++; c.style.transform = `translate(${(Math.random() - 0.5) * 14}px,${(Math.random() - 0.5) * 6}px)`; c.style.filter = `hue-rotate(${Math.random() * 360}deg) saturate(3)`; if (n > dur * 30) { clearInterval(id); c.style.transform = ''; c.style.filter = ''; } }, 33); }
+  glitch(dur) { this.gl = Math.max(this.gl, dur); }
 
   // ---------- el dominio ----------
   entrarDominio(g) {
     const dm = g.dom, id = g.at.info.id, c = this.centro.clone(), pal = dm.pal.map((x) => new THREE.Color(x));
-    const tx = new THREE.TextureLoader().load(BASE + 'dom/' + (DOMINIOS[id] ? id : 'vick') + '.webp'); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = THREE.MirroredRepeatWrapping;
-    const grupo = new THREE.Group();
-    const cielo = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { tx: { value: tx }, c0: { value: pal[2] }, c1: { value: pal[0] }, t: { value: 0 }, giro: { value: id === 'gato_oiia' ? 1 : 0 }, u0: { value: 0 } },
-      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform sampler2D tx; uniform vec3 c0, c1; uniform float t, giro, u0; varying vec3 vD;
-        void main(){ float u = atan(vD.x, vD.z) / 3.14159 + u0 + t * (0.006 + giro * 0.05); float v = (vD.y + 0.22) / 0.95;
-          vec3 c = texture2D(tx, vec2(u, clamp(v, 0.01, 0.99))).rgb;
-          c = mix(c, c0, smoothstep(0.95, 1.25, v)); c = mix(c, c0 * 0.6 + c1 * 0.08, smoothstep(0.05, -0.2, v));
-          gl_FragColor = vec4(c, 1.0);
-          #include <colorspace_fragment>
-        }` }));
-    cielo.renderOrder = -1;
-    { // (el centro del cuadro pintado queda de frente a la toma abierta del dominio)
-      const s = g.at.mio ? 1 : -1, r = new V3(-this.eje.z, 0, this.eje.x).multiplyScalar(-s); cielo.material.uniforms.u0.value = 0.5 - Math.atan2(r.x, r.z) / Math.PI; }
-    const piso = new THREE.Mesh(new THREE.CircleGeometry(40, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
-      uniforms: { c0: { value: pal[2] }, c1: { value: pal[0] }, c2: { value: pal[1] }, t: { value: 0 }, tipo: { value: dm.piso } },
-      vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform vec3 c0, c1, c2; uniform float t, tipo; varying vec2 vP;
-        void main(){ float r = length(vP), a = 0.0; vec3 c = c0 * 0.9;
-          if (tipo < 0.5) { vec2 g = abs(fract(vP * 0.5 - vec2(0.0, t * 0.4)) - 0.5); a = smoothstep(0.47, 0.5, max(g.x, g.y)); c += c1 * a * 0.7 * (1.0 - smoothstep(6.0, 30.0, r)); }
-          else if (tipo < 1.5) { vec2 q = vP * 0.7; vec2 h = abs(fract(q + vec2(q.y * 0.5, 0.0)) - 0.5); a = smoothstep(0.42, 0.5, max(h.x, h.y)); c += mix(c1, c2, 0.5 + 0.5 * sin(r * 0.6 - t * 2.0)) * a * 0.55 + c1 * 0.08; }
-          else if (tipo < 2.5) { a = 0.5 + 0.5 * sin(r * 2.2 - t * 4.0); c = mix(c0, mix(c1, c2, 0.5), a * 0.55) + c2 * smoothstep(0.92, 1.0, a) * 0.6; }
-          else if (tipo < 3.5) { vec2 q = floor(vP * 0.8); a = mod(q.x + q.y, 2.0); c = mix(c1 * 0.75, c2 * 0.8, a); }
-          else { a = step(0.5, fract(vP.x * 0.18)); c = mix(vec3(0.16,0.5,0.2), vec3(0.22,0.62,0.26), a) + vec3(1.0) * smoothstep(0.96, 1.0, sin(r * 0.5) * 0.5 + 0.5) * 0.4; }
-          float borde = 1.0 - smoothstep(24.0, 40.0, r);
-          gl_FragColor = vec4(c, borde);
-          #include <colorspace_fragment>
-        }` }));
-    piso.position.copy(c); piso.position.y += 0.03;
-    grupo.add(cielo, piso); grupo.position.set(0, 0, 0); cielo.position.copy(c);
+    const { grupo, cielo, piso } = escenaDominio(DOMINIOS[id] ? id : 'vick', c);
+    { const s = g.at.mio ? 1 : -1, r = new V3(-this.eje.z, 0, this.eje.x).multiplyScalar(-s); cielo.material.uniforms.u0.value = 0.5 - Math.atan2(r.x, r.z) / Math.PI; }
+
     this.dominio = { grupo, cielo, piso, g, t: 0, on: false, dm };
     if (dm.ent === 'quiebre') { this.empezarQuiebre(() => this.mostrarDominio()); this.son('no'); }
-    else if (dm.ent === 'glitch') { this.glitch(0.45); setTimeout(() => this.mostrarDominio(), 420); }
+    else if (dm.ent === 'glitch') { this.glitch(0.45); this.luego(0.42, () => this.mostrarDominio()); }
     else {
       // (la esfera que se expande desde el que tira la ulti)
       const esf = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -479,7 +497,7 @@ export class Pelea {
   dominioPaso(dt) { const d = this.dominio; d.t += dt; d.cielo.material.uniforms.t.value = d.t; d.piso.material.uniforms.t.value = d.t; d.grupo.children.forEach(() => {}); }
   salirDominio(ya) {
     const d = this.dominio; if (!d) return;
-    const fuera = () => { if (!d.on) { this.dominio = null; return; } this.esc3.remove(d.grupo); if (d.restaurar) d.restaurar(); this.esc3.fog = d.fog; d.cielo.material.uniforms.tx.value.dispose(); this.dominio = null; };
+    const fuera = () => { if (!d.on) { this.dominio = null; return; } this.esc3.remove(d.grupo); if (d.restaurar) d.restaurar(); this.esc3.fog = d.fog; this.dominio = null; };
     if (ya) { fuera(); return; }
     if (d.dm.ent === 'quiebre') this.empezarQuiebre(fuera); else { this.flash('#ffffff', 0.9); fuera(); }
   }

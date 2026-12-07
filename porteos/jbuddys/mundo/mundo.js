@@ -436,7 +436,8 @@ export async function abrirMundo(o) {
     <div class="m-aviso m-v"></div>
     <div class="m-hoja m-v"><h3>Tu personaje</h3><p>Personajes de JXMod con sus animaciones</p><div class="m-lista"></div></div>
     <div class="m-carga"><div>Entrando al Mundo JBuddys<div class="m-barra"><i></i></div><p>Un mundo abierto con personajes de JXMod</p></div></div>`;
-  document.body.appendChild(dom);
+  const R = o.render || null; // (render: el mundo sin interfaz, 1080×1920, con la cámara y los controles del guion)
+  if (!R) document.body.appendChild(dom);
   const $ = (s) => dom.querySelector(s), canvas = $('canvas');
   const sfx = (n) => { try { o.sfx && o.sfx(n); } catch { /* sin sonido */ } };
   const aviso = (t, ms = 2600) => { const a = $('.m-aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), ms); };
@@ -445,11 +446,11 @@ export async function abrirMundo(o) {
   let resolver; const fin = new Promise((ok) => { resolver = ok; });
 
   // ---------- el giro: la pantalla del celu puede estar trabada en vertical; con el sensor se gira el mundo igual ----------
-  let girado = 0; const VW = () => (girado ? innerHeight : innerWidth), VH = () => (girado ? innerWidth : innerHeight);
+  let girado = 0; const VW = () => (R ? R.w : girado ? innerHeight : innerWidth), VH = () => (R ? R.h : girado ? innerWidth : innerHeight);
   const pt = (t) => { const x = t.clientX, y = t.clientY; return girado > 0 ? [y, innerWidth - x] : girado < 0 ? [innerHeight - y, x] : [x, y]; };
 
   const ren = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  ren.setPixelRatio(Math.min(1.6, devicePixelRatio || 1)); ren.outputColorSpace = THREE.SRGBColorSpace; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0;
+  ren.setPixelRatio(R ? 1 : Math.min(1.6, devicePixelRatio || 1)); ren.outputColorSpace = THREE.SRGBColorSpace; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.0;
   ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
   const esc3 = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, 0.05, 2000);
   const sd = new V3(0.55, 0.42, -0.4).normalize();
@@ -490,7 +491,7 @@ export async function abrirMundo(o) {
   const D = await fetch(BASE + 'movs.json').then((r) => r.json()).catch(() => null); prog();
 
   // ---------- yo ----------
-  let skin = guardado('jb_mundo_pj', 'Hero'); if (!PERSONAJES.some((p) => p[0] === skin)) skin = 'Hero';
+  let skin = o.skin || guardado('jb_mundo_pj', 'Hero'); if (!PERSONAJES.some((p) => p[0] === skin)) skin = 'Hero';
   let av = await personaje(skin); prog(); esc3.add(av.raiz);
   const yo = { pos: new V3(0, ALDEA_Y, 21), vel: new V3(), yaw: Math.PI, suelo: true, desl: 0, deslK: 0, deslCd: 0, agachado: false, aterrizo: 0, gesto: null };
   yo.pos.y = altura(yo.pos.x, yo.pos.z);
@@ -512,12 +513,13 @@ export async function abrirMundo(o) {
   function cartel(tag, clase, nom) { const d = document.createElement('div'); d.className = 'm-cartel'; d.innerHTML = `${tag ? `<span class="${clase}">${esc(tag)}</span>` : ''}<b>${esc(nom)}</b>`; capa.appendChild(d); return d; }
   let nombre = guardado('jb_mundo_nombre', '');
   const miCartel = cartel('RezonaUser', '', nombre || 'Vos'), cartelMio = mio ? cartel('JBuddy', 'jb', M.nombre || 'Tu JBuddy') : null;
-  const salvajes = []; semilla = 1234;
+  const salvajes = [], cargasSalv = []; semilla = 1234;
   for (const s of (o.salvajes || []).slice(0, 10)) {
     let x = 0, z = 0; for (let k = 0; k < 40; k++) { const a = azar() * Math.PI * 2, r = 55 + azar() * 120; x = Math.sin(a) * r; z = Math.cos(a) * r; if (altura(x, z) > 1.5) break; }
     const nv = 1 + ((azar() * 14) | 0) + (s.f | 0) * 6;
+    if (s.pos) { x = s.pos[0]; z = s.pos[1]; }
     const j = { info: { id: s.id, n: s.nombre, f: s.f | 0, nv, fu: nv * 2, df: nv * 2, a: s.glb }, nombre: s.nombre, pos: new V3(x, altura(x, z), z), casa: new V3(x, 0, z), meta: null, espera: azar() * 3, yaw: azar() * 6, av: null, cartel: cartel('Salvaje · Nv ' + nv, 'salv', s.nombre) };
-    salvajes.push(j); jbuddy(s.glb, 0.7).then((a) => { if (cerrado) return; j.av = a; esc3.add(a.raiz); }).catch(() => {});
+    salvajes.push(j); cargasSalv.push(jbuddy(s.glb, 0.7).then((a) => { if (cerrado) return; j.av = a; esc3.add(a.raiz); }).catch(() => {}));
   }
 
   // ---------- controles ----------
@@ -565,6 +567,7 @@ export async function abrirMundo(o) {
     catch { aviso('No se pudo cargar ese personaje'); }
   });
   function medir() {
+    if (R) { ren.setSize(R.w, R.h, false); cam.aspect = R.w / R.h; cam.fov = 68; cam.updateProjectionMatrix(); return; }
     if (innerWidth > innerHeight) girado = 0;
     const W = innerWidth, H = innerHeight, w = VW(), h = VH();
     if (girado) Object.assign(dom.style, { inset: 'auto', left: '0px', top: '0px', width: w + 'px', height: h + 'px', transformOrigin: '0 0', transform: girado > 0 ? `translate(${W}px,0) rotate(90deg)` : `translate(0,${H}px) rotate(-90deg)` });
@@ -630,7 +633,7 @@ export async function abrirMundo(o) {
     if (p.distanceTo(r.pos) > 20) r.pos.copy(p); r.meta = p; r.yawM = +d.y || 0; r.anim = typeof d.a === 'string' ? d.a : 'quieto'; r.k = +d.k || 1; r.t = performance.now(); r.enPelea = !!d.pe;
     if (nom !== r.nombre) { r.nombre = nom; r.cartel.querySelector('b').textContent = nom; }
   }
-  if (navigator.onLine !== false) { try { red = new Mqtt(BROKER, 'jbm_' + yoId, { alMensaje, alConectar: () => { red.suscribir(SALA + '/e'); red.suscribir(SALA + '/a'); } }); } catch { red = null; } }
+  if (!R && navigator.onLine !== false) { try { red = new Mqtt(BROKER, 'jbm_' + yoId, { alMensaje, alConectar: () => { red.suscribir(SALA + '/e'); red.suscribir(SALA + '/a'); } }); } catch { red = null; } }
   limpieza.push(() => { try { red && red.cerrar(); } catch { /* ya cerrado */ } });
   function publicar(t) {
     if (!red || !red.vivo || !nombre) return;
@@ -673,7 +676,7 @@ export async function abrirMundo(o) {
     if (!arena) { const e0 = new V3(yo.pos.x - r.pos.x, 0, yo.pos.z - r.pos.z); if (e0.lengthSq() < 0.01) e0.set(1, 0, 0); e0.normalize(); const c = yo.pos.clone().add(r.pos).multiplyScalar(0.5); c.y = altura(c.x, c.z); arena = { centro: c, eje: [e0.x, e0.z], empiezoYo: true }; }
     dom.classList.add('peleando'); arco.classList.remove('on'); hoja.classList.remove('on'); pal.id = null; pal.x = pal.y = 0; pz.classList.remove('on'); btnRetar.hidden = true;
     if (fp) cambiarCam(); const restaurarVeg = despejar(arena.centro, 16); yo.gesto = null; yo.desl = 0; yo.agachado = false; poner(av, 'quieto');
-    pelea = new Pelea({ D, esc3, cam, ren, dom, sfx, aviso, red: bot ? null : { publicar: enviar }, rivalId: r.id || 'bot', bot, altura, esconder, animEnt: (a, n) => poner(a, n),
+    pelea = new Pelea({ D, esc3, cam, ren, dom, sfx, aviso, render: !!R, red: bot ? null : { publicar: enviar }, rivalId: r.id || 'bot', bot, altura, esconder, animEnt: (a, n) => poner(a, n),
       yo: { info: miInfo(), jb: mio, ent: av, nombre: nombre || 'Vos' }, rival: { info: bot ? r.info : { ...(info || r.jbInfo || {}), a: r.jbRuta }, jb: rivalJb, ent: bot ? null : r.av, nombre: bot ? 'Salvaje' : r.nombre }, arena,
       alFin: (gane) => { restaurarVeg(); pelea = null; dom.classList.remove('peleando'); yo.pos.copy(av.raiz.position); yo.yaw = av.raiz.rotation.y; yo.vel.set(0, 0, 0); camYaw = yo.yaw + Math.PI; canvas.style.filter = ''; canvas.style.transform = '';
         if (bot && gane) { r.pos.set(9e3, -50, 9e3); setTimeout(() => { r.pos.copy(r.casa); r.pos.y = altura(r.pos.x, r.pos.z); }, 25000); }
@@ -682,7 +685,7 @@ export async function abrirMundo(o) {
   mostrarInvit();
 
   // ---------- el nombre (la primera vez) ----------
-  if (!nombre) {
+  if (!nombre && !R) {
     const c = document.createElement('div'); c.className = 'm-nombre m-v'; c.innerHTML = '<b>¿Cómo te ven los demás?</b><input maxlength="16" placeholder="Tu nombre" autocomplete="off"><button>Listo</button>';
     dom.appendChild(c); const inp = c.querySelector('input');
     const listo = () => { const v = inp.value.replace(/[^\p{L}\p{N} _.-]/gu, '').trim().slice(0, 16); if (!v) { inp.focus(); return; } nombre = v; guardar('jb_mundo_nombre', v); miCartel.querySelector('b').textContent = v; c.remove(); sfx('boton'); };
@@ -698,9 +701,15 @@ export async function abrirMundo(o) {
   $('.m-carga').classList.add('fuera'); setTimeout(() => { const c = $('.m-carga'); if (c) c.remove(); }, 700);
   let tPrev = performance.now(), t = 0, tHumo = 0;
   const vista = new V3(), mirar = new V3(), pv = new V3();
+  const ctl = { dir: null, l: 1, salto: false, desl: false, cam: null, camYaw: null, camPitch: null };
   function cuadro(now) {
     if (cerrado) return; raf = requestAnimationFrame(cuadro);
-    const dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now; t += dt; if (document.hidden) return;
+    const dt = Math.min(0.05, (now - tPrev) / 1000); tPrev = now; if (document.hidden) return;
+    paso(dt, now, true);
+  }
+  function paso(dt, now, dibujar) {
+    t += dt;
+    if (ctl.camYaw != null) camYaw = ctl.camYaw; if (ctl.camPitch != null) camPitch = ctl.camPitch;
     if (!pelea) moverme(dt); else if (UNA_VEZ.has(av.actual) && av.acc[av.actual] && !av.acc[av.actual].isRunning()) poner(av, 'quieto', 0.3);
     av.mixer.update(dt);
     yo.deslK += ((yo.desl > 0 ? 1 : 0) - yo.deslK) * Math.min(1, dt * (yo.desl > 0 ? 16 : 9));
@@ -723,14 +732,17 @@ export async function abrirMundo(o) {
     tHumo -= dt; if (tHumo <= 0) { tHumo = 0.35; for (const h of humos) if (h.distanceTo(yo.pos) < 120) soltar(h, '#e8e8ea', 3.2, 1.1, 2.4, 0.5); }
     for (const q of polvo) { if (q.t > q.dur) { q.s.visible = false; continue; } q.t += dt; q.s.position.y += dt * q.sube; q.s.position.x += dt * 0.3 * q.sube; q.s.scale.setScalar(0.3 + q.t * q.cre); q.s.material.opacity = q.a * (1 - q.t / q.dur); }
     sol.position.copy(pelea ? pelea.centro : yo.pos).addScaledVector(sd, 100); sol.target.position.copy(pelea ? pelea.centro : yo.pos); sol.target.updateMatrixWorld();
-    if (pelea) pelea.paso(dt); else camara(dt);
+    if (pelea) pelea.paso(dt);
+    else if (ctl.cam) { cam.position.copy(ctl.cam.pos); if (cam.fov !== (ctl.cam.fov || 60) || cam.near !== 0.1) { cam.fov = ctl.cam.fov || 60; cam.near = 0.1; cam.updateProjectionMatrix(); } cam.lookAt(ctl.cam.mira); }
+    else { if (R && cam.fov !== 68) { cam.fov = 68; cam.updateProjectionMatrix(); } camara(dt); }
     if (!pelea) buscarRival();
     if (pedido && (pedido.t -= dt) <= 0) { pedido = null; aviso('No contestó'); }
     if (invit && (invit.t -= dt) <= 0) { invit = null; mostrarInvit(); }
     publicar(t);
+    if (!dibujar) return;
     ren.render(esc3, cam);
     if (pelea) pelea.dibujarEncima();
-    carteles(); hud(t);
+    if (!R) { carteles(); hud(t); }
   }
   function buscarRival() {
     cercano = null; let dm = 3.6;
@@ -740,8 +752,9 @@ export async function abrirMundo(o) {
   }
   function moverme(dt) {
     let ix = pal.x, iy = pal.y; if (teclas.has('KeyW') || teclas.has('ArrowUp')) iy -= 1; if (teclas.has('KeyS') || teclas.has('ArrowDown')) iy += 1; if (teclas.has('KeyA') || teclas.has('ArrowLeft')) ix -= 1; if (teclas.has('KeyD') || teclas.has('ArrowRight')) ix += 1;
-    const l = Math.min(1, Math.hypot(ix, iy)), fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
+    let l = Math.min(1, Math.hypot(ix, iy)); const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = -Math.sin(camYaw);
     const dir = new V3(rx * ix - fx * iy, 0, rz * ix - fz * iy); if (dir.lengthSq() > 1e-6) dir.normalize();
+    if (ctl.dir) { dir.copy(ctl.dir).normalize(); l = ctl.l; } if (ctl.salto) { quiereSalto = true; ctl.salto = false; } if (ctl.desl) { quiereDesl = true; ctl.desl = false; }
     if (l > 0.1 && yo.gesto) yo.gesto = null;
     yo.deslCd -= dt; const vh0 = Math.hypot(yo.vel.x, yo.vel.z);
     if (quiereDesl) { if (yo.suelo && vh0 > 3 && yo.deslCd <= 0) { yo.desl = 0.85; yo.deslCd = 1.0; yo.deslV = Math.max(vh0 * 1.3, 7); yo.deslDir = dir.lengthSq() > 0 ? dir.clone() : new V3(Math.sin(yo.yaw), 0, Math.cos(yo.yaw)); sfx('boton'); } else if (yo.suelo && vh0 <= 3) yo.agachado = !yo.agachado; }
@@ -827,8 +840,9 @@ export async function abrirMundo(o) {
     for (const r of otros.values()) pon(r.cartel, r.pos, 2.15, !!r.av && !(pelea && pelea.rivalId === r.id));
     for (const j of salvajes) pon(j.cartel, j.pos, 1.05, !!j.av && j.pos.y > -20 && !pelea);
   }
-  raf = requestAnimationFrame(cuadro);
-  aviso('Arrastrá para mirar · acercate a un JBuddy salvaje para retarlo', 4200);
+  if (R) await Promise.all(cargasSalv);
+  if (!R) raf = requestAnimationFrame(cuadro);
+  if (!R) aviso('Arrastrá para mirar · acercate a un JBuddy salvaje para retarlo', 4200);
   const depurar = { retarSalvaje: () => { const j = salvajes.find((x) => x.av); if (!j) return false; yo.pos.copy(j.pos).add(new V3(2.5, 0, 0)); empezar(Object.assign(j, { salvaje: true }), true); return true; }, pelea: () => pelea, girar: (g) => { girado = g; medir(); }, ir: (x, z, cy) => { yo.pos.set(x, altura(x, z), z); camYaw = cy; camAuto = 99; } };
 
   function cerrar() {
@@ -840,5 +854,6 @@ export async function abrirMundo(o) {
     dom.remove(); MUELLES.length = 0; GRI.clear();
     if (o.alSalir) o.alSalir(); resolver(true);
   }
-  return { cerrar, fin, depurar };
+  const render = R ? { paso: (dt, dibujar = true) => paso(dt, t * 1000, dibujar), canvas: ren.domElement, ren, cam, ctl, yo, fp: (v) => { if (fp !== !!v) cambiarCam(); }, pelea: () => pelea, salvajes } : null;
+  return { cerrar, fin, depurar, render };
 }
