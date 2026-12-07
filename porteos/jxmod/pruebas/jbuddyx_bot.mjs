@@ -267,15 +267,15 @@ socks[0].recibir({ op: 0, t: 'GUILD_MEMBER_ADD', s: 22, d: { guild_id: G, user: 
 socks[0].recibir({ op: 0, t: 'GUILD_MEMBER_ADD', s: 23, d: { guild_id: G, user: { id: '100078', username: 'robot', bot: true } } }); await espera(80);
 const bienvG = llamadas.slice(kBienv).filter((c) => c.m === 'POST' && /\/messages$/.test(c.ruta || '') && c.b && /100077/.test(c.b.content || ''));
 const regis = llamadas.slice(kBienv).find((c) => c.m === 'PUT' && /guilds\/1573901258845065298\/commands/.test(c.ruta || ''));
-ok('9g. la bienvenida: al que entra lo nombra en el canal de JBuddys con la explicación, la imagen y los botones «¡Jugá JBuddys ya!» y «¡JUEGA JXMOD!» (a los bots no); y al entrar a un servidor registra sus comandos (con /jbuddinfo)',
+ok('9g. la bienvenida: al que entra lo nombra en el canal de JBuddys con la explicación, la imagen y el botón «¡Jugá JBuddys ya!» (a los bots no), sin nada de JXMod; y al entrar a un servidor registra sus comandos (con /jbuddinfo)',
   bienvG.length === 1 && new RegExp(CANAL).test(bienvG[0].ruta) && bienvG[0].b.embeds.length === 4 && /bienvenida\.jpg/.test(bienvG[0].b.embeds[0].image.url) && /Nuevito/.test(bienvG[0].b.embeds[0].title)
-  && bienvG[0].b.components[0].components.map((c) => c.label).join('|') === '¡Jugá JBuddys ya!|¡JUEGA JXMOD!' && regis && regis.b.some((c) => c.name === 'jbuddinfo'), { n: bienvG.length, regis: !!regis });
+  && bienvG[0].b.components[0].components.map((c) => c.label).join('|') === '¡Jugá JBuddys ya!' && !/JXMod/i.test(JSON.stringify(bienvG[0].b)) && /Mundo JBuddys/.test(bienvG[0].b.embeds[0].description) && regis && regis.b.some((c) => c.name === 'jbuddinfo'), { n: bienvG.length, regis: !!regis });
 const info = await inter('jbuddinfo', {}, { user: '10002' });
-ok('9h. /jbuddinfo: los links como «¡Jugá JBuddys ya!» y «¡JUEGA JXMOD!» (sin mostrar el link), cómo vincular a JXMod, cómo mejorarlo y las misiones', info.o.data.embeds.length === 4 && /\[¡JUEGA JXMOD!\]\(/.test(info.o.data.embeds[0].description) && /web\.rezona\.ai\/share\/game\/MTExMTQyODc/.test(JSON.stringify(info.o)) && /Vincular con JXMod/.test(texto(info)) && /\/jxb/.test(texto(info)) && /Habilidades/.test(texto(info)));
+ok('9h. /jbuddinfo: el link «¡Jugá JBuddys ya!» (sin mostrar el link), el Mundo JBuddys (peleas, ultis y dominios), cómo mejorarlo y las misiones; nada de JXMod', info.o.data.embeds.length === 4 && /\[¡Jugá JBuddys ya!\]\(/.test(info.o.data.embeds[0].description) && /web\.rezona\.ai\/share\/game\/MTExMTQyODc/.test(JSON.stringify(info.o)) && /Mundo JBuddys/.test(texto(info)) && /dominio/.test(texto(info)) && !/JXMod/i.test(JSON.stringify(info.o)) && /\/jxb/.test(texto(info)) && /Habilidades/.test(texto(info)));
 const jen = await inter('jen', {}, { user: '10003' }); const infoEn = await inter('jbuddinfo', {}, { user: '10003' });
 const jesp = await inter('jesp', {}, { user: '10003' }); const infoEs = await inter('jbuddinfo', {}, { user: '10003' });
 ok('9i. /jen y /jesp: cada uno elige el idioma (efímero) y /jbuddinfo le contesta en inglés o en castellano, con los botones en su idioma',
-  jen.o.data.flags === EFI && /English/.test(texto(jen)) && /Link your JBuddy/.test(texto(infoEn)) && infoEn.o.data.components[0].components[1].label === 'PLAY JXMOD!' && /castellano/.test(texto(jesp)) && /Conectá tu JBuddy/.test(texto(infoEs)));
+  jen.o.data.flags === EFI && /English/.test(texto(jen)) && /JBuddys World/.test(texto(infoEn)) && infoEn.o.data.components[0].components[0].label === 'Play JBuddys now!' && !/JXMod/i.test(JSON.stringify(infoEn.o)) && /castellano/.test(texto(jesp)) && /Nuevo: el Mundo JBuddys/.test(texto(infoEs)));
 pu.sinMiembros = true;   // (el 4014 de abajo: ya sin el permiso de miembros, ahora se va el del texto)
 socks[0].cortar(4014); await espera(20); socks[1].recibir({ op: 10, d: { heartbeat_interval: 40000 } }); await espera(10);
 const ident2 = socks[1].enviados.find((x) => x.op === 2);

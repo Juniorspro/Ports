@@ -5,7 +5,7 @@ export const MASCOTAS = {
   tung_tung_sahur: ['Tung Tung Sahur', '🪵'], keys: ['Keys', '🔑'], pusheen: ['Pusheen', '🐱'], gato_oiia: ['Gato OIIA', '😹'],
   steve_minecraft: ['Steve', '⛏️'], no_signal: ['No Signal', '📺'], astronauta_pelado: ['Mateo', '🧑‍🚀'],
   astronauta_serio: ['El Traidor', '🧑‍🚀'], astronauta_colorado: ['Joe Bartolozzi', '🧑‍🚀'], astronauta_lentes: ['KreekCraft', '🧑‍🚀'],
-  astronauta_sonriente: ['IShowSpeed', '🧑‍🚀'],
+  astronauta_sonriente: ['IShowSpeed', '🧑‍🚀'], vick: ['Vick', '🎩'],
 };
 export const MASCOTAS_NOMBRES = Object.values(MASCOTAS).map((m) => m[0]);
 export const emojiDe = (id) => (MASCOTAS[id] ? MASCOTAS[id][1] : '🐾');
