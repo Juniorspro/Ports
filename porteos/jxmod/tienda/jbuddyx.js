@@ -106,6 +106,7 @@ export async function tablasJB(env) {
     'CREATE INDEX IF NOT EXISTS jbx_ask_u ON jbx_ask (u, t)',
     'CREATE TABLE IF NOT EXISTS jbx_lore (id INTEGER PRIMARY KEY AUTOINCREMENT, texto TEXT, autor TEXT, t INTEGER)',
     'CREATE TABLE IF NOT EXISTS jbx_idioma (did TEXT PRIMARY KEY, lang TEXT)',
+    'CREATE TABLE IF NOT EXISTS jbx_admins (did TEXT PRIMARY KEY, t INTEGER)',
   ].map((s) => env.DB.prepare(s)));
   listas.add(env.DB);
 }
@@ -567,7 +568,25 @@ async function cmdAsk(env, it, ctx, puertaAsk) {
 }
 
 // ---- admin ----
-const esAdmin = (it) => { try { return (BigInt((it.member && it.member.permissions) || 0) & 0x28n) !== 0n; } catch (e) { return false; } };
+// (el modo admin de JBuddyX es sólo del dueño: no alcanza con ser admin del servidor; se entra con /admin y su código, del que acá
+// sólo está el SHA-256 —letras y números en mayúsculas—; en las pruebas, JBX_ADMIN_HASH)
+const HASH_ADMIN = 'f6e3be2bef60fb59b23fa2294e2e6aadcf038767780b0ba0c231f46f2f7221dc';
+async function sha256hex(t) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, '0')).join(''); }
+export async function esAdminBot(env, did) { if (!did) return false; await tablasJB(env); return !!(await env.DB.prepare('SELECT did FROM jbx_admins WHERE did = ?1').bind(String(did)).first()); }
+async function cmdAdmin(env, it) {
+  const u = usuarioDe(it), { op } = opciones(it), ahora = Date.now(); await tablasJB(env);
+  const clave = 'adm:' + u.id; const f = await env.DB.prepare('SELECT fallos, hasta FROM jbx_codigos WHERE did = ?1').bind(clave).first();
+  if (f && f.hasta > ahora) return efimero(`⏳ Demasiados intentos. Probá en ${Math.ceil((f.hasta - ahora) / 60000)} min.`);
+  const c = String(op.codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (c.length >= 6 && await sha256hex(c) === (env.JBX_ADMIN_HASH || HASH_ADMIN)) {
+    await env.DB.prepare('INSERT INTO jbx_admins (did, t) VALUES (?1, ?2) ON CONFLICT(did) DO UPDATE SET t = ?2').bind(u.id, ahora).run();
+    await env.DB.prepare('DELETE FROM jbx_codigos WHERE did = ?1').bind(clave).run();
+    return privado([emb({ title: '👑 Sos admin de JBuddyX', color: ROSA, description: 'Ya podés usar `/jbx-config` y `/jbx-lore` en cualquier servidor donde esté el bot. Nadie más puede, aunque sea admin del servidor.' })]);
+  }
+  const n = ((f && f.fallos) || 0) + 1; const hasta = n >= INTENTOS.max ? ahora + INTENTOS.minutos * 60000 : 0;
+  await env.DB.prepare('INSERT INTO jbx_codigos (did, fallos, hasta) VALUES (?1, ?2, ?3) ON CONFLICT(did) DO UPDATE SET fallos = ?2, hasta = ?3').bind(clave, hasta ? 0 : n, hasta).run();
+  return efimero('🔒 Ese código no es.');
+}
 async function cmdConfig(env, it, ctx) {
   const g = it.guild_id, { sub, op } = opciones(it);
   if (sub === 'ver') {
@@ -620,9 +639,10 @@ export async function puertaJB(env, ruta, init) {
 async function comando(env, it, ctx) {
   const n = it.data.name, hayPuerta = !!env.JB_PUERTA;
   const avisar = (id) => { if (hayPuerta) ctx.waitUntil(puertaJB(env, '/olvidar', { method: 'POST', body: id }).catch(() => {})); };
+  if (n === 'admin') return cmdAdmin(env, it);
   if ((n === 'jbx-config' || n === 'jbx-lore')) {
     if (!it.guild_id) return efimero('Usalo adentro de un servidor.');
-    if (!esAdmin(it)) return efimero('🔒 Eso es para admins del servidor (permiso «Gestionar servidor»).');
+    if (!(await esAdminBot(env, usuarioDe(it).id))) return efimero('🔒 Eso es sólo para el dueño de JBuddyX (admins del bot).');
     return n === 'jbx-config' ? cmdConfig(env, it, ctx) : cmdLore(env, it);
   }
   // (JBuddyX trabaja sólo en el canal de JBuddys del servidor: en otro canal, un aviso que sólo ve quien lo usó)
@@ -681,7 +701,6 @@ export async function jbxCron(env, ahora = Date.now()) {
 }
 
 // ---------------- los comandos que se registran en Discord (herramientas/jbx_registrar.mjs) ----------------
-const ADMIN = '32';   // «Gestionar servidor»
 export const COMANDOS = [
   { name: 'jxb', description: '🔗 Vinculá tu JBuddy con el código que te da la app JBuddys', dm_permission: false, options: [
     { type: 3, name: 'codigo', description: 'En la app JBuddys tocá «Misión de Discord» para sacarlo', required: true, max_length: 64 }] },
@@ -696,14 +715,16 @@ export const COMANDOS = [
   { name: 'unlink', description: '🚪 Dejar de contar tu actividad y borrar tus datos del bot', dm_permission: false },
   { name: 'ask', description: '🔮 Preguntale lo que quieras a JBuddyX sobre JBuddys', dm_permission: false, options: [
     { type: 3, name: 'pregunta', description: 'Tu pregunta sobre JBuddys', required: true, max_length: 500 }] },
-  { name: 'jbx-config', description: '⚙️ Admins: canal de JBuddys, meta diaria, pausa y bienvenida', dm_permission: false, default_member_permissions: ADMIN, options: [
+  { name: 'admin', description: '👑 Sólo el dueño: entrar al modo admin de JBuddyX con su código', dm_permission: false, options: [
+    { type: 3, name: 'codigo', description: 'El código del dueño', required: true, max_length: 64 }] },
+  { name: 'jbx-config', description: '⚙️ Admins: canal de JBuddys, meta diaria, pausa y bienvenida', dm_permission: false, options: [
     { type: 1, name: 'ver', description: 'Mostrar la configuración de este servidor' },
     { type: 1, name: 'canal', description: 'Elegir el canal de JBuddys', options: [{ type: 7, name: 'canal', description: 'El canal', required: true, channel_types: [0, 5] }] },
     { type: 1, name: 'meta', description: 'Meta diaria de mensajes (las misiones son x1, x3 y x10)', options: [{ type: 4, name: 'mensajes', description: 'Cuántos mensajes (1 a 20)', required: true, min_value: 1, max_value: 20 }] },
     { type: 1, name: 'pausa', description: 'Segundos entre un mensaje que cuenta y el siguiente', options: [{ type: 4, name: 'segundos', description: '0 a 300', required: true, min_value: 0, max_value: 300 }] },
     { type: 1, name: 'zona', description: 'A qué hora cambia el día (diferencia con UTC)', options: [{ type: 4, name: 'horas', description: 'Ej.: -3 Argentina, 8 Hong Kong', required: true, min_value: -12, max_value: 14 }] },
     { type: 1, name: 'bienvenida', description: 'Publicar (o actualizar) y fijar el mensaje de bienvenida', options: [{ type: 7, name: 'canal', description: 'Otro canal (si no, el de JBuddys)', channel_types: [0, 5] }] }] },
-  { name: 'jbx-lore', description: '📚 Admins: enseñarle cosas nuevas a /ask', dm_permission: false, default_member_permissions: ADMIN, options: [
+  { name: 'jbx-lore', description: '📚 Admins: enseñarle cosas nuevas a /ask', dm_permission: false, options: [
     { type: 1, name: 'agregar', description: 'Un dato nuevo', options: [{ type: 3, name: 'texto', description: 'El dato', required: true, max_length: 1000 }] },
     { type: 1, name: 'ver', description: 'Todo lo que le enseñaron, con su número' },
     { type: 1, name: 'borrar', description: 'Olvidar un dato', options: [{ type: 4, name: 'numero', description: 'El número (de /jbx-lore ver)', required: true, min_value: 1 }] }] },

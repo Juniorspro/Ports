@@ -29,7 +29,7 @@ async function falso(url, op = {}) {
 }
 const db = d1();
 await db._db.exec("CREATE TABLE jb_duenos (id TEXT PRIMARY KEY, codigo TEXT, token_h TEXT, datos TEXT, creado INTEGER, cambiado INTEGER, ip TEXT)");
-const env = { DB: db, JBUDDYX_TOKEN: 'tokJB', JBUDDYX_PUBLIC_KEY: pub, __fetch: falso, AI: { run: async (m, o) => { ia.push({ m, o }); if (iaTexto === null) throw new Error('caído'); return { response: iaTexto }; } } };
+const env = { DB: db, JBX_ADMIN_HASH: '63c9b4e374b3862d3ebc05317a2e0ffefb522c5a352424582fe10d15005549c0', JBUDDYX_TOKEN: 'tokJB', JBUDDYX_PUBLIC_KEY: pub, __fetch: falso, AI: { run: async (m, o) => { ia.push({ m, o }); if (iaTexto === null) throw new Error('caído'); return { response: iaTexto }; } } };
 const pend = []; const ctx = { waitUntil: (p) => pend.push(p) };
 const hechos = async () => { await Promise.all(pend.splice(0)); };
 const msgsDe = (k) => llamadas.slice(k).filter((c) => c.m === 'POST' && /\/messages$/.test(c.ruta));
@@ -208,12 +208,16 @@ const ult2 = await J.manejarMencion(env, { id: 'mw9', guild_id: G, channel_id: C
 ok('7f. el límite también vale por mención, y el aviso de esperar se manda una sola vez', ult.tipo === 'espera' && ult2.tipo === 'espera-callado');
 
 // 8. admin
+// (el modo admin es sólo del dueño: /admin con su código; ser admin del servidor no alcanza)
+const malo = await inter('admin', { codigo: 'otra-cosa' }, { user: '10001' });
+const srvAdm = await inter('jbx-config', { sub: 'ver' }, { user: '10002', perms: '8' });
+const bueno = await inter('admin', { codigo: 'prueba-admin' }, { user: '10001' });
 const sinPerm = await inter('jbx-config', { sub: 'ver' }, { user: '10002', perms: '0' });
-const conPerm = await inter('jbx-config', { sub: 'ver' }, { user: '10002', perms: '32' });
-const adm = await inter('jbx-config', { sub: 'ver' }, { user: '10002', perms: '8' });
-const dmCfg = await inter('jbx-config', { sub: 'ver' }, { user: '10002', perms: '32', guild: null });
-ok('8. /jbx-config y /jbx-lore: sólo con «Gestionar servidor» o administrador; en privado no; el servidor de pruebas arranca con meta 3 y pausa 5 s y su canal',
-  /admins/.test(texto(sinPerm)) && /3 mensajes/.test(texto(conPerm)) && /5 s/.test(texto(conPerm)) && texto(conPerm).includes(CANAL) && /Configuración/.test(texto(adm)) && /servidor/.test(texto(dmCfg)) && /admins/.test(texto(await inter('jbx-lore', { sub: 'ver' }, { perms: '0' }))));
+const conPerm = await inter('jbx-config', { sub: 'ver' }, { user: '10001', perms: '0' });
+const adm = conPerm;
+const dmCfg = await inter('jbx-config', { sub: 'ver' }, { user: '10001', perms: '0', guild: null });
+ok('8. /jbx-config y /jbx-lore: sólo el dueño, que entra con /admin y su código (un admin del servidor no puede; un código malo no sirve); en privado no; el servidor de pruebas arranca con meta 3 y pausa 5 s y su canal',
+  /no es/.test(texto(malo)) && /dueño/.test(texto(srvAdm)) && /Sos admin/.test(texto(bueno)) && bueno.o.data.flags === EFI && /dueño/.test(texto(sinPerm)) && /3 mensajes/.test(texto(conPerm)) && /5 s/.test(texto(conPerm)) && texto(conPerm).includes(CANAL) && /Configuración/.test(texto(adm)) && /servidor/.test(texto(dmCfg)) && /dueño/.test(texto(await inter('jbx-lore', { sub: 'ver' }, { user: '10003', perms: '32' }))));
 await inter('jbx-config', { sub: 'meta', op: { mensajes: 10 } }, { perms: '32' }); await inter('jbx-config', { sub: 'pausa', op: { segundos: 30 } }, { perms: '32' });
 await inter('jbx-config', { sub: 'canal', op: { canal: 'c777' } }, { perms: '32' }); await inter('jbx-config', { sub: 'zona', op: { horas: -3 } }, { perms: '32' });
 const nueva = await J.confDe(env, G); const m1 = J.misionesDe(nueva);
@@ -301,7 +305,7 @@ db._db.prepare("INSERT INTO jbx_prog (did, tarea, periodo, n) VALUES ('z', 'dc_a
 await J.jbxCron(envB); await J.jbxCron({ ...env, JBUDDYX_TOKEN: '' });
 ok('10. el cron mantiene abierta la puerta (/asegurar) y limpia lo viejo; sin token, no hace nada', avisos.some(([u]) => /\/asegurar\?v=/.test(u)) && !db._db.prepare("SELECT * FROM jbx_prog WHERE did = 'z'").get());
 const nombres = J.COMANDOS.map((c) => c.name).join(' ');
-ok('10b. los comandos registrables: jxb tasks jbuddy cap checkin leaderboard jbuddinfo jesp jen unlink ask jbx-config jbx-lore (los de admin con permiso de gestionar el servidor)', nombres === 'jxb tasks jbuddy cap checkin leaderboard jbuddinfo jesp jen unlink ask jbx-config jbx-lore' && J.COMANDOS.filter((c) => /jbx-/.test(c.name)).every((c) => c.default_member_permissions === '32') && J.COMANDOS.every((c) => c.description.length <= 100 && c.dm_permission === false) && JSON.stringify(J.COMANDOS).length < 20000);
+ok('10b. los comandos registrables: jxb tasks jbuddy cap checkin leaderboard jbuddinfo jesp jen unlink ask admin jbx-config jbx-lore', nombres === 'jxb tasks jbuddy cap checkin leaderboard jbuddinfo jesp jen unlink ask admin jbx-config jbx-lore' && J.COMANDOS.filter((c) => /jbx-/.test(c.name)).every((c) => c.default_member_permissions === undefined) && J.COMANDOS.every((c) => c.description.length <= 100 && c.dm_permission === false) && JSON.stringify(J.COMANDOS).length < 20000);
 ok('10c. utilidades: barra ▰▱, semana ISO, normalizar', J.barra(3, 10, 10) === '▰▰▰▱▱▱▱▱▱▱' && J.claveSemana(Date.UTC(2026, 11, 3)) === '2026-W49' && J.normalizar('Hola <@12> https://x.y ¡Mundo!') === 'hola ¡mundo!');
 const falla = R.filter((x) => !x).length;
 console.log(falla ? `\n${falla} FALLAS de ${R.length}` : `\nTodo bien (${R.length})`); process.exit(falla ? 1 : 0);
