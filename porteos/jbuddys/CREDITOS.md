@@ -72,7 +72,7 @@ En la app están todos juntos en Ajustes → Créditos (ventana con grupos que s
 - `mundo/obj/*.glb`: adornos del lobby de JXMod (fuente, glorieta, puesto, carrusel, banco, farol, piano), hechos para JXMod con Rezona Lab.
 - `mundo/mundo.js`: el mapa (terreno, lago, muelle, bosque, casitas, molino, pasto) es procedural y propio; texturas del lobby de JXMod (`traidor/lob/tex`).
 - `ui/iconos3/puerta.png`: ícono generado con Rezona Lab.
-- `mundo/dom/*.webp`: los fondos de los dominios de las ultis (uno por JBuddy, según su lore), generados con Rezona Lab.
+- `mundo/dom3d/*.webp`: texturas fotorrealistas de los dominios 3D (Júpiter, la Luna, la Tierra, la Vía Láctea, regolito lunar, Ío, suelo rojo, césped de estadio, hinchada, paneles de metal y billetes), generadas con Rezona Lab. `mundo/dominios3d.js`: los 22 dominios armados en 3D con código (propio).
 - `mundo/pj/*.webp`: retratos de los personajes, dibujados con three.js desde sus GLB.
 - `mundo/casas.js` y `mundo/pelea.js`: casas, efectos, dominios y peleas hechos con código (propios).
 - `traidor/mundojb.js` + `traidor/sfx_mundo.mp3`: el render «Mundo JBuddys»; efectos de sonido generados con Rezona Lab (y algunos del render de Vick); música de Kevin MacLeod («Pixelland», «Run Amok», «Hyperfun», CC BY 4.0).

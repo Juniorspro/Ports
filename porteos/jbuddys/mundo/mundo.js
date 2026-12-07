@@ -388,7 +388,7 @@ async function personaje(skin) {
   esc.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   const mixer = new THREE.AnimationMixer(esc), acc = {};
   for (const c of g.animations) { const a = mixer.clipAction(c); if (UNA_VEZ.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } acc[c.name] = a; }
-  const h = {}; esc.traverse((o) => { if (!o.isBone) return; for (const n of HUESOS) if (!h[n] && new RegExp('(^|[:_ ])' + n + '$').test(o.name)) h[n] = o; });
+  const h = {}; esc.traverse((o) => { if (!o.isBone) return; for (const n of HUESOS) if (!h[n] && new RegExp('(^|[:_ ]|mixamorig)' + n + '$').test(o.name)) h[n] = o; });
   const av = { raiz, cuerpo, mixer, acc, h, cabeza: h.Head || null, actual: null, skin, vel: (g.parser.json.extras && g.parser.json.extras.vel) || { caminar: 1.7, correr: 5.2, agachado_caminar: 1.4 } };
   poner(av, 'quieto', 0); return av;
 }
@@ -757,12 +757,12 @@ export async function abrirMundo(o) {
     if (ctl.dir) { dir.copy(ctl.dir).normalize(); l = ctl.l; } if (ctl.salto) { quiereSalto = true; ctl.salto = false; } if (ctl.desl) { quiereDesl = true; ctl.desl = false; }
     if (l > 0.1 && yo.gesto) yo.gesto = null;
     yo.deslCd -= dt; const vh0 = Math.hypot(yo.vel.x, yo.vel.z);
-    if (quiereDesl) { if (yo.suelo && vh0 > 3 && yo.deslCd <= 0) { yo.desl = 0.85; yo.deslCd = 1.0; yo.deslV = Math.max(vh0 * 1.3, 7); yo.deslDir = dir.lengthSq() > 0 ? dir.clone() : new V3(Math.sin(yo.yaw), 0, Math.cos(yo.yaw)); sfx('boton'); } else if (yo.suelo && vh0 <= 3) yo.agachado = !yo.agachado; }
+    if (quiereDesl) { if (yo.suelo && vh0 > 3 && yo.deslCd <= 0) { yo.desl = 1.0; yo.deslCd = 1.1; yo.deslV = Math.max(vh0 * 1.35, 7.5); yo.deslDir = dir.lengthSq() > 0 ? dir.clone() : new V3(Math.sin(yo.yaw), 0, Math.cos(yo.yaw)); sfx('boton'); } else if (yo.suelo && vh0 <= 3) yo.agachado = !yo.agachado; }
     quiereDesl = false;
     const prof = AGUA - altura(yo.pos.x, yo.pos.z), mojado = prof > 0.25;
     let v = l < 0.62 ? l / 0.62 * 2.1 : lerp(2.1, 5.6, (l - 0.62) / 0.38); if (yo.agachado) v = l * 1.5; if (mojado) v *= 0.6;
     let vx = dir.x * v, vz = dir.z * v;
-    if (yo.desl > 0) { yo.desl -= dt; const k = cl(yo.desl / 0.85), s = lerp(2.0, yo.deslV, k * k); vx = yo.deslDir.x * s; vz = yo.deslDir.z * s; if (Math.random() < 0.7) soltar(yo.pos); }
+    if (yo.desl > 0) { yo.desl -= dt; const k = cl(yo.desl / 1.0), s = lerp(1.6, yo.deslV, Math.sqrt(k)); vx = yo.deslDir.x * s; vz = yo.deslDir.z * s; if (Math.random() < 0.7) soltar(yo.pos); }
     const ka = 1 - Math.exp(-dt * (yo.desl > 0 ? 30 : yo.suelo ? 11 : 2.5)); yo.vel.x = lerp(yo.vel.x, vx, ka); yo.vel.z = lerp(yo.vel.z, vz, ka);
     if (quiereSalto && yo.suelo) { yo.vel.y = 6.2; yo.suelo = false; yo.agachado = false; yo.desl = 0; sfx('salto'); poner(av, 'aire', 0.12); }
     quiereSalto = false; yo.vel.y -= 19 * dt;

@@ -12,7 +12,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import { abrirMundo } from '../mundo/mundo.js';
-import { escenaDominio, DOMINIOS, Chispas, precargarDominios } from '../mundo/pelea.js';
+import { DOMINIOS, Chispas, precargarDominios } from '../mundo/pelea.js';
+import { crearDominio3D } from '../mundo/dominios3d.js';
 import { MASCOTAS } from '../mascotas.js';
 
 const W = 1080, H = 1920, FPS = 30, DUR = 50;
@@ -35,13 +36,12 @@ async function crear() {
 }
 // ---------- la galería de dominios ----------
 const GAL = ['mrbeast', 'steve_minecraft', 'hello_kitty', 'no_signal', 'marshmello', 'pusheen'], T_GAL = 37.2, D_GAL = 1.3;
-const galEsc = new THREE.Scene(), galCam = new THREE.PerspectiveCamera(52, W / H, 0.1, 400), galItems = [];
-galEsc.add(new THREE.HemisphereLight('#ffffff', '#8090a0', 1.6)); { const d = new THREE.DirectionalLight('#fff4e0', 2.2); d.position.set(3, 6, 5); galEsc.add(d); }
+const galEsc = new THREE.Scene(), galCam = new THREE.PerspectiveCamera(52, W / H, 0.1, 5000), galItems = [];
 const galChispas = new Chispas(galEsc, 500);
 async function prepararGaleria() {
   const ld = new GLTFLoader();
   for (const id of GAL) {
-    const { grupo, cielo, piso } = escenaDominio(id); grupo.visible = false; galEsc.add(grupo);
+    const D3 = crearDominio3D(id, A.ren), grupo = D3.grupo; grupo.visible = false; galEsc.add(grupo);
     let jb = null;
     try { const gl = await ld.loadAsync('../' + M(id).fases[2]); const m = SU.clone(gl.scene); m.updateMatrixWorld(true);
       m.traverse((x) => { if (x.isSkinnedMesh) { x.skeleton.update(); x.computeBoundingBox(); } if (x.isMesh) x.frustumCulled = false; });
@@ -49,7 +49,7 @@ async function prepararGaleria() {
       m.position.sub(new V3(c.x, b.min.y, c.z)); const cu = new THREE.Group(); cu.add(m); cu.scale.setScalar(k); grupo.add(cu);
       const mx = new THREE.AnimationMixer(m), bs = gl.animations.filter((a) => a.name.startsWith('baile_')); const cl0 = bs[(GAL.indexOf(id) * 3) % Math.max(1, bs.length)] || gl.animations[0]; if (cl0) mx.clipAction(cl0).play();
       jb = { cu, mx }; } catch { jb = null; }
-    galItems.push({ id, grupo, cielo, piso, jb, dm: DOMINIOS[id] });
+    galItems.push({ id, grupo, D3, jb, dm: DOMINIOS[id] });
   }
 }
 
@@ -130,13 +130,13 @@ function encima(t, p) {
 function dibujarGaleria(t) {
   const i = cl(Math.floor((t - T_GAL) / D_GAL), 0, GAL.length - 1), it = galItems[i], k = (t - T_GAL - i * D_GAL) / D_GAL;
   galItems.forEach((x, j) => { x.grupo.visible = j === i; });
-  it.cielo.material.uniforms.t.value = t; it.piso.material.uniforms.t.value = t;
+  it.D3.paso(t, 1 / FPS);
   if (it.jb) it.jb.mx.update(1 / FPS);
-  const a = lerp(-0.5, 0.5, k) + i * 1.1; galCam.position.set(Math.sin(a) * 4.6, lerp(1.0, 1.8, k), Math.cos(a) * 4.6); galCam.lookAt(0, 1.05, 0);
-  it.cielo.material.uniforms.u0.value = 0.5 - Math.atan2(-Math.sin(a), -Math.cos(a)) / Math.PI;
+  const a0 = i * 1.1, a = a0 + lerp(-0.45, 0.45, k); galCam.position.set(Math.sin(a) * 5.2, lerp(0.9, 1.9, k), Math.cos(a) * 5.2); galCam.lookAt(0, 1.3, 0);
+  it.D3.orientar(Math.atan2(Math.sin(a0), Math.cos(a0))); galEsc.environment = it.D3.env; galEsc.fog = it.D3.fog;
   for (let n = 0; n < 4; n++) galChispas.soltar(new V3((Math.random() - 0.5) * 10, 6 + Math.random() * 3, (Math.random() - 0.5) * 10), new V3(0, -3.5, 0), it.dm.pal[n % 2], { cel: it.dm.part, tam: 0.4, dur: 2.6, vg: 3 });
   galChispas.paso(1 / FPS, A.ren, galCam);
-  A.ren.render(galEsc, galCam);
+  const ex = A.ren.toneMappingExposure; A.ren.toneMappingExposure = it.D3.exp; A.ren.render(galEsc, galCam); A.ren.toneMappingExposure = ex;
   g.drawImage(A.canvas, 0, 0, W, H);
   // (el corte: un destello blanco al empezar cada uno)
   const fl = 1 - cl(k / 0.18); if (fl > 0) { g.save(); g.globalAlpha = fl * 0.85; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.restore(); }

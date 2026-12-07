@@ -6,6 +6,7 @@
 // el mundo se cambia por el suyo (fondo pintado con Rezona Lab, piso, partículas, colores y un impacto propio); el de
 // El Traidor quiebra la pantalla como un vidrio y atrás aparece Júpiter.
 import * as THREE from 'three';
+import { crearDominio3D, precargar3D } from './dominios3d.js';
 
 const V3 = THREE.Vector3, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
 const eout = (t) => 1 - Math.pow(1 - cl(t), 3), eio = (t) => { t = cl(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
@@ -44,10 +45,8 @@ export const DOMINIOS = {
   vick: { t: 'El gorro mítico', pal: ['#ffd36b', '#b46bff', '#100820'], part: 1, piso: 2, imp: 'estrella', ent: 'esfera' },
 };
 const domDe = (id) => DOMINIOS[id] || DOMINIOS.vick;
-// (los fondos pintados se cargan una vez y se guardan; en la pelea se piden apenas empieza, así ya están en la ulti)
-const TEXS = {};
-export function texDom(id) { const k = DOMINIOS[id] ? id : 'vick'; if (!TEXS[k]) { TEXS[k] = new THREE.TextureLoader().load(BASE + 'dom/' + k + '.webp'); TEXS[k].colorSpace = THREE.SRGBColorSpace; TEXS[k].wrapS = THREE.MirroredRepeatWrapping; } return TEXS[k]; }
-export const precargarDominios = (ids) => Promise.all(ids.map((id) => new Promise((ok) => { const k = DOMINIOS[id] ? id : 'vick'; if (TEXS[k] && TEXS[k].image) return ok(); TEXS[k] = new THREE.TextureLoader().load(BASE + 'dom/' + k + '.webp', () => ok(), undefined, () => ok()); TEXS[k].colorSpace = THREE.SRGBColorSpace; TEXS[k].wrapS = THREE.MirroredRepeatWrapping; })));
+// (los dominios en 3D: mundo/dominios3d.js)
+export const precargarDominios = (ids) => precargar3D(ids);
 
 // ---------- el atlas de las partículas (8 dibujos hechos con código) ----------
 function atlas() {
@@ -140,42 +139,6 @@ function forma(nombre, c1, c2) {
 }
 
 // ---------- la pelea ----------
-// el dominio de un JBuddy (cielo pintado y piso), armado en `c` (se usa en la ulti y en la galería del render)
-export function escenaDominio(id, c = new V3()) {
-  const dm = domDe(id), pal = dm.pal.map((x) => new THREE.Color(x));
-
-    const tx = texDom(id);
-    const grupo = new THREE.Group();
-    const cielo = new THREE.Mesh(new THREE.SphereGeometry(60, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { tx: { value: tx }, c0: { value: pal[2] }, c1: { value: pal[0] }, t: { value: 0 }, giro: { value: id === 'gato_oiia' ? 1 : 0 }, u0: { value: 0 } },
-      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform sampler2D tx; uniform vec3 c0, c1; uniform float t, giro, u0; varying vec3 vD;
-        void main(){ float u = atan(vD.x, vD.z) / 3.14159 + u0 + t * (0.006 + giro * 0.05); float v = (vD.y + 0.22) / 0.95;
-          vec3 c = texture2D(tx, vec2(u, clamp(v, 0.01, 0.99))).rgb;
-          c = mix(c, c0, smoothstep(0.95, 1.25, v)); c = mix(c, c0 * 0.6 + c1 * 0.08, smoothstep(0.05, -0.2, v));
-          gl_FragColor = vec4(c, 1.0);
-          #include <colorspace_fragment>
-        }` }));
-    cielo.renderOrder = -1;
-    const piso = new THREE.Mesh(new THREE.CircleGeometry(40, 64).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
-      uniforms: { c0: { value: pal[2] }, c1: { value: pal[0] }, c2: { value: pal[1] }, t: { value: 0 }, tipo: { value: dm.piso } },
-      vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform vec3 c0, c1, c2; uniform float t, tipo; varying vec2 vP;
-        void main(){ float r = length(vP), a = 0.0; vec3 c = c0 * 0.9;
-          if (tipo < 0.5) { vec2 g = abs(fract(vP * 0.5 - vec2(0.0, t * 0.4)) - 0.5); a = smoothstep(0.47, 0.5, max(g.x, g.y)); c += c1 * a * 0.7 * (1.0 - smoothstep(6.0, 30.0, r)); }
-          else if (tipo < 1.5) { vec2 q = vP * 0.7; vec2 h = abs(fract(q + vec2(q.y * 0.5, 0.0)) - 0.5); a = smoothstep(0.42, 0.5, max(h.x, h.y)); c += mix(c1, c2, 0.5 + 0.5 * sin(r * 0.6 - t * 2.0)) * a * 0.55 + c1 * 0.08; }
-          else if (tipo < 2.5) { a = 0.5 + 0.5 * sin(r * 2.2 - t * 4.0); c = mix(c0, mix(c1, c2, 0.5), a * 0.55) + c2 * smoothstep(0.92, 1.0, a) * 0.6; }
-          else if (tipo < 3.5) { vec2 q = floor(vP * 0.8); a = mod(q.x + q.y, 2.0); c = mix(c1 * 0.75, c2 * 0.8, a); }
-          else { a = step(0.5, fract(vP.x * 0.18)); c = mix(vec3(0.16,0.5,0.2), vec3(0.22,0.62,0.26), a) + vec3(1.0) * smoothstep(0.96, 1.0, sin(r * 0.5) * 0.5 + 0.5) * 0.4; }
-          float borde = 1.0 - smoothstep(24.0, 40.0, r);
-          gl_FragColor = vec4(c, borde);
-          #include <colorspace_fragment>
-        }` }));
-    piso.position.copy(c); piso.position.y += 0.03;
-    grupo.add(cielo, piso); cielo.position.copy(c);
-    return { grupo, cielo, piso };
-}
-
 export class Pelea {
   // o: { D (movs.json), esc3, cam, ren, dom (raíz del HUD), sfx, aviso, red: { publicar(k, d) } | null, rivalId, bot,
   //      yo: { info, jb, ent, nombre }, rival: { info, jb, ent, nombre }, arena: { centro, eje: [x, z] (hacia mí), empiezoYo },
@@ -187,7 +150,10 @@ export class Pelea {
       movs: movsDe(this.D, x.info.id, x.info.f | 0), dom: domDe(x.info.id), golpe: 0, k0: x.jb ? x.jb.cuerpo.scale.x : 1 });
     this.a = lu(o.yo, true); this.b = lu(o.rival, false);
     this.centro = o.arena.centro.clone(); const e = new V3(o.arena.eje[0], 0, o.arena.eje[1]); if (e.lengthSq() < 1e-6) e.set(0, 0, 1); this.eje = e.normalize();
-    this.turno = !!o.arena.empiezoYo; this.tTurno = T_TURNO; texDom(o.yo.info.id); texDom(o.rival.info.id);
+    this.turno = !!o.arena.empiezoYo; this.tTurno = T_TURNO;
+    // (los dos dominios se arman al empezar —mientras la intro—, así la ulti no traba)
+    this.doms = {}; const idDom = (x) => (DOMINIOS[x] ? x : 'vick'); precargar3D([idDom(o.yo.info.id), idDom(o.rival.info.id)]);
+    for (const x of [o.yo.info.id, o.rival.info.id]) { const k = idDom(x); if (!this.doms[k]) this.doms[k] = crearDominio3D(k, this.ren); }
     this.chispas = new Chispas(this.esc3); this.tBrillo = texBrillo();
     this.luz = new THREE.PointLight('#ffffff', 0, 14, 2); this.esc3.add(this.luz);
     for (const l of [this.a, this.b]) if (l.jb) { l.jb.cuerpo.scale.setScalar(l.k0 * ESC_JB); }
@@ -281,7 +247,7 @@ export class Pelea {
     if (this.cerrado) return; this.cerrado = true; if (this.dominio) this.salirDominio(true);
     for (const l of [this.a, this.b]) if (l.jb) l.jb.cuerpo.scale.setScalar(l.k0);
     for (const f of this.fx) { this.esc3.remove(f.obj); } this.fx = [];
-    this.esc3.remove(this.chispas.obj, this.luz, ...this.burbujas); this.d.remove();
+    this.esc3.remove(this.chispas.obj, this.luz, ...this.burbujas); this.d.remove(); for (const k in this.doms) this.doms[k].liberar();
     this.o.alFin(this.fin ? this.fin.gane : false);
   }
 
@@ -470,11 +436,10 @@ export class Pelea {
 
   // ---------- el dominio ----------
   entrarDominio(g) {
-    const dm = g.dom, id = g.at.info.id, c = this.centro.clone(), pal = dm.pal.map((x) => new THREE.Color(x));
-    const { grupo, cielo, piso } = escenaDominio(DOMINIOS[id] ? id : 'vick', c);
-    { const s = g.at.mio ? 1 : -1, r = new V3(-this.eje.z, 0, this.eje.x).multiplyScalar(-s); cielo.material.uniforms.u0.value = 0.5 - Math.atan2(r.x, r.z) / Math.PI; }
-
-    this.dominio = { grupo, cielo, piso, g, t: 0, on: false, dm };
+    const dm = g.dom, id = DOMINIOS[g.at.info.id] ? g.at.info.id : 'vick', c = this.centro.clone(), pal = dm.pal.map((x) => new THREE.Color(x));
+    const D3 = this.doms[id] || (this.doms[id] = crearDominio3D(id, this.ren)), grupo = D3.grupo; grupo.position.copy(c);
+    { const s = g.at.mio ? 1 : -1, L = new V3(-this.eje.z, 0, this.eje.x).multiplyScalar(-s); D3.orientar(Math.atan2(-L.x, -L.z)); }
+    this.dominio = { grupo, D3, g, t: 0, on: false, dm };
     if (dm.ent === 'quiebre') { this.empezarQuiebre(() => this.mostrarDominio()); this.son('no'); }
     else if (dm.ent === 'glitch') { this.glitch(0.45); this.luego(0.42, () => this.mostrarDominio()); }
     else {
@@ -492,12 +457,16 @@ export class Pelea {
     this.flash(d.dm.pal[1], 0.85);
     const quedan = [d.grupo, this.chispas.obj, this.luz, ...this.burbujas, ...this.fx.map((f) => f.obj)];
     for (const l of [this.a, this.b]) { if (l.jb) quedan.push(l.jb.raiz); if (l.ent) quedan.push(l.ent.raiz); }
-    this.esc3.add(d.grupo); d.restaurar = this.o.esconder(quedan); d.fog = this.esc3.fog; this.esc3.fog = null;
+    this.esc3.add(d.grupo); d.restaurar = this.o.esconder(quedan); d.fog = this.esc3.fog; this.esc3.fog = d.D3.fog;
+    // (la luz, los reflejos, la exposición y lo lejos que ve la cámara son los del dominio)
+    d.luces = []; for (const c of this.esc3.children) if (c.isLight && c !== this.luz) { d.luces.push([c, c.intensity]); c.intensity *= 0.04; }
+    d.env = this.esc3.environment; this.esc3.environment = d.D3.env; d.exp = this.ren.toneMappingExposure; this.ren.toneMappingExposure = d.D3.exp; d.far = this.cam.far; this.cam.far = 5000; this.cam.updateProjectionMatrix();
   }
-  dominioPaso(dt) { const d = this.dominio; d.t += dt; d.cielo.material.uniforms.t.value = d.t; d.piso.material.uniforms.t.value = d.t; d.grupo.children.forEach(() => {}); }
+  dominioPaso(dt) { const d = this.dominio; d.t += dt; if (d.on) d.D3.paso(d.t, dt); }
   salirDominio(ya) {
     const d = this.dominio; if (!d) return;
-    const fuera = () => { if (!d.on) { this.dominio = null; return; } this.esc3.remove(d.grupo); if (d.restaurar) d.restaurar(); this.esc3.fog = d.fog; this.dominio = null; };
+    const fuera = () => { if (!d.on) { this.dominio = null; return; } this.esc3.remove(d.grupo); if (d.restaurar) d.restaurar(); this.esc3.fog = d.fog;
+      for (const [c, i] of d.luces || []) c.intensity = i; this.esc3.environment = d.env || null; this.ren.toneMappingExposure = d.exp ?? 1; this.cam.far = d.far || 2000; this.cam.updateProjectionMatrix(); this.dominio = null; };
     if (ya) { fuera(); return; }
     if (d.dm.ent === 'quiebre') this.empezarQuiebre(fuera); else { this.flash('#ffffff', 0.9); fuera(); }
   }
