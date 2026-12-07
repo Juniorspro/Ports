@@ -28,8 +28,8 @@ pub fn corazon(l: &Letras, u: &mut Vec<f32>, cx: f32, cy: f32, r: f32, col: [f32
 /// más rápido cuando queda poca y grietas en el vidrio debajo del 35 %
 pub fn vida_liquida(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, f: f32, t: f32) {
     let f = f.clamp(0.0, 1.0); let r = h / 2.0;
-    l.caja(u, x, y + 3.0, w, h, r, [0.0, 0.03, 0.08, 0.25]); l.caja(u, x - 1.5, y - 1.5, w + 3.0, h + 3.0, r + 1.5, kit::c(kit::CONTORNO, 0.6));
-    l.caja(u, x, y, w, h, r, kit::c(kit::POZO, 0.78));
+    l.caja(u, x, y + 3.0, w, h, r, [0.0, 0.03, 0.08, 0.25]); l.caja(u, x - 1.0, y - 1.0, w + 2.0, h + 2.0, r + 1.0, [1.0, 1.0, 1.0, 0.3]);
+    l.caja(u, x, y, w, h, r, kit::c(kit::POZO, 0.62));
     // (el líquido, en renglones: cada uno recortado por la cápsula y con el borde que ondula)
     let col = if f > 0.5 { [0.95, 0.24, 0.32] } else if f > 0.25 { [1.0, 0.5, 0.22] } else { [1.0, 0.15, 0.15] };
     let n = 10; let lw = (w - 4.0) * f;
@@ -45,7 +45,6 @@ pub fn vida_liquida(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32
     for b in 0..6u32 { let fx = hs(b, 3); let ph = (t * (0.4 + hs(b, 5) * 0.5) + hs(b, 7)).fract(); let bx = x + 4.0 + fx * (lw - 6.0).max(0.0);
         let by = y + h - 3.0 - ph * (h - 6.0); l.disco(u, bx, by, h * (0.05 + 0.04 * hs(b, 9)), [1.0, 1.0, 1.0, 0.45 * (1.0 - ph)]); } }
     // (el brillo del vidrio y las grietas)
-    l.caja(u, x + r * 0.6, y + h * 0.13, w - r * 1.2, h * 0.2, h * 0.1, [1.0, 1.0, 1.0, 0.32]);
     if f < 0.35 { let g = (h * 0.05).max(1.0); let cx = x + w * 0.62;
         for k in 0..4u32 { let mut p = (cx, y + h * 0.5); for s in 0..3u32 { let a = hs(k * 7 + s, 11) * std::f32::consts::TAU; let d = h * (0.25 + 0.3 * hs(k + s, 13));
             let q = (p.0 + a.cos() * d, (p.1 + a.sin() * d).clamp(y + 2.0, y + h - 2.0)); linea(l, u, p, q, g, [1.0, 1.0, 1.0, 0.6]); p = q; } } }

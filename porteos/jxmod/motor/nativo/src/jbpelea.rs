@@ -1214,6 +1214,8 @@ impl Juego {
         }
         if p.flash > 0.0 { l.rect(u, 0.0, 0.0, wf, hf, [1.0, 1.0, 1.0, p.flash.min(1.0)]); }
         let tapa = p.vacio > 0.0 || p.marco > 0.0;
+        // (las barras anime sobre las cabezas: antes que el cartel y los números, que van encima)
+        if !tapa && !(p.cinta > 0.3 && p.fin.is_none()) { self.jbp_hud_anime(l, u, wf, hf); }
         // (los carteles con el nombre del ataque)
         if let Some((n, de, c, tt, grande)) = &p.titulo { if !tapa { self.jbp_hud_titulo(l, u, wf, hf, n, de, *c, *tt, *grande); } }
         // (los números)
@@ -1224,7 +1226,6 @@ impl Juego {
             if *cr { let s = "¡CRÍTICO!"; let t2 = tam * 0.38; let w2 = l.ancho(t2, s); l.texto_sombra(u, x - w2 / 2.0, y - tam * 0.95, t2, [1.0, 0.9, 0.3, a], s); } }
         if tapa || p.cinta > 0.3 && p.fin.is_none() { return; }
         self.jbp_hud_barras(l, u, wf, hf, 1.0);
-        self.jbp_hud_anime(l, u, wf, hf);
         // (de quién es el turno)
         if g.is_none() && p.fin.is_none() && t > T_INTRO {
             let txt = if p.turno { format!("Tu turno · {:.0}", p.t_turno.ceil()) } else { format!("Turno de {}{}", p.b.jb_nom, [".", "..", "..."][(t * 2.5) as usize % 3]) };
@@ -1326,7 +1327,7 @@ impl Juego {
             let al = alto_de(lu); let Some((x, y, d)) = self.jb_a_pantalla([lu.base[0], lu.base[1] + al + 0.22 + 0.03 * (p.t * 2.0 + k as f32).sin(), lu.base[2]], wf, hf) else { continue };
             if d < 0.5 { continue; }
             let esc = (4.0 / d).clamp(0.4, 0.8); let w = hf * 0.36 * esc; let h = w * 0.15;
-            let golpe = ((lu.vida_ver - lu.vida) / VIDA).clamp(0.0, 0.3) * 30.0; let tx = (p.t * 60.0).sin() * golpe; let (cx, cy) = (x + tx, y.max(hf * 0.33));
+            let golpe = ((lu.vida_ver - lu.vida) / VIDA).clamp(0.0, 0.3) * 30.0; let tx = (p.t * 60.0).sin() * golpe; let (cx, cy) = (x + tx, y.max(hf * 0.42));
             let d0 = u.len();
             kit::tinta(l, u, cx, cy, w, h, p.t, 7 + k as u32 * 31, 1.0);
             // (el rombo: del color de cada uno)

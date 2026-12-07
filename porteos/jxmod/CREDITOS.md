@@ -273,3 +273,4 @@ Los mapas (`RB_Flatgrass`, `RB_Construct`) son los de la sección de Garry's Mod
 | La tabla de física de los materiales (fricción, elasticidad y densidad de cada `$surfaceprop`) en `motor/juego/src/superficies.rs` | Los números de `scripts/surfaceproperties.txt` y `surfaceproperties_hl2.txt` de Half-Life 2 (Valve), de la misma copia de GMod 10 |
 
 - Carteles del juego (motor/nativo/activos/carteles: aviso, alerta, regalo, misión, listo, error, logro, nuevo, chat, zona, mod y JBuddy): hechos con Rezona AI para JXMod (propios).
+

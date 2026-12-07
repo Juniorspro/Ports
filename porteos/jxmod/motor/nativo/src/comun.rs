@@ -219,7 +219,7 @@ fn qmezcla(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
     let q = [a[0] + (b[0] * s - a[0]) * t, a[1] + (b[1] * s - a[1]) * t, a[2] + (b[2] * s - a[2]) * t, a[3] + (b[3] * s - a[3]) * t];
     let l = (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]).sqrt().max(1e-9); [q[0] / l, q[1] / l, q[2] / l, q[3] / l]
 }
-fn rect_uv(v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, uv: [f32; 4], col: [f32; 4]) {
+pub(crate) fn rect_uv(v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, uv: [f32; 4], col: [f32; 4]) {
     let p = [(x, y, uv[0], uv[1]), (x + w, y, uv[2], uv[1]), (x + w, y + h, uv[2], uv[3]), (x, y, uv[0], uv[1]), (x + w, y + h, uv[2], uv[3]), (x, y + h, uv[0], uv[3])];
     for (a, b, c, d) in p { v.extend_from_slice(&[a, b, c, d, col[0], col[1], col[2], col[3]]); }
 }
@@ -522,7 +522,6 @@ impl Juego {
 
     // —— el tacto (coordenadas en píxeles de la pantalla) ——
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, w: f32, h: f32) {
-        if self.jb.dm.is_some() { self.jb_toque_dueno(x, y, w, h); return; }
         if self.mapa.is_some() && !self.ini.abierto && self.menu.is_none() && (self.jbp_toque(x, y, w, h) || self.jb_toque(x, y, w, h) || self.srv_toque(x, y, w, h) || self.can_toque(x, y, w, h) || self.aut_toque(x, y, w, h) || self.zs_toque(x, y, w, h) || self.lobby_toque(x, y, w, h) || self.obra_toque(x, y, w, h) || self.jbs_toque(x, y, w, h)) { return; }
         // (mientras se miden los gráficos o se precarga está la pantalla de carga: no se toca nada)
         if self.gfxa.midiendo() || self.carga.activa { return; }
@@ -1772,7 +1771,7 @@ impl Juego {
             if !self.detalle.is_empty() { l.texto_sombra(&mut u, t * 0.5, y0 + t * 3.65, t * 0.6, [1.0, 1.0, 1.0, 0.75], &format!("placa: {}", self.detalle)); }
         }
         // (los botones, como los de la web: hud_web.rs; con un menú abierto, ninguno —quedarían debajo del panel—)
-        let abierto = self.jb.dm.is_some() || self.pjs.panel.is_some() || self.menu.is_some() || self.ajustes.is_some() || self.npc_panel.is_some() || self.en_red.panel || self.emotes_panel || self.ini.pz.abierta || self.ini.panel.is_some() || self.jbp.on;
+        let abierto = self.pjs.panel.is_some() || self.menu.is_some() || self.ajustes.is_some() || self.npc_panel.is_some() || self.en_red.panel || self.emotes_panel || self.ini.pz.abierta || self.ini.panel.is_some() || self.jbp.on;
         let mut ih = self.hud_botones(l, &mut u, &mut ia, wf, hf, abierto);
         // (lo que dicen los NPC: un globo arriba de la cabeza, npcGloboPaso)
         if !abierto { for n in &self.npcs.lista {
@@ -1973,8 +1972,7 @@ impl Juego {
         let jg_tex = self.jg_hud(l, &mut u, wf, hf, t);
         let pj_tex = self.pjs_hud(l, &mut u, wf, hf, t);
         let mut r = vec![(hud_web::TEX_HUD, ih), (TEX_LETRAS, u), (TEX_ICONOS, ic), (TEX_ARMAS, ia)]; r.extend(gm_tex); r.extend(jg_tex); r.extend(pj_tex); r.extend(self.arte_tandas(l, wf, hf)); r.extend(carteles::tandas());
-        // (el panel del dueño de los JBuddys, arriba de todo)
-        let mut ud = vec![]; self.jb_hud_dueno(l, &mut ud, wf, hf); if !ud.is_empty() { r.push((TEX_LETRAS, ud)); } r
+        r
     }
 
     /// la calidad, para el HUD

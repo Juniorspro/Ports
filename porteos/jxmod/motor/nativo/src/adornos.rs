@@ -1,95 +1,83 @@
-//! Los paneles, títulos y botones del HUD (skill «disenador-ui»): vidrio Frutiger Aero, como PANLINE. Marcos de vidrio claro
-//! con bisel y brillo arriba, el contenido sobre vidrio más oscuro, casillas de vidrio con su reflejo, texto blanco con
-//! contorno y un acento agua. `kit` tiene los tokens (colores, radios) y las piezas; las funciones de abajo usan el kit.
+//! Los paneles, títulos y botones del HUD (skill «disenador-ui»): vidrio plano + minimalismo. Paneles translúcidos con un
+//! borde de 1 px y sin brillos, botones planos del color, etiquetas finas, texto blanco con una sombra suave y un
+//! acento por contexto. `kit` tiene los tokens (colores, radios) y las piezas; las funciones de abajo usan el kit.
 use super::*;
 
 pub mod kit {
     use super::*;
-    /// (tokens) el vidrio del marco, el de adentro, una casilla, las líneas y los textos
-    pub const VIDRIO: [f32; 3] = [0.8, 0.87, 0.93];
-    pub const POZO: [f32; 3] = [0.17, 0.25, 0.35];
-    pub const CARTA: [f32; 3] = [0.78, 0.86, 0.93];
-    pub const CARTA_HI: [f32; 3] = [0.86, 0.92, 0.97];
-    pub const CONTORNO: [f32; 3] = [0.08, 0.14, 0.22];
-    pub const LINEA: [f32; 4] = [1.0, 1.0, 1.0, 0.3];
+    /// (tokens) vidrio plano: el panel (tinte oscuro translúcido), la casilla, la casilla resaltada, el borde fino y los textos
+    pub const VIDRIO: [f32; 3] = [0.07, 0.1, 0.15];
+    pub const POZO: [f32; 3] = [0.07, 0.1, 0.15];
+    pub const CARTA: [f32; 3] = [1.0, 1.0, 1.0];
+    pub const CARTA_HI: [f32; 3] = [1.0, 1.0, 1.0];
+    pub const CONTORNO: [f32; 3] = [0.03, 0.05, 0.09];
+    pub const LINEA: [f32; 4] = [1.0, 1.0, 1.0, 0.16];
     pub const TXT: [f32; 3] = [1.0, 1.0, 1.0];
-    pub const TXT2: [f32; 3] = [0.83, 0.92, 0.98];
+    pub const TXT2: [f32; 3] = [0.78, 0.84, 0.92];
     /// (los acentos —uno por contexto— y los estados)
     pub const AGUA: [f32; 3] = [0.38, 0.86, 0.97];
-    pub const VERDE: [f32; 3] = [0.42, 0.9, 0.5];
+    pub const VERDE: [f32; 3] = [0.42, 0.9, 0.55];
     pub const ROSA: [f32; 3] = [0.99, 0.5, 0.75];
     pub const ORO: [f32; 3] = [1.0, 0.8, 0.32];
     pub const ROJO: [f32; 3] = [0.97, 0.38, 0.42];
-    pub const AZUL: [f32; 3] = [0.4, 0.66, 1.0];
+    pub const AZUL: [f32; 3] = [0.45, 0.66, 1.0];
     pub const VIOLETA: [f32; 3] = [0.7, 0.58, 1.0];
     pub fn c(c: [f32; 3], a: f32) -> [f32; 4] { [c[0], c[1], c[2], a] }
     fn mez(a: [f32; 3], b: [f32; 3], k: f32) -> [f32; 3] { [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k] }
     /// el radio de una pieza según su alto (iguales en piezas del mismo nivel)
-    pub fn radio(h: f32) -> f32 { (h * 0.24).clamp(3.0, 22.0) }
-    /// el reflejo de arriba de un vidrio: una franja blanca que se apaga hacia abajo
-    fn brillo(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, ra: f32, a: f32) {
-        let hb = h * 0.46; l.caja(u, x + ra * 0.35, y + h * 0.05, w - ra * 0.7, hb * 0.5, (ra * 0.7).min(hb * 0.25), [1.0, 1.0, 1.0, 0.16 * a]);
-        l.rect4(u, x + ra * 0.5, y + h * 0.05 + hb * 0.25, w - ra, hb * 0.75, [[1.0, 1.0, 1.0, 0.16 * a], [1.0, 1.0, 1.0, 0.16 * a], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]]);
-    }
-    /// un texto blanco con contorno (se lee sobre vidrio claro y sobre el mundo)
+    pub fn radio(h: f32) -> f32 { (h * 0.26).clamp(3.0, 18.0) }
+    /// un texto con una sombra suave (minimal: sin contorno grueso)
     pub fn texto(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, tam: f32, col: [f32; 4], s: &str) {
-        let o = (tam * 0.06).clamp(1.0, 2.5); let k = [CONTORNO[0], CONTORNO[1], CONTORNO[2], 0.55 * col[3]];
-        for (dx, dy) in [(-o, 0.0), (o, 0.0), (0.0, -o), (0.0, o), (o * 0.7, o * 1.3)] { l.texto(u, x + dx, y + dy, tam, k, s); }
-        l.texto(u, x, y, tam, col, s);
+        let o = (tam * 0.05).clamp(1.0, 2.0); l.texto(u, x, y + o, tam, [0.0, 0.02, 0.06, 0.45 * col[3]], s); l.texto(u, x, y, tam, col, s);
     }
-    /// el marco grande de vidrio: sombra, contorno, el bisel claro con su brillo y adentro el pozo de vidrio oscuro
+    /// el panel de vidrio plano: una sombra muy suave, el tinte translúcido, una veladura apenas más clara arriba y el borde de 1 px
     pub fn panel(l: &Letras, u: &mut Vec<f32>, r: [f32; 4], a: f32) {
         let (x, y, w, h) = (r[0], r[1], r[2], r[3]); if a <= 0.01 || w < 4.0 || h < 4.0 { return; }
-        let ra = radio(h.min(w) * 0.4).max(10.0); let b = (h.min(w) * 0.03).clamp(4.0, 12.0);
-        l.caja(u, x - 2.0, y + 4.0, w + 4.0, h + 5.0, ra + 2.0, [0.02, 0.06, 0.12, 0.2 * a]);
-        l.caja(u, x - 1.5, y - 1.5, w + 3.0, h + 3.0, ra + 1.5, c(CONTORNO, 0.45 * a));
-        l.caja(u, x, y, w, h, ra, c(VIDRIO, 0.5 * a)); brillo(l, u, x, y, w, h.min(b * 8.0), ra, a);
-        l.caja(u, x + b - 1.0, y + b - 1.0, w - b * 2.0 + 2.0, h - b * 2.0 + 2.0, ra - b * 0.6 + 1.0, [1.0, 1.0, 1.0, 0.4 * a]);
-        l.caja(u, x + b, y + b, w - b * 2.0, h - b * 2.0, ra - b * 0.6, c(POZO, 0.62 * a));
-        l.rect4(u, x + b + ra * 0.3, y + h - b - h * 0.12, w - b * 2.0 - ra * 0.6, h * 0.12 - ra * 0.2, [[0.4, 0.85, 1.0, 0.0], [0.4, 0.85, 1.0, 0.0], [0.4, 0.85, 1.0, 0.1 * a], [0.4, 0.85, 1.0, 0.1 * a]]);
+        let ra = radio(h.min(w) * 0.35).max(10.0);
+        l.caja(u, x, y + 3.0, w, h, ra, [0.0, 0.0, 0.0, 0.12 * a]);
+        l.caja(u, x - 1.0, y - 1.0, w + 2.0, h + 2.0, ra + 1.0, [1.0, 1.0, 1.0, 0.2 * a]);
+        l.caja(u, x, y, w, h, ra, c(VIDRIO, 0.62 * a));
+        l.rect4(u, x + ra * 0.5, y + 1.0, w - ra, (h * 0.35).min(ra * 3.0), [[1.0, 1.0, 1.0, 0.06 * a], [1.0, 1.0, 1.0, 0.06 * a], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]]);
     }
-    /// una casilla de vidrio (como las del inventario); elegida: el borde y el vidrio del acento, con su halo
+    /// una casilla de vidrio plano; elegida: el borde y una veladura del acento
     pub fn tarjeta(l: &Letras, u: &mut Vec<f32>, r: [f32; 4], elegida: Option<[f32; 3]>, a: f32) {
         let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let ra = radio(h);
         match elegida {
-            Some(ac) => { l.caja(u, x - 4.0, y - 4.0, w + 8.0, h + 8.0, ra + 4.0, c(ac, 0.22 * a)); l.caja(u, x - 1.5, y - 1.5, w + 3.0, h + 3.0, ra + 1.5, c(mez(ac, [1.0; 3], 0.3), 0.95 * a)); l.caja(u, x, y, w, h, ra, c(mez(POZO, ac, 0.5), 0.75 * a)); }
-            None => { l.caja(u, x - 1.0, y - 1.0, w + 2.0, h + 2.0, ra + 1.0, [1.0, 1.0, 1.0, 0.42 * a]); l.caja(u, x, y, w, h, ra, c(mez(POZO, CARTA, 0.3), 0.55 * a)); }
+            Some(ac) => { l.caja(u, x - 1.5, y - 1.5, w + 3.0, h + 3.0, ra + 1.5, c(ac, 0.95 * a)); l.caja(u, x, y, w, h, ra, c(mez(VIDRIO, ac, 0.32), 0.8 * a)); }
+            None => { l.caja(u, x - 1.0, y - 1.0, w + 2.0, h + 2.0, ra + 1.0, [1.0, 1.0, 1.0, 0.16 * a]); l.caja(u, x, y, w, h, ra, [1.0, 1.0, 1.0, 0.07 * a]); }
         }
-        brillo(l, u, x, y, w, h, ra, a);
     }
     /// cómo se ve un botón
     #[derive(Clone, Copy)]
     pub enum Estilo { Primario([f32; 3]), Secundario, Peligro, Apagado }
-    /// un texto centrado en la caja (con contorno), achicado hasta que entre (con piso)
+    /// un texto centrado en la caja, achicado hasta que entre (con piso)
     pub fn texto_en(l: &Letras, u: &mut Vec<f32>, r: [f32; 4], s: &str, tam: f32, col: [f32; 4]) {
         let mut t = tam; while t > 6.0 && l.ancho(t, s) > r[2] * 0.86 { t *= 0.93; }
         texto(l, u, r[0] + (r[2] - l.ancho(t, s)) / 2.0, r[1] + (r[3] - t) / 2.0, t, col, s);
     }
-    /// un botón de vidrio (el área de toque es `r` entera): del color, transparente, rojo o apagado
+    /// ¿texto oscuro encima de este color?
+    fn claro(c: [f32; 3]) -> bool { 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 0.7 }
+    /// un botón plano: del color (primario), de vidrio con borde (secundario), rojo o apagado
     pub fn boton(l: &Letras, u: &mut Vec<f32>, r: [f32; 4], s: &str, e: Estilo, a: f32) {
-        let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let ra = radio(h) * 1.25;
-        let (fondo, borde, fa) = match e {
-            Estilo::Primario(ac) => (ac, mez(ac, [0.0; 3], 0.45), 0.9),
-            Estilo::Secundario => (mez(POZO, CARTA, 0.45), CONTORNO, 0.55),
-            Estilo::Peligro => (ROJO, mez(ROJO, [0.0; 3], 0.45), 0.9),
-            Estilo::Apagado => (mez(POZO, CARTA, 0.2), CONTORNO, 0.3),
-        };
-        l.caja(u, x, y + 3.0, w, h, ra, [0.02, 0.06, 0.12, 0.22 * a]);
-        l.caja(u, x - 1.5, y - 1.5, w + 3.0, h + 3.0, ra + 1.5, c(borde, 0.6 * a));
-        l.caja(u, x, y, w, h, ra, c(fondo, fa * a));
-        l.caja(u, x, y + h * 0.5, w, h * 0.5, ra, [0.0, 0.05, 0.12, 0.1 * a]);
-        l.caja(u, x + 1.0, y + 1.0, w - 2.0, h - 2.0, ra - 1.0, [1.0, 1.0, 1.0, 0.0]);
-        brillo(l, u, x, y, w, h, ra, a * if let Estilo::Primario(_) = e { 1.6 } else { 1.2 });
-        texto_en(l, u, r, s, h * 0.42, c(TXT, if let Estilo::Apagado = e { 0.6 * a } else { a }));
+        let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let ra = radio(h) * 1.4;
+        match e {
+            Estilo::Primario(ac) => { l.caja(u, x, y + 2.0, w, h, ra, [0.0, 0.0, 0.0, 0.14 * a]); l.caja(u, x, y, w, h, ra, c(ac, 0.92 * a)); }
+            Estilo::Secundario => { l.caja(u, x - 1.0, y - 1.0, w + 2.0, h + 2.0, ra + 1.0, [1.0, 1.0, 1.0, 0.24 * a]); l.caja(u, x, y, w, h, ra, c(VIDRIO, 0.55 * a)); }
+            Estilo::Peligro => { l.caja(u, x, y + 2.0, w, h, ra, [0.0, 0.0, 0.0, 0.14 * a]); l.caja(u, x, y, w, h, ra, c(ROJO, 0.9 * a)); }
+            Estilo::Apagado => { l.caja(u, x, y, w, h, ra, c(VIDRIO, 0.3 * a)); }
+        }
+        let tc = match e { Estilo::Primario(ac) if claro(ac) => [0.05, 0.07, 0.12, a], Estilo::Apagado => c(TXT2, 0.6 * a), _ => c(TXT, a) };
+        let mut t = h * 0.4; while t > 6.0 && l.ancho(t, s) > w * 0.86 { t *= 0.93; }
+        let tx = x + (w - l.ancho(t, s)) / 2.0; let ty = y + (h - t) / 2.0;
+        if tc[0] < 0.5 { l.texto(u, tx, ty, t, tc, s); } else { texto(l, u, tx, ty, t, tc, s); }
     }
     /// el ancho de una etiqueta de alto `h`
-    pub fn ancho_etiqueta(l: &Letras, h: f32, s: &str) -> f32 { l.ancho(h * 0.58, s) + h * 0.9 }
-    /// una etiqueta tipo píldora de vidrio del color (rareza, tipo, fase); devuelve su ancho
+    pub fn ancho_etiqueta(l: &Letras, h: f32, s: &str) -> f32 { l.ancho(h * 0.56, s) + h * 0.9 }
+    /// una etiqueta plana: el color apenas, el borde fino y el texto del color
     pub fn etiqueta(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, h: f32, s: &str, col: [f32; 3], a: f32) -> f32 {
         let w = ancho_etiqueta(l, h, s);
-        l.caja(u, x - 1.0, y - 1.0, w + 2.0, h + 2.0, h / 2.0 + 1.0, c(mez(col, [0.0; 3], 0.35), 0.7 * a)); l.caja(u, x, y, w, h, h / 2.0, c(col, 0.62 * a));
-        l.caja(u, x + h * 0.2, y + h * 0.08, w - h * 0.4, h * 0.36, h * 0.18, [1.0, 1.0, 1.0, 0.25 * a]);
-        texto(l, u, x + h * 0.45, y + h * 0.19, h * 0.58, c(TXT, a), s); w
+        l.caja(u, x - 1.0, y - 1.0, w + 2.0, h + 2.0, h / 2.0 + 1.0, c(col, 0.5 * a)); l.caja(u, x, y, w, h, h / 2.0, c(mez(VIDRIO, col, 0.28), 0.85 * a));
+        l.texto(u, x + h * 0.45, y + h * 0.2, h * 0.56, c(mez(col, [1.0; 3], 0.35), a), s); w
     }
     /// un título con una parte en el acento («Elegí tu» + «JBuddy»); devuelve el ancho
     #[allow(clippy::too_many_arguments)]
@@ -97,17 +85,14 @@ pub mod kit {
         let w1 = l.ancho(tam, a_txt); let esp = if a_txt.is_empty() { 0.0 } else { tam * 0.28 };
         texto(l, u, x, y, tam, c(TXT, a), a_txt); texto(l, u, x + w1 + esp, y, tam, c(ac, a), b_txt); w1 + esp + l.ancho(tam, b_txt)
     }
-    /// un tubo de vidrio con el líquido del color (vida, progreso)
+    /// una barra plana (vida, progreso)
     pub fn barra(l: &Letras, u: &mut Vec<f32>, r: [f32; 4], f: f32, col: [f32; 3], a: f32) {
         let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let f = f.clamp(0.0, 1.0);
-        l.caja(u, x - 1.5, y - 1.5, w + 3.0, h + 3.0, h / 2.0 + 1.5, c(CONTORNO, 0.5 * a)); l.caja(u, x, y, w, h, h / 2.0, c(POZO, 0.7 * a));
+        l.caja(u, x, y, w, h, h / 2.0, [1.0, 1.0, 1.0, 0.14 * a]);
         if f > 0.0 { liquido(l, u, x, y, (w * f).max(h), h, col, a); }
-        l.caja(u, x + h * 0.3, y + h * 0.12, w - h * 0.6, h * 0.28, h * 0.14, [1.0, 1.0, 1.0, 0.22 * a]);
     }
-    /// el líquido de un tubo (de `x` a `x + w`)
-    pub fn liquido(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, col: [f32; 3], a: f32) {
-        l.caja(u, x, y, w, h, h / 2.0, c(col, 0.95 * a)); l.caja(u, x, y + h * 0.55, w, h * 0.45, h * 0.22, c(mez(col, [0.0; 3], 0.25), 0.5 * a));
-    }
+    /// lo lleno de una barra (de `x` a `x + w`)
+    pub fn liquido(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, col: [f32; 3], a: f32) { l.caja(u, x, y, w, h, h / 2.0, c(col, 0.95 * a)); }
     /// girar y escalar lo dibujado desde `desde` (vértices de 8 floats) alrededor de (cx, cy): botones inclinados que se
     /// mecen, el pop al aparecer (la interfaz «viva», como un menú en 3D)
     pub fn girar(u: &mut [f32], desde: usize, cx: f32, cy: f32, ang: f32, esc: f32) {
@@ -158,8 +143,8 @@ pub mod kit {
 pub fn cartel(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, _t: f32, tono: [f32; 3], alfa: f32) {
     if alfa <= 0.01 || w < 4.0 || h < 4.0 { return; }
     kit::panel(l, u, [x, y, w, h], alfa);
-    let ac = claro(tono); let ra = kit::radio(h.min(w) * 0.4).max(10.0); let b = (h.min(w) * 0.03).clamp(4.0, 12.0);
-    l.rect(u, x + ra, y + b + 1.0, w - ra * 2.0, (h * 0.012).clamp(2.0, 3.0), [ac[0], ac[1], ac[2], 0.9 * alfa]);
+    let ac = claro(tono); let ra = kit::radio(h.min(w) * 0.35).max(10.0);
+    l.rect(u, x + ra, y + 2.0, w - ra * 2.0, 2.0, [ac[0], ac[1], ac[2], 0.9 * alfa]);
 }
 /// el color de un panel, aclarado para la línea de arriba
 fn claro(c: [f32; 3]) -> [f32; 3] { let m = c[0].max(c[1]).max(c[2]).max(0.05); [(c[0] / m * 0.92).min(1.0), (c[1] / m * 0.92).min(1.0), (c[2] / m * 0.92).min(1.0)] }

@@ -30,7 +30,7 @@ thread_local! {
 pub fn bytes(n: &str) -> Option<&'static [u8]> { CARTELES.iter().find(|c| c.0 == n).map(|c| c.1) }
 /// (el juego, cada cuadro) las piezas ya subidas: (nombre, textura)
 pub fn poner_subidos(v: Vec<(&'static str, i64)>) { SUBIDOS.with(|s| *s.borrow_mut() = v); }
-fn tex(n: &str) -> Option<i64> { SUBIDOS.with(|s| s.borrow().iter().find(|p| p.0 == n).map(|p| p.1)) }
+pub fn tex(n: &str) -> Option<i64> { SUBIDOS.with(|s| s.borrow().iter().find(|p| p.0 == n).map(|p| p.1)) }
 /// (al final del HUD) lo dibujado en este cuadro: la pieza de cada cartel y su texto encima, en orden
 pub fn tandas() -> Vec<(i64, Vec<f32>)> { COLA.with(|c| std::mem::take(&mut *c.borrow_mut())) }
 
@@ -107,6 +107,21 @@ pub fn dibujar(l: &Letras, n: &str, cx: f32, cy: f32, h: f32, ancho_max: f32, li
         ico_q = q; }
     for (i, ((s, _, col), tm)) in lineas.iter().zip(&tams).enumerate() {
         let c = if i == 0 { [1.0, 1.0, 1.0, a] } else { kit::c(kit::TXT2, col[3] * a) }; kit::texto(l, &mut u, tx, ty, *tm, c, s); ty += tm * 1.2; }
+    // (skill «disenador-ui»: cada tipo de aviso con su detalle propio, chico y plano)
+    {   use crate::comun::inventos as iv; let t = kit::reloj(); let (x1, y1) = (x + w, y + hh); let k = hh * 0.22;
+        match n {
+            "regalo" => { let (bx, by) = (x1 - k * 1.4, y + 2.0); let c = kit::c(kit::ROSA, a); l.tri(&mut u, [(bx, by), (bx - k, by - k * 0.8), (bx - k, by + k * 0.8)], [c; 3]); l.tri(&mut u, [(bx, by), (bx + k, by - k * 0.8), (bx + k, by + k * 0.8)], [c; 3]); l.disco(&mut u, bx, by, k * 0.32, [1.0, 1.0, 1.0, a]); }
+            "logro" | "exito" => { let (sx, sy) = (x1 - k * 1.6, y + hh / 2.0); iv::estrella(l, &mut u, sx, sy, 8, k * 1.1, k * 0.55, t * 0.8, kit::c(if n == "logro" { kit::ORO } else { kit::VERDE }, 0.35 * a)); iv::estrella(l, &mut u, sx, sy, 5, k * 0.6, k * 0.25, 0.0, kit::c(if n == "logro" { kit::ORO } else { kit::VERDE }, a)); }
+            "alerta" => { let n2 = ((w - 8.0) / (k * 0.9)) as i32; for i in 0..n2 { let xx = x + 4.0 + i as f32 * k * 0.9; if i % 2 == 0 { l.tri(&mut u, [(xx, y1 - 3.0), (xx + k * 0.45, y1 - 3.0 - k * 0.4), (xx + k * 0.9, y1 - 3.0)], [kit::c(kit::ORO, 0.8 * a); 3]); } } }
+            "chat" => { let c = kit::c(kit::VIDRIO, 0.62 * a); l.tri(&mut u, [(x + k * 1.2, y1 - 1.0), (x + k * 2.4, y1 - 1.0), (x + k * 0.9, y1 + k * 0.9)], [c; 3]); }
+            "nuevo" => { let s = "NUEVO"; let th = k * 0.9; let pw = l.ancho(th, s) + th; let d0 = u.len(); l.caja(&mut u, x - pw * 0.25, y - th * 0.6, pw, th * 1.3, th * 0.4, kit::c(kit::AGUA, a)); l.texto(&mut u, x - pw * 0.25 + th * 0.5, y - th * 0.45, th, [0.03, 0.08, 0.15, a], s); kit::girar(&mut u, d0, x, y, -0.18, 1.0); }
+            "jbuddy" => { iv::corazon(l, &mut u, x1 - k * 1.5, y + hh / 2.0, k * 0.55 * (1.0 + 0.1 * (t * 6.0).sin().max(0.0)), kit::c(kit::ROSA, a)); }
+            "mod" => { iv::estrella(l, &mut u, x1 - k * 1.5, y + hh / 2.0, 8, k * 0.7, k * 0.5, t * 0.5, kit::c(kit::VIOLETA, a)); l.disco(&mut u, x1 - k * 1.5, y + hh / 2.0, k * 0.28, kit::c(kit::VIDRIO, a)); }
+            "mision" => { let (bx, by) = (x1 - k * 2.0, y + hh / 2.0 - k * 0.5); l.caja(&mut u, bx - 1.0, by - 1.0, k + 2.0, k + 2.0, 3.0, kit::c([0.7, 0.6, 1.0], a)); l.caja(&mut u, bx, by, k, k, 2.5, kit::c(kit::VIDRIO, a)); }
+            "error" => { let sacude = ((esc - 1.0).max(0.0) * 60.0).min(6.0) * (t * 70.0).sin(); for v in u.chunks_mut(8) { v[0] += sacude; } }
+            _ => {}
+        }
+    }
     COLA.with(|cl| cl.borrow_mut().push((jxmotor::gpu::TEX_LETRAS, u)));
     if !ico_q.is_empty() { COLA.with(|cl| cl.borrow_mut().push((crate::comun::hud_web::TEX_HUD, ico_q))); }
     true

@@ -1,9 +1,9 @@
 {
- "codigo": 26120715,
- "version": "4.1.2",
+ "codigo": 26120716,
+ "version": "4.1.3",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99352775,
- "sha256": "4bd5b45d21f8ca0fff1cbfa9d952073e24638df0188c40920038b6751ee7857b",
- "notas_es": "Inventos nuevos en la interfaz: la vida es un tubo de líquido con burbujas y un corazón que late, brújula de las zonas arriba, banderas que flamean en los portales, chispas en la casilla elegida, viñeta con grietas al recibir un golpe, cuenta regresiva con ondas, y en las peleas una moneda del turno, cartas en abanico con brillo holográfico, números de cómic y confeti con estrellas al ganar.",
- "notas_en": "New UI inventions: liquid health tube with bubbles and a beating heart, zone compass, waving portal flags, orbiting sparkles on the selected slot, cracked damage vignette, countdown shockwaves, and in battles a turn coin, fanned holographic cards, comic damage numbers and confetti with stars."
+ "tam": 99340487,
+ "sha256": "39600b0c2cf93f763f03d1bb4d782a774a7cccf15008df5854187929fddfd6c7",
+ "notas_es": "Interfaz de vidrio plano y minimalista: sin brillos, botones del HUD lisos, paneles translúcidos con borde fino, avisos con un detalle propio por tipo y los números de daño encima de las barras anime. Elegir JBuddy queda sólo en la app JBuddys.",
+ "notas_en": "Flat minimalist glass UI: no gloss, plain HUD buttons, translucent panels with thin borders, per-type notice details and damage numbers above the anime bars. Choosing a JBuddy is only in the JBuddys app."
 }

@@ -224,14 +224,10 @@ pub fn pintar_vidrio(caja: bool, lado: usize) -> Vec<u8> {
         let e = -sd; let (nx, ny) = (fx / h, fy / h);
         let mut c = [0f32; 4];
         let mut sobre = |rgb: [f32; 3], a: f32| { let a = a.clamp(0.0, 1.0); for k in 0..3 { c[k] = rgb[k] * a + c[k] * (1.0 - a); } c[3] = a + c[3] * (1.0 - a); };
-        sobre([0.07, 0.09, 0.13], 0.36);
-        if e > 2.0 { sobre([0.02, 0.03, 0.05], 0.18 * (1.0 - ((e - 2.0) / (l * 0.10)).clamp(0.0, 1.0))); }
-        sobre([1.0; 3], 0.06);
-        let g = 1.0 - ((nx / 0.78).powi(2) + ((ny + 0.52) / 0.42).powi(2)); if g > 0.0 { sobre([1.0; 3], 0.26 * g.min(1.0).powf(0.8)); }
-        let gb = 1.0 - ((nx / 0.6).powi(2) + ((ny - 0.78) / 0.22).powi(2)); if gb > 0.0 { sobre([0.75, 0.88, 1.0], 0.14 * gb); }
-        let banda = 1.0 - (e / (l * 0.03)).clamp(0.0, 1.0); let dir = -(nx * 0.55 + ny * 0.83);
-        sobre([1.0; 3], banda * (0.26 + 0.64 * dir.max(0.0) + 0.32 * (-dir).max(0.0)));
-        let sp = 1.0 - (((nx + 0.42) / 0.16).powi(2) + ((ny + 0.58) / 0.09).powi(2)); if sp > 0.0 { sobre([1.0; 3], 0.55 * sp); }
+        // (skill «disenador-ui»: vidrio plano —sin brillos ni bisel—: el tinte translúcido parejo y un borde fino claro)
+        let _ = (nx, ny);
+        sobre([0.07, 0.1, 0.15], 0.48);
+        let banda = 1.0 - ((e - l * 0.012) / (l * 0.012)).clamp(0.0, 1.0); sobre([1.0; 3], 0.32 * banda);
         let a = c[3] * cob; let i = (y * lado + x) * 4;
         if a > 0.0 { for k in 0..3 { px[i + k] = ((c[k] / c[3]).clamp(0.0, 1.0) * 255.0).round() as u8; } px[i + 3] = (a * 255.0).round() as u8; }
     } }
@@ -325,19 +321,6 @@ mod pruebas {
 /// el azul Aero de lo prendido (con el vidrio líquido encima)
 const AZUL: [f32; 3] = [47.0 / 255.0, 138.0 / 255.0, 232.0 / 255.0];
 const VIDRIO: [f32; 4] = [1.0, 1.0, 1.0, 1.0];
-/// el color de cada botón (vidrio teñido): saltar verde, agacharse azul, disparar rojo, emotes rosa, cámara violeta…
-fn tinte_de(b: Boton) -> Option<[f32; 3]> {
-    Some(match b {
-        Boton::Saltar => [0.3, 0.82, 0.42], Boton::Agachar => [0.3, 0.55, 0.98], Boton::Disparo => [0.95, 0.3, 0.32], Boton::Emotes => [0.98, 0.45, 0.72],
-        Boton::Camara => [0.62, 0.48, 0.98], Boton::Chat => [0.25, 0.78, 0.92], Boton::Micro => [0.98, 0.58, 0.22], Boton::Objetos => [1.0, 0.78, 0.22],
-        Boton::Volar => [0.38, 0.75, 1.0], Boton::Deshacer => [0.92, 0.35, 0.35], Boton::Bocina => [1.0, 0.7, 0.25], Boton::Turbo => [1.0, 0.45, 0.2],
-        Boton::Girar | Boton::Lejos | Boton::Cerca => [0.45, 0.7, 0.95],
-        Boton::Jg(Bj::Linterna) => [1.0, 0.82, 0.3], Boton::Jg(Bj::CamLibre) => [0.3, 0.82, 0.78], Boton::Jg(Bj::Deslizar) => [0.3, 0.8, 0.95],
-        Boton::Jg(Bj::Patada) => [0.98, 0.55, 0.25], Boton::Jg(Bj::Tumbar) => [0.4, 0.55, 0.95], Boton::Jg(Bj::Placa) => [0.35, 0.7, 1.0],
-        Boton::Pj(Bp::Celular) => [0.55, 0.6, 0.98],
-        _ => return None,
-    })
-}
 /// la textura del atlas del HUD
 pub const TEX_HUD: i64 = -2003;
 fn pieza(v: &mut Vec<f32>, n: &str, x: f32, y: f32, w: f32, h: f32, col: [f32; 4]) { if let Some(uv) = uv(n) { super::rect_uv(v, x, y, w, h, uv, col); } }
@@ -459,7 +442,6 @@ impl super::Juego {
             else if ap { pieza(&mut v, f, x, y, bw, bh, [1.0, 1.0, 1.0, 0.2]); }
             else if disparo { pieza(&mut v, f, x, y, bw, bh, [0.0, 0.0, 0.0, 0.18]); }
             // (skill «disenador-ui»: el vidrio teñido del color de lo que hace, como los botones de los simuladores)
-            if let Some(tc) = tinte_de(b.b) { if !on { pieza(&mut v, f, x, y, bw, bh, [tc[0], tc[1], tc[2], if ap { 0.95 } else { 0.72 }]); } }
             pieza(&mut v, g, x, y, bw, bh, VIDRIO);
             // ---- el arma en la mano (#armaAct): su ícono y abajo las balas en un globito (o el nombre, si no tiene) ----
             if b.b == Boton::Arma {
