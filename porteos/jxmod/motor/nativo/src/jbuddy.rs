@@ -489,10 +489,10 @@ impl Juego {
         l.disco(u, c[0], c[1], rr, kit::c(kit::ROSA, 0.97 * a)); l.anillo(u, c[0], c[1], rr * 0.86, [1.0, 1.0, 1.0, 0.22 * a]);
         let s = if self.jb.menu { "X" } else { "Tocá" }; let t = r * if self.jb.menu { 0.9 } else { 0.55 }; let w = l.ancho(t, s); sombra(l, u, c[0] - w / 2.0, c[1] - t * 0.55, t, [1.0, 1.0, 1.0, a], s);
         let m = self.jb.menu_k; if m < 0.02 { return; }
-        for (s, ang) in self.jb_opciones() {
+        for (ki, (s, ang)) in self.jb_opciones().into_iter().enumerate() {
             let d = r * 2.6 * (0.6 + 0.4 * m); let (x, y) = (c[0] + ang.cos() * d, c[1] + ang.sin() * d);
             let t = r * 0.5; let w = l.ancho(t, s) + r * 1.1; let h = r * 1.1;
-            kit::boton(l, u, [x - w / 2.0, y - h / 2.0, w, h], s, kit::Estilo::Secundario, m);
+            kit::boton_vivo(l, u, [x - w / 2.0, y - h / 2.0, w, h], s, kit::Estilo::Secundario, m, self.jb.t, ki);
         }
     }
     /// tocar el botón o una opción
@@ -902,9 +902,15 @@ impl Juego {
         // (el nombre: cada vez más chico con la distancia)
         let tam = (hf * 0.045 * (4.5 / d.max(2.0))).clamp(hf * 0.02, hf * 0.04); let txt = format!("{} · Nv {}", self.jb.nombre, self.jb.nivel); let an = l.ancho(tam, &txt);
         let fade = ((12.0 - d) / 3.0).clamp(0.0, 1.0);
-        if !carteles::dibujar(l, "jbuddy", x, y - tam * 0.9, tam * 2.7, wf * 0.7, &[(txt.as_str(), 0.55, [1.0, 1.0, 1.0, 1.0])], fade, 1.0) {
-            l.caja(u, x - an / 2.0 - tam * 0.6, y - tam * 1.45, an + tam * 1.2, tam * 1.4, tam * 0.7, [0.04, 0.12, 0.3, 0.55 * fade]);
-            l.texto(u, x - an / 2.0, y - tam * 1.37, tam, [1.0, 1.0, 1.0, fade], &txt); }
+        {   // (skill «disenador-ui»: el pincelazo de tinta anime con el rombo rosa —el nivel adentro— y el nombre)
+            use adornos::kit; let _ = (txt, an); let d0 = u.len(); let nom = &self.jb.nombre; let tn = tam * 1.05; let wn = l.ancho(tn, nom);
+            let h = tam * 1.25; let w = wn + h * 3.6; let (cx, cy) = (x + h * 0.4, y - tam * 1.1);
+            kit::tinta(l, u, cx, cy, w, h, self.jb.t, 3, fade);
+            let (rx, ry) = (cx - w / 2.0 + h * 0.55, cy - h * 0.1); kit::rombo(l, u, rx, ry, h * 0.95, [0.85, 0.9, 1.0, fade], kit::c([0.55, 0.12, 0.35], fade)); kit::rombo(l, u, rx, ry, h * 0.7, kit::c(kit::ROSA, fade), kit::c(kit::ROSA, fade));
+            let nv = format!("{}", self.jb.nivel); let tv = h * 0.62; kit::texto(l, u, rx - l.ancho(tv, &nv) / 2.0, ry - tv * 0.52, tv, [1.0, 1.0, 1.0, fade], &nv);
+            kit::texto(l, u, rx + h * 1.15, cy - tn * 0.55, tn, [1.0, 1.0, 1.0, fade], nom);
+            kit::girar(u, d0, cx, cy, -0.035 + 0.01 * (self.jb.t * 1.2).sin(), 1.0);
+        }
         // (el globo: aparece con un saltito y se va de a poco)
         let Some((t, seg)) = self.jb.dice.as_ref() else { return };
         let a = ((4.0 - seg) / 0.4).clamp(0.0, 1.0); let pop = (seg / 0.18).min(1.0); let pop = 1.0 + (1.0 - pop) * -0.35;

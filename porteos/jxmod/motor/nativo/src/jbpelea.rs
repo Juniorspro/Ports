@@ -1224,6 +1224,7 @@ impl Juego {
             if *cr { let s = "¡CRÍTICO!"; let t2 = tam * 0.38; let w2 = l.ancho(t2, s); l.texto_sombra(u, x - w2 / 2.0, y - tam * 0.95, t2, [1.0, 0.9, 0.3, a], s); } }
         if tapa || p.cinta > 0.3 && p.fin.is_none() { return; }
         self.jbp_hud_barras(l, u, wf, hf, 1.0);
+        self.jbp_hud_anime(l, u, wf, hf);
         // (de quién es el turno)
         if g.is_none() && p.fin.is_none() && t > T_INTRO {
             let txt = if p.turno { format!("Tu turno · {:.0}", p.t_turno.ceil()) } else { format!("Turno de {}{}", p.b.jb_nom, [".", "..", "..."][(t * 2.5) as usize % 3]) };
@@ -1314,12 +1315,47 @@ impl Juego {
             if lu.escudo { let ex = if der { x + ip * 0.6 } else { x + bw - ip * 0.6 }; l.anillo(u, ex, y + h * 0.3, hf * 0.022, kit::c(kit::AZUL, al)); }
         }
     }
+    /// (sobre la cabeza de cada uno, como un BillboardGui) la barra anime: el pincelazo de tinta con púas, el rombo, «HP 76/100»,
+    /// la vida y la energía de la ulti; flota y respira, y tiembla un poco cuando le pegan
+    fn jbp_hud_anime(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
+        use adornos::kit;
+        let p = &self.jbp; if p.fin.is_some() || p.cinta > 0.3 { return; }
+        for (k, lu) in [&p.a, &p.b].into_iter().enumerate() {
+            let al = alto_de(lu); let Some((x, y, d)) = self.jb_a_pantalla([lu.base[0], lu.base[1] + al + 0.22 + 0.03 * (p.t * 2.0 + k as f32).sin(), lu.base[2]], wf, hf) else { continue };
+            if d < 0.5 { continue; }
+            let esc = (4.0 / d).clamp(0.4, 0.8); let w = hf * 0.36 * esc; let h = w * 0.15;
+            let golpe = ((lu.vida_ver - lu.vida) / VIDA).clamp(0.0, 0.3) * 30.0; let tx = (p.t * 60.0).sin() * golpe; let (cx, cy) = (x + tx, y.max(hf * 0.33));
+            let d0 = u.len();
+            kit::tinta(l, u, cx, cy, w, h, p.t, 7 + k as u32 * 31, 1.0);
+            // (el rombo: del color de cada uno)
+            let ac = if k == 0 { kit::VERDE } else { kit::ROJO };
+            kit::rombo(l, u, cx - w * 0.43, cy - h * 0.55, h * 0.62, [0.75, 0.85, 1.0, 1.0], [0.02, 0.03, 0.07, 1.0]); kit::rombo(l, u, cx - w * 0.43, cy - h * 0.55, h * 0.26, kit::c(ac, 1.0), kit::c(ac, 1.0));
+            // («HP 76 /100» arriba a la derecha)
+            let (t1, t2) = (h * 0.62, h * 0.38); let v = format!("{:.0}", lu.vida.ceil()); let fin = format!("/{:.0}", VIDA);
+            let wfin = l.ancho(t2, &fin); let wv = l.ancho(t1, &v); let wh = l.ancho(t2, "HP");
+            let xr = cx + w * 0.4; let yb = cy - h * 0.62;
+            kit::texto(l, u, xr - wfin, yb + t1 - t2 * 1.05, t2, [0.85, 0.9, 1.0, 1.0], &fin); kit::texto(l, u, xr - wfin - wv - h * 0.08, yb, t1, [1.0; 4], &v);
+            kit::texto(l, u, xr - wfin - wv - wh - h * 0.25, yb + t1 - t2 * 1.05, t2, [1.0; 4], "HP");
+            // (la vida: lo perdido queda blanco un rato)
+            let (bx, by, bw, bh) = (cx - w * 0.32, cy + h * 0.08, w * 0.72, h * 0.2);
+            l.rect(u, bx, by, bw, bh, [0.0, 0.0, 0.0, 0.95]);
+            let f = (lu.vida / VIDA).clamp(0.0, 1.0); let fv = (lu.vida_ver / VIDA).clamp(0.0, 1.0);
+            let col = if f > 0.5 { [0.62, 0.92, 0.88] } else if f > 0.25 { [1.0, 0.82, 0.35] } else { kit::ROJO };
+            l.rect(u, bx, by, bw * fv, bh, [1.0, 1.0, 1.0, 0.9]); l.rect(u, bx, by, bw * f, bh, kit::c(col, 1.0)); l.rect(u, bx, by, bw * f, bh * 0.3, [1.0, 1.0, 1.0, 0.35]);
+            // (la energía: un cometa y «2/3»)
+            let (ex, ey, er) = (cx - w * 0.36, cy + h * 0.95, h * 0.3); let ec = if lu.en >= 3 { kit::ORO } else { [0.85, 0.92, 1.0] };
+            l.tri(u, [(ex - er * 0.2, ey - er * 0.9), (ex + er * 0.9, ey + er * 0.2), (ex - er * 2.6, ey + er * 2.0)], [kit::c(ec, 0.9), kit::c(ec, 0.9), kit::c(ec, 0.0)]);
+            l.disco(u, ex, ey, er, [0.05, 0.08, 0.15, 1.0]); l.disco(u, ex, ey, er * 0.78, kit::c(ec, 1.0));
+            kit::texto(l, u, ex + er * 1.6, ey - h * 0.42, h * 0.62, kit::c(ec, 1.0), &format!("{}/3", lu.en));
+            kit::girar(u, d0, cx, cy, -0.04 + 0.012 * (p.t * 1.3 + k as f32).sin(), 1.0);
+        }
+    }
     fn jbp_hud_movs(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
         // (skill «disenador-ui»: tarjetas oscuras; la etiqueta del tipo y la franja del color del ataque, el nombre grande y el daño abajo)
         use adornos::kit;
         let p = &self.jbp; let ms = mv::movs(&p.a.jb, p.a.fase);
         for (i, m) in ms.iter().enumerate() {
-            let r = Self::jbp_geo_mov(i, wf, hf); let ok = self.jbp_puedo(i).is_ok(); let c = m.col();
+            let r = Self::jbp_geo_mov(i, wf, hf); let ok = self.jbp_puedo(i).is_ok(); let c = m.col(); let d0 = u.len();
             let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let ra = kit::radio(h);
             if i == 3 && ok { let pul = 0.5 + 0.5 * (p.t * 6.0).sin(); l.caja(u, x - 4.0, y - 4.0, w + 8.0, h + 8.0, ra + 4.0, kit::c(kit::ORO, 0.35 + 0.45 * pul)); }
             l.caja(u, x, y + 3.0, w, h, ra, [0.0, 0.0, 0.0, 0.3]);
@@ -1336,6 +1372,7 @@ impl Juego {
             // (abajo, el daño; si no se puede, el motivo en su lugar)
             if ok { let tp = h * 0.11; let wp = l.ancho(tp, &pie); kit::texto(l, u, x + (w - wp) / 2.0, y + h - tp * 1.6, tp, kit::c(kit::TXT2, 1.0), &pie); }
             else { let s = if i == 2 { "Descansa".to_string() } else { format!("Energía {}/3", p.a.en) }; let eh2 = h * 0.17; let ew = kit::ancho_etiqueta(l, eh2, &s); kit::etiqueta(l, u, x + (w - ew) / 2.0, y + h - eh2 * 1.45, eh2, &s, kit::ORO, 1.0); }
+            let ang = if i % 2 == 0 { -0.025 } else { 0.022 } + 0.012 * (p.t * 1.5 + i as f32 * 1.4).sin(); kit::girar(u, d0, x + w / 2.0, y + h / 2.0, ang, if ok { 1.0 + 0.012 * (p.t * 2.2 + i as f32).sin() } else { 0.98 });
         }
     }
     fn jbp_hud_fuera(&self, l: &Letras, u: &mut Vec<f32>, wf: f32, hf: f32) {
@@ -1361,10 +1398,10 @@ impl Juego {
         if p.menu {
             let r1 = [r[0] - r[2] * 0.1, r[1] - r[3] * 2.5, r[2] * 1.2, r[3]]; let r2 = [r[0] + r[2] * 0.2, r[1] - r[3] * 1.25, r[2] * 0.6, r[3] * 0.85];
             let s = nombre.to_string(); let t = r[3] * 0.4; let w = l.ancho(t, &s); l.texto_sombra(u, (wf - w) / 2.0, r1[1] - t * 1.5, t, [1.0, 0.95, 0.6, 1.0], &s);
-            adornos::boton(l, u, r1, "Pelear con JBuddys", [0.95, 0.45, 0.2, 1.0]); adornos::boton(l, u, r2, "Cerrar", [0.35, 0.45, 0.6, 1.0]);
+            adornos::kit::boton_vivo(l, u, r1, "Pelear con JBuddys", adornos::kit::Estilo::Primario([0.98, 0.5, 0.22]), 1.0, self.lob.t, 0); adornos::kit::boton_vivo(l, u, r2, "Cerrar", adornos::kit::Estilo::Secundario, 1.0, self.lob.t, 1);
         } else {
             let s = format!("con {nombre}"); let t = r[3] * 0.32; let w = l.ancho(t, &s); l.texto_sombra(u, (wf - w) / 2.0, r[1] - t * 1.35, t, [1.0, 1.0, 1.0, 0.9], &s);
-            adornos::boton(l, u, r, "Interactuar", [0.3, 0.62, 1.0, 1.0]);
+            adornos::kit::boton_vivo(l, u, r, "Interactuar", adornos::kit::Estilo::Primario(adornos::kit::AGUA), 1.0, self.lob.t, 0);
         }
     }
 }

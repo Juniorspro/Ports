@@ -108,6 +108,46 @@ pub mod kit {
     pub fn liquido(l: &Letras, u: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, col: [f32; 3], a: f32) {
         l.caja(u, x, y, w, h, h / 2.0, c(col, 0.95 * a)); l.caja(u, x, y + h * 0.55, w, h * 0.45, h * 0.22, c(mez(col, [0.0; 3], 0.25), 0.5 * a));
     }
+    /// girar y escalar lo dibujado desde `desde` (vértices de 8 floats) alrededor de (cx, cy): botones inclinados que se
+    /// mecen, el pop al aparecer (la interfaz «viva», como un menú en 3D)
+    pub fn girar(u: &mut [f32], desde: usize, cx: f32, cy: f32, ang: f32, esc: f32) {
+        let (s, c) = ang.sin_cos();
+        let n = u.len(); for v in u[desde.min(n)..].chunks_mut(8) { if v.len() < 2 { break; } let (x, y) = (v[0] - cx, v[1] - cy); v[0] = cx + (x * c - y * s) * esc; v[1] = cy + (x * s + y * c) * esc; }
+    }
+    /// un botón inclinado que se mece (`k`: cuál es, para que no se muevan todos iguales; `t`: el reloj)
+    #[allow(clippy::too_many_arguments)]
+    pub fn boton_vivo(l: &Letras, u: &mut Vec<f32>, r: [f32; 4], s: &str, e: Estilo, a: f32, t: f32, k: usize) {
+        let d = u.len(); boton(l, u, r, s, e, a);
+        let base = if k % 2 == 0 { -0.035 } else { 0.03 }; let ang = base + 0.018 * (t * 1.6 + k as f32 * 1.3).sin();
+        girar(u, d, r[0] + r[2] / 2.0, r[1] + r[3] / 2.0, ang, 1.0 + 0.015 * (t * 2.1 + k as f32).sin());
+    }
+    /// un rombo (el ícono del costado de las barras anime): borde y relleno
+    pub fn rombo(l: &Letras, u: &mut Vec<f32>, cx: f32, cy: f32, r: f32, borde: [f32; 4], relleno: [f32; 4]) {
+        for (rr, col) in [(r, borde), (r * 0.72, relleno)] {
+            l.tri(u, [(cx - rr, cy), (cx, cy - rr), (cx + rr, cy)], [col; 3]); l.tri(u, [(cx - rr, cy), (cx + rr, cy), (cx, cy + rr)], [col; 3]);
+        }
+    }
+    /// un pincelazo de tinta estilo anime (la banda negra con púas y trazos en las puntas, con el filo azul) centrado en
+    /// (cx, cy) de `w` × `h`; las púas respiran con `t`; `sem` cambia la forma
+    #[allow(clippy::too_many_arguments)]
+    pub fn tinta(l: &Letras, u: &mut Vec<f32>, cx: f32, cy: f32, w: f32, h: f32, t: f32, sem: u32, a: f32) {
+        let hs = |i: u32| { let mut x = i.wrapping_mul(2654435761) ^ sem.wrapping_mul(40503).wrapping_add(17); x ^= x >> 15; x = x.wrapping_mul(2246822519); x ^= x >> 13; (x & 0xffff) as f32 / 65535.0 };
+        let (x0, x1, y0, y1) = (cx - w / 2.0, cx + w / 2.0, cy - h / 2.0, cy + h / 2.0); let sk = h * 0.6;
+        let forma = |u: &mut Vec<f32>, dx: f32, dy: f32, col: [f32; 4]| {
+            let p = |x: f32, y: f32| (x + dx, y + dy);
+            l.tri(u, [p(x0 + sk, y0), p(x1, y0), p(x1 - sk, y1)], [col; 3]); l.tri(u, [p(x0 + sk, y0), p(x1 - sk, y1), p(x0, y1)], [col; 3]);
+            let n = 10u32; let paso = (w - sk) / n as f32;
+            for k in 0..n { let bx = x0 + sk + (k as f32 + 0.5) * paso; let bw = paso * 0.62; let res = 1.0 + 0.1 * (t * 3.0 + k as f32 * 1.7).sin();
+                let lt = h * (0.25 + 0.95 * hs(k)) * res; let tx = bx + (hs(k + 50) - 0.65) * paso * 2.0;
+                l.tri(u, [p(bx - bw, y0 + 1.0), p(bx + bw, y0 + 1.0), p(tx, y0 - lt)], [col; 3]);
+                if k % 2 == 1 { let lb = h * (0.2 + 0.6 * hs(k + 90)) * res; let bx2 = bx - sk * 0.9; l.tri(u, [p(bx2 - bw, y1 - 1.0), p(bx2 + bw, y1 - 1.0), p(bx2 + (hs(k + 70) - 0.35) * paso * 2.0, y1 + lb)], [col; 3]); } }
+            l.tri(u, [p(x0 + sk * 0.6, y0 + h * 0.1), p(x0, y1), p(x0 - w * 0.17, cy + h * 0.55)], [col; 3]);
+            l.tri(u, [p(x0 + sk, y0), p(x0 + sk * 0.5, cy), p(x0 - w * 0.1, y0 - h * 0.45)], [col; 3]);
+            l.tri(u, [p(x1, y0), p(x1 - sk * 0.5, y1 - h * 0.1), p(x1 + w * 0.13, y0 - h * 0.35)], [col; 3]);
+            l.tri(u, [p(x1 - sk, y1), p(x1 - sk * 0.4, cy), p(x1 + w * 0.07, y1 + h * 0.45)], [col; 3]);
+        };
+        forma(u, 2.0, -2.0, [0.3, 0.5, 1.0, 0.6 * a]); forma(u, -1.0, 1.5, [0.05, 0.1, 0.25, 0.5 * a]); forma(u, 0.0, 0.0, [0.02, 0.03, 0.07, 0.94 * a]);
+    }
     /// ¿el punto está adentro de la caja?
     pub fn dentro(r: [f32; 4], x: f32, y: f32) -> bool { x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3] }
 }

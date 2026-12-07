@@ -1,10 +1,10 @@
 {
  "codigo": 4000,
- "version": "4.0.9",
+ "version": "4.1.0",
  "apk": "https://raw.githubusercontent.com/Juniorspro/Ports/claude/ports-continuation-dm754a/jxmod/JXModNativo.apk",
  "web": "https://raw.githack.com/Juniorspro/Ports/claude/ports-continuation-dm754a/web/index.html",
- "notas_es": "Interfaz nueva de vidrio (Frutiger Aero): barra de casillas, carteles, peleas de JBuddys, menú del JBuddy y panel de dueño.",
- "notas_en": "New glass UI (Frutiger Aero): hotbar, notices, JBuddy battles, JBuddy menu and owner panel.",
+ "notas_es": "Interfaz viva: barras de vida anime arriba de los JBuddys en las peleas, el nombre de tu JBuddy con su nivel en un pincelazo anime, y botones y cartas de ataque inclinados que se mecen.",
+ "notas_en": "Living UI: anime health bars above JBuddies in battles, your JBuddy's name and level in an anime brush frame, and tilted swaying buttons and attack cards.",
  "ota": {
   "apkMin": 3912
  }
