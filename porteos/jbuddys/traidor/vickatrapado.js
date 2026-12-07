@@ -14,7 +14,7 @@ const { THREE, esc, cam, ren, W, H, V3, cl, lerp, suave, eio, eout, ein, rebote,
 const Q = new URLSearchParams(location.search);
 const DUR = 44;
 const C = crearCorto({ titulo: 'Vick atrapado', dur: DUR, cancionDesde: 36, cancionHasta: 8, sfx: 'sfx_vick.mp3',
-  aviso: 'Ya trae música (Kevin MacLeod) y efectos. Opcional: elegí «Gangnam Style» y suena en el baile (desde el segundo 36)' });
+  aviso: 'No hace falta elegir canción: ya trae música (Kevin MacLeod) y todos los efectos' });
 const { S, toma } = C;
 await fuentes([['ArchivoBlack', 'xArchivoBlack.woff2']]);
 await document.fonts.load('100px Lilita');
