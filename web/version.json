@@ -1,10 +1,10 @@
 {
  "codigo": 4000,
- "version": "4.1.1",
+ "version": "4.1.2",
  "apk": "https://raw.githubusercontent.com/Juniorspro/Ports/claude/ports-continuation-dm754a/jxmod/JXModNativo.apk",
  "web": "https://raw.githack.com/Juniorspro/Ports/claude/ports-continuation-dm754a/web/index.html",
- "notas_es": "Toda la interfaz con el estilo nuevo: tu vida en un pincelazo anime (HP, rombo con corazón y placas), botones de control de vidrio de colores, títulos con pincelazo y botones de los juegos inclinados que se mecen.",
- "notas_en": "The whole UI in the new style: your health in an anime brush frame, colored glass control buttons, brush-framed titles and tilted swaying game buttons.",
+ "notas_es": "Inventos nuevos en la interfaz: la vida es un tubo de líquido con burbujas y un corazón que late, brújula de las zonas arriba, banderas que flamean en los portales, chispas en la casilla elegida, viñeta con grietas al recibir un golpe, cuenta regresiva con ondas, y en las peleas una moneda del turno, cartas en abanico con brillo holográfico, números de cómic y confeti con estrellas al ganar.",
+ "notas_en": "New UI inventions: liquid health tube with bubbles and a beating heart, zone compass, waving portal flags, orbiting sparkles on the selected slot, cracked damage vignette, countdown shockwaves, and in battles a turn coin, fanned holographic cards, comic damage numbers and confetti with stars.",
  "ota": {
   "apkMin": 3912
  }

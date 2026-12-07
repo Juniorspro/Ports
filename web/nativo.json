@@ -1,9 +1,9 @@
 {
- "codigo": 26120714,
- "version": "4.1.1",
+ "codigo": 26120715,
+ "version": "4.1.2",
  "apk": "jxmod/JXModNativo.apk",
- "tam": 99328199,
- "sha256": "478a94b233d8d2b4dbb8e423f6509c1a53bd09c9a4e1fba470c9bb80b0e1ba87",
- "notas_es": "Toda la interfaz con el estilo nuevo: tu vida en un pincelazo anime (HP, rombo con corazón y placas), botones de control de vidrio de colores, títulos con pincelazo y botones de los juegos inclinados que se mecen.",
- "notas_en": "The whole UI in the new style: your health in an anime brush frame, colored glass control buttons, brush-framed titles and tilted swaying game buttons."
+ "tam": 99352775,
+ "sha256": "4bd5b45d21f8ca0fff1cbfa9d952073e24638df0188c40920038b6751ee7857b",
+ "notas_es": "Inventos nuevos en la interfaz: la vida es un tubo de líquido con burbujas y un corazón que late, brújula de las zonas arriba, banderas que flamean en los portales, chispas en la casilla elegida, viñeta con grietas al recibir un golpe, cuenta regresiva con ondas, y en las peleas una moneda del turno, cartas en abanico con brillo holográfico, números de cómic y confeti con estrellas al ganar.",
+ "notas_en": "New UI inventions: liquid health tube with bubbles and a beating heart, zone compass, waving portal flags, orbiting sparkles on the selected slot, cracked damage vignette, countdown shockwaves, and in battles a turn coin, fanned holographic cards, comic damage numbers and confetti with stars."
 }
