@@ -381,19 +381,25 @@ function dibujar2d(c, t) {
   if (c.tipo === 'mano_2d') { const s = 780 * c.zoom * (0.94 + 0.06 * c.k); hojaCuadro(c.accion, c.cuadro, W * 0.5 + Math.sin(c.t * 2.1) * 10, H * 0.5 + (1 - c.k) * 500 + (c.bob || 0) + Math.sin(c.t * 3.3) * 8, s); }
   else if (c.tipo === 'pov') { const s = 1080, ch = s * META.pov.celda[1] / META.pov.celda[0]; hojaCuadro('pov', c.cuadro, W * 0.5, H - ch / 2 + 8 + Math.sin(c.t * 2) * 4, s); }
   else if (c.tipo === 'ojo') {
-    // (negro con grano fino; un ojo de verdad —foto en blanco y negro— que se abre despacio, mira fijo, parpadea; la piel se pierde en la oscuridad)
+    // (como la referencia: negro total y un ojo chico en el medio, que se abre, mira para los costados con saltos
+    // rápidos —sacadas— y parpadea; sólo se ve el blanco y el iris, la piel se pierde en la oscuridad)
     const tt = c.t, k = Math.floor(tt * 24);
-    const ab = suave((tt - 0.45) / 0.6) * (1 - 0.94 * cl((tt - 1.6) / 0.05) * (1 - cl((tt - 1.7) / 0.08)));
+    const ab = suave((tt - 0.3) / 0.45) * (1 - 0.96 * cl((tt - 1.5) / 0.05) * (1 - cl((tt - 1.6) / 0.07)));
     gO.save(); gO.fillStyle = '#000'; gO.fillRect(0, 0, W, H); gO.restore();
     if (ab > 0.01 && OJO.complete) {
-      const ancho = 880 + tt * 50, alto = ancho * OJO.height / OJO.width, cx = W / 2 + (hsh(k, 3) - 0.5) * 3, cy = H * 0.47 + (hsh(k, 5) - 0.5) * 3;
-      gOj.save(); gOj.globalCompositeOperation = 'source-over'; gOj.clearRect(0, 0, W, H); gOj.filter = 'none';
-      gOj.drawImage(OJO, cx - ancho / 2, cy - alto / 2, ancho, alto);
-      // (la máscara: una almendra suave que se abre —los párpados—; afuera todo negro)
-      gOj.globalCompositeOperation = 'destination-in'; gOj.translate(cx, cy); gOj.scale(1, Math.max(0.02, ab) * 0.78);
-      const r = ancho * 0.5, gr = gOj.createRadialGradient(0, 0, r * 0.25, 0, 0, r); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.62, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      // (la mirada: quieta al centro, salta a la izquierda, a la derecha, abajo y vuelve; cada salto dura ~60 ms)
+      const MIR = [[0, 0, 0], [0.85, -1, 0.1], [1.2, 0.9, -0.15], [1.42, 0.25, 0.9], [1.72, 0, 0]];
+      let gx = 0, gy = 0;
+      for (let i = 0; i < MIR.length; i++) { const [ti, x, y] = MIR[i]; if (tt >= ti) { const pr = i ? MIR[i - 1] : MIR[0], f = suave((tt - ti) / 0.06); gx = pr[1] + (x - pr[1]) * f; gy = pr[2] + (y - pr[2]) * f; } }
+      const ojoAn = 330, ancho = ojoAn / 0.8, alto = ancho * OJO.height / OJO.width, cx = W / 2 + (hsh(k, 3) - 0.5) * 1.5, cy = H * 0.5 + (hsh(k, 5) - 0.5) * 1.5;
+      const ix = 0.495 * ancho, iy = 0.475 * alto; // (el centro del iris en la foto)
+      gOj.save(); gOj.globalCompositeOperation = 'source-over'; gOj.clearRect(0, 0, W, H); gOj.filter = 'brightness(0.82) contrast(1.15)';
+      gOj.drawImage(OJO, cx - ix + gx * ojoAn * 0.16, cy - iy + gy * ojoAn * 0.06, ancho, alto); gOj.filter = 'none';
+      // (los párpados: una almendra suave fija; adentro de ella se mueve el ojo)
+      gOj.globalCompositeOperation = 'destination-in'; gOj.translate(cx, cy); gOj.scale(1, Math.max(0.02, ab) * 0.52);
+      const r = ojoAn * 0.52, gr = gOj.createRadialGradient(0, 0, r * 0.35, 0, 0, r); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       gOj.fillStyle = gr; gOj.fillRect(-r, -r, r * 2, r * 2); gOj.restore();
-      gO.save(); gO.globalAlpha = cl(ab * 1.4); gO.drawImage(ojoC, 0, 0); gO.restore();
+      gO.save(); gO.globalAlpha = cl(ab * 1.3); gO.drawImage(ojoC, 0, 0); gO.restore();
     }
     // (de vez en cuando un renglón que tiembla, como cinta vieja)
     if (hsh(k, 11) > 0.86) { const y = hsh(k, 12) * H, h = 3 + hsh(k, 13) * 14; gO.drawImage(out, 0, y, W, h, (hsh(k, 14) - 0.5) * 40, y, W, h); }
