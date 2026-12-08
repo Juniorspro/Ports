@@ -373,30 +373,30 @@ function hojaCuadro(accion, n, x, y, ancho, alfa = 1) {
   const M = META[accion], img = IMGS[accion], [cw, ch] = M.celda, col = n % M.cols, fil = Math.floor(n / M.cols), esc_ = ancho / cw;
   gO.save(); gO.globalAlpha = alfa; gO.imageSmoothingEnabled = false; gO.drawImage(img, col * cw, fil * ch, cw, ch, x - cw * esc_ / 2, y - ch * esc_ / 2, cw * esc_, ch * esc_); gO.restore();
 }
+const OJO = new Image(); OJO.src = 'dl/ojo.jpg'; await OJO.decode().catch(() => null);
+const ojoC = document.createElement('canvas'); ojoC.width = W; ojoC.height = H; const gOj = ojoC.getContext('2d', { willReadFrequently: true });
 const ruidoC = document.createElement('canvas'); ruidoC.width = 135; ruidoC.height = 240; const gR = ruidoC.getContext('2d');
 function dibujar2d(c, t) {
   if (c.tipo === 'mano' || c.tipo === 'pov') return;
   if (c.tipo === 'mano_2d') { const s = 780 * c.zoom * (0.94 + 0.06 * c.k); hojaCuadro(c.accion, c.cuadro, W * 0.5 + Math.sin(c.t * 2.1) * 10, H * 0.5 + (1 - c.k) * 500 + (c.bob || 0) + Math.sin(c.t * 3.3) * 8, s); }
   else if (c.tipo === 'pov') { const s = 1080, ch = s * META.pov.celda[1] / META.pov.celda[0]; hojaCuadro('pov', c.cuadro, W * 0.5, H - ch / 2 + 8 + Math.sin(c.t * 2) * 4, s); }
   else if (c.tipo === 'ojo') {
-    const tt = c.t, ab = suave((tt - 0.45) / 0.55) * (1 - 0.85 * cl((tt - 1.62) / 0.06) * (1 - cl((tt - 1.7) / 0.08)));
-    // (ruido grueso: grises, renglones, y a veces píxeles errados de colores)
-    const im = gR.createImageData(135, 240), d = im.data, k = Math.floor(tt * 24);
-    for (let i = 0; i < 135 * 240; i++) { const v = hsh(i * 0.37, k) * 120 * (0.4 + 0.6 * hsh(Math.floor(i / 135), k + 1)); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
-      if (hsh(Math.floor(i / 7), k + 9) > 0.995) { d[i * 4] = 255 * hsh(i, 1); d[i * 4 + 1] = 40; d[i * 4 + 2] = 255 * hsh(i, 2); } }
-    gR.putImageData(im, 0, 0); gO.save(); gO.imageSmoothingEnabled = false; gO.globalAlpha = 0.85; gO.drawImage(ruidoC, 0, 0, W, H); gO.restore();
-    if (ab > 0.01) {
-      const cx = W / 2 + (hsh(k, 3) - 0.5) * 12, cy = H * 0.48, rx = 330, ry = 170 * ab;
-      gO.save(); gO.beginPath(); gO.moveTo(cx - rx, cy); gO.quadraticCurveTo(cx, cy - ry * 2, cx + rx, cy); gO.quadraticCurveTo(cx, cy + ry * 2, cx - rx, cy); gO.closePath(); gO.clip();
-      const gr = gO.createRadialGradient(cx, cy, 20, cx, cy, rx); gr.addColorStop(0, '#f2e6d8'); gr.addColorStop(0.7, '#d9b9a6'); gr.addColorStop(1, '#7a2b26'); gO.fillStyle = gr; gO.fillRect(cx - rx, cy - 200, rx * 2, 400);
-      gO.strokeStyle = 'rgba(160,20,20,0.55)'; gO.lineWidth = 2; for (let i = 0; i < 26; i++) { const a = hsh(i, 2) * 6.28; gO.beginPath(); let px = cx + Math.cos(a) * rx * 0.95, py = cy + Math.sin(a) * 190; gO.moveTo(px, py); for (let j = 0; j < 5; j++) { px += (cx - px) * 0.18 + (hsh(i, j) - 0.5) * 30; py += (cy - py) * 0.18 + (hsh(j, i) - 0.5) * 30; gO.lineTo(px, py); } gO.stroke(); }
-      const mx = cx + Math.sin(tt * 9) * 6 * cl((tt - 1.0) / 0.2), ir = gO.createRadialGradient(mx, cy, 10, mx, cy, 120); ir.addColorStop(0, '#120404'); ir.addColorStop(0.25, '#6b0f0f'); ir.addColorStop(0.75, '#b8452a'); ir.addColorStop(1, '#2a0606');
-      gO.fillStyle = ir; gO.beginPath(); gO.arc(mx, cy, 120, 0, 7); gO.fill(); gO.fillStyle = '#020202'; gO.beginPath(); gO.ellipse(mx, cy, 22 + 10 * Math.sin(tt * 3), 92, 0, 0, 7); gO.fill();
-      gO.fillStyle = 'rgba(255,255,255,0.8)'; gO.beginPath(); gO.arc(mx - 40, cy - 45, 14, 0, 7); gO.fill(); gO.restore();
-      // (y encima, el ruido otra vez, más suave, y renglones corridos)
-      gO.save(); gO.globalAlpha = 0.35; gO.imageSmoothingEnabled = false; gO.drawImage(ruidoC, 0, 0, W, H); gO.restore();
-      for (let i = 0; i < 6; i++) { const y = hsh(i, k) * H, h = 8 + hsh(i, k + 2) * 40, dx = (hsh(i, k + 4) - 0.5) * 120; gO.drawImage(out, 0, y, W, h, dx, y, W, h); }
+    // (negro con grano fino; un ojo de verdad —foto en blanco y negro— que se abre despacio, mira fijo, parpadea; la piel se pierde en la oscuridad)
+    const tt = c.t, k = Math.floor(tt * 24);
+    const ab = suave((tt - 0.45) / 0.6) * (1 - 0.94 * cl((tt - 1.6) / 0.05) * (1 - cl((tt - 1.7) / 0.08)));
+    gO.save(); gO.fillStyle = '#000'; gO.fillRect(0, 0, W, H); gO.restore();
+    if (ab > 0.01 && OJO.complete) {
+      const ancho = 880 + tt * 50, alto = ancho * OJO.height / OJO.width, cx = W / 2 + (hsh(k, 3) - 0.5) * 3, cy = H * 0.47 + (hsh(k, 5) - 0.5) * 3;
+      gOj.save(); gOj.globalCompositeOperation = 'source-over'; gOj.clearRect(0, 0, W, H); gOj.filter = 'none';
+      gOj.drawImage(OJO, cx - ancho / 2, cy - alto / 2, ancho, alto);
+      // (la máscara: una almendra suave que se abre —los párpados—; afuera todo negro)
+      gOj.globalCompositeOperation = 'destination-in'; gOj.translate(cx, cy); gOj.scale(1, Math.max(0.02, ab) * 0.78);
+      const r = ancho * 0.5, gr = gOj.createRadialGradient(0, 0, r * 0.25, 0, 0, r); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.62, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      gOj.fillStyle = gr; gOj.fillRect(-r, -r, r * 2, r * 2); gOj.restore();
+      gO.save(); gO.globalAlpha = cl(ab * 1.4); gO.drawImage(ojoC, 0, 0); gO.restore();
     }
+    // (de vez en cuando un renglón que tiembla, como cinta vieja)
+    if (hsh(k, 11) > 0.86) { const y = hsh(k, 12) * H, h = 3 + hsh(k, 13) * 14; gO.drawImage(out, 0, y, W, h, (hsh(k, 14) - 0.5) * 40, y, W, h); }
   } else if (c.tipo === 'titulo') {
     const a = suave(c.t / 0.4) * (1 - suave((c.t - 1.0) / 0.3)); gO.save(); gO.globalAlpha = a; gO.fillStyle = '#e8e8e8'; gO.font = '400 92px Bebas, Anton, Impact, sans-serif'; gO.textAlign = 'center'; gO.textBaseline = 'middle'; gO.fillText("DON'T LOOK BACK", W / 2, H / 2); gO.restore();
   }
