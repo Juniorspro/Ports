@@ -51,8 +51,9 @@ const post = new THREE.ShaderMaterial({
   }` });
 const postEsc = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 postEsc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+window.__ren = ren; ren.domElement.addEventListener('webglcontextlost', () => console.error('[jx] contexto WebGL perdido'));
 const out = document.createElement('canvas'); out.width = W; out.height = H; document.body.appendChild(out);
-const gO = out.getContext('2d');
+const gO = out.getContext('2d', { willReadFrequently: true }); // (lienzo por CPU: el acelerado se queda sin memoria con los clips grandes y se pierde)
 
 // ---------- el mundo: el minimercado y, afuera, el estacionamiento-bosque de noche ----------
 const kit = crearKit({ ps1: true, grilla: [108, 192] });
@@ -95,7 +96,8 @@ const luzPuerta = new THREE.PointLight('#e8fff2', 6, 9, 1.6); luzPuerta.position
 esc.fog = new THREE.FogExp2('#0a0d12', 0.0);
 
 // ---------- los sprites (atlas por acción: 8 cuadros, alineados por los pies y el torso) ----------
-const META = await (await fetch('dl/sprites.json')).json();
+// (los clips filmados sobre croma —video de Rezona, recortados cuadro por cuadro, 15 por segundo—: dl/video.json)
+const META = await (await fetch('dl/video.json')).json();
 const TEXS = {};
 await Promise.all(Object.keys(META).map(async (k) => { const t = await new THREE.TextureLoader().loadAsync('dl/' + META[k].archivo); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; TEXS[k] = t; }));
 const IMGS = {}; for (const k of Object.keys(META)) IMGS[k] = TEXS[k].image;
@@ -152,8 +154,9 @@ function actor() {
     // (acción + número de cuadro; x/z del piso; y (para hundirse); escala)
     poner(accion, cuadro, x, y, z, esc = 1) {
       const M = META[accion], [cw, ch] = M.celda, mpx = M.mpx || 0.006; a.accion = accion; mesh.visible = true;
-      if (m.uniforms.map.value !== TEXS[accion]) m.uniforms.map.value = TEXS[accion];
-      const n = ((cuadro % M.n) + M.n) % M.n, col = n % M.cols, fil = Math.floor(n / M.cols);
+      // (al cambiar de clip, el anterior sale de la memoria de la placa: son atlas grandes y no entran todos juntos)
+      if (m.uniforms.map.value !== TEXS[accion]) { const viejo = m.uniforms.map.value; m.uniforms.map.value = TEXS[accion]; if (viejo && viejo !== TEXS[accion]) viejo.dispose(); }
+      const n = ((cuadro % M.n) + M.n) % M.n, col = n % M.cols, fil = Math.floor(n / M.cols); a.cuadroActual = n;
       m.uniforms.rep.value.set(1 / M.cols, 1 / M.filas); m.uniforms.off.value.set(col / M.cols, 1 - (fil + 1) / M.filas); m.uniforms.ejeU.value = M.eje / cw;
       const w = cw * mpx * esc, h = ch * mpx * esc; mesh.scale.set(w, h, 1);
       // (el pivote: los pies y el eje del torso)
@@ -169,7 +172,19 @@ function actor() {
   return a;
 }
 const yo = actor(), cajero = actor();
+// (las manos de cerca —la bolsa, el POV—: una lámina pegada a la cámara, delante de todo; va por la placa, no por el lienzo 2D)
+const matPant = spMat.clone(); matPant.uniforms.uT = kit.U.t; matPant.uniforms.uPS1 = { value: 0 }; matPant.depthTest = false; matPant.depthWrite = false;
+const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), matPant); pantalla.renderOrder = 999; pantalla.frustumCulled = false; cam.add(pantalla);
+// (x, y, ancho en píxeles de la salida de 1080×1920, como un drawImage centrado)
+function enPantallaCuadro(accion, n, x, y, ancho) {
+  const M = META[accion], [cw, ch] = M.celda; n = Math.max(0, Math.min(M.n - 1, n));
+  if (matPant.uniforms.map.value !== TEXS[accion]) { const v = matPant.uniforms.map.value; matPant.uniforms.map.value = TEXS[accion]; if (v) v.dispose(); }
+  matPant.uniforms.rep.value.set(1 / M.cols, 1 / M.filas); matPant.uniforms.off.value.set((n % M.cols) / M.cols, 1 - (Math.floor(n / M.cols) + 1) / M.filas);
+  const d = 0.5, altoVis = 2 * d * Math.tan(cam.fov * Math.PI / 360), k = altoVis / H, alto = ancho * ch / cw;
+  pantalla.scale.set(ancho * k, alto * k, 1); pantalla.position.set((x - W / 2) * k, -(y - H / 2) * k, -d); pantalla.visible = true;
+}
 // (cuadro según el tiempo: fps y si vuelve a empezar o se queda en el último)
+const vaiven = (t, n, fps = 15) => { const f = Math.floor(t * fps) % (2 * n - 2); return f < n ? f : 2 * n - 2 - f; };
 const cuadroDe = (t, fps, n, loop = true) => { const f = Math.floor(Math.max(0, t) * fps); return loop ? f % n : Math.min(n - 1, f); };
 
 // ---------- el «?» en la cara de la silueta ----------
@@ -252,57 +267,53 @@ async function cuadro(t) {
   yo.mesh.visible = false; cajero.mesh.visible = false; pregunta.visible = false; bolsa.visible = false; sinAura(); sinTent(); GOTAS.visible = false; charco.visible = false; VAPOR.forEach((s) => { s.visible = false; });
   for (const a of [yo, cajero]) { a.m.uniforms.modo.value = 0; a.m.uniforms.glitch.value = 0; a.m.uniforms.herida.value = 0; a.m.uniforms.blur.value = 0; }
   MERC.puertas.abrir(0); capa2d = null; esc.fog.density = 0; clave.visible = false; yo.m.uniforms.tinte.value.setRGB(0.96, 1.0, 0.95);
-  const clerk = (acc, f, glitch, aur) => { cajero.poner(acc, f, CAJ.x, 0, CAJ.z, 1.08); cajero.m.uniforms.modo.value = 1; cajero.m.uniforms.glitch.value = glitch;
+  const clerk = (acc, f, glitch, aur) => { cajero.poner(acc, f, CAJ.x, 0, CAJ.z, 1.0); cajero.m.uniforms.modo.value = 1; cajero.m.uniforms.glitch.value = glitch;
     // (vibra: se corre unos centímetros de golpe)
     const sacudon = hsh(Math.floor(t * 16), 3) > 0.7 ? (hsh(Math.floor(t * 16), 5) - 0.5) * 0.08 : 0; cajero.base.x += sacudon;
     pregunta.visible = true; pregunta.position.set(CAJ.x + sacudon, 1.68 + Math.sin(t * 2) * 0.01, CAJ.z + 0.12); aura(new V3(CAJ.x, 0.45, CAJ.z - 0.05), aur, t); };
   if (t < T.agarra) {
     // 1) de espaldas por el pasillo de los snacks: la cámara lo sigue de cerca
-    adentro(); U.verde.value = 0.25; const z = -1.6 - t * 1.0; yo.poner('espalda', cuadroDe(t, 8, 8), -0.3, 0, z); foco(-0.1, 3.0, z - 1.1, -0.3, z + 0.5);
-    camara(new V3(0.12, 1.5, z + 1.45), new V3(-0.25, 1.15, z - 3.2), 58, t, 1.2);
+    adentro(); U.verde.value = 0.25; const z = -1.6 - t * 1.05; yo.poner('camina', cuadroDe(t, 15, META.camina.n), -0.3, 0, z); foco(-0.1, 3.0, z - 1.1, -0.3, z + 0.5);
+    camara(new V3(-0.22, 1.45, z + 2.7), new V3(-0.3, 1.0, z - 2.5), 56, t, 1.0);
   } else if (t < T.lee) {
     // 2) de costado: entra caminando, se para frente a las papas y agarra una
     adentro(); U.verde.value = 0.25; foco(0.4, 3.0, -4.5, -0.45, -5.5); const tt = t - T.agarra, ent = cl(tt / 0.8);
-    if (tt < 0.8) yo.poner('lado', cuadroDe(tt, 9, 8), lerp(0.55, -0.45, ent), 0, -5.3); else yo.poner('agarra', cuadroDe(tt - 0.8, 4.2, 8, false), -0.45, 0, -5.3);
+    yo.poner('agarra', Math.min(META.agarra.n - 1, 6 + Math.floor(tt * 21)), -0.42, 0, -5.3);
     camara(new V3(0.55, 1.32, -2.75 - tt * 0.08), new V3(-0.55, 1.05, -5.4), 50, t, 0.9);
   } else if (t < T.mano) {
     // 3) lee la etiqueta
-    adentro(); U.verde.value = 0.25; foco(0.4, 3.0, -4.5, -0.45, -5.5); const tt = t - T.lee; yo.poner('lee', Math.min(5, cuadroDe(tt, 6, 8, false)), -0.45, 0, -5.3);
-    camara(new V3(0.35, 1.38, -3.6 - tt * 0.25), new V3(-0.6, 1.2, -5.35), 44, t, 0.8);
+    adentro(); U.verde.value = 0.25; foco(0.4, 3.0, -4.5, -0.45, -5.5); const tt = t - T.lee; yo.poner('agarra', Math.min(META.agarra.n - 1, 6 + Math.floor((tt + T.lee - T.agarra) * 21)), -0.42, 0, -5.3);
+    camara(new V3(0.3, 1.3, -2.9 - tt * 0.2), new V3(-0.5, 1.0, -5.35), 46, t, 0.8);
   } else if (t < T.pov) {
     // 4) la mano con las papas: «DON'T LOOK»
     adentro(); const tt = t - T.mano;
     camara(new V3(-0.2, 1.4, -4.6), new V3(-1.15, 1.2, -5.9), 50, t, 0.6);
-    U.borroso.value = 0.8; capa2d = { tipo: 'mano', accion: 'mano', cuadro: cuadroDe(tt, 6, 8), k: eout(tt / 0.25), zoom: 1 + tt * 0.05, t: tt };
+    U.borroso.value = 0.8; capa2d = { tipo: 'mano', accion: 'mano', cuadro: cuadroDe(tt, 15, META.mano.n), k: eout(tt / 0.25), zoom: 1 + tt * 0.05, t: tt };
   } else if (t < T.frente) {
     // 5) en primera persona: el mostrador a un estante de distancia; el que atiende es una silueta con un «?», el humo negro sale
     adentro(); const tt = t - T.pov, k = tt / (T.frente - T.pov);
-    clerk('caj1', cuadroDe(tt, 5, 8), 0.5 + k * 0.4, cl((tt - 0.6) / 2.2));
+    clerk('cajero', vaiven(tt, 52), 0.5 + k * 0.4, cl((tt - 0.6) / 2.2));
     camara(new V3(0.05, 1.6, lerp(-5.4, -6.4, eio(k))), new V3(0.18, 1.35, -11.4), lerp(46, 40, k), t, 1.0);
     U.verde.value = 0.3;
   } else if (t < T.cobro) {
     // 6) de frente: el brazo con las papas arriba, mira a cámara, mira las papas, vuelve a mirar a cámara (y el último, quemado)
     adentro(); U.verde.value = 0.25; const tt = t - T.frente;
-    let acc = 'mira1', f = 0;
-    if (tt < 0.8) f = 0; else if (tt < 1.9) f = Math.min(7, 1 + Math.floor((tt - 0.8) / 0.16)); else if (tt < 2.5) f = 7;
-    else { acc = 'mira2'; f = Math.min(7, Math.floor((tt - 2.5) / 0.17)); }
-    yo.poner(acc, f, -0.25, 0, -6.0);
+    yo.poner('mira', Math.min(META.mira.n - 1, Math.floor(tt * 21.5)), -0.25, 0, -6.0);
     const punch = tt > 3.75 ? eout((tt - 3.75) / 0.12) : 0;
-    camara(new V3(-0.22, 1.5, -7.35 + punch * 0.45), new V3(-0.25, 1.47, -6.0), 46 - punch * 6, t, 0.6);
+    camara(new V3(-0.22, 1.25 + punch * 0.15, -8.75 + punch * 1.15), new V3(-0.25, 0.98 + punch * 0.42, -6.0), 46 - punch * 6, t, 0.6);
     if (tt > 3.75) { U.quemado.value = 1; U.umbral.value = 0.3; U.expo.value = 1.75; }
   } else if (t < T.toma) {
     // 7) en primera persona en la caja: deja las papas en el mostrador; la silueta respira, glitchea más
-    adentro(); const tt = t - T.cobro; clerk('caj1', cuadroDe(tt, 5, 8), 0.8, 1);
+    adentro(); const tt = t - T.cobro; clerk('cajero', vaiven(tt + 1.3, 52), 0.8, 1);
     camara(new V3(0.12, 1.66, -9.35), new V3(0.2, 1.22, -11.2), 54, t, 0.7);
-    const f = Math.min(7, Math.floor(tt / 0.3)); capa2d = { tipo: 'pov', accion: 'pov', cuadro: f, t: tt };
-    if (f >= 5) { bolsa.visible = true; bolsa.position.set(0.18, 1.0 + 0.11, MM.MOSTRADOR_Z + 0.12); bolsa.rotation.set(-1.25, 0, 0.15); }
+    const f = Math.min(META.pov.n - 1, 8 + Math.floor(tt * 21)); capa2d = { tipo: 'pov', accion: 'pov', cuadro: f, t: tt };
   } else if (t < T.ojo) {
     // 8) la silueta estira el brazo y agarra las papas (glitch a full)
-    adentro(); const tt = t - T.toma, f = Math.min(7, Math.floor(tt / 0.15));
-    clerk('caj2', f, 1.3, 1);
+    adentro(); const tt = t - T.toma, f = Math.min(META.cajero.n - 1, 58 + Math.floor(tt * 22)), fk = cl((tt - 0.3) / 0.8) * 7;
+    clerk('cajero', f, 1.3, 1);
     camara(new V3(0.35, 1.3, -9.7 + tt * 0.25), new V3(0.15, 1.35, -11.6), 44, t, 1.3);
-    if (f < 6) { bolsa.visible = true; const k = cl((f - 3) / 3); bolsa.position.set(lerp(0.18, 0.05, k), 1.11 + k * 0.25, lerp(MM.MOSTRADOR_Z + 0.12, CAJ.z + 0.25, k)); bolsa.rotation.set(lerp(-1.25, 0, k), 0, 0.15); }
-    U.flash.value = f >= 6 ? 0.25 * (1 - cl((tt - 0.9) / 0.2)) : 0;
+    if (fk < 6) { bolsa.visible = true; const k = cl((fk - 3) / 3); bolsa.position.set(lerp(0.18, 0.05, k), 1.11 + k * 0.25, lerp(MM.MOSTRADOR_Z + 0.12, CAJ.z + 0.25, k)); bolsa.rotation.set(lerp(-1.25, 0, k), 0, 0.15); }
+    U.flash.value = fk >= 6 ? 0.25 * (1 - cl((tt - 0.9) / 0.2)) : 0;
   } else if (t < T.puertas) {
     // 9) negro con mucho ruido, píxeles errados y un ojo que se abre
     adentro(); camara(new V3(0, 1.5, -9.0), new V3(0, 1.4, -11), 50, t, 0); U.negro.value = 1; capa2d = { tipo: 'ojo', t: t - T.ojo };
@@ -311,7 +322,7 @@ async function cuadro(t) {
     afuera(); MERC.luces.visible = true; foco(0.0, 2.85, 2.0, 0.1, 6.5, 26, '#e8fff0'); const tt = t - T.puertas; yo.m.uniforms.tinte.value.setRGB(0.9, 0.95, 0.9);
     const abre = suave((tt - 1.35) / 0.8); MERC.puertas.abrir(abre); vapor(cl((tt - 1.35) / 2.2), t);
     const z = tt < 1.9 ? lerp(0.35, 1.0, cl(tt / 1.9)) : lerp(1.0, 4.4, cl((tt - 1.9) / 2.5));
-    const mov = tt < 0.25 ? 0 : 1; yo.poner('sale', cuadroDe(tt, 8, 8) * mov, 0.05, 0, z); yo.m.uniforms.blur.value = (1 - abre) * 1.0;
+    yo.poner('sale', cuadroDe(Math.max(0, tt - 0.25), 15, META.sale.n), 0.05, 0, z); yo.m.uniforms.blur.value = (1 - abre) * 1.0;
     if (tt < 0.25) yo.mesh.visible = false;
     camara(new V3(0.35, 1.45, 8.6 - tt * 0.25), new V3(0.05, 1.45, 1.6), 54, t, 0.8);
     esc.fog.density = 0.012;
@@ -320,19 +331,19 @@ async function cuadro(t) {
     afuera(); const tt = t - T.atras;
     camara(new V3(0.2, 1.4, 6.0 + tt * 0.9), new V3(-2, 1.2, 14), 50, t, 1.4);
     U.borroso.value = 1.2; esc.fog.density = 0.02;
-    capa2d = { tipo: 'mano', accion: 'mano_atras', cuadro: cuadroDe(tt, 6, 8), k: 1, zoom: 1.06, t: tt, bob: Math.abs(Math.sin(tt * 7.5)) * 26 };
+    capa2d = { tipo: 'mano', accion: 'mano_atras', cuadro: cuadroDe(tt + 1, 15, META.mano_atras.n), k: 1, zoom: 1.06, t: tt, bob: Math.abs(Math.sin(tt * 7.5)) * 26 };
   } else if (t < T.fin) {
     // 12) el piso del estacionamiento, cámara tirada y borrosa: entra con la espalda abierta, tentáculos, sangre negra; cae y atraviesa el suelo
     afuera(); foco(-4.8, 6.1, 9.2, 0.6, 5.5, 60, '#ffae5a'); const tt = t - T.parking; esc.fog.density = 0.022; yo.m.uniforms.tinte.value.setRGB(0.78, 0.72, 0.66);
     U.borroso.value = 0.9 + Math.sin(tt * 1.3) * 0.25; U.verde.value = 0.5;
     // (cámara mala: cuadros que se repiten —15 por segundo con trabas—)
     const tq = Math.floor(tt * 15) / 15 - (hsh(Math.floor(tt * 4), 2) > 0.85 ? 0.12 : 0);
-    const ent = cl((tq - 0.2) / 3.4), x = lerp(2.0, 0.4, ent), z = lerp(4.4, 7.0, ent);
+    const ent = cl((tq - 0.2) / 3.4), x = lerp(1.45, 0.25, ent), z = lerp(4.6, 7.0, ent);
     const raiz = new V3(x, 0, z), aCam = new V3(-0.9 - x, 0, 1.95 - z).normalize(), der = new V3(-aCam.z, 0, aCam.x);
     const herida = cl((tq - 0.8) / 1.6), tent = cl((tq - 1.3) / 1.4);
     let hund = 0;
-    if (tq < 3.6) { yo.poner('espalda', cuadroDe(tq, 8, 8), x, 0, z); yo.m.uniforms.herida.value = herida; }
-    else { const f = Math.min(7, Math.floor((tq - 3.6) / 0.15)); hund = cl((tq - 5.0) / 1.0); yo.poner('cae', f, x, -hund * 1.9, z); yo.m.uniforms.herida.value = f < 3 ? 1 : 0; }
+    if (tq < 3.6) { yo.poner('camina2', cuadroDe(tq, 15, META.camina2.n), x, 0, z); yo.m.uniforms.herida.value = herida; }
+    else { const f = Math.min(META.cae.n - 1, 34 + Math.floor((tq - 3.6) * 17)); hund = cl((tq - 5.0) / 1.0); yo.poner('cae', f, x, -hund * 1.9, z); yo.m.uniforms.herida.value = f < 44 ? 1 : 0; }
     if (tq < 4.2 && tent > 0) tentaculos(raiz, aCam, der, tent * (1 - cl((tq - 3.6) / 0.6)), t);
     if (herida > 0.2 && tq < 5.0) gotas(raiz, aCam, herida, t);
     if (tq > 3.0) { charco.visible = true; const k = cl((tq - 3.0) / 2.5); charco.scale.set(0.4 + k * 1.6, 0.4 + k * 1.6, 1); charco.position.set(x + aCam.x * 0.1, 0.008, z + 0.3); }
@@ -347,6 +358,9 @@ async function cuadro(t) {
   yo.apuntar(clave); cajero.apuntar(null);
   if (pregunta.visible) pregunta.quaternion.copy(cam.quaternion);
   bolsa.visible && bolsa.updateMatrixWorld();
+  pantalla.visible = false;
+  if (capa2d && capa2d.tipo === 'mano') { const c = capa2d, sA = 780 * c.zoom * (0.94 + 0.06 * c.k); enPantallaCuadro(c.accion, c.cuadro, W + 30 - sA / 2 + Math.sin(c.t * 2.1) * 10, H * 0.5 + (1 - c.k) * 500 + (c.bob || 0) + Math.sin(c.t * 3.3) * 8, sA); }
+  if (capa2d && capa2d.tipo === 'pov') { const c = capa2d, sA = 1080, chA = sA * META.pov.celda[1] / META.pov.celda[0]; enPantallaCuadro('pov', c.cuadro, W * 0.5, H - chA / 2 + 8 + Math.sin(c.t * 2) * 4, sA); }
   ren.setRenderTarget(rt); ren.render(esc, cam); ren.setRenderTarget(null); ren.render(postEsc, postCam);
   gO.imageSmoothingEnabled = true; gO.drawImage(ren.domElement, 0, 0, W, H);
   if (capa2d) dibujar2d(capa2d, t);
@@ -361,8 +375,9 @@ function hojaCuadro(accion, n, x, y, ancho, alfa = 1) {
 }
 const ruidoC = document.createElement('canvas'); ruidoC.width = 135; ruidoC.height = 240; const gR = ruidoC.getContext('2d');
 function dibujar2d(c, t) {
-  if (c.tipo === 'mano') { const s = 860 * c.zoom * (0.94 + 0.06 * c.k); hojaCuadro(c.accion, c.cuadro, W * 0.52 + Math.sin(c.t * 2.1) * 10, H * 0.53 + (1 - c.k) * 500 + (c.bob || 0) + Math.sin(c.t * 3.3) * 8, s); }
-  else if (c.tipo === 'pov') { const s = 1000; hojaCuadro('pov', c.cuadro, W * 0.5, H * 0.66 + Math.sin(c.t * 2) * 6 + c.cuadro * 10, s); }
+  if (c.tipo === 'mano' || c.tipo === 'pov') return;
+  if (c.tipo === 'mano_2d') { const s = 780 * c.zoom * (0.94 + 0.06 * c.k); hojaCuadro(c.accion, c.cuadro, W * 0.5 + Math.sin(c.t * 2.1) * 10, H * 0.5 + (1 - c.k) * 500 + (c.bob || 0) + Math.sin(c.t * 3.3) * 8, s); }
+  else if (c.tipo === 'pov') { const s = 1080, ch = s * META.pov.celda[1] / META.pov.celda[0]; hojaCuadro('pov', c.cuadro, W * 0.5, H - ch / 2 + 8 + Math.sin(c.t * 2) * 4, s); }
   else if (c.tipo === 'ojo') {
     const tt = c.t, ab = suave((tt - 0.45) / 0.55) * (1 - 0.85 * cl((tt - 1.62) / 0.06) * (1 - cl((tt - 1.7) / 0.08)));
     // (ruido grueso: grises, renglones, y a veces píxeles errados de colores)
@@ -397,6 +412,12 @@ function terminar(t) {
 
 await Promise.all([document.fonts.load('80px Bebas'), document.fonts.load('80px Anton')].map((p) => p.catch(() => null)));
 window.MARCAS = () => ({ T });
+// (control de encuadre: dónde cae la figura —su caja real en el cuadro— en la pantalla, de −1 a 1)
+window.ENC = async (t) => { await cuadro(t); const r = {};
+  for (const [n, a] of [['yo', yo], ['caj', cajero]]) { if (!a.mesh.visible) continue; const b = (META[a.accion].cajas || [])[a.cuadroActual] || [0, 0, 1, 1];
+    const ps = [[b[0], b[1]], [b[2], b[1]], [b[0], b[3]], [b[2], b[3]]].map(([u, v]) => new V3(u - 0.5, 0.5 - v, 0).applyMatrix4(a.mesh.matrixWorld).project(cam));
+    r[n] = [Math.min(...ps.map((p) => p.x)), Math.max(...ps.map((p) => p.x)), Math.min(...ps.map((p) => p.y)), Math.max(...ps.map((p) => p.y))].map((v) => +v.toFixed(2)); }
+  return r; };
 window.cuadro = async (t, crudo) => { const c = await cuadro(t); return crudo ? c : c.toDataURL('image/jpeg', 0.9); };
 await window.cuadro(0, true);
 window.listo = true;
