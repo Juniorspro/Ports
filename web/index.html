@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5fa8">
+<title>JXMod 4.0</title>
+<style>
+  :root { --cielo1: #0b5fa8; --cielo2: #2aa6e0; --cielo3: #9be3f5; --vidrio: rgba(255,255,255,.18); --borde: rgba(255,255,255,.55); --texto: #ffffff; --suave: #e4f6ff; --verde1: #7be35a; --verde2: #22a33a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { min-height: 100%; background: linear-gradient(180deg, var(--cielo1) 0%, var(--cielo2) 55%, var(--cielo3) 100%); color: var(--texto);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; display: flex; align-items: center; justify-content: center; padding: 24px 16px; overflow-x: hidden; }
+  .aurora { position: fixed; inset: -20% -10% auto -10%; height: 70%; background: radial-gradient(60% 50% at 30% 40%, rgba(120,255,200,.35), transparent 70%), radial-gradient(50% 40% at 75% 30%, rgba(150,170,255,.35), transparent 70%); filter: blur(10px); animation: ondear 9s ease-in-out infinite alternate; pointer-events: none; }
+  @keyframes ondear { from { transform: translateX(-3%) skewY(-2deg); } to { transform: translateX(3%) skewY(2deg); } }
+  .nieve { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .nieve i { position: absolute; top: -10px; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: .85; animation: caer linear infinite; }
+  @keyframes caer { to { transform: translate3d(var(--dx), 110vh, 0); } }
+  .panel { position: relative; width: 100%; max-width: 460px; padding: 28px 22px 24px; border-radius: 26px; background: linear-gradient(180deg, rgba(255,255,255,.34), var(--vidrio) 45%, rgba(255,255,255,.1));
+    border: 2px solid var(--borde); box-shadow: 0 18px 40px rgba(0,40,90,.35), inset 0 1px 0 rgba(255,255,255,.8); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); text-align: center; animation: entrar .6s cubic-bezier(.2,1.4,.4,1) both; }
+  @keyframes entrar { from { opacity: 0; transform: translateY(24px) scale(.94); } }
+  .panel::before { content: ""; position: absolute; left: 12px; right: 12px; top: 6px; height: 42%; border-radius: 20px 20px 60% 60% / 20px 20px 30% 30%; background: linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,0)); pointer-events: none; }
+  .logo { width: 92px; height: 92px; margin: 0 auto 14px; display: block; filter: drop-shadow(0 6px 10px rgba(0,40,90,.35)); }
+  h1 { font-size: 30px; font-weight: 800; letter-spacing: .5px; text-shadow: 0 2px 0 rgba(0,50,110,.45); }
+  .etiqueta { display: inline-block; margin: 10px 0 16px; padding: 5px 12px; border-radius: 999px; background: rgba(210,40,40,.85); border: 1px solid rgba(255,255,255,.6); font-size: 13px; font-weight: 700; letter-spacing: .3px; }
+  p { font-size: 16px; line-height: 1.45; color: var(--suave); margin-bottom: 12px; text-shadow: 0 1px 0 rgba(0,40,90,.3); }
+  p b { color: #fff; }
+  .boton { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 20px auto 10px; width: 100%; padding: 16px 18px; border-radius: 18px; text-decoration: none; color: #fff; font-size: 19px; font-weight: 800;
+    background: linear-gradient(180deg, var(--verde1), var(--verde2)); border: 2px solid rgba(255,255,255,.75); box-shadow: 0 8px 18px rgba(10,80,20,.4), inset 0 2px 0 rgba(255,255,255,.6); text-shadow: 0 1px 0 rgba(0,60,10,.5); position: relative; overflow: hidden; transition: transform .12s; }
+  .boton::after { content: ""; position: absolute; top: -40%; left: -30%; width: 30%; height: 180%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: rotate(18deg); animation: brillo 2.8s ease-in-out infinite; }
+  @keyframes brillo { 0%, 55% { left: -30%; } 100% { left: 120%; } }
+  .boton:active { transform: scale(.97); }
+  .boton svg { width: 24px; height: 24px; flex: none; }
+  .chico { font-size: 13px; color: #fff; margin: 0; text-shadow: 0 1px 2px rgba(0,40,90,.6); }
+  .lista { text-align: left; margin: 14px 0 4px; padding: 12px 14px; border-radius: 14px; background: rgba(0,60,120,.22); border: 1px solid rgba(255,255,255,.3); }
+  .lista li { list-style: none; font-size: 14px; color: var(--suave); padding: 3px 0 3px 18px; position: relative; }
+  .lista li::before { content: ""; position: absolute; left: 2px; top: 10px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #7be35a 60%, #22a33a); }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="nieve" id="nieve"></div>
+<main class="panel">
+  <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+      <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fd3ff"/><stop offset="1" stop-color="#0a64b8"/></linearGradient>
+      <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    </defs>
+    <rect x="6" y="6" width="88" height="88" rx="24" fill="url(#g1)" stroke="#fff" stroke-width="4"/>
+    <text x="50" y="62" text-anchor="middle" font-family="Segoe UI, Roboto, sans-serif" font-size="34" font-weight="900" fill="#fff" stroke="#08467f" stroke-width="2" paint-order="stroke">JXM</text>
+    <path d="M14 30 Q14 12 32 12 H68 Q86 12 86 30 Q50 44 14 30Z" fill="url(#g2)"/>
+  </svg>
+  <h1>JXMod 4.0</h1>
+  <span class="etiqueta" data-es="La versión web terminó" data-en="The web version is over">La versión web terminó</span>
+  <p data-es="Esta versión de JXMod (la del navegador, con WebGL) <b>se canceló y ya no se puede jugar</b>." data-en="This version of JXMod (the browser one, made with WebGL) <b>has been discontinued and can no longer be played</b>.">Esta versión de JXMod (la del navegador, con WebGL) <b>se canceló y ya no se puede jugar</b>.</p>
+  <p data-es="JXMod ahora es una app nueva hecha en <b>Rust</b>: más rápida y con todo lo nuevo." data-en="JXMod is now a new app made in <b>Rust</b>: faster and with everything new.">JXMod ahora es una app nueva hecha en <b>Rust</b>: más rápida y con todo lo nuevo.</p>
+  <ul class="lista">
+    <li data-es="Lobby navideño en línea con zonas, canchas y Build Battle" data-en="Online Christmas lobby with zones, courts and Build Battle">Lobby navideño en línea con zonas, canchas y Build Battle</li>
+    <li data-es="Peleas de JBuddys por turnos, con ultis y cinemáticas" data-en="Turn-based JBuddy battles with ultimates and cutscenes">Peleas de JBuddys por turnos, con ultis y cinemáticas</li>
+    <li data-es="La escuela nueva: pasillos, lockers y 16 aulas" data-en="The new school: hallways, lockers and 16 classrooms">La escuela nueva: pasillos, lockers y 16 aulas</li>
+  </ul>
+  <a class="boton" id="bajar" href="https://raw.githubusercontent.com/Juniorspro/Ports/claude/ports-continuation-dm754a/jxmod/JXModNativo.apk" rel="noopener">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+    <span data-es="Descargar JXMod 4.0" data-en="Download JXMod 4.0">Descargar JXMod 4.0</span>
+  </a>
+  <p class="chico" data-es="Para Android · APK de 95 MB · Si ya tenés la app nueva, se actualiza sola al abrirla." data-en="For Android · 95 MB APK · If you already have the new app, it updates itself when you open it.">Para Android · APK de 95 MB · Si ya tenés la app nueva, se actualiza sola al abrirla.</p>
+</main>
+<script>
+  // (la web vieja tenía un service worker que guardaba el juego: se da de baja y se borra lo guardado, así nadie sigue con la copia vieja)
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); }).catch(function () {}); } catch (e) {}
+  try { if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }).catch(function () {}); } catch (e) {}
+  var en = !/^es/i.test(navigator.language || 'es');
+  if (en) { document.documentElement.lang = 'en'; document.querySelectorAll('[data-en]').forEach(function (el) { el.innerHTML = el.getAttribute('data-en'); }); }
+  var n = document.getElementById('nieve');
+  for (var i = 0; i < 40; i++) { var c = document.createElement('i'); var s = 3 + Math.random() * 5; c.style.left = (Math.random() * 100) + '%'; c.style.width = c.style.height = s + 'px';
+    c.style.setProperty('--dx', ((Math.random() - 0.5) * 80) + 'px'); c.style.animationDuration = (6 + Math.random() * 8) + 's'; c.style.animationDelay = (-Math.random() * 14) + 's'; c.style.opacity = 0.4 + Math.random() * 0.5; n.appendChild(c); }
+</script>
+</body>
+</html>

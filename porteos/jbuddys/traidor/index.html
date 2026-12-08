@@ -1,0 +1,10 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>El Traidor · render</title>
+<style>@font-face{font-family:Anton;src:url(f/xAntonSC.woff2) format('woff2')}@font-face{font-family:Bebas;src:url(f/xBebasNeue.woff2) format('woff2')}@font-face{font-family:Lilita;src:url(f/xLilitaOne.ttf)}@font-face{font-family:Inter;src:url(f/xInter.woff2) format('woff2')}
+html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body><script type="module">
+// en el render de la compu (navegador automático) sólo carga el guion; en el celu, además, el grabador
+const g = new URLSearchParams(location.search).get('g') || 'guion';
+if (!navigator.webdriver) import('./grabar.js').catch((e) => { document.body.innerHTML = '<p style="color:#fff;font:16px system-ui;padding:20px">No se pudo abrir el grabador: ' + e + '</p>'; });
+import('./' + g + '.js').catch((e) => { window.fallo = String(e && e.stack || e); });
+</script></body></html>

@@ -1,0 +1,11 @@
+{
+ "codigo": 4000,
+ "version": "4.1.3",
+ "apk": "https://raw.githubusercontent.com/Juniorspro/Ports/claude/ports-continuation-dm754a/jxmod/JXModNativo.apk",
+ "web": "https://raw.githack.com/Juniorspro/Ports/claude/ports-continuation-dm754a/web/index.html",
+ "notas_es": "Interfaz de vidrio plano y minimalista: sin brillos, botones del HUD lisos, paneles translúcidos con borde fino, avisos con un detalle propio por tipo y los números de daño encima de las barras anime. Elegir JBuddy queda sólo en la app JBuddys.",
+ "notas_en": "Flat minimalist glass UI: no gloss, plain HUD buttons, translucent panels with thin borders, per-type notice details and damage numbers above the anime bars. Choosing a JBuddy is only in the JBuddys app.",
+ "ota": {
+  "apkMin": 3912
+ }
+}

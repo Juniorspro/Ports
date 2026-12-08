@@ -1,0 +1,11 @@
+[
+  {"id":"dc_checkin","type":"checkin","period":"day","goal":1,"blueRays":2,"title":"Daily check-in","how":"Use /checkin in the JBuddys channel"},
+  {"id":"dc_msgs10","type":"messages","period":"day","goal":10,"blueRays":2,"title":"Chat a little","how":"Send {goal} real messages in the server today"},
+  {"id":"dc_msgs30","type":"messages","period":"day","goal":30,"blueRays":3,"title":"Chat a lot","how":"Send {goal} real messages in the server today"},
+  {"id":"dc_msgs100","type":"messages","period":"day","goal":100,"blueRays":5,"title":"Community star","how":"Send {goal} real messages in the server today"},
+  {"id":"dc_imagen","type":"image","period":"day","goal":1,"blueRays":3,"title":"Show your JBuddy","how":"Post a screenshot of your JBuddy in the JBuddys channel"},
+  {"id":"dc_link_rezona","type":"rezona_link","period":"day","goal":1,"blueRays":3,"title":"Share a Rezona creation","how":"Post a link to something you made on Rezona in the JBuddys channel"},
+  {"id":"dc_reaccion","type":"reaction","period":"day","goal":3,"blueRays":2,"title":"Show some love","how":"Add a reaction to {goal} messages from other people"},
+  {"id":"dc_responder","type":"reply","period":"day","goal":2,"blueRays":2,"title":"Join the conversation","how":"Reply to {goal} messages from other people"},
+  {"id":"dc_ask","type":"command","command":"ask","period":"day","goal":1,"blueRays":2,"title":"Ask the bot","how":"Ask JBuddyX something with /ask"}
+]

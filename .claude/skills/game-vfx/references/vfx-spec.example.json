@@ -1,0 +1,25 @@
+{
+  "efecto": "golpe_fuerte_jbuddy",
+  "evento": "un JBuddy le pega fuerte al otro en la pelea por turnos",
+  "objetivo": "que se lea quién pegó, dónde y cuánto, sin tapar a los personajes",
+  "motor": "JXMod nativo (Rust, OpenGL 3 / OpenGL 2)",
+  "fps_objetivo": 60,
+  "duracion_s": 1.4,
+  "fases": [
+    { "id": "anticipacion", "desde_s": 0.0, "hasta_s": 0.3 },
+    { "id": "golpe", "desde_s": 0.3, "hasta_s": 0.4 },
+    { "id": "resto", "desde_s": 0.4, "hasta_s": 1.4 }
+  ],
+  "capas": [
+    { "id": "carga", "fase": "anticipacion", "tipo": "brillo", "mezcla": "aditiva", "particulas": 0, "dibujos": 1 },
+    { "id": "destello", "fase": "golpe", "tipo": "cuadro_de_impacto", "mezcla": "pantalla", "particulas": 0, "dibujos": 1, "principal": true },
+    { "id": "anillo", "fase": "golpe", "tipo": "anillo", "mezcla": "aditiva", "particulas": 0, "dibujos": 1 },
+    { "id": "chispas", "fase": "resto", "tipo": "particulas", "mezcla": "aditiva", "particulas": 60, "dibujos": 1 },
+    { "id": "polvo", "fase": "resto", "tipo": "humo", "mezcla": "normal", "particulas": 10, "dibujos": 1 }
+  ],
+  "presupuesto": { "particulas_max": 120, "dibujos_max": 8, "ms_max": 1.5, "difuminado_max_px": 16 },
+  "camara": { "temblor_cuadros": 5, "temblor_m": 0.04 },
+  "sonido": { "en_golpe": "impacto" },
+  "calidad_baja": { "particulas_factor": 0.5, "sin": ["polvo"] },
+  "movimiento_reducido": { "sin": ["destello", "temblor"], "reemplazo": "anillo" }
+}

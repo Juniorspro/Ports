@@ -1,0 +1,14 @@
+{
+ "codigo": 4000,
+ "version": "4.0",
+ "apkMin": 3912,
+ "archivos": [
+  {
+   "n": "index.html",
+   "h": "ec3aa6d8c05ea9e4414e686f0e56bec834a257be91b5eb31e218844b85e05587",
+   "t": 9003,
+   "u": "ota/index.html.ec3aa6d8c05ea9e4.jxo",
+   "mac": "c8e38d2559ce721ecd7a2faeb55cfe17655e62176b00c0cbad8a226db4c6725f"
+  }
+ ]
+}

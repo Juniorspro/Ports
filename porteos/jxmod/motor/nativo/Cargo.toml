@@ -1,0 +1,40 @@
+[package]
+name = "jxmod-nativo"
+version = "0.1.0"
+edition = "2021"
+description = "JXMod nativo: la app de Android en Rust, sin WebView (NativeActivity). Motores: OpenGL 3 y OpenGL 2"
+
+[lib]
+name = "jxmod"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde_json = "1"
+# (Vulkan quedó afuera del celular: fallaba en muchos; sólo lo usan las pruebas en la compu)
+jxmotor = { path = "../jxmotor" }
+jxjuego = { path = "../juego" }
+# (los addons de GMod: la capa de la web en Rust, gmod_juego.rs)
+jxgmod = { path = "../gmod" }
+glow = "0.16"
+png = "0.17"
+# (las fotos de los menús —el logo, las escenas de fondo—: WebP; ya estaba en Cargo.lock por jxjuego)
+image-webp = "0.2"
+# (la biblioteca de GMod de rb/gm_lib va con gzip; ya estaba en Cargo.lock por jxjuego)
+flate2 = "1"
+khronos-egl = { version = "6", features = ["dynamic"] }
+libloading = "0.8"
+# (las fotos de la Workshop de Steam vienen en JPEG: ya estaba en el caché de cargo)
+zune-jpeg = "0.5"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+jxmotor = { path = "../jxmotor", features = ["vk"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6", features = ["native-activity"] }
+# (el multijugador: TLS y HTTPS de Java por JNI, src/red_android.rs; ya estaba en Cargo.lock por android-activity)
+jni = "0.22"
+
+[target.'cfg(all(target_os = "android", target_arch = "aarch64"))'.dependencies]
+# (tus manos con la cámara: el motor de manos en Rust —porteos/jxhand, JX Hand Engine—, sólo en los celulares de 64 bits,
+# como en la web; comun/manos_cam.rs)
+jxhand = { path = "../../../jxhand/motor" }

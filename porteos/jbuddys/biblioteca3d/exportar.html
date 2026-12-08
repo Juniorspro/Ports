@@ -1,0 +1,33 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Biblioteca 3D · exportar</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body style="background:#111;color:#ddd;font:14px system-ui"><p id="e">Cargando…</p>
+<script type="module">
+// Arma cada modelo de la biblioteca (sin el temblor de PS1) y lo pasa a GLB: window.exportar('tipo/nombre') → base64.
+// En el navegador, exportar.html?bajar=tipo/nombre baja el archivo.
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { crearKit } from './comun.js';
+import * as TI from './tienda/tienda.js';
+import { minimercado } from './tienda/minimercado.js';
+import * as EX from './exterior/exterior.js';
+const kit = crearKit({ ps1: false });
+const sinLuces = (g) => { g.traverse((o) => { if (o.isLight) o.visible = false; }); return g; };
+export const CATALOGO = {
+  'tienda/minimercado': () => minimercado(kit).grupo, 'tienda/gondola': () => TI.gondola(kit), 'tienda/estanteria_pared': () => TI.gondola(kit, { doble: false, alto: 2.1, niveles: 6 }),
+  'tienda/mostrador': () => TI.mostrador(kit), 'tienda/caja_registradora': () => TI.cajaRegistradora(kit), 'tienda/vidriera_golosinas': () => TI.vidrieraGolosinas(kit),
+  'tienda/heladera_bebidas': () => TI.heladera(kit), 'tienda/estante_colgado': () => TI.estanteColgado(kit), 'tienda/aire_split': () => TI.aireSplit(kit),
+  'tienda/puertas_corredizas': () => TI.puertasCorredizas(kit).grupo, 'tienda/galeria_entrada': () => TI.galeria(kit), 'tienda/cartel_pasillo': () => TI.cartelPasillo(kit, 'SNACKS'),
+  'vehiculos/sedan': () => EX.auto(kit, { tipo: 'sedan', color: '#7d1616' }), 'vehiculos/hatchback': () => EX.auto(kit, { tipo: 'hatch', color: '#1d3f6e' }), 'vehiculos/camioneta': () => EX.auto(kit, { tipo: 'camioneta', color: '#3c3f42' }),
+  'vegetacion/pino': () => EX.pino(kit), 'vegetacion/arbol': () => EX.arbol(kit), 'exterior/farola': () => EX.farola(kit), 'exterior/estacionamiento': () => EX.estacionamiento(kit),
+};
+window.CATALOGO = Object.keys(CATALOGO);
+window.exportar = async (n) => {
+  const g = sinLuces(CATALOGO[n]()); g.updateMatrixWorld(true);
+  const ab = await new GLTFExporter().parseAsync(g, { binary: true, onlyVisible: true });
+  let s = ''; const b = new Uint8Array(ab); for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s);
+};
+const q = new URLSearchParams(location.search).get('bajar');
+if (q) { const b64 = await window.exportar(q), a = document.createElement('a'); a.href = 'data:model/gltf-binary;base64,' + b64; a.download = q.split('/').pop() + '.glb'; a.click(); }
+document.getElementById('e').textContent = 'Listo: ' + window.CATALOGO.join(', ');
+window.listo = true;
+</script></body></html>
