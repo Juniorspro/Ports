@@ -6,11 +6,15 @@
 //!  3. a pantalla completa: agrandado con píxel suave, la gradación medida (negros hondos, altas luces apagadas, frío y
 //!     desaturado), bandas de 6 bits, grano y viñeta mínimos.
 //! El HUD va después, nítido. Dibujar el 3D con pocos píxeles es además lo que más FPS da en un celular viejo.
-use crate::juego::Juego;
+//! El estilo PS1 es otro camino: la escena a 240 líneas con los vértices pegados a esa grilla y la textura afín (en el
+//! motor: `Motor::ps1`), las texturas con píxeles duros, y una sola pasada: agrandado sin suavizar y 15 bits de color
+//! con el tramado 4x4 de la consola. Sin gradación: los colores Frutiger quedan como son.
+use crate::juego::{Estilo, Juego};
 use glow::HasContext;
 use jxmotor::gl2::Motor;
 
 pub const LINEAS: i32 = 270;
+pub const LINEAS_PS1: i32 = 240;
 
 const VS: &str = "attribute vec2 p; varying vec2 uv; void main(){ uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }";
 const CABEZA: &str = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\
@@ -50,12 +54,25 @@ void main(){\n\
   gl_FragColor = vec4(mix(texture2D(crudo, uv).rgb, col, fuerza), 1.0);\n\
 }\n";
 
+/// el estilo PS1 (pantalla): píxeles duros y 15 bits con el tramado 4x4 de la consola (umbral de Bayer, sin tablas)
+const FS_PS1: &str = "uniform sampler2D src;\n\
+float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }\n\
+void main(){\n\
+  vec2 p = floor(uv * res);\n\
+  vec3 col = texture2D(src, (p + 0.5) / res).rgb;\n\
+  float d = bayer2(p * 0.5) * 0.25 + bayer2(p);\n\
+  col = floor(clamp(col, 0.0, 1.0) * 31.0 + d) / 31.0;\n\
+  gl_FragColor = vec4(col, 1.0);\n\
+}\n";
+
 struct Destino { fb: glow::Framebuffer, tex: glow::Texture }
 struct Prog { p: glow::Program, u: std::collections::HashMap<&'static str, Option<glow::UniformLocation>> }
 
 pub struct Filtro {
     escena: Destino, z: glow::Renderbuffer, hist: [Destino; 2], cur: usize, vb: glow::Buffer,
-    vhs: Prog, fin: Prog, pub w: i32, pub h: i32, pub activo: bool, cuadros: u32,
+    vhs: Prog, fin: Prog, ps1: Prog, pub w: i32, pub h: i32, pub activo: bool, cuadros: u32,
+    /// cómo quedaron las texturas del mapa (duras para PS1)
+    px: Option<bool>,
 }
 
 unsafe fn programa(gl: &glow::Context, fs: &str, us: &[&'static str]) -> Result<Prog, String> {
@@ -83,14 +100,15 @@ impl Filtro {
     pub unsafe fn nuevo(gl: &glow::Context) -> Result<Filtro, String> {
         let vhs = programa(gl, FS_VHS, &["src", "prev", "res", "t", "estela"])?;
         let fin = programa(gl, FS_FINAL, &["src", "crudo", "res", "t", "fuerza"])?;
+        let ps1 = programa(gl, FS_PS1, &["src", "res"])?;
         let vb = gl.create_buffer()?; gl.bind_buffer(glow::ARRAY_BUFFER, Some(vb));
         let q: [f32; 12] = [-1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0];
         gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, std::slice::from_raw_parts(q.as_ptr() as *const u8, 48), glow::STATIC_DRAW);
-        Ok(Filtro { escena: destino(gl)?, z: gl.create_renderbuffer()?, hist: [destino(gl)?, destino(gl)?], cur: 0, vb, vhs, fin, w: 0, h: 0, activo: true, cuadros: 0 })
+        Ok(Filtro { escena: destino(gl)?, z: gl.create_renderbuffer()?, hist: [destino(gl)?, destino(gl)?], cur: 0, vb, vhs, fin, ps1, w: 0, h: 0, activo: true, cuadros: 0, px: None })
     }
-    /// el tamaño del búfer chico para una pantalla de sw x sh (240 líneas, mismo aspecto); lo rehace si cambió
-    pub unsafe fn preparar(&mut self, gl: &glow::Context, sw: i32, sh: i32) -> (i32, i32) {
-        let h = LINEAS.min(sh); let w = ((sw as f32 / sh.max(1) as f32) * h as f32).round() as i32;
+    /// el tamaño del búfer chico para una pantalla de sw x sh (`lineas` de alto, mismo aspecto); lo rehace si cambió
+    pub unsafe fn preparar(&mut self, gl: &glow::Context, sw: i32, sh: i32, lineas: i32) -> (i32, i32) {
+        let h = lineas.min(sh); let w = ((sw as f32 / sh.max(1) as f32) * h as f32).round() as i32;
         if (w, h) != (self.w, self.h) {
             textura(gl, &self.escena, w, h, glow::NEAREST);
             gl.bind_renderbuffer(glow::RENDERBUFFER, Some(self.z)); gl.renderbuffer_storage(glow::RENDERBUFFER, glow::DEPTH_COMPONENT16, w, h);
@@ -130,20 +148,39 @@ impl Filtro {
         gl.active_texture(glow::TEXTURE0); gl.depth_mask(true); gl.enable(glow::DEPTH_TEST);
         self.cur = b; self.cuadros += 1;
     }
+
+    /// el estilo PS1: del búfer de 240 líneas a la pantalla, sin suavizar y en 15 bits con tramado
+    pub unsafe fn aplicar_ps1(&mut self, gl: &glow::Context, salida: Option<glow::Framebuffer>, sw: i32, sh: i32) {
+        gl.disable(glow::DEPTH_TEST); gl.disable(glow::BLEND); gl.disable(glow::CULL_FACE); gl.depth_mask(false);
+        gl.bind_framebuffer(glow::FRAMEBUFFER, salida); gl.viewport(0, 0, sw, sh);
+        let u = &self.ps1.u; gl.use_program(Some(self.ps1.p));
+        gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(self.escena.tex));
+        gl.uniform_1_i32(u["src"].as_ref(), 0); gl.uniform_2_f32(u["res"].as_ref(), self.w as f32, self.h as f32);
+        self.cuadrado(gl);
+        gl.depth_mask(true); gl.enable(glow::DEPTH_TEST);
+    }
 }
 
-/// un cuadro entero: la escena a baja resolución, el filtro y el HUD a resolución completa. Con el filtro apagado la
-/// escena va igual por el búfer chico (para comparar el mismo encuadre) pero sale cruda y agrandada
+/// un cuadro entero según el estilo del juego: PS1 (240 líneas con temblor y textura afín, 15 bits), HD (directo) o VHS
+/// (270 líneas y el filtro de los videos); el HUD siempre a resolución completa
 pub unsafe fn dibujar_todo(m: &mut Motor, f: &mut Filtro, j: &Juego, salida: Option<glow::Framebuffer>, sw: i32, sh: i32, con_hud: bool) {
     let (wf, hf) = (sw as f32, sh as f32);
-    if f.activo {
-        let (w, h) = f.preparar(&m.gl, sw, sh);
-        m.poner_cuadro(j.cuadro(w as f32, h as f32));
-        m.dibujar(Some(f.escena.fb), w, h);
-        f.aplicar(&m.gl, salida, sw, sh, j.t);
-    } else {
-        m.poner_cuadro(j.cuadro(wf, hf));
-        m.dibujar(salida, sw, sh);
+    let ps1 = j.estilo == Estilo::Ps1;
+    if f.px != Some(ps1) { m.texturas_pixel(ps1); f.px = Some(ps1); }
+    match j.estilo {
+        Estilo::Hd => { m.ps1 = [0.0; 4]; m.poner_cuadro(j.cuadro(wf, hf)); m.dibujar(salida, sw, sh); }
+        Estilo::Ps1 => {
+            let (w, h) = f.preparar(&m.gl, sw, sh, LINEAS_PS1);
+            m.ps1 = [1.0, w as f32 * 0.5, h as f32 * 0.5, 60.0];
+            m.poner_cuadro(j.cuadro(w as f32, h as f32)); m.dibujar(Some(f.escena.fb), w, h);
+            f.aplicar_ps1(&m.gl, salida, sw, sh);
+        }
+        Estilo::Vhs => {
+            let (w, h) = f.preparar(&m.gl, sw, sh, LINEAS);
+            m.ps1 = [0.0; 4]; f.activo = true;
+            m.poner_cuadro(j.cuadro(w as f32, h as f32)); m.dibujar(Some(f.escena.fb), w, h);
+            f.aplicar(&m.gl, salida, sw, sh, j.t);
+        }
     }
     if con_hud { for (t, v) in j.hud(wf, hf) { m.ui(salida, sw, sh, t, &v); } }
 }

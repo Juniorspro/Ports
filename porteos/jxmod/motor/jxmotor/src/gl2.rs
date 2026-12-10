@@ -52,14 +52,19 @@ impl Prog2 { fn u(&self, n: &str) -> Option<&glow::UniformLocation> { self.u.get
 const VS_LUZ: &str = r#"
 attribute vec3 aP; attribute vec4 aN; attribute vec2 aU; attribute vec2 aL;
 uniform mat4 uVP, uM, uSVP, uSVP2; uniform vec3 uMn, uSc; uniform vec4 uSt, uSomP, uSomP2;
-varying vec3 vW; varying vec3 vN; varying vec2 vU; varying vec2 vL; varying float vMz; varying vec4 vS, vS2;
+varying vec3 vW; varying vec3 vN; varying vec2 vU0; varying vec2 vL; varying float vMz; varying vec4 vS, vS2;
+// (PS1 —uPs1.x—: los vértices pegados a la grilla de píxeles —yz: la mitad del ancho y del alto— y la textura sin
+// perspectiva —w—: vA lleva la UV por w y w, que al interpolarse con perspectiva y dividirse dan la UV lineal en pantalla)
+uniform vec4 uPs1; varying vec3 vA;
 void main() {
   vec4 w = uM * vec4(uMn + aP * uSc, 1.0);
-  vW = w.xyz; vN = (uM * vec4(aN.xyz, 0.0)).xyz; vU = aU * uSt.xy + uSt.zw; vL = aL; vMz = aN.w;
+  vW = w.xyz; vN = (uM * vec4(aN.xyz, 0.0)).xyz; vU0 = aU * uSt.xy + uSt.zw; vL = aL; vMz = aN.w;
   // (la sombra: el punto corrido un poco hacia afuera por su normal —sin el «acné» de la sombra sobre sí misma—)
   vec3 nn = vN * inversesqrt(max(dot(vN, vN), 1e-8));
   vS = uSVP * vec4(w.xyz + nn * uSomP.w, 1.0); vS2 = uSVP2 * vec4(w.xyz + nn * uSomP2.y, 1.0);
   gl_Position = uVP * w;
+  if (uPs1.x > 0.5 && gl_Position.w > 0.05) gl_Position.xy = floor(gl_Position.xy / gl_Position.w * uPs1.yz + 0.5) / uPs1.yz * gl_Position.w;
+  vA = vec3(vU0 * gl_Position.w, gl_Position.w);
 }"#;
 const FS_LUZ: &str = r#"
 #if defined(CORTE) && defined(GL_OES_standard_derivatives)
@@ -75,7 +80,13 @@ uniform vec4 uC, uTi, uTi2, uTi3; uniform vec3 uSol, uSolC, uAmbS, uAmbG, uNieC,
 uniform vec4 uLP[4], uLC[4], uLD[4]; uniform float uLN;
 // (las banderas del material ya separadas: terreno, dos texturas, recorte, sin luz · luz horneada, hojas)
 uniform vec4 uBan; uniform vec4 uBan2;
-varying vec3 vW; varying vec3 vN; varying vec2 vU; varying vec2 vL; varying float vMz; varying vec4 vS, vS2;
+varying vec3 vW; varying vec3 vN; varying vec2 vU0; varying vec2 vL; varying float vMz; varying vec4 vS, vS2;
+uniform vec4 uPs1; varying vec3 vA;
+// (en PS1 no se da vuelta la normal de lo visto de atrás: al pegar los vértices a la grilla, los triángulos lejanos
+// y diminutos se invierten y quedaban sin sol, motas oscuras)
+// (lo afín se apaga con la distancia —entero hasta la mitad de uPs1.w metros, nada desde uPs1.w—: en los triángulos
+// lejanos y finitos la UV salta entre las dos mitades de cada cuadrado y el mipmap elige mal: motas oscuras)
+#define vU (uPs1.w > 0.5 ? mix(vU0, vA.xy / vA.z, clamp(2.0 - 2.0 * vA.z / uPs1.w, 0.0, 1.0)) : vU0)
 // (la sombra del sol: la profundidad del mapa del sol viene en los cuatro canales de una textura común —ES 2 no tiene
 // texturas de profundidad seguro—; cuatro muestras y el borde del mapa que se desvanece)
 // Dos cascadas una al lado de la otra en el mismo mapa (como OpenGL 3): la de cerca (fina, delante de la cámara) y la de lejos
@@ -252,7 +263,7 @@ void main() {
     vec3 alb = t.rgb * t.rgb, c2;
     if (uBan.w > 0.5) c2 = alb * 1.4;
     else {
-      vec3 ng = normalize(vN); if (!gl_FrontFacing) ng = -ng;
+      vec3 ng = normalize(vN); if (!gl_FrontFacing && uPs1.x < 0.5) ng = -ng;
       if (uBan2.x > 0.5) { vec3 lmc = texture2D(uLM, vL).rgb; c2 = alb * lmc * lmc * 4.0; }
       else c2 = alb * (uSolC * max(dot(ng, uSol), 0.0) + mix(uAmbG, uAmbS, ng.y * 0.5 + 0.5) * 0.82) + uEm * 1.6;
     }
@@ -266,7 +277,7 @@ void main() {
   vec3 col;
   if (uBan.w > 0.5) col = dec(t.rgb) * 1.4;
   else {
-    vec3 alb = dec(t.rgb); vec3 ng = normalize(vN); if (!gl_FrontFacing) ng = -ng;
+    vec3 alb = dec(t.rgb); vec3 ng = normalize(vN); if (!gl_FrontFacing && uPs1.x < 0.5) ng = -ng;
     bool fol = uBan2.y > 0.5, lm = uBan2.x > 0.5;
     vec3 n = fol ? normalize(mix(ng, vec3(0.0, 1.0, 0.0), 0.55)) : ng;
     vec3 v = normalize(uCam - vW); float rough = uMat.x, metal = uMat.y, a = max(rough * rough, 0.004), sh = 1.0;
@@ -848,7 +859,7 @@ const BRILLO_PISO: f32 = 0.72;
 /// el agua a la vista más lejos que esto (m, de lado) no le quita el reflejo al piso (Definitivo)
 const AGUA_LEJOS: f32 = 10.0;
 
-const U_LUZ: [&str; 40] = ["uLD", "uTam", "uBan", "uBan2", "uTi", "uTi2", "uTi3", "uVP", "uM", "uMn", "uSc", "uSt", "uT", "uT1", "uT2", "uT3", "uLM", "uS1", "uS3", "uC", "uSol", "uSolC", "uAmbS", "uAmbG", "uNieC", "uNieS", "uCam", "uEm", "uMat", "uNie", "uExpo", "uModo", "uLP", "uLC", "uLN", "uIVP", "uTop", "uMid", "uBot", "uExp"];
+const U_LUZ: [&str; 41] = ["uPs1", "uLD", "uTam", "uBan", "uBan2", "uTi", "uTi2", "uTi3", "uVP", "uM", "uMn", "uSc", "uSt", "uT", "uT1", "uT2", "uT3", "uLM", "uS1", "uS3", "uC", "uSol", "uSolC", "uAmbS", "uAmbG", "uNieC", "uNieS", "uCam", "uEm", "uMat", "uNie", "uExpo", "uModo", "uLP", "uLC", "uLN", "uIVP", "uTop", "uMid", "uBot", "uExp"];
 const U_OTROS: [&str; 54] = ["uInvE", "uNit", "uBorde", "uVPa", "uGI", "uGIo", "uGIn", "uAOk", "uProf", "uRadio", "uRay0", "uRayX", "uRayY", "uZl", "uFuerza", "uAO", "uOnd", "uOndN", "uCaus", "uCausB", "uEsc", "uAd", "uAdapta", "uNubes", "uBlo", "uBloomK", "uVol", "uAlfaD", "uCieloA", "uRay", "uRayK", "uRayP", "uTiene", "uCieloK", "uInv", "uRet", "uTinte", "uDia", "uCubo", "uN", "uF", "uH", "uS", "uTiempo", "uSolC", "uSuma", "uSVP", "uSom", "uSomP", "uClip", "uR", "uRP", "uSVP2", "uSomP2"];
 
 unsafe fn programa(gl: &glow::Context, vs: &str, fs: &str, atrs: &[&str]) -> Result<Prog2, String> {
@@ -922,6 +933,10 @@ pub fn part_vertices(f: &[f32], der: [f32; 3], arr: [f32; 3], cam: [f32; 3], o: 
 pub struct Motor {
     pub gl: glow::Context,
     pub op: Opciones2,
+    /// el estilo PS1 de la escena (ceros: apagado): [prendido, mitad del ancho y del alto de la grilla de píxeles a la que se
+    /// pegan los vértices, hasta cuántos metros la textura es afín (0: nunca)]
+    pub ps1: [f32; 4],
+    px_ids: Vec<i64>,
     /// la oclusión (sólo con un contexto ES 3 o más, donde las pruebas son del núcleo): por cosa, su prueba, si está en
     /// camino, si la última la vio y en qué cuadro; la caja y su programa; el número de cuadro
     oclu: Option<(HashMap<u64, (glow::Query, bool, bool, u64)>, Prog2, glow::Buffer, glow::Buffer)>, n_cuadro: u64,
@@ -1034,7 +1049,7 @@ impl Motor {
             Some((HashMap::new(), pc, vb, ib))
         } else { None };
         let reloj = crate::reloj::Reloj::nuevo(&gl);
-        Ok(Motor { hueco: None, hueco_m: None, hueco_mal: false, p_hueco: None, post_pp: None, rt_vista: None, rt_dest: HashMap::new(), luz_s: None, simple_on: false, luz_s_pat: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
+        Ok(Motor { ps1: [0.0; 4], px_ids: vec![], hueco: None, hueco_m: None, hueco_mal: false, p_hueco: None, post_pp: None, rt_vista: None, rt_dest: HashMap::new(), luz_s: None, simple_on: false, luz_s_pat: false, vr: false, vx: 0, gi_tex: None, gi_ver: -1.0, p_ao, ao_ahora: false, ao_prof: None, prof24: ext.contains("GL_OES_packed_depth_stencil") && std::env::var_os("JXM_GL2_PROF16").is_none(), escena_prof: None, ao_rt: None, p_adapta, adapta: None, hongos: crate::hongo::Hongos::nuevo(false), alta, p_rayos, p_rayos2, p_vol, p_vol_aaa, p_brillo, p_baja, p_sube, brillo_rt: vec![], vol_ahora: false, alfa_d: false, rayos_rt: None, rayos_ahora: None, som: None, som_vp: [mat::id(); 2], som_n: 0, som_on: false, som_off: [[0.0; 2]; 2], som_huella: [0; 2], refl_n: 0, p_som, p_som_c, p_prof_ao, som_ao: false, refl: None, ui_ext: None, p_ui_ext: None, color_mod: None, pantallas: vec![], p_pant: [None, None], portal: None, portal_rt: None, p_portal: None, refl_on: false, refl_activo: false, p_luz_r, p_luz_rc, refl_piso: None, refl_px: [0.0; 2], refl_ult: (mat::id(), f32::NAN), oclu, n_cuadro: 0, fases: std::env::var("JXM_FASES").is_ok().then(|| (std::time::Instant::now(), vec![])), gl, op, cubo: None, p_luz, p_luz_c, p_cielo, p_ui, p_copia, p_repro, p_pasar, final_rt: None, vp_ult: None, reloj, p_agua, p_part, p_lin, part_vb, part_ib, part_cap: 0, part_v: Vec::new(), p_flu, olas_t: None, flu_vb, flu_ib, flu_cap: 0, flu_v: Vec::new(), marcas_vb, marcas_n: 0, poses: vec![], poses_n: 0, pose_p: vec![], pose_v: vec![], marcas_nuevas: None, agua: None, agua_n: None, aguas: vec![], tri, ui_buf, blanca, mallas: HashMap::new(), mats: HashMap::new(), texs: HashMap::new(), lms: HashMap::new(), cielo: None,
             c: None, items: vec![], opacos: vec![], opacos_todos: vec![], transp: vec![], uint32, npot, escena_rt: None, dibujos: 0, memoria: 0, mapa: String::new(), puesto: Puesto::default(), llamadas: [0; 2] })
     }
 
@@ -1097,7 +1112,7 @@ impl Motor {
         for t in &esc.c.texs {
             let (tx, b) = self.textura(t.w, t.h, rango(t.o, (t.w * t.h * 4) as usize)?, true)?;
             // TEXTURA "px:" (estilo PS1): de cerca los píxeles nítidos (NEAREST); de lejos, con mipmaps para que no titile
-            if t.n.starts_with("px:") { self.gl.bind_texture(glow::TEXTURE_2D, Some(tx)); self.gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, glow::NEAREST as i32); }
+            if t.n.starts_with("px:") { self.gl.bind_texture(glow::TEXTURE_2D, Some(tx)); self.gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, glow::NEAREST as i32); self.px_ids.push(t.id); }
             if let Some(v) = self.texs.insert(t.id, Tex2 { t: tx, bytes: b, tam: [t.w as f32, t.h as f32] }) { self.memoria -= v.bytes; self.gl.delete_texture(v.t); }
             self.memoria += b;
         }
@@ -1706,11 +1721,22 @@ impl Motor {
             else { gl.uniform_3_f32(p.u("uNieC"), l.nie.c[0], l.nie.c[1], l.nie.c[2]); gl.uniform_3_f32(p.u("uNieS"), l.nie.s[0], l.nie.s[1], l.nie.s[2]); gl.uniform_4_f32(p.u("uNubes"), if self.op.aaa { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0); } } }
         self.puesto.prog = None;
     }
+    /// las texturas del mapa de cerca con píxeles duros (PS1) o suaves; las `px:` quedan siempre duras
+    pub unsafe fn texturas_pixel(&mut self, duras: bool) {
+        let gl = &self.gl;
+        for t in self.texs.values() {
+            gl.bind_texture(glow::TEXTURE_2D, Some(t.t));
+            gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, if duras { glow::NEAREST } else { glow::LINEAR } as i32);
+        }
+        for id in &self.px_ids { if let Some(t) = self.texs.get(id) { gl.bind_texture(glow::TEXTURE_2D, Some(t.t)); gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, glow::NEAREST as i32); } }
+        gl.bind_texture(glow::TEXTURE_2D, None); self.puesto.olvidar();
+    }
     unsafe fn luces_en(&self, p: &Prog2, vp: &M4) {
         let gl = &self.gl; let c = self.c.as_ref().unwrap(); let l = &c.luz; let s = self.sol();
         gl.use_program(Some(p.p));
         gl.uniform_matrix_4_f32_slice(p.u("uVP"), false, vp);
         gl.uniform_3_f32(p.u("uSol"), s[0], s[1], s[2]); gl.uniform_3_f32(p.u("uSolC"), l.sol_c[0], l.sol_c[1], l.sol_c[2]);
+        gl.uniform_4_f32(p.u("uPs1"), self.ps1[0], self.ps1[1], self.ps1[2], self.ps1[3]);
         gl.uniform_3_f32(p.u("uAmbS"), l.amb_s[0], l.amb_s[1], l.amb_s[2]); gl.uniform_3_f32(p.u("uAmbG"), l.amb_g[0], l.amb_g[1], l.amb_g[2]);
         gl.uniform_3_f32(p.u("uNieC"), l.nie.c[0], l.nie.c[1], l.nie.c[2]); gl.uniform_3_f32(p.u("uNie"), l.nie.a, l.nie.b, if l.nie.m > 0.0 { l.nie.m } else { 1.0 });
         gl.uniform_3_f32(p.u("uNieS"), l.nie.s[0], l.nie.s[1], l.nie.s[2]);

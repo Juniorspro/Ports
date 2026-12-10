@@ -2,7 +2,7 @@
 //! cuánto tarda cada cuadro con OpenGL ES 2 (el motor de los celulares viejos).
 //! uso: cargo run --release -p jx-mundo --example foto -- <carpeta> [ancho] [alto]
 use glow::HasContext;
-use jxmotor::gl2::{Motor, Opciones2};
+use jxmotor::gl2::Motor;
 use khronos_egl as egl;
 use mundo::juego::Juego;
 use std::time::Instant;
@@ -36,7 +36,8 @@ fn main() {
     println!("[mundo] armado y subido en {:.0} ms ({} KB de datos) en {placa}", t0.elapsed().as_secs_f32() * 1000.0, esc.datos.len() / 1024);
     let (wf, hf) = (w as f32, h as f32); let dt = 1.0 / 60.0;
     let mut filtro = unsafe { mundo::pantalla::Filtro::nuevo(&m.gl) }.expect("filtro");
-    filtro.activo = std::env::var("SIN_FILTRO").is_err(); j.filtro = filtro.activo;
+    // ESTILO=ps1|hd|vhs (SIN_FILTRO=1: hd)
+    j.estilo = if std::env::var("SIN_FILTRO").is_ok() { mundo::juego::Estilo::Hd } else { mundo::juego::Estilo::de(&std::env::var("ESTILO").unwrap_or_default()) };
     let mut cuadro = |m: &mut Motor, j: &mut Juego| -> f32 {
         let t = Instant::now();
         j.paso(dt, wf, hf);
@@ -70,6 +71,13 @@ fn main() {
         let (px, py) = (wf * 0.14, hf * 0.74); j.dedo_abajo(1, px, py, wf);
         for i in 0..60 { j.dedo_mueve(1, px, py - (hf * 0.11).min(i as f32 * 4.0), hf); cuadro(&mut m, &mut j); }
         guardar(&m, "8_camina"); j.dedo_arriba(1);
+    }
+    // CLIP=n: n cuadros caminando hacia la cama y girando (para ver el temblor del PS1), en <carpeta>/clip/
+    if let Some(n) = std::env::var("CLIP").ok().and_then(|x| x.parse::<usize>().ok()) {
+        std::fs::create_dir_all(format!("{out}/clip")).unwrap();
+        j.x = -5.5; j.y = -7.0; j.yaw = 55.0; j.pitch = -4.0; j.teclas = [0.0, 0.55]; j.giro = [-9.0, 0.0];
+        for k in 0..n { for _ in 0..2 { cuadro(&mut m, &mut j); } guardar(&m, &format!("clip/{k:03}")); }
+        j.teclas = [0.0; 2]; j.giro = [0.0; 2];
     }
     // 5) medición: 300 cuadros
     j.x = 0.0; j.y = -8.5; j.yaw = 90.0; j.pitch = 3.0;

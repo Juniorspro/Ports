@@ -125,6 +125,16 @@ fn celda(c: &mut Constructor, u0: f32, u1: f32, s0: f32, s1: f32, prof: u32) {
     c.i.extend_from_slice(&[k, k + 1, k + 2, k, k + 2, k + 3]);
 }
 
+/// el estilo de la imagen: PS1 (240 líneas, vértices que tiemblan, textura afín, 15 bits con tramado), HD (directo,
+/// a resolución completa) o VHS (el filtro dreamcore de Mundo Viejo). Se cambia tocando el contador de FPS
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Estilo { Ps1, Hd, Vhs }
+impl Estilo {
+    pub fn siguiente(self) -> Estilo { match self { Estilo::Ps1 => Estilo::Hd, Estilo::Hd => Estilo::Vhs, Estilo::Vhs => Estilo::Ps1 } }
+    pub fn nombre(self) -> &'static str { match self { Estilo::Ps1 => "PS1", Estilo::Hd => "HD", Estilo::Vhs => "VHS" } }
+    pub fn de(n: &str) -> Estilo { match n.to_ascii_lowercase().as_str() { "hd" => Estilo::Hd, "vhs" => Estilo::Vhs, _ => Estilo::Ps1 } }
+}
+
 pub struct Juego {
     pub x: f32, pub y: f32, pub yaw: f32, pub pitch: f32,
     pub t: f32, paso: f32, dedos: Vec<Dedo>,
@@ -132,8 +142,8 @@ pub struct Juego {
     pub teclas: [f32; 2], pub giro: [f32; 2],
     fijos: Vec<ItemDin>, gajos: Vec<(u32, u32, [f32; 4])>,
     pub med: Medidor, pub placa: String,
-    /// el filtro de los videos (baja resolución + VHS); se prende y apaga tocando el contador de FPS
-    pub filtro: bool,
+    /// el estilo de la imagen (se cambia tocando el contador de FPS)
+    pub estilo: Estilo,
 }
 
 fn mat_de(id: i64, tex: i64, blend: u8, unlit: u8) -> Mat {
@@ -155,17 +165,25 @@ impl Juego {
         let mut mallas = vec![]; let mut esf = std::collections::HashMap::new();
         let mut poner = |id: i64, c: &Constructor, datos: &mut Vec<u8>| { mallas.push(c.subir(id, datos)); esf.insert(id, c.esfera()); };
 
-        // el suelo: blanco sólo adentro del domo (un disco de radio R) y pasto afuera. El pasto es un aro del borde del
-        // disco a un cuadrado de 80 m (cosido punto por punto, sin rendijas ni encimarse: la profundidad es de 16 bits)
-        // y después celdas de 20 m cerca y de 80 m lejos, cada una con sus UV locales
-        let nd = 96; let borde: Vec<(f32, f32)> = (0..=nd).map(|k| { let a = k as f32 / nd as f32 * TAU; (R * a.cos(), R * a.sin()) }).collect();
+        // el suelo: blanco sólo adentro del domo y pasto afuera. Anillos hasta 30 m, un aro cosido a un cuadrado de 80 m y
+        // después una grilla (5 m hasta 120, 20 m hasta 240 y 80 m lejos), sin puntos sueltos en los bordes (sin rendijas)
+        // y sin encimar suelos (la profundidad es de 16 bits). Piezas chicas cerca: la textura afín del estilo PS1 se
+        // deforma más cuanto más grande es el triángulo. Todo antihorario visto de arriba (si no, Patata lo deja sin sol)
+        let nd = 96usize;
+        let anillo = |r: f32| -> Vec<(f32, f32)> { (0..=nd).map(|k| { let a = k as f32 / nd as f32 * TAU; (r * a.cos(), r * a.sin()) }).collect() };
+        let vert = |c: &mut Constructor, p: (f32, f32), m: f32| -> u32 { let k = c.p.len() as u32; c.p.push(w(p.0, p.1, 0.0)); c.n.push([0.0, 1.0, 0.0]); c.uv.push([p.0 / m, p.1 / m]); k };
+        let coser = |c: &mut Constructor, a: &[(f32, f32)], b: &[(f32, f32)], m: f32| {
+            for k in 0..nd { let (i0, i1, i2, i3) = (vert(c, a[k], m), vert(c, b[k], m), vert(c, b[k + 1], m), vert(c, a[k + 1], m)); c.i.extend_from_slice(&[i0, i1, i2, i0, i2, i3]); }
+        };
         let mut piso = Constructor::nuevo();
-        piso.p.push(w(0.0, 0.0, 0.0)); piso.n.push([0.0, 1.0, 0.0]); piso.uv.push([0.0, 0.0]);
-        for &(x, y) in &borde { piso.p.push(w(x, y, 0.0)); piso.n.push([0.0, 1.0, 0.0]); piso.uv.push([x / 3.0, y / 3.0]); }
-        for k in 0..nd as u32 { piso.i.extend_from_slice(&[0, k + 1, k + 2]); }
+        let centro = vert(&mut piso, (0.0, 0.0), 3.0); let primero = anillo(R / 4.0);
+        for k in 0..nd { let (a, b) = (vert(&mut piso, primero[k], 3.0), vert(&mut piso, primero[k + 1], 3.0)); piso.i.extend_from_slice(&[centro, a, b]); }
+        for q in 1..4 { coser(&mut piso, &anillo(R * q as f32 / 4.0), &anillo(R * (q + 1) as f32 / 4.0), 3.0); }
         poner(M_PISO, &piso, &mut datos);
         let mut pasto = Constructor::nuevo();
-        let q = PASTO_Q; let paso_g = 20.0;
+        let mut r0 = R; while r0 < 29.9 { let r1 = (r0 + 2.5).min(30.0); coser(&mut pasto, &anillo(r0), &anillo(r1), PASTO_M); r0 = r1; }
+        let borde = anillo(30.0);
+        let q = PASTO_Q; let paso_g = 5.0;
         let mut afuera: Vec<(f32, f32)> = vec![];
         let n_lado = (2.0 * q / paso_g) as i32;
         for k in 0..n_lado / 2 { afuera.push((q, k as f32 * paso_g)); }
@@ -175,16 +193,17 @@ impl Juego {
         for k in 0..n_lado / 2 { afuera.push((q, -q + k as f32 * paso_g)); }
         afuera.push((q, 0.0));
         let ang = |p: (f32, f32), ultimo: bool| if ultimo { TAU } else { let a = p.1.atan2(p.0); if a < 0.0 { a + TAU } else { a } };
-        let mut vert = |c: &mut Constructor, p: (f32, f32)| { let k = c.p.len() as u32; c.p.push(w(p.0, p.1, 0.0)); c.n.push([0.0, 1.0, 0.0]); c.uv.push([p.0 / PASTO_M, p.1 / PASTO_M]); k };
         let (mut i, mut j) = (0usize, 0usize); let no = afuera.len() - 1;
         while i < nd || j < no {
             let ai = (i + 1) as f32 / nd as f32 * TAU; let aj = ang(afuera[(j + 1).min(no)], j + 1 == no);
             let (a, b, c) = if i < nd && (j == no || ai <= aj) { let t = (borde[i], borde[i + 1], afuera[j]); i += 1; t } else { let t = (borde[i], afuera[j + 1], afuera[j]); j += 1; t };
-            let (ka, kb, kc) = (vert(&mut pasto, a), vert(&mut pasto, b), vert(&mut pasto, c)); pasto.i.extend_from_slice(&[ka, kc, kb]);
+            let (ka, kb, kc) = (vert(&mut pasto, a, PASTO_M), vert(&mut pasto, b, PASTO_M), vert(&mut pasto, c, PASTO_M)); pasto.i.extend_from_slice(&[ka, kc, kb]);
         }
         let mut lx: Vec<f32> = vec![]; let mut v = -1600.0;
         while v < -240.0 { lx.push(v); v += 80.0; }
-        while v < 240.0 { lx.push(v); v += paso_g; }
+        while v < -120.0 { lx.push(v); v += 20.0; }
+        while v < 120.0 { lx.push(v); v += paso_g; }
+        while v < 240.0 { lx.push(v); v += 20.0; }
         while v <= 1600.0 { lx.push(v); v += 80.0; }
         for a in 0..lx.len() - 1 { for b in 0..lx.len() - 1 {
             let (x0, x1, y0, y1) = (lx[a], lx[a + 1], lx[b], lx[b + 1]);
@@ -286,7 +305,7 @@ impl Juego {
         }).collect();
         let cab = Cabecera { mapa: "domo".into(), w: 0, h: 0, cam: None, luz: None, mallas, mats, texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
         let j = Juego { x: 0.0, y: -7.8, yaw: 90.0, pitch: 2.0, t: 0.0, paso: 0.0, dedos: vec![], teclas: [0.0; 2], giro: [0.0; 2],
-            fijos, gajos, med: Medidor::default(), placa: String::new(), filtro: false };
+            fijos, gajos, med: Medidor::default(), placa: String::new(), estilo: Estilo::Ps1 };
         (j, Escena { c: cab, datos })
     }
 
@@ -294,7 +313,7 @@ impl Juego {
 
     // ---- el tacto: mitad izquierda = joystick (aparece donde se apoya el dedo), el resto = mirar
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, ancho: f32) {
-        if x < ancho * 0.32 && y < ancho * 0.05 { self.filtro = !self.filtro; return; }
+        if x < ancho * 0.32 && y < ancho * 0.05 { self.estilo = self.estilo.siguiente(); return; }
         let palanca = x < ancho * 0.45 && !self.dedos.iter().any(|d| d.palanca);
         self.dedos.retain(|d| d.id != id);
         self.dedos.push(Dedo { id, palanca, x0: x, y0: y, x, y });
@@ -384,7 +403,7 @@ impl Juego {
         let x0 = 18.0 * k; let y0 = 14.0 * k; let t = 22.0 * k;
         hud::rect(&mut v, x0 - 8.0 * k, y0 - 6.0 * k, hud::ancho(t, &linea) + 16.0 * k, t + 34.0 * k, [0.05, 0.22, 0.40, 0.30]);
         hud::texto_sombra(&mut v, x0, y0, t, blanco, &linea);
-        let sub = format!("DOMO AERO BETA  FILTRO {}  {}", if self.filtro { "SI" } else { "NO" }, self.placa.to_uppercase());
+        let sub = format!("DOMO AERO BETA  ESTILO {} (TOCA)  {}", self.estilo.nombre(), self.placa.to_uppercase());
         hud::texto(&mut v, x0, y0 + t + 4.0 * k, 16.0 * k, [1.0, 1.0, 1.0, 0.75], &sub[..sub.len().min(60)]);
         // el joystick: donde está el dedo, o el lugar de siempre (tenue) si no se toca
         let r = alto * 0.13;

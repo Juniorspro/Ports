@@ -6,7 +6,14 @@ NativeActivity sin Java. Es también la **plantilla para cualquier juego nuevo**
 El mundo de hoy: un domo grande de vidrio celeste (Frutiger Aero) en un campo de pasto verde (adentro, piso blanco), con dos aberturas en arco
 enfrentadas (izquierda y derecha), una cama en el centro y el cielo de la foto que pasó el dueño (`aero.py` la vuelve
 un panorama de 360°). Se aparece adentro. El mundo anterior (Mundo Viejo, la llanura dreamcore con el filtro VHS) está en
-el commit `b0a6213d`; el filtro sigue en `pantalla.rs` (se prende tocando el contador de FPS).
+el commit `b0a6213d`.
+
+**Estilos** (se cambian tocando el contador de FPS; arranca en PS1):
+- **PS1**: la escena a 240 líneas, los vértices pegados a esa grilla (el temblor al moverse), la textura afín (sin
+  perspectiva, se deforma; se apaga de a poco entre 30 y 60 m), texturas con píxeles duros y 15 bits de color con el
+  tramado 4x4 de la consola. En el motor: `Motor::ps1` (uniforme `uPs1` de VS_LUZ/FS_LUZ) y `Motor::texturas_pixel`.
+- **HD**: directo a resolución completa.
+- **VHS**: el filtro dreamcore de Mundo Viejo (270 líneas, arrastre, estela, gradación fría).
 
 ## Comandos
 
@@ -14,13 +21,12 @@ el commit `b0a6213d`; el filtro sigue en `pantalla.rs` (se prende tocando el con
 cd porteos/jxmod/motor
 # fotos y medición sin celular (Mesa): recorrido con dedos simulados + 300 cuadros medidos
 CARGO_TARGET_DIR=/tmp/claude-0/jxm_target cargo run --release -p jx-mundo --example foto -- /tmp/fotos 1280 590
-#   SIN_FILTRO=1 (sin el filtro de pantalla), SIN_HUD=1, SIN_ITEMS=10,3 (saca mallas por id) para depurar
+#   ESTILO=ps1|hd|vhs (SIN_FILTRO=1 = hd), SIN_HUD=1, TOMAS=1,3 (sólo esas fotos), CLIP=90 (cuadros caminando en clip/)
 # el APK en un comando (arm64 + armv7, alineado y firmado)
 ANDROID_HOME=/opt/android-sdk mundo/armar_apk.sh /ruta/DomoAero.apk   # ETIQUETA=... para otro nombre
 # los activos del domo: el cielo desde una foto (o hecho por código con -), el vidrio de adentro (el cielo desenfocado
 # horneado) y el de afuera, nervios, tela, luz del piso y sombra; después copiar a mundo/activos
 python3 mundo/herramientas/aero.py /tmp/aero <foto_de_cielo.jpg|-> 512
-#   TOMAS=1,3 (sólo esas fotos) en el ejemplo foto
 # el atlas del HUD (y el cubemap desde un equirect cualquiera)
 python3 mundo/herramientas/activos.py <cielo_equirect.jpg> <carpeta_texturas> mundo/activos 128
 ```
@@ -54,4 +60,7 @@ python3 mundo/herramientas/activos.py <cielo_equirect.jpg> <carpeta_texturas> mu
   los triángulos al revés queda sin sol (el pasto salía oscuro cerca y claro lejos). Todo antihorario visto desde afuera.
 - Dos suelos al mismo nivel no se pueden encimar (profundidad de 16 bits en el celular): el pasto tiene un agujero justo
   del tamaño del disco blanco, cosido con un aro que comparte los puntos del borde.
+- PS1 con vértices pegados a la grilla: los triángulos lejanos y diminutos se invierten. Como Patata da vuelta la normal
+  de lo visto de atrás, quedaban motas oscuras en el horizonte: con `uPs1` prendido no se da vuelta.
+- La textura afín necesita piezas chicas cerca: el suelo va en anillos de 2,5 m y celdas de 5 m hasta 120 m.
 - Huecos en una superficie curva: celdas partidas en 4 (hasta 3 veces) cerca del borde; el tubo del marco tapa el escalón.

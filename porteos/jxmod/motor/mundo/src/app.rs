@@ -46,7 +46,6 @@ fn android_main(app: AndroidApp) {
             let (wf, hf) = (x.w as f32, x.h as f32);
             let t0 = Instant::now();
             j.paso(dt, wf, hf);
-            if j.filtro != x.f.activo { x.f.activo = j.filtro; }
             unsafe { crate::pantalla::dibujar_todo(&mut x.m, &mut x.f, &j, None, x.w, x.h, true); x.m.gl.finish(); }
             let ms = t0.elapsed().as_secs_f32() * 1000.0;
             let _ = x.b.e.swap_buffers(x.b.d, x.b.s);
