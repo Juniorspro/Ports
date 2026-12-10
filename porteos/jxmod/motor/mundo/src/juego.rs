@@ -150,8 +150,8 @@ impl Juego {
         // la ceniza: motitas en una caja de 40x18x40 alrededor del jugador
         let mut cen = Constructor::nuevo(); let mut s: u32 = 12345;
         let mut azar = || { s ^= s << 13; s ^= s >> 17; s ^= s << 5; (s % 10000) as f32 / 10000.0 };
-        for _ in 0..240 {
-            let p = [azar() * 40.0 - 20.0, azar() * 18.0, azar() * 40.0 - 20.0]; let e = 0.05 + azar() * 0.05;
+        for _ in 0..520 {
+            let p = [azar() * 40.0 - 20.0, azar() * 18.0, azar() * 40.0 - 20.0]; let e = 0.06 + azar() * 0.08;
             cen.quad([[p[0] - e, p[1] - e, p[2]], [p[0] + e, p[1] - e, p[2]], [p[0] + e, p[1] + e, p[2]], [p[0] - e, p[1] + e, p[2]]], [0.0, 0.0, 1.0], [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]);
             cen.quad([[p[0], p[1] - e, p[2] - e], [p[0], p[1] - e, p[2] + e], [p[0], p[1] + e, p[2] + e], [p[0], p[1] + e, p[2] - e]], [1.0, 0.0, 0.0], [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]);
         }
@@ -265,7 +265,7 @@ impl Juego {
         items.push(ItemDin { m: M_SIL, s0: 0, sn: 6, mat: M_SIL, mm: caja_de(&rot_y(a), ps), esf: [ps[0], 1.0, ps[2], 1.5], fl: 0, h: vec![] });
         // la ceniza va con el jugador y cae
         let pc = [ojo[0], 4.0 - (self.t * 0.6) % 9.0, ojo[2]];
-        items.push(ItemDin { m: M_CEN, s0: 0, sn: 240 * 12, mat: M_CEN, mm: caja_de(&ID3, pc), esf: [pc[0], pc[1] + 9.0, pc[2], 30.0], fl: 0, h: vec![] });
+        items.push(ItemDin { m: M_CEN, s0: 0, sn: 520 * 12, mat: M_CEN, mm: caja_de(&ID3, pc), esf: [pc[0], pc[1] + 9.0, pc[2], 30.0], fl: 0, h: vec![] });
         let _ = self.esf;
         Cuadro { vp, pos: ojo, luz, agua_y: None, suelo_y: None, tiempo: self.t, luces: vec![], esp: vec![], items, efectos: vec![] }
     }

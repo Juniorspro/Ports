@@ -40,7 +40,7 @@ fn main() {
     let mut cuadro = |m: &mut Motor, j: &mut Juego| -> f32 {
         let t = Instant::now();
         j.paso(dt, wf, hf);
-        unsafe { mundo::pantalla::dibujar_todo(m, &mut filtro, j, Some(fb), w, h); m.gl.finish(); }
+        unsafe { mundo::pantalla::dibujar_todo(m, &mut filtro, j, Some(fb), w, h, std::env::var("SIN_HUD").is_err()); m.gl.finish(); }
         let ms = t.elapsed().as_secs_f32() * 1000.0; j.med.medir(dt.max(ms / 1000.0), ms); ms
     };
     let guardar = |m: &Motor, nombre: &str| unsafe {
