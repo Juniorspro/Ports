@@ -9,3 +9,6 @@ apk/pruebas/*/vistas/
 # capturas que generan las pruebas del juego web (se rehacen al correrlas)
 pruebas/*.jpg
 pruebas/*.png
+# los APK que arma motor/mundo/armar_apk.sh (se entregan aparte, no van al repo)
+motor/mundo/*.apk
+motor/mundo/*.apk.idsig
