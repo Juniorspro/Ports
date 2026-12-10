@@ -124,7 +124,7 @@ pub fn opciones() -> jxmotor::gl2::Opciones2 {
     // (con JXM_PATATA=1 el modo más flojo de todos, sin sombras; si no, Simple: el sol con su sombra cercana —una cascada de
     // 1024 que sigue al jugador, rehecha cada 2 cuadros—)
     let patata = std::env::var("JXM_PATATA").is_ok();
-    jxmotor::gl2::Opciones2 { patata, simple: !patata, sombras: !patata, sombra_px: 1024, sombra_cada: 2, sombra_radio: 22.0, cascadas: 1,
+    jxmotor::gl2::Opciones2 { patata, simple: !patata, sombras: !patata, sombra_px: 1024, sombra_cada: 3, sombra_radio: 22.0, cascadas: 1,
         retoque: false, reflejo: false, reflejo_piso: false, adapta: false, turbo: false, aaa: false, rayos: false, hongo: 0, escala: 1.0, ..Default::default() }
 }
 
@@ -358,6 +358,8 @@ impl Juego {
         a.soltar_fijos(&mut adentro);
         let campo = crate::campo::armar(&mut a, &mut fijos, LEJOS, &MALLAS);
         a.soltar_fijos(&mut fijos);
+        // (el piso, el pasto y las piedras no tiran sombra: la pasada de sombras no los vuelve a dibujar)
+        for it in fijos.iter_mut() { it.fl |= FL_SIN_SOMBRA; }
         // el cielo: el cubemap (los colores de abajo sólo se usan para el ambiente)
         let cielo = Cielo { top: [0.30, 0.55, 0.85], mid: HORIZONTE, bot: [0.93, 0.95, 0.97], exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 1, caras: Some(Caras { l: lado, o: caras }) };
         let cab = Cabecera { mapa: "domo".into(), w: 0, h: 0, cam: None, luz: None, mallas: a.mallas, mats: a.mats, texs: a.texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };

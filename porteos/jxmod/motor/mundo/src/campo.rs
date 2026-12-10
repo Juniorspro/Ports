@@ -10,11 +10,11 @@ use jxmotor::escena::{ItemDin, Malla};
 use std::cell::Cell;
 
 /// distancias: hasta dónde va la 3D y hasta dónde el cartel (el modo Patata del motor ya no dibuja más allá de ~110 m)
-const ARBOL_CERCA: f32 = 36.0;
+const ARBOL_CERCA: f32 = 30.0;
 const ARBOL_LEJOS: f32 = 112.0;
-const ARBUSTO_CERCA: f32 = 22.0;
+const ARBUSTO_CERCA: f32 = 16.0;
 const ARBUSTO_LEJOS: f32 = 70.0;
-const PASTO_DIST: f32 = 30.0;
+const PASTO_DIST: f32 = 24.0;
 const TROZO: f32 = 20.0;
 const PASTO_LADO: f32 = 60.0;
 /// el camino de piedras sale de cada arco hasta acá
@@ -60,7 +60,8 @@ pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>, lejos: &str, mallas: &[(&str,
     let (mb, tb) = a.pieza(&a.arbusto.clone(), "hojas", tinte);
     let (lado, cx) = medida("arbusto");
     lejos.push((a.reservar_malla(), a.mat("arbusto_lejos", tinte), lado, cx));
-    let v_arbusto = Version { cerca: vec![a.item(mb, tb, mat_id())] };
+    // (los arbustos y las matas no tiran sombra: chicos y muchos, la pasada de sombras sería cara)
+    let v_arbusto = Version { cerca: vec![{ let mut it = a.item(mb, tb, mat_id()); it.fl = jxmotor::escena::FL_SIN_SOMBRA; it }] };
 
     // los árboles en bosquecitos (y algunos sueltos), sin pisar el domo ni los caminos, separados entre sí
     let mut az = Azar(0x5eed_1234); let mut arboles: Vec<Planta> = vec![];
@@ -87,7 +88,7 @@ pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>, lejos: &str, mallas: &[(&str,
     let mut trozos = vec![]; let n = (PASTO_LADO / TROZO) as i32;
     for i in -n..n { for j in -n..n {
         let (x0, y0) = (i as f32 * TROZO, j as f32 * TROZO); let mut c = Constructor::nuevo();
-        for _ in 0..480 {
+        for _ in 0..360 {
             let (x, y) = (x0 + az.f() * TROZO, y0 + az.f() * TROZO);
             if (x * x + y * y).sqrt() < R + 0.5 || (x.abs() > R - 0.5 && y.abs() < 1.1) { continue; }
             let (alto, ancho, g) = (0.32 + az.f() * 0.34, 0.45 + az.f() * 0.4, az.f() * 180.0);
@@ -98,7 +99,7 @@ pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>, lejos: &str, mallas: &[(&str,
         }
         if c.i.is_empty() { continue; }
         let (m, t) = a.pieza(&c, "mata", hojas);
-        trozos.push((a.item(m, t, mat_id()), x0 + TROZO * 0.5, y0 + TROZO * 0.5));
+        trozos.push(({ let mut it = a.item(m, t, mat_id()); it.fl = jxmotor::escena::FL_SIN_SOMBRA; it }, x0 + TROZO * 0.5, y0 + TROZO * 0.5));
     } }
 
     // los caminos de piedras blancas, de cada arco hacia afuera (fijos)

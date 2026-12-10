@@ -74,12 +74,9 @@ for ent_n, sal_ns in LISTA:
     im = Image.fromarray(lienzo, "RGBA").resize((512, 512 * (L + E) // L), Image.LANCZOS)
     for n in sal_ns:
         im.save(os.path.join(sal, n + ".png"))
-        # (la versión PS1: 128 px de ancho, color de 15 bits con el tramado 4x4 de la consola y el borde duro)
+        # (la versión PS1: 64 px de ancho y 16 colores sin suavizar —las texturas de 4 bits de la consola— y el borde duro)
         if n.startswith("mano_") and n[5:].isdigit():
-            ch = np.asarray(im.resize((128, 168), Image.BOX), np.float32)
-            bay = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
-            umb = np.tile(bay, (168 // 4 + 1, 128 // 4 + 1))[:168, :128, None]
-            rgb = np.floor(ch[..., :3] / 255 * 31 + umb) / 31 * 255
-            a = (ch[..., 3] > 128) * 255
-            Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a]).astype(np.uint8), "RGBA").save(os.path.join(sal, "mano_ps1_" + n[5:] + ".png"))
+            ch = im.resize((64, 84), Image.BOX); al = np.asarray(ch, np.uint8)[..., 3] > 110
+            pal = ch.convert("RGB").quantize(colors=16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
+            Image.fromarray(np.dstack([np.asarray(pal), al * 255]).astype(np.uint8), "RGBA").save(os.path.join(sal, "mano_ps1_" + n[5:] + ".png"))
     print(ent_n, "muñeca en x =", int(xw))

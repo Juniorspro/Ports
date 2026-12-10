@@ -83,4 +83,9 @@ COLLAGE=1 PANO=/tmp/pano python3 mundo/herramientas/aero.py /tmp/aero <foto> 512
 - PS1 con vértices pegados a la grilla: los triángulos lejanos y diminutos se invierten. Como Patata da vuelta la normal
   de lo visto de atrás, quedaban motas oscuras en el horizonte: con `uPs1` prendido no se da vuelta.
 - La textura afín necesita piezas chicas cerca: el suelo va en anillos de 2,5 m y celdas de 5 m hasta 120 m.
+- **Optimización (medida con el ejemplo foto, 300 cuadros):** la pasada de sombras vuelve a dibujar todo lo opaco, así
+  que el piso, el pasto, las piedras, las matas y los arbustos llevan FL_SIN_SOMBRA (sólo tiran sombra muebles, robot,
+  tele y árboles) y se rehace cada 3 cuadros; matas hasta 24 m; 3D de árboles hasta 30 m y de arbustos hasta 16 m;
+  resolución dinámica en los estilos de baja resolución (baja 10% si el cuadro pasa 20 ms, hasta 60%). En llvmpipe:
+  Sueño 67 → 46 ms, PS1 38 → 24 ms, de 120 a 87 dibujos.
 - Huecos en una superficie curva: celdas partidas en 4 (hasta 3 veces) cerca del borde; el tubo del marco tapa el escalón.

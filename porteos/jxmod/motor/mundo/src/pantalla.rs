@@ -96,6 +96,8 @@ pub struct Filtro {
     vhs: Prog, fin: Prog, ps1: Prog, sueno: [Prog; 2], pub w: i32, pub h: i32, pub activo: bool, cuadros: u32,
     /// cómo quedaron las texturas del mapa (duras para PS1)
     px: Option<bool>,
+    /// la resolución dinámica: qué parte de las líneas se dibuja (baja si el cuadro tarda, sube si sobra tiempo)
+    pub escala: f32, ajuste: f32,
 }
 
 unsafe fn programa(gl: &glow::Context, fs: &str, us: &[&'static str]) -> Result<Prog, String> {
@@ -128,11 +130,11 @@ impl Filtro {
         let vb = gl.create_buffer()?; gl.bind_buffer(glow::ARRAY_BUFFER, Some(vb));
         let q: [f32; 12] = [-1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0];
         gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, std::slice::from_raw_parts(q.as_ptr() as *const u8, 48), glow::STATIC_DRAW);
-        Ok(Filtro { escena: destino(gl)?, z: gl.create_renderbuffer()?, hist: [destino(gl)?, destino(gl)?], cur: 0, vb, vhs, fin, ps1, sueno, w: 0, h: 0, activo: true, cuadros: 0, px: None })
+        Ok(Filtro { escena: destino(gl)?, z: gl.create_renderbuffer()?, hist: [destino(gl)?, destino(gl)?], cur: 0, vb, vhs, fin, ps1, sueno, w: 0, h: 0, activo: true, cuadros: 0, px: None, escala: 1.0, ajuste: 0.0 })
     }
     /// el tamaño del búfer chico para una pantalla de sw x sh (`lineas` de alto, mismo aspecto); lo rehace si cambió
     pub unsafe fn preparar(&mut self, gl: &glow::Context, sw: i32, sh: i32, lineas: i32) -> (i32, i32) {
-        let h = lineas.min(sh); let w = ((sw as f32 / sh.max(1) as f32) * h as f32).round() as i32;
+        let h = ((lineas as f32 * self.escala) as i32).min(sh).max(120); let w = ((sw as f32 / sh.max(1) as f32) * h as f32).round() as i32;
         if (w, h) != (self.w, self.h) {
             textura(gl, &self.escena, w, h, glow::NEAREST);
             gl.bind_renderbuffer(glow::RENDERBUFFER, Some(self.z)); gl.renderbuffer_storage(glow::RENDERBUFFER, glow::DEPTH_COMPONENT16, w, h);
@@ -212,6 +214,11 @@ impl Filtro {
 pub unsafe fn dibujar_todo(m: &mut Motor, f: &mut Filtro, j: &Juego, salida: Option<glow::Framebuffer>, sw: i32, sh: i32, con_hud: bool) {
     let (wf, hf) = (sw as f32, sh as f32);
     for (mm, d) in j.vivas() { let _ = m.malla_rehacer(&mm, &d); }
+    // (resolución dinámica: cada 1 s mira lo que tardan los cuadros —medido con glFinish— y baja o sube un 10%)
+    if j.t - f.ajuste > 1.0 && j.med.ms > 0.0 {
+        f.ajuste = j.t;
+        if j.med.ms > 20.0 && f.escala > 0.6 { f.escala = (f.escala - 0.1).max(0.6); } else if j.med.ms < 11.0 && f.escala < 1.0 { f.escala = (f.escala + 0.1).min(1.0); }
+    }
     let ps1 = j.estilo == Estilo::Ps1;
     if f.px != Some(ps1) { m.texturas_pixel(ps1); f.px = Some(ps1); }
     match j.estilo {
