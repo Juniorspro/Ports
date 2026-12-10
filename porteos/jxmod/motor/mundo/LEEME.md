@@ -31,6 +31,26 @@ python3 mundo/herramientas/aero.py /tmp/aero <foto_de_cielo.jpg|-> 512
 python3 mundo/herramientas/activos.py <cielo_equirect.jpg> <carpeta_texturas> mundo/activos 128
 ```
 
+## Decoración y campo (cómo se rehacen los activos)
+
+```bash
+# 1) texturas de la cama, robot, tele (Inter Display), hojas, corteza, matas; árboles y arbusto procedurales (JXM1) y sus
+#    imágenes de lejos (rasterizador propio)
+python3 mundo/herramientas/deco.py /tmp/deco          # copiar *.png, *.bin y lejos.txt a mundo/activos
+# 2) el cielo: COLLAGE=1 reparte las nubes recortadas de la foto en 360 grados (sin espejo); EQUIRECT=1 usa un panorama
+#    2:1 ya hecho. Copiar cielo_0..5.png
+COLLAGE=1 python3 mundo/herramientas/aero.py /tmp/aero <foto_de_cielo.jpg> 512
+# 3) el vidrio esmerilado con lo de afuera de verdad: 4 vistas desde el centro (sólo lo de afuera) y hornear
+SIN_HUD=1 ESTILO=hd PANO=1 cargo run --release -p jx-mundo --example foto -- /tmp/pano 512 512
+COLLAGE=1 PANO=/tmp/pano python3 mundo/herramientas/aero.py /tmp/aero <foto> 512   # copiar vidrio_adentro.png
+```
+
+- `decor.rs`: la cama contra la pared, alfombra, robot echado (parpadea, la antena titila), tele flotante con NO SIGNAL,
+  mesa curva que sigue la pared, mesa de luz, puf, plantas y burbujas que suben. Lo fijo del mismo material se junta en
+  un solo dibujo (`Armado::fijo`).
+- `campo.rs`: árboles y arbustos en bosquecitos; cerca la 3D, lejos carteles que miran al jugador, todos los de una
+  imagen en una sola malla que se rehace al moverse (`Motor::malla_rehacer`); matas en trozos de 20 m; caminos de piedras.
+
 ## Piezas reutilizables
 
 | Archivo | Qué es |

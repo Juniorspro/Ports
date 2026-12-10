@@ -275,3 +275,4 @@ Los mapas (`RB_Flatgrass`, `RB_Construct`) son los de la sección de Garry's Mod
 - Carteles del juego (motor/nativo/activos/carteles: aviso, alerta, regalo, misión, listo, error, logro, nuevo, chat, zona, mod y JBuddy): hechos con Rezona AI para JXMod (propios).
 
 - Cielo del Domo Aero (motor/mundo/activos/cielo_0..5.png y el vidrio de adentro, que lo lleva desenfocado): de una foto de cielo con nubes que pasó el dueño, pasada a panorama de 360° con `motor/mundo/herramientas/aero.py` (la foto original no se sube).
+- Fuente de la tele del Domo Aero (`NO SIGNAL`): Inter Display (Rasmus Andersson, licencia SIL OFL), del sistema; el texto va pintado en `motor/mundo/activos/tele.png`.

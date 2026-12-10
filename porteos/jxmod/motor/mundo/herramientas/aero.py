@@ -43,10 +43,93 @@ def suave(a, sigma):
         b = np.fft.irfft(np.fft.rfft(b, axis=eje) * g, n=n, axis=eje)
     return b[pad:-pad]
 
+def collage(f, base, abajo, sy0, sx0):
+    """un cielo de 360 grados SIN espejo: el degradé limpio de la foto (por altura), cada nube de la foto recortada y
+    repartida alrededor a una altura parecida a la que tenía (sin repetirse al lado), el sol una sola vez; cerca del
+    horizonte (menos de 10 grados) queda la franja de antes (las nubitas chicas no delatan la repetición)"""
+    fh, fw = f.shape[:2]; E_AR = math.radians(84)
+    el_f = (1 - np.arange(fh) / (fh - 1)) * E_AR                         # la altura de cada fila de la foto
+    fondo_f = base[:, 0, :]
+    for _ in range(3): fondo_f = (np.roll(fondo_f, 1, 0) + fondo_f + np.roll(fondo_f, -1, 0)) / 3   # suave en altura
+    el_eq = np.clip(lat, 0, None)
+    idx = np.clip(((1 - el_eq / E_AR) * (fh - 1)).astype(int), 0, fh - 1)
+    fondo = fondo_f[idx][:, None, :] * np.ones((1, W, 1))
+    cen = fondo_f[:12].mean(0); tz = np.clip((el_eq - math.radians(72)) / math.radians(18), 0, 1)[:, None, None]
+    fondo = fondo * (1 - tz) + (cen * 0.92) * tz
+    # las nubes: lo claro y poco saturado sobre el fondo de su fila (alfa suave); afuera el sol de la foto
+    lum = f.mean(2); lum_b = fondo_f.mean(1)[:, None]
+    satf = (f.max(2) - f.min(2)) / np.maximum(f.max(2), 1e-3)
+    alfa = np.clip((lum - lum_b - 0.07) / 0.22, 0, 1) * np.clip((0.42 - satf) / 0.2, 0, 1)
+    yy, xx = np.mgrid[0:fh, 0:fw]
+    alfa *= 1 - np.exp(-(((xx - sx0) / 260.0) ** 2 + ((yy - sy0) / 230.0) ** 2))
+    alfa[:70] = 0; alfa[int(fh * (1 - 10 / 84)):] = 0
+    # componentes conexas (a un cuarto, recorrido a lo ancho)
+    q = 4; m = alfa[::q, ::q] > 0.18; hq, wq = m.shape; etiq = -np.ones((hq, wq), int); nubes = []
+    for y0 in range(hq):
+        for x0 in range(wq):
+            if not m[y0, x0] or etiq[y0, x0] >= 0: continue
+            pila = [(y0, x0)]; etiq[y0, x0] = len(nubes); pts = []
+            while pila:
+                y, x = pila.pop(); pts.append((y, x))
+                for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    a_, b_ = y + dy, x + dx
+                    if 0 <= a_ < hq and 0 <= b_ < wq and m[a_, b_] and etiq[a_, b_] < 0: etiq[a_, b_] = len(nubes); pila.append((a_, b_))
+            if len(pts) >= 6: nubes.append((np.array(pts), len(nubes)))
+    rng = np.random.default_rng(3); cielo = fondo.copy(); cubre = np.zeros((H, W))
+    recortes = []
+    for pts, n in nubes:
+        y0, x0 = pts.min(0) * q - 6; y1, x1 = pts.max(0) * q + q + 6
+        y0, x0 = max(y0, 0), max(x0, 0); y1, x1 = min(y1, fh), min(x1, fw)
+        if el_f[(y0 + y1) // 2] > math.radians(58): continue              # las de muy arriba están deformadas
+        # (el alfa sólo dentro de la silueta de esta nube, agrandada y suave: sin rectángulos del fondo)
+        sil = np.kron((etiq == n).astype(np.float32), np.ones((q, q)))[:fh, :fw][y0:y1, x0:x1]
+        sil = np.asarray(Image.fromarray((sil * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255
+        al = alfa[y0:y1, x0:x1] * sil
+        if al.max() < 0.75 or al[sil > 0.5].mean() < 0.35: continue          # tenues (el brillo del sol): no son nubes
+        recortes.append((f[y0:y1, x0:x1], al, el_f[(y0 + y1) // 2]))
+    recortes.sort(key=lambda r: r[2])                                      # las de abajo primero
+    for rgb, al, el in recortes * 2:
+        for _ in range(12):
+            e = float(np.clip(el + rng.normal(0, math.radians(3)), math.radians(13), math.radians(62)))
+            k = 0.81 * (0.88 + rng.random() * 0.24); kx = k * math.cos(min(el, 1.2)) / max(math.cos(e), 0.2)
+            hh, ww = max(2, int(rgb.shape[0] * k)), max(2, int(rgb.shape[1] * kx))
+            cy = int((0.5 - e / math.pi) * H); cx = int(rng.random() * W)
+            ys = slice(max(cy - hh // 2, 0), min(cy - hh // 2 + hh, H))
+            cols = (np.arange(cx - ww // 2, cx - ww // 2 + ww)) % W
+            if cubre[ys][:, cols].mean() > 0.12: continue
+            espejo = rng.random() < 0.5
+            r_ = np.asarray(Image.fromarray((rgb * 255).astype(np.uint8)).resize((ww, hh), Image.LANCZOS), np.float32) / 255
+            a_ = np.asarray(Image.fromarray((al * 255).astype(np.uint8)).resize((ww, hh), Image.LANCZOS), np.float32) / 255
+            if espejo: r_, a_ = r_[:, ::-1], a_[:, ::-1]
+            r_ = r_[: ys.stop - ys.start]; a_ = a_[: ys.stop - ys.start, :, None]
+            dst = cielo[ys][:, cols]
+            cielo[ys.start:ys.stop, cols] = dst * (1 - a_) + r_ * a_
+            cubre[ys.start:ys.stop, cols] = np.maximum(cubre[ys.start:ys.stop, cols], a_[..., 0])
+            break
+    # el sol (una sola vez) con su halo, como en la foto
+    su, se = 0.62, math.radians(58)
+    LON = (u[None, :] - 0.5) * 2 * math.pi; LAT = lat[:, None]; az = (su - 0.5) * 2 * math.pi
+    d = np.sin(LAT) * math.sin(se) + np.cos(LAT) * math.cos(se) * np.cos(LON - az); ang = np.arccos(np.clip(d, -1, 1))
+    cielo = cielo + (np.exp(-(ang / 0.04) ** 2) * 1.0 + np.exp(-(ang / 0.22) ** 2) * 0.32 + np.exp(-(ang / 0.7) ** 2) * 0.12)[..., None] * np.array([1.0, 0.98, 0.92])
+    # abajo de 10 grados, la franja de antes (fundida entre 8 y 12)
+    t = np.clip((np.clip(lat, 0, None) - math.radians(6)) / math.radians(9), 0, 1)[:, None, None]
+    return np.clip(abajo * (1 - t) + cielo * t, 0, 1), su, se
+
 # ---------------------------------------------------------------- el cielo (equirect W x H: u = 0.5 + atan2(z, x) / 2pi)
 v = (np.arange(H) + 0.5) / H; lat = (0.5 - v) * math.pi
 u = (np.arange(W) + 0.5) / W
-if FOTO:
+EQ = os.environ.get("EQUIRECT") == "1"
+if FOTO and EQ:
+    # un panorama de 360 grados ya hecho (2:1): sólo se empareja la unión de los costados y se rehace abajo del horizonte
+    f = np.asarray(Image.open(FOTO).convert("RGB").resize((W, H), Image.LANCZOS), np.float32) / 255
+    k = W // 32; mezcla = np.linspace(0, 1, k)[None, :, None]
+    izq, der = f[:, :k].copy(), f[:, -k:].copy()
+    f[:, :k] = izq * mezcla + der * (1 - mezcla); f[:, -k:] = der * (1 - mezcla) + izq * mezcla
+    cielo = f; horiz = f[H // 2 - 6:H // 2].reshape(-1, 3).mean(0)
+    # el sol: lo más brillante de arriba
+    sy, sx = np.unravel_index(np.argmax(f[:H // 2].sum(2)), (H // 2, W)); su = sx / W; se = (0.5 - sy / H) * math.pi
+    print(f"panorama: sol en ({sx}, {sy})")
+elif FOTO:
     f = np.asarray(Image.open(FOTO).convert("RGB"), np.float32) / 255
     # (sin el borde negro ni la franja de mar de abajo: la fila 598 es el horizonte, la bruma más clara)
     f = f[6:598, 3:-3]; fh, fw = f.shape[:2]
@@ -91,6 +174,8 @@ if FOTO:
     horiz = f[-6:].reshape(-1, 3).mean(0)
     # dónde quedó el sol en el panorama (para la luz del juego)
     su = sx / ew; se = (1 - sy / (fh - 1)) * E_ARRIBA
+    if os.environ.get("COLLAGE") == "1":
+        cielo, su, se = collage(f, base, cielo, sy, sx)
 else:
     alto = np.clip(np.sin(lat), 0, 1)[:, None] * np.ones((1, W))
     arriba = np.array([0.10, 0.42, 0.90]); medio = np.array([0.36, 0.70, 0.98]); horiz = np.array([0.80, 0.93, 1.0])
@@ -117,7 +202,25 @@ for i, (x, y, z) in enumerate([(1 + 0 * sc, -tc, -sc), (-1 + 0 * sc, -tc, sc), (
     guardar(a0 * (1 - ty) + a1 * ty, f"cielo_{i}.png")
 
 # ---------------------------------------------------------------- el vidrio desde adentro (esmerilado)
-borroso = suave(cielo, 30)                                                # ~5 grados
+# lo que se ve desde el centro: con PANO=<carpeta> (examples/foto.rs con PANO=1: 4 vistas de 90 grados sólo de lo de
+# afuera, a la altura del ojo) el campo de verdad —pasto, árboles, caminos— hasta 44 grados; arriba, el cielo
+afuera = cielo.copy(); PANO = os.environ.get("PANO")
+if PANO:
+    caras = {y: np.asarray(Image.open(f"{PANO}/pano_{y}.png").convert("RGB"), np.float32) / 255 for y in (0, 90, 180, 270)}
+    N = caras[0].shape[0]
+    filas = np.nonzero(np.abs(lat) < math.radians(46))[0]
+    LT = lat[filas][:, None] * np.ones((1, W)); AZ = np.ones((len(filas), 1)) * ((0.5 - u) * 2 * math.pi)[None, :]   # azimut del plano
+    res = np.zeros(LT.shape + (3,))
+    for y, img in caras.items():
+        dl = (AZ - math.radians(y) + math.pi) % (2 * math.pi) - math.pi
+        m = np.abs(dl) <= math.pi / 4 + 1e-6
+        xs = -np.tan(dl); ys = np.tan(LT) / np.cos(dl)
+        px = np.clip(((0.5 + 0.5 * xs) * N).astype(int), 0, N - 1); py = np.clip(((0.5 - 0.5 * ys) * N).astype(int), 0, N - 1)
+        res[m] = img[py[m], px[m]]
+    peso = np.clip((math.radians(46) - np.abs(LT)) / math.radians(6), 0, 1)[..., None]
+    afuera[filas] = res * peso + afuera[filas] * (1 - peso)
+    guardar(afuera, "afuera_360.png")
+borroso = suave(afuera, 30)                                                # ~5 grados
 GW, GH = 1024, 512
 gu = (np.arange(GW) + 0.5) / GW; gv = (np.arange(GH) + 0.5) / GH
 s = (1 - gv) * LARGO                                                      # de la base por la superficie
@@ -132,7 +235,7 @@ vista = borroso[np.clip(((0.5 - VE / math.pi) * H).astype(int), 0, H - 1), (EU *
 PASTO_VISTO = np.array([0.50, 0.78, 0.30])
 dist = OJO / np.tan(np.clip(-VE, 1e-3, None)); bruma = np.clip((dist - 60) / 540, 0, 1)[..., None]
 suelo = PASTO_VISTO * (1 - bruma) + horiz * bruma
-bajo = (np.clip(-VE / 0.02, 0, 1) * (VE < 0))[..., None]
+bajo = (np.clip(-VE / 0.02, 0, 1) * (VE < 0))[..., None] * (0.0 if PANO else 1.0)
 vista = vista * (1 - bajo) + suelo * bajo
 vista = suave(vista, 6)
 vid = vista * np.array([0.74, 0.90, 1.0]) + np.array([0.07, 0.12, 0.17])

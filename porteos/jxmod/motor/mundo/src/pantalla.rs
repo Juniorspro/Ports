@@ -165,6 +165,7 @@ impl Filtro {
 /// (270 líneas y el filtro de los videos); el HUD siempre a resolución completa
 pub unsafe fn dibujar_todo(m: &mut Motor, f: &mut Filtro, j: &Juego, salida: Option<glow::Framebuffer>, sw: i32, sh: i32, con_hud: bool) {
     let (wf, hf) = (sw as f32, sh as f32);
+    for (mm, d) in j.vivas() { let _ = m.malla_rehacer(&mm, &d); }
     let ps1 = j.estilo == Estilo::Ps1;
     if f.px != Some(ps1) { m.texturas_pixel(ps1); f.px = Some(ps1); }
     match j.estilo {

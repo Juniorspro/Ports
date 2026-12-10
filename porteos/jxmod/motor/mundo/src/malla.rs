@@ -68,15 +68,29 @@ impl Constructor {
         }
     }
     /// cilindro (sin tapas) de radio r y largo l, centrado en c, a lo largo de eje
-    pub fn cilindro(&mut self, c: V3, r: f32, l: f32, eje: V3, lados: u32) {
+    pub fn cilindro(&mut self, c: V3, r: f32, l: f32, eje: V3, lados: u32) { self.cilindro_t(c, r, r, l, eje, lados, false) }
+    /// cilindro (o cono truncado: radio de abajo r0 y de arriba r1) con normales suaves y, si `tapas`, cerrado en las puntas
+    pub fn cilindro_t(&mut self, c: V3, r0: f32, r1: f32, l: f32, eje: V3, lados: u32, tapas: bool) {
+        let (k0, i0) = (self.p.len(), self.i.len());
         let e = norm(eje); let a = norm(if e[1].abs() < 0.9 { cruz(e, [0.0, 1.0, 0.0]) } else { cruz(e, [1.0, 0.0, 0.0]) }); let b = cruz(e, a);
-        for k in 0..lados {
-            let (t0, t1) = (k as f32 / lados as f32 * std::f32::consts::TAU, (k + 1) as f32 / lados as f32 * std::f32::consts::TAU);
-            let d0 = add(esc(a, t0.cos()), esc(b, t0.sin())); let d1 = add(esc(a, t1.cos()), esc(b, t1.sin()));
-            let (bajo, alto) = (sub(c, esc(e, l / 2.0)), add(c, esc(e, l / 2.0)));
-            let (u0, u1) = (k as f32 / lados as f32, (k + 1) as f32 / lados as f32);
-            self.quad([add(bajo, esc(d0, r)), add(bajo, esc(d1, r)), add(alto, esc(d1, r)), add(alto, esc(d0, r))], norm(add(d0, d1)), [[u0, 1.0], [u1, 1.0], [u1, 0.0], [u0, 0.0]]);
+        let (bajo, alto) = (sub(c, esc(e, l / 2.0)), add(c, esc(e, l / 2.0)));
+        let inc = (r0 - r1) / l.max(1e-4);
+        for k in 0..=lados {
+            let t = k as f32 / lados as f32 * std::f32::consts::TAU; let d = add(esc(a, t.cos()), esc(b, t.sin()));
+            let n = norm(add(d, esc(e, inc)));
+            self.p.push(add(bajo, esc(d, r0))); self.n.push(n); self.uv.push([k as f32 / lados as f32, 1.0]);
+            self.p.push(add(alto, esc(d, r1))); self.n.push(n); self.uv.push([k as f32 / lados as f32, 0.0]);
         }
+        for k in 0..lados { let q = k0 as u32 + k * 2; self.i.extend_from_slice(&[q, q + 2, q + 3, q, q + 3, q + 1]); }
+        if tapas {
+            for (p0, r, s) in [(bajo, r0, -1.0f32), (alto, r1, 1.0)] {
+                let kc = self.p.len() as u32; self.p.push(p0); self.n.push(esc(e, s)); self.uv.push([0.5, 0.5]);
+                for k in 0..=lados { let t = k as f32 / lados as f32 * std::f32::consts::TAU; let d = add(esc(a, t.cos()), esc(b, t.sin()));
+                    self.p.push(add(p0, esc(d, r))); self.n.push(esc(e, s)); self.uv.push([0.5 + 0.5 * t.cos(), 0.5 + 0.5 * t.sin()]); }
+                for k in 0..lados { self.i.extend_from_slice(&[kc, kc + 1 + k, kc + 2 + k]); }
+            }
+        }
+        self.orientar(k0, i0);
     }
     /// (ojo: el motor no descarta caras traseras, pero el sombreado da vuelta la normal de lo que se ve de atrás: todo
     /// va en sentido antihorario visto desde afuera, o la luz sale al revés)
@@ -130,6 +144,10 @@ impl Constructor {
             } }
         } }
     }
+    /// gira (r) y mueve (t) los vértices desde k0
+    pub fn transformar(&mut self, k0: usize, r: &[[f32; 3]; 3], t: V3) {
+        for k in k0..self.p.len() { self.p[k] = add(rot(r, self.p[k]), t); self.n[k] = rot(r, self.n[k]); }
+    }
     /// escala los vértices desde k0 (alrededor del origen), con las normales corregidas
     pub fn escalar(&mut self, k0: usize, s: V3) {
         for k in k0..self.p.len() {
@@ -147,6 +165,68 @@ impl Constructor {
             for &v in t { let e = acc.entry(clave(self.p[v as usize])).or_insert([0.0; 3]); *e = add(*e, n); }
         }
         for k in k0..self.p.len() { if let Some(n) = acc.get(&clave(self.p[k])) { self.n[k] = norm(*n); } }
+    }
+    /// lee una malla JXM1 (de herramientas/deco.py): 'JXM1', u32 vértices, u32 índices, f32 pos[3v], normal[3v], uv[2v], u32 índices
+    pub fn leer_jxm1(b: &[u8]) -> Constructor {
+        let u = |o: usize| u32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
+        let f = |o: usize| f32::from_le_bytes([b[o], b[o + 1], b[o + 2], b[o + 3]]);
+        assert!(&b[0..4] == b"JXM1", "no es JXM1");
+        let (nv, ni) = (u(4) as usize, u(8) as usize); let (op, on, ou, oi) = (12, 12 + nv * 12, 12 + nv * 24, 12 + nv * 32);
+        Constructor {
+            p: (0..nv).map(|k| [f(op + k * 12), f(op + k * 12 + 4), f(op + k * 12 + 8)]).collect(),
+            n: (0..nv).map(|k| [f(on + k * 12), f(on + k * 12 + 4), f(on + k * 12 + 8)]).collect(),
+            uv: (0..nv).map(|k| [f(ou + k * 8), f(ou + k * 8 + 4)]).collect(),
+            i: (0..ni).map(|k| u(oi + k * 4)).collect(),
+        }
+    }
+    /// agrega otra malla (desde ya transformada: rotación r, escala e y traslación t)
+    pub fn sumar(&mut self, o: &Constructor, r: &[[f32; 3]; 3], e: V3, t: V3) {
+        let k0 = self.p.len() as u32;
+        for j in 0..o.p.len() {
+            let p = o.p[j]; self.p.push(add(rot(r, [p[0] * e[0], p[1] * e[1], p[2] * e[2]]), t));
+            let n = o.n[j]; self.n.push(norm(rot(r, [n[0] / e[0], n[1] / e[1], n[2] / e[2]]))); self.uv.push(o.uv[j]);
+        }
+        self.i.extend(o.i.iter().map(|&i| i + k0));
+    }
+    /// elipsoide: centro c, radios (a lo largo de x, y, z locales), rotación r; u da la vuelta alrededor del eje x local y
+    /// v va de la punta +x (0) a la punta -x (1)
+    pub fn elipsoide(&mut self, c: V3, rad: V3, r: &[[f32; 3]; 3], nu: u32, nv: u32) {
+        let (k0, i0) = (self.p.len(), self.i.len());
+        for i in 0..=nv { for j in 0..=nu {
+            let (th, ph) = (i as f32 / nv as f32 * std::f32::consts::PI, j as f32 / nu as f32 * std::f32::consts::TAU);
+            let q = [th.cos(), th.sin() * ph.cos(), th.sin() * ph.sin()];
+            let p = [q[0] * rad[0], q[1] * rad[1], q[2] * rad[2]];
+            self.p.push(add(rot(r, p), c)); self.n.push(rot(r, norm([q[0] / rad[0], q[1] / rad[1], q[2] / rad[2]])));
+            self.uv.push([j as f32 / nu as f32, i as f32 / nv as f32]);
+        } }
+        let fila = nu + 1;
+        for i in 0..nv { for j in 0..nu { let a = k0 as u32 + i * fila + j; self.i.extend_from_slice(&[a, a + 1, a + fila + 1, a, a + fila + 1, a + fila]); } }
+        self.orientar(k0, i0);
+    }
+    /// una cápsula (elipsoide estirado) entre dos puntos, de radio r
+    pub fn capsula(&mut self, a: V3, b: V3, r: f32) {
+        let d = sub(b, a); let l = punto(d, d).sqrt(); let x = norm(d);
+        let y = norm(if x[1].abs() < 0.9 { cruz([0.0, 1.0, 0.0], x) } else { cruz([1.0, 0.0, 0.0], x) }); let z = cruz(x, y);
+        let rm = [[x[0], y[0], z[0]], [x[1], y[1], z[1]], [x[2], y[2], z[2]]];
+        self.elipsoide(esc(add(a, b), 0.5), [l * 0.5 + r, r, r], &rm, 12, 10);
+    }
+    /// da vuelta los triángulos (desde i0) que quedaron al revés de sus normales: así todo queda antihorario visto
+    /// desde afuera sin pensar el orden a mano (el sombreado da vuelta la normal de lo que se ve de atrás)
+    pub fn orientar(&mut self, _k0: usize, i0: usize) {
+        for t in (i0..self.i.len()).step_by(3) {
+            let (a, b, c) = (self.i[t] as usize, self.i[t + 1] as usize, self.i[t + 2] as usize);
+            let g = cruz(sub(self.p[b], self.p[a]), sub(self.p[c], self.p[a]));
+            let n = add(add(self.n[a], self.n[b]), self.n[c]);
+            if punto(g, n) < 0.0 { self.i.swap(t + 1, t + 2); }
+        }
+    }
+    /// un disco (o tapa) en el plano horizontal, mirando hacia arriba (ar = true) o abajo; UV del centro al borde
+    pub fn disco(&mut self, c: V3, r: f32, n: u32, ar: bool) {
+        let (k0, i0) = (self.p.len(), self.i.len()); let ny = if ar { 1.0 } else { -1.0 };
+        self.p.push(c); self.n.push([0.0, ny, 0.0]); self.uv.push([0.5, 0.5]);
+        for k in 0..=n { let a = k as f32 / n as f32 * std::f32::consts::TAU; self.p.push([c[0] + r * a.cos(), c[1], c[2] + r * a.sin()]); self.n.push([0.0, ny, 0.0]); self.uv.push([0.5 + 0.5 * a.cos(), 0.5 + 0.5 * a.sin()]); }
+        for k in 0..n { self.i.extend_from_slice(&[k0 as u32, k0 as u32 + k + 1, k0 as u32 + k + 2]); }
+        self.orientar(k0, i0);
     }
     /// sube la malla a `datos` (alineada a 4) y devuelve su descripción para la cabecera
     pub fn subir(&self, id: i64, datos: &mut Vec<u8>) -> Malla {

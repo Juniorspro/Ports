@@ -55,9 +55,17 @@ fn main() {
         enc.write_header().unwrap().write_image_data(&inv).unwrap();
         println!("[mundo] {out}/{nombre}.png");
     };
+    // PANO=1: sólo lo de afuera visto desde el centro del domo a la altura del ojo, en 4 vistas de 90 grados (se hornea
+    // desenfocado en el vidrio esmerilado con herramientas/aero.py); sale en <carpeta>/pano_<yaw>.png (cuadradas)
+    if std::env::var("PANO").is_ok() {
+        j.solo_afuera = true; j.fov = 90.0; j.x = 0.0; j.y = 0.0; j.pitch = 0.0;
+        for yaw in [0, 90, 180, 270] { j.yaw = yaw as f32; for _ in 0..3 { cuadro(&mut m, &mut j); } guardar(&m, &format!("pano_{yaw}")); }
+        return;
+    }
     // las tomas: (nombre, x, y, yaw, pitch); la primera es donde se aparece
-    let tomas: [(&str, f32, f32, f32, f32); 8] = [("1_aparece", j.x, j.y, j.yaw, j.pitch), ("2_tres_cuartos", -6.0, -5.5, 30.0, -2.0), ("3_cama", 2.9, -4.1, 124.0, -21.0),
-        ("4_arco", -5.0, -1.2, 180.0, 5.0), ("5_arriba", 0.0, -5.0, 90.0, 55.0), ("6_afuera", -6.0, -36.0, 80.0, 8.0), ("7_afuera_arco", 22.0, 3.0, 191.0, 3.0), ("9_abajo", 30.0, 30.0, 0.0, -85.0)];
+    let tomas: [(&str, f32, f32, f32, f32); 10] = [("1_aparece", j.x, j.y, j.yaw, j.pitch), ("2_cama", 2.6, 2.2, 116.0, -13.0), ("3_robot", 0.4, 0.9, 64.0, -24.0),
+        ("4_tele", 0.6, -0.6, 133.0, 9.0), ("5_mesa", 1.6, 0.8, 49.0, -10.0), ("6_arco", -5.0, -1.2, 180.0, 4.0), ("7_afuera_arco", 22.0, 3.0, 191.0, 3.0),
+        ("8_afuera", -6.0, -36.0, 80.0, 8.0), ("9_bosque", 14.0, -16.0, -35.0, 4.0), ("10_lejos", 0.0, -42.0, -90.0, 2.0)];
     let solo = std::env::var("TOMAS").unwrap_or_default();
     for &(nombre, x, y, yaw, pitch) in tomas.iter() {
         if !solo.is_empty() && !solo.split(',').any(|t| nombre.starts_with(t)) { continue; }

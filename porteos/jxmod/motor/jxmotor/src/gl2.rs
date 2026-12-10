@@ -82,6 +82,7 @@ uniform vec4 uLP[4], uLC[4], uLD[4]; uniform float uLN;
 uniform vec4 uBan; uniform vec4 uBan2;
 varying vec3 vW; varying vec3 vN; varying vec2 vU0; varying vec2 vL; varying float vMz; varying vec4 vS, vS2;
 uniform vec4 uPs1; varying vec3 vA;
+// (las hojas —uBan2.y— tampoco: sus tarjetas llevan la normal de la copa entera, de los dos lados)
 // (en PS1 no se da vuelta la normal de lo visto de atrás: al pegar los vértices a la grilla, los triángulos lejanos
 // y diminutos se invierten y quedaban sin sol, motas oscuras)
 // (lo afín se apaga con la distancia —entero hasta la mitad de uPs1.w metros, nada desde uPs1.w—: en los triángulos
@@ -263,7 +264,7 @@ void main() {
     vec3 alb = t.rgb * t.rgb, c2;
     if (uBan.w > 0.5) c2 = alb * 1.4;
     else {
-      vec3 ng = normalize(vN); if (!gl_FrontFacing && uPs1.x < 0.5) ng = -ng;
+      vec3 ng = normalize(vN); if (!gl_FrontFacing && uPs1.x < 0.5 && uBan2.y < 0.5) ng = -ng;
       if (uBan2.x > 0.5) { vec3 lmc = texture2D(uLM, vL).rgb; c2 = alb * lmc * lmc * 4.0; }
       else c2 = alb * (uSolC * max(dot(ng, uSol), 0.0) + mix(uAmbG, uAmbS, ng.y * 0.5 + 0.5) * 0.82) + uEm * 1.6;
     }
@@ -277,7 +278,7 @@ void main() {
   vec3 col;
   if (uBan.w > 0.5) col = dec(t.rgb) * 1.4;
   else {
-    vec3 alb = dec(t.rgb); vec3 ng = normalize(vN); if (!gl_FrontFacing && uPs1.x < 0.5) ng = -ng;
+    vec3 alb = dec(t.rgb); vec3 ng = normalize(vN); if (!gl_FrontFacing && uPs1.x < 0.5 && uBan2.y < 0.5) ng = -ng;
     bool fol = uBan2.y > 0.5, lm = uBan2.x > 0.5;
     vec3 n = fol ? normalize(mix(ng, vec3(0.0, 1.0, 0.0), 0.55)) : ng;
     vec3 v = normalize(uCam - vW); float rough = uMat.x, metal = uMat.y, a = max(rough * rough, 0.004), sh = 1.0;
@@ -1722,6 +1723,30 @@ impl Motor {
         self.puesto.prog = None;
     }
     /// las texturas del mapa de cerca con píxeles duros (PS1) o suaves; las `px:` quedan siempre duras
+    /// rehace una malla ya cargada (o la crea) con datos nuevos, en el mismo formato de 14 bytes por vértice de la
+    /// escena: para lo que cambia seguido y conviene dibujar junto (los carteles de lejos que giran hacia el jugador)
+    pub unsafe fn malla_rehacer(&mut self, m: &crate::escena::Malla, datos: &[u8]) -> Result<(), String> {
+        let src = datos.get(m.vo..m.vo + m.v as usize * 14).ok_or("vértices fuera")?; let mut vv = vec![0u8; m.v as usize * 20];
+        for (i, c) in src.chunks_exact(14).enumerate() {
+            let o = i * 20; vv[o..o + 6].copy_from_slice(&c[0..6]); vv[o + 8..o + 12].copy_from_slice(&c[6..10]);
+            let (u, v) = (de_medio(u16::from_le_bytes([c[10], c[11]])), de_medio(u16::from_le_bytes([c[12], c[13]])));
+            vv[o + 12..o + 16].copy_from_slice(&u.to_le_bytes()); vv[o + 16..o + 20].copy_from_slice(&v.to_le_bytes());
+        }
+        let ib = datos.get(m.io..m.io + m.ni as usize * if m.i32 != 0 { 4 } else { 2 }).ok_or("índices fuera")?;
+        if m.i32 != 0 && !self.uint32 { return Err("índices de 32 bits sin la extensión".into()); }
+        let gl = &self.gl;
+        let (vb, ibuf) = match self.mallas.get(&m.id) { Some(x) => (x.vb, x.ib), None => (gl.create_buffer()?, gl.create_buffer()?) };
+        gl.bind_buffer(glow::ARRAY_BUFFER, Some(vb)); gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, &vv, glow::DYNAMIC_DRAW);
+        gl.bind_buffer(glow::ELEMENT_ARRAY_BUFFER, Some(ibuf)); gl.buffer_data_u8_slice(glow::ELEMENT_ARRAY_BUFFER, ib, glow::DYNAMIC_DRAW);
+        gl.bind_buffer(glow::ARRAY_BUFFER, None); gl.bind_buffer(glow::ELEMENT_ARRAY_BUFFER, None);
+        let bytes = vv.len() + ib.len();
+        match self.mallas.get_mut(&m.id) {
+            Some(x) => { x.mn = m.mn; x.sc = m.sc; x.i32 = m.i32 != 0; x.bytes = bytes; }
+            None => { self.mallas.insert(m.id, Malla2 { vb, ib: ibuf, lm: None, i32: m.i32 != 0, mn: m.mn, sc: m.sc, lm_id: -1, bytes, piel: None }); }
+        }
+        self.puesto.olvidar();
+        Ok(())
+    }
     pub unsafe fn texturas_pixel(&mut self, duras: bool) {
         let gl = &self.gl;
         for t in self.texs.values() {

@@ -1,17 +1,20 @@
-//! Domo Aero: un domo grande de vidrio celeste (Frutiger Aero) en medio de una llanura blanca, con dos aberturas en arco
-//! enfrentadas (una a la izquierda y otra a la derecha), una cama en el centro y el cielo de la foto. Se aparece adentro.
+//! Domo Aero: un domo grande de vidrio celeste (Frutiger Aero) en un campo de pasto con bosquecitos, con dos aberturas en
+//! arco enfrentadas (izquierda y derecha) y caminos de piedras blancas que salen de cada una. Adentro (decor.rs): la cama
+//! contra la pared, el robot echado, la tele que flota, la mesa curva y las macetas. Afuera (campo.rs): árboles, arbustos
+//! y matas procedurales, de lejos en carteles que miran al jugador. Se aparece adentro.
 //! El vidrio tiene dos caras: desde adentro es esmerilado (lo de afuera ya viene desenfocado en su textura) y desde
 //! afuera es casi transparente; el juego elige cuál según dónde está el jugador.
 //! Coordenadas: el plano del mapa es (x, y) con y = -z del motor (Y arriba). El juego no sabe de Android: la app
 //! (app.rs) y las pruebas (examples/foto.rs) le pasan los dedos y el tiempo, y le piden el cuadro y el HUD.
 use crate::hud::{self, Col, TEX_HUD};
-use crate::malla::{add, norm, rot_y, Constructor, V3, ID3};
+use crate::malla::{add, norm, rot_y, Constructor, V3};
 use jxmotor::escena::*;
 use jxmotor::mat;
+use std::collections::HashMap;
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 /// del plano del mapa (x, y, alto) al motor (x, alto, -y)
-fn w(x: f32, y: f32, h: f32) -> V3 { [x, h, -y] }
+pub fn w(x: f32, y: f32, h: f32) -> V3 { [x, h, -y] }
 fn wv(p: V3) -> V3 { w(p[0], p[1], p[2]) }
 fn lin(c: f32) -> f32 { if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) } }
 fn lin3(c: [f32; 3]) -> [f32; 3] { c.map(lin) }
@@ -23,35 +26,80 @@ pub const R: f32 = 10.0;
 pub const FALDA: f32 = 0.8;
 const LARGO: f32 = FALDA + R * FRAC_PI_2;
 /// los arcos: medio ancho y el alto de los lados rectos (arriba, medio círculo: la punta a 5 m)
-const ARCO_MA: f32 = 1.8;
+pub const ARCO_MA: f32 = 1.8;
 const ARCO_RECTO: f32 = 3.2;
 /// hacia dónde miran los arcos (azimut en el plano): derecha (+x) e izquierda (-x)
 const PUERTAS: [f32; 2] = [0.0, PI];
-/// el sol de la foto (más bajo que en ella, para que la cama tenga volumen) y el color de la bruma del horizonte
-const SOL: V3 = [0.118, 0.848, -0.517];
+/// el sol (más bajo que en la foto, para que las cosas tengan volumen) y el color de la bruma del horizonte
+const SOL: V3 = [0.386, 0.848, 0.363];
 const HORIZONTE: [f32; 3] = [0.779, 0.846, 0.898];
 /// el vidrio va en gajos (se ordenan de atrás para adelante desde afuera)
 const GAJOS: usize = 8;
 const COLS: usize = 96;
 const FILAS: usize = 28;
-
-// mallas, materiales y texturas
-const M_PISO: i64 = 1; const M_VIDRIO: i64 = 2; const M_NERVIOS: i64 = 4; const M_CAMA: i64 = 5; const M_PASTO: i64 = 6; const M_SOMBRA: i64 = 7;
-/// la cama, más grande que una de verdad (ancho, alto y largo)
-const CAMA_ESC: V3 = [1.45, 1.3, 1.45];
 /// el pasto: lado del cuadrado de alrededor del domo (hecho con un aro, sin rendijas) y metros por vuelta de textura
 const PASTO_Q: f32 = 40.0;
 const PASTO_M: f32 = 5.0;
-const MT_ADENTRO: i64 = 2; const MT_AFUERA: i64 = 3;
 
-static ACTIVOS: [(&str, &[u8]); 14] = [
-    ("piso", include_bytes!("../activos/piso.png")), ("vidrio_adentro", include_bytes!("../activos/vidrio_adentro.png")),
-    ("vidrio_afuera", include_bytes!("../activos/vidrio_afuera.png")), ("costilla", include_bytes!("../activos/costilla.png")),
-    ("cama", include_bytes!("../activos/cama.png")), ("pasto", include_bytes!("../activos/pasto.png")),
-    ("sombra_cama", include_bytes!("../activos/sombra_cama.png")), ("hud", include_bytes!("../activos/hud.png")),
+macro_rules! activo { ($n:literal) => { ($n, include_bytes!(concat!("../activos/", $n, ".png")) as &[u8]) } }
+static ACTIVOS: [(&str, &[u8]); 33] = [
+    activo!("piso"), activo!("vidrio_adentro"), activo!("vidrio_afuera"), activo!("costilla"), activo!("pasto"), activo!("sombra_cama"), activo!("hud"),
+    activo!("acolchado"), activo!("almohada"), activo!("colchon"), activo!("base_cama"), activo!("alfombra"), activo!("plastico"), activo!("gris"),
+    activo!("robot_cuerpo"), activo!("robot_cara"), activo!("brillo"), activo!("orbe"), activo!("sombra_redonda"), activo!("tele"),
+    activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"),
     ("c0", include_bytes!("../activos/cielo_0.png")), ("c1", include_bytes!("../activos/cielo_1.png")), ("c2", include_bytes!("../activos/cielo_2.png")),
     ("c3", include_bytes!("../activos/cielo_3.png")), ("c4", include_bytes!("../activos/cielo_4.png")), ("c5", include_bytes!("../activos/cielo_5.png")),
 ];
+/// las plantas procedurales (herramientas/deco.py) y la medida de sus imágenes de lejos
+static MALLAS: [(&str, &[u8]); 5] = [
+    ("arbol_a_corteza", include_bytes!("../activos/arbol_a_corteza.bin")), ("arbol_a_hojas", include_bytes!("../activos/arbol_a_hojas.bin")),
+    ("arbol_b_corteza", include_bytes!("../activos/arbol_b_corteza.bin")), ("arbol_b_hojas", include_bytes!("../activos/arbol_b_hojas.bin")),
+    ("arbusto_hojas", include_bytes!("../activos/arbusto_hojas.bin")),
+];
+static LEJOS: &str = include_str!("../activos/lejos.txt");
+
+/// cómo se ve un material: transparente, sin luz, recortado (hojas), hoja (la normal no se da vuelta), color y UV
+#[derive(Clone, Copy, Debug)]
+pub struct Acab { pub blend: u8, pub unlit: u8, pub cut: u8, pub fol: u8, pub c: [f32; 4], pub st: [f32; 4] }
+impl Default for Acab { fn default() -> Self { Acab { blend: 0, unlit: 0, cut: 0, fol: 0, c: [1.0; 4], st: [1.0, 1.0, 0.0, 0.0] } } }
+
+/// el armado de la escena: los datos, las texturas por nombre y las mallas y materiales con números que se dan solos
+pub struct Armado {
+    pub datos: Vec<u8>, pub texs: Vec<Tex>, pub mallas: Vec<Malla>, pub mats: Vec<Mat>,
+    esf: HashMap<i64, [f32; 4]>, ni: HashMap<i64, u32>, sig_m: i64, sig_t: i64,
+    /// lo fijo que comparte material se junta en una sola malla (un dibujo): por textura y acabado
+    juntos: Vec<(String, &'static str, Acab, Constructor)>,
+    /// el arbusto (lo usan las macetas de adentro y el campo)
+    pub arbusto: Constructor,
+}
+impl Armado {
+    pub fn tex(&self, n: &str) -> i64 { self.texs.iter().find(|t| t.n == n).map(|t| t.id).unwrap_or_else(|| panic!("falta la textura {n}")) }
+    pub fn malla(&mut self, c: &Constructor) -> i64 {
+        self.sig_m += 1; let id = self.sig_m;
+        self.mallas.push(c.subir(id, &mut self.datos)); self.esf.insert(id, c.esfera()); self.ni.insert(id, c.i.len() as u32); id
+    }
+    pub fn mat(&mut self, tex: &str, a: Acab) -> i64 {
+        self.sig_t += 1; let id = self.sig_t; let t = self.tex(tex);
+        self.mats.push(Mat { pbr: [0.95, 0.0, 0.04], fol: a.fol, id, t2: -1, terr: None, c: a.c, st: a.st, t, blend: a.blend, cut: a.cut, unlit: a.unlit, add: 0, agua: 0, em: [0.0; 3], ti: [0.0; 12] });
+        id
+    }
+    pub fn pieza(&mut self, c: &Constructor, tex: &str, a: Acab) -> (i64, i64) { (self.malla(c), self.mat(tex, a)) }
+    pub fn item(&self, m: i64, mat: i64, mm: [f32; 16]) -> ItemDin { ItemDin { m, s0: 0, sn: self.ni[&m], mat, mm, esf: self.esf[&m], fl: 0, h: vec![] } }
+    /// una malla que se va a rehacer en el juego (Motor::malla_rehacer): sólo el número
+    pub fn reservar_malla(&mut self) -> i64 { self.sig_m += 1; self.sig_m }
+    /// una pieza fija: se junta con las demás del mismo material
+    pub fn fijo(&mut self, c: &Constructor, tex: &'static str, a: Acab) {
+        let k = format!("{tex}|{a:?}");
+        match self.juntos.iter_mut().find(|j| j.0 == k) {
+            Some(j) => j.3.sumar(c, &crate::malla::ID3, [1.0; 3], [0.0; 3]),
+            None => { let mut n = Constructor::nuevo(); n.sumar(c, &crate::malla::ID3, [1.0; 3], [0.0; 3]); self.juntos.push((k, tex, a, n)); }
+        }
+    }
+    /// las piezas juntadas, a la lista de lo que se dibuja siempre
+    pub fn soltar_fijos(&mut self, f: &mut Vec<ItemDin>) {
+        for (_, tex, a, c) in std::mem::take(&mut self.juntos) { let (m, t) = self.pieza(&c, tex, a); f.push(self.item(m, t, mat::id())); }
+    }
+}
 
 #[derive(Clone, Copy)]
 struct Dedo { id: i32, palanca: bool, x0: f32, y0: f32, x: f32, y: f32 }
@@ -140,30 +188,32 @@ pub struct Juego {
     pub t: f32, paso: f32, dedos: Vec<Dedo>,
     /// mover y mirar desde un teclado o un mando (las pruebas): [costado, adelante] y grados por segundo
     pub teclas: [f32; 2], pub giro: [f32; 2],
-    fijos: Vec<ItemDin>, gajos: Vec<(u32, u32, [f32; 4])>,
+    fijos: Vec<ItemDin>, adentro: Vec<ItemDin>, gajos: Vec<ItemDin>, vidrio: [i64; 2],
+    /// sólo lo de afuera (sin el domo ni lo de adentro): para sacar la vista que se hornea en el vidrio esmerilado
+    pub solo_afuera: bool,
+    /// el campo visual vertical (grados) y si la imagen es cuadrada (para sacar las vistas de 360 grados)
+    pub fov: f32,
+    interior: crate::decor::Interior, campo: crate::campo::Campo,
     pub med: Medidor, pub placa: String,
     /// el estilo de la imagen (se cambia tocando el contador de FPS)
     pub estilo: Estilo,
 }
 
-fn mat_de(id: i64, tex: i64, blend: u8, unlit: u8) -> Mat {
-    Mat { pbr: [0.95, 0.0, 0.04], fol: 0, id, t2: -1, terr: None, c: [1.0; 4], st: [1.0, 1.0, 0.0, 0.0], t: tex, blend, cut: 0, unlit, add: 0, agua: 0, em: [0.0; 3], ti: [0.0; 12] }
-}
-
 impl Juego {
     /// arma el mundo: el juego y la escena para `Motor::cargar`
     pub fn nuevo() -> (Juego, Escena) {
-        let mut datos: Vec<u8> = vec![]; let mut texs = vec![]; let mut caras = vec![]; let mut lado = 0;
-        for (i, (n, b)) in ACTIVOS.iter().enumerate() {
+        let mut a = Armado { datos: vec![], texs: vec![], mallas: vec![], mats: vec![], esf: HashMap::new(), ni: HashMap::new(), sig_m: 0, sig_t: 0, juntos: vec![], arbusto: Constructor::nuevo() };
+        let mut caras = vec![]; let mut lado = 0; let mut sig = 0;
+        for (n, b) in ACTIVOS.iter() {
             let (tw, th, px) = crate::png_rgba(b);
-            while datos.len() % 4 != 0 { datos.push(0); }
-            let o = datos.len(); datos.extend_from_slice(&px);
+            while a.datos.len() % 4 != 0 { a.datos.push(0); }
+            let o = a.datos.len(); a.datos.extend_from_slice(&px);
             if n.starts_with('c') && n.len() == 2 { caras.push(o); lado = tw; continue; }
-            let id = if *n == "hud" { TEX_HUD } else { i as i64 + 1 };
-            texs.push(Tex { id, n: n.to_string(), w: tw, h: th, a: 1, o });
+            sig += 1; let id = if *n == "hud" { TEX_HUD } else { sig };
+            a.texs.push(Tex { id, n: n.to_string(), w: tw, h: th, a: 1, o });
         }
-        let mut mallas = vec![]; let mut esf = std::collections::HashMap::new();
-        let mut poner = |id: i64, c: &Constructor, datos: &mut Vec<u8>| { mallas.push(c.subir(id, datos)); esf.insert(id, c.esfera()); };
+        a.arbusto = Constructor::leer_jxm1(MALLAS[4].1);
+        let mut fijos: Vec<ItemDin> = vec![];
 
         // el suelo: blanco sólo adentro del domo y pasto afuera. Anillos hasta 30 m, un aro cosido a un cuadrado de 80 m y
         // después una grilla (5 m hasta 120, 20 m hasta 240 y 80 m lejos), sin puntos sueltos en los bordes (sin rendijas)
@@ -179,7 +229,7 @@ impl Juego {
         let centro = vert(&mut piso, (0.0, 0.0), 3.0); let primero = anillo(R / 4.0);
         for k in 0..nd { let (a, b) = (vert(&mut piso, primero[k], 3.0), vert(&mut piso, primero[k + 1], 3.0)); piso.i.extend_from_slice(&[centro, a, b]); }
         for q in 1..4 { coser(&mut piso, &anillo(R * q as f32 / 4.0), &anillo(R * (q + 1) as f32 / 4.0), 3.0); }
-        poner(M_PISO, &piso, &mut datos);
+        { let (m, t) = a.pieza(&piso, "piso", Acab::default()); fijos.push(a.item(m, t, mat::id())); }
         let mut pasto = Constructor::nuevo();
         let mut r0 = R; while r0 < 29.9 { let r1 = (r0 + 2.5).min(30.0); coser(&mut pasto, &anillo(r0), &anillo(r1), PASTO_M); r0 = r1; }
         let borde = anillo(30.0);
@@ -211,19 +261,21 @@ impl Juego {
             let (u1, v1) = ((x1 - x0) / PASTO_M, (y1 - y0) / PASTO_M);
             pasto.quad([w(x0, y0, 0.0), w(x1, y0, 0.0), w(x1, y1, 0.0), w(x0, y1, 0.0)], [0.0, 1.0, 0.0], [[0.0, 0.0], [u1, 0.0], [u1, v1], [0.0, v1]]);
         } }
-        poner(M_PASTO, &pasto, &mut datos);
+        { let (m, t) = a.pieza(&pasto, "pasto", Acab::default()); let mut it = a.item(m, t, mat::id()); it.esf = [0.0, 0.0, 0.0, 2300.0]; fijos.push(it); }
 
         // el vidrio: la grilla del domo sin los huecos de los arcos, en gajos (cada uno un tramo de índices)
-        let mut vid = Constructor::nuevo(); let mut gajos = vec![];
+        let mut vid = Constructor::nuevo(); let mut tramos = vec![];
         for g in 0..GAJOS {
             let (i0, k0) = (vid.i.len(), vid.p.len());
             for j in g * COLS / GAJOS..(g + 1) * COLS / GAJOS { for i in 0..FILAS {
                 celda(&mut vid, j as f32 / COLS as f32, (j + 1) as f32 / COLS as f32, i as f32 / FILAS as f32, (i + 1) as f32 / FILAS as f32, 0);
             } }
             let mut parte = Constructor::nuevo(); parte.p = vid.p[k0..].to_vec();
-            gajos.push((i0 as u32, (vid.i.len() - i0) as u32, parte.esfera()));
+            tramos.push((i0 as u32, (vid.i.len() - i0) as u32, parte.esfera()));
         }
-        poner(M_VIDRIO, &vid, &mut datos);
+        let m_vid = a.malla(&vid);
+        let vidrio = [a.mat("vidrio_adentro", Acab { blend: 1, unlit: 1, ..Default::default() }), a.mat("vidrio_afuera", Acab { blend: 1, unlit: 1, st: [4.0, 1.0, 0.0, 0.0], ..Default::default() })];
+        let gajos: Vec<ItemDin> = tramos.iter().map(|&(s0, sn, e)| ItemDin { m: m_vid, s0, sn, mat: vidrio[0], mm: mat::id(), esf: e, fl: 0, h: vec![] }).collect();
 
         // los nervios de vidrio grueso: 12 de la base al anillo, 6 del anillo a la tapa, los dos anillos, la base y los
         // bordes de los arcos con sus pies
@@ -259,55 +311,26 @@ impl Juego {
                 ner.caja_redonda(w(p[0], p[1], 0.17), [0.62, 0.34, 0.62], 0.12, 3, 1, &rot_y(a.to_degrees()), &|q| q);
             }
         }
-        poner(M_NERVIOS, &ner, &mut datos);
+        let nervios = { let (m, t) = a.pieza(&ner, "costilla", Acab::default()); a.item(m, t, mat::id()) };
 
-        // la cama, justo en el centro: la base, el colchón, dos almohadas y el acolchado inflado (la cabecera mira a +y)
-        let mut cama = Constructor::nuevo();
-        cama.caja_redonda([0.0, 0.16, 0.0], [1.8, 0.32, 2.15], 0.07, 3, 1, &ID3, &|q| q);
-        cama.caja_redonda([0.0, 0.43, 0.0], [1.7, 0.22, 2.05], 0.08, 3, 1, &ID3, &|q| q);
-        for (x, g) in [(-0.42f32, 5.0f32), (0.42, -6.0)] {
-            let (k0, i0) = (cama.p.len(), cama.i.len());
-            cama.caja_redonda([x, 0.66, -0.74], [0.74, 0.27, 0.46], 0.1, 4, 6, &crate::malla::mulr(&rot_y(g), &crate::malla::rot_x(-10.0)), &|q: V3| {
-                let borde = (q[0].abs() / 0.37).max(q[2].abs() / 0.23).min(1.0);
-                [q[0] * (1.0 + 0.04 * (1.0 - borde)), q[1] * (1.0 - 0.7 * borde.powi(3)) + 0.015, q[2]]
-            });
-            cama.suavizar(k0, i0);
-        }
-        // (el acolchado cuelga sobre los costados del colchón, más gordo en el medio, con bultos y el doblez de arriba)
-        let (k0, i0) = (cama.p.len(), cama.i.len());
-        cama.caja_redonda([0.0, 0.51, 0.34], [1.82, 0.3, 1.52], 0.13, 4, 12, &ID3, &|q: V3| {
-            let mut y = q[1];
-            if y > 0.0 {
-                let k = (y / 0.15).min(1.0); let lado = (q[0].abs() / 0.91).powi(4);
-                y += k * (0.05 * ((q[0] * 3.3 + 0.4).sin() * (q[2] * 2.6).sin() + 0.6 * (q[0] * 5.7 + q[2] * 4.3).sin() * (q[2] * 3.1 + 1.0).cos())
-                    + 0.06 * (1.0 - lado) + 0.06 * (-((q[2] + 0.68) / 0.09).powi(2)).exp());
-            }
-            [q[0] * (1.0 + 0.02 * (q[2] * 4.0).sin()), y, q[2]]
-        });
-        cama.suavizar(k0, i0);
-        cama.escalar(0, CAMA_ESC);
-        poner(M_CAMA, &cama, &mut datos);
-
-        // la sombra de contacto de la cama
-        let (sx, sy) = (1.35 * CAMA_ESC[0], 1.6 * CAMA_ESC[2]);
-        let mut som = Constructor::nuevo();
-        som.quad([w(-sx, -sy, 0.02), w(sx, -sy, 0.02), w(sx, sy, 0.02), w(-sx, sy, 0.02)], [0.0, 1.0, 0.0], [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]);
-        poner(M_SOMBRA, &som, &mut datos);
-
-        let mut mats = vec![mat_de(M_PISO, 1, 0, 0), mat_de(MT_ADENTRO, 2, 1, 1), mat_de(MT_AFUERA, 3, 1, 1), mat_de(M_NERVIOS, 4, 0, 0),
-            mat_de(M_CAMA, 5, 0, 0), mat_de(M_PASTO, 6, 0, 0), mat_de(M_SOMBRA, 7, 1, 0)];
-        mats[2].st = [4.0, 1.0, 0.0, 0.0];
-        // el cielo: la foto en el cubemap (los colores de abajo sólo se usan para el ambiente)
+        // adentro y afuera
+        // (lo de adentro aparte: para hornear el vidrio se saca una vista de 360 grados sólo de lo de afuera)
+        a.soltar_fijos(&mut fijos);
+        let mut adentro: Vec<ItemDin> = vec![nervios];
+        let interior = crate::decor::armar(&mut a, &mut adentro);
+        a.soltar_fijos(&mut adentro);
+        let campo = crate::campo::armar(&mut a, &mut fijos, LEJOS, &MALLAS);
+        a.soltar_fijos(&mut fijos);
+        // el cielo: el cubemap (los colores de abajo sólo se usan para el ambiente)
         let cielo = Cielo { top: [0.30, 0.55, 0.85], mid: HORIZONTE, bot: [0.93, 0.95, 0.97], exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 1, caras: Some(Caras { l: lado, o: caras }) };
-        let fijos = [M_PISO, M_PASTO, M_NERVIOS, M_CAMA, M_SOMBRA].iter().map(|&m| {
-            let n = mallas.iter().find(|x| x.id == m).map(|x| x.ni).unwrap_or(0);
-            ItemDin { m, s0: 0, sn: n, mat: m, mm: mat::id(), esf: if m == M_PASTO { [0.0, 0.0, 0.0, 2300.0] } else { esf[&m] }, fl: 0, h: vec![] }
-        }).collect();
-        let cab = Cabecera { mapa: "domo".into(), w: 0, h: 0, cam: None, luz: None, mallas, mats, texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
-        let j = Juego { x: 0.0, y: -7.8, yaw: 90.0, pitch: 2.0, t: 0.0, paso: 0.0, dedos: vec![], teclas: [0.0; 2], giro: [0.0; 2],
-            fijos, gajos, med: Medidor::default(), placa: String::new(), estilo: Estilo::Ps1 };
-        (j, Escena { c: cab, datos })
+        let cab = Cabecera { mapa: "domo".into(), w: 0, h: 0, cam: None, luz: None, mallas: a.mallas, mats: a.mats, texs: a.texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
+        let j = Juego { x: 0.4, y: -4.6, yaw: 92.0, pitch: -4.0, t: 0.0, paso: 0.0, dedos: vec![], teclas: [0.0; 2], giro: [0.0; 2],
+            fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, interior, campo, med: Medidor::default(), placa: String::new(), estilo: Estilo::Ps1 };
+        (j, Escena { c: cab, datos: a.datos })
     }
+
+    /// las mallas que hay que rehacer antes de dibujar (los carteles de lejos, cuando el jugador se movió)
+    pub fn vivas(&self) -> Vec<(Malla, Vec<u8>)> { self.campo.carteles(self.x, self.y) }
 
     pub fn adentro(&self) -> bool { self.x * self.x + self.y * self.y < R * R }
 
@@ -366,12 +389,19 @@ impl Juego {
             let por_arco = PUERTAS.iter().any(|&a| { let (s, c) = a.sin_cos(); x * c + y * s > 0.0 && (-x * s + y * c).abs() < ARCO_MA - 0.35 });
             if !por_arco { let nr = if r < R { R - banda } else { R + banda }; x *= nr / r; y *= nr / r; }
         }
-        // la cama (una caja)
-        let (cx, cy) = (0.9 * CAMA_ESC[0] + 0.35, 1.075 * CAMA_ESC[2] + 0.35); let (x0, x1, y0, y1) = (-cx, cx, -cy, cy);
-        if x > x0 && x < x1 && y > y0 && y < y1 {
-            let (dl, dr, dd, du) = (x - x0, x1 - x, y - y0, y1 - y); let mn = dl.min(dr).min(dd).min(du);
-            if mn == dl { x = x0 } else if mn == dr { x = x1 } else if mn == dd { y = y0 } else { y = y1 }
+        // la cama (cajas), el robot, las macetas y los troncos (círculos) y la mesa curva (un tramo de anillo)
+        for &(x0, x1, y0, y1) in &self.interior.cajas {
+            if x > x0 && x < x1 && y > y0 && y < y1 {
+                let (dl, dr, dd, du) = (x - x0, x1 - x, y - y0, y1 - y); let mn = dl.min(dr).min(dd).min(du);
+                if mn == dl { x = x0 } else if mn == dr { x = x1 } else if mn == dd { y = y0 } else { y = y1 }
+            }
         }
+        for &(cx, cy, r) in self.interior.circulos.iter().chain(self.campo.troncos.iter()) {
+            let (dx, dy) = (x - cx, y - cy); let d = (dx * dx + dy * dy).sqrt();
+            if d < r && d > 0.001 { x = cx + dx / d * r; y = cy + dy / d * r; }
+        }
+        let (ri, ro, g0, g1) = self.interior.mesa; let rr = (x * x + y * y).sqrt(); let g = y.atan2(x).to_degrees();
+        if rr > ri && rr < ro && g > g0 && g < g1 { x *= ri / rr; y *= ri / rr; }
         self.x = x; self.y = y;
     }
 
@@ -382,15 +412,20 @@ impl Juego {
         let ojo = self.ojo(); let (sy, cy) = self.yaw.to_radians().sin_cos(); let (sp, cp) = self.pitch.to_radians().sin_cos();
         let fr = [cp * cy, sp, -cp * sy];
         let vista = mat::mirar(ojo, add(ojo, fr), [0.0, 1.0, 0.0]);
-        let t = 1.0 / (FOV.to_radians() / 2.0).tan(); let asp = ancho / alto.max(1.0); let (n, f) = (0.1f32, 1500.0f32);
+        let t = 1.0 / (self.fov.to_radians() / 2.0).tan(); let asp = ancho / alto.max(1.0); let (n, f) = (0.1f32, 1500.0f32);
         let mut pr = [0.0; 16]; pr[0] = t / asp; pr[5] = t; pr[10] = (f + n) / (n - f); pr[11] = -1.0; pr[14] = 2.0 * f * n / (n - f);
         let vp = mat::mul(&pr, &vista);
         let luz = Luz { sol: norm(SOL), sol_c: lin3([1.0, 0.97, 0.92]).map(|x| x * 2.9), amb_s: lin3([0.60, 0.78, 1.0]).map(|x| x * 0.85),
             amb_g: lin3([0.95, 0.95, 0.95]).map(|x| x * 0.75), nie: Niebla { c: niebla_para(HORIZONTE, EXPO), a: 60.0, b: 600.0, m: 1.0, s: [0.0; 3] }, expo: EXPO };
         let mut items = self.fijos.clone();
-        // el vidrio: esmerilado si estás adentro, casi transparente si estás afuera
-        let mt = if self.adentro() { MT_ADENTRO } else { MT_AFUERA };
-        for &(s0, sn, e) in &self.gajos { items.push(ItemDin { m: M_VIDRIO, s0, sn, mat: mt, mm: mat::id(), esf: e, fl: 0, h: vec![] }); }
+        if !self.solo_afuera {
+            items.extend(self.adentro.iter().cloned());
+            // el vidrio: esmerilado si estás adentro, casi transparente si estás afuera
+            let mt = self.vidrio[if self.adentro() { 0 } else { 1 }];
+            for g in &self.gajos { let mut g = g.clone(); g.mat = mt; items.push(g); }
+            self.interior.items(self.t, ojo, &mut items);
+        }
+        self.campo.items(self.x, self.y, &mut items);
         Cuadro { vp, pos: ojo, luz, agua_y: None, suelo_y: None, tiempo: self.t, luces: vec![], esp: vec![], items, efectos: vec![] }
     }
 
