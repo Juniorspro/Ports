@@ -215,26 +215,26 @@ pub unsafe fn dibujar_todo(m: &mut Motor, f: &mut Filtro, j: &Juego, salida: Opt
     let ps1 = j.estilo == Estilo::Ps1;
     if f.px != Some(ps1) { m.texturas_pixel(ps1); f.px = Some(ps1); }
     match j.estilo {
-        Estilo::Hd => { m.ps1 = [0.0; 4]; m.poner_cuadro(j.cuadro(wf, hf)); m.dibujar(salida, sw, sh); let (t, v) = j.mano(wf, hf); m.ui(salida, sw, sh, t, &v); }
+        Estilo::Hd => { m.ps1 = [0.0; 4]; m.poner_cuadro(j.cuadro(wf, hf)); m.dibujar(salida, sw, sh); let (t, v) = j.mano(wf, hf); if !v.is_empty() { m.ui(salida, sw, sh, t, &v); } }
         Estilo::Sueno => {
             let (w, h) = f.preparar(&m.gl, sw, sh, LINEAS_SUENO);
             m.ps1 = [0.0; 4];
             m.poner_cuadro(j.cuadro(w as f32, h as f32)); m.dibujar(Some(f.escena.fb), w, h);
-            { let (t, v) = j.mano(w as f32, h as f32); m.ui(Some(f.escena.fb), w, h, t, &v); }
+            { let (t, v) = j.mano(w as f32, h as f32); if !v.is_empty() { m.ui(Some(f.escena.fb), w, h, t, &v); } }
             f.aplicar_sueno(&m.gl, salida, sw, sh, j.t);
         }
         Estilo::Ps1 => {
             let (w, h) = f.preparar(&m.gl, sw, sh, LINEAS_PS1);
             m.ps1 = [1.0, w as f32 * 0.5, h as f32 * 0.5, 60.0];
             m.poner_cuadro(j.cuadro(w as f32, h as f32)); m.dibujar(Some(f.escena.fb), w, h);
-            { let (t, v) = j.mano(w as f32, h as f32); m.ui(Some(f.escena.fb), w, h, t, &v); }
+            { let (t, v) = j.mano(w as f32, h as f32); if !v.is_empty() { m.ui(Some(f.escena.fb), w, h, t, &v); } }
             f.aplicar_ps1(&m.gl, salida, sw, sh);
         }
         Estilo::Vhs => {
             let (w, h) = f.preparar(&m.gl, sw, sh, LINEAS);
             m.ps1 = [0.0; 4]; f.activo = true;
             m.poner_cuadro(j.cuadro(w as f32, h as f32)); m.dibujar(Some(f.escena.fb), w, h);
-            { let (t, v) = j.mano(w as f32, h as f32); m.ui(Some(f.escena.fb), w, h, t, &v); }
+            { let (t, v) = j.mano(w as f32, h as f32); if !v.is_empty() { m.ui(Some(f.escena.fb), w, h, t, &v); } }
             f.aplicar(&m.gl, salida, sw, sh, j.t);
         }
     }

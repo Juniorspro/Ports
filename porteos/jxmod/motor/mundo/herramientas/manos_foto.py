@@ -53,6 +53,24 @@ for ent_n, sal_ns in LISTA:
     x0 = int(round(xw - 0.78 * L)); y0 = H - L
     lienzo = np.zeros((L, L, 4), np.uint8)
     sx0, sx1 = max(x0, 0), min(x0 + L, W); lienzo[:, sx0 - x0:sx1 - x0] = rgba[y0:H, sx0:sx1]
-    im = Image.fromarray(lienzo, "RGBA").resize((512, 512), Image.LANCZOS)
+    # el antebrazo sigue más abajo (la foto lo corta en el borde): se extiende la última fila en la dirección del brazo,
+    # así el corte queda siempre fuera de la pantalla aunque la mano suba o gire
+    E = 320; al = lienzo[..., 3] > 128
+    def izq(y): xs = np.nonzero(al[y])[0]; return xs.min() if len(xs) else None
+    x0f, x1f = izq(L - 121), izq(L - 1); pend = ((x1f - x0f) / 120.0) if (x0f is not None and x1f is not None) else 0.0
+    ult = lienzo[L - 1].astype(np.float32); xl = x1f if x1f is not None else L // 2
+    seg = ult[xl:].copy(); n = len(seg); ext = np.zeros((E, L, 4), np.uint8)
+    ultimo = seg[0, :3].copy()
+    for k in range(n):                                                       # (lo transparente a la derecha: la piel de al lado)
+        if seg[k, 3] > 128: ultimo = seg[k, :3].copy()
+        else: seg[k, :3] = ultimo
+    for r in range(E):
+        xr = int(round(xl + pend * (r + 1))); xr = min(max(xr, 0), L - 2); m = L - xr
+        # (la fila: el tramo de piel de la última fila estirado desde el borde izquierdo nuevo hasta la derecha)
+        idx = np.clip((np.arange(m) / max(m - 1, 1) * (n - 1)).round().astype(int), 0, n - 1)
+        ext[r, xr:] = seg[idx].astype(np.uint8); ext[r, xr:, 3] = 255
+        ext[r, xr, 3] = 128
+    lienzo = np.concatenate([lienzo, ext], 0)
+    im = Image.fromarray(lienzo, "RGBA").resize((512, 512 * (L + E) // L), Image.LANCZOS)
     for n in sal_ns: im.save(os.path.join(sal, n + ".png"))
     print(ent_n, "muñeca en x =", int(xw))

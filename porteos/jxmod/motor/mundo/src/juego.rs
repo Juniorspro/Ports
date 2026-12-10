@@ -204,6 +204,30 @@ pub struct Juego {
     /// la mano en primera persona (imágenes: quieta, saluda, toca), la velocidad y el giro suavizados que la mueven y
     /// cuánto le queda al toque
     mano: [i64; 8], vel: f32, giro_v: f32, toque: f32,
+    /// la cinemática del principio (despertarse en la cama): cuánto va (None: terminada) y la altura del ojo
+    pub cine: Option<f32>, alto_ojo: f32,
+}
+
+/// la cinemática del principio: acostado en la cama mirando el techo del domo con los ojos cerrados; los abre (un primer
+/// intento, se cierran, se abren del todo), se sienta, gira hacia el cuarto y se para al lado de la cama. Cuadros clave:
+/// tiempo, x, y, alto del ojo, yaw, pitch (entre clave y clave, curva suave)
+const CINE: [(f32, f32, f32, f32, f32, f32); 7] = [(0.0, 0.0, 8.35, 1.18, -90.0, 82.0), (3.4, 0.0, 8.35, 1.18, -90.0, 80.0), (4.6, 0.06, 8.3, 1.2, -97.0, 71.0),
+    (6.4, 0.0, 7.8, 1.42, -90.0, 8.0), (7.4, 0.25, 7.55, 1.44, -84.0, -4.0), (8.3, 0.95, 7.1, 1.46, -62.0, -6.0), (9.4, 1.95, 6.3, 1.7, -82.0, 0.0)];
+pub const CINE_FIN: f32 = 9.6;
+fn cine_pose(t: f32) -> (f32, f32, f32, f32, f32) {
+    let k = CINE.iter().rposition(|c| c.0 <= t).unwrap_or(0);
+    if k + 1 >= CINE.len() { let c = CINE[CINE.len() - 1]; return (c.1, c.2, c.3, c.4, c.5); }
+    let (a, b) = (CINE[k], CINE[k + 1]); let u = ((t - a.0) / (b.0 - a.0)).clamp(0.0, 1.0); let u = u * u * (3.0 - 2.0 * u);
+    let m = |p: f32, q: f32| p + (q - p) * u;
+    (m(a.1, b.1), m(a.2, b.2), m(a.3, b.3), m(a.4, b.4), m(a.5, b.5))
+}
+/// los párpados (1: cerrados): cerrados al principio, un primer intento a medias, se cierran, se abren del todo, un parpadeo
+fn parpado(t: f32) -> f32 {
+    let e = |a: f32, b: f32| { let u = ((t - a) / (b - a)).clamp(0.0, 1.0); u * u * (3.0 - 2.0 * u) };
+    let mut k = 1.0 - 0.55 * e(1.6, 2.3);
+    k += 0.55 * e(2.4, 2.65); k -= e(2.9, 3.7);
+    k += e(5.3, 5.42) - e(5.45, 5.65);
+    k.clamp(0.0, 1.0)
 }
 
 impl Juego {
@@ -334,7 +358,7 @@ impl Juego {
         let cielo = Cielo { top: [0.30, 0.55, 0.85], mid: HORIZONTE, bot: [0.93, 0.95, 0.97], exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 1, caras: Some(Caras { l: lado, o: caras }) };
         let cab = Cabecera { mapa: "domo".into(), w: 0, h: 0, cam: None, luz: None, mallas: a.mallas, mats: a.mats, texs: a.texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
         let j = Juego { x: 0.4, y: -4.6, yaw: 92.0, pitch: -4.0, t: 0.0, paso: 0.0, dedos: vec![], teclas: [0.0; 2], giro: [0.0; 2],
-            fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, mano, vel: 0.0, giro_v: 0.0, toque: 0.0, interior, campo, med: Medidor::default(), placa: String::new(), estilo: Estilo::Sueno };
+            fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, mano, vel: 0.0, giro_v: 0.0, toque: 0.0, cine: Some(0.0), alto_ojo: 1.7, interior, campo, med: Medidor::default(), placa: String::new(), estilo: Estilo::Sueno };
         (j, Escena { c: cab, datos: a.datos })
     }
 
@@ -345,6 +369,7 @@ impl Juego {
 
     // ---- el tacto: mitad izquierda = joystick (aparece donde se apoya el dedo), el resto = mirar
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, ancho: f32) {
+        if self.cine.is_some() { self.cine = Some(CINE_FIN); return; }
         if x < ancho * 0.32 && y < ancho * 0.05 { self.estilo = self.estilo.siguiente(); return; }
         let palanca = x < ancho * 0.45 && !self.dedos.iter().any(|d| d.palanca);
         if !palanca { self.toque = 0.35; }
@@ -375,6 +400,12 @@ impl Juego {
     /// un paso de la simulación
     pub fn paso(&mut self, dt: f32, _ancho: f32, alto: f32) {
         let dt = dt.min(0.1); self.t += dt; let (x0, y0, yaw0) = (self.x, self.y, self.yaw);
+        if let Some(c) = self.cine {
+            let c = c + dt; let (x, y, h, yaw, pitch) = cine_pose(c);
+            self.x = x; self.y = y; self.alto_ojo = h; self.yaw = yaw; self.pitch = pitch;
+            self.cine = if c >= CINE_FIN { self.alto_ojo = 1.7; None } else { Some(c) };
+            self.dedos.clear(); return;
+        }
         let (mut fx, mut fy) = (self.teclas[0], self.teclas[1]);
         let mut corre = false;
         if let Some((_, _, dx, dy)) = self.palanca(alto) {
@@ -420,7 +451,7 @@ impl Juego {
         self.x = x; self.y = y;
     }
 
-    pub fn ojo(&self) -> V3 { w(self.x, self.y, 1.7 + (self.paso * 2.0).sin() * 0.035) }
+    pub fn ojo(&self) -> V3 { w(self.x, self.y, self.alto_ojo + if self.cine.is_some() { 0.0 } else { (self.paso * 2.0).sin() * 0.035 }) }
 
     /// el cuadro para `Motor::poner_cuadro`
     pub fn cuadro(&self, ancho: f32, alto: f32) -> Cuadro {
@@ -451,6 +482,15 @@ impl Juego {
     /// el HUD: FPS arriba a la izquierda, el joystick y la ayuda de los controles
     pub fn hud(&self, ancho: f32, alto: f32) -> Vec<(i64, Vec<f32>)> {
         let mut v: Vec<f32> = Vec::with_capacity(8192);
+        if let Some(c) = self.cine {
+            let k = alto / 720.0; let p = parpado(c) * alto * 0.5;
+            let barras = alto * 0.11 * (1.0 - ((c - CINE_FIN + 1.0) / 1.0).clamp(0.0, 1.0));
+            hud::rect(&mut v, 0.0, 0.0, ancho, p.max(barras), [0.0, 0.0, 0.0, 1.0]);
+            hud::rect(&mut v, 0.0, alto - p.max(barras), ancho, p.max(barras), [0.0, 0.0, 0.0, 1.0]);
+            let s = "TOCA PARA SALTAR"; let tt = 16.0 * k;
+            hud::texto(&mut v, ancho - hud::ancho(tt, s) - 24.0 * k, alto - barras * 0.5 - tt * 0.5, tt, [1.0, 1.0, 1.0, 0.55], s);
+            return vec![(TEX_HUD, v)];
+        }
         let k = alto / 720.0; let blanco: Col = [1.0, 1.0, 1.0, 0.95];
         let m = &self.med;
         let linea = format!("{:.0} FPS   POTENCIAL {:.0} FPS   {:.2} MS", m.fps, m.potencial, m.ms);
@@ -491,6 +531,7 @@ impl Juego {
         let total: f32 = SEC.iter().map(|x| x.1).sum();
         let mut u = (self.t * 0.8) % total; let mut cuadro = 0;
         for &(c, d) in SEC.iter() { if u < d { cuadro = c; break; } u -= d; }
+        if self.cine.is_some() { return (self.mano[0], vec![]); }
         let s = alto * 0.84; let f = self.paso;
         let a = (self.vel / 4.0).min(1.3) * 0.035 * alto;
         // (vaivén lento: dos senos de períodos distintos, que no se repita igual)
@@ -502,9 +543,12 @@ impl Juego {
         let mut tex = self.mano[cuadro]; let mut esc = 1.0 + 0.012 * (cuadro as f32 / 6.0);
         if self.toque > 0.0 { let k = self.toque / 0.35; tex = self.mano[7]; bx -= k * 0.05 * alto; by -= k * 0.06 * alto; esc = 1.0 + 0.04 * k; giro = 0.0; }
         // (la imagen gira alrededor de su esquina de abajo a la derecha, que queda un poco fuera de la pantalla)
-        let (px, py) = (ancho + 0.04 * s + bx, alto + 0.1 * s + by); let s = s * esc;
+        // (la imagen es más alta que ancha —el antebrazo sigue 0,3125 abajo—; el borde de la foto original queda 6% debajo de
+        // la pantalla y el costado derecho, donde se estiró la piel, afuera)
+        const AR: f32 = 1.3125;
+        let (px, py) = (ancho + 0.13 * s + bx, alto + 0.06 * s + (AR - 1.0) * s + by); let s = s * esc;
         let (sn, cs) = giro.to_radians().sin_cos(); let mut v = Vec::with_capacity(48);
-        let q = |u: f32, w: f32| { let (dx, dy) = ((u - 1.0) * s, (w - 1.0) * s); [px + dx * cs - dy * sn, py + dx * sn + dy * cs] };
+        let q = |u: f32, w: f32| { let (dx, dy) = ((u - 1.0) * s, (w - 1.0) * s * AR); [px + dx * cs - dy * sn, py + dx * sn + dy * cs] };
         for &(u, w) in &[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
             let p = q(u, w); v.extend_from_slice(&[p[0], p[1], u, w, 0.97, 0.95, 0.97, 1.0]);
         }

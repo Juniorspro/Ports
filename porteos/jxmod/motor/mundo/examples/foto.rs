@@ -55,6 +55,14 @@ fn main() {
         enc.write_header().unwrap().write_image_data(&inv).unwrap();
         println!("[mundo] {out}/{nombre}.png");
     };
+    // CINE=n: la cinemática del principio en n cuadros (en <carpeta>/cine/); si no, se saltea para las fotos
+    if let Some(n) = std::env::var("CINE").ok().and_then(|x| x.parse::<usize>().ok()) {
+        std::fs::create_dir_all(format!("{out}/cine")).unwrap(); j.cine = Some(0.0);
+        let pasos = ((mundo::juego::CINE_FIN / dt) as usize / n).max(1);
+        for k in 0..n { for _ in 0..pasos { cuadro(&mut m, &mut j); } guardar(&m, &format!("cine/{k:03}")); }
+        return;
+    }
+    j.cine = None;
     // PANO=1: sólo lo de afuera visto desde el centro del domo a la altura del ojo, en 4 vistas de 90 grados (se hornea
     // desenfocado en el vidrio esmerilado con herramientas/aero.py); sale en <carpeta>/pano_<yaw>.png (cuadradas)
     if std::env::var("PANO").is_ok() {
