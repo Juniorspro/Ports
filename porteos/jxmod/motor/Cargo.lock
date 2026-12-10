@@ -500,6 +500,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "jx-mundo"
+version = "0.1.0"
+dependencies = [
+ "android-activity",
+ "glow 0.16.0",
+ "jxmotor",
+ "khronos-egl",
+ "libloading",
+ "png",
+]
+
+[[package]]
 name = "jxfisica"
 version = "0.1.0"
 

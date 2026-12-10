@@ -1,0 +1,53 @@
+//! HUD con el atlas propio (activos/hud.png: ASCII 32..126 monoespaciado en celdas de 32x40, y la celda 127 blanca para
+//! las formas). Cada vértice: [x, y, u, v, r, g, b, a] en píxeles (origen arriba a la izquierda), triángulos sueltos.
+pub const TEX_HUD: i64 = 900;
+const AW: f32 = 512.0; const AH: f32 = 256.0;
+pub type Col = [f32; 4];
+
+fn celda(c: u8) -> (f32, f32) { let k = (c.clamp(32, 127) - 32) as u32; ((k % 16) as f32 * 32.0, (k / 16) as f32 * 40.0) }
+fn blanco() -> (f32, f32) { let (x, y) = celda(127); ((x + 16.0) / AW, (y + 20.0) / AH) }
+
+fn tri(v: &mut Vec<f32>, p: [(f32, f32); 3], uv: [(f32, f32); 3], c: Col) {
+    for k in 0..3 { v.extend_from_slice(&[p[k].0, p[k].1, uv[k].0, uv[k].1, c[0], c[1], c[2], c[3]]); }
+}
+pub fn rect(v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, c: Col) {
+    let b = blanco();
+    tri(v, [(x, y), (x + w, y), (x + w, y + h)], [b; 3], c); tri(v, [(x, y), (x + w, y + h), (x, y + h)], [b; 3], c);
+}
+pub fn disco(v: &mut Vec<f32>, cx: f32, cy: f32, r: f32, c: Col) {
+    let b = blanco(); let n = 28;
+    for k in 0..n {
+        let (a0, a1) = (k as f32 / n as f32 * std::f32::consts::TAU, (k + 1) as f32 / n as f32 * std::f32::consts::TAU);
+        tri(v, [(cx, cy), (cx + r * a0.cos(), cy + r * a0.sin()), (cx + r * a1.cos(), cy + r * a1.sin())], [b; 3], c);
+    }
+}
+pub fn anillo(v: &mut Vec<f32>, cx: f32, cy: f32, r: f32, grosor: f32, c: Col) {
+    let b = blanco(); let n = 36; let ri = r - grosor;
+    for k in 0..n {
+        let (a0, a1) = (k as f32 / n as f32 * std::f32::consts::TAU, (k + 1) as f32 / n as f32 * std::f32::consts::TAU);
+        let (p0, p1) = ((cx + r * a0.cos(), cy + r * a0.sin()), (cx + r * a1.cos(), cy + r * a1.sin()));
+        let (q0, q1) = ((cx + ri * a0.cos(), cy + ri * a0.sin()), (cx + ri * a1.cos(), cy + ri * a1.sin()));
+        tri(v, [p0, p1, q1], [b; 3], c); tri(v, [p0, q1, q0], [b; 3], c);
+    }
+}
+/// texto monoespaciado de alto `t` px; devuelve el ancho
+pub fn texto(v: &mut Vec<f32>, x: f32, y: f32, t: f32, c: Col, s: &str) -> f32 {
+    let w = t * 0.8; let paso = w * 0.64; let mut cx = x;
+    for ch in s.bytes() {
+        if ch != b' ' {
+            let (ux, uy) = celda(ch); let (u0, v0, u1, v1) = (ux / AW, uy / AH, (ux + 32.0) / AW, (uy + 40.0) / AH);
+            let (x0, x1) = (cx - (w - paso) * 0.5, cx - (w - paso) * 0.5 + w);
+            tri(v, [(x0, y), (x1, y), (x1, y + t)], [(u0, v0), (u1, v0), (u1, v1)], c);
+            tri(v, [(x0, y), (x1, y + t), (x0, y + t)], [(u0, v0), (u1, v1), (u0, v1)], c);
+        }
+        cx += paso;
+    }
+    cx - x
+}
+pub fn ancho(t: f32, s: &str) -> f32 { s.len() as f32 * t * 0.8 * 0.64 }
+/// texto con sombra (legible sobre el cielo y el pasto)
+pub fn texto_sombra(v: &mut Vec<f32>, x: f32, y: f32, t: f32, c: Col, s: &str) -> f32 {
+    let o = (t * 0.07).max(1.0);
+    texto(v, x + o, y + o, t, [0.0, 0.0, 0.0, c[3] * 0.7], s);
+    texto(v, x, y, t, c, s)
+}

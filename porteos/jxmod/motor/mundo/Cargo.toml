@@ -1,0 +1,22 @@
+[package]
+name = "jx-mundo"
+version = "0.1.0"
+edition = "2021"
+description = "Mundo Viejo: un juego chico sobre jxmotor (OpenGL ES 2), para celulares muy viejos. Ver LEEME.md"
+
+[lib]
+name = "mundo"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jxmotor = { path = "../jxmotor" }
+glow = "0.16"
+png = "0.17"
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6", features = ["native-activity"] }
+khronos-egl = { version = "6", features = ["dynamic"] }
+libloading = "0.8"
+
+[dev-dependencies]
+khronos-egl = { version = "6", features = ["dynamic"] }

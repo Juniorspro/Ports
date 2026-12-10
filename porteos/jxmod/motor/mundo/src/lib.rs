@@ -1,0 +1,26 @@
+//! Mundo Viejo: un juego chico sobre jxmotor con el motor de OpenGL ES 2 (perfil Patata), pensado para celulares muy
+//! viejos (Moto G de primera generación). Lo reutilizable para otros juegos: `malla` (mallas al formato del motor),
+//! `hud` (texto y formas del HUD) y `examples/foto.rs` (fotos y medición sin celular).
+pub mod hud;
+pub mod juego;
+pub mod malla;
+pub mod pantalla;
+#[cfg(target_os = "android")]
+mod app;
+
+/// un PNG embebido a RGBA8 (filas de arriba a abajo)
+pub fn png_rgba(b: &[u8]) -> (u32, u32, Vec<u8>) {
+    let mut d = png::Decoder::new(b);
+    d.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut r = d.read_info().expect("png");
+    let mut buf = vec![0u8; r.output_buffer_size()];
+    let info = r.next_frame(&mut buf).expect("png cuadro");
+    let (w, h) = (info.width, info.height);
+    let px = match info.color_type {
+        png::ColorType::Rgba => buf[..(w * h * 4) as usize].to_vec(),
+        png::ColorType::Rgb => buf[..(w * h * 3) as usize].chunks_exact(3).flat_map(|c| [c[0], c[1], c[2], 255]).collect(),
+        png::ColorType::GrayscaleAlpha => buf[..(w * h * 2) as usize].chunks_exact(2).flat_map(|c| [c[0], c[0], c[0], c[1]]).collect(),
+        _ => buf[..(w * h) as usize].iter().flat_map(|&g| [g, g, g, 255]).collect(),
+    };
+    (w, h, px)
+}

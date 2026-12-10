@@ -1096,6 +1096,8 @@ impl Motor {
         }
         for t in &esc.c.texs {
             let (tx, b) = self.textura(t.w, t.h, rango(t.o, (t.w * t.h * 4) as usize)?, true)?;
+            // TEXTURA "px:" (estilo PS1): de cerca los píxeles nítidos (NEAREST); de lejos, con mipmaps para que no titile
+            if t.n.starts_with("px:") { self.gl.bind_texture(glow::TEXTURE_2D, Some(tx)); self.gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, glow::NEAREST as i32); }
             if let Some(v) = self.texs.insert(t.id, Tex2 { t: tx, bytes: b, tam: [t.w as f32, t.h as f32] }) { self.memoria -= v.bytes; self.gl.delete_texture(v.t); }
             self.memoria += b;
         }
