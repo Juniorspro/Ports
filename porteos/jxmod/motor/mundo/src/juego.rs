@@ -46,13 +46,13 @@ const PASTO_Q: f32 = 40.0;
 const PASTO_M: f32 = 5.0;
 
 macro_rules! activo { ($n:literal) => { ($n, include_bytes!(concat!("../activos/", $n, ".png")) as &[u8]) } }
-static ACTIVOS: [(&str, &[u8]); 45] = [
+static ACTIVOS: [(&str, &[u8]); 43] = [
     activo!("piso"), activo!("vidrio_adentro"), activo!("vidrio_afuera"), activo!("costilla"), activo!("pasto"), activo!("sombra_cama"), activo!("hud"),
     activo!("acolchado"), activo!("almohada"), activo!("colchon"), activo!("base_cama"), activo!("alfombra"), activo!("plastico"), activo!("gris"),
     activo!("robot_cuerpo"), activo!("robot_cara"), activo!("brillo"), activo!("orbe"), activo!("sombra_redonda"), activo!("tele_fondo"), activo!("tele_cartel"), activo!("cabecera"), activo!("manta"),
     activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"),
     activo!("mano_0"), activo!("mano_1"), activo!("mano_2"), activo!("mano_3"), activo!("mano_4"), activo!("mano_5"), activo!("mano_6"), activo!("letras"),
-    activo!("cielo_domo"), activo!("negro"), activo!("tom_cama_0"), activo!("tom_cama_1"), activo!("tom_cama_2"), activo!("pulmones_0"), activo!("pulmones_1"),
+    activo!("cielo_domo"), activo!("negro"), activo!("tom_cama"), activo!("pulmones_0"), activo!("pulmones_1"),
 ];
 /// las plantas procedurales (herramientas/deco.py) y la medida de sus imágenes de lejos
 static MALLAS: [(&str, &[u8]); 5] = [
@@ -261,19 +261,23 @@ fn tramo(t: f32, a: f32, b: f32) -> f32 { suave((t - a) / (b - a)) }
 /// la cámara: x, y, alto, yaw, pitch, roll
 fn cine_camara(t: f32) -> (f32, f32, f32, f32, f32, f32) {
     if t < CINE_1 {
-        let u = tramo(t, 0.2, 5.6); let v = tramo(t, 5.4, 7.9);
-        return (-4.3 + 3.4 * u, 5.2 + 0.5 * v, 1.32 - 0.05 * v, 99.0 - 9.0 * u, -11.0 + 1.0 * v, 0.0);
+        // (de lado a la cama, va hacia la derecha hasta tener a Tom entero en cuadro; después se acerca a la cara)
+        let u = tramo(t, 0.2, 5.4); let v = tramo(t, 5.2, 7.6);
+        return (-4.2 + 3.75 * u - 0.5 * v, 5.3 + 0.55 * v, 1.5 - 0.12 * v, 97.0 - 7.0 * u + 4.0 * v, -14.0 + 3.0 * v, 0.0);
     }
     let t2 = t - CINE_1;
-    let (e1, e2, e3) = ([-1.1f32, 6.85, 1.2], [-0.8f32, 6.05, 1.5], [-0.6f32, 5.3, 1.7]);
+    let (e1, e2, e3) = ([-0.95f32, 6.8, 1.16], [-0.8f32, 6.05, 1.5], [-0.6f32, 5.3, 1.7]);
     let a = tramo(t2, 5.0, 6.8); let b = tramo(t2, 6.8, 8.4);
     let m = |i: usize| e1[i] + (e2[i] - e1[i]) * a + (e3[i] - e2[i]) * b;
     let resp = 0.008 * (t2 * 1.9).sin() * (1.0 - a);
     (m(0), m(1), m(2) + resp, -90.0 - 10.0 * a + 18.0 * b, 2.0 - 16.0 * a + 13.0 * b, 90.0 * (1.0 - suave(a * 1.15)))
 }
-/// qué cuadro de Tom acostado (dormido, inspira, ojos abiertos) en la toma 1
+/// qué cuadro de Tom acostado en la toma 1: respira dormido (12 cuadros, un ciclo cada 3,6 s) y al final abre los ojos
+/// (entreabiertos, abiertos, un parpadeo y abiertos)
 fn cine_tom(t: f32) -> Option<usize> {
-    if t >= CINE_1 { None } else if t > 6.4 { Some(2) } else { Some(if t % 3.4 < 1.4 { 1 } else { 0 }) }
+    if t >= CINE_1 { return None; }
+    if t > 6.3 { let e = t - 6.3; return Some(if e < 0.45 { 12 } else if e < 1.05 { 13 } else if e < 1.17 { 14 } else { 15 }); }
+    Some(((t / 3.6).fract() * 12.0) as usize % 12)
 }
 /// el negro encima de todo (aparece, el fundido entre tomas)
 fn cine_negro(t: f32) -> f32 {

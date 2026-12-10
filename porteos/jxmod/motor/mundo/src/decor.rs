@@ -13,6 +13,10 @@ pub const CAMA_POS: (f32, f32) = (0.0, 7.6);
 pub const CAMA_GIRO: f32 = 90.0;
 pub const CAMA_ESC: V3 = [1.45, 1.3, 1.45];
 const ALFOMBRA: (f32, f32, f32) = (0.5, 4.5, 2.4);
+/// la lámina de Tom acostado: ancho y alto (el cuerpo, 1,85 m, ocupa 443 de los 512 píxeles) y dónde está su esquina de
+/// abajo a la izquierda (x, y del plano, alto): la cabeza en la almohada del sur, el costado apoyado en el acolchado
+pub const TOM_LAMINA: (f32, f32) = (2.14, 0.668);
+pub const TOM_POS: (f32, f32, f32) = (-1.2, 6.95, 0.84);
 pub const ROBOT: (f32, f32) = (1.8, 3.7);
 const TELE: (f32, f32, f32) = (-3.2, 2.6, 2.5);
 const TELE_ESC: f32 = 1.45;
@@ -33,8 +37,8 @@ const BURBUJAS: [(f32, f32, f32, f32, f32); 12] = [(-2.5, -1.5, 0.0, 0.32, 0.9),
 /// lo que se mueve o cambia en cada cuadro, y con qué se choca
 pub struct Interior {
     pub robot_echado: Vec<ItemDin>, pub dippy: Dippy,
-    /// Tom acostado en la cama (la lámina 2.5D): dormido, respirando y con los ojos abiertos
-    tom: (ItemDin, [i64; 3]),
+    /// Tom acostado en la cama (la lámina 2.5D): los 16 cuadros (respira dormido, abre los ojos)
+    tom: (ItemDin, [i64; 16]),
     tele: Vec<ItemDin>, cartel: ItemDin,
     tele_az: f32,
     burbuja: ItemDin,
@@ -60,7 +64,7 @@ fn cama(a: &mut Armado, f: &mut Vec<ItemDin>) {
     let puf = |ax: f32, az: f32, k: f32| move |q: V3| { let b = (q[0].abs() / ax).max(q[2].abs() / az).min(1.0); [q[0] * (1.0 + 0.04 * (1.0 - b)), q[1] * (1.0 - k * b.powi(3)) + 0.015, q[2]] };
     let mut base = Constructor::nuevo(); base.caja_redonda([0.0, 0.16, 0.0], [1.8, 0.32, 2.15], 0.07, 3, 1, &ID3, &|q| q);
     let mut colchon = Constructor::nuevo(); colchon.caja_redonda([0.0, 0.43, 0.0], [1.7, 0.22, 2.05], 0.08, 3, 1, &ID3, &|q| q);
-    // la cabecera acolchonada (el frente inflado), las dos almohadas grandes y dos almohadones chicos apoyados
+    // la cabecera acolchonada (el frente inflado) y las dos almohadas grandes (Tom duerme arriba)
     let mut cab = Constructor::nuevo();
     cab.caja_redonda([0.0, 0.62, -1.12], [1.92, 1.06, 0.14], 0.07, 4, 8, &ID3, &|q: V3| {
         let k = (1.0 - (q[0].abs() / 0.96).powi(4)).max(0.0) * (1.0 - (q[1].abs() / 0.53).powi(4)).max(0.0);
@@ -73,9 +77,6 @@ fn cama(a: &mut Armado, f: &mut Vec<ItemDin>) {
         alm.caja_redonda([x, 0.66, -0.74], [0.74, 0.27, 0.46], 0.1, 4, 6, &mulr(&rot_y(g), &crate::malla::rot_x(-10.0)), &puf(0.37, 0.23, 0.7));
         alm.suavizar(k0, i0);
     }
-    let (mut coj1, mut coj2) = (Constructor::nuevo(), Constructor::nuevo());
-    coj1.caja_redonda([-0.32, 0.8, -0.44], [0.46, 0.4, 0.14], 0.07, 4, 5, &mulr(&rot_y(9.0), &crate::malla::rot_x(-28.0)), &puf(0.23, 0.07, 0.5)); coj1.suavizar(0, 0);
-    coj2.caja_redonda([0.34, 0.78, -0.42], [0.42, 0.36, 0.13], 0.07, 4, 5, &mulr(&rot_y(-12.0), &crate::malla::rot_x(-26.0)), &puf(0.21, 0.065, 0.5)); coj2.suavizar(0, 0);
     // (el acolchado cuelga sobre los costados del colchón, más gordo en el medio, con bultos y el doblez de arriba)
     let mut acol = Constructor::nuevo();
     acol.caja_redonda([0.0, 0.51, 0.34], [1.82, 0.3, 1.52], 0.13, 4, 12, &ID3, &|q: V3| {
@@ -95,7 +96,7 @@ fn cama(a: &mut Armado, f: &mut Vec<ItemDin>) {
         [q[0] * (1.0 - 0.06 * cae), q[1] - cae * cae * 0.34 + 0.012 * (q[2] * 14.0 + q[0] * 3.0).sin(), q[2] * (1.0 + 0.08 * cae)]
     });
     manta.suavizar(0, 0);
-    for (mut c, tex) in [(base, "base_cama"), (colchon, "colchon"), (alm, "almohada"), (acol, "acolchado"), (cab, "cabecera"), (manta, "manta"), (coj1, "manta"), (coj2, "colchon")] {
+    for (mut c, tex) in [(base, "base_cama"), (colchon, "colchon"), (alm, "almohada"), (acol, "acolchado"), (cab, "cabecera"), (manta, "manta")] {
         c.escalar(0, CAMA_ESC); c.transformar(0, &rot_y(CAMA_GIRO), t); pieza(a, f, &c, tex, Acab::default());
     }
     let (sx, sy) = (1.6 * CAMA_ESC[2], 1.35 * CAMA_ESC[0]); let (cx, cy) = CAMA_POS;
@@ -343,11 +344,13 @@ pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>) -> Interior {
     let caras: [i64; 16] = std::array::from_fn(|k| a.mat("robot_cara", Acab { unlit: 1, st: [0.25, 0.25, (k % 4) as f32 * 0.25, (k / 4) as f32 * 0.25], ..Default::default() }));
     let robot_echado = robot(a, f, &caras);
     let dippy = dippy(a, caras);
-    // Tom: una lámina parada en la cama sobre la almohada del sur (mira al sur, por donde pasa la cámara): la cabeza
-    // apoyada en la almohada y el acolchado 3D le tapa el cuerpo
-    let mut tq = Constructor::nuevo(); let (tx, ty) = (CAMA_POS.0 - 0.5, CAMA_POS.1 - 0.5);
-    tq.quad([w(tx - 1.0, ty, 0.72), w(tx + 1.0, ty, 0.72), w(tx + 1.0, ty, 1.72), w(tx - 1.0, ty, 1.72)], [0.0, 0.0, 1.0], [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]);
-    let mt = [0, 1, 2].map(|k| a.mat(&format!("tom_cama_{k}"), Acab { cut: 1, unlit: 1, c: [0.95, 0.93, 0.95, 1.0], ..Default::default() }));
+    // Tom de cuerpo entero (herramientas/tom_cama.py, sacado de la foto): una lámina parada a lo largo de la cama, de
+    // costado sobre el lado derecho mirando al sur (por donde pasa la cámara), la cabeza en la almohada y el cuerpo
+    // apoyado arriba del acolchado (que le tapa apenas el borde de abajo). El atlas: 4x4 cuadros de 512x160
+    let (ancho, alto) = TOM_LAMINA; let (tx, ty, th) = TOM_POS;
+    let mut tq = Constructor::nuevo();
+    tq.quad([w(tx, ty, th), w(tx + ancho, ty, th), w(tx + ancho, ty, th + alto), w(tx, ty, th + alto)], [0.0, 0.0, 1.0], [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]);
+    let mt: [i64; 16] = std::array::from_fn(|k| a.mat("tom_cama", Acab { blend: 1, unlit: 1, c: [0.97, 0.95, 0.95, 1.0], st: [0.25, 0.25, (k % 4) as f32 * 0.25, (k / 4) as f32 * 0.25], ..Default::default() }));
     let mtom = a.malla(&tq); let tom = (a.item(mtom, mt[0], mat::id()), mt);
     let (tele, tele_az, cartel) = tele(a, f);
     mesa(a, f);
@@ -384,7 +387,7 @@ impl Interior {
     /// lo que cambia en cada cuadro: la tele sube y baja (y se mece) con su cartel que rebota y las burbujas suben
     /// tom: qué cuadro de Tom acostado (None: no está); echado: si el robot sigue apagado en el piso
     pub fn items(&self, t: f32, ojo: V3, tom: Option<usize>, echado: bool, out: &mut Vec<ItemDin>) {
-        if let Some(k) = tom { let mut it = self.tom.0.clone(); it.mat = self.tom.1[k.min(2)]; out.push(it); }
+        if let Some(k) = tom { let mut it = self.tom.0.clone(); it.mat = self.tom.1[k.min(15)]; out.push(it); }
         if echado { out.extend(self.robot_echado.iter().cloned()); }
         // las burbujas: suben despacio meciéndose, nacen y se apagan achicándose, siempre de frente a la cámara
         for &(x, y, fase, vel, tam) in BURBUJAS.iter() {

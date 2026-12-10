@@ -1,5 +1,5 @@
 //! La imagen del juego: un solo estilo, lo mejor del PS1 y del «Sueño» (Lucid Blocks) con colores Frutiger:
-//!  1. la escena a 320 líneas (menos pixelada que las 240 de la consola) con los vértices pegados a esa grilla (el
+//!  1. la escena a 272 líneas (un poco menos pixelada que las 240 de la consola) con los vértices pegados a esa grilla (el
 //!     temblor del PS1) pero SIN la textura afín (las texturas no nadan); la mano se dibuja ahí mismo (toma el filtro);
 //!  2. a esa resolución, el brillo difuso (lo claro desparramado en dos anillos de muestras);
 //!  3. a pantalla completa: píxeles nítidos (sin suavizar), el brillo, más saturación con un tono Frutiger (cielos
@@ -9,7 +9,7 @@ use crate::juego::Juego;
 use glow::HasContext;
 use jxmotor::gl2::Motor;
 
-pub const LINEAS: i32 = 320;
+pub const LINEAS: i32 = 272;
 
 const VS: &str = "attribute vec2 p; varying vec2 uv; void main(){ uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }";
 const CABEZA: &str = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\
