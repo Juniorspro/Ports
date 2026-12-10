@@ -15,6 +15,7 @@ use jxmotor::gl2::Motor;
 
 pub const LINEAS: i32 = 270;
 pub const LINEAS_PS1: i32 = 240;
+pub const LINEAS_SUENO: i32 = 400;
 
 const VS: &str = "attribute vec2 p; varying vec2 uv; void main(){ uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }";
 const CABEZA: &str = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\
@@ -65,12 +66,34 @@ void main(){\n\
   gl_FragColor = vec4(col, 1.0);\n\
 }\n";
 
+/// el estilo Sueño (como Lucid Blocks: niebla, colores apagados y un brillo difuso), en dos pasadas baratas:
+/// 1) a baja resolución, el brillo: lo claro desparramado en dos anillos de muestras
+const FS_SUENO1: &str = "uniform sampler2D src;\n\
+void main(){\n\
+  vec2 px = 1.0 / res; vec3 b = vec3(0.0);\n\
+  for (int i = 0; i < 10; i++) { float a = float(i) * 0.6283; vec2 o = vec2(cos(a), sin(a));\n\
+    b += max(texture2D(src, uv + o * px * 2.5).rgb - 0.72, 0.0) + max(texture2D(src, uv + o * px * 6.0).rgb - 0.72, 0.0) * 0.8; }\n\
+  gl_FragColor = vec4(b * 0.1, 1.0);\n\
+}\n";
+/// 2) a pantalla completa: la escena agrandada suave + el brillo, menos saturada, apenas rosa-violeta, negros levantados,
+/// viñeta y grano finos
+const FS_SUENO2: &str = "uniform sampler2D src; uniform sampler2D brillo;\n\
+void main(){\n\
+  vec3 c = texture2D(src, uv).rgb + texture2D(brillo, uv).rgb * 0.55;\n\
+  float l = luma(c); c = mix(vec3(l), c, 0.66);\n\
+  c *= mix(vec3(1.05, 0.95, 1.08), vec3(0.97, 1.01, 1.03), clamp(l * 1.3, 0.0, 1.0));\n\
+  c = c * 0.9 + 0.035;\n\
+  vec2 v = uv - 0.5; c *= 1.0 - dot(v, v) * 0.55;\n\
+  c += (azar(floor(uv * res * 1.5) + fract(t) * 91.0) - 0.5) * 0.018;\n\
+  gl_FragColor = vec4(c, 1.0);\n\
+}\n";
+
 struct Destino { fb: glow::Framebuffer, tex: glow::Texture }
 struct Prog { p: glow::Program, u: std::collections::HashMap<&'static str, Option<glow::UniformLocation>> }
 
 pub struct Filtro {
     escena: Destino, z: glow::Renderbuffer, hist: [Destino; 2], cur: usize, vb: glow::Buffer,
-    vhs: Prog, fin: Prog, ps1: Prog, pub w: i32, pub h: i32, pub activo: bool, cuadros: u32,
+    vhs: Prog, fin: Prog, ps1: Prog, sueno: [Prog; 2], pub w: i32, pub h: i32, pub activo: bool, cuadros: u32,
     /// cómo quedaron las texturas del mapa (duras para PS1)
     px: Option<bool>,
 }
@@ -101,10 +124,11 @@ impl Filtro {
         let vhs = programa(gl, FS_VHS, &["src", "prev", "res", "t", "estela"])?;
         let fin = programa(gl, FS_FINAL, &["src", "crudo", "res", "t", "fuerza"])?;
         let ps1 = programa(gl, FS_PS1, &["src", "res"])?;
+        let sueno = [programa(gl, FS_SUENO1, &["src", "res"])?, programa(gl, FS_SUENO2, &["src", "brillo", "res", "t"])?];
         let vb = gl.create_buffer()?; gl.bind_buffer(glow::ARRAY_BUFFER, Some(vb));
         let q: [f32; 12] = [-1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0];
         gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, std::slice::from_raw_parts(q.as_ptr() as *const u8, 48), glow::STATIC_DRAW);
-        Ok(Filtro { escena: destino(gl)?, z: gl.create_renderbuffer()?, hist: [destino(gl)?, destino(gl)?], cur: 0, vb, vhs, fin, ps1, w: 0, h: 0, activo: true, cuadros: 0, px: None })
+        Ok(Filtro { escena: destino(gl)?, z: gl.create_renderbuffer()?, hist: [destino(gl)?, destino(gl)?], cur: 0, vb, vhs, fin, ps1, sueno, w: 0, h: 0, activo: true, cuadros: 0, px: None })
     }
     /// el tamaño del búfer chico para una pantalla de sw x sh (`lineas` de alto, mismo aspecto); lo rehace si cambió
     pub unsafe fn preparar(&mut self, gl: &glow::Context, sw: i32, sh: i32, lineas: i32) -> (i32, i32) {
@@ -149,6 +173,28 @@ impl Filtro {
         self.cur = b; self.cuadros += 1;
     }
 
+    /// el estilo Sueño: el brillo a baja resolución y después la escena agrandada suave con la gradación
+    pub unsafe fn aplicar_sueno(&mut self, gl: &glow::Context, salida: Option<glow::Framebuffer>, sw: i32, sh: i32, t: f32) {
+        gl.disable(glow::DEPTH_TEST); gl.disable(glow::BLEND); gl.disable(glow::CULL_FACE); gl.depth_mask(false);
+        gl.bind_texture(glow::TEXTURE_2D, Some(self.escena.tex));
+        for k in [glow::TEXTURE_MIN_FILTER, glow::TEXTURE_MAG_FILTER] { gl.tex_parameter_i32(glow::TEXTURE_2D, k, glow::LINEAR as i32); }
+        gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.hist[0].fb)); gl.viewport(0, 0, self.w, self.h);
+        let u = &self.sueno[0].u; gl.use_program(Some(self.sueno[0].p));
+        gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(self.escena.tex));
+        gl.uniform_1_i32(u["src"].as_ref(), 0); gl.uniform_2_f32(u["res"].as_ref(), self.w as f32, self.h as f32);
+        self.cuadrado(gl);
+        gl.bind_framebuffer(glow::FRAMEBUFFER, salida); gl.viewport(0, 0, sw, sh);
+        let u = &self.sueno[1].u; gl.use_program(Some(self.sueno[1].p));
+        gl.active_texture(glow::TEXTURE1); gl.bind_texture(glow::TEXTURE_2D, Some(self.hist[0].tex));
+        gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(self.escena.tex));
+        gl.uniform_1_i32(u["src"].as_ref(), 0); gl.uniform_1_i32(u["brillo"].as_ref(), 1);
+        gl.uniform_2_f32(u["res"].as_ref(), self.w as f32, self.h as f32); gl.uniform_1_f32(u["t"].as_ref(), t % 1000.0);
+        self.cuadrado(gl);
+        gl.bind_texture(glow::TEXTURE_2D, Some(self.escena.tex));
+        for k in [glow::TEXTURE_MIN_FILTER, glow::TEXTURE_MAG_FILTER] { gl.tex_parameter_i32(glow::TEXTURE_2D, k, glow::NEAREST as i32); }
+        gl.depth_mask(true); gl.enable(glow::DEPTH_TEST);
+    }
+
     /// el estilo PS1: del búfer de 240 líneas a la pantalla, sin suavizar y en 15 bits con tramado
     pub unsafe fn aplicar_ps1(&mut self, gl: &glow::Context, salida: Option<glow::Framebuffer>, sw: i32, sh: i32) {
         gl.disable(glow::DEPTH_TEST); gl.disable(glow::BLEND); gl.disable(glow::CULL_FACE); gl.depth_mask(false);
@@ -169,17 +215,26 @@ pub unsafe fn dibujar_todo(m: &mut Motor, f: &mut Filtro, j: &Juego, salida: Opt
     let ps1 = j.estilo == Estilo::Ps1;
     if f.px != Some(ps1) { m.texturas_pixel(ps1); f.px = Some(ps1); }
     match j.estilo {
-        Estilo::Hd => { m.ps1 = [0.0; 4]; m.poner_cuadro(j.cuadro(wf, hf)); m.dibujar(salida, sw, sh); }
+        Estilo::Hd => { m.ps1 = [0.0; 4]; m.poner_cuadro(j.cuadro(wf, hf)); m.dibujar(salida, sw, sh); let (t, v) = j.mano(wf, hf); m.ui(salida, sw, sh, t, &v); }
+        Estilo::Sueno => {
+            let (w, h) = f.preparar(&m.gl, sw, sh, LINEAS_SUENO);
+            m.ps1 = [0.0; 4];
+            m.poner_cuadro(j.cuadro(w as f32, h as f32)); m.dibujar(Some(f.escena.fb), w, h);
+            { let (t, v) = j.mano(w as f32, h as f32); m.ui(Some(f.escena.fb), w, h, t, &v); }
+            f.aplicar_sueno(&m.gl, salida, sw, sh, j.t);
+        }
         Estilo::Ps1 => {
             let (w, h) = f.preparar(&m.gl, sw, sh, LINEAS_PS1);
             m.ps1 = [1.0, w as f32 * 0.5, h as f32 * 0.5, 60.0];
             m.poner_cuadro(j.cuadro(w as f32, h as f32)); m.dibujar(Some(f.escena.fb), w, h);
+            { let (t, v) = j.mano(w as f32, h as f32); m.ui(Some(f.escena.fb), w, h, t, &v); }
             f.aplicar_ps1(&m.gl, salida, sw, sh);
         }
         Estilo::Vhs => {
             let (w, h) = f.preparar(&m.gl, sw, sh, LINEAS);
             m.ps1 = [0.0; 4]; f.activo = true;
             m.poner_cuadro(j.cuadro(w as f32, h as f32)); m.dibujar(Some(f.escena.fb), w, h);
+            { let (t, v) = j.mano(w as f32, h as f32); m.ui(Some(f.escena.fb), w, h, t, &v); }
             f.aplicar(&m.gl, salida, sw, sh, j.t);
         }
     }

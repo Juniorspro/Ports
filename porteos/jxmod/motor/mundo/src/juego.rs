@@ -42,11 +42,11 @@ const PASTO_Q: f32 = 40.0;
 const PASTO_M: f32 = 5.0;
 
 macro_rules! activo { ($n:literal) => { ($n, include_bytes!(concat!("../activos/", $n, ".png")) as &[u8]) } }
-static ACTIVOS: [(&str, &[u8]); 41] = [
+static ACTIVOS: [(&str, &[u8]); 44] = [
     activo!("piso"), activo!("vidrio_adentro"), activo!("vidrio_afuera"), activo!("costilla"), activo!("pasto"), activo!("sombra_cama"), activo!("hud"),
     activo!("acolchado"), activo!("almohada"), activo!("colchon"), activo!("base_cama"), activo!("alfombra"), activo!("plastico"), activo!("gris"),
     activo!("robot_cuerpo"), activo!("robot_cara"), activo!("brillo"), activo!("orbe"), activo!("sombra_redonda"), activo!("tele_fondo"), activo!("tele_cartel"), activo!("cabecera"), activo!("manta"),
-    activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"), activo!("mano_quieta"), activo!("mano_media"), activo!("mano_puno"), activo!("mano_saluda"), activo!("mano_toca"),
+    activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"), activo!("mano_0"), activo!("mano_1"), activo!("mano_2"), activo!("mano_3"), activo!("mano_4"), activo!("mano_5"), activo!("mano_6"), activo!("mano_toca"),
     ("c0", include_bytes!("../activos/cielo_0.png")), ("c1", include_bytes!("../activos/cielo_1.png")), ("c2", include_bytes!("../activos/cielo_2.png")),
     ("c3", include_bytes!("../activos/cielo_3.png")), ("c4", include_bytes!("../activos/cielo_4.png")), ("c5", include_bytes!("../activos/cielo_5.png")),
 ];
@@ -180,11 +180,11 @@ fn celda(c: &mut Constructor, u0: f32, u1: f32, s0: f32, s1: f32, prof: u32) {
 /// el estilo de la imagen: PS1 (240 líneas, vértices que tiemblan, textura afín, 15 bits con tramado), HD (directo,
 /// a resolución completa) o VHS (el filtro dreamcore de Mundo Viejo). Se cambia tocando el contador de FPS
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Estilo { Ps1, Hd, Vhs }
+pub enum Estilo { Sueno, Ps1, Hd, Vhs }
 impl Estilo {
-    pub fn siguiente(self) -> Estilo { match self { Estilo::Ps1 => Estilo::Hd, Estilo::Hd => Estilo::Vhs, Estilo::Vhs => Estilo::Ps1 } }
-    pub fn nombre(self) -> &'static str { match self { Estilo::Ps1 => "PS1", Estilo::Hd => "HD", Estilo::Vhs => "VHS" } }
-    pub fn de(n: &str) -> Estilo { match n.to_ascii_lowercase().as_str() { "hd" => Estilo::Hd, "vhs" => Estilo::Vhs, _ => Estilo::Ps1 } }
+    pub fn siguiente(self) -> Estilo { match self { Estilo::Sueno => Estilo::Ps1, Estilo::Ps1 => Estilo::Hd, Estilo::Hd => Estilo::Vhs, Estilo::Vhs => Estilo::Sueno } }
+    pub fn nombre(self) -> &'static str { match self { Estilo::Sueno => "SUENO", Estilo::Ps1 => "PS1", Estilo::Hd => "HD", Estilo::Vhs => "VHS" } }
+    pub fn de(n: &str) -> Estilo { match n.to_ascii_lowercase().as_str() { "hd" => Estilo::Hd, "vhs" => Estilo::Vhs, "ps1" => Estilo::Ps1, _ => Estilo::Sueno } }
 }
 
 pub struct Juego {
@@ -203,7 +203,7 @@ pub struct Juego {
     pub estilo: Estilo,
     /// la mano en primera persona (imágenes: quieta, saluda, toca), la velocidad y el giro suavizados que la mueven y
     /// cuánto le queda al toque
-    mano: [i64; 5], vel: f32, giro_v: f32, toque: f32,
+    mano: [i64; 8], vel: f32, giro_v: f32, toque: f32,
 }
 
 impl Juego {
@@ -220,7 +220,7 @@ impl Juego {
             a.texs.push(Tex { id, n: n.to_string(), w: tw, h: th, a: 1, o });
         }
         a.arbusto = Constructor::leer_jxm1(MALLAS[4].1);
-        let mano = [a.tex("mano_quieta"), a.tex("mano_media"), a.tex("mano_puno"), a.tex("mano_saluda"), a.tex("mano_toca")];
+        let mano = [0, 1, 2, 3, 4, 5, 6].map(|k| a.tex(&format!("mano_{k}"))); let mano = [mano[0], mano[1], mano[2], mano[3], mano[4], mano[5], mano[6], a.tex("mano_toca")];
         let mut fijos: Vec<ItemDin> = vec![];
 
         // el suelo: blanco sólo adentro del domo y pasto afuera. Anillos hasta 30 m, un aro cosido a un cuadrado de 80 m y
@@ -334,7 +334,7 @@ impl Juego {
         let cielo = Cielo { top: [0.30, 0.55, 0.85], mid: HORIZONTE, bot: [0.93, 0.95, 0.97], exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 1, caras: Some(Caras { l: lado, o: caras }) };
         let cab = Cabecera { mapa: "domo".into(), w: 0, h: 0, cam: None, luz: None, mallas: a.mallas, mats: a.mats, texs: a.texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
         let j = Juego { x: 0.4, y: -4.6, yaw: 92.0, pitch: -4.0, t: 0.0, paso: 0.0, dedos: vec![], teclas: [0.0; 2], giro: [0.0; 2],
-            fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, mano, vel: 0.0, giro_v: 0.0, toque: 0.0, interior, campo, med: Medidor::default(), placa: String::new(), estilo: Estilo::Ps1 };
+            fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, mano, vel: 0.0, giro_v: 0.0, toque: 0.0, interior, campo, med: Medidor::default(), placa: String::new(), estilo: Estilo::Sueno };
         (j, Escena { c: cab, datos: a.datos })
     }
 
@@ -431,9 +431,11 @@ impl Juego {
         let mut pr = [0.0; 16]; pr[0] = t / asp; pr[5] = t; pr[10] = (f + n) / (n - f); pr[11] = -1.0; pr[14] = 2.0 * f * n / (n - f);
         let vp = mat::mul(&pr, &vista);
         // (principal cálida y relleno frío en relación ~3:1; adentro el vidrio filtra un poco el sol)
-        let k_sol = if self.adentro() { 0.78 } else { 1.0 };
-        let luz = Luz { sol: norm(SOL), sol_c: lin3([1.0, 0.93, 0.82]).map(|x| x * 2.05 * k_sol), amb_s: lin3([0.58, 0.74, 1.0]).map(|x| x * 0.95),
-            amb_g: lin3([0.86, 0.84, 0.78]).map(|x| x * 0.7), nie: Niebla { c: niebla_para(HORIZONTE, EXPO), a: 60.0, b: 600.0, m: 1.0, s: [0.0; 3] }, expo: EXPO };
+        // (Sueño: luz más blanda y niebla espesa, como Lucid Blocks)
+        let sueno = self.estilo == Estilo::Sueno;
+        let k_sol = if self.adentro() { 0.78 } else { 1.0 } * if sueno { 0.72 } else { 1.0 };
+        let luz = Luz { sol: norm(SOL), sol_c: lin3([1.0, 0.93, 0.82]).map(|x| x * 2.05 * k_sol), amb_s: lin3([0.58, 0.74, 1.0]).map(|x| x * if sueno { 1.15 } else { 0.95 }),
+            amb_g: lin3([0.86, 0.84, 0.78]).map(|x| x * 0.7), nie: Niebla { c: niebla_para(HORIZONTE, EXPO).map(|x| x * if sueno { 0.82 } else { 1.0 }), a: if sueno { 6.0 } else { 60.0 }, b: if sueno { 75.0 } else { 600.0 }, m: 1.0, s: [0.0; 3] }, expo: EXPO * if sueno { 0.8 } else { 1.0 } };
         let mut items = self.fijos.clone();
         if !self.solo_afuera {
             items.extend(self.adentro.iter().cloned());
@@ -476,38 +478,36 @@ impl Juego {
             hud::texto_sombra(&mut v, ancho * 0.78 - hud::ancho(tt, s) / 2.0, alto * 0.74 + r + 10.0 * k, tt, [1.0, 1.0, 1.0, 0.8], s);
             hud::anillo(&mut v, ancho * 0.78, alto * 0.74, r * 0.55, 2.0 * k, [1.0, 1.0, 1.0, 0.3]);
         }
-        let mut mano = vec![]; let tex = self.mano_hud(ancho, alto, &mut mano);
-        vec![(tex, mano), (TEX_HUD, v)]
+        vec![(TEX_HUD, v)]
     }
 
-    /// la mano en primera persona (2.5D): abajo a la derecha, con el balanceo en U al caminar (como Quake: amplitud por la
-    /// velocidad, de costado a la mitad de frecuencia que arriba-abajo), la inercia al girar, la respiración quieta, el
-    /// saludo si mirás al robot de cerca y el empujoncito del índice al tocar
-    fn mano_hud(&self, ancho: f32, alto: f32, v: &mut Vec<f32>) -> i64 {
-        let s = alto * 0.62; let f = self.paso;
+    /// la mano en primera persona (2.5D, fotos de una mano real): un loop de 12 cuadros que se cierra y se abre (7 poses:
+    /// la vuelta usa las mismas al revés), con pausas en los extremos —entrada y salida suaves—, un vaivén lento, el
+    /// balanceo en U al caminar (como Quake: amplitud por la velocidad), la inercia al girar y, al tocar, la mano que
+    /// agarra con un empujoncito. Se dibuja dentro de la escena (antes del filtro): toma la misma niebla, brillo y grano
+    pub fn mano(&self, ancho: f32, alto: f32) -> (i64, Vec<f32>) {
+        // los 12 cuadros y cuánto dura cada uno (s): abierta un rato, se cierra rápido, aprieta, se abre
+        const SEC: [(usize, f32); 12] = [(0, 0.7), (1, 0.09), (2, 0.08), (3, 0.07), (4, 0.07), (5, 0.08), (6, 0.42), (5, 0.08), (4, 0.07), (3, 0.07), (2, 0.08), (1, 0.1)];
+        let total: f32 = SEC.iter().map(|x| x.1).sum();
+        let mut u = (self.t * 0.8) % total; let mut cuadro = 0;
+        for &(c, d) in SEC.iter() { if u < d { cuadro = c; break; } u -= d; }
+        let s = alto * 0.84; let f = self.paso;
         let a = (self.vel / 4.0).min(1.3) * 0.035 * alto;
-        let mut bx = a * f.sin() * 0.7 + (-self.giro_v * 0.0007 * alto).clamp(-0.07 * alto, 0.07 * alto);
-        let mut by = a * f.cos().abs() + 0.008 * alto * (self.t * 1.7).sin();
-        let (rx, ry) = (crate::decor::ROBOT.0 - self.x, crate::decor::ROBOT.1 - self.y); let d = (rx * rx + ry * ry).sqrt();
-        let mira = (ry.atan2(rx) - self.yaw.to_radians()).sin().abs() < 0.55 && (ry.atan2(rx) - self.yaw.to_radians()).cos() > 0.0;
-        // quieta: cada tanto aprieta la mano (cada 5 a 8 s): se abre un poquito antes (anticipación), media, puño apretado
-        // que se hunde y se achica (tensión), media y vuelve con un rebotito
-        let n = (self.t / 6.5).floor(); let ciclo = 6.5 + ((n * 12.9898).sin() * 43758.55).fract().abs() * 1.5 - 0.75;
-        let u = (self.t % 6.5) - (6.5 - ciclo).max(0.0) * 0.0;
-        let (apr, k_ap, dy_ap) = match u { x if x < 0.07 => (0, 1.02, -0.004), x if x < 0.13 => (1, 1.0, 0.0), x if x < 0.62 => (2, 0.965, 0.014),
-            x if x < 0.69 => (1, 1.0, 0.0), x if x < 0.8 => (0, 1.015, -0.003), _ => (0, 1.0, 0.0) };
-        let (pose, mut giro, mut esc) = if self.toque > 0.0 { (4, 0.0, 1.0 + 0.05 * self.toque / 0.35) }
-            else if d < 3.4 && mira { (3, 7.0 * (self.t * 9.0).sin(), 1.0) } else { (apr, 0.0, k_ap) };
-        if pose <= 2 { by += dy_ap * alto; }
-        if pose == 4 { let k = self.toque / 0.35; bx -= k * 0.05 * alto; by -= k * 0.06 * alto; }
-        if pose == 3 { by -= 0.05 * alto; giro -= 6.0; esc *= 1.02; }
+        // (vaivén lento: dos senos de períodos distintos, que no se repita igual)
+        let vx = (self.t * 0.9).sin() * 0.012 * alto + (self.t * 0.37).sin() * 0.008 * alto;
+        let vy = (self.t * 1.3).sin() * 0.008 * alto;
+        let mut bx = a * f.sin() * 0.7 + (-self.giro_v * 0.0007 * alto).clamp(-0.07 * alto, 0.07 * alto) + vx;
+        let mut by = a * f.cos().abs() + vy;
+        let mut giro = 2.2 * (self.t * 0.9 + 0.6).sin();
+        let mut tex = self.mano[cuadro]; let mut esc = 1.0 + 0.012 * (cuadro as f32 / 6.0);
+        if self.toque > 0.0 { let k = self.toque / 0.35; tex = self.mano[7]; bx -= k * 0.05 * alto; by -= k * 0.06 * alto; esc = 1.0 + 0.04 * k; giro = 0.0; }
         // (la imagen gira alrededor de su esquina de abajo a la derecha, que queda un poco fuera de la pantalla)
         let (px, py) = (ancho + 0.04 * s + bx, alto + 0.1 * s + by); let s = s * esc;
-        let (sn, cs) = giro.to_radians().sin_cos();
+        let (sn, cs) = giro.to_radians().sin_cos(); let mut v = Vec::with_capacity(48);
         let q = |u: f32, w: f32| { let (dx, dy) = ((u - 1.0) * s, (w - 1.0) * s); [px + dx * cs - dy * sn, py + dx * sn + dy * cs] };
         for &(u, w) in &[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-            let p = q(u, w); v.extend_from_slice(&[p[0], p[1], u, w, 1.0, 1.0, 1.0, 1.0]);
+            let p = q(u, w); v.extend_from_slice(&[p[0], p[1], u, w, 0.97, 0.95, 0.97, 1.0]);
         }
-        self.mano[pose]
+        (tex, v)
     }
 }

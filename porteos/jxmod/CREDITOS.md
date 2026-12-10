@@ -276,3 +276,4 @@ Los mapas (`RB_Flatgrass`, `RB_Construct`) son los de la sección de Garry's Mod
 
 - Cielo del Domo Aero (motor/mundo/activos/cielo_0..5.png y el vidrio de adentro, que lo lleva desenfocado): de una foto de cielo con nubes que pasó el dueño, pasada a panorama de 360° con `motor/mundo/herramientas/aero.py` (la foto original no se sube).
 - Fuente de la tele del Domo Aero (`NO SIGNAL`): Inter Display (Rasmus Andersson, licencia SIL OFL), del sistema; el texto va pintado en `motor/mundo/activos/tele.png`.
+- La mano en primera persona del Domo Aero (`motor/mundo/activos/mano_*.png`): fotos generadas con IA (gpt-image-2 en Rezona Lab) — una mano abierta, una que agarra una bolita y 6 cuadros intermedios encadenados (cada uno editando el anterior) hasta el puño; recortadas y alineadas con `motor/mundo/herramientas/manos_foto.py`.
