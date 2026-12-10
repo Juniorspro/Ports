@@ -1,1 +1,5 @@
 target/
+
+# Tom acostado (sale de la foto personal del dueño: no va al repo público hasta que lo autorice; se arma con
+# mundo/herramientas/tom_cama.py <foto> mundo/activos)
+mundo/activos/tom_cama.png
