@@ -4,10 +4,14 @@
 //! y matas procedurales, de lejos en carteles que miran al jugador. Se aparece adentro.
 //! El vidrio tiene dos caras: desde adentro es esmerilado (lo de afuera ya viene desenfocado en su textura) y desde
 //! afuera es casi transparente; el juego elige cuál según dónde está el jugador.
+//! La historia (Fase): la cinemática de despertarse (Tom acostado en la cama, visto de costado; después en primera
+//! persona abre los ojos y se levanta), «Ir afuera», el botón de los pulmones para respirar, la charla con Dippy (el
+//! robot que flota a tu lado) y «Encuéntrate», con Dippy siguiéndote.
 //! Coordenadas: el plano del mapa es (x, y) con y = -z del motor (Y arriba). El juego no sabe de Android: la app
 //! (app.rs) y las pruebas (examples/foto.rs) le pasan los dedos y el tiempo, y le piden el cuadro y el HUD.
 use crate::hud::{self, Col, TEX_HUD, TEX_LETRAS};
-use crate::malla::{add, norm, rot_y, Constructor, V3};
+use crate::decor::Cara;
+use crate::malla::{add, cruz, esc, norm, rot_y, Constructor, V3};
 use jxmotor::escena::*;
 use jxmotor::mat;
 use std::collections::HashMap;
@@ -20,7 +24,7 @@ fn lin(c: f32) -> f32 { if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.05
 fn lin3(c: [f32; 3]) -> [f32; 3] { c.map(lin) }
 
 const FOV: f32 = 66.0;
-const EXPO: f32 = 0.6;
+const EXPO: f32 = 0.56;
 /// el domo: radio, la pared recta de abajo y el largo de la base a la punta por la superficie (igual que aero.py)
 pub const R: f32 = 10.0;
 pub const FALDA: f32 = 0.8;
@@ -42,15 +46,13 @@ const PASTO_Q: f32 = 40.0;
 const PASTO_M: f32 = 5.0;
 
 macro_rules! activo { ($n:literal) => { ($n, include_bytes!(concat!("../activos/", $n, ".png")) as &[u8]) } }
-static ACTIVOS: [(&str, &[u8]); 51] = [
+static ACTIVOS: [(&str, &[u8]); 45] = [
     activo!("piso"), activo!("vidrio_adentro"), activo!("vidrio_afuera"), activo!("costilla"), activo!("pasto"), activo!("sombra_cama"), activo!("hud"),
     activo!("acolchado"), activo!("almohada"), activo!("colchon"), activo!("base_cama"), activo!("alfombra"), activo!("plastico"), activo!("gris"),
     activo!("robot_cuerpo"), activo!("robot_cara"), activo!("brillo"), activo!("orbe"), activo!("sombra_redonda"), activo!("tele_fondo"), activo!("tele_cartel"), activo!("cabecera"), activo!("manta"),
-    activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"), activo!("mano_0"), activo!("mano_1"), activo!("mano_2"), activo!("mano_3"), activo!("mano_4"), activo!("mano_5"), activo!("mano_6"), activo!("letras"),
-    ("px:mano_ps1_0", include_bytes!("../activos/mano_ps1_0.png")), ("px:mano_ps1_1", include_bytes!("../activos/mano_ps1_1.png")), ("px:mano_ps1_2", include_bytes!("../activos/mano_ps1_2.png")),
-    ("px:mano_ps1_3", include_bytes!("../activos/mano_ps1_3.png")), ("px:mano_ps1_4", include_bytes!("../activos/mano_ps1_4.png")), ("px:mano_ps1_5", include_bytes!("../activos/mano_ps1_5.png")), ("px:mano_ps1_6", include_bytes!("../activos/mano_ps1_6.png")),
-    ("c0", include_bytes!("../activos/cielo_0.png")), ("c1", include_bytes!("../activos/cielo_1.png")), ("c2", include_bytes!("../activos/cielo_2.png")),
-    ("c3", include_bytes!("../activos/cielo_3.png")), ("c4", include_bytes!("../activos/cielo_4.png")), ("c5", include_bytes!("../activos/cielo_5.png")),
+    activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"),
+    activo!("mano_0"), activo!("mano_1"), activo!("mano_2"), activo!("mano_3"), activo!("mano_4"), activo!("mano_5"), activo!("mano_6"), activo!("letras"),
+    activo!("cielo_domo"), activo!("negro"), activo!("tom_cama_0"), activo!("tom_cama_1"), activo!("tom_cama_2"), activo!("pulmones_0"), activo!("pulmones_1"),
 ];
 /// las plantas procedurales (herramientas/deco.py) y la medida de sus imágenes de lejos
 static MALLAS: [(&str, &[u8]); 5] = [
@@ -179,76 +181,131 @@ fn celda(c: &mut Constructor, u0: f32, u1: f32, s0: f32, s1: f32, prof: u32) {
     c.i.extend_from_slice(&[k, k + 1, k + 2, k, k + 2, k + 3]);
 }
 
-/// el estilo de la imagen: PS1 (240 líneas, vértices que tiemblan, textura afín, 15 bits con tramado), HD (directo,
-/// a resolución completa) o VHS (el filtro dreamcore de Mundo Viejo). Se cambia tocando el contador de FPS
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Estilo { Sueno, Ps1, Hd, Vhs }
-impl Estilo {
-    pub fn siguiente(self) -> Estilo { match self { Estilo::Sueno => Estilo::Ps1, Estilo::Ps1 => Estilo::Hd, Estilo::Hd => Estilo::Vhs, Estilo::Vhs => Estilo::Sueno } }
-    pub fn nombre(self) -> &'static str { match self { Estilo::Sueno => "SUENO", Estilo::Ps1 => "PS1", Estilo::Hd => "HD", Estilo::Vhs => "VHS" } }
-    pub fn de(n: &str) -> Estilo { match n.to_ascii_lowercase().as_str() { "hd" => Estilo::Hd, "vhs" => Estilo::Vhs, "ps1" => Estilo::Ps1, _ => Estilo::Sueno } }
-}
+/// en qué parte de la historia está: la cinemática de despertarse, «Ir afuera», el botón de respirar, la charla con Dippy
+/// y el juego libre («Encuéntrate», Dippy te sigue)
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum Fase { Cine, Afuera, Pulmones, Charla, Libre }
 
 pub struct Juego {
     pub x: f32, pub y: f32, pub yaw: f32, pub pitch: f32,
+    /// la cámara ladeada (grados: 90 = acostado de costado, la cabeza hacia la derecha de la pantalla)
+    pub roll: f32,
     pub t: f32, paso: f32, dedos: Vec<Dedo>,
     /// mover y mirar desde un teclado o un mando (las pruebas): [costado, adelante] y grados por segundo
     pub teclas: [f32; 2], pub giro: [f32; 2],
     fijos: Vec<ItemDin>, adentro: Vec<ItemDin>, gajos: Vec<ItemDin>, vidrio: [i64; 2],
     /// sólo lo de afuera (sin el domo ni lo de adentro): para sacar la vista que se hornea en el vidrio esmerilado
     pub solo_afuera: bool,
-    /// el campo visual vertical (grados) y si la imagen es cuadrada (para sacar las vistas de 360 grados)
+    /// el campo visual vertical (grados)
     pub fov: f32,
     interior: crate::decor::Interior, campo: crate::campo::Campo,
     pub med: Medidor, pub placa: String,
-    /// el estilo de la imagen (se cambia tocando el contador de FPS)
-    pub estilo: Estilo,
-    /// la mano en primera persona (imágenes: quieta, saluda, toca), la velocidad y el giro suavizados que la mueven y
-    /// (la mano PS1: 128 px tramados)
-    mano: [i64; 7], mano_ps1: [i64; 7], vel: f32, giro_v: f32,
-    /// el objetivo de arriba a la derecha: cuándo apareció y cuándo se cumplió
-    objetivo: Option<(f32, Option<f32>)>,
-    /// la cinemática del principio (despertarse en la cama): cuánto va (None: terminada) y la altura del ojo
-    pub cine: Option<f32>, alto_ojo: f32,
+    /// la mano en primera persona (7 imágenes) y el botón de los pulmones (quieto y con aura); la velocidad y el giro
+    /// suavizados que mueven la mano
+    mano: [i64; 7], pulmones: [i64; 2], vel: f32, giro_v: f32,
+    /// el objetivo de arriba a la derecha: cuándo apareció, cuándo se cumplió y qué dice
+    objetivo: Option<(f32, Option<f32>, &'static str)>,
+    alto_ojo: f32,
+    /// la pantalla (para el botón) y la fase de la historia con el tiempo que lleva; el brillo extra (al respirar)
+    pant: (f32, f32), pub fase: Fase, pub fase_t: f32, brillo: f32,
+    /// la charla: la línea del guion, cuánto lleva y si ya se mostró entera; dónde empezó (x, y, yaw)
+    pub linea: usize, linea_t: f32, linea_toda: bool, ancla: (f32, f32, f32),
+    /// Dippy: dónde flota (plano x, y, alto), hacia dónde mira, la cabeza ladeada y su cara (desde cuándo)
+    dippy: [f32; 3], dippy_yaw: f32, dippy_incl: f32, cara: (Cara, f32),
 }
 
-/// la cinemática del principio: acostado en la cama mirando el techo del domo con los ojos cerrados; los abre (un primer
-/// intento, se cierran, se abren del todo), se sienta, gira hacia el cuarto y se para al lado de la cama. Cuadros clave:
-/// tiempo, x, y, alto del ojo, yaw, pitch (entre clave y clave, curva suave)
-const CINE: [(f32, f32, f32, f32, f32, f32); 7] = [(0.0, 0.0, 8.35, 1.18, -90.0, 82.0), (3.4, 0.0, 8.35, 1.18, -90.0, 80.0), (4.6, 0.06, 8.3, 1.2, -97.0, 71.0),
-    (6.4, 0.0, 7.8, 1.42, -90.0, 8.0), (7.4, 0.25, 7.55, 1.44, -84.0, -4.0), (8.3, 0.95, 7.1, 1.46, -62.0, -6.0), (9.4, 1.95, 6.3, 1.7, -82.0, 0.0)];
-pub const CINE_FIN: f32 = 9.6;
-fn cine_pose(t: f32) -> (f32, f32, f32, f32, f32) {
-    let k = CINE.iter().rposition(|c| c.0 <= t).unwrap_or(0);
-    if k + 1 >= CINE.len() { let c = CINE[CINE.len() - 1]; return (c.1, c.2, c.3, c.4, c.5); }
-    let (a, b) = (CINE[k], CINE[k + 1]); let u = ((t - a.0) / (b.0 - a.0)).clamp(0.0, 1.0); let u = u * u * (3.0 - 2.0 * u);
-    let m = |p: f32, q: f32| p + (q - p) * u;
-    (m(a.1, b.1), m(a.2, b.2), m(a.3, b.3), m(a.4, b.4), m(a.5, b.5))
+/// quién habla en la charla
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Quien { Narra, Nadie, Tom, Dippy, Accion }
+/// el guion de la charla: quién, qué dice, la cara de Dippy y cuánto ladea la cabeza (grados)
+const GUION: [(Quien, &str, Cara, f32); 18] = [
+    (Quien::Narra, "Vuelves a respirar. Qué rico se siente… parece un sueño.", Cara::Abierta, 0.0),
+    (Quien::Nadie, "¿Está fresco, cierto?", Cara::Feliz, 0.0),
+    (Quien::Tom, "Sí, por supuesto… espera.", Cara::Feliz, 0.0),
+    (Quien::Dippy, "Jeje.", Cara::Risa, 6.0),
+    (Quien::Accion, "", Cara::Sorprendida, 22.0),
+    (Quien::Dippy, "Oye, ¿te sucede algo?", Cara::Confundida, 22.0),
+    (Quien::Tom, "¿Qué eres?", Cara::Neutral, 8.0),
+    (Quien::Dippy, "Pues un robot, ¿qué más? Soy Dippy, un robot hecho especialmente para ti, Tom.", Cara::Feliz, 0.0),
+    (Quien::Tom, "¿Para mí? ¿Por qué? Ahora que lo pienso… ¿qué es este lugar? ¿Cómo llegué yo aquí…?", Cara::Piensa, -10.0),
+    (Quien::Dippy, "Aquí perteneces, broski.", Cara::Feliz, 8.0),
+    (Quien::Tom, "¿Qué? ¡No! Yo… yo pertenezco… mmm… ¿dónde pertenezco? ¿Quién soy?", Cara::Sorprendida, 0.0),
+    (Quien::Dippy, "Ay no, crisis existencial.", Cara::Confundida, 16.0),
+    (Quien::Tom, "¿Qué soy…? Dippy…", Cara::Neutral, 6.0),
+    (Quien::Dippy, "Pues un humano, vivito y coleando.", Cara::Risa, 0.0),
+    (Quien::Tom, "¿Tú sabes cómo llegué aquí?", Cara::Neutral, 0.0),
+    (Quien::Dippy, "No, me acabo de prender y en mis .md decía que… solamente me programaron para ti y nada más.", Cara::Piensa, -8.0),
+    (Quien::Tom, "¿Y qué hacemos?", Cara::Abierta, 0.0),
+    (Quien::Dippy, "Ni idea, hermano, yo solamente existo. Puedes fijarte qué hay ahí adentro de ese domo extraño en medio de la nada: de ahí aparecimos, jeje.", Cara::Feliz, 0.0),
+];
+/// cuántas letras de `s` se ven a los `t` segundos (máquina de escribir: 40 letras por segundo, pausas en la puntuación)
+fn visibles(s: &str, t: f32) -> usize {
+    let mut acc = 0.0; let mut n = 0;
+    for ch in s.chars() {
+        if acc > t { break; }
+        n += 1; acc += match ch { '.' | '?' | '!' | '…' => 0.24, ',' | ':' => 0.1, _ => 0.025 };
+    }
+    n
 }
-/// los párpados (1: cerrados): cerrados al principio, un primer intento a medias, se cierran, se abren del todo, un parpadeo
+/// el respiro al tocar los pulmones (0 → 1 al llenar, vuelve un poco al soltar), según el tiempo de la charla
+fn respiro(t: f32) -> f32 { tramo(t, 0.0, 2.6) - 0.7 * tramo(t, 3.6, 5.6) }
+
+/// la cinemática del principio. Toma 1 (tercera persona, 0..CINE_1): aparece de a poco; la cámara va hacia la derecha
+/// de lado frente a la cama y descubre a Tom acostado de costado (la lámina 2.5D respira); se queda en él, se acerca un
+/// poco y Tom abre los ojos; fundido a negro. Toma 2 (primera persona, acostado de costado: la cámara ladeada 90°): abre
+/// los ojos borrosos (un intento, se cierran, se abren), se aclara, parpadea, se sienta y se para
+pub const CINE_FIN: f32 = 16.4;
+const CINE_1: f32 = 8.0;
+fn suave(u: f32) -> f32 { let u = u.clamp(0.0, 1.0); u * u * (3.0 - 2.0 * u) }
+fn tramo(t: f32, a: f32, b: f32) -> f32 { suave((t - a) / (b - a)) }
+/// la cámara: x, y, alto, yaw, pitch, roll
+fn cine_camara(t: f32) -> (f32, f32, f32, f32, f32, f32) {
+    if t < CINE_1 {
+        let u = tramo(t, 0.2, 5.6); let v = tramo(t, 5.4, 7.9);
+        return (-4.3 + 3.4 * u, 5.2 + 0.5 * v, 1.32 - 0.05 * v, 99.0 - 9.0 * u, -11.0 + 1.0 * v, 0.0);
+    }
+    let t2 = t - CINE_1;
+    let (e1, e2, e3) = ([-1.1f32, 6.85, 1.2], [-0.8f32, 6.05, 1.5], [-0.6f32, 5.3, 1.7]);
+    let a = tramo(t2, 5.0, 6.8); let b = tramo(t2, 6.8, 8.4);
+    let m = |i: usize| e1[i] + (e2[i] - e1[i]) * a + (e3[i] - e2[i]) * b;
+    let resp = 0.008 * (t2 * 1.9).sin() * (1.0 - a);
+    (m(0), m(1), m(2) + resp, -90.0 - 10.0 * a + 18.0 * b, 2.0 - 16.0 * a + 13.0 * b, 90.0 * (1.0 - suave(a * 1.15)))
+}
+/// qué cuadro de Tom acostado (dormido, inspira, ojos abiertos) en la toma 1
+fn cine_tom(t: f32) -> Option<usize> {
+    if t >= CINE_1 { None } else if t > 6.4 { Some(2) } else { Some(if t % 3.4 < 1.4 { 1 } else { 0 }) }
+}
+/// el negro encima de todo (aparece, el fundido entre tomas)
+fn cine_negro(t: f32) -> f32 {
+    if t < CINE_1 { (1.0 - tramo(t, 0.0, 1.8)).max(tramo(t, 7.15, 7.95)) } else { 1.0 - tramo(t - CINE_1, 0.3, 0.9) }
+}
+/// los párpados (1: cerrados) en la toma 2: un primer intento a medias, se cierran, se abren del todo, un parpadeo
 fn parpado(t: f32) -> f32 {
-    let e = |a: f32, b: f32| { let u = ((t - a) / (b - a)).clamp(0.0, 1.0); u * u * (3.0 - 2.0 * u) };
-    let mut k = 1.0 - 0.55 * e(1.6, 2.3);
-    k += 0.55 * e(2.4, 2.65); k -= e(2.9, 3.7);
-    k += e(5.3, 5.42) - e(5.45, 5.65);
+    if t < CINE_1 { return 0.0; }
+    let t = t - CINE_1;
+    let k = 1.0 - 0.55 * tramo(t, 1.0, 1.6) + 0.55 * tramo(t, 1.85, 2.2) - tramo(t, 2.6, 3.5) + tramo(t, 4.4, 4.5) - tramo(t, 4.52, 4.72);
     k.clamp(0.0, 1.0)
+}
+/// lo borroso de los ojos recién abiertos
+fn cine_borroso(t: f32) -> f32 {
+    if t < CINE_1 { return 0.0; }
+    let t = t - CINE_1; (1.0 - 0.45 * tramo(t, 2.6, 3.6) - 0.55 * tramo(t, 3.6, 5.4)).max(0.0)
 }
 
 impl Juego {
     /// arma el mundo: el juego y la escena para `Motor::cargar`
     pub fn nuevo() -> (Juego, Escena) {
         let mut a = Armado { datos: vec![], texs: vec![], mallas: vec![], mats: vec![], esf: HashMap::new(), ni: HashMap::new(), sig_m: 0, sig_t: 0, juntos: vec![], arbusto: Constructor::nuevo() };
-        let mut caras = vec![]; let mut lado = 0; let mut sig = 0;
+        let mut sig = 0;
         for (n, b) in ACTIVOS.iter() {
             let (tw, th, px) = crate::png_rgba(b);
             while a.datos.len() % 4 != 0 { a.datos.push(0); }
             let o = a.datos.len(); a.datos.extend_from_slice(&px);
-            if n.starts_with('c') && n.len() == 2 { caras.push(o); lado = tw; continue; }
             sig += 1; let id = if *n == "hud" { TEX_HUD } else if *n == "letras" { TEX_LETRAS } else { sig };
             a.texs.push(Tex { id, n: n.to_string(), w: tw, h: th, a: 1, o });
         }
         a.arbusto = Constructor::leer_jxm1(MALLAS[4].1);
-        let mano = [0, 1, 2, 3, 4, 5, 6].map(|k| a.tex(&format!("mano_{k}"))); let mano_ps1 = [0, 1, 2, 3, 4, 5, 6].map(|k| a.tex(&format!("px:mano_ps1_{k}")));
+        let mano = [0, 1, 2, 3, 4, 5, 6].map(|k| a.tex(&format!("mano_{k}"))); let pulmones = [a.tex("pulmones_0"), a.tex("pulmones_1")];
         let mut fijos: Vec<ItemDin> = vec![];
 
         // el suelo: blanco sólo adentro del domo y pasto afuera. Anillos hasta 30 m, un aro cosido a un cuadrado de 80 m y
@@ -285,19 +342,18 @@ impl Juego {
             let (a, b, c) = if i < nd && (j == no || ai <= aj) { let t = (borde[i], borde[i + 1], afuera[j]); i += 1; t } else { let t = (borde[i], afuera[j + 1], afuera[j]); j += 1; t };
             let (ka, kb, kc) = (vert(&mut pasto, a, PASTO_M), vert(&mut pasto, b, PASTO_M), vert(&mut pasto, c, PASTO_M)); pasto.i.extend_from_slice(&[ka, kc, kb]);
         }
-        let mut lx: Vec<f32> = vec![]; let mut v = -1600.0;
-        while v < -240.0 { lx.push(v); v += 80.0; }
-        while v < -120.0 { lx.push(v); v += 20.0; }
-        while v < 120.0 { lx.push(v); v += paso_g; }
-        while v < 240.0 { lx.push(v); v += 20.0; }
-        while v <= 1600.0 { lx.push(v); v += 80.0; }
+        // (hasta el borde del mundo: el domo del cielo, de radio 150; 5 m hasta 60 y 20 m más allá)
+        let mut lx: Vec<f32> = vec![]; let mut v = -160.0;
+        while v < -60.0 { lx.push(v); v += 20.0; }
+        while v < 60.0 { lx.push(v); v += paso_g; }
+        while v <= 160.0 { lx.push(v); v += 20.0; }
         for a in 0..lx.len() - 1 { for b in 0..lx.len() - 1 {
             let (x0, x1, y0, y1) = (lx[a], lx[a + 1], lx[b], lx[b + 1]);
             if x0 >= -q && x1 <= q && y0 >= -q && y1 <= q { continue; }
             let (u1, v1) = ((x1 - x0) / PASTO_M, (y1 - y0) / PASTO_M);
             pasto.quad([w(x0, y0, 0.0), w(x1, y0, 0.0), w(x1, y1, 0.0), w(x0, y1, 0.0)], [0.0, 1.0, 0.0], [[0.0, 0.0], [u1, 0.0], [u1, v1], [0.0, v1]]);
         } }
-        { let (m, t) = a.pieza(&pasto, "pasto", Acab::default()); let mut it = a.item(m, t, mat::id()); it.esf = [0.0, 0.0, 0.0, 2300.0]; fijos.push(it); }
+        { let (m, t) = a.pieza(&pasto, "pasto", Acab::default()); let mut it = a.item(m, t, mat::id()); it.esf = [0.0, 0.0, 0.0, 230.0]; fijos.push(it); }
 
         // el vidrio: la grilla del domo sin los huecos de los arcos, en gajos (cada uno un tramo de índices)
         let mut vid = Constructor::nuevo(); let mut tramos = vec![];
@@ -360,26 +416,139 @@ impl Juego {
         a.soltar_fijos(&mut fijos);
         // (el piso, el pasto y las piedras no tiran sombra: la pasada de sombras no los vuelve a dibujar)
         for it in fijos.iter_mut() { it.fl |= FL_SIN_SOMBRA; }
-        // el cielo: el cubemap (los colores de abajo sólo se usan para el ambiente)
-        let cielo = Cielo { top: [0.30, 0.55, 0.85], mid: HORIZONTE, bot: [0.93, 0.95, 0.97], exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 1, caras: Some(Caras { l: lado, o: caras }) };
+        // el cielo de fondo: sólo los colores (el ambiente); lo que se ve es el domo del cielo (campo.rs)
+        let cielo = Cielo { top: [0.30, 0.55, 0.85], mid: HORIZONTE, bot: [0.93, 0.95, 0.97], exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 0, caras: None };
         let cab = Cabecera { mapa: "domo".into(), w: 0, h: 0, cam: None, luz: None, mallas: a.mallas, mats: a.mats, texs: a.texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
-        let j = Juego { x: 0.4, y: -4.6, yaw: 92.0, pitch: -4.0, t: 0.0, paso: 0.0, dedos: vec![], teclas: [0.0; 2], giro: [0.0; 2],
-            fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, mano, mano_ps1, vel: 0.0, giro_v: 0.0, objetivo: None, cine: Some(0.0), alto_ojo: 1.7, interior, campo, med: Medidor::default(), placa: String::new(), estilo: Estilo::Sueno };
+        let mut j = Juego { x: 0.0, y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0, t: 0.0, paso: 0.0, dedos: vec![], teclas: [0.0; 2], giro: [0.0; 2],
+            fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, mano, pulmones, vel: 0.0, giro_v: 0.0, objetivo: None, alto_ojo: 1.7, interior, campo,
+            med: Medidor::default(), placa: String::new(), pant: (1280.0, 720.0), fase: Fase::Cine, fase_t: 0.0, brillo: 1.0,
+            linea: 0, linea_t: 0.0, linea_toda: false, ancla: (0.0, 0.0, 0.0), dippy: [0.0; 3], dippy_yaw: 0.0, dippy_incl: 0.0, cara: (Cara::Abierta, 0.0) };
+        j.cine_paso();
         (j, Escena { c: cab, datos: a.datos })
     }
 
     /// las mallas que hay que rehacer antes de dibujar (los carteles de lejos, cuando el jugador se movió)
     pub fn vivas(&self) -> Vec<(Malla, Vec<u8>)> { self.campo.carteles(self.x, self.y) }
 
-    /// muestra el objetivo como si recién terminara la cinemática (las pruebas, que la saltean)
-    pub fn empezar_objetivo(&mut self) { self.objetivo = Some((self.t - 2.0, None)); }
-
     pub fn adentro(&self) -> bool { self.x * self.x + self.y * self.y < R * R }
+
+    /// cuánto desenfocar la imagen (los ojos recién abiertos)
+    pub fn borroso(&self) -> f32 { if self.fase == Fase::Cine { cine_borroso(self.fase_t) } else { 0.0 } }
+
+    fn a_fase(&mut self, f: Fase) { self.fase = f; self.fase_t = 0.0; }
+
+    /// termina la cinemática (o se saltea): de pie al lado de la cama, con el objetivo «Ir afuera»
+    pub fn fin_cine(&mut self) {
+        let (x, y, h, yaw, pitch, _) = cine_camara(CINE_FIN);
+        self.x = x; self.y = y; self.alto_ojo = 1.7; let _ = h; self.yaw = yaw; self.pitch = pitch; self.roll = 0.0;
+        self.a_fase(Fase::Afuera); self.objetivo = Some((self.t + 0.6, None, "Ir afuera"));
+    }
+    fn cine_paso(&mut self) {
+        let (x, y, h, yaw, pitch, roll) = cine_camara(self.fase_t);
+        self.x = x; self.y = y; self.alto_ojo = h; self.yaw = yaw; self.pitch = pitch; self.roll = roll;
+        if self.fase_t >= CINE_FIN { self.fin_cine(); }
+    }
+
+    /// empieza la charla (al tocar los pulmones): respira y Dippy, que flota al lado, habla
+    pub fn empezar_charla(&mut self) {
+        self.ancla = (self.x, self.y, self.yaw); self.a_fase(Fase::Charla);
+        self.linea = 0; self.linea_t = -1.4; self.linea_toda = false; self.dedos.clear();
+        self.cara = (GUION[0].2, self.t); self.dippy_incl = 0.0;
+        let (sy, cy) = self.yaw.to_radians().sin_cos();
+        self.dippy = [self.x + sy * 1.5 + cy * 0.55, self.y - cy * 1.5 + sy * 0.55, 1.42];
+    }
+    /// si la línea de la charla ya se escribió entera (las pruebas)
+    pub fn linea_lista(&self) -> bool { let (q, s, _, _) = GUION[self.linea]; q != Quien::Accion && self.linea_t > 0.0 && (self.linea_toda || visibles(s, self.linea_t) >= s.chars().count()) }
+    /// toca en la charla: muestra la línea entera o pasa a la siguiente (la caída no se saltea)
+    fn avanzar(&mut self) {
+        let (q, s, _, _) = GUION[self.linea];
+        if q == Quien::Accion || self.linea_t < 0.15 { return; }
+        if !self.linea_toda && visibles(s, self.linea_t) < s.chars().count() { self.linea_toda = true; return; }
+        self.siguiente_linea();
+    }
+    fn siguiente_linea(&mut self) {
+        if self.linea + 1 >= GUION.len() {
+            // (fin: el juego libre, con Dippy siguiéndote)
+            self.a_fase(Fase::Libre); self.fov = FOV; self.brillo = 1.0; self.alto_ojo = 1.7; self.roll = 0.0;
+            self.objetivo = Some((self.t + 0.8, None, "Encuéntrate")); self.cara = (Cara::Feliz, self.t);
+            return;
+        }
+        self.linea += 1; self.linea_t = 0.0; self.linea_toda = false;
+        let c = GUION[self.linea].2; if c != self.cara.0 { self.cara = (c, self.t); }
+    }
+
+    /// la cámara y Dippy en la charla: miran el cielo al respirar, se da vuelta hacia Dippy, se cae de espaldas del susto
+    /// (y tiembla), queda sentado en el pasto, se levanta, y al final los dos miran el domo
+    fn charla_paso(&mut self, dt: f32) {
+        self.linea_t += dt; let (l, lt) = (self.linea, self.linea_t);
+        if GUION[l].0 == Quien::Accion && lt > 1.9 { self.siguiente_linea(); return; }
+        let (ax, ay, ayaw) = self.ancla; let (sy, cy) = ayaw.to_radians().sin_cos();
+        let resp = respiro(self.fase_t);
+        // Tom: parado, cayéndose de espaldas, sentado en el pasto y levantándose (alto del ojo, cuánto hacia atrás)
+        let (h, atras) = if l < 4 { (1.7 + 0.05 * resp, 0.0) } else if l == 4 {
+            let u = ((lt - 0.25) / 0.42).clamp(0.0, 1.0); (1.7 - 1.12 * u * u, 0.62 * u.sqrt())
+        } else if l < 14 { (0.58 + 0.01 * (self.t * 1.6).sin(), 0.62) } else if l == 14 { let u = tramo(lt, 0.4, 1.9); (0.58 + 1.12 * u, 0.62 - 0.3 * u) } else { (1.7, 0.32) };
+        self.x = ax - cy * atras; self.y = ay - sy * atras; self.alto_ojo = h;
+        // Dippy: flota al lado (sube y baja), mira a Tom; en la última línea se da vuelta hacia el domo
+        let bob = 0.07 * (self.t * 1.8).sin();
+        self.dippy = [ax + sy * 1.5 + cy * 0.55, ay - cy * 1.5 + sy * 0.55, 1.42 + bob];
+        let (dx, dy) = (self.dippy[0], self.dippy[1]);
+        let al_domo = l == 17 && lt > 1.6 && lt < 6.0;
+        let objetivo_yaw = if al_domo { (-dy).atan2(-dx) } else { (self.y - dy).atan2(self.x - dx) }.to_degrees() + 4.0 * (self.t * 0.7).sin();
+        self.dippy_yaw += ang(objetivo_yaw - self.dippy_yaw) * (1.0 - (-dt * 4.0).exp());
+        if l == 4 && lt > 0.55 && self.cara.0 != Cara::Confundida { self.cara = (Cara::Confundida, self.t); }
+        let incl = if l == 4 && lt < 0.55 { 0.0 } else { GUION[l].3 };
+        self.dippy_incl += (incl - self.dippy_incl) * (1.0 - (-dt * 5.0).exp());
+        // la cámara: hacia dónde mira, el campo visual y lo rápido que gira
+        let mirar = |px: f32, py: f32, ph: f32| { let (ex, ey) = (px - self.x, py - self.y); (ey.atan2(ex).to_degrees(), (ph - h).atan2((ex * ex + ey * ey).sqrt()).to_degrees()) };
+        let (ty, tp) = match l {
+            0 => (ayaw, 3.0 + 22.0 * resp),
+            1 => (ayaw, 5.0),
+            2 if lt < 0.8 => (ayaw, 3.0),
+            _ if al_domo => mirar(0.0, 0.0, 5.0),
+            _ => mirar(dx, dy, self.dippy[2] + 0.5),
+        };
+        let fov = if l == 0 { FOV - 8.0 * resp } else { FOV };
+        let rap = if l == 2 { 2.2 } else if l == 4 { 7.0 } else { 3.2 };
+        let k = 1.0 - (-dt * rap).exp();
+        self.yaw += ang(ty - self.yaw) * k; self.pitch += (tp - self.pitch) * k; self.fov += (fov - self.fov) * (1.0 - (-dt * 2.0).exp());
+        self.brillo = 1.0 + 0.16 * resp.max(0.0) * if l <= 1 { 1.0 } else { 0.0 };
+        // (el golpe al caer: un temblor que se apaga)
+        if l == 4 && lt > 0.66 { let s = (1.0 - (lt - 0.66) / 0.5).max(0.0); self.yaw += s * 2.2 * (lt * 61.0).sin(); self.pitch += s * 2.8 * (lt * 47.0).cos(); }
+        self.roll = if l == 4 { 7.0 * tramo(lt, 0.2, 0.6) * (1.0 - tramo(lt, 0.9, 1.6)) } else { 0.0 };
+    }
+    /// Dippy en el juego libre: te sigue flotando atrás a tu derecha, mira hacia donde vas (o a vos si estás quieto)
+    fn dippy_sigue(&mut self, dt: f32) {
+        let (sy, cy) = self.yaw.to_radians().sin_cos();
+        let (tx, ty) = (self.x + sy * 1.3 - cy * 0.7, self.y - cy * 1.3 - sy * 0.7);
+        let k = 1.0 - (-dt * 1.8).exp(); let (dx, dy) = (tx - self.dippy[0], ty - self.dippy[1]);
+        self.dippy[0] += dx * k; self.dippy[1] += dy * k; self.dippy[2] = 1.42 + 0.07 * (self.t * 1.8).sin();
+        let v = (dx * dx + dy * dy).sqrt();
+        let objetivo = if v > 0.6 { dy.atan2(dx) } else { (self.y - self.dippy[1]).atan2(self.x - self.dippy[0]) }.to_degrees();
+        self.dippy_yaw += ang(objetivo - self.dippy_yaw) * (1.0 - (-dt * 3.0).exp());
+        self.dippy_incl += (6.0 * (self.t * 0.5).sin() - self.dippy_incl) * (1.0 - (-dt * 2.0).exp());
+    }
+
+    /// el botón de los pulmones: centro, radio y escala (None si no se ve)
+    fn boton(&self) -> Option<(f32, f32, f32, f32)> {
+        let (e, a) = match self.fase { Fase::Pulmones => (self.fase_t - 2.2, 1.0), Fase::Charla => (9.0, 1.0 - self.fase_t / 0.45), _ => return None };
+        if e < 0.0 || a <= 0.0 { return None; }
+        // (entra con un rebote: sale de 0 y se pasa un poco)
+        let u = (e / 0.55).min(1.0); let pop = 1.0 + 2.7 * (u - 1.0).powi(3) + 1.7 * (u - 1.0).powi(2);
+        let (an, al) = self.pant; let r = al * 0.105;
+        Some((an * 0.5, al * 0.79, r, pop * if self.fase == Fase::Charla { 0.9 + 0.1 * a } else { 1.0 }))
+    }
 
     // ---- el tacto: mitad izquierda = joystick (aparece donde se apoya el dedo), el resto = mirar
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, ancho: f32) {
-        if self.cine.is_some() { self.cine = Some(CINE_FIN); return; }
-        if x < ancho * 0.32 && y < ancho * 0.05 { self.estilo = self.estilo.siguiente(); return; }
+        match self.fase {
+            Fase::Cine => { self.fin_cine(); return; }
+            Fase::Charla => { self.avanzar(); return; }
+            Fase::Pulmones => if let Some((cx, cy, r, _)) = self.boton() {
+                if (x - cx).powi(2) + (y - cy).powi(2) < (r * 1.3).powi(2) { self.empezar_charla(); return; }
+            },
+            _ => {}
+        }
         let palanca = x < ancho * 0.45 && !self.dedos.iter().any(|d| d.palanca);
         self.dedos.retain(|d| d.id != id);
         self.dedos.push(Dedo { id, palanca, x0: x, y0: y, x, y });
@@ -406,13 +575,13 @@ impl Juego {
     }
 
     /// un paso de la simulación
-    pub fn paso(&mut self, dt: f32, _ancho: f32, alto: f32) {
-        let dt = dt.min(0.1); self.t += dt; let (x0, y0, yaw0) = (self.x, self.y, self.yaw);
-        if let Some(c) = self.cine {
-            let c = c + dt; let (x, y, h, yaw, pitch) = cine_pose(c);
-            self.x = x; self.y = y; self.alto_ojo = h; self.yaw = yaw; self.pitch = pitch;
-            self.cine = if c >= CINE_FIN { self.alto_ojo = 1.7; self.objetivo = Some((self.t + 0.6, None)); None } else { Some(c) };
-            self.dedos.clear(); return;
+    pub fn paso(&mut self, dt: f32, ancho: f32, alto: f32) {
+        let dt = dt.min(0.1); self.t += dt; self.fase_t += dt; self.pant = (ancho, alto);
+        let (x0, y0, yaw0) = (self.x, self.y, self.yaw);
+        match self.fase {
+            Fase::Cine => { self.cine_paso(); self.dedos.clear(); return; }
+            Fase::Charla => { self.charla_paso(dt); self.dedos.clear(); return; }
+            _ => {}
         }
         let (mut fx, mut fy) = (self.teclas[0], self.teclas[1]);
         let mut corre = false;
@@ -426,14 +595,17 @@ impl Juego {
         let (s, c) = self.yaw.to_radians().sin_cos();
         self.x += (c * fy + s * fx) * v * dt; self.y += (s * fy - c * fx) * v * dt;
         self.chocar();
-        self.x = self.x.clamp(-600.0, 600.0); self.y = self.y.clamp(-600.0, 600.0);
         if mag > 0.05 { self.paso += dt * v * 2.2; }
         // (para la mano: la velocidad y el giro de verdad, suavizados)
         let k = (dt * 8.0).min(1.0);
         self.vel += (((self.x - x0).powi(2) + (self.y - y0).powi(2)).sqrt() / dt.max(1e-3) - self.vel) * k;
         self.giro_v += ((self.yaw - yaw0) / dt.max(1e-3) - self.giro_v) * k;
-        // el objetivo: se cumple al salir del domo
-        if let Some((t0, None)) = self.objetivo { if (self.x * self.x + self.y * self.y).sqrt() > R + 1.0 { self.objetivo = Some((t0, Some(self.t))); } }
+        // «Ir afuera»: se cumple al salir del domo y aparece el botón de respirar
+        if self.fase == Fase::Afuera && (self.x * self.x + self.y * self.y).sqrt() > R + 1.0 {
+            if let Some((t0, None, s)) = self.objetivo { self.objetivo = Some((t0, Some(self.t), s)); }
+            self.a_fase(Fase::Pulmones);
+        }
+        if self.fase == Fase::Libre { self.dippy_sigue(dt); }
     }
 
     fn chocar(&mut self) {
@@ -444,14 +616,18 @@ impl Juego {
             let por_arco = PUERTAS.iter().any(|&a| { let (s, c) = a.sin_cos(); x * c + y * s > 0.0 && (-x * s + y * c).abs() < ARCO_MA - 0.35 });
             if !por_arco { let nr = if r < R { R - banda } else { R + banda }; x *= nr / r; y *= nr / r; }
         }
-        // la cama (cajas), el robot, las macetas y los troncos (círculos) y la mesa curva (un tramo de anillo)
-        for &(x0, x1, y0, y1) in &self.interior.cajas {
+        // el borde del mundo: la pared del domo del cielo
+        let lim = crate::campo::RM - 1.5; if r > lim { x *= lim / r; y *= lim / r; }
+        // la cama y el cuadrado negro (cajas), el robot, las macetas, los troncos y los molinos (círculos) y la mesa curva
+        for &(x0, x1, y0, y1) in self.interior.cajas.iter().chain(self.campo.cajas.iter()) {
             if x > x0 && x < x1 && y > y0 && y < y1 {
                 let (dl, dr, dd, du) = (x - x0, x1 - x, y - y0, y1 - y); let mn = dl.min(dr).min(dd).min(du);
                 if mn == dl { x = x0 } else if mn == dr { x = x1 } else if mn == dd { y = y0 } else { y = y1 }
             }
         }
-        for &(cx, cy, r) in self.interior.circulos.iter().chain(self.campo.troncos.iter()) {
+        let robot_echado = self.fase < Fase::Charla;
+        for (k, &(cx, cy, r)) in self.interior.circulos.iter().chain(self.campo.troncos.iter()).enumerate() {
+            if k == 0 && !robot_echado { continue; }
             let (dx, dy) = (x - cx, y - cy); let d = (dx * dx + dy * dy).sqrt();
             if d < r && d > 0.001 { x = cx + dx / d * r; y = cy + dy / d * r; }
         }
@@ -460,55 +636,77 @@ impl Juego {
         self.x = x; self.y = y;
     }
 
-    pub fn ojo(&self) -> V3 { w(self.x, self.y, self.alto_ojo + if self.cine.is_some() { 0.0 } else { (self.paso * 2.0).sin() * 0.035 }) }
+    pub fn ojo(&self) -> V3 {
+        let libre = matches!(self.fase, Fase::Afuera | Fase::Pulmones | Fase::Libre);
+        w(self.x, self.y, self.alto_ojo + if libre { (self.paso * 2.0).sin() * 0.035 } else { 0.0 })
+    }
 
     /// el cuadro para `Motor::poner_cuadro`
     pub fn cuadro(&self, ancho: f32, alto: f32) -> Cuadro {
         let ojo = self.ojo(); let (sy, cy) = self.yaw.to_radians().sin_cos(); let (sp, cp) = self.pitch.to_radians().sin_cos();
         let fr = [cp * cy, sp, -cp * sy];
-        let vista = mat::mirar(ojo, add(ojo, fr), [0.0, 1.0, 0.0]);
-        let t = 1.0 / (self.fov.to_radians() / 2.0).tan(); let asp = ancho / alto.max(1.0); let (n, f) = (0.1f32, 1500.0f32);
+        // (ladeada: «arriba» gira hacia la derecha de la cámara)
+        let der = norm(cruz(fr, [0.0, 1.0, 0.0])); let arr = cruz(der, fr); let (sr, cr) = self.roll.to_radians().sin_cos();
+        let vista = mat::mirar(ojo, add(ojo, fr), add(esc(arr, cr), esc(der, sr)));
+        let t = 1.0 / (self.fov.to_radians() / 2.0).tan(); let asp = ancho / alto.max(1.0);
+        // (el plano cercano lejos del ojo para que la profundidad de 16 bits alcance hasta el borde del mundo; en la cama, cerca)
+        let (n, f) = (if self.fase == Fase::Cine { 0.06f32 } else { 0.2 }, 1500.0f32);
         let mut pr = [0.0; 16]; pr[0] = t / asp; pr[5] = t; pr[10] = (f + n) / (n - f); pr[11] = -1.0; pr[14] = 2.0 * f * n / (n - f);
         let vp = mat::mul(&pr, &vista);
-        // (principal cálida y relleno frío en relación ~3:1; adentro el vidrio filtra un poco el sol)
-        // (Sueño: luz más blanda y niebla espesa, como Lucid Blocks)
-        let sueno = self.estilo == Estilo::Sueno;
-        let k_sol = if self.adentro() { 0.78 } else { 1.0 } * if sueno { 0.72 } else { 1.0 };
-        let luz = Luz { sol: norm(SOL), sol_c: lin3([1.0, 0.93, 0.82]).map(|x| x * 2.05 * k_sol), amb_s: lin3([0.58, 0.74, 1.0]).map(|x| x * if sueno { 1.15 } else { 0.95 }),
-            amb_g: lin3([0.86, 0.84, 0.78]).map(|x| x * 0.7), nie: Niebla { c: niebla_para(HORIZONTE, EXPO).map(|x| x * if sueno { 0.82 } else { 1.0 }), a: if sueno { 6.0 } else { 60.0 }, b: if sueno { 75.0 } else { 600.0 }, m: 1.0, s: [0.0; 3] }, expo: EXPO * if sueno { 0.8 } else { 1.0 } };
+        // (principal cálida y relleno frío en relación ~3:1; adentro el vidrio filtra un poco el sol; niebla moderada que
+        // funde lo lejano con la bruma del horizonte del cielo)
+        let k_sol = if self.adentro() { 0.8 } else { 0.95 };
+        let expo = EXPO * self.brillo;
+        let luz = Luz { sol: norm(SOL), sol_c: lin3([1.0, 0.93, 0.82]).map(|x| x * 2.05 * k_sol), amb_s: lin3([0.58, 0.74, 1.0]).map(|x| x * 1.02),
+            amb_g: lin3([0.86, 0.84, 0.78]).map(|x| x * 0.72), nie: Niebla { c: niebla_para(HORIZONTE, EXPO).map(|x| x * 0.96), a: 45.0, b: 560.0, m: 1.0, s: [0.0; 3] }, expo };
         let mut items = self.fijos.clone();
         if !self.solo_afuera {
             items.extend(self.adentro.iter().cloned());
             // el vidrio: esmerilado si estás adentro, casi transparente si estás afuera
             let mt = self.vidrio[if self.adentro() { 0 } else { 1 }];
             for g in &self.gajos { let mut g = g.clone(); g.mat = mt; items.push(g); }
-            self.interior.items(self.t, ojo, &mut items);
+            let tom = if self.fase == Fase::Cine { cine_tom(self.fase_t) } else { None };
+            self.interior.items(self.t, ojo, tom, self.fase < Fase::Charla, &mut items);
+            if self.fase >= Fase::Charla {
+                let d = self.dippy; let cuadro = self.cara.0.cuadro(self.t - self.cara.1);
+                self.interior.dippy.items(w(d[0], d[1], d[2]), self.dippy_yaw, self.dippy_incl, cuadro, &mut items);
+            }
         }
-        self.campo.items(self.x, self.y, &mut items);
+        self.campo.items(self.x, self.y, self.t, &mut items);
         Cuadro { vp, pos: ojo, luz, agua_y: None, suelo_y: None, tiempo: self.t, luces: vec![], esp: vec![], items, efectos: vec![] }
     }
 
-    /// el HUD: FPS arriba a la izquierda, el joystick y la ayuda de los controles
+    /// el HUD: en el juego, los FPS, el joystick, el objetivo y el botón de respirar; en la cinemática, las barras, los
+    /// párpados y el negro; en la charla, las barras y el cuadro de diálogo
     pub fn hud(&self, ancho: f32, alto: f32) -> Vec<(i64, Vec<f32>)> {
-        let mut v: Vec<f32> = Vec::with_capacity(8192);
-        if let Some(c) = self.cine {
-            let k = alto / 720.0; let p = parpado(c) * alto * 0.5;
-            let barras = alto * 0.11 * (1.0 - ((c - CINE_FIN + 1.0) / 1.0).clamp(0.0, 1.0));
-            hud::rect(&mut v, 0.0, 0.0, ancho, p.max(barras), [0.0, 0.0, 0.0, 1.0]);
-            hud::rect(&mut v, 0.0, alto - p.max(barras), ancho, p.max(barras), [0.0, 0.0, 0.0, 1.0]);
-            let s = "TOCA PARA SALTAR"; let tt = 16.0 * k;
-            hud::texto(&mut v, ancho - hud::ancho(tt, s) - 24.0 * k, alto - barras * 0.5 - tt * 0.5, tt, [1.0, 1.0, 1.0, 0.55], s);
-            return vec![(TEX_HUD, v)];
+        let mut v: Vec<f32> = Vec::with_capacity(8192); let mut f: Vec<f32> = Vec::with_capacity(8192);
+        let k = alto / 720.0; let negro = [0.0, 0.0, 0.0, 1.0];
+        if self.fase == Fase::Cine {
+            let c = self.fase_t;
+            let barras = alto * 0.1 * (1.0 - tramo(c, CINE_FIN - 1.0, CINE_FIN));
+            hud::rect(&mut v, 0.0, 0.0, ancho, barras, negro); hud::rect(&mut v, 0.0, alto - barras, ancho, barras, negro);
+            // (los párpados, con el borde difuso)
+            let p = parpado(c) * alto * 0.5;
+            if p > 0.5 {
+                let b = 40.0 * k;
+                hud::rect(&mut v, 0.0, 0.0, ancho, p, negro); hud::degradado(&mut v, 0.0, p, ancho, b, negro, [0.0; 4]);
+                hud::rect(&mut v, 0.0, alto - p, ancho, p, negro); hud::degradado(&mut v, 0.0, alto - p - b, ancho, b, [0.0; 4], negro);
+            }
+            let n = cine_negro(c); if n > 0.0 { hud::rect(&mut v, 0.0, 0.0, ancho, alto, [0.0, 0.0, 0.0, n]); }
+            let s = "TOCA PARA SALTAR"; let tt = 12.0 * k; let es = 2.5 * k;
+            hud::texto_fino(&mut f, ancho - hud::ancho_fino(tt, es, s) - 26.0 * k, alto - barras * 0.5 - tt * 0.55, tt, es, [1.0, 1.0, 1.0, 0.5], s);
+            return vec![(TEX_HUD, v), (TEX_LETRAS, f)];
         }
-        let k = alto / 720.0; let blanco: Col = [1.0, 1.0, 1.0, 0.95];
+        if self.fase == Fase::Charla { self.charla_hud(ancho, alto, &mut v, &mut f); return vec![(TEX_HUD, v), (TEX_LETRAS, f)]; }
+        let blanco: Col = [1.0, 1.0, 1.0, 0.95];
         let m = &self.med;
         let linea = format!("{:.0} FPS   POTENCIAL {:.0} FPS   {:.2} MS", m.fps, m.potencial, m.ms);
-        let x0 = 18.0 * k; let y0 = 14.0 * k; let t = 22.0 * k;
-        hud::rect(&mut v, x0 - 8.0 * k, y0 - 6.0 * k, hud::ancho(t, &linea) + 16.0 * k, t + 34.0 * k, [0.05, 0.22, 0.40, 0.30]);
+        let x0 = 18.0 * k; let y0 = 14.0 * k; let t = 18.0 * k;
         hud::texto_sombra(&mut v, x0, y0, t, blanco, &linea);
-        let sub = format!("DOMO AERO BETA  ESTILO {} (TOCA)  {}", self.estilo.nombre(), self.placa.to_uppercase());
-        hud::texto(&mut v, x0, y0 + t + 4.0 * k, 16.0 * k, [1.0, 1.0, 1.0, 0.75], &sub[..sub.len().min(60)]);
-        // el joystick: donde está el dedo, o el lugar de siempre (tenue) si no se toca
+        let sub = format!("DOMO AERO BETA  {}", self.placa.to_uppercase());
+        hud::texto(&mut v, x0, y0 + t + 4.0 * k, 13.0 * k, [1.0, 1.0, 1.0, 0.6], &sub[..sub.len().min(60)]);
+        // (al salir de la cinemática, los controles aparecen de a poco)
+        let ap = if self.fase == Fase::Afuera { tramo(self.fase_t, 0.3, 1.2) } else { 1.0 };
         let r = alto * 0.13;
         match self.palanca(alto) {
             Some((cx, cy, dx, dy)) => {
@@ -517,31 +715,92 @@ impl Juego {
             }
             None => {
                 let (cx, cy) = (ancho * 0.12, alto * 0.74);
-                hud::disco(&mut v, cx, cy, r, [0.10, 0.35, 0.60, 0.14]); hud::anillo(&mut v, cx, cy, r, 2.5 * k, [1.0, 1.0, 1.0, 0.4]);
-                hud::disco(&mut v, cx, cy, r * 0.42, [1.0, 1.0, 1.0, 0.4]);
-                hud::texto_sombra(&mut v, cx - hud::ancho(20.0 * k, "MOVER") / 2.0, cy + r + 10.0 * k, 20.0 * k, [1.0, 1.0, 1.0, 0.8], "MOVER");
+                hud::disco(&mut v, cx, cy, r, [0.10, 0.35, 0.60, 0.14 * ap]); hud::anillo(&mut v, cx, cy, r, 2.5 * k, [1.0, 1.0, 1.0, 0.4 * ap]);
+                hud::disco(&mut v, cx, cy, r * 0.42, [1.0, 1.0, 1.0, 0.4 * ap]);
+                let s = "MOVER"; let tt = 13.0 * k; let es = 3.0 * k;
+                hud::texto_fino(&mut f, cx - hud::ancho_fino(tt, es, s) / 2.0, cy + r + 12.0 * k, tt, es, [1.0, 1.0, 1.0, 0.8 * ap], s);
             }
         }
         if !self.dedos.iter().any(|d| !d.palanca) {
-            let s = "ARRASTRA PARA MIRAR"; let tt = 20.0 * k;
-            hud::texto_sombra(&mut v, ancho * 0.78 - hud::ancho(tt, s) / 2.0, alto * 0.74 + r + 10.0 * k, tt, [1.0, 1.0, 1.0, 0.8], s);
-            hud::anillo(&mut v, ancho * 0.78, alto * 0.74, r * 0.55, 2.0 * k, [1.0, 1.0, 1.0, 0.3]);
+            let s = "ARRASTRA PARA MIRAR"; let tt = 13.0 * k; let es = 3.0 * k;
+            hud::texto_fino(&mut f, ancho * 0.84 - hud::ancho_fino(tt, es, s) / 2.0, alto * 0.74 + r * 0.55 + 14.0 * k, tt, es, [1.0, 1.0, 1.0, 0.8 * ap], s);
+            hud::anillo(&mut v, ancho * 0.84, alto * 0.74, r * 0.55, 2.0 * k, [1.0, 1.0, 1.0, 0.3 * ap]);
         }
-        let mut f = Vec::with_capacity(4096); self.objetivo_hud(ancho, alto, &mut v, &mut f);
-        vec![(TEX_HUD, v), (TEX_LETRAS, f)]
+        self.objetivo_hud(ancho, alto, &mut v, &mut f);
+        let mut grupos = vec![(TEX_HUD, v)];
+        // el botón de respirar: los pulmones transparentes, que laten despacio como una respiración (con el aura al
+        // inspirar) y una onda que sale cada tanto para invitar a tocarlo
+        if let Some((cx, cy, r, e)) = self.boton() {
+            let ciclo = (self.t / 3.2).fract(); let ins = (ciclo * std::f32::consts::TAU).sin() * 0.5 + 0.5;
+            let l = 2.0 * r * e * (1.0 + 0.045 * ins);
+            let mut o = vec![]; let u = (self.t / 3.2 + 0.5).fract();
+            hud::anillo(&mut o, cx, cy, r * (1.0 + 0.5 * u) * e, 2.0 * k, [1.0, 1.0, 1.0, 0.45 * (1.0 - u) * (1.0 - u)]);
+            grupos.push((TEX_HUD, o));
+            let mut a0 = vec![]; hud::imagen(&mut a0, cx, cy, l, 1.0 - ins * 0.6); grupos.push((self.pulmones[0], a0));
+            let mut a1 = vec![]; hud::imagen(&mut a1, cx, cy, l, ins * 0.9); grupos.push((self.pulmones[1], a1));
+            let s = "RESPIRAR"; let tt = 13.0 * k; let es = 3.5 * k;
+            hud::texto_fino(&mut f, cx - hud::ancho_fino(tt, es, s) / 2.0 + 1.2 * k, cy + r * e + 14.0 * k, tt, es, [0.0, 0.05, 0.12, 0.3], s);
+            hud::texto_fino(&mut f, cx - hud::ancho_fino(tt, es, s) / 2.0, cy + r * e + 12.6 * k, tt, es, [1.0, 1.0, 1.0, 0.9], s);
+        }
+        grupos.push((TEX_LETRAS, f));
+        grupos
+    }
+
+    /// la charla: barras de cine y, abajo, el cuadro de diálogo (vidrio oscuro con el nombre de quien habla en una
+    /// pastilla de su color; el texto aparece letra por letra y una flechita late cuando se puede seguir)
+    fn charla_hud(&self, ancho: f32, alto: f32, v: &mut Vec<f32>, f: &mut Vec<f32>) {
+        let k = alto / 720.0; let negro = [0.0, 0.0, 0.0, 1.0];
+        let barras = alto * 0.075 * tramo(self.fase_t, 0.0, 0.8);
+        hud::rect(v, 0.0, 0.0, ancho, barras, negro); hud::rect(v, 0.0, alto - barras, ancho, barras, negro);
+        let (q, s, _, _) = GUION[self.linea]; let lt = self.linea_t;
+        if q == Quien::Accion || lt < 0.0 { return; }
+        let ent = tramo(lt, 0.0, 0.22);
+        let pw = (ancho * 0.78).min(1060.0 * k); let ph = 144.0 * k; let px = (ancho - pw) * 0.5; let py = alto - barras - ph - 18.0 * k + (1.0 - ent) * 12.0 * k;
+        let narra = q == Quien::Narra;
+        // (el panel: vidrio azul noche, un filo claro arriba)
+        hud::redondo(v, px, py, pw, ph, 18.0 * k, [0.02, 0.07, 0.15, (if narra { 0.42 } else { 0.62 }) * ent]);
+        hud::rect(v, px + 18.0 * k, py + 1.0 * k, pw - 36.0 * k, 1.5 * k, [1.0, 1.0, 1.0, 0.22 * ent]);
+        // (el nombre)
+        let (nombre, col): (&str, Col) = match q { Quien::Tom => ("Tom", [1.0, 0.84, 0.6, 1.0]), Quien::Dippy => ("Dippy", [0.5, 0.93, 1.0, 1.0]), Quien::Nadie => ("???", [0.82, 0.84, 0.9, 1.0]), _ => ("", [1.0; 4]) };
+        if !nombre.is_empty() {
+            let tt = 19.0 * k; let es = 1.5 * k; let nw = hud::ancho_fino(tt, es, nombre) + 32.0 * k; let nh = 33.0 * k;
+            let (nx, ny) = (px + 26.0 * k, py - nh * 0.5);
+            hud::redondo(v, nx, ny, nw, nh, nh * 0.5, [col[0], col[1], col[2], 0.95 * ent]);
+            hud::texto_fino(f, nx + 16.0 * k, ny + (nh - tt) * 0.5 - 1.0 * k, tt, es, [0.02, 0.07, 0.15, ent], nombre);
+        }
+        // (el texto: cortado en renglones con la frase entera —las palabras no saltan al escribirse— y mostrado hasta donde va)
+        let tt = 28.0 * k; let es = 0.3 * k; let mx = pw - 76.0 * k; let mut renglones: Vec<String> = vec![String::new()];
+        for pal in s.split(' ') {
+            let r = renglones.last_mut().unwrap(); let prueba = if r.is_empty() { pal.to_string() } else { format!("{r} {pal}") };
+            if hud::ancho_fino(tt, es, &prueba) > mx && !r.is_empty() { renglones.push(pal.to_string()); } else { *r = prueba; }
+        }
+        let total = s.chars().count(); let n = if self.linea_toda { total } else { visibles(s, lt) };
+        let mut quedan = n; let lh = 40.0 * k; let y0 = py + (ph - lh * renglones.len() as f32) * 0.5 + 2.0 * k;
+        let colt: Col = if narra { [0.86, 0.95, 1.0, 0.96 * ent] } else { [1.0, 1.0, 1.0, 0.97 * ent] };
+        for (i, r) in renglones.iter().enumerate() {
+            let c = r.chars().count(); let parte: String = r.chars().take(quedan).collect(); quedan = quedan.saturating_sub(c + 1);
+            let x = if narra { px + (pw - hud::ancho_fino(tt, es, r)) * 0.5 } else { px + 38.0 * k };
+            hud::texto_fino(f, x, y0 + i as f32 * lh, tt, es, colt, &parte);
+        }
+        if n >= total {
+            let b = (self.t * 4.0).sin() * 3.0 * k; let (cx, cy) = (px + pw - 30.0 * k, py + ph - 24.0 * k + b);
+            for j in 0..6 { let a = j as f32 / 5.0; hud::rect(v, cx - 7.0 * k * (1.0 - a), cy - 5.0 * k + a * 9.0 * k, 14.0 * k * (1.0 - a), 1.8 * k, [1.0, 1.0, 1.0, 0.8]); }
+            let s = "TOCA PARA SEGUIR"; let tt = 11.0 * k; let es = 2.5 * k;
+            hud::texto_fino(f, ancho - hud::ancho_fino(tt, es, s) - 26.0 * k, alto - barras * 0.5 - tt * 0.55, tt, es, [1.0, 1.0, 1.0, 0.45], s);
+        }
     }
 
     /// el objetivo, arriba a la derecha y minimalista: "OBJETIVO" chico con aire entre letras y su raya que crece de
     /// derecha a izquierda; el texto entra deslizándose (salida suave); al cumplirse se tacha y se va
     fn objetivo_hud(&self, ancho: f32, alto: f32, v: &mut Vec<f32>, f: &mut Vec<f32>) {
-        let Some((t0, hecho)) = self.objetivo else { return };
+        let Some((t0, hecho, te)) = self.objetivo else { return };
         let k = alto / 720.0; let e = self.t - t0; if e < 0.0 { return; }
         let sale = |u: f32| { let u = u.clamp(0.0, 1.0); 1.0 - (1.0 - u).powi(3) };
         let fin = hecho.map(|h| sale((self.t - h - 1.4) / 0.6)).unwrap_or(0.0);
         if fin >= 1.0 { return; }
         let a0 = sale(e / 0.45) * (1.0 - fin);
         let (der, arr) = (ancho - 30.0 * k, 26.0 * k);
-        let (et, te) = ("OBJETIVO", "Ir afuera");
+        let et = "OBJETIVO";
         let (t1, t2) = (13.0 * k, 26.0 * k);
         let w1 = hud::ancho_fino(t1, 3.0 * k, et); let w2 = hud::ancho_fino(t2, 0.5 * k, te);
         let anch = w1.max(w2) + 6.0 * k;
@@ -563,37 +822,39 @@ impl Juego {
 
     /// la mano en primera persona (2.5D, fotos de una mano real): un loop de 12 cuadros que se cierra y se abre (7 poses:
     /// la vuelta usa las mismas al revés), con pausas en los extremos —entrada y salida suaves—, un vaivén lento, el
-    /// balanceo en U al caminar (como Quake: amplitud por la velocidad), la inercia al girar y, al tocar, la mano que
-    /// agarra con un empujoncito. Se dibuja dentro de la escena (antes del filtro): toma la misma niebla, brillo y grano
+    /// balanceo en U al caminar (como Quake: amplitud por la velocidad) y la inercia al girar. Se dibuja dentro de la
+    /// escena (antes del filtro): toma la misma imagen de baja resolución, brillo y grano. No está en la cinemática ni en
+    /// la charla; al terminar la cinemática sube desde abajo
     pub fn mano(&self, ancho: f32, alto: f32) -> (i64, Vec<f32>) {
         // los 12 cuadros y cuánto dura cada uno (s): abierta un rato, se cierra rápido, aprieta, se abre
         const SEC: [(usize, f32); 12] = [(0, 0.7), (1, 0.09), (2, 0.08), (3, 0.07), (4, 0.07), (5, 0.08), (6, 0.42), (5, 0.08), (4, 0.07), (3, 0.07), (2, 0.08), (1, 0.1)];
+        if self.solo_afuera || matches!(self.fase, Fase::Cine | Fase::Charla) { return (self.mano[0], vec![]); }
         let total: f32 = SEC.iter().map(|x| x.1).sum();
         let mut u = (self.t * 0.8) % total; let mut cuadro = 0;
         for &(c, d) in SEC.iter() { if u < d { cuadro = c; break; } u -= d; }
-        if self.cine.is_some() { return (self.mano[0], vec![]); }
         let s = alto * 0.84; let f = self.paso;
         let a = (self.vel / 4.0).min(1.3) * 0.035 * alto;
         // (vaivén lento: dos senos de períodos distintos, que no se repita igual)
         let vx = (self.t * 0.9).sin() * 0.012 * alto + (self.t * 0.37).sin() * 0.008 * alto;
         let vy = (self.t * 1.3).sin() * 0.008 * alto;
         let bx = a * f.sin() * 0.7 + (-self.giro_v * 0.0007 * alto).clamp(-0.07 * alto, 0.07 * alto) + vx;
-        let by = a * f.cos().abs() + vy;
+        let sube = if matches!(self.fase, Fase::Afuera | Fase::Libre) && self.fase_t < 1.2 { (1.0 - tramo(self.fase_t, 0.2, 1.1)) * 0.6 * alto } else { 0.0 };
+        let by = a * f.cos().abs() + vy + sube;
         let giro = 2.2 * (self.t * 0.9 + 0.6).sin();
-        let ps1 = self.estilo == Estilo::Ps1;
-        let tex = if ps1 { self.mano_ps1[cuadro] } else { self.mano[cuadro] }; let esc = 1.0 + 0.012 * (cuadro as f32 / 6.0);
-        // (la imagen gira alrededor de su esquina de abajo a la derecha, que queda un poco fuera de la pantalla)
-        // (la imagen es más alta que ancha —el antebrazo sigue 0,3125 abajo—; el borde de la foto original queda 6% debajo de
-        // la pantalla y el costado derecho, donde se estiró la piel, afuera)
+        let tex = self.mano[cuadro]; let esc = 1.0 + 0.012 * (cuadro as f32 / 6.0);
+        // (la imagen gira alrededor de su esquina de abajo a la derecha, que queda un poco fuera de la pantalla; es más alta
+        // que ancha —el antebrazo sigue 0,3125 abajo—: el borde de la foto queda debajo de la pantalla y el costado derecho
+        // —donde se estiró la piel—, afuera)
         const AR: f32 = 1.3125;
         let (px, py) = (ancho + 0.13 * s + bx, alto + 0.06 * s + (AR - 1.0) * s + by); let s = s * esc;
         let (sn, cs) = giro.to_radians().sin_cos(); let mut v = Vec::with_capacity(48);
         let q = |u: f32, w: f32| { let (dx, dy) = ((u - 1.0) * s, (w - 1.0) * s * AR); [px + dx * cs - dy * sn, py + dx * sn + dy * cs] };
         for &(u, w) in &[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-            // (PS1: las esquinas pegadas a los píxeles enteros, como la consola)
-            let p = q(u, w); let p = if ps1 { [p[0].round(), p[1].round()] } else { p };
-            v.extend_from_slice(&[p[0], p[1], u, w, 0.97, 0.95, 0.97, 1.0]);
+            let p = q(u, w); v.extend_from_slice(&[p[0].round(), p[1].round(), u, w, 0.97, 0.95, 0.97, 1.0]);
         }
         (tex, v)
     }
 }
+
+/// un ángulo (grados) llevado a -180..180
+fn ang(a: f32) -> f32 { (a + 180.0).rem_euclid(360.0) - 180.0 }

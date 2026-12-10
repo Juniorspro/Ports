@@ -36,8 +36,6 @@ fn main() {
     println!("[mundo] armado y subido en {:.0} ms ({} KB de datos) en {placa}", t0.elapsed().as_secs_f32() * 1000.0, esc.datos.len() / 1024);
     let (wf, hf) = (w as f32, h as f32); let dt = 1.0 / 60.0;
     let mut filtro = unsafe { mundo::pantalla::Filtro::nuevo(&m.gl) }.expect("filtro");
-    // ESTILO=ps1|hd|vhs (SIN_FILTRO=1: hd)
-    j.estilo = if std::env::var("SIN_FILTRO").is_ok() { mundo::juego::Estilo::Hd } else { mundo::juego::Estilo::de(&std::env::var("ESTILO").unwrap_or_default()) };
     let mut cuadro = |m: &mut Motor, j: &mut Juego| -> f32 {
         let t = Instant::now();
         j.paso(dt, wf, hf);
@@ -57,12 +55,34 @@ fn main() {
     };
     // CINE=n: la cinemática del principio en n cuadros (en <carpeta>/cine/); si no, se saltea para las fotos
     if let Some(n) = std::env::var("CINE").ok().and_then(|x| x.parse::<usize>().ok()) {
-        std::fs::create_dir_all(format!("{out}/cine")).unwrap(); j.cine = Some(0.0);
+        std::fs::create_dir_all(format!("{out}/cine")).unwrap();
         let pasos = ((mundo::juego::CINE_FIN / dt) as usize / n).max(1);
         for k in 0..n { for _ in 0..pasos { cuadro(&mut m, &mut j); } guardar(&m, &format!("cine/{k:03}")); }
         return;
     }
-    j.cine = None; j.empezar_objetivo();
+    j.fin_cine();
+    // CHARLA=1: sale por el arco del este, aparece el botón de los pulmones (foto), lo toca y pasa la charla entera:
+    // una foto por línea (con el texto completo) y la caída; CHARLA=n (n > 1): además un video de n cuadros por segundo
+    if let Ok(cv) = std::env::var("CHARLA") {
+        let fps: usize = cv.parse().unwrap_or(1); std::fs::create_dir_all(format!("{out}/charla")).unwrap();
+        j.x = 15.0; j.y = 0.4; j.yaw = 12.0; j.pitch = 2.0;
+        for _ in 0..200 { cuadro(&mut m, &mut j); }
+        guardar(&m, "charla/00_pulmones");
+        let (bx, by) = (wf * 0.5, hf * 0.79); j.dedo_abajo(1, bx, by, wf); j.dedo_arriba(1);
+        let mut k = 0; let mut n_vid = 0; let cada = if fps > 1 { (1.0 / (dt * fps as f32)).round().max(1.0) as usize } else { usize::MAX };
+        let mut cuenta = 0usize;
+        while j.fase == mundo::juego::Fase::Charla && k < 4000 {
+            let l = j.linea; cuadro(&mut m, &mut j); cuenta += 1;
+            if cada != usize::MAX && cuenta % cada == 0 { std::fs::create_dir_all(format!("{out}/charla_vid")).unwrap(); guardar(&m, &format!("charla_vid/{n_vid:04}")); n_vid += 1; }
+            // (cada línea: espera a que se escriba entera, foto, y toca para seguir)
+            if j.linea == l && j.linea_lista() { for _ in 0..20 { cuadro(&mut m, &mut j); } guardar(&m, &format!("charla/{:02}", l + 1)); j.dedo_abajo(1, wf * 0.5, hf * 0.5, wf); j.dedo_arriba(1); }
+            if j.linea == 4 && cuenta % 20 == 0 { guardar(&m, &format!("charla/05_cae_{cuenta}")); }
+            k += 1;
+        }
+        for _ in 0..90 { cuadro(&mut m, &mut j); }
+        guardar(&m, "charla/99_libre");
+        return;
+    }
     // PANO=1: sólo lo de afuera visto desde el centro del domo a la altura del ojo, en 4 vistas de 90 grados (se hornea
     // desenfocado en el vidrio esmerilado con herramientas/aero.py); sale en <carpeta>/pano_<yaw>.png (cuadradas)
     if std::env::var("PANO").is_ok() {
@@ -71,9 +91,10 @@ fn main() {
         return;
     }
     // las tomas: (nombre, x, y, yaw, pitch); la primera es donde se aparece
-    let tomas: [(&str, f32, f32, f32, f32); 10] = [("1_aparece", j.x, j.y, j.yaw, j.pitch), ("2_cama", 2.6, 2.2, 116.0, -13.0), ("3_robot", 0.4, 0.9, 64.0, -24.0),
+    let tomas: [(&str, f32, f32, f32, f32); 12] = [("1_aparece", j.x, j.y, j.yaw, j.pitch), ("2_cama", 2.6, 2.2, 116.0, -13.0), ("3_robot", 0.4, 0.9, 64.0, -24.0),
         ("4_tele", 0.6, -0.6, 133.0, 9.0), ("5_mesa", 1.6, 0.8, 49.0, -10.0), ("6_arco", -5.0, -1.2, 180.0, 4.0), ("7_afuera_arco", 22.0, 3.0, 191.0, 3.0),
-        ("8_afuera", -6.0, -36.0, 80.0, 8.0), ("9_bosque", 14.0, -16.0, -35.0, 4.0), ("10_lejos", 0.0, -42.0, -90.0, 2.0)];
+        ("8_afuera", -6.0, -36.0, 80.0, 8.0), ("9_camino_negro", 13.0, 0.0, 0.0, 1.0), ("10_lejos", 0.0, -42.0, -90.0, 6.0),
+        ("11_negro_cerca", 128.0, -3.0, 8.0, 3.0), ("12_molinos", -60.0, 40.0, 150.0, 10.0)];
     let solo = std::env::var("TOMAS").unwrap_or_default();
     for &(nombre, x, y, yaw, pitch) in tomas.iter() {
         if !solo.is_empty() && !solo.split(',').any(|t| nombre.starts_with(t)) { continue; }

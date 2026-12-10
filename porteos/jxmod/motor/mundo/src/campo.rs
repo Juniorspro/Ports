@@ -1,5 +1,7 @@
-//! El campo de afuera del Domo Aero: árboles y arbustos procedurales (herramientas/deco.py) en bosquecitos, matas de
-//! pasto alrededor del jugador y los caminos de piedras blancas que salen de cada arco (el recorrido).
+//! El campo de afuera del Domo Aero: pocos árboles y arbustos procedurales (herramientas/deco.py), poco pasto, los
+//! caminos de piedras blancas que salen de cada arco y, alrededor de todo, los molinos de viento que giran. El cielo es
+//! en realidad otro domo, enorme (RM): el mundo es una simulación con borde, y al final del camino del este, pegado a
+//! esa pared, está el cuadrado negro (de lejos, un punto negro en el horizonte).
 //! Para ahorrar en celulares viejos cada planta tiene dos versiones: de cerca la 3D (corteza + tarjetas de hojas) y de
 //! lejos una imagen (la misma planta dibujada de costado) en un cartel que gira para mirar siempre al jugador. Las
 //! matas sólo se dibujan en los trozos de suelo cercanos.
@@ -17,8 +19,15 @@ const ARBUSTO_LEJOS: f32 = 70.0;
 const PASTO_DIST: f32 = 24.0;
 const TROZO: f32 = 20.0;
 const PASTO_LADO: f32 = 60.0;
-/// el camino de piedras sale de cada arco hasta acá
+/// el camino de piedras del oeste sale del arco hasta acá; el del este llega hasta el cuadrado negro
 const CAMINO_HASTA: f32 = 42.0;
+/// el domo del cielo: su radio (el borde del mundo) y el cuadrado negro (centro en el plano, lado)
+pub const RM: f32 = 150.0;
+pub const NEGRO: (f32, f32, f32) = (RM - 7.0, 0.0, 3.0);
+/// los molinos: alto del eje, largo de las aspas y cuántos (en un anillo entre 118 y 128 m)
+const MOLINO_H: f32 = 30.0;
+const ASPA: f32 = 13.0;
+const MOLINOS: usize = 9;
 
 struct Planta { x: f32, y: f32, giro: f32, esc: f32, var: usize }
 struct Version { cerca: Vec<ItemDin> }
@@ -30,8 +39,11 @@ pub struct Campo {
     /// los carteles de lejos: una malla por imagen (árbol a, árbol b, arbusto) que se rehace cuando el jugador se mueve
     /// (todos los carteles de una imagen en un solo dibujo); su material, lado y corrimiento, y cuántos índices tiene
     lejos: Vec<(i64, i64, f32, f32)>, n_lejos: [Cell<u32>; 3], clave: Cell<(i32, i32)>,
-    /// troncos (x, y, radio) para chocar
-    pub troncos: Vec<(f32, f32, f32)>,
+    /// troncos (x, y, radio) y cajas (x0, x1, y0, y1) para chocar
+    pub troncos: Vec<(f32, f32, f32)>, pub cajas: Vec<(f32, f32, f32, f32)>,
+    /// los rotores de los molinos (una malla, un dibujo por molino): dónde está el eje (motor), hacia dónde mira, la
+    /// velocidad (grados/s) y la fase
+    rotor: ItemDin, rotores: Vec<(V3, f32, f32, f32)>,
 }
 
 struct Azar(u32);
@@ -39,7 +51,50 @@ impl Azar { fn f(&mut self) -> f32 { self.0 ^= self.0 << 13; self.0 ^= self.0 >>
 
 /// ¿cae en un camino de piedras o en el domo? (ahí no van plantas)
 fn reservado(x: f32, y: f32, margen: f32) -> bool {
-    (x * x + y * y).sqrt() < R + 1.2 + margen || (x.abs() > R - 1.0 && x.abs() < CAMINO_HASTA + 4.0 && y.abs() < 2.2 + margen)
+    let hasta = if x > 0.0 { RM } else { CAMINO_HASTA + 4.0 };
+    (x * x + y * y).sqrt() < R + 1.2 + margen || (x.abs() > R - 1.0 && x.abs() < hasta && y.abs() < 2.2 + margen)
+}
+
+/// el domo del cielo: media esfera de radio RM vista desde adentro (sin luz), con la foto del cielo en equirectangular
+/// (el sol de la foto en u = 0,604 cae en la dirección del sol del juego); baja un poco bajo el suelo para no dejar rendijas
+fn cielo(c: &mut Constructor) {
+    let sol = (-0.363f32).atan2(0.386).to_degrees();
+    let (nu, nv) = (48u32, 14u32);
+    let k0 = c.p.len() as u32;
+    for j in 0..=nv {
+        let e = -8.0 + 98.0 * j as f32 / nv as f32; let (se, ce) = e.to_radians().sin_cos();
+        let v = if e >= 0.0 { 0.48 * (1.0 - e / 90.0) } else { 0.48 - e / 90.0 };
+        for i in 0..=nu {
+            let u = i as f32 / nu as f32; let az = (sol - (u - 0.604) * 360.0).to_radians();
+            let d = [ce * az.cos(), ce * az.sin(), se];
+            c.p.push(w(RM * d[0], RM * d[1], RM * d[2])); c.n.push(w(-d[0], -d[1], -d[2])); c.uv.push([u, v.min(0.995)]);
+        }
+    }
+    let i0 = c.i.len();
+    for j in 0..nv { for i in 0..nu { let a = k0 + j * (nu + 1) + i; let b = a + nu + 1; c.i.extend_from_slice(&[a, a + 1, b + 1, a, b + 1, b]); } }
+    c.orientar(0, i0);
+}
+
+/// un molino (local: la base de la torre en el origen, el rotor mirando a +x): la torre afinándose, la góndola y la
+/// nariz. El rotor (las tres aspas y el buje) va aparte, centrado en su eje, para girarlo
+fn molino() -> (Constructor, Constructor) {
+    let mut t = Constructor::nuevo();
+    t.cilindro_t([0.0, MOLINO_H * 0.5, 0.0], 1.15, 0.6, MOLINO_H, [0.0, 1.0, 0.0], 16, false);
+    t.caja_redonda([0.4, MOLINO_H + 0.9, 0.0], [5.2, 1.9, 1.9], 0.6, 3, 1, &ID3, &|q| q);
+    let mut r = Constructor::nuevo();
+    r.elipsoide([0.0, 0.0, 0.0], [1.3, 0.95, 0.95], &crate::malla::rot_z(-90.0), 14, 10);
+    // (las aspas: láminas planas —sin grosor: a 120 m la profundidad de 16 bits no separa dos caras a 30 cm—, anchas
+    // cerca del buje, en punta al final y con una leve curva hacia atrás)
+    let mut aspas = Constructor::nuevo(); let n = 8;
+    for j in 0..n {
+        let (u0, u1) = (j as f32 / n as f32, (j + 1) as f32 / n as f32);
+        let ancho = |u: f32| 1.5 * (1.0 - 0.8 * u) * (1.0 - (-(u * 9.0)).exp() * 0.45);
+        let pt = |u: f32, s: f32| [-0.15 - 0.5 * u * u, 0.7 + u * (ASPA - 0.7), s * ancho(u) * 0.5 + 0.35 * ancho(u) * 0.5];
+        aspas.quad([pt(u0, -1.0), pt(u1, -1.0), pt(u1, 1.0), pt(u0, 1.0)], [1.0, 0.0, 0.0], [[0.0, u0], [0.0, u1], [1.0, u1], [1.0, u0]]);
+    }
+    aspas.orientar(0, 0);
+    for k in 0..3 { r.sumar(&aspas, &crate::malla::rot_x(k as f32 * 120.0), [1.0; 3], [0.0; 3]); }
+    (t, r)
 }
 
 pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>, lejos: &str, mallas: &[(&str, &[u8])]) -> Campo {
@@ -70,25 +125,27 @@ pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>, lejos: &str, mallas: &[(&str,
         if d < 17.0 || d > 104.0 || reservado(x, y, 2.5) || arboles.iter().any(|p| (p.x - x).powi(2) + (p.y - y).powi(2) < 7.5 * 7.5) { return; }
         arboles.push(Planta { x, y, giro: az.f() * 360.0, esc: 0.82 + az.f() * 0.45, var: (az.f() * 2.0) as usize % 2 });
     };
-    for _ in 0..11 {
-        let (g, d) = (az.f() * std::f32::consts::TAU, 26.0 + az.f() * 70.0); let (cx, cy) = (g.cos() * d, g.sin() * d);
-        for _ in 0..9 { let (gg, dd) = (az.f() * std::f32::consts::TAU, az.f() * 13.0); poner(&mut arboles, cx + gg.cos() * dd, cy + gg.sin() * dd, &mut az); }
+    // (muy pocos: tres grupitos de tres y algunos sueltos, ~14 en total: el campo abierto, el cielo protagonista)
+    for _ in 0..3 {
+        let (g, d) = (az.f() * std::f32::consts::TAU, 28.0 + az.f() * 50.0); let (cx, cy) = (g.cos() * d, g.sin() * d);
+        for _ in 0..4 { let (gg, dd) = (az.f() * std::f32::consts::TAU, 4.0 + az.f() * 7.0); poner(&mut arboles, cx + gg.cos() * dd, cy + gg.sin() * dd, &mut az); }
     }
-    for _ in 0..40 { let (g, d) = (az.f() * std::f32::consts::TAU, 18.0 + az.f() * 86.0); poner(&mut arboles, g.cos() * d, g.sin() * d, &mut az); }
+    for _ in 0..8 { let (g, d) = (az.f() * std::f32::consts::TAU, 20.0 + az.f() * 80.0); poner(&mut arboles, g.cos() * d, g.sin() * d, &mut az); }
+    arboles.truncate(14);
     // los arbustos: al pie de los árboles y sueltos por el campo
     let mut arbustos: Vec<Planta> = vec![];
     let arbusto = |x: f32, y: f32, az: &mut Azar, arbustos: &mut Vec<Planta>| {
         if reservado(x, y, 0.8) || (x * x + y * y).sqrt() > 80.0 { return; }
         arbustos.push(Planta { x, y, giro: az.f() * 360.0, esc: 0.7 + az.f() * 0.7, var: 0 });
     };
-    for p in &arboles { for _ in 0..2 { let (g, d) = (az.f() * std::f32::consts::TAU, 2.0 + az.f() * 2.5); arbusto(p.x + g.cos() * d, p.y + g.sin() * d, &mut az, &mut arbustos); } }
-    for _ in 0..55 { let (g, d) = (az.f() * std::f32::consts::TAU, 12.5 + az.f() * 60.0); arbusto(g.cos() * d, g.sin() * d, &mut az, &mut arbustos); }
+    for p in &arboles { let (g, d) = (az.f() * std::f32::consts::TAU, 2.0 + az.f() * 2.5); arbusto(p.x + g.cos() * d, p.y + g.sin() * d, &mut az, &mut arbustos); }
+    for _ in 0..12 { let (g, d) = (az.f() * std::f32::consts::TAU, 12.5 + az.f() * 60.0); arbusto(g.cos() * d, g.sin() * d, &mut az, &mut arbustos); }
 
     // las matas de pasto: trozos de 10 m alrededor del domo (cada uno una malla; se dibujan los cercanos)
     let mut trozos = vec![]; let n = (PASTO_LADO / TROZO) as i32;
     for i in -n..n { for j in -n..n {
         let (x0, y0) = (i as f32 * TROZO, j as f32 * TROZO); let mut c = Constructor::nuevo();
-        for _ in 0..360 {
+        for _ in 0..160 {
             let (x, y) = (x0 + az.f() * TROZO, y0 + az.f() * TROZO);
             if (x * x + y * y).sqrt() < R + 0.5 || (x.abs() > R - 0.5 && y.abs() < 1.1) { continue; }
             let (alto, ancho, g) = (0.32 + az.f() * 0.34, 0.45 + az.f() * 0.4, az.f() * 180.0);
@@ -102,19 +159,43 @@ pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>, lejos: &str, mallas: &[(&str,
         trozos.push(({ let mut it = a.item(m, t, mat_id()); it.fl = jxmotor::escena::FL_SIN_SOMBRA; it }, x0 + TROZO * 0.5, y0 + TROZO * 0.5));
     } }
 
-    // los caminos de piedras blancas, de cada arco hacia afuera (fijos)
+    // los caminos de piedras blancas, de cada arco hacia afuera (fijos): el del oeste corto, el del este hasta el cuadrado
+    // negro (las piedras lejanas con menos lados: de lejos no se nota)
     let mut piedras = Constructor::nuevo(); let mut x = R + 0.7;
-    while x < CAMINO_HASTA {
+    while x < NEGRO.0 - NEGRO.2 * 0.5 - 1.2 {
         for s in [-1.0f32, 1.0] {
+            if s < 0.0 && x > CAMINO_HASTA { continue; }
             let (dx, dy, r) = (az.f() * 0.25 - 0.12, az.f() * 0.5 - 0.25, 0.42 + az.f() * 0.12);
-            piedras.cilindro_t(w(s * (x + dx), dy, 0.03), r, r * 0.94, 0.06, [0.0, 1.0, 0.0], 14, true);
+            piedras.cilindro_t(w(s * (x + dx), dy, 0.03), r, r * 0.94, 0.06, [0.0, 1.0, 0.0], if x < 50.0 { 14 } else { 8 }, true);
         }
         x += 1.15;
     }
     a.fijo(&piedras, "piso", Acab { c: [0.97, 0.98, 1.0, 1.0], ..Default::default() }); let _ = &f;
+    // el cielo (otro domo) y el cuadrado negro: sin luz; el negro, un cubo apoyado en el suelo
+    let mut cie = Constructor::nuevo(); cielo(&mut cie);
+    a.fijo(&cie, "cielo_domo", Acab { unlit: 1, c: [0.86, 0.86, 0.86, 1.0], ..Default::default() });
+    let mut ng = Constructor::nuevo(); let (nx, ny, nl) = NEGRO;
+    ng.caja(w(nx, ny, nl * 0.5), [nl, nl, nl], 1.0, &ID3);
+    a.fijo(&ng, "negro", Acab { unlit: 1, ..Default::default() });
+    // los molinos, rodeando todo (las torres juntas en una malla; los rotores giran cada uno)
+    let (tm, rm) = molino(); let mut torres = Constructor::nuevo(); let mut rotores = vec![];
+    for k in 0..MOLINOS {
+        let g = (20.0 + k as f32 * 360.0 / MOLINOS as f32 + az.f() * 12.0 - 6.0).to_radians(); let d = 118.0 + az.f() * 10.0;
+        let (x, y) = (g.cos() * d, g.sin() * d);
+        // (miran hacia el centro, un poco al azar, como si el viento viniera de ahí)
+        let yaw = (g + std::f32::consts::PI).to_degrees() + az.f() * 24.0 - 12.0;
+        torres.sumar(&tm, &rot_y(yaw), [1.0; 3], w(x, y, 0.0));
+        let eje = crate::malla::add(w(x, y, 0.0), crate::malla::rot(&rot_y(yaw), [3.3, MOLINO_H + 0.9, 0.0]));
+        rotores.push((eje, yaw, 38.0 + az.f() * 22.0, az.f() * 120.0));
+    }
+    a.fijo(&torres, "plastico", Acab::default());
+    let (mr, tr) = a.pieza(&rm, "plastico", Acab::default());
+    let rotor = { let mut it = a.item(mr, tr, mat_id()); it.fl = jxmotor::escena::FL_SIN_SOMBRA; it };
 
-    let troncos = arboles.iter().map(|p| (p.x, p.y, 0.45 * p.esc)).collect();
-    Campo { arboles, arbustos, v_arbol, v_arbusto, trozos, troncos, lejos, n_lejos: [Cell::new(0), Cell::new(0), Cell::new(0)], clave: Cell::new((i32::MIN, 0)) }
+    let mut troncos: Vec<(f32, f32, f32)> = arboles.iter().map(|p| (p.x, p.y, 0.45 * p.esc)).collect();
+    troncos.extend(rotores.iter().map(|(e, yaw, _, _)| { let r = crate::malla::rot(&rot_y(*yaw), [3.3, 0.0, 0.0]); (e[0] - r[0], -(e[2] - r[2]), 1.6) }));
+    let h = nl * 0.5 + 0.35; let cajas = vec![(nx - h, nx + h, ny - h, ny + h)];
+    Campo { arboles, arbustos, v_arbol, v_arbusto, trozos, troncos, cajas, rotor, rotores, lejos, n_lejos: [Cell::new(0), Cell::new(0), Cell::new(0)], clave: Cell::new((i32::MIN, 0)) }
 }
 
 fn mat_id() -> [f32; 16] { jxmotor::mat::id() }
@@ -127,7 +208,7 @@ impl Campo {
         if clave == self.clave.get() { return vec![]; }
         self.clave.set(clave);
         let mut cs = [Constructor::nuevo(), Constructor::nuevo(), Constructor::nuevo()];
-        let mut poner = |ps: &[Planta], cerca: f32, lejos: f32, k: &dyn Fn(usize) -> usize, cs: &mut [Constructor; 3]| {
+        let poner = |ps: &[Planta], cerca: f32, lejos: f32, k: &dyn Fn(usize) -> usize, cs: &mut [Constructor; 3]| {
             for p in ps {
                 let (dx, dy) = (p.x - ox, p.y - oy); let d2 = dx * dx + dy * dy;
                 if d2 < cerca * cerca || d2 > lejos * lejos { continue; }
@@ -150,8 +231,13 @@ impl Campo {
     }
 
 
-    /// lo que se dibuja desde `ojo` (plano x, y): la 3D cerca, los carteles (girados hacia el jugador) lejos, las matas
-    pub fn items(&self, ox: f32, oy: f32, out: &mut Vec<ItemDin>) {
+    /// lo que se dibuja desde `ojo` (plano x, y): la 3D cerca, los carteles (girados hacia el jugador) lejos, las matas y
+    /// los rotores de los molinos girando (t: el tiempo)
+    pub fn items(&self, ox: f32, oy: f32, t: f32, out: &mut Vec<ItemDin>) {
+        for &(e, yaw, vel, fase) in &self.rotores {
+            let r = crate::malla::mulr(&rot_y(yaw), &crate::malla::rot_x(fase + t * vel));
+            let mut it = self.rotor.clone(); it.mm = matriz(&r, [1.0; 3], e); it.esf = [e[0], e[1], e[2], ASPA + 1.5]; out.push(it);
+        }
         let mut plantas = |ps: &[Planta], vs: &[Version], cerca: f32, lejos: f32, radio: f32| {
             for p in ps {
                 let (dx, dy) = (p.x - ox, p.y - oy); let d2 = dx * dx + dy * dy;

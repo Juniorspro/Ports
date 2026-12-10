@@ -14,6 +14,28 @@ pub fn rect(v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, c: Col) {
     let b = blanco();
     tri(v, [(x, y), (x + w, y), (x + w, y + h)], [b; 3], c); tri(v, [(x, y), (x + w, y + h), (x, y + h)], [b; 3], c);
 }
+/// un rectángulo con las esquinas redondeadas (un abanico desde el centro: nada se encima, sirve con transparencia)
+pub fn redondo(v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, r: f32, c: Col) {
+    let b = blanco(); let r = r.min(w * 0.5).min(h * 0.5); let m = (x + w * 0.5, y + h * 0.5); let mut ps = vec![];
+    for (ox, oy, a0) in [(x + w - r, y + r, -90.0f32), (x + w - r, y + h - r, 0.0), (x + r, y + h - r, 90.0), (x + r, y + r, 180.0)] {
+        for k in 0..=6 { let a = (a0 + k as f32 * 15.0).to_radians(); ps.push((ox + r * a.cos(), oy + r * a.sin())); }
+    }
+    for k in 0..ps.len() { tri(v, [m, ps[k], ps[(k + 1) % ps.len()]], [b; 3], c); }
+}
+/// un rectángulo que pasa de un color arriba a otro abajo
+pub fn degradado(v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, c0: Col, c1: Col) {
+    let b = blanco();
+    for (p, c) in [((x, y), c0), ((x + w, y), c0), ((x + w, y + h), c1), ((x, y), c0), ((x + w, y + h), c1), ((x, y + h), c1)] {
+        v.extend_from_slice(&[p.0, p.1, b.0, b.1, c[0], c[1], c[2], c[3]]);
+    }
+}
+/// una imagen entera (su propia textura) centrada en (cx, cy), de lado `l`, con transparencia `a`
+pub fn imagen(v: &mut Vec<f32>, cx: f32, cy: f32, l: f32, a: f32) {
+    let h = l * 0.5;
+    for &(u, w) in &[(0.0f32, 0.0f32), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+        v.extend_from_slice(&[cx - h + u * l, cy - h + w * l, u, w, 1.0, 1.0, 1.0, a]);
+    }
+}
 pub fn disco(v: &mut Vec<f32>, cx: f32, cy: f32, r: f32, c: Col) {
     let b = blanco(); let n = 28;
     for k in 0..n {
@@ -54,13 +76,18 @@ pub fn texto_sombra(v: &mut Vec<f32>, x: f32, y: f32, t: f32, c: Col, s: &str) -
 
 /// el atlas de letras finas (Inter Display, proporcional: herramientas/letras.py)
 pub const TEX_LETRAS: i64 = 901;
+/// la celda de una letra en el atlas fino: ASCII y después las de castellano (EXTRA)
+fn letra(ch: char) -> Option<usize> {
+    let n = ch as u32;
+    if (32..127).contains(&n) { Some((n - 32) as usize) } else { crate::letras::EXTRA.chars().position(|e| e == ch).map(|k| 95 + k) }
+}
 /// texto fino: `alto` es el tamaño de la letra en píxeles, `esp` espacio extra entre letras; devuelve el ancho
 pub fn texto_fino(v: &mut Vec<f32>, x: f32, y: f32, alto: f32, esp: f32, c: Col, s: &str) -> f32 {
     use crate::letras::*;
     let k = alto / TAM; let mut px = x;
     for ch in s.chars() {
-        let n = ch as u32; if !(32..127).contains(&n) { continue; }
-        let i = (n - 32) as usize; let (cu, cv) = ((i % 16) as f32 * CELDA / 1024.0, (i / 16) as f32 * CELDA / 512.0);
+        let Some(i) = letra(ch) else { continue };
+        let (cu, cv) = ((i % 16) as f32 * CELDA / 1024.0, (i / 16) as f32 * CELDA / 512.0);
         let (x0, y0) = (px - IZQ * k, y - BASE * k + alto * 0.78); let (x1, y1) = (x0 + CELDA * k, y0 + CELDA * k);
         let (u1, v1) = (cu + CELDA / 1024.0, cv + CELDA / 512.0);
         for &(xx, yy, uu, vv) in &[(x0, y0, cu, cv), (x1, y0, u1, cv), (x1, y1, u1, v1), (x0, y0, cu, cv), (x1, y1, u1, v1), (x0, y1, cu, v1)] {
@@ -73,6 +100,6 @@ pub fn texto_fino(v: &mut Vec<f32>, x: f32, y: f32, alto: f32, esp: f32, c: Col,
 pub fn ancho_fino(alto: f32, esp: f32, s: &str) -> f32 {
     use crate::letras::*;
     let k = alto / TAM; let mut w = 0.0;
-    for ch in s.chars() { let n = ch as u32; if (32..127).contains(&n) { w += AVANCE[(n - 32) as usize] as f32 * k + esp; } }
+    for ch in s.chars() { if let Some(i) = letra(ch) { w += AVANCE[i] as f32 * k + esp; } }
     (w - esp).max(0.0)
 }
