@@ -8,7 +8,8 @@
     u = la vuelta (azimut del plano / 360), v = de la punta (0) a la base (1), igual que la malla del domo
   - vidrio_afuera.png: el vidrio visto desde afuera (celeste claro casi transparente, brillos y burbujas; se repite 4
     veces en la vuelta)
-  - costilla.png, cama.png, luz_domo.png, piso.png: los nervios de vidrio, la tela blanca, la luz celeste en el piso
+  - costilla.png, cama.png, piso.png, pasto.png: los nervios de vidrio, la tela blanca, el piso blanco de adentro y el
+    pasto de afuera (5 m por vuelta de textura: así encaja con las celdas de 20 m del suelo)
 uso: aero.py <carpeta_activos> [foto_de_cielo] [lado_cubo]
 El domo tiene que coincidir con juego.rs: R, FALDA (la pared recta de abajo) y el ojo a 1,7 m."""
 import sys, os, math, numpy as np
@@ -127,8 +128,12 @@ phi = gu * 2 * math.pi                                                    # azim
 eu = (0.5 - phi / (2 * math.pi)) % 1.0
 VE, EU = np.meshgrid(ve, eu, indexing="ij")
 vista = borroso[np.clip(((0.5 - VE / math.pi) * H).astype(int), 0, H - 1), (EU * W).astype(int) % W]
-piso_c = np.array([0.93, 0.95, 0.97]); bajo = (np.clip(-VE / 0.05, 0, 1) * (VE < 0))[..., None]
-vista = vista * (1 - bajo) + (piso_c * 0.85 + horiz * 0.15) * bajo
+# abajo del horizonte: el pasto (afuera del domo el suelo es verde), cada vez más metido en la bruma
+PASTO_VISTO = np.array([0.50, 0.78, 0.30])
+dist = OJO / np.tan(np.clip(-VE, 1e-3, None)); bruma = np.clip((dist - 60) / 540, 0, 1)[..., None]
+suelo = PASTO_VISTO * (1 - bruma) + horiz * bruma
+bajo = (np.clip(-VE / 0.02, 0, 1) * (VE < 0))[..., None]
+vista = vista * (1 - bajo) + suelo * bajo
 vista = suave(vista, 6)
 vid = vista * np.array([0.74, 0.90, 1.0]) + np.array([0.07, 0.12, 0.17])
 y, x = np.mgrid[0:GH, 0:GW] / np.array([GH, GW])[:, None, None]
@@ -175,20 +180,37 @@ img.save(f"{out}/vidrio_afuera.png")
 # ---------------------------------------------------------------- los nervios: vidrio grueso celeste (u = la vuelta del tubo, 0 = afuera)
 cu = (np.arange(64) + 0.5) / 64
 afuera = 0.5 + 0.5 * np.cos(cu * 2 * math.pi)
-c = np.array([0.30, 0.56, 0.72])[None] * (1 - afuera[:, None]) + np.array([0.52, 0.78, 0.92])[None] * afuera[:, None]
+c = np.array([0.46, 0.71, 0.87])[None] * (1 - afuera[:, None]) + np.array([0.58, 0.83, 0.95])[None] * afuera[:, None]
 c += np.exp(-((cu - 0.12) / 0.035) ** 2)[:, None] * 0.55 + np.exp(-((cu - 0.88) / 0.02) ** 2)[:, None] * 0.25
 guardar(np.repeat(np.clip(c, 0, 1)[None], 16, 0), "costilla.png")
 # la tela blanca de la cama (apenas una trama)
 tr = ruido(128, 128, 32, 3, semilla=5)
 guardar(np.dstack([0.90 + 0.05 * tr, 0.905 + 0.05 * tr, 0.915 + 0.05 * tr]), "cama.png")
-# la luz celeste que pasa por el vidrio y tiñe el piso de adentro (más fuerte cerca de la pared)
-q = (np.arange(128) + 0.5) / 128 * 2 - 1; QX, QY = np.meshgrid(q, q); rr = np.sqrt(QX ** 2 + QY ** 2)
-a = np.clip(0.16 + 0.22 * rr ** 3, 0, 1) * np.clip((1.0 - rr) / 0.03, 0, 1)
-guardar(np.dstack([0.40 + 0 * rr, 0.72 + 0 * rr, 0.95 + 0 * rr, a]), "luz_domo.png", "RGBA")
 # la sombra de contacto de la cama: un rectángulo redondeado muy suave (el quad mide 2,7 x 3,2 m; la cama 1,8 x 2,15)
 q = (np.arange(128) + 0.5) / 128 * 2 - 1; QX, QY = np.meshgrid(q, q)
 dx = np.maximum(np.abs(QX) - 0.52, 0) / 0.42; dy = np.maximum(np.abs(QY) - 0.55, 0) / 0.40
 guardar(np.dstack([0.12 + 0 * QX, 0.2 + 0 * QX, 0.3 + 0 * QX, 0.5 * np.exp(-3.2 * (dx ** 2 + dy ** 2))]), "sombra_cama.png", "RGBA")
+# el pasto de afuera: verde vivo (como un fondo de pantalla de los 2000), manchas suaves y miles de hojitas
+# (se dibuja al doble y se achica, y cada hoja también del otro lado del borde: la textura se repite sin costura)
+PW = 512; rp = np.random.default_rng(21)
+m = ruido(PW, PW, 160, 5, semilla=31); m2 = ruido(PW, PW, 40, 3, semilla=32)
+oscuro = np.array([0.15, 0.40, 0.07]); claro = np.array([0.38, 0.68, 0.16])
+k = np.clip((m - 0.5) * 2.2 + 0.5 + (m2 - 0.5) * 0.6, 0, 1)[..., None]
+base_p = oscuro * (1 - k) + claro * k
+lienzo = Image.fromarray((base_p * 255).astype(np.uint8)).resize((PW * 2, PW * 2), Image.BICUBIC).convert("RGBA")
+d = ImageDraw.Draw(lienzo); L2 = PW * 2
+verdes = np.array([[0.20, 0.48, 0.08], [0.28, 0.58, 0.11], [0.36, 0.66, 0.14], [0.44, 0.74, 0.18], [0.52, 0.78, 0.22], [0.60, 0.80, 0.30], [0.16, 0.38, 0.07]])
+for _ in range(36000):
+    x0, y0 = rp.random() * L2, rp.random() * L2; ang = rp.random() * math.tau; lg = 8 + rp.random() * 22
+    c = verdes[rp.integers(len(verdes))] * (0.85 + 0.3 * rp.random()); col = tuple(int(v * 255) for v in np.clip(c, 0, 1)) + (int(150 + rp.random() * 105),)
+    x1, y1 = x0 + math.cos(ang) * lg, y0 + math.sin(ang) * lg
+    for ox in (-L2, 0, L2):
+        for oy in (-L2, 0, L2):
+            if -40 < x0 + ox < L2 + 40 and -40 < y0 + oy < L2 + 40:
+                d.line([(x0 + ox, y0 + oy), (x1 + ox, y1 + oy)], fill=col, width=int(1 + rp.random() * 2.5))
+pasto = np.asarray(lienzo.convert("RGB").resize((PW, PW), Image.LANCZOS), np.float32) / 255
+guardar(pasto, "pasto.png")
+print("pasto: color medio", pasto.reshape(-1, 3).mean(0).round(3))
 # el suelo blanco
 p = ruido(128, 128, 64, 3, semilla=3)
 guardar(np.dstack([0.94 + 0.03 * p, 0.955 + 0.03 * p, 0.97 + 0.02 * p]), "piso.png")

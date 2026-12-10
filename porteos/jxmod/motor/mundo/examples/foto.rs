@@ -55,8 +55,8 @@ fn main() {
         println!("[mundo] {out}/{nombre}.png");
     };
     // las tomas: (nombre, x, y, yaw, pitch); la primera es donde se aparece
-    let tomas: [(&str, f32, f32, f32, f32); 7] = [("1_aparece", j.x, j.y, j.yaw, j.pitch), ("2_tres_cuartos", -6.0, -5.5, 30.0, -2.0), ("3_cama", 1.9, -2.9, 122.0, -24.0),
-        ("4_arco", -5.0, -1.2, 180.0, 5.0), ("5_arriba", 0.0, -5.0, 90.0, 55.0), ("6_afuera", -6.0, -36.0, 80.0, 8.0), ("7_afuera_arco", 22.0, 3.0, 191.0, 3.0)];
+    let tomas: [(&str, f32, f32, f32, f32); 8] = [("1_aparece", j.x, j.y, j.yaw, j.pitch), ("2_tres_cuartos", -6.0, -5.5, 30.0, -2.0), ("3_cama", 2.9, -4.1, 124.0, -21.0),
+        ("4_arco", -5.0, -1.2, 180.0, 5.0), ("5_arriba", 0.0, -5.0, 90.0, 55.0), ("6_afuera", -6.0, -36.0, 80.0, 8.0), ("7_afuera_arco", 22.0, 3.0, 191.0, 3.0), ("9_abajo", 30.0, 30.0, 0.0, -85.0)];
     let solo = std::env::var("TOMAS").unwrap_or_default();
     for &(nombre, x, y, yaw, pitch) in tomas.iter() {
         if !solo.is_empty() && !solo.split(',').any(|t| nombre.starts_with(t)) { continue; }

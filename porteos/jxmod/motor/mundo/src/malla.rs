@@ -78,6 +78,8 @@ impl Constructor {
             self.quad([add(bajo, esc(d0, r)), add(bajo, esc(d1, r)), add(alto, esc(d1, r)), add(alto, esc(d0, r))], norm(add(d0, d1)), [[u0, 1.0], [u1, 1.0], [u1, 0.0], [u0, 0.0]]);
         }
     }
+    /// (ojo: el motor no descarta caras traseras, pero el sombreado da vuelta la normal de lo que se ve de atrás: todo
+    /// va en sentido antihorario visto desde afuera, o la luz sale al revés)
     /// un tubo que sigue `pts` (cerrado: vuelve al primero). `refs`: para cada punto, hacia dónde mira el lado u = 0 de la
     /// vuelta (la normal de la superficie que recorre); u da la vuelta al tubo y v avanza en metros
     pub fn tubo(&mut self, pts: &[V3], refs: &[V3], r: f32, lados: u32, cerrado: bool) {
@@ -97,7 +99,7 @@ impl Constructor {
         let fila = lados + 1;
         for f in 0..filas as u32 - 1 { for l in 0..lados {
             let a = k0 + f * fila + l; let b = a + fila;
-            self.i.extend_from_slice(&[a, b, a + 1, a + 1, b, b + 1]);
+            self.i.extend_from_slice(&[a, a + 1, b, a + 1, b + 1, b]);
         } }
     }
     /// caja redondeada: centro c, tamaño s, radio de los bordes r (m pasos por curva), `dentro` divisiones de lo plano
@@ -127,6 +129,13 @@ impl Constructor {
                 self.i.extend_from_slice(&[a, a + 1, a + nx + 1, a, a + nx + 1, a + nx]);
             } }
         } }
+    }
+    /// escala los vértices desde k0 (alrededor del origen), con las normales corregidas
+    pub fn escalar(&mut self, k0: usize, s: V3) {
+        for k in k0..self.p.len() {
+            let (p, n) = (self.p[k], self.n[k]);
+            self.p[k] = [p[0] * s[0], p[1] * s[1], p[2] * s[2]]; self.n[k] = norm([n[0] / s[0], n[1] / s[1], n[2] / s[2]]);
+        }
     }
     /// rehace las normales (suaves, soldando los puntos que coinciden) de los vértices desde k0, con los triángulos desde i0
     pub fn suavizar(&mut self, k0: usize, i0: usize) {

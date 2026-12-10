@@ -36,13 +36,18 @@ const COLS: usize = 96;
 const FILAS: usize = 28;
 
 // mallas, materiales y texturas
-const M_PISO: i64 = 1; const M_VIDRIO: i64 = 2; const M_NERVIOS: i64 = 4; const M_CAMA: i64 = 5; const M_LUZ: i64 = 6; const M_SOMBRA: i64 = 7;
+const M_PISO: i64 = 1; const M_VIDRIO: i64 = 2; const M_NERVIOS: i64 = 4; const M_CAMA: i64 = 5; const M_PASTO: i64 = 6; const M_SOMBRA: i64 = 7;
+/// la cama, más grande que una de verdad (ancho, alto y largo)
+const CAMA_ESC: V3 = [1.45, 1.3, 1.45];
+/// el pasto: lado del cuadrado de alrededor del domo (hecho con un aro, sin rendijas) y metros por vuelta de textura
+const PASTO_Q: f32 = 40.0;
+const PASTO_M: f32 = 5.0;
 const MT_ADENTRO: i64 = 2; const MT_AFUERA: i64 = 3;
 
 static ACTIVOS: [(&str, &[u8]); 14] = [
     ("piso", include_bytes!("../activos/piso.png")), ("vidrio_adentro", include_bytes!("../activos/vidrio_adentro.png")),
     ("vidrio_afuera", include_bytes!("../activos/vidrio_afuera.png")), ("costilla", include_bytes!("../activos/costilla.png")),
-    ("cama", include_bytes!("../activos/cama.png")), ("luz_domo", include_bytes!("../activos/luz_domo.png")),
+    ("cama", include_bytes!("../activos/cama.png")), ("pasto", include_bytes!("../activos/pasto.png")),
     ("sombra_cama", include_bytes!("../activos/sombra_cama.png")), ("hud", include_bytes!("../activos/hud.png")),
     ("c0", include_bytes!("../activos/cielo_0.png")), ("c1", include_bytes!("../activos/cielo_1.png")), ("c2", include_bytes!("../activos/cielo_2.png")),
     ("c3", include_bytes!("../activos/cielo_3.png")), ("c4", include_bytes!("../activos/cielo_4.png")), ("c5", include_bytes!("../activos/cielo_5.png")),
@@ -150,17 +155,44 @@ impl Juego {
         let mut mallas = vec![]; let mut esf = std::collections::HashMap::new();
         let mut poner = |id: i64, c: &Constructor, datos: &mut Vec<u8>| { mallas.push(c.subir(id, datos)); esf.insert(id, c.esfera()); };
 
-        // el piso blanco: celdas de 20 m cerca y de 80 m lejos, cada una con sus UV locales
+        // el suelo: blanco sólo adentro del domo (un disco de radio R) y pasto afuera. El pasto es un aro del borde del
+        // disco a un cuadrado de 80 m (cosido punto por punto, sin rendijas ni encimarse: la profundidad es de 16 bits)
+        // y después celdas de 20 m cerca y de 80 m lejos, cada una con sus UV locales
+        let nd = 96; let borde: Vec<(f32, f32)> = (0..=nd).map(|k| { let a = k as f32 / nd as f32 * TAU; (R * a.cos(), R * a.sin()) }).collect();
+        let mut piso = Constructor::nuevo();
+        piso.p.push(w(0.0, 0.0, 0.0)); piso.n.push([0.0, 1.0, 0.0]); piso.uv.push([0.0, 0.0]);
+        for &(x, y) in &borde { piso.p.push(w(x, y, 0.0)); piso.n.push([0.0, 1.0, 0.0]); piso.uv.push([x / 3.0, y / 3.0]); }
+        for k in 0..nd as u32 { piso.i.extend_from_slice(&[0, k + 1, k + 2]); }
+        poner(M_PISO, &piso, &mut datos);
+        let mut pasto = Constructor::nuevo();
+        let q = PASTO_Q; let paso_g = 20.0;
+        let mut afuera: Vec<(f32, f32)> = vec![];
+        let n_lado = (2.0 * q / paso_g) as i32;
+        for k in 0..n_lado / 2 { afuera.push((q, k as f32 * paso_g)); }
+        for k in 0..n_lado { afuera.push((q - k as f32 * paso_g, q)); }
+        for k in 0..n_lado { afuera.push((-q, q - k as f32 * paso_g)); }
+        for k in 0..n_lado { afuera.push((-q + k as f32 * paso_g, -q)); }
+        for k in 0..n_lado / 2 { afuera.push((q, -q + k as f32 * paso_g)); }
+        afuera.push((q, 0.0));
+        let ang = |p: (f32, f32), ultimo: bool| if ultimo { TAU } else { let a = p.1.atan2(p.0); if a < 0.0 { a + TAU } else { a } };
+        let mut vert = |c: &mut Constructor, p: (f32, f32)| { let k = c.p.len() as u32; c.p.push(w(p.0, p.1, 0.0)); c.n.push([0.0, 1.0, 0.0]); c.uv.push([p.0 / PASTO_M, p.1 / PASTO_M]); k };
+        let (mut i, mut j) = (0usize, 0usize); let no = afuera.len() - 1;
+        while i < nd || j < no {
+            let ai = (i + 1) as f32 / nd as f32 * TAU; let aj = ang(afuera[(j + 1).min(no)], j + 1 == no);
+            let (a, b, c) = if i < nd && (j == no || ai <= aj) { let t = (borde[i], borde[i + 1], afuera[j]); i += 1; t } else { let t = (borde[i], afuera[j + 1], afuera[j]); j += 1; t };
+            let (ka, kb, kc) = (vert(&mut pasto, a), vert(&mut pasto, b), vert(&mut pasto, c)); pasto.i.extend_from_slice(&[ka, kc, kb]);
+        }
         let mut lx: Vec<f32> = vec![]; let mut v = -1600.0;
         while v < -240.0 { lx.push(v); v += 80.0; }
-        while v < 240.0 { lx.push(v); v += 20.0; }
+        while v < 240.0 { lx.push(v); v += paso_g; }
         while v <= 1600.0 { lx.push(v); v += 80.0; }
-        let mut piso = Constructor::nuevo();
         for a in 0..lx.len() - 1 { for b in 0..lx.len() - 1 {
-            let (x0, x1, y0, y1) = (lx[a], lx[a + 1], lx[b], lx[b + 1]); let (u1, v1) = ((x1 - x0) / 3.0, (y1 - y0) / 3.0);
-            piso.quad([w(x0, y0, 0.0), w(x1, y0, 0.0), w(x1, y1, 0.0), w(x0, y1, 0.0)], [0.0, 1.0, 0.0], [[0.0, 0.0], [u1, 0.0], [u1, v1], [0.0, v1]]);
+            let (x0, x1, y0, y1) = (lx[a], lx[a + 1], lx[b], lx[b + 1]);
+            if x0 >= -q && x1 <= q && y0 >= -q && y1 <= q { continue; }
+            let (u1, v1) = ((x1 - x0) / PASTO_M, (y1 - y0) / PASTO_M);
+            pasto.quad([w(x0, y0, 0.0), w(x1, y0, 0.0), w(x1, y1, 0.0), w(x0, y1, 0.0)], [0.0, 1.0, 0.0], [[0.0, 0.0], [u1, 0.0], [u1, v1], [0.0, v1]]);
         } }
-        poner(M_PISO, &piso, &mut datos);
+        poner(M_PASTO, &pasto, &mut datos);
 
         // el vidrio: la grilla del domo sin los huecos de los arcos, en gajos (cada uno un tramo de índices)
         let mut vid = Constructor::nuevo(); let mut gajos = vec![];
@@ -234,28 +266,23 @@ impl Juego {
             [q[0] * (1.0 + 0.02 * (q[2] * 4.0).sin()), y, q[2]]
         });
         cama.suavizar(k0, i0);
+        cama.escalar(0, CAMA_ESC);
         poner(M_CAMA, &cama, &mut datos);
 
-        // la luz celeste que el vidrio tira en el piso de adentro, y la sombra de contacto de la cama
-        let mut luz = Constructor::nuevo(); let n = 64;
-        for k in 0..n {
-            let (a0, a1) = (k as f32 / n as f32 * TAU, (k + 1) as f32 / n as f32 * TAU); let rr = R * 1.01;
-            luz.quad([w(0.0, 0.0, 0.012), w(rr * a0.cos(), rr * a0.sin(), 0.012), w(rr * a1.cos(), rr * a1.sin(), 0.012), w(0.0, 0.0, 0.012)], [0.0, 1.0, 0.0],
-                [[0.5, 0.5], [0.5 + 0.5 * a0.cos(), 0.5 - 0.5 * a0.sin()], [0.5 + 0.5 * a1.cos(), 0.5 - 0.5 * a1.sin()], [0.5, 0.5]]);
-        }
-        poner(M_LUZ, &luz, &mut datos);
+        // la sombra de contacto de la cama
+        let (sx, sy) = (1.35 * CAMA_ESC[0], 1.6 * CAMA_ESC[2]);
         let mut som = Constructor::nuevo();
-        som.quad([w(-1.35, -1.6, 0.02), w(1.35, -1.6, 0.02), w(1.35, 1.6, 0.02), w(-1.35, 1.6, 0.02)], [0.0, 1.0, 0.0], [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]);
+        som.quad([w(-sx, -sy, 0.02), w(sx, -sy, 0.02), w(sx, sy, 0.02), w(-sx, sy, 0.02)], [0.0, 1.0, 0.0], [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]);
         poner(M_SOMBRA, &som, &mut datos);
 
         let mut mats = vec![mat_de(M_PISO, 1, 0, 0), mat_de(MT_ADENTRO, 2, 1, 1), mat_de(MT_AFUERA, 3, 1, 1), mat_de(M_NERVIOS, 4, 0, 0),
-            mat_de(M_CAMA, 5, 0, 0), mat_de(M_LUZ, 6, 1, 0), mat_de(M_SOMBRA, 7, 1, 0)];
+            mat_de(M_CAMA, 5, 0, 0), mat_de(M_PASTO, 6, 0, 0), mat_de(M_SOMBRA, 7, 1, 0)];
         mats[2].st = [4.0, 1.0, 0.0, 0.0];
         // el cielo: la foto en el cubemap (los colores de abajo sólo se usan para el ambiente)
         let cielo = Cielo { top: [0.30, 0.55, 0.85], mid: HORIZONTE, bot: [0.93, 0.95, 0.97], exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 1, caras: Some(Caras { l: lado, o: caras }) };
-        let fijos = [M_PISO, M_NERVIOS, M_CAMA, M_LUZ, M_SOMBRA].iter().map(|&m| {
+        let fijos = [M_PISO, M_PASTO, M_NERVIOS, M_CAMA, M_SOMBRA].iter().map(|&m| {
             let n = mallas.iter().find(|x| x.id == m).map(|x| x.ni).unwrap_or(0);
-            ItemDin { m, s0: 0, sn: n, mat: m, mm: mat::id(), esf: if m == M_PISO { [0.0, 0.0, 0.0, 2300.0] } else { esf[&m] }, fl: 0, h: vec![] }
+            ItemDin { m, s0: 0, sn: n, mat: m, mm: mat::id(), esf: if m == M_PASTO { [0.0, 0.0, 0.0, 2300.0] } else { esf[&m] }, fl: 0, h: vec![] }
         }).collect();
         let cab = Cabecera { mapa: "domo".into(), w: 0, h: 0, cam: None, luz: None, mallas, mats, texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
         let j = Juego { x: 0.0, y: -7.8, yaw: 90.0, pitch: 2.0, t: 0.0, paso: 0.0, dedos: vec![], teclas: [0.0; 2], giro: [0.0; 2],
@@ -321,7 +348,7 @@ impl Juego {
             if !por_arco { let nr = if r < R { R - banda } else { R + banda }; x *= nr / r; y *= nr / r; }
         }
         // la cama (una caja)
-        let (x0, x1, y0, y1) = (-0.85 - 0.35, 0.85 + 0.35, -1.05 - 0.35, 1.05 + 0.35);
+        let (cx, cy) = (0.9 * CAMA_ESC[0] + 0.35, 1.075 * CAMA_ESC[2] + 0.35); let (x0, x1, y0, y1) = (-cx, cx, -cy, cy);
         if x > x0 && x < x1 && y > y0 && y < y1 {
             let (dl, dr, dd, du) = (x - x0, x1 - x, y - y0, y1 - y); let mn = dl.min(dr).min(dd).min(du);
             if mn == dl { x = x0 } else if mn == dr { x = x1 } else if mn == dd { y = y0 } else { y = y1 }
@@ -340,7 +367,7 @@ impl Juego {
         let mut pr = [0.0; 16]; pr[0] = t / asp; pr[5] = t; pr[10] = (f + n) / (n - f); pr[11] = -1.0; pr[14] = 2.0 * f * n / (n - f);
         let vp = mat::mul(&pr, &vista);
         let luz = Luz { sol: norm(SOL), sol_c: lin3([1.0, 0.97, 0.92]).map(|x| x * 2.9), amb_s: lin3([0.60, 0.78, 1.0]).map(|x| x * 0.85),
-            amb_g: lin3([0.95, 0.95, 0.95]).map(|x| x * 0.75), nie: Niebla { c: niebla_para(HORIZONTE, EXPO), a: 40.0, b: 420.0, m: 1.0, s: [0.0; 3] }, expo: EXPO };
+            amb_g: lin3([0.95, 0.95, 0.95]).map(|x| x * 0.75), nie: Niebla { c: niebla_para(HORIZONTE, EXPO), a: 60.0, b: 600.0, m: 1.0, s: [0.0; 3] }, expo: EXPO };
         let mut items = self.fijos.clone();
         // el vidrio: esmerilado si estás adentro, casi transparente si estás afuera
         let mt = if self.adentro() { MT_ADENTRO } else { MT_AFUERA };

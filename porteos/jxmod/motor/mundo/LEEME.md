@@ -3,7 +3,7 @@
 Juego chico sobre `jxmotor` con OpenGL ES 2 (perfil Patata), para celulares muy viejos (Moto G 1, Android 5.0+).
 NativeActivity sin Java. Es también la **plantilla para cualquier juego nuevo** sobre el motor.
 
-El mundo de hoy: un domo grande de vidrio celeste (Frutiger Aero) en una llanura blanca, con dos aberturas en arco
+El mundo de hoy: un domo grande de vidrio celeste (Frutiger Aero) en un campo de pasto verde (adentro, piso blanco), con dos aberturas en arco
 enfrentadas (izquierda y derecha), una cama en el centro y el cielo de la foto que pasó el dueño (`aero.py` la vuelve
 un panorama de 360°). Se aparece adentro. El mundo anterior (Mundo Viejo, la llanura dreamcore con el filtro VHS) está en
 el commit `b0a6213d`; el filtro sigue en `pantalla.rs` (se prende tocando el contador de FPS).
@@ -50,4 +50,8 @@ python3 mundo/herramientas/activos.py <cielo_equirect.jpg> <carpeta_texturas> mu
   (el cielo está en el infinito, así que sirve desde cualquier lugar de adentro).
 - Patata no tiene brillo especular: los reflejos del vidrio y de los nervios van pintados en la textura.
 - Para que el piso lejano se funda con el horizonte del cielo: `niebla_para()` invierte la curva de Patata (ACES y raíz).
+- **El giro de las caras importa aunque no se descarten**: Patata da vuelta la normal de lo que se ve de atrás. Una malla con
+  los triángulos al revés queda sin sol (el pasto salía oscuro cerca y claro lejos). Todo antihorario visto desde afuera.
+- Dos suelos al mismo nivel no se pueden encimar (profundidad de 16 bits en el celular): el pasto tiene un agujero justo
+  del tamaño del disco blanco, cosido con un aro que comparte los puntos del borde.
 - Huecos en una superficie curva: celdas partidas en 4 (hasta 3 veces) cerca del borde; el tubo del marco tapa el escalón.
