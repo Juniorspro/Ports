@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Arma el APK de Mundo Viejo en un comando: compila libmundo.so (arm64 y armv7, OpenGL ES 2) y empaqueta un APK
+# Arma el APK del mundo (hoy: Domo Aero) en un comando: compila libmundo.so (arm64 y armv7, OpenGL ES 2) y empaqueta un APK
 # NativeActivity SIN Java (hasCode=false), alineado y firmado. Sirve de plantilla para cualquier juego nuevo sobre jxmotor:
 # cambiar PAQUETE, ETIQUETA y el -p del crate.
 # uso: mundo/armar_apk.sh [salida.apk]      (desde porteos/jxmod/motor)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SALIDA="${1:-$PWD/mundo/MundoViejo.apk}"
-PAQUETE="com.jxmod.mundo"; ETIQUETA="Mundo Viejo"; LIB="mundo"; CRATE="jx-mundo"
+SALIDA="${1:-$PWD/mundo/DomoAero.apk}"
+PAQUETE="com.jxmod.mundo"; ETIQUETA="${ETIQUETA:-Domo Aero}"; LIB="mundo"; CRATE="jx-mundo"
 VERSION_NOMBRE="${VERSION_NOMBRE:-0.1 beta}"; VERSION_CODIGO="${VERSION_CODIGO:-1}"
 SDK="${ANDROID_HOME:-/opt/android-sdk}"
 NDK="${ANDROID_NDK:-$(ls -d "$SDK"/ndk/* | sort -V | tail -1)}"

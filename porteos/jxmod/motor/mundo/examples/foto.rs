@@ -54,23 +54,25 @@ fn main() {
         enc.write_header().unwrap().write_image_data(&inv).unwrap();
         println!("[mundo] {out}/{nombre}.png");
     };
-    // 1) quieto: el HUD con el joystick tenue
-    for _ in 0..40 { cuadro(&mut m, &mut j); }
-    guardar(&m, "1_inicio");
-    // 2) caminando con el joystick (el dedo apoyado y empujando hacia arriba)
-    let (px, py) = (wf * 0.14, hf * 0.74); j.dedo_abajo(1, px, py, wf);
-    for i in 0..150 { j.dedo_mueve(1, px, py - (hf * 0.11).min(i as f32 * 4.0), hf); cuadro(&mut m, &mut j); }
-    guardar(&m, "2_camina"); j.dedo_arriba(1);
-    // 3) las vías y el vagón
-    j.x = 30.0; j.y = -11.0; j.yaw = -12.0; j.pitch = 0.0;
-    for _ in 0..30 { cuadro(&mut m, &mut j); }
-    guardar(&m, "3_vias");
-    // 4) mirando con el dedo hacia los monolitos y el bloque flotante
-    j.x = 20.0; j.y = 6.0; j.yaw = 10.0; j.pitch = 6.0; j.dedo_abajo(2, wf * 0.7, hf * 0.5, wf);
-    for i in 0..30 { j.dedo_mueve(2, wf * 0.7 - i as f32 * 1.5, hf * 0.5 + i as f32 * 0.4, hf); cuadro(&mut m, &mut j); }
-    guardar(&m, "4_monolitos"); j.dedo_arriba(2);
+    // las tomas: (nombre, x, y, yaw, pitch); la primera es donde se aparece
+    let tomas: [(&str, f32, f32, f32, f32); 7] = [("1_aparece", j.x, j.y, j.yaw, j.pitch), ("2_tres_cuartos", -6.0, -5.5, 30.0, -2.0), ("3_cama", 1.9, -2.9, 122.0, -24.0),
+        ("4_arco", -5.0, -1.2, 180.0, 5.0), ("5_arriba", 0.0, -5.0, 90.0, 55.0), ("6_afuera", -6.0, -36.0, 80.0, 8.0), ("7_afuera_arco", 22.0, 3.0, 191.0, 3.0)];
+    let solo = std::env::var("TOMAS").unwrap_or_default();
+    for &(nombre, x, y, yaw, pitch) in tomas.iter() {
+        if !solo.is_empty() && !solo.split(',').any(|t| nombre.starts_with(t)) { continue; }
+        j.x = x; j.y = y; j.yaw = yaw; j.pitch = pitch;
+        for _ in 0..30 { cuadro(&mut m, &mut j); }
+        guardar(&m, nombre);
+    }
+    // caminando con el joystick desde donde se aparece (el dedo apoyado y empujando hacia arriba)
+    if solo.is_empty() {
+        j.x = tomas[0].1; j.y = tomas[0].2; j.yaw = tomas[0].3; j.pitch = tomas[0].4;
+        let (px, py) = (wf * 0.14, hf * 0.74); j.dedo_abajo(1, px, py, wf);
+        for i in 0..60 { j.dedo_mueve(1, px, py - (hf * 0.11).min(i as f32 * 4.0), hf); cuadro(&mut m, &mut j); }
+        guardar(&m, "8_camina"); j.dedo_arriba(1);
+    }
     // 5) medición: 300 cuadros
-    j.x = 0.0; j.y = 0.0; j.yaw = 0.0; j.pitch = -2.0;
+    j.x = 0.0; j.y = -8.5; j.yaw = 90.0; j.pitch = 3.0;
     let mut tot = 0.0; let n = 300; for _ in 0..n { tot += cuadro(&mut m, &mut j); }
     let ms = tot / n as f32;
     println!("[mundo] {w}x{h}: {:.2} ms por cuadro (CPU+GPU, con glFinish) = {:.0} FPS potenciales; {} dibujos", ms, 1000.0 / ms, m.dibujos);

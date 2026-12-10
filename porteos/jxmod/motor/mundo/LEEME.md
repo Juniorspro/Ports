@@ -1,7 +1,12 @@
-# Mundo Viejo (motor/mundo)
+# Domo Aero (motor/mundo)
 
 Juego chico sobre `jxmotor` con OpenGL ES 2 (perfil Patata), para celulares muy viejos (Moto G 1, Android 5.0+).
-APK de ~3 MB, NativeActivity sin Java. Es también la **plantilla para cualquier juego nuevo** sobre el motor.
+NativeActivity sin Java. Es también la **plantilla para cualquier juego nuevo** sobre el motor.
+
+El mundo de hoy: un domo grande de vidrio celeste (Frutiger Aero) en una llanura blanca, con dos aberturas en arco
+enfrentadas (izquierda y derecha), una cama en el centro y el cielo de la foto que pasó el dueño (`aero.py` la vuelve
+un panorama de 360°). Se aparece adentro. El mundo anterior (Mundo Viejo, la llanura dreamcore con el filtro VHS) está en
+el commit `b0a6213d`; el filtro sigue en `pantalla.rs` (se prende tocando el contador de FPS).
 
 ## Comandos
 
@@ -11,8 +16,12 @@ cd porteos/jxmod/motor
 CARGO_TARGET_DIR=/tmp/claude-0/jxm_target cargo run --release -p jx-mundo --example foto -- /tmp/fotos 1280 590
 #   SIN_FILTRO=1 (sin el filtro de pantalla), SIN_HUD=1, SIN_ITEMS=10,3 (saca mallas por id) para depurar
 # el APK en un comando (arm64 + armv7, alineado y firmado)
-ANDROID_HOME=/opt/android-sdk mundo/armar_apk.sh /ruta/MundoViejo.apk
-# los activos (cubemap desde un cielo equirect, atlas del HUD, texturas)
+ANDROID_HOME=/opt/android-sdk mundo/armar_apk.sh /ruta/DomoAero.apk   # ETIQUETA=... para otro nombre
+# los activos del domo: el cielo desde una foto (o hecho por código con -), el vidrio de adentro (el cielo desenfocado
+# horneado) y el de afuera, nervios, tela, luz del piso y sombra; después copiar a mundo/activos
+python3 mundo/herramientas/aero.py /tmp/aero <foto_de_cielo.jpg|-> 512
+#   TOMAS=1,3 (sólo esas fotos) en el ejemplo foto
+# el atlas del HUD (y el cubemap desde un equirect cualquiera)
 python3 mundo/herramientas/activos.py <cielo_equirect.jpg> <carpeta_texturas> mundo/activos 128
 ```
 
@@ -20,7 +29,7 @@ python3 mundo/herramientas/activos.py <cielo_equirect.jpg> <carpeta_texturas> mu
 
 | Archivo | Qué es |
 |---|---|
-| `src/malla.rs` | `Constructor`: quad, caja (con rotación), cilindro → `subir()` al formato de 14 bytes del motor (+ `esfera()` para el recorte) |
+| `src/malla.rs` | `Constructor`: quad, caja (con rotación), cilindro, `tubo` (sigue una curva: nervios, marcos), `caja_redonda` (con deformación: almohadas, acolchados) y `suavizar` (normales suaves) → `subir()` al formato de 14 bytes del motor (+ `esfera()` para el recorte) |
 | `src/hud.rs` | HUD con atlas propio: `texto`, `texto_sombra`, `rect`, `disco`, `anillo` |
 | `src/pantalla.rs` | Efectos de pantalla: la escena a 240 líneas + filtro VHS/PS1 (15 bits con tramado, color corrido, lavado, grano, viñeta); `dibujar_todo` |
 | `src/juego.rs` | El mundo, el jugador (joystick flotante + arrastrar para mirar), colisiones, `Medidor` (FPS reales y potenciales), `opciones()` del motor |
@@ -34,3 +43,11 @@ python3 mundo/herramientas/activos.py <cielo_equirect.jpg> <carpeta_texturas> mu
 - Las UV van en half-float: en mallas grandes, UV locales por celda (si no, el pasto se deforma lejos).
 - `gl2.rs`: una textura con nombre `px:...` se magnifica con NEAREST (look PS1).
 - Con `adapta`, `turbo` o `aaa` el motor dibuja en un búfer escalado: para un juego chico, apagados (`opciones()`).
+- Vidrio con dos caras: el motor no descarta caras traseras, así que una sola cáscara se ve de los dos lados; el juego
+  elige el material por cuadro (esmerilado adentro, transparente afuera). Lo transparente se ordena por la esfera de
+  cada item: el domo va en 8 gajos (tramos `s0`/`sn` de la misma malla) para que desde afuera se pinte de atrás para adelante.
+- «Desenfocado» sin pasada extra: lo de afuera visto desde el centro va horneado y desenfocado en la textura del vidrio
+  (el cielo está en el infinito, así que sirve desde cualquier lugar de adentro).
+- Patata no tiene brillo especular: los reflejos del vidrio y de los nervios van pintados en la textura.
+- Para que el piso lejano se funda con el horizonte del cielo: `niebla_para()` invierte la curva de Patata (ACES y raíz).
+- Huecos en una superficie curva: celdas partidas en 4 (hasta 3 veces) cerca del borde; el tubo del marco tapa el escalón.

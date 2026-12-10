@@ -22,11 +22,11 @@ pub fn f16(v: f32) -> u16 {
 #[derive(Default, Clone)]
 pub struct Constructor { pub p: Vec<V3>, pub n: Vec<V3>, pub uv: Vec<[f32; 2]>, pub i: Vec<u32> }
 
-fn sub(a: V3, b: V3) -> V3 { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
-fn add(a: V3, b: V3) -> V3 { [a[0] + b[0], a[1] + b[1], a[2] + b[2]] }
-fn esc(a: V3, k: f32) -> V3 { [a[0] * k, a[1] * k, a[2] * k] }
-fn cruz(a: V3, b: V3) -> V3 { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
-fn punto(a: V3, b: V3) -> f32 { a[0] * b[0] + a[1] * b[1] + a[2] * b[2] }
+pub fn sub(a: V3, b: V3) -> V3 { [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
+pub fn add(a: V3, b: V3) -> V3 { [a[0] + b[0], a[1] + b[1], a[2] + b[2]] }
+pub fn esc(a: V3, k: f32) -> V3 { [a[0] * k, a[1] * k, a[2] * k] }
+pub fn cruz(a: V3, b: V3) -> V3 { [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] }
+pub fn punto(a: V3, b: V3) -> f32 { a[0] * b[0] + a[1] * b[1] + a[2] * b[2] }
 pub fn norm(a: V3) -> V3 { let l = punto(a, a).sqrt().max(1e-9); esc(a, 1.0 / l) }
 /// rota v por la matriz 3x3 r (filas)
 pub fn rot(r: &[[f32; 3]; 3], v: V3) -> V3 { [punto(r[0], v), punto(r[1], v), punto(r[2], v)] }
@@ -77,6 +77,67 @@ impl Constructor {
             let (u0, u1) = (k as f32 / lados as f32, (k + 1) as f32 / lados as f32);
             self.quad([add(bajo, esc(d0, r)), add(bajo, esc(d1, r)), add(alto, esc(d1, r)), add(alto, esc(d0, r))], norm(add(d0, d1)), [[u0, 1.0], [u1, 1.0], [u1, 0.0], [u0, 0.0]]);
         }
+    }
+    /// un tubo que sigue `pts` (cerrado: vuelve al primero). `refs`: para cada punto, hacia dónde mira el lado u = 0 de la
+    /// vuelta (la normal de la superficie que recorre); u da la vuelta al tubo y v avanza en metros
+    pub fn tubo(&mut self, pts: &[V3], refs: &[V3], r: f32, lados: u32, cerrado: bool) {
+        let n = pts.len(); if n < 2 { return; }
+        let k0 = self.p.len() as u32; let filas = if cerrado { n + 1 } else { n }; let mut largo = 0.0;
+        for f in 0..filas {
+            let i = f % n;
+            let (a, b) = if cerrado { (pts[(i + n - 1) % n], pts[(i + 1) % n]) } else { (pts[i.saturating_sub(1)], pts[(i + 1).min(n - 1)]) };
+            let t = norm(sub(b, a)); let rf = refs[i];
+            let ax = norm(sub(rf, esc(t, punto(rf, t)))); let bx = cruz(t, ax);
+            if f > 0 { let d = sub(pts[i], pts[(f - 1) % n]); largo += punto(d, d).sqrt(); }
+            for l in 0..=lados {
+                let th = l as f32 / lados as f32 * std::f32::consts::TAU; let d = add(esc(ax, th.cos()), esc(bx, th.sin()));
+                self.p.push(add(pts[i], esc(d, r))); self.n.push(d); self.uv.push([l as f32 / lados as f32, largo]);
+            }
+        }
+        let fila = lados + 1;
+        for f in 0..filas as u32 - 1 { for l in 0..lados {
+            let a = k0 + f * fila + l; let b = a + fila;
+            self.i.extend_from_slice(&[a, b, a + 1, a + 1, b, b + 1]);
+        } }
+    }
+    /// caja redondeada: centro c, tamaño s, radio de los bordes r (m pasos por curva), `dentro` divisiones de lo plano
+    /// (para deformarlo), rotación rt. `def` deforma cada punto en coordenadas locales (almohadas, acolchados); después de
+    /// deformar, `suavizar` rehace las normales. Las caras van en sentido antihorario visto desde afuera
+    pub fn caja_redonda(&mut self, c: V3, s: V3, r: f32, m: u32, dentro: u32, rt: &[[f32; 3]; 3], def: &dyn Fn(V3) -> V3) {
+        let h = esc(s, 0.5); let r = r.min(h[0]).min(h[1]).min(h[2]).max(1e-4); let m = m.max(1); let d = dentro.max(1);
+        let ejes: Vec<Vec<f32>> = (0..3).map(|k| {
+            let hi = h[k] - r; let mut v = vec![];
+            for j in (1..=m).rev() { v.push(-hi - r * (j as f32 / m as f32 * std::f32::consts::FRAC_PI_4).tan()); }
+            for j in 0..=d { v.push(-hi + 2.0 * hi * j as f32 / d as f32); }
+            for j in 1..=m { v.push(hi + r * (j as f32 / m as f32 * std::f32::consts::FRAC_PI_4).tan()); }
+            v
+        }).collect();
+        for ax in 0..3 { for sg in [1.0f32, -1.0] {
+            let (a1, a2) = if sg > 0.0 { ((ax + 1) % 3, (ax + 2) % 3) } else { ((ax + 2) % 3, (ax + 1) % 3) };
+            let (e1, e2) = (&ejes[a1], &ejes[a2]); let k0 = self.p.len() as u32;
+            for &y in e2 { for &x in e1 {
+                let mut q = [0.0; 3]; q[ax] = sg * h[ax]; q[a1] = x; q[a2] = y;
+                let inn = [0, 1, 2].map(|k| q[k].clamp(-(h[k] - r), h[k] - r));
+                let n = norm(sub(q, inn)); let p = def(add(inn, esc(n, r)));
+                self.p.push(add(rot(rt, p), c)); self.n.push(rot(rt, n)); self.uv.push([p[a1] * 2.0, p[a2] * 2.0]);
+            } }
+            let nx = e1.len() as u32;
+            for j in 0..e2.len() as u32 - 1 { for i in 0..nx - 1 {
+                let a = k0 + j * nx + i;
+                self.i.extend_from_slice(&[a, a + 1, a + nx + 1, a, a + nx + 1, a + nx]);
+            } }
+        } }
+    }
+    /// rehace las normales (suaves, soldando los puntos que coinciden) de los vértices desde k0, con los triángulos desde i0
+    pub fn suavizar(&mut self, k0: usize, i0: usize) {
+        let clave = |p: V3| [(p[0] * 1e4).round() as i32, (p[1] * 1e4).round() as i32, (p[2] * 1e4).round() as i32];
+        let mut acc: std::collections::HashMap<[i32; 3], V3> = std::collections::HashMap::new();
+        for t in self.i[i0..].chunks(3) {
+            let (a, b, c) = (self.p[t[0] as usize], self.p[t[1] as usize], self.p[t[2] as usize]);
+            let n = cruz(sub(b, a), sub(c, a));
+            for &v in t { let e = acc.entry(clave(self.p[v as usize])).or_insert([0.0; 3]); *e = add(*e, n); }
+        }
+        for k in k0..self.p.len() { if let Some(n) = acc.get(&clave(self.p[k])) { self.n[k] = norm(*n); } }
     }
     /// sube la malla a `datos` (alineada a 4) y devuelve su descripción para la cabecera
     pub fn subir(&self, id: i64, datos: &mut Vec<u8>) -> Malla {
