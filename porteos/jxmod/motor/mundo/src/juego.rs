@@ -42,11 +42,11 @@ const PASTO_Q: f32 = 40.0;
 const PASTO_M: f32 = 5.0;
 
 macro_rules! activo { ($n:literal) => { ($n, include_bytes!(concat!("../activos/", $n, ".png")) as &[u8]) } }
-static ACTIVOS: [(&str, &[u8]); 39] = [
+static ACTIVOS: [(&str, &[u8]); 41] = [
     activo!("piso"), activo!("vidrio_adentro"), activo!("vidrio_afuera"), activo!("costilla"), activo!("pasto"), activo!("sombra_cama"), activo!("hud"),
     activo!("acolchado"), activo!("almohada"), activo!("colchon"), activo!("base_cama"), activo!("alfombra"), activo!("plastico"), activo!("gris"),
     activo!("robot_cuerpo"), activo!("robot_cara"), activo!("brillo"), activo!("orbe"), activo!("sombra_redonda"), activo!("tele_fondo"), activo!("tele_cartel"), activo!("cabecera"), activo!("manta"),
-    activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"), activo!("mano_quieta"), activo!("mano_saluda"), activo!("mano_toca"),
+    activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"), activo!("mano_quieta"), activo!("mano_media"), activo!("mano_puno"), activo!("mano_saluda"), activo!("mano_toca"),
     ("c0", include_bytes!("../activos/cielo_0.png")), ("c1", include_bytes!("../activos/cielo_1.png")), ("c2", include_bytes!("../activos/cielo_2.png")),
     ("c3", include_bytes!("../activos/cielo_3.png")), ("c4", include_bytes!("../activos/cielo_4.png")), ("c5", include_bytes!("../activos/cielo_5.png")),
 ];
@@ -203,7 +203,7 @@ pub struct Juego {
     pub estilo: Estilo,
     /// la mano en primera persona (imágenes: quieta, saluda, toca), la velocidad y el giro suavizados que la mueven y
     /// cuánto le queda al toque
-    mano: [i64; 3], vel: f32, giro_v: f32, toque: f32,
+    mano: [i64; 5], vel: f32, giro_v: f32, toque: f32,
 }
 
 impl Juego {
@@ -220,7 +220,7 @@ impl Juego {
             a.texs.push(Tex { id, n: n.to_string(), w: tw, h: th, a: 1, o });
         }
         a.arbusto = Constructor::leer_jxm1(MALLAS[4].1);
-        let mano = [a.tex("mano_quieta"), a.tex("mano_saluda"), a.tex("mano_toca")];
+        let mano = [a.tex("mano_quieta"), a.tex("mano_media"), a.tex("mano_puno"), a.tex("mano_saluda"), a.tex("mano_toca")];
         let mut fijos: Vec<ItemDin> = vec![];
 
         // el suelo: blanco sólo adentro del domo y pasto afuera. Anillos hasta 30 m, un aro cosido a un cuadrado de 80 m y
@@ -490,10 +490,17 @@ impl Juego {
         let mut by = a * f.cos().abs() + 0.008 * alto * (self.t * 1.7).sin();
         let (rx, ry) = (crate::decor::ROBOT.0 - self.x, crate::decor::ROBOT.1 - self.y); let d = (rx * rx + ry * ry).sqrt();
         let mira = (ry.atan2(rx) - self.yaw.to_radians()).sin().abs() < 0.55 && (ry.atan2(rx) - self.yaw.to_radians()).cos() > 0.0;
-        let (pose, mut giro, mut esc) = if self.toque > 0.0 { (2, 0.0, 1.0 + 0.05 * self.toque / 0.35) }
-            else if d < 3.4 && mira { (1, 7.0 * (self.t * 9.0).sin(), 1.0) } else { (0, 0.0, 1.0) };
-        if pose == 2 { let k = self.toque / 0.35; bx -= k * 0.05 * alto; by -= k * 0.06 * alto; }
-        if pose == 1 { by -= 0.05 * alto; giro -= 6.0; esc *= 1.02; }
+        // quieta: cada tanto aprieta la mano (cada 5 a 8 s): se abre un poquito antes (anticipación), media, puño apretado
+        // que se hunde y se achica (tensión), media y vuelve con un rebotito
+        let n = (self.t / 6.5).floor(); let ciclo = 6.5 + ((n * 12.9898).sin() * 43758.55).fract().abs() * 1.5 - 0.75;
+        let u = (self.t % 6.5) - (6.5 - ciclo).max(0.0) * 0.0;
+        let (apr, k_ap, dy_ap) = match u { x if x < 0.07 => (0, 1.02, -0.004), x if x < 0.13 => (1, 1.0, 0.0), x if x < 0.62 => (2, 0.965, 0.014),
+            x if x < 0.69 => (1, 1.0, 0.0), x if x < 0.8 => (0, 1.015, -0.003), _ => (0, 1.0, 0.0) };
+        let (pose, mut giro, mut esc) = if self.toque > 0.0 { (4, 0.0, 1.0 + 0.05 * self.toque / 0.35) }
+            else if d < 3.4 && mira { (3, 7.0 * (self.t * 9.0).sin(), 1.0) } else { (apr, 0.0, k_ap) };
+        if pose <= 2 { by += dy_ap * alto; }
+        if pose == 4 { let k = self.toque / 0.35; bx -= k * 0.05 * alto; by -= k * 0.06 * alto; }
+        if pose == 3 { by -= 0.05 * alto; giro -= 6.0; esc *= 1.02; }
         // (la imagen gira alrededor de su esquina de abajo a la derecha, que queda un poco fuera de la pantalla)
         let (px, py) = (ancho + 0.04 * s + bx, alto + 0.1 * s + by); let s = s * esc;
         let (sn, cs) = giro.to_radians().sin_cos();

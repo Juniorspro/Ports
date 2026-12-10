@@ -34,6 +34,12 @@ def pose(nombre):
     elif nombre == "saluda":
         dedos = [dedo((200, 210), -132, 112, 19, -0.08), dedo((236, 192), -108, 124, 19, -0.04), dedo((272, 190), -84, 118, 18, 0.02), dedo((302, 204), -58, 98, 16, 0.08)]
         pulgar = dedo((178, 282), -182, 92, 19, 0.15); palma_c = (250, 262); rot = -20
+    elif nombre == "media":                                                     # cerrándose: los dedos doblados a la mitad
+        dedos = [dedo((205, 214), -112, 80, 19, -1.0), dedo((238, 200), -96, 88, 19, -0.95), dedo((272, 200), -82, 84, 18, -0.9), dedo((300, 212), -66, 70, 16, -0.85)]
+        pulgar = dedo((182, 284), -158, 70, 19, 0.6); palma_c = (250, 272)
+    elif nombre == "puno":                                                      # apretada: los nudillos y el pulgar cruzado
+        dedos = [[((208, 222), (300, 230), 25)]]
+        pulgar = [((186, 280), (232, 250), 19), ((232, 250), (262, 248), 18)]; palma_c = (250, 276); rot = -30
     else:                                                                       # toca: el índice estirado, los demás cerrados
         dedos = [dedo((206, 214), -122, 150, 19, 0.0), [((236, 214), (296, 222), 23)]]
         pulgar = dedo((186, 282), -150, 72, 19, 0.6)
@@ -87,5 +93,5 @@ def dibujar(nombre):
     lienzo.paste(Image.new("RGBA", (N, N), PUNO + (255,)), mask=puno)
     lienzo.resize((512, 512), Image.LANCZOS).save(f"{out}/mano_{nombre}.png")
 
-for n in ("quieta", "saluda", "toca"): dibujar(n)
+for n in ("quieta", "media", "puno", "saluda", "toca"): dibujar(n)
 print("mano: quieta, saluda, toca")
