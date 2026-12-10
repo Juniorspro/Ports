@@ -62,7 +62,7 @@ fn main() {
         for k in 0..n { for _ in 0..pasos { cuadro(&mut m, &mut j); } guardar(&m, &format!("cine/{k:03}")); }
         return;
     }
-    j.cine = None;
+    j.cine = None; j.empezar_objetivo();
     // PANO=1: sólo lo de afuera visto desde el centro del domo a la altura del ojo, en 4 vistas de 90 grados (se hornea
     // desenfocado en el vidrio esmerilado con herramientas/aero.py); sale en <carpeta>/pano_<yaw>.png (cuadradas)
     if std::env::var("PANO").is_ok() {

@@ -72,5 +72,14 @@ for ent_n, sal_ns in LISTA:
         ext[r, xr, 3] = 128
     lienzo = np.concatenate([lienzo, ext], 0)
     im = Image.fromarray(lienzo, "RGBA").resize((512, 512 * (L + E) // L), Image.LANCZOS)
-    for n in sal_ns: im.save(os.path.join(sal, n + ".png"))
+    for n in sal_ns:
+        im.save(os.path.join(sal, n + ".png"))
+        # (la versión PS1: 128 px de ancho, color de 15 bits con el tramado 4x4 de la consola y el borde duro)
+        if n.startswith("mano_") and n[5:].isdigit():
+            ch = np.asarray(im.resize((128, 168), Image.BOX), np.float32)
+            bay = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+            umb = np.tile(bay, (168 // 4 + 1, 128 // 4 + 1))[:168, :128, None]
+            rgb = np.floor(ch[..., :3] / 255 * 31 + umb) / 31 * 255
+            a = (ch[..., 3] > 128) * 255
+            Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a]).astype(np.uint8), "RGBA").save(os.path.join(sal, "mano_ps1_" + n[5:] + ".png"))
     print(ent_n, "muñeca en x =", int(xw))

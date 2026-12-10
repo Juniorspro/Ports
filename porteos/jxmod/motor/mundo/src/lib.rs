@@ -4,6 +4,7 @@
 pub mod campo;
 pub mod decor;
 pub mod hud;
+pub mod letras;
 pub mod juego;
 pub mod malla;
 pub mod pantalla;

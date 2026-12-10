@@ -6,7 +6,7 @@
 //! afuera es casi transparente; el juego elige cuál según dónde está el jugador.
 //! Coordenadas: el plano del mapa es (x, y) con y = -z del motor (Y arriba). El juego no sabe de Android: la app
 //! (app.rs) y las pruebas (examples/foto.rs) le pasan los dedos y el tiempo, y le piden el cuadro y el HUD.
-use crate::hud::{self, Col, TEX_HUD};
+use crate::hud::{self, Col, TEX_HUD, TEX_LETRAS};
 use crate::malla::{add, norm, rot_y, Constructor, V3};
 use jxmotor::escena::*;
 use jxmotor::mat;
@@ -42,11 +42,13 @@ const PASTO_Q: f32 = 40.0;
 const PASTO_M: f32 = 5.0;
 
 macro_rules! activo { ($n:literal) => { ($n, include_bytes!(concat!("../activos/", $n, ".png")) as &[u8]) } }
-static ACTIVOS: [(&str, &[u8]); 44] = [
+static ACTIVOS: [(&str, &[u8]); 51] = [
     activo!("piso"), activo!("vidrio_adentro"), activo!("vidrio_afuera"), activo!("costilla"), activo!("pasto"), activo!("sombra_cama"), activo!("hud"),
     activo!("acolchado"), activo!("almohada"), activo!("colchon"), activo!("base_cama"), activo!("alfombra"), activo!("plastico"), activo!("gris"),
     activo!("robot_cuerpo"), activo!("robot_cara"), activo!("brillo"), activo!("orbe"), activo!("sombra_redonda"), activo!("tele_fondo"), activo!("tele_cartel"), activo!("cabecera"), activo!("manta"),
-    activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"), activo!("mano_0"), activo!("mano_1"), activo!("mano_2"), activo!("mano_3"), activo!("mano_4"), activo!("mano_5"), activo!("mano_6"), activo!("mano_toca"),
+    activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"), activo!("mano_0"), activo!("mano_1"), activo!("mano_2"), activo!("mano_3"), activo!("mano_4"), activo!("mano_5"), activo!("mano_6"), activo!("letras"),
+    ("px:mano_ps1_0", include_bytes!("../activos/mano_ps1_0.png")), ("px:mano_ps1_1", include_bytes!("../activos/mano_ps1_1.png")), ("px:mano_ps1_2", include_bytes!("../activos/mano_ps1_2.png")),
+    ("px:mano_ps1_3", include_bytes!("../activos/mano_ps1_3.png")), ("px:mano_ps1_4", include_bytes!("../activos/mano_ps1_4.png")), ("px:mano_ps1_5", include_bytes!("../activos/mano_ps1_5.png")), ("px:mano_ps1_6", include_bytes!("../activos/mano_ps1_6.png")),
     ("c0", include_bytes!("../activos/cielo_0.png")), ("c1", include_bytes!("../activos/cielo_1.png")), ("c2", include_bytes!("../activos/cielo_2.png")),
     ("c3", include_bytes!("../activos/cielo_3.png")), ("c4", include_bytes!("../activos/cielo_4.png")), ("c5", include_bytes!("../activos/cielo_5.png")),
 ];
@@ -202,8 +204,10 @@ pub struct Juego {
     /// el estilo de la imagen (se cambia tocando el contador de FPS)
     pub estilo: Estilo,
     /// la mano en primera persona (imágenes: quieta, saluda, toca), la velocidad y el giro suavizados que la mueven y
-    /// cuánto le queda al toque
-    mano: [i64; 8], vel: f32, giro_v: f32, toque: f32,
+    /// (la mano PS1: 128 px tramados)
+    mano: [i64; 7], mano_ps1: [i64; 7], vel: f32, giro_v: f32,
+    /// el objetivo de arriba a la derecha: cuándo apareció y cuándo se cumplió
+    objetivo: Option<(f32, Option<f32>)>,
     /// la cinemática del principio (despertarse en la cama): cuánto va (None: terminada) y la altura del ojo
     pub cine: Option<f32>, alto_ojo: f32,
 }
@@ -240,11 +244,11 @@ impl Juego {
             while a.datos.len() % 4 != 0 { a.datos.push(0); }
             let o = a.datos.len(); a.datos.extend_from_slice(&px);
             if n.starts_with('c') && n.len() == 2 { caras.push(o); lado = tw; continue; }
-            sig += 1; let id = if *n == "hud" { TEX_HUD } else { sig };
+            sig += 1; let id = if *n == "hud" { TEX_HUD } else if *n == "letras" { TEX_LETRAS } else { sig };
             a.texs.push(Tex { id, n: n.to_string(), w: tw, h: th, a: 1, o });
         }
         a.arbusto = Constructor::leer_jxm1(MALLAS[4].1);
-        let mano = [0, 1, 2, 3, 4, 5, 6].map(|k| a.tex(&format!("mano_{k}"))); let mano = [mano[0], mano[1], mano[2], mano[3], mano[4], mano[5], mano[6], a.tex("mano_toca")];
+        let mano = [0, 1, 2, 3, 4, 5, 6].map(|k| a.tex(&format!("mano_{k}"))); let mano_ps1 = [0, 1, 2, 3, 4, 5, 6].map(|k| a.tex(&format!("px:mano_ps1_{k}")));
         let mut fijos: Vec<ItemDin> = vec![];
 
         // el suelo: blanco sólo adentro del domo y pasto afuera. Anillos hasta 30 m, un aro cosido a un cuadrado de 80 m y
@@ -358,12 +362,15 @@ impl Juego {
         let cielo = Cielo { top: [0.30, 0.55, 0.85], mid: HORIZONTE, bot: [0.93, 0.95, 0.97], exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 1, caras: Some(Caras { l: lado, o: caras }) };
         let cab = Cabecera { mapa: "domo".into(), w: 0, h: 0, cam: None, luz: None, mallas: a.mallas, mats: a.mats, texs: a.texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
         let j = Juego { x: 0.4, y: -4.6, yaw: 92.0, pitch: -4.0, t: 0.0, paso: 0.0, dedos: vec![], teclas: [0.0; 2], giro: [0.0; 2],
-            fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, mano, vel: 0.0, giro_v: 0.0, toque: 0.0, cine: Some(0.0), alto_ojo: 1.7, interior, campo, med: Medidor::default(), placa: String::new(), estilo: Estilo::Sueno };
+            fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, mano, mano_ps1, vel: 0.0, giro_v: 0.0, objetivo: None, cine: Some(0.0), alto_ojo: 1.7, interior, campo, med: Medidor::default(), placa: String::new(), estilo: Estilo::Sueno };
         (j, Escena { c: cab, datos: a.datos })
     }
 
     /// las mallas que hay que rehacer antes de dibujar (los carteles de lejos, cuando el jugador se movió)
     pub fn vivas(&self) -> Vec<(Malla, Vec<u8>)> { self.campo.carteles(self.x, self.y) }
+
+    /// muestra el objetivo como si recién terminara la cinemática (las pruebas, que la saltean)
+    pub fn empezar_objetivo(&mut self) { self.objetivo = Some((self.t - 2.0, None)); }
 
     pub fn adentro(&self) -> bool { self.x * self.x + self.y * self.y < R * R }
 
@@ -372,7 +379,6 @@ impl Juego {
         if self.cine.is_some() { self.cine = Some(CINE_FIN); return; }
         if x < ancho * 0.32 && y < ancho * 0.05 { self.estilo = self.estilo.siguiente(); return; }
         let palanca = x < ancho * 0.45 && !self.dedos.iter().any(|d| d.palanca);
-        if !palanca { self.toque = 0.35; }
         self.dedos.retain(|d| d.id != id);
         self.dedos.push(Dedo { id, palanca, x0: x, y0: y, x, y });
     }
@@ -403,7 +409,7 @@ impl Juego {
         if let Some(c) = self.cine {
             let c = c + dt; let (x, y, h, yaw, pitch) = cine_pose(c);
             self.x = x; self.y = y; self.alto_ojo = h; self.yaw = yaw; self.pitch = pitch;
-            self.cine = if c >= CINE_FIN { self.alto_ojo = 1.7; None } else { Some(c) };
+            self.cine = if c >= CINE_FIN { self.alto_ojo = 1.7; self.objetivo = Some((self.t + 0.6, None)); None } else { Some(c) };
             self.dedos.clear(); return;
         }
         let (mut fx, mut fy) = (self.teclas[0], self.teclas[1]);
@@ -424,7 +430,8 @@ impl Juego {
         let k = (dt * 8.0).min(1.0);
         self.vel += (((self.x - x0).powi(2) + (self.y - y0).powi(2)).sqrt() / dt.max(1e-3) - self.vel) * k;
         self.giro_v += ((self.yaw - yaw0) / dt.max(1e-3) - self.giro_v) * k;
-        self.toque = (self.toque - dt).max(0.0);
+        // el objetivo: se cumple al salir del domo
+        if let Some((t0, None)) = self.objetivo { if (self.x * self.x + self.y * self.y).sqrt() > R + 1.0 { self.objetivo = Some((t0, Some(self.t))); } }
     }
 
     fn chocar(&mut self) {
@@ -518,7 +525,38 @@ impl Juego {
             hud::texto_sombra(&mut v, ancho * 0.78 - hud::ancho(tt, s) / 2.0, alto * 0.74 + r + 10.0 * k, tt, [1.0, 1.0, 1.0, 0.8], s);
             hud::anillo(&mut v, ancho * 0.78, alto * 0.74, r * 0.55, 2.0 * k, [1.0, 1.0, 1.0, 0.3]);
         }
-        vec![(TEX_HUD, v)]
+        let mut f = Vec::with_capacity(4096); self.objetivo_hud(ancho, alto, &mut v, &mut f);
+        vec![(TEX_HUD, v), (TEX_LETRAS, f)]
+    }
+
+    /// el objetivo, arriba a la derecha y minimalista: "OBJETIVO" chico con aire entre letras y su raya que crece de
+    /// derecha a izquierda; el texto entra deslizándose (salida suave); al cumplirse se tacha y se va
+    fn objetivo_hud(&self, ancho: f32, alto: f32, v: &mut Vec<f32>, f: &mut Vec<f32>) {
+        let Some((t0, hecho)) = self.objetivo else { return };
+        let k = alto / 720.0; let e = self.t - t0; if e < 0.0 { return; }
+        let sale = |u: f32| { let u = u.clamp(0.0, 1.0); 1.0 - (1.0 - u).powi(3) };
+        let fin = hecho.map(|h| sale((self.t - h - 1.4) / 0.6)).unwrap_or(0.0);
+        if fin >= 1.0 { return; }
+        let a0 = sale(e / 0.45) * (1.0 - fin);
+        let (der, arr) = (ancho - 30.0 * k, 26.0 * k);
+        let (et, te) = ("OBJETIVO", "Ir afuera");
+        let (t1, t2) = (13.0 * k, 26.0 * k);
+        let w1 = hud::ancho_fino(t1, 3.0 * k, et); let w2 = hud::ancho_fino(t2, 0.5 * k, te);
+        let anch = w1.max(w2) + 6.0 * k;
+        // (sombras suaves para leerse sobre el cielo claro)
+        let sombra = |f: &mut Vec<f32>, x: f32, y: f32, t: f32, es: f32, s: &str, a: f32| { hud::texto_fino(f, x + 1.2 * k, y + 1.4 * k, t, es, [0.0, 0.05, 0.12, 0.35 * a], s); };
+        sombra(f, der - w1, arr, t1, 3.0 * k, et, a0);
+        hud::texto_fino(f, der - w1, arr, t1, 3.0 * k, [1.0, 1.0, 1.0, 0.85 * a0], et);
+        let largo = anch * sale((e - 0.15) / 0.55);
+        hud::rect(v, der - largo, arr + t1 + 6.0 * k, largo, 1.6 * k, [1.0, 1.0, 1.0, 0.75 * (1.0 - fin)]);
+        let u = sale((e - 0.35) / 0.6); let dx = (1.0 - u) * 46.0 * k + fin * 30.0 * k; let a2 = u * (1.0 - fin);
+        let y2 = arr + t1 + 16.0 * k;
+        sombra(f, der - w2 + dx, y2, t2, 0.5 * k, te, a2);
+        hud::texto_fino(f, der - w2 + dx, y2, t2, 0.5 * k, [1.0, 1.0, 1.0, 0.97 * a2], te);
+        if let Some(h) = hecho {
+            let lt = w2 * sale((self.t - h) / 0.45);
+            hud::rect(v, der - w2 + dx, y2 + t2 * 0.52, lt, 2.0 * k, [1.0, 1.0, 1.0, 0.9 * a2]);
+        }
     }
 
     /// la mano en primera persona (2.5D, fotos de una mano real): un loop de 12 cuadros que se cierra y se abre (7 poses:
@@ -537,11 +575,11 @@ impl Juego {
         // (vaivén lento: dos senos de períodos distintos, que no se repita igual)
         let vx = (self.t * 0.9).sin() * 0.012 * alto + (self.t * 0.37).sin() * 0.008 * alto;
         let vy = (self.t * 1.3).sin() * 0.008 * alto;
-        let mut bx = a * f.sin() * 0.7 + (-self.giro_v * 0.0007 * alto).clamp(-0.07 * alto, 0.07 * alto) + vx;
-        let mut by = a * f.cos().abs() + vy;
-        let mut giro = 2.2 * (self.t * 0.9 + 0.6).sin();
-        let mut tex = self.mano[cuadro]; let mut esc = 1.0 + 0.012 * (cuadro as f32 / 6.0);
-        if self.toque > 0.0 { let k = self.toque / 0.35; tex = self.mano[7]; bx -= k * 0.05 * alto; by -= k * 0.06 * alto; esc = 1.0 + 0.04 * k; giro = 0.0; }
+        let bx = a * f.sin() * 0.7 + (-self.giro_v * 0.0007 * alto).clamp(-0.07 * alto, 0.07 * alto) + vx;
+        let by = a * f.cos().abs() + vy;
+        let giro = 2.2 * (self.t * 0.9 + 0.6).sin();
+        let ps1 = self.estilo == Estilo::Ps1;
+        let tex = if ps1 { self.mano_ps1[cuadro] } else { self.mano[cuadro] }; let esc = 1.0 + 0.012 * (cuadro as f32 / 6.0);
         // (la imagen gira alrededor de su esquina de abajo a la derecha, que queda un poco fuera de la pantalla)
         // (la imagen es más alta que ancha —el antebrazo sigue 0,3125 abajo—; el borde de la foto original queda 6% debajo de
         // la pantalla y el costado derecho, donde se estiró la piel, afuera)
@@ -550,7 +588,9 @@ impl Juego {
         let (sn, cs) = giro.to_radians().sin_cos(); let mut v = Vec::with_capacity(48);
         let q = |u: f32, w: f32| { let (dx, dy) = ((u - 1.0) * s, (w - 1.0) * s * AR); [px + dx * cs - dy * sn, py + dx * sn + dy * cs] };
         for &(u, w) in &[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
-            let p = q(u, w); v.extend_from_slice(&[p[0], p[1], u, w, 0.97, 0.95, 0.97, 1.0]);
+            // (PS1: las esquinas pegadas a los píxeles enteros, como la consola)
+            let p = q(u, w); let p = if ps1 { [p[0].round(), p[1].round()] } else { p };
+            v.extend_from_slice(&[p[0], p[1], u, w, 0.97, 0.95, 0.97, 1.0]);
         }
         (tex, v)
     }

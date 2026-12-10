@@ -51,3 +51,28 @@ pub fn texto_sombra(v: &mut Vec<f32>, x: f32, y: f32, t: f32, c: Col, s: &str) -
     texto(v, x + o, y + o, t, [0.0, 0.0, 0.0, c[3] * 0.7], s);
     texto(v, x, y, t, c, s)
 }
+
+/// el atlas de letras finas (Inter Display, proporcional: herramientas/letras.py)
+pub const TEX_LETRAS: i64 = 901;
+/// texto fino: `alto` es el tamaño de la letra en píxeles, `esp` espacio extra entre letras; devuelve el ancho
+pub fn texto_fino(v: &mut Vec<f32>, x: f32, y: f32, alto: f32, esp: f32, c: Col, s: &str) -> f32 {
+    use crate::letras::*;
+    let k = alto / TAM; let mut px = x;
+    for ch in s.chars() {
+        let n = ch as u32; if !(32..127).contains(&n) { continue; }
+        let i = (n - 32) as usize; let (cu, cv) = ((i % 16) as f32 * CELDA / 1024.0, (i / 16) as f32 * CELDA / 512.0);
+        let (x0, y0) = (px - IZQ * k, y - BASE * k + alto * 0.78); let (x1, y1) = (x0 + CELDA * k, y0 + CELDA * k);
+        let (u1, v1) = (cu + CELDA / 1024.0, cv + CELDA / 512.0);
+        for &(xx, yy, uu, vv) in &[(x0, y0, cu, cv), (x1, y0, u1, cv), (x1, y1, u1, v1), (x0, y0, cu, cv), (x1, y1, u1, v1), (x0, y1, cu, v1)] {
+            v.extend_from_slice(&[xx, yy, uu, vv, c[0], c[1], c[2], c[3]]);
+        }
+        px += AVANCE[i] as f32 * k + esp;
+    }
+    px - x - esp
+}
+pub fn ancho_fino(alto: f32, esp: f32, s: &str) -> f32 {
+    use crate::letras::*;
+    let k = alto / TAM; let mut w = 0.0;
+    for ch in s.chars() { let n = ch as u32; if (32..127).contains(&n) { w += AVANCE[(n - 32) as usize] as f32 * k + esp; } }
+    (w - esp).max(0.0)
+}
