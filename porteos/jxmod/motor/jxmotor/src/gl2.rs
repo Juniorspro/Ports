@@ -15,7 +15,7 @@
 //! Lo que tiene huesos (personajes, NPC, el arma en la mano) se deforma en la CPU: una placa de ES 2 suele tener 128
 //! vectores de uniformes para el vértice y los 56 huesos piden 168. Cada malla con su pose una vez por cuadro (todas
 //! sus partes la reusan), con las mismas cuentas que VS_LUZ de gpu.rs, y va a un búfer que se reusa de un cuadro a otro.
-use crate::escena::{FL_ARMA, Cielo, Cuadro, Escena, ItemDin, Mat, FL_CIELO, EF_MARCAS, EF_PART_ALFA, EF_PART_SUMA, EF_FLUIDO, FLU_CAB, FLU_POR, EF_OLAS, EF_LUA, LUA_CAB, LUA_V};
+use crate::escena::{FL_ARMA, FL_SIN_SOMBRA, Cielo, Cuadro, Escena, ItemDin, Mat, FL_CIELO, EF_MARCAS, EF_PART_ALFA, EF_PART_SUMA, EF_FLUIDO, FLU_CAB, FLU_POR, EF_OLAS, EF_LUA, LUA_CAB, LUA_V};
 use crate::mat::{self, M4};
 use glow::HasContext;
 use std::collections::HashMap;
@@ -254,7 +254,7 @@ void main() {
   } else if (uTi.a > 0.0) t.rgb = mix(t.rgb, vec3(dot(t.rgb, vec3(0.299, 0.587, 0.114))) * uTi.rgb, uTi.a);
 #ifdef CORTE
   // (sólo en el programa de lo recortado: un sombreador que puede descartar no deja probar la profundidad antes de pintar)
-  if (uBan.z > 0.5 && cobertura(t.a, vU) <= bayer4(gl_FragCoord.xy)) discard;
+  if (uBan.z > 0.5 && (uPs1.x > 0.5 ? t.a < 0.5 : cobertura(t.a, vU) <= bayer4(gl_FragCoord.xy))) discard;
 #endif
 #ifdef PATATA
   // (Patata —celulares muy flojos: Adreno 308, PowerVR GE8100—: la textura por el sol difuso y el cielo, la luz horneada si
@@ -1945,7 +1945,7 @@ impl Motor {
             let pl = mat::planos(&svp);
             // (todo lo opaco que cae en el mapa de la sombra, esté o no en cámara: si no, el techo de una habitación que no se ve
             // al mirar las paredes no hacía sombra y el sol las iluminaba por dentro)
-            let lista: Vec<usize> = self.opacos_todos.iter().copied().filter(|&i| { let it = &self.items[i]; it.fl & FL_CIELO == 0 && mat::esfera_dentro(&pl, &it.esf) && self.mats.get(&it.mat).map_or(false, |m| m.unlit == 0) }).collect();
+            let lista: Vec<usize> = self.opacos_todos.iter().copied().filter(|&i| { let it = &self.items[i]; it.fl & (FL_CIELO | FL_SIN_SOMBRA) == 0 && mat::esfera_dentro(&pl, &it.esf) && self.mats.get(&it.mat).map_or(false, |m| m.unlit == 0) }).collect();
             // (si no cambió nada —la misma matriz y lo mismo adentro, en el mismo lugar y pose— la mitad guardada sirve)
             let mut hu: u64 = 0xcbf29ce484222325; let mut mete = |x: u64| { hu ^= x; hu = hu.wrapping_mul(0x100000001b3); };
             for v in &svp { mete(v.to_bits() as u64); }

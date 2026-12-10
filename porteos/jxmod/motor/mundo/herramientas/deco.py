@@ -82,20 +82,25 @@ col[(y > 0.72) & (y < 0.88) & ((np.floor(x * 6) % 2) > 0)] = [0.93, 0.94, 0.96]
 lineas = (np.abs((x * 6) % 1 - 0.5) > 0.47) & (y > 0.28) | (np.abs(y - 0.28) < 0.012) | (np.abs(y - 0.72) < 0.012) | (np.abs(y - 0.88) < 0.012)
 col[lineas] = [0.30, 0.34, 0.40]
 guardar(col, "robot_cuerpo.png")
-# la cara: pantalla azul noche con líneas, ojos y sonrisa cian que brillan; dos cuadros (abiertos | parpadeo)
-cara = Image.new("RGB", (256, 128), (10, 18, 32)); d = ImageDraw.Draw(cara)
+# la cara: pantalla azul noche con líneas; ojos grandes y bajos (dos brillos cada uno), mejillas rosadas y una boquita;
+# dos cuadros: abiertos | parpadeo feliz (^ ^)
+cara = Image.new("RGBA", (512, 256), (10, 18, 34, 255)); d = ImageDraw.Draw(cara)
 for k, abierto in enumerate([True, False]):
-    ox = k * 128
-    for yy in range(0, 128, 3): d.line([(ox, yy), (ox + 127, yy)], fill=(16, 28, 46))
-    for cx in (40, 88):
+    ox = k * 256
+    for yy in range(0, 256, 4): d.line([(ox, yy), (ox + 255, yy)], fill=(16, 28, 50, 255))
+    for cx in (84, 172):
         if abierto:
-            d.rounded_rectangle([ox + cx - 11, 38, ox + cx + 11, 66], radius=9, fill=(80, 235, 245))
-            d.rounded_rectangle([ox + cx - 7, 42, ox + cx - 1, 50], radius=3, fill=(220, 255, 255))
+            d.ellipse([ox + cx - 30, 86, ox + cx + 30, 160], fill=(90, 236, 250, 255))
+            d.ellipse([ox + cx - 20, 98, ox + cx + 4, 126], fill=(235, 255, 255, 255))
+            d.ellipse([ox + cx + 8, 136, ox + cx + 18, 148], fill=(210, 255, 255, 255))
         else:
-            d.rounded_rectangle([ox + cx - 12, 52, ox + cx + 12, 57], radius=2, fill=(80, 235, 245))
-    d.arc([ox + 46, 62, ox + 82, 88], 20, 160, fill=(80, 235, 245), width=5)
-cara = Image.blend(cara, cara.filter(ImageFilter.GaussianBlur(3)), 0.35)
-cara.save(f"{out}/robot_cara.png")
+            d.arc([ox + cx - 28, 104, ox + cx + 28, 150], 200, 340, fill=(90, 236, 250, 255), width=9)
+        bx_ = cx - 26 if cx < 128 else cx + 26
+        d.ellipse([ox + bx_ - 20, 166, ox + bx_ + 20, 186], fill=(255, 140, 185, 170))
+    d.arc([ox + 114, 150, ox + 142, 176], 20, 160, fill=(90, 236, 250, 255), width=7)
+brillo_c = cara.filter(ImageFilter.GaussianBlur(5))
+cara = Image.alpha_composite(Image.blend(cara, brillo_c, 0.3), Image.new("RGBA", cara.size, (0, 0, 0, 0)))
+cara.convert("RGB").save(f"{out}/robot_cara.png")
 # el brillo cian (propulsor, punta de la antena) y el orbe de la lámpara
 g = np.clip(1 - rr, 0, 1)
 guardar(np.dstack([0.55 + 0.45 * g, 0.92 + 0.08 * g, 1.0 + 0 * g]), "brillo.png")
@@ -132,6 +137,36 @@ for c in texto:
 sub = "HDMI 1"; d.text(((TWW * 2 - d.textlength(sub, font=f2)) / 2, THH + 64), sub, font=f2, fill=(235, 250, 255, 200))
 d.rounded_rectangle([TWW - 150, THH + 52, TWW + 150, THH + 108], radius=28, outline=(235, 250, 255, 150), width=3)
 tele.resize((TWW, THH), Image.LANCZOS).save(f"{out}/tele.png")
+
+# el fondo de la pantalla de la tele (transparente): degradé petróleo a azul, líneas, viñeta y barras de color pálidas arriba
+fondo = np.zeros((288, 512, 4)); fy, fx = np.mgrid[0:288, 0:512] / np.array([288, 512])[:, None, None]
+fondo[..., :3] = np.array([0.20, 0.55, 0.72]) * (1 - fy[..., None]) + np.array([0.10, 0.30, 0.55]) * fy[..., None]
+fondo[..., :3] *= (0.92 + 0.08 * (np.arange(288) % 4 < 2))[:, None, None]
+barras = [[0.95, 0.95, 0.95], [0.95, 0.92, 0.55], [0.55, 0.90, 0.95], [0.55, 0.88, 0.55], [0.92, 0.55, 0.85], [0.92, 0.55, 0.55], [0.55, 0.60, 0.92]]
+zona = fy < 0.12
+for k, c in enumerate(barras): fondo[zona & (fx >= k / 7) & (fx < (k + 1) / 7), :3] = np.array(c) * 0.9
+vin = 1 - ((fx - 0.5) ** 2 + (fy - 0.5) ** 2) * 0.9
+fondo[..., 3] = np.clip(0.8 * vin + 0.15 * zona, 0, 1); fondo[..., :3] *= vin[..., None] * 0.15 + 0.85
+guardar(fondo, "tele_fondo.png")
+# el cartel que rebota (como el logo del DVD): píldora con borde, un ícono de antena y NO SIGNAL
+CW2, CH2 = 512, 160; cart = Image.new("RGBA", (CW2, CH2), (0, 0, 0, 0)); d = ImageDraw.Draw(cart)
+d.rounded_rectangle([6, 6, CW2 - 6, CH2 - 6], radius=72, fill=(255, 255, 255, 60), outline=(255, 255, 255, 235), width=6)
+d.line([(70, 112), (92, 62), (114, 112)], fill=(255, 255, 255, 240), width=7); d.ellipse([84, 48, 100, 64], outline=(255, 255, 255, 240), width=5)
+f3 = ImageFont.truetype(FUENTE, 52); anch = sum(d.textlength(c, font=f3) + 4 for c in "NO SIGNAL") - 4; xx = 140 + (CW2 - 40 - 140 - anch) / 2
+for c in "NO SIGNAL": d.text((xx, CH2 / 2), c, font=f3, fill=(255, 255, 255, 250), anchor="lm"); xx += d.textlength(c, font=f3) + 4
+glow = cart.filter(ImageFilter.GaussianBlur(6)); cart = Image.alpha_composite(glow, cart)
+cart.save(f"{out}/tele_cartel.png")
+# la cabecera: tapizado celeste pálido acolchonado en rombos con botones (1 vuelta = 0,5 m)
+y, x = np.mgrid[0:T, 0:T] / T
+d1 = np.abs(((x + y) * 3) % 1 - 0.5); d2 = np.abs(((x - y) * 3) % 1 - 0.5); cst = np.minimum(0.5 - d1, 0.5 - d2)
+inf = np.clip(cst / 0.5, 0, 1) ** 0.5
+bx = ((x * 3) % 1 - 0.5); by = (((y * 3) + 0.5) % 1 - 0.5); boton = np.exp(-(bx ** 2 + by ** 2) / 0.004)
+cab = np.array([0.72, 0.86, 0.92]) * (0.78 + 0.22 * inf[..., None]) - boton[..., None] * 0.25 + ruido(T, T, 10, 3, 12)[..., None] * 0.04
+guardar(cab, "cabecera.png")
+# la manta tejida celeste: trenzas verticales (punto ochos) y trama
+tr = np.abs(np.sin(x * math.pi * 8)) ** 0.5 * (0.8 + 0.2 * np.abs(np.sin((y * 16 + np.floor(x * 8) * 0.5) * math.pi)))
+manta = np.array([0.46, 0.80, 0.90]) * (0.75 + 0.25 * tr[..., None]) + ruido(T, T, 6, 3, 13)[..., None] * 0.05
+guardar(manta, "manta.png")
 
 # ===================================================================== el campo: hojas, corteza, matas
 L = 256

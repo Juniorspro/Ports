@@ -243,7 +243,7 @@ y, x = np.mgrid[0:GH, 0:GW] / np.array([GH, GW])[:, None, None]
 franjas = np.exp(-((np.sin((x * 8 + y * 1.3) * math.pi) - 0.93) / 0.07) ** 2) * 0.07
 brillo = np.exp(-((y - 0.10) / 0.08) ** 2) * 0.18
 vid = np.clip(vid + (franjas + brillo)[..., None], 0, 1)
-alfa = np.clip(0.88 + franjas * 0.5 + 0.06 * (y > 0.94), 0, 1)
+alfa = np.clip(0.5 + franjas * 0.5 + 0.12 * (y > 0.94), 0, 1)       # (afuera se ve, suave: igual que desde afuera)
 img = Image.fromarray((np.dstack([vid, alfa]) * 255).astype(np.uint8), "RGBA")
 
 def burbujas(img, n, rmin, rmax, alfa_borde, semilla, px_m_u, px_m_v, de_v=0.05, a_v=0.97):
