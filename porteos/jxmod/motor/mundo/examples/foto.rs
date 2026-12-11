@@ -110,7 +110,8 @@ fn main() {
         // (la barra: tocar el cuadro, elegir la pistola)
         let l = 76.0 * k; let (bx, by) = (wf - 28.0 * k - l, 22.0 * k); toca(&mut j, bx + l * 0.5, by + l * 0.5); for _ in 0..50 { uno(&mut m, &mut j); }
         toca(&mut j, bx - (l + 10.0 * k) + l * 0.5, by + l * 0.5); for _ in 0..110 { uno(&mut m, &mut j); }
-        for c in 0..3u8 { j.probar_reposo(c); for _ in 0..[100, 180, 230][c as usize] { uno(&mut m, &mut j); } }
+        for c in 0..2u8 { j.probar_reposo(c); for _ in 0..[230, 260][c as usize] { uno(&mut m, &mut j); } }
+        if std::env::var("SOLO_ARMA").is_ok() { wav("cap3"); return; }
         j.teclas = [0.0, 1.0]; for q in 0..90 { j.yaw += if q < 45 { 0.6 } else { -0.6 }; uno(&mut m, &mut j); }
         wav("cap3"); println!("[mundo] cap3: {n} cuadros"); return;
     }

@@ -29,6 +29,8 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(["ffmpeg", "-loglevel", "error", "-i", src, "-vf", f"fps={cps}", f"{d}/%04d.png"], check=True)
     fs = sorted(glob.glob(f"{d}/*.png"))
     ims = [np.asarray(Image.open(f).convert("RGB"), np.float32) / 255 for f in fs]
+# (la pose quieta de referencia: siempre el cuadro 0 del video, aunque la animación empiece después)
+im0 = ims[0]
 ims = [im for k, im in enumerate(ims) if desde <= k / cps <= hasta]
 
 def clave(a):
@@ -49,7 +51,7 @@ H, W = claves[0][1].shape
 def caja(al):
     ys, xs = np.where(al > 0.5)
     return (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1) if len(xs) else (0, 0, W, H)
-b0 = caja(claves[0][1])
+b0 = caja(clave(im0)[1])
 u = [caja(al) for _, al in claves]
 U = (min(c[0] for c in u), min(c[1] for c in u), max(c[2] for c in u), max(c[3] for c in u))
 fw = ancho; fh = int(round((U[3] - U[1]) * ancho / (U[2] - U[0])))

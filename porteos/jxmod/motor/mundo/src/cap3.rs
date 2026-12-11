@@ -378,7 +378,10 @@ impl Juego {
             match act {
                 Some(t0) => { let largo = (ARMA_ANIM[self.c3.reposo.1 as usize % 3][0] / 12.0).max(0.1); if self.t - t0 > largo { let r = self.c3.f(); self.c3.reposo = (self.t + 10.0 + 5.0 * r, 0, None); } }
                 None if self.t > prox => {
-                    let cual = (self.c3.f() * 3.0) as u8 % 3; self.c3.reposo = (prox, cual, Some(self.t));
+                    // (entre los gestos que tienen su animación: uno al azar, que no sea el mismo de recién)
+                    let hay: Vec<u8> = (0..3u8).filter(|&k| ARMA_ANIM[k as usize][0] > 1.0 && (k != self.c3.reposo.1 || self.c3.reposo.2.is_none() && false)).collect();
+                    let hay = if hay.is_empty() { vec![0u8] } else { hay };
+                    let cual = hay[(self.c3.f() * hay.len() as f32) as usize % hay.len()]; self.c3.reposo = (prox, cual, Some(self.t));
                     self.sonido.tocar(if cual == 0 { "giro_arma" } else { "inspeccion" }, 0.8, 1.0);
                 }
                 _ => {}
