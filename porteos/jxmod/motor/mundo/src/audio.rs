@@ -80,6 +80,8 @@ impl Sonido {
         m.voces.retain(|v| !v.hablar);
         if let Some(s) = buscar(n) { m.voces.push(Voz { s, pos: 0.0, paso: HZ_SONIDOS / HZ as f64, vol: 1.0, canal: Canal::Voz, lazo: None, meta: 1.0, hablar: true }); }
     }
+    /// si todavía suena una línea de la charla
+    pub fn hablando(&self) -> bool { self.mezcla.lock().map_or(false, |m| m.voces.iter().any(|v| v.hablar)) }
     pub fn callar(&self) { if let Ok(mut m) = self.mezcla.lock() { m.voces.retain(|v| !v.hablar); } }
     /// cuánto suena la voz ahora (0..1, para mover la boca de Dippy)
     pub fn boca(&self) -> f32 {

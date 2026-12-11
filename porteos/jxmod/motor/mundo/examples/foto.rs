@@ -94,13 +94,18 @@ fn main() {
         for _ in 0..200 { cuadro(&mut m, &mut j); }
         guardar(&m, "charla/00_pulmones");
         let (bx, by) = (wf * 0.5, hf * 0.79); pcm.borrow_mut().clear(); j.dedo_abajo(1, bx, by, wf); j.dedo_arriba(1);
-        let mut k = 0; let mut n_vid = 0; let cada = if fps > 1 { (1.0 / (dt * fps as f32)).round().max(1.0) as usize } else { usize::MAX };
+        let mut k = 0; let mut n_vid = 0; let cada = if fps > 1 { (60 / fps).max(1) } else { usize::MAX };
         let mut cuenta = 0usize;
         while j.fase == mundo::juego::Fase::Charla && k < 4000 {
-            let l = j.linea; cuadro(&mut m, &mut j); cuenta += 1;
-            if cada != usize::MAX && cuenta % cada == 0 { std::fs::create_dir_all(format!("{out}/charla_vid")).unwrap(); guardar(&m, &format!("charla_vid/{n_vid:04}")); n_vid += 1; }
-            // (cada línea: espera a que se escriba entera, foto, y toca para seguir)
-            if j.linea == l && j.linea_lista() { for _ in 0..20 { cuadro(&mut m, &mut j); } guardar(&m, &format!("charla/{:02}", l + 1)); j.dedo_abajo(1, wf * 0.5, hf * 0.5, wf); j.dedo_arriba(1); }
+            let l = j.linea;
+            // (cada cuadro de la simulación cuenta para el video: así el sonido y la imagen van juntos)
+            let mut uno = |m: &mut Motor, j: &mut Juego, cuenta: &mut usize, n_vid: &mut usize| {
+                cuadro(m, j); *cuenta += 1;
+                if cada != usize::MAX && *cuenta % cada == 0 { std::fs::create_dir_all(format!("{out}/charla_vid")).unwrap(); guardar(m, &format!("charla_vid/{:04}", *n_vid)); *n_vid += 1; }
+            };
+            uno(&mut m, &mut j, &mut cuenta, &mut n_vid);
+            // (cada línea: espera a que se escriba entera y termine la voz, foto, y toca para seguir)
+            if j.linea == l && j.linea_lista() && !j.sonido.hablando() { for _ in 0..20 { uno(&mut m, &mut j, &mut cuenta, &mut n_vid); } guardar(&m, &format!("charla/{:02}", l + 1)); j.dedo_abajo(1, wf * 0.5, hf * 0.5, wf); j.dedo_arriba(1); }
             if j.linea == 4 && cuenta % 20 == 0 { guardar(&m, &format!("charla/05_cae_{cuenta}")); }
             k += 1;
         }
