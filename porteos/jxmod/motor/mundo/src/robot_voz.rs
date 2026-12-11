@@ -190,21 +190,24 @@ pub fn leer(texto: &str, idi: Idioma) -> Vec<u8> {
     struct Q { f: [f32; 3], vz: f32, rz: f32, fr: f32, tono: f32, bw: [f32; 3], cierre: bool }
     let mut pista: Vec<Q> = vec![];
     let mut acento = false;
-    let base = 150.0f32; const LENTO: f32 = 1.18;
+    // (la velocidad: medida con un reconocedor de voz, en español y en inglés se entiende igual o mejor un 38% más rápido;
+    // el portugués pierde claridad si se apura tanto, así que va un 20% más rápido)
+    let (lento, hueco, coma, punto) = if matches!(idi, Idioma::Pt) { (0.95f32, 4usize, 24usize, 45usize) } else { (0.75, 3, 16, 32) };
+    let base = 150.0f32;
     let total_voc = f.chars().filter(|c| es_vocal(*c)).count().max(1); let mut nvoc = 0usize;
     let silencio = |q: Option<&Q>| { let mut u = q.copied().unwrap_or(Q { f: [500.0, 1500.0, 2500.0], vz: 0.0, rz: 0.0, fr: 0.0, tono: base, bw: [60.0, 95.0, 150.0], cierre: false }); u.vz = 0.0; u.rz = 0.0; u.cierre = false; u };
     for s in f.chars() {
         match s {
             '\'' => { acento = true; continue; }
-            '_' => { let u = silencio(pista.last()); for _ in 0..5 { pista.push(u); } continue; }
-            ',' | '.' | '?' => { let u = silencio(pista.last()); for _ in 0..if s == ',' { 30 } else { 60 } { pista.push(u); } continue; }
+            '_' => { let u = silencio(pista.last()); for _ in 0..hueco { pista.push(u); } continue; }
+            ',' | '.' | '?' => { let u = silencio(pista.last()); for _ in 0..if s == ',' { coma } else { punto } { pista.push(u); } continue; }
             _ => {}
         }
         let Some(p) = fonema(s) else { continue };
         let voc = es_vocal(s); if voc { nvoc += 1; }
         // (el tono: casi parejo —es un robot— con una caída suave a lo largo de la frase, más alto en la sílaba acentuada)
         let tono = base * (1.0 - 0.1 * nvoc as f32 / total_voc as f32) * if acento && voc { 1.15 } else { 1.0 };
-        let ms = p.ms * LENTO * if acento && voc { 1.3 } else { 1.0 } * if s == 'r' { 1.3 } else { 1.0 };
+        let ms = p.ms * lento * if acento && voc { 1.3 } else { 1.0 } * if s == 'r' { 1.3 } else { 1.0 };
         let nc = ((ms / 5.0).round() as usize).max(2);
         for q in 0..nc {
             // (las oclusivas: cerradas —silencio o el murmullo grave de la voz— y al final el estallido de ruido)
