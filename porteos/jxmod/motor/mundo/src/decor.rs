@@ -127,96 +127,119 @@ fn sombra(a: &mut Armado, f: &mut Vec<ItemDin>, x: f32, y: f32, sx: f32, sy: f32
 /// Devuelve los grupos: cuerpo (plástico, panel, gris, brillo) y cabeza (plástico, gris, brillo) y la cara; si `pivote`,
 /// la cabeza queda armada alrededor del cuello (para inclinarla aparte)
 const ROBOT_ESC: f32 = 0.72;
+/// la cabeza: el tamaño (fondo, alto, ancho), el radio de las esquinas y la pantalla de la cara, que cabe entera en la
+/// parte plana del frente (así no sobresale de la cabeza) con su marco gris
+const CABEZA: V3 = [0.6, 0.72, 0.98];
+const CABEZA_R: f32 = 0.15;
+const PANTALLA: (f32, f32) = (0.27, 0.2);
 fn robot_piezas(flotando: bool) -> ([Constructor; 4], [Constructor; 3], Constructor) {
     let (mut blanco, mut cuerpo, mut gris, mut brillo) = (Constructor::nuevo(), Constructor::nuevo(), Constructor::nuevo(), Constructor::nuevo());
     let (mut cab_b, mut cab_g, mut cab_l, mut cara) = (Constructor::nuevo(), Constructor::nuevo(), Constructor::nuevo(), Constructor::nuevo());
-    let (hc, hr) = if flotando { ([0.0, 0.36, 0.0], ID3) } else { ([0.80, 0.68, 0.0], rot_z(16.0)) };
+    let (hc, hr) = if flotando { ([0.0, 0.38, 0.0], ID3) } else { ([0.80, 0.68, 0.0], rot_z(16.0)) };
+    // (las mismas piezas para las dos poses: el cuerpo en coordenadas propias, girado y puesto en su lugar)
+    let (cr, cc) = if flotando { (rot_z(90.0), [0.0f32, -0.1, 0.0]) } else { (ID3, [0.0f32, 0.34, 0.0]) };
+    let en_c = |q: V3| add(crate::malla::rot(&cr, q), cc);
+    // el cuerpo: un huevo más redondo, la costura de la panza, el cuello con su aro y el corazón de luz en el pecho
+    cuerpo.elipsoide(cc, [0.42, 0.34, 0.36], &cr, 24, 16);
+    let aro = |c: &mut Constructor, centro: V3, eje: &[[f32; 3]; 3], r: f32, g: f32| {
+        let (mut ps, mut rs) = (vec![], vec![]);
+        for k in 0..28 { let th = k as f32 / 28.0 * std::f32::consts::TAU; ps.push(add(crate::malla::rot(eje, [0.0, r * th.cos(), r * th.sin()]), centro)); rs.push(crate::malla::rot(eje, [0.0, th.cos(), th.sin()])); }
+        c.tubo(&ps, &rs, g, 8, true);
+    };
+    aro(&mut gris, en_c([-0.14, 0.0, 0.0]), &cr, 0.335, 0.016);
+    gris.cilindro_t(en_c([0.45, 0.0, 0.0]), 0.11, 0.1, 0.14, crate::malla::rot(&cr, [1.0, 0.0, 0.0]), 14, true);
+    aro(&mut gris, en_c([0.42, 0.0, 0.0]), &cr, 0.13, 0.025);
+    // (el pecho mira hacia donde mira la cara: flotando, +x)
     if flotando {
-        cuerpo.elipsoide([0.0, -0.1, 0.0], [0.44, 0.34, 0.37], &rot_z(90.0), 24, 16);
-        gris.cilindro_t([0.0, -0.56, 0.0], 0.19, 0.17, 0.11, [0.0, 1.0, 0.0], 18, true);
-        let (mut ps, mut rs) = (vec![], vec![]);
-        for k in 0..24 { let th = k as f32 / 24.0 * std::f32::consts::TAU; ps.push([0.13 * th.cos(), -0.63, 0.13 * th.sin()]); rs.push([th.cos(), 0.0, th.sin()]); }
-        brillo.tubo(&ps, &rs, 0.04, 8, true);
-        gris.cilindro_t([0.0, 0.36, 0.0], 0.11, 0.11, 0.14, [0.0, 1.0, 0.0], 14, true);
-        for sd in [-1.0f32, 1.0] {
-            gris.elipsoide([0.0, 0.18, 0.37 * sd], [0.085, 0.085, 0.085], &ID3, 12, 8);
-            blanco.capsula([0.0, 0.15, 0.4 * sd], [0.05, -0.15, 0.5 * sd], 0.08);
-            gris.elipsoide([0.05, -0.16, 0.5 * sd], [0.07, 0.07, 0.07], &ID3, 10, 8);
-            blanco.capsula([0.05, -0.17, 0.5 * sd], [0.12, -0.44, 0.47 * sd], 0.075);
-            blanco.elipsoide([0.14, -0.53, 0.46 * sd], [0.1, 0.11, 0.1], &ID3, 14, 10);
-            for o in [-0.06f32, 0.0, 0.06] { gris.capsula([0.16, -0.6, 0.46 * sd + o], [0.2, -0.7, 0.46 * sd + o * 1.3], 0.028); }
-        }
-    } else {
-        cuerpo.elipsoide([0.0, 0.34, 0.0], [0.46, 0.34, 0.37], &ID3, 24, 16);
-        gris.cilindro_t([-0.46, 0.34, 0.0], 0.19, 0.19, 0.11, [1.0, 0.0, 0.0], 18, true);
-        let (mut ps, mut rs) = (vec![], vec![]);
-        for k in 0..24 { let th = k as f32 / 24.0 * std::f32::consts::TAU; ps.push([-0.52, 0.34 + 0.13 * th.cos(), 0.13 * th.sin()]); rs.push([0.0, th.cos(), th.sin()]); }
-        gris.tubo(&ps, &rs, 0.04, 8, true);                                 // (apagado: el aro sin luz)
-        gris.cilindro_t([0.42, 0.45, 0.0], 0.11, 0.11, 0.15, [1.0, 0.0, 0.0], 14, true);
-        for sd in [-1.0f32, 1.0] {
-            gris.elipsoide([0.2, 0.44, 0.37 * sd], [0.085, 0.085, 0.085], &ID3, 12, 8);
-            blanco.capsula([0.22, 0.42, 0.4 * sd], [0.5, 0.14, 0.5 * sd], 0.08);
-            gris.elipsoide([0.5, 0.14, 0.5 * sd], [0.07, 0.07, 0.07], &ID3, 10, 8);
-            blanco.capsula([0.5, 0.13, 0.5 * sd], [0.82, 0.11, 0.45 * sd], 0.075);
-            blanco.elipsoide([0.91, 0.11, 0.44 * sd], [0.11, 0.1, 0.11], &ID3, 14, 10);
-            for o in [-0.06f32, 0.0, 0.06] { gris.capsula([0.98, 0.08, 0.44 * sd + o], [1.08, 0.05, 0.44 * sd + o * 1.3], 0.028); }
-        }
+        let pecho = [0.33, 0.0, 0.0];
+        brillo.elipsoide(pecho, [0.018, 0.075, 0.075], &ID3, 14, 8);
+        aro(&mut gris, [0.335, 0.0, 0.0], &ID3, 0.085, 0.014);
     }
-    let en = |q: V3| add(crate::malla::rot(&hr, q), hc);
-    cab_b.caja_redonda(hc, [0.56, 0.68, 0.92], 0.2, 5, 1, &hr, &|q| q);
-    cara.quad([en([0.284, 0.25, 0.33]), en([0.284, 0.25, -0.33]), en([0.284, -0.25, -0.33]), en([0.284, -0.25, 0.33])], crate::malla::rot(&hr, [1.0, 0.0, 0.0]), [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]);
-    cara.orientar(0, 0);
+    // el propulsor: la boca gris, el aro de luz y el brillo de adentro (apagado: todo gris)
+    let base = en_c([-0.46, 0.0, 0.0]); let eje_b = crate::malla::rot(&cr, [1.0, 0.0, 0.0]);
+    gris.cilindro_t(base, 0.19, 0.17, 0.11, eje_b, 18, true);
+    let luz = if flotando { &mut brillo } else { &mut gris };
+    aro(luz, add(base, crate::malla::esc(eje_b, -0.06)), &cr, 0.13, 0.035);
+    luz.elipsoide(add(base, crate::malla::esc(eje_b, -0.05)), [0.02, 0.1, 0.1], &cr, 12, 8);
+    // los brazos: el hombro, el brazo, el codo, el antebrazo y una mano redonda (como un guante)
     for sd in [-1.0f32, 1.0] {
-        cab_g.cilindro_t(en([0.0, 0.02, 0.5 * sd]), 0.13, 0.13, 0.09, crate::malla::rot(&hr, [0.0, 0.0, 1.0]), 16, true);
-        let luz = if flotando { &mut cab_l } else { &mut cab_g };
-        luz.elipsoide(en([0.0, 0.02, 0.555 * sd]), [0.07, 0.07, 0.02], &hr, 12, 8);
+        let (h, co, ma) = if flotando { ([0.0, 0.16, 0.36 * sd], [0.05, -0.16, 0.48 * sd], [0.13, -0.47, 0.45 * sd]) } else { ([0.2, 0.44, 0.36 * sd], [0.5, 0.14, 0.48 * sd], [0.86, 0.1, 0.44 * sd]) };
+        gris.elipsoide(h, [0.09, 0.09, 0.09], &ID3, 12, 8);
+        blanco.capsula(h, co, 0.075); gris.elipsoide(co, [0.068, 0.068, 0.068], &ID3, 10, 8);
+        blanco.capsula(co, ma, 0.07);
+        blanco.elipsoide(add(ma, if flotando { [0.01, -0.07, 0.0] } else { [0.07, 0.0, 0.0] }), [0.11, 0.11, 0.1], &ID3, 14, 10);
     }
-    cab_g.cilindro_t(en([0.0, 0.44, 0.0]), 0.018, 0.014, 0.2, crate::malla::rot(&hr, [0.0, 1.0, 0.0]), 8, false);
-    if flotando { cab_l.elipsoide(en([0.0, 0.57, 0.0]), [0.05, 0.05, 0.05], &ID3, 10, 8); } else { cab_g.elipsoide(en([0.0, 0.57, 0.0]), [0.05, 0.05, 0.05], &ID3, 10, 8); }
+    // la cabeza: caja redondeada, la pantalla en la parte plana del frente, su marco, las orejas con luz y la antena
+    let en = |q: V3| add(crate::malla::rot(&hr, q), hc);
+    cab_b.caja_redonda(hc, CABEZA, CABEZA_R, 5, 1, &hr, &|q| q);
+    let fx = CABEZA[0] * 0.5 + 0.004; let (pz, py) = PANTALLA;
+    cara.quad([en([fx, py, pz]), en([fx, py, -pz]), en([fx, -py, -pz]), en([fx, -py, pz])], crate::malla::rot(&hr, [1.0, 0.0, 0.0]), [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]);
+    cara.orientar(0, 0);
+    {
+        let (mut ps, mut rs) = (vec![], vec![]); let rr = 0.05;
+        for (cz, cy, a0) in [(pz - rr, py - rr, 0.0f32), (-(pz - rr), py - rr, 90.0), (-(pz - rr), -(py - rr), 180.0), (pz - rr, -(py - rr), 270.0)] {
+            for k in 0..=4 { let a = (a0 + k as f32 * 22.5).to_radians(); ps.push(en([fx, cy + rr * a.sin(), cz + rr * a.cos()])); rs.push(crate::malla::rot(&hr, [0.0, a.sin(), a.cos()])); }
+        }
+        cab_g.tubo(&ps, &rs, 0.016, 6, true);
+    }
+    for sd in [-1.0f32, 1.0] {
+        cab_g.cilindro_t(en([0.0, 0.02, (CABEZA[2] * 0.5 + 0.03) * sd]), 0.13, 0.13, 0.08, crate::malla::rot(&hr, [0.0, 0.0, 1.0]), 16, true);
+        let luz = if flotando { &mut cab_l } else { &mut cab_g };
+        luz.elipsoide(en([0.0, 0.02, (CABEZA[2] * 0.5 + 0.075) * sd]), [0.075, 0.075, 0.02], &hr, 12, 8);
+    }
+    cab_g.cilindro_t(en([0.0, CABEZA[1] * 0.5 + 0.1, 0.0]), 0.018, 0.014, 0.2, crate::malla::rot(&hr, [0.0, 1.0, 0.0]), 8, false);
+    let bola = en([0.0, CABEZA[1] * 0.5 + 0.23, 0.0]);
+    if flotando { cab_l.elipsoide(bola, [0.055, 0.055, 0.055], &ID3, 10, 8); } else { cab_g.elipsoide(bola, [0.055, 0.055, 0.055], &ID3, 10, 8); }
     ([blanco, cuerpo, gris, brillo], [cab_b, cab_g, cab_l], cara)
 }
 const TEX_GRUPO: [&str; 4] = ["plastico", "robot_cuerpo", "gris", "brillo"];
 const TEX_CABEZA: [&str; 3] = ["plastico", "gris", "brillo"];
 fn acab_de(tex: &str) -> Acab { if tex == "brillo" { Acab { unlit: 1, ..Default::default() } } else { Acab::default() } }
 
-/// las caras de Dippy: un atlas de píxeles de 4x4 cuadros de 40x30 (herramientas/caras_pixel.py), cada
-/// expresión con su animación de cuadros: parpadeo, rebote, boca que ríe, el signo de pregunta que sube y baja…
+/// las caras de Dippy: un atlas de píxeles de 8x4 cuadros de 48x36 (herramientas/caras_pixel.py), cada expresión con su
+/// animación (parpadeo, rebote, la boca que ríe, el signo de pregunta que sube y baja, los corazones que laten…) y, al
+/// hablar, la boca que se abre con la voz
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Cara { Abierta, Apagada, Feliz, Risa, Confundida, Sorprendida, Neutral, Piensa }
+pub enum Cara { Abierta, Apagada, Feliz, Risa, Confundida, Sorprendida, Neutral, Piensa, Triste, Guino, Corazones, Prende }
 impl Cara {
-    /// el cuadro del atlas a los `t` segundos de puesta la cara
-    pub fn cuadro(self, t: f32) -> usize {
-        // (parpadea cada 3,4 s, un parpadeo rápido de 0,13 s; el primero a los 2,7 s)
-        let parpadea = |base: usize| if (t + 0.7) % 3.4 < 0.13 { 1 } else { base };
+    /// el cuadro del atlas a los `t` segundos de puesta la cara; `boca`: cuánto suena la voz ahora (0 = callado)
+    pub fn cuadro(self, t: f32, boca: f32) -> usize {
+        // (parpadea cada 3,4 s: medio cerrado, cerrado, medio)
+        let parpadea = |base: usize| { let u = (t + 0.7) % 3.4; if u < 0.05 || (0.11..0.16).contains(&u) { 1 } else if u < 0.11 { 2 } else { base } };
         let alterna = |a: usize, b: usize, p: f32| if (t / p) as i32 % 2 == 0 { a } else { b };
+        let habla = boca > 0.18; let mucho = boca > 0.5;
         match self {
-            Cara::Abierta => parpadea(0),
-            Cara::Apagada => 2,
-            Cara::Feliz => alterna(3, 4, 0.28),
-            Cara::Risa => alterna(5, 6, 0.13),
-            Cara::Confundida => alterna(7, 8, 0.42),
-            Cara::Sorprendida => if t < 0.22 { 9 } else { 10 },
-            Cara::Neutral => parpadea(11),
-            Cara::Piensa => 12,
+            Cara::Abierta => if habla { if mucho { 15 } else { 16 } } else { parpadea(0) },
+            Cara::Apagada => 3,
+            Cara::Feliz => if habla { if mucho { 17 } else { 5 } } else { alterna(4, 5, 0.28) },
+            Cara::Risa => alterna(6, 7, 0.13),
+            Cara::Confundida => if habla { 23 } else { alterna(8, 9, 0.42) },
+            Cara::Sorprendida => if t < 0.22 { 10 } else { 11 },
+            Cara::Neutral => if habla { if mucho { 15 } else { 16 } } else { parpadea(12) },
+            Cara::Piensa => if habla { 16 } else { alterna(13, 14, 0.9) },
+            Cara::Triste => if habla { 16 } else { alterna(18, 19, 0.7) },
+            Cara::Guino => 20,
+            Cara::Corazones => alterna(21, 22, 0.3),
+            Cara::Prende => [24, 25, 26, 27][((t / 0.16) as usize).min(3)],
         }
     }
 }
 
 /// el robot echado (apagado) en el mundo: piezas propias para poder sacarlas cuando se prende
-fn robot(a: &mut Armado, f: &mut Vec<ItemDin>, caras: &[i64; 16]) -> Vec<ItemDin> {
+fn robot(a: &mut Armado, f: &mut Vec<ItemDin>, caras: &[i64; 32]) -> Vec<ItemDin> {
     let (px, py) = ROBOT; let az = (-4.6 - py).atan2(0.4 - px).to_degrees();
     let r = rot_y(az); let t = w(px, py, 0.0); let e = ROBOT_ESC;
     let (g, c, mut cara) = robot_piezas(false); let mut v = vec![];
     let todos: Vec<(Constructor, &str)> = g.into_iter().zip(TEX_GRUPO).chain(c.into_iter().zip(TEX_CABEZA)).collect();
     for (mut k, tex) in todos { if k.i.is_empty() { continue; } k.escalar(0, [e; 3]); k.transformar(0, &r, t); let (m, mt) = a.pieza(&k, tex, acab_de(tex)); v.push(a.item(m, mt, mat::id())); }
-    cara.escalar(0, [e; 3]); cara.transformar(0, &r, t); let m = a.malla(&cara); v.push(a.item(m, caras[Cara::Apagada.cuadro(0.0)], mat::id()));
+    cara.escalar(0, [e; 3]); cara.transformar(0, &r, t); let m = a.malla(&cara); v.push(a.item(m, caras[Cara::Apagada.cuadro(0.0, 0.0)], mat::id()));
     sombra(a, f, px, py, 1.25 * e, 0.95 * e, az, 0.04, 0.55);
     v
 }
 
 /// Dippy flotando: los grupos en coordenadas locales (el cuerpo y la cabeza aparte, para inclinarla)
-pub struct Dippy { cuerpo: Vec<ItemDin>, cabeza: Vec<ItemDin>, cara: ItemDin, caras: [i64; 16] }
-fn dippy(a: &mut Armado, caras: [i64; 16]) -> Dippy {
+pub struct Dippy { cuerpo: Vec<ItemDin>, cabeza: Vec<ItemDin>, cara: ItemDin, caras: [i64; 32] }
+fn dippy(a: &mut Armado, caras: [i64; 32]) -> Dippy {
     let (g, c, cara) = robot_piezas(true);
     let mut cuerpo = vec![]; let mut cabeza = vec![];
     for (k, tex) in g.iter().zip(TEX_GRUPO) { if k.i.is_empty() { continue; } let (m, mt) = a.pieza(k, tex, acab_de(tex)); cuerpo.push(a.item(m, mt, mat::id())); }
@@ -235,7 +258,7 @@ impl Dippy {
         let esf = [pos[0], pos[1], pos[2], 1.2];
         for it in &self.cuerpo { let mut it = it.clone(); it.mm = mm; it.esf = esf; out.push(it); }
         for it in &self.cabeza { let mut it = it.clone(); it.mm = mc; it.esf = esf; out.push(it); }
-        let mut c = self.cara.clone(); c.mm = mc; c.esf = esf; c.mat = self.caras[cuadro.min(15)]; out.push(c);
+        let mut c = self.cara.clone(); c.mm = mc; c.esf = esf; c.mat = self.caras[cuadro.min(31)]; out.push(c);
     }
 }
 
@@ -341,7 +364,7 @@ fn maceta(a: &mut Armado, f: &mut Vec<ItemDin>, r: f32, gg: f32, h: f32, rad: f3
 
 pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>) -> Interior {
     cama(a, f); alfombra(a, f);
-    let caras: [i64; 16] = std::array::from_fn(|k| a.mat("robot_cara", Acab { unlit: 1, st: [0.25, 0.25, (k % 4) as f32 * 0.25, (k / 4) as f32 * 0.25], ..Default::default() }));
+    let caras: [i64; 32] = std::array::from_fn(|k| a.mat("robot_cara", Acab { unlit: 1, st: [0.125, 0.25, (k % 8) as f32 * 0.125, (k / 8) as f32 * 0.25], ..Default::default() }));
     let robot_echado = robot(a, f, &caras);
     let dippy = dippy(a, caras);
     // Tom de cuerpo entero (herramientas/tom_hoja.py: una hoja de 4 cuadros de la respiración hecha con IA): una lámina

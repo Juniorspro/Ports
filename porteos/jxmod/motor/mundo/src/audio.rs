@@ -1,0 +1,98 @@
+//! El sonido del Domo Aero, sin bibliotecas de afuera: los sonidos van embebidos en 8 bits a 11025 Hz (ya con el tono
+//! retro: herramientas/sonidos.py) y los mezcla este módulo; en Android salen por OpenSL ES (app.rs: anda desde Android
+//! 2.3, también en el Moto G1) y en la compu (examples/foto.rs) se sacan cuadro a cuadro para grabarlos con el video.
+//! Tres canales con su volumen (las voces, los efectos y el ambiente); los ambientes son lazos que suben y bajan suaves.
+use std::sync::{Arc, Mutex};
+
+/// la salida: mono, 16 bits, 22050 Hz
+pub const HZ: u32 = 22050;
+const HZ_SONIDOS: f64 = 11025.0;
+
+macro_rules! sonido { ($n:literal) => { ($n, include_bytes!(concat!("../activos/sonidos/", $n, ".u8")) as &[u8]) } }
+macro_rules! voces { ($($n:literal),*) => { [$( sonido!($n) ),*] } }
+/// los sonidos embebidos: 8 bits sin signo (128 = silencio), mono, 11025 Hz
+pub static SONIDOS: [(&str, &[u8]); 17] = [
+    sonido!("amb_afuera"), sonido!("amb_adentro"), sonido!("ui_toque"), sonido!("ui_ok"), sonido!("ui_atras"), sonido!("ui_abrir"),
+    sonido!("obj_nuevo"), sonido!("obj_hecho"), sonido!("respirar"), sonido!("caida"), sonido!("dippy_prende"), sonido!("dippy_flota"),
+    sonido!("paso_pasto"), sonido!("paso_piso"), sonido!("sabanas"), sonido!("frotar_ojos"), sonido!("titulo"),
+];
+/// las voces de la charla: voz_<idioma>_<línea> (la línea 4 es la caída: no tiene voz)
+pub static VOCES: [(&str, &[u8]); 51] = voces!(
+    "voz_es_00", "voz_es_01", "voz_es_02", "voz_es_03", "voz_es_05", "voz_es_06", "voz_es_07", "voz_es_08", "voz_es_09", "voz_es_10", "voz_es_11", "voz_es_12", "voz_es_13", "voz_es_14", "voz_es_15", "voz_es_16", "voz_es_17",
+    "voz_en_00", "voz_en_01", "voz_en_02", "voz_en_03", "voz_en_05", "voz_en_06", "voz_en_07", "voz_en_08", "voz_en_09", "voz_en_10", "voz_en_11", "voz_en_12", "voz_en_13", "voz_en_14", "voz_en_15", "voz_en_16", "voz_en_17",
+    "voz_pt_00", "voz_pt_01", "voz_pt_02", "voz_pt_03", "voz_pt_05", "voz_pt_06", "voz_pt_07", "voz_pt_08", "voz_pt_09", "voz_pt_10", "voz_pt_11", "voz_pt_12", "voz_pt_13", "voz_pt_14", "voz_pt_15", "voz_pt_16", "voz_pt_17"
+);
+fn buscar(n: &str) -> Option<&'static [u8]> { SONIDOS.iter().chain(VOCES.iter()).find(|s| s.0 == n).map(|s| s.1) }
+/// cuánto dura un sonido (s)
+pub fn largo(n: &str) -> f32 { buscar(n).map(|s| s.len() as f32 / HZ_SONIDOS as f32).unwrap_or(0.0) }
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Canal { Voz = 0, Efecto = 1, Ambiente = 2 }
+
+struct Voz { s: &'static [u8], pos: f64, paso: f64, vol: f32, canal: Canal, lazo: Option<&'static str>, meta: f32, hablar: bool }
+
+/// la mezcla (la comparten el juego y el hilo del sonido)
+pub struct Mezcla { voces: Vec<Voz>, pub vol: [f32; 3], pub general: f32 }
+impl Mezcla {
+    /// llena `out` (muestras de 16 bits) con todo lo que suena
+    pub fn llenar(&mut self, out: &mut [i16]) {
+        let mut acc = vec![0.0f32; out.len()];
+        for v in self.voces.iter_mut() {
+            let k = self.vol[v.canal as usize] * self.general;
+            // (los lazos se acercan a su volumen de a poco: un ambiente entra y sale en ~1 s)
+            let suave = 1.0 / (HZ as f32 * 0.8);
+            for a in acc.iter_mut() {
+                let i = v.pos as usize;
+                if i + 1 >= v.s.len() { if v.lazo.is_some() { v.pos -= (v.s.len() - 1) as f64; } else { v.pos = v.s.len() as f64; break; } }
+                let i = v.pos as usize; let f = (v.pos - i as f64) as f32;
+                let m0 = v.s[i] as f32 - 128.0; let m1 = v.s[(i + 1).min(v.s.len() - 1)] as f32 - 128.0;
+                if v.lazo.is_some() { v.vol += (v.meta - v.vol).clamp(-suave, suave); }
+                *a += (m0 + (m1 - m0) * f) / 128.0 * v.vol * k;
+                v.pos += v.paso;
+            }
+        }
+        self.voces.retain(|v| if v.lazo.is_some() { v.meta > 0.0 || v.vol > 0.001 } else { (v.pos as usize) + 1 < v.s.len() });
+        // (un limitador suave: nada se rompe aunque suenen muchas cosas juntas)
+        for (o, a) in out.iter_mut().zip(acc) { *o = ((a / (1.0 + a.abs() * 0.35)) * 32000.0) as i16; }
+    }
+}
+
+/// lo que usa el juego: tocar un efecto, poner un ambiente, hacer hablar a alguien
+#[derive(Clone)]
+pub struct Sonido { pub mezcla: Arc<Mutex<Mezcla>> }
+impl Default for Sonido { fn default() -> Self { Sonido { mezcla: Arc::new(Mutex::new(Mezcla { voces: vec![], vol: [1.0, 0.8, 0.7], general: 1.0 })) } } }
+impl Sonido {
+    /// un efecto (tono 1 = normal)
+    pub fn tocar(&self, n: &str, vol: f32, tono: f32) {
+        let Some(s) = buscar(n) else { return };
+        if let Ok(mut m) = self.mezcla.lock() { m.voces.push(Voz { s, pos: 0.0, paso: HZ_SONIDOS / HZ as f64 * tono as f64, vol, canal: Canal::Efecto, lazo: None, meta: vol, hablar: false }); }
+    }
+    /// un lazo (ambiente, el zumbido de Dippy) con este volumen; 0 lo apaga de a poco
+    pub fn lazo(&self, n: &'static str, vol: f32) {
+        let Ok(mut m) = self.mezcla.lock() else { return };
+        if let Some(v) = m.voces.iter_mut().find(|v| v.lazo == Some(n)) { v.meta = vol; return; }
+        if vol <= 0.0 { return; }
+        if let Some(s) = buscar(n) { m.voces.push(Voz { s, pos: 0.0, paso: HZ_SONIDOS / HZ as f64, vol: 0.0, canal: Canal::Ambiente, lazo: Some(n), meta: vol, hablar: false }); }
+    }
+    /// una línea de la charla: corta la anterior
+    pub fn hablar(&self, n: &str) {
+        let Ok(mut m) = self.mezcla.lock() else { return };
+        m.voces.retain(|v| !v.hablar);
+        if let Some(s) = buscar(n) { m.voces.push(Voz { s, pos: 0.0, paso: HZ_SONIDOS / HZ as f64, vol: 1.0, canal: Canal::Voz, lazo: None, meta: 1.0, hablar: true }); }
+    }
+    pub fn callar(&self) { if let Ok(mut m) = self.mezcla.lock() { m.voces.retain(|v| !v.hablar); } }
+    /// cuánto suena la voz ahora (0..1, para mover la boca de Dippy)
+    pub fn boca(&self) -> f32 {
+        let Ok(m) = self.mezcla.lock() else { return 0.0 };
+        m.voces.iter().find(|v| v.hablar).map(|v| {
+            let i = v.pos as usize; let n = 300usize; let a = i.saturating_sub(n / 2).min(v.s.len()); let b = (a + n).min(v.s.len());
+            let e = v.s[a..b].iter().map(|&x| (x as f32 - 128.0).abs()).sum::<f32>() / (b - a).max(1) as f32 / 40.0;
+            e.min(1.0)
+        }).unwrap_or(0.0)
+    }
+    pub fn volumenes(&self, general: f32, voces: f32, efectos: f32) {
+        if let Ok(mut m) = self.mezcla.lock() { m.general = general; m.vol = [voces, efectos, efectos * 0.85]; }
+    }
+    /// saca `n` muestras de la mezcla (la compu: para grabar el sonido con el video)
+    pub fn sacar(&self, n: usize) -> Vec<i16> { let mut v = vec![0i16; n]; if let Ok(mut m) = self.mezcla.lock() { m.llenar(&mut v); } v }
+}

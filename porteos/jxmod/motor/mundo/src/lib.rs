@@ -1,6 +1,7 @@
 //! Mundo Viejo: un juego chico sobre jxmotor con el motor de OpenGL ES 2 (perfil Patata), pensado para celulares muy
 //! viejos (Moto G de primera generación). Lo reutilizable para otros juegos: `malla` (mallas al formato del motor),
 //! `hud` (texto y formas del HUD) y `examples/foto.rs` (fotos y medición sin celular).
+pub mod audio;
 pub mod campo;
 pub mod decor;
 pub mod hud;
@@ -8,8 +9,11 @@ pub mod letras;
 pub mod juego;
 pub mod malla;
 pub mod pantalla;
+pub mod textos;
 #[cfg(target_os = "android")]
 mod app;
+#[cfg(target_os = "android")]
+mod opensl;
 
 /// un PNG embebido a RGBA8 (filas de arriba a abajo)
 pub fn png_rgba(b: &[u8]) -> (u32, u32, Vec<u8>) {

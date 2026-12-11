@@ -22,11 +22,26 @@ pub fn redondo(v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, r: f32, c: Col)
     }
     for k in 0..ps.len() { tri(v, [m, ps[k], ps[(k + 1) % ps.len()]], [b; 3], c); }
 }
+/// el borde de un rectángulo redondeado (de grosor `g`, hacia adentro)
+pub fn redondo_borde(v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, r: f32, g: f32, c: Col) {
+    let b = blanco(); let r = r.min(w * 0.5).min(h * 0.5); let (mut po, mut pi) = (vec![], vec![]);
+    for (ox, oy, a0) in [(x + w - r, y + r, -90.0f32), (x + w - r, y + h - r, 0.0), (x + r, y + h - r, 90.0), (x + r, y + r, 180.0)] {
+        for k in 0..=6 { let a = (a0 + k as f32 * 15.0).to_radians(); po.push((ox + r * a.cos(), oy + r * a.sin())); pi.push((ox + (r - g).max(0.0) * a.cos(), oy + (r - g).max(0.0) * a.sin())); }
+    }
+    let n = po.len();
+    for k in 0..n { let j = (k + 1) % n; tri(v, [po[k], po[j], pi[j]], [b; 3], c); tri(v, [po[k], pi[j], pi[k]], [b; 3], c); }
+}
 /// un rectángulo que pasa de un color arriba a otro abajo
 pub fn degradado(v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, c0: Col, c1: Col) {
     let b = blanco();
     for (p, c) in [((x, y), c0), ((x + w, y), c0), ((x + w, y + h), c1), ((x, y), c0), ((x + w, y + h), c1), ((x, y + h), c1)] {
         v.extend_from_slice(&[p.0, p.1, b.0, b.1, c[0], c[1], c[2], c[3]]);
+    }
+}
+/// una imagen entera (su propia textura) centrada en (cx, cy), de ancho `w` y alto `h`, con transparencia `a`
+pub fn imagen_r(v: &mut Vec<f32>, cx: f32, cy: f32, w: f32, h: f32, a: f32) {
+    for &(u, q) in &[(0.0f32, 0.0f32), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+        v.extend_from_slice(&[cx - w * 0.5 + u * w, cy - h * 0.5 + q * h, u, q, 1.0, 1.0, 1.0, a]);
     }
 }
 /// una imagen entera (su propia textura) centrada en (cx, cy), de lado `l`, con transparencia `a`

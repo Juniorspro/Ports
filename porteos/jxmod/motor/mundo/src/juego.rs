@@ -10,7 +10,9 @@
 //! Coordenadas: el plano del mapa es (x, y) con y = -z del motor (Y arriba). El juego no sabe de Android: la app
 //! (app.rs) y las pruebas (examples/foto.rs) le pasan los dedos y el tiempo, y le piden el cuadro y el HUD.
 use crate::hud::{self, Col, TEX_HUD, TEX_LETRAS};
+use crate::audio::Sonido;
 use crate::decor::Cara;
+use crate::textos::{self, Idioma, T};
 use crate::malla::{add, cruz, esc, norm, rot_y, Constructor, V3};
 use jxmotor::escena::*;
 use jxmotor::mat;
@@ -46,13 +48,13 @@ const PASTO_Q: f32 = 40.0;
 const PASTO_M: f32 = 5.0;
 
 macro_rules! activo { ($n:literal) => { ($n, include_bytes!(concat!("../activos/", $n, ".png")) as &[u8]) } }
-static ACTIVOS: [(&str, &[u8]); 43] = [
+static ACTIVOS: [(&str, &[u8]); 45] = [
     activo!("piso"), activo!("vidrio_adentro"), activo!("vidrio_afuera"), activo!("costilla"), activo!("pasto"), activo!("sombra_cama"), activo!("hud"),
     activo!("acolchado"), activo!("almohada"), activo!("colchon"), activo!("base_cama"), activo!("alfombra"), activo!("plastico"), activo!("gris"),
     activo!("robot_cuerpo"), activo!("robot_cara"), activo!("brillo"), activo!("orbe"), activo!("sombra_redonda"), activo!("tele_fondo"), activo!("tele_cartel"), activo!("cabecera"), activo!("manta"),
     activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"),
     activo!("mano_0"), activo!("mano_1"), activo!("mano_2"), activo!("mano_3"), activo!("mano_4"), activo!("mano_5"), activo!("mano_6"), activo!("letras"),
-    activo!("cielo_domo"), activo!("negro"), activo!("tom_cama"), activo!("pulmones_0"), activo!("pulmones_1"),
+    activo!("cielo_domo"), activo!("negro"), activo!("tom_cama"), activo!("pulmones_0"), activo!("pulmones_1"), activo!("titulo"), activo!("manos_ojos"),
 ];
 /// las plantas procedurales (herramientas/deco.py) y la medida de sus imágenes de lejos
 static MALLAS: [(&str, &[u8]); 5] = [
@@ -181,10 +183,32 @@ fn celda(c: &mut Constructor, u0: f32, u1: f32, s0: f32, s1: f32, prof: u32) {
     c.i.extend_from_slice(&[k, k + 1, k + 2, k, k + 2, k + 3]);
 }
 
-/// en qué parte de la historia está: la cinemática de despertarse, «Ir afuera», el botón de respirar, la charla con Dippy
-/// y el juego libre («Encuéntrate», Dippy te sigue)
+/// en qué parte de la historia está: el menú, la cinemática de despertarse, «Ir afuera», el botón de respirar, la
+/// charla con Dippy y el juego libre («Encuéntrate», Dippy te sigue)
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub enum Fase { Cine, Afuera, Pulmones, Charla, Libre }
+pub enum Fase { Menu, Cine, Afuera, Pulmones, Charla, Libre }
+
+/// los ajustes (se guardan en el celular: app.rs)
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Ajustes { pub idioma: Idioma, pub general: f32, pub voces: f32, pub efectos: f32, pub sensibilidad: f32 }
+impl Default for Ajustes { fn default() -> Self { Ajustes { idioma: Idioma::Es, general: 0.8, voces: 1.0, efectos: 0.8, sensibilidad: 1.0 } } }
+impl Ajustes {
+    pub fn texto(&self) -> String { format!("idioma={}\ngeneral={:.2}\nvoces={:.2}\nefectos={:.2}\nsensibilidad={:.2}\n", self.idioma.clave(), self.general, self.voces, self.efectos, self.sensibilidad) }
+    pub fn de_texto(s: &str) -> Ajustes {
+        let mut a = Ajustes::default();
+        for l in s.lines() {
+            let Some((k, v)) = l.split_once('=') else { continue };
+            let f = v.trim().parse::<f32>().ok();
+            match k.trim() { "idioma" => a.idioma = Idioma::de(v.trim()), "general" => a.general = f.unwrap_or(a.general), "voces" => a.voces = f.unwrap_or(a.voces),
+                "efectos" => a.efectos = f.unwrap_or(a.efectos), "sensibilidad" => a.sensibilidad = f.unwrap_or(a.sensibilidad), _ => {} }
+        }
+        a
+    }
+}
+
+/// los botones del menú
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Boton { Jugar, Ajustes, Salir, Idioma(Idioma), Menos(u8), Mas(u8), Volver }
 
 pub struct Juego {
     pub x: f32, pub y: f32, pub yaw: f32, pub pitch: f32,
@@ -200,43 +224,37 @@ pub struct Juego {
     pub fov: f32,
     interior: crate::decor::Interior, campo: crate::campo::Campo,
     pub med: Medidor, pub placa: String,
-    /// la mano en primera persona (7 imágenes) y el botón de los pulmones (quieto y con aura); la velocidad y el giro
-    /// suavizados que mueven la mano
-    mano: [i64; 7], pulmones: [i64; 2], vel: f32, giro_v: f32,
-    /// el objetivo de arriba a la derecha: cuándo apareció, cuándo se cumplió y qué dice
-    objetivo: Option<(f32, Option<f32>, &'static str)>,
+    /// la mano en primera persona (7 imágenes), las dos manos que se frotan los ojos, el botón de los pulmones (quieto y
+    /// con aura) y el título del menú; la velocidad y el giro suavizados que mueven la mano
+    mano: [i64; 7], manos_ojos: i64, pulmones: [i64; 2], titulo: i64, vel: f32, giro_v: f32,
+    /// el objetivo de arriba a la derecha: cuándo apareció, cuándo se cumplió, qué dice y si ya sonó
+    objetivo: Option<(f32, Option<f32>, T)>, objetivo_sono: bool,
     alto_ojo: f32,
-    /// la pantalla (para el botón) y la fase de la historia con el tiempo que lleva; el brillo extra (al respirar)
+    /// la pantalla (para los botones) y la fase de la historia con el tiempo que lleva; el brillo extra (al respirar)
     pant: (f32, f32), pub fase: Fase, pub fase_t: f32, brillo: f32,
-    /// la charla: la línea del guion, cuánto lleva y si ya se mostró entera; dónde empezó (x, y, yaw)
-    pub linea: usize, linea_t: f32, linea_toda: bool, ancla: (f32, f32, f32),
+    /// la charla: la línea del guion, cuánto lleva, si ya se mostró entera y si ya se dijo; dónde empezó (x, y, yaw)
+    pub linea: usize, linea_t: f32, linea_toda: bool, linea_dicha: bool, ancla: (f32, f32, f32),
     /// Dippy: dónde flota (plano x, y, alto), hacia dónde mira, la cabeza ladeada y su cara (desde cuándo)
     dippy: [f32; 3], dippy_yaw: f32, dippy_incl: f32, cara: (Cara, f32),
+    /// el sonido (la mezcla: app.rs la saca por OpenSL ES) y los ajustes (si cambiaron, app.rs los guarda)
+    pub sonido: Sonido, pub ajustes: Ajustes, pub ajustes_sucios: bool,
+    /// el menú: qué pantalla (0 la principal, 1 los ajustes), el botón apretado (y cuándo) y el fundido al empezar
+    menu: u8, apretado: Option<(Boton, f32)>, empezando: Option<f32>,
+    /// pedir cerrar la app (SALIR)
+    pub salir: bool,
 }
 
 /// quién habla en la charla
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Quien { Narra, Nadie, Tom, Dippy, Accion }
-/// el guion de la charla: quién, qué dice, la cara de Dippy y cuánto ladea la cabeza (grados)
-const GUION: [(Quien, &str, Cara, f32); 18] = [
-    (Quien::Narra, "Vuelves a respirar. Qué rico se siente… parece un sueño.", Cara::Abierta, 0.0),
-    (Quien::Nadie, "¿Está fresco, cierto?", Cara::Feliz, 0.0),
-    (Quien::Tom, "Sí, por supuesto… espera.", Cara::Feliz, 0.0),
-    (Quien::Dippy, "Jeje.", Cara::Risa, 6.0),
-    (Quien::Accion, "", Cara::Sorprendida, 22.0),
-    (Quien::Dippy, "Oye, ¿te sucede algo?", Cara::Confundida, 22.0),
-    (Quien::Tom, "¿Qué eres?", Cara::Neutral, 8.0),
-    (Quien::Dippy, "Pues un robot, ¿qué más? Soy Dippy, un robot hecho especialmente para ti, Tom.", Cara::Feliz, 0.0),
-    (Quien::Tom, "¿Para mí? ¿Por qué? Ahora que lo pienso… ¿qué es este lugar? ¿Cómo llegué yo aquí…?", Cara::Piensa, -10.0),
-    (Quien::Dippy, "Aquí perteneces, broski.", Cara::Feliz, 8.0),
-    (Quien::Tom, "¿Qué? ¡No! Yo… yo pertenezco… mmm… ¿dónde pertenezco? ¿Quién soy?", Cara::Sorprendida, 0.0),
-    (Quien::Dippy, "Ay no, crisis existencial.", Cara::Confundida, 16.0),
-    (Quien::Tom, "¿Qué soy…? Dippy…", Cara::Neutral, 6.0),
-    (Quien::Dippy, "Pues un humano, vivito y coleando.", Cara::Risa, 0.0),
-    (Quien::Tom, "¿Tú sabes cómo llegué aquí?", Cara::Neutral, 0.0),
-    (Quien::Dippy, "No, me acabo de prender y en mis .md decía que… solamente me programaron para ti y nada más.", Cara::Piensa, -8.0),
-    (Quien::Tom, "¿Y qué hacemos?", Cara::Abierta, 0.0),
-    (Quien::Dippy, "Ni idea, hermano, yo solamente existo. Puedes fijarte qué hay ahí adentro de ese domo extraño en medio de la nada: de ahí aparecimos, jeje.", Cara::Feliz, 0.0),
+/// el guion de la charla: quién habla, la cara de Dippy y cuánto ladea la cabeza (grados); el texto en los tres idiomas
+/// está en textos::CHARLA y la voz en voz_<idioma>_<línea>
+const GUION: [(Quien, Cara, f32); 18] = [
+    (Quien::Narra, Cara::Abierta, 0.0), (Quien::Nadie, Cara::Feliz, 0.0), (Quien::Tom, Cara::Feliz, 0.0), (Quien::Dippy, Cara::Risa, 6.0),
+    (Quien::Accion, Cara::Sorprendida, 22.0), (Quien::Dippy, Cara::Confundida, 22.0), (Quien::Tom, Cara::Neutral, 8.0), (Quien::Dippy, Cara::Corazones, 0.0),
+    (Quien::Tom, Cara::Piensa, -10.0), (Quien::Dippy, Cara::Guino, 8.0), (Quien::Tom, Cara::Sorprendida, 0.0), (Quien::Dippy, Cara::Triste, 16.0),
+    (Quien::Tom, Cara::Neutral, 6.0), (Quien::Dippy, Cara::Risa, 0.0), (Quien::Tom, Cara::Neutral, 0.0), (Quien::Dippy, Cara::Piensa, -8.0),
+    (Quien::Tom, Cara::Abierta, 0.0), (Quien::Dippy, Cara::Feliz, 0.0),
 ];
 /// cuántas letras de `s` se ven a los `t` segundos (máquina de escribir: 40 letras por segundo, pausas en la puntuación)
 fn visibles(s: &str, t: f32) -> usize {
@@ -250,11 +268,22 @@ fn visibles(s: &str, t: f32) -> usize {
 /// el respiro al tocar los pulmones (0 → 1 al llenar, vuelve un poco al soltar), según el tiempo de la charla
 fn respiro(t: f32) -> f32 { tramo(t, 0.0, 2.6) - 0.7 * tramo(t, 3.6, 5.6) }
 
+/// las tomas del fondo del menú (la cámara se mueve despacio por el mapa): de dónde a dónde va (x, y, alto) y qué mira
+const TOMAS_MENU: [([f32; 3], [f32; 3], [f32; 3]); 5] = [
+    ([26.0, -15.0, 2.4], [24.0, 12.0, 3.4], [0.0, 0.0, 3.5]),
+    ([13.0, 1.6, 1.1], [52.0, 1.6, 1.5], [143.0, 0.0, 1.6]),
+    ([-4.5, -3.5, 1.5], [1.5, -5.5, 1.9], [0.0, 7.6, 1.0]),
+    ([-50.0, 30.0, 0.5], [-42.0, 38.0, 0.9], [-94.0, 79.0, 26.0]),
+    ([-34.0, -30.0, 16.0], [-12.0, -38.0, 13.0], [0.0, 0.0, 2.0]),
+];
+const TOMA_S: f32 = 7.5;
+
 /// la cinemática del principio. Toma 1 (tercera persona, 0..CINE_1): aparece de a poco; la cámara va hacia la derecha
-/// de lado frente a la cama y descubre a Tom acostado de costado (la lámina 2.5D respira); se queda en él, se acerca un
-/// poco y Tom abre los ojos; fundido a negro. Toma 2 (primera persona, acostado de costado: la cámara ladeada 90°): abre
-/// los ojos borrosos (un intento, se cierran, se abren), se aclara, parpadea, se sienta y se para
-pub const CINE_FIN: f32 = 16.4;
+/// de lado frente a la cama y descubre a Tom acostado de costado (la lámina 2.5D respira); se queda en él y se acerca un
+/// poco; fundido a negro. Toma 2 (primera persona, acostado de costado: la cámara ladeada 90°): abre los ojos borrosos
+/// (un intento, se cierran, se abren), se frota los ojos con las dos manos (2.5D, todo borroso), se aclara, parpadea, se
+/// sienta y se para
+pub const CINE_FIN: f32 = 18.8;
 const CINE_1: f32 = 8.0;
 fn suave(u: f32) -> f32 { let u = u.clamp(0.0, 1.0); u * u * (3.0 - 2.0 * u) }
 fn tramo(t: f32, a: f32, b: f32) -> f32 { suave((t - a) / (b - a)) }
@@ -267,10 +296,12 @@ fn cine_camara(t: f32) -> (f32, f32, f32, f32, f32, f32) {
     }
     let t2 = t - CINE_1;
     let (e1, e2, e3) = ([-0.95f32, 6.8, 1.16], [-0.8f32, 6.05, 1.5], [-0.6f32, 5.3, 1.7]);
-    let a = tramo(t2, 5.0, 6.8); let b = tramo(t2, 6.8, 8.4);
+    let a = tramo(t2, 7.4, 9.2); let b = tramo(t2, 9.2, 10.8);
     let m = |i: usize| e1[i] + (e2[i] - e1[i]) * a + (e3[i] - e2[i]) * b;
+    // (al frotarse los ojos la cabeza se mueve un poquito con las manos)
+    let fr = tramo(t2, 3.7, 4.0) * (1.0 - tramo(t2, 5.4, 5.9));
     let resp = 0.008 * (t2 * 1.9).sin() * (1.0 - a);
-    (m(0), m(1), m(2) + resp, -90.0 - 10.0 * a + 18.0 * b, 2.0 - 16.0 * a + 13.0 * b, 90.0 * (1.0 - suave(a * 1.15)))
+    (m(0), m(1), m(2) + resp, -90.0 - 10.0 * a + 18.0 * b + 1.5 * fr * (t2 * 9.0).sin(), 2.0 - 16.0 * a + 13.0 * b - 3.0 * fr, 90.0 * (1.0 - suave(a * 1.15)))
 }
 /// qué cuadro de Tom acostado en la toma 1: la respiración dormido en 4 cuadros, entrecortada como stop-motion (como
 /// los personajes de video de Vick Vacilo): suelta el aire un rato, inspira, se queda lleno y suelta (un ciclo de 3,45 s)
@@ -281,21 +312,32 @@ fn cine_tom(t: f32) -> Option<usize> {
     for &(k, d) in RESPIRA.iter() { if u < d { return Some(k); } u -= d; }
     Some(0)
 }
+/// las manos que se frotan los ojos (toma 2): el cuadro (suben, frotan, frotan, bajan) y cuánto subieron (0..1)
+fn cine_manos(t: f32) -> Option<(usize, f32)> {
+    if t < CINE_1 { return None; }
+    let t = t - CINE_1;
+    if !(3.6..6.1).contains(&t) { return None; }
+    if t < 4.05 { return Some((0, tramo(t, 3.6, 4.05))); }
+    if t < 5.45 { return Some((1 + ((t - 4.05) / 0.2) as usize % 2, 1.0)); }
+    Some((3, 1.0 - tramo(t, 5.6, 6.1)))
+}
 /// el negro encima de todo (aparece, el fundido entre tomas)
 fn cine_negro(t: f32) -> f32 {
     if t < CINE_1 { (1.0 - tramo(t, 0.0, 1.8)).max(tramo(t, 7.15, 7.95)) } else { 1.0 - tramo(t - CINE_1, 0.3, 0.9) }
 }
-/// los párpados (1: cerrados) en la toma 2: un primer intento a medias, se cierran, se abren del todo, un parpadeo
+/// los párpados (1: cerrados) en la toma 2: un primer intento a medias, se cierran, se abren del todo, entrecerrados al
+/// frotarse y un parpadeo
 fn parpado(t: f32) -> f32 {
     if t < CINE_1 { return 0.0; }
     let t = t - CINE_1;
-    let k = 1.0 - 0.55 * tramo(t, 1.0, 1.6) + 0.55 * tramo(t, 1.85, 2.2) - tramo(t, 2.6, 3.5) + tramo(t, 4.4, 4.5) - tramo(t, 4.52, 4.72);
+    let k = 1.0 - 0.55 * tramo(t, 1.0, 1.6) + 0.55 * tramo(t, 1.85, 2.2) - tramo(t, 2.6, 3.5)
+        + 0.3 * tramo(t, 3.9, 4.2) - 0.3 * tramo(t, 5.5, 5.9) + tramo(t, 7.0, 7.1) - tramo(t, 7.12, 7.3);
     k.clamp(0.0, 1.0)
 }
-/// lo borroso de los ojos recién abiertos
+/// lo borroso de los ojos recién abiertos (al frotarse sigue borroso; después se aclara)
 fn cine_borroso(t: f32) -> f32 {
     if t < CINE_1 { return 0.0; }
-    let t = t - CINE_1; (1.0 - 0.45 * tramo(t, 2.6, 3.6) - 0.55 * tramo(t, 3.6, 5.4)).max(0.0)
+    let t = t - CINE_1; (1.0 - 0.3 * tramo(t, 2.6, 3.6) + 0.15 * tramo(t, 4.0, 4.6) - 0.85 * tramo(t, 5.8, 7.0)).clamp(0.0, 1.0)
 }
 
 impl Juego {
@@ -312,6 +354,7 @@ impl Juego {
         }
         a.arbusto = Constructor::leer_jxm1(MALLAS[4].1);
         let mano = [0, 1, 2, 3, 4, 5, 6].map(|k| a.tex(&format!("mano_{k}"))); let pulmones = [a.tex("pulmones_0"), a.tex("pulmones_1")];
+        let (titulo, manos_ojos) = (a.tex("titulo"), a.tex("manos_ojos"));
         let mut fijos: Vec<ItemDin> = vec![];
 
         // el suelo: blanco sólo adentro del domo y pasto afuera. Anillos hasta 30 m, un aro cosido a un cuadrado de 80 m y
@@ -426,10 +469,11 @@ impl Juego {
         let cielo = Cielo { top: [0.30, 0.55, 0.85], mid: HORIZONTE, bot: [0.93, 0.95, 0.97], exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 0, caras: None };
         let cab = Cabecera { mapa: "domo".into(), w: 0, h: 0, cam: None, luz: None, mallas: a.mallas, mats: a.mats, texs: a.texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
         let mut j = Juego { x: 0.0, y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0, t: 0.0, paso: 0.0, dedos: vec![], teclas: [0.0; 2], giro: [0.0; 2],
-            fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, mano, pulmones, vel: 0.0, giro_v: 0.0, objetivo: None, alto_ojo: 1.7, interior, campo,
-            med: Medidor::default(), placa: String::new(), pant: (1280.0, 720.0), fase: Fase::Cine, fase_t: 0.0, brillo: 1.0,
-            linea: 0, linea_t: 0.0, linea_toda: false, ancla: (0.0, 0.0, 0.0), dippy: [0.0; 3], dippy_yaw: 0.0, dippy_incl: 0.0, cara: (Cara::Abierta, 0.0) };
-        j.cine_paso();
+            fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, mano, manos_ojos, pulmones, titulo, vel: 0.0, giro_v: 0.0, objetivo: None, objetivo_sono: false,
+            alto_ojo: 1.7, interior, campo, med: Medidor::default(), placa: String::new(), pant: (1280.0, 720.0), fase: Fase::Menu, fase_t: 0.0, brillo: 1.0,
+            linea: 0, linea_t: 0.0, linea_toda: false, linea_dicha: false, ancla: (0.0, 0.0, 0.0), dippy: [0.0; 3], dippy_yaw: 0.0, dippy_incl: 0.0, cara: (Cara::Abierta, 0.0),
+            sonido: Sonido::default(), ajustes: Ajustes::default(), ajustes_sucios: false, menu: 0, apretado: None, empezando: None, salir: false };
+        j.menu_paso(0.0);
         (j, Escena { c: cab, datos: a.datos })
     }
 
@@ -447,27 +491,93 @@ impl Juego {
     pub fn fin_cine(&mut self) {
         let (x, y, h, yaw, pitch, _) = cine_camara(CINE_FIN);
         self.x = x; self.y = y; self.alto_ojo = 1.7; let _ = h; self.yaw = yaw; self.pitch = pitch; self.roll = 0.0;
-        self.a_fase(Fase::Afuera); self.objetivo = Some((self.t + 0.6, None, "Ir afuera"));
+        self.a_fase(Fase::Afuera); self.poner_objetivo(T::IrAfuera, 0.6);
     }
-    fn cine_paso(&mut self) {
-        let (x, y, h, yaw, pitch, roll) = cine_camara(self.fase_t);
+    fn poner_objetivo(&mut self, que: T, en: f32) { self.objetivo = Some((self.t + en, None, que)); self.objetivo_sono = false; }
+    /// la cinemática: la cámara por su camino y los sonidos (el ambiente del domo, las sábanas, el frotarse los ojos)
+    fn cine_paso(&mut self, dt: f32) {
+        let t0 = self.fase_t - dt; let t = self.fase_t;
+        let (x, y, h, yaw, pitch, roll) = cine_camara(t);
         self.x = x; self.y = y; self.alto_ojo = h; self.yaw = yaw; self.pitch = pitch; self.roll = roll;
-        if self.fase_t >= CINE_FIN { self.fin_cine(); }
+        let paso = |a: f32| t0 < a && t >= a;
+        if paso(CINE_1 + 0.3) || paso(CINE_1 + 7.4) { self.sonido.tocar("sabanas", 0.8, 1.0); }
+        if paso(CINE_1 + 3.75) { self.sonido.tocar("frotar_ojos", 0.9, 1.0); }
+        self.sonido.lazo("amb_adentro", 0.6); self.sonido.lazo("amb_afuera", 0.2);
+        if t >= CINE_FIN { self.fin_cine(); }
+    }
+
+    /// el menú: la cámara recorre el mapa en tomas lentas (fundidas a negro entre una y otra) y suena el ambiente
+    fn menu_paso(&mut self, dt: f32) {
+        let n = TOMAS_MENU.len(); let k = (self.fase_t / TOMA_S) as usize % n; let u = (self.fase_t % TOMA_S) / TOMA_S;
+        let (a, b, m) = TOMAS_MENU[k]; let e = |i: usize| a[i] + (b[i] - a[i]) * u;
+        self.x = e(0); self.y = e(1); self.alto_ojo = e(2); self.roll = 0.0; self.fov = FOV;
+        let (dx, dy, dz) = (m[0] - self.x, m[1] - self.y, m[2] - self.alto_ojo);
+        self.yaw = dy.atan2(dx).to_degrees(); self.pitch = dz.atan2((dx * dx + dy * dy).sqrt()).to_degrees();
+        let adentro = self.adentro();
+        self.sonido.lazo("amb_afuera", if adentro { 0.2 } else { 0.7 }); self.sonido.lazo("amb_adentro", if adentro { 0.6 } else { 0.0 });
+        if self.fase_t - dt < 0.05 && self.fase_t >= 0.05 { self.sonido.tocar("titulo", 0.8, 1.0); }
+        // JUGAR: el fundido a negro y la cinemática
+        if let Some(e0) = self.empezando { if self.t - e0 > 0.9 { self.empezando = None; self.a_fase(Fase::Cine); self.cine_paso(0.0); } }
+    }
+    /// empieza el juego (sin menú: las pruebas)
+    pub fn jugar(&mut self) { self.empezando = None; self.a_fase(Fase::Cine); self.cine_paso(0.0); }
+    /// los botones del menú en pantalla: cuál y su rectángulo (x, y, ancho, alto)
+    fn botones(&self) -> Vec<(Boton, [f32; 4])> {
+        let (an, al) = self.pant; let k = al / 720.0; let mut v = vec![];
+        if self.menu == 0 {
+            let (w, h) = (300.0 * k, 64.0 * k); let x = (an - w) * 0.5; let y0 = al * 0.5;
+            for (i, b) in [Boton::Jugar, Boton::Ajustes, Boton::Salir].into_iter().enumerate() { v.push((b, [x, y0 + i as f32 * (h + 16.0 * k), w, h])); }
+            let (pw, ph) = (66.0 * k, 38.0 * k); let px0 = an - 3.0 * (pw + 10.0 * k) - 20.0 * k;
+            for (i, idi) in Idioma::TODOS.into_iter().enumerate() { v.push((Boton::Idioma(idi), [px0 + i as f32 * (pw + 10.0 * k), al - ph - 22.0 * k, pw, ph])); }
+        } else {
+            let (pw, ph) = (640.0 * k, 470.0 * k); let (px, py) = ((an - pw) * 0.5, (al - ph) * 0.5 + 10.0 * k);
+            let fila = |i: usize| py + 70.0 * k + i as f32 * 62.0 * k;
+            for (i, idi) in Idioma::TODOS.into_iter().enumerate() { v.push((Boton::Idioma(idi), [px + pw - 3.0 * 82.0 * k - 26.0 * k + i as f32 * 82.0 * k, fila(0) - 4.0 * k, 72.0 * k, 44.0 * k])); }
+            for f in 0..4u8 {
+                let y = fila(1 + f as usize) - 4.0 * k;
+                v.push((Boton::Menos(f), [px + pw - 230.0 * k, y, 54.0 * k, 44.0 * k])); v.push((Boton::Mas(f), [px + pw - 80.0 * k, y, 54.0 * k, 44.0 * k]));
+            }
+            v.push((Boton::Volver, [(an - 240.0 * k) * 0.5, py + ph - 72.0 * k, 240.0 * k, 52.0 * k]));
+        }
+        v
+    }
+    /// un valor de los ajustes (0 general, 1 voces, 2 efectos, 3 sensibilidad)
+    fn ajuste(&mut self, f: u8) -> &mut f32 { match f { 0 => &mut self.ajustes.general, 1 => &mut self.ajustes.voces, 2 => &mut self.ajustes.efectos, _ => &mut self.ajustes.sensibilidad } }
+    pub fn aplicar_ajustes(&mut self) { let a = self.ajustes; self.sonido.volumenes(a.general, a.voces, a.efectos); }
+    fn tocar_menu(&mut self, x: f32, y: f32) {
+        if self.empezando.is_some() { return; }
+        let Some((b, _)) = self.botones().into_iter().find(|(_, r)| x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]) else { return };
+        self.apretado = Some((b, self.t));
+        match b {
+            Boton::Jugar => { self.empezando = Some(self.t); self.sonido.tocar("ui_ok", 0.9, 1.0); }
+            Boton::Ajustes => { self.menu = 1; self.sonido.tocar("ui_abrir", 0.8, 1.0); }
+            Boton::Salir => { self.salir = true; self.sonido.tocar("ui_atras", 0.8, 1.0); }
+            Boton::Volver => { self.menu = 0; self.sonido.tocar("ui_atras", 0.8, 1.0); }
+            Boton::Idioma(i) => { self.ajustes.idioma = i; self.ajustes_sucios = true; self.sonido.tocar("ui_toque", 0.9, 1.0); }
+            Boton::Menos(f) | Boton::Mas(f) => {
+                let mas = matches!(b, Boton::Mas(_)); let (lo, hi, paso) = if f == 3 { (0.4, 2.0, 0.1) } else { (0.0, 1.0, 0.1) };
+                let v = self.ajuste(f); *v = ((*v + if mas { paso } else { -paso }) / paso).round() * paso; *v = v.clamp(lo, hi);
+                self.ajustes_sucios = true; self.aplicar_ajustes(); self.sonido.tocar("ui_toque", 0.9, if mas { 1.12 } else { 0.9 });
+            }
+        }
     }
 
     /// empieza la charla (al tocar los pulmones): respira y Dippy, que flota al lado, habla
     pub fn empezar_charla(&mut self) {
         self.ancla = (self.x, self.y, self.yaw); self.a_fase(Fase::Charla);
         self.linea = 0; self.linea_t = -1.4; self.linea_toda = false; self.dedos.clear();
-        self.cara = (GUION[0].2, self.t); self.dippy_incl = 0.0;
+        self.cara = (GUION[0].1, self.t); self.dippy_incl = 0.0; self.linea_dicha = false;
+        self.sonido.tocar("ui_toque", 0.8, 1.0); self.sonido.tocar("respirar", 1.0, 1.0);
         let (sy, cy) = self.yaw.to_radians().sin_cos();
         self.dippy = [self.x + sy * 1.5 + cy * 0.55, self.y - cy * 1.5 + sy * 0.55, 1.42];
     }
     /// si la línea de la charla ya se escribió entera (las pruebas)
-    pub fn linea_lista(&self) -> bool { let (q, s, _, _) = GUION[self.linea]; q != Quien::Accion && self.linea_t > 0.0 && (self.linea_toda || visibles(s, self.linea_t) >= s.chars().count()) }
+    pub fn linea_lista(&self) -> bool { let s = self.texto_linea(); GUION[self.linea].0 != Quien::Accion && self.linea_t > 0.0 && (self.linea_toda || visibles(s, self.linea_t) >= s.chars().count()) }
+    fn texto_linea(&self) -> &'static str { textos::CHARLA[self.linea][self.ajustes.idioma as usize] }
+    pub fn idioma(&self) -> Idioma { self.ajustes.idioma }
     /// toca en la charla: muestra la línea entera o pasa a la siguiente (la caída no se saltea)
     fn avanzar(&mut self) {
-        let (q, s, _, _) = GUION[self.linea];
+        let q = GUION[self.linea].0; let s = self.texto_linea();
         if q == Quien::Accion || self.linea_t < 0.15 { return; }
         if !self.linea_toda && visibles(s, self.linea_t) < s.chars().count() { self.linea_toda = true; return; }
         self.siguiente_linea();
@@ -476,11 +586,11 @@ impl Juego {
         if self.linea + 1 >= GUION.len() {
             // (fin: el juego libre, con Dippy siguiéndote)
             self.a_fase(Fase::Libre); self.fov = FOV; self.brillo = 1.0; self.alto_ojo = 1.7; self.roll = 0.0;
-            self.objetivo = Some((self.t + 0.8, None, "Encuéntrate")); self.cara = (Cara::Feliz, self.t);
+            self.poner_objetivo(T::Encuentrate, 0.8); self.cara = (Cara::Feliz, self.t); self.sonido.callar();
             return;
         }
-        self.linea += 1; self.linea_t = 0.0; self.linea_toda = false;
-        let c = GUION[self.linea].2; if c != self.cara.0 { self.cara = (c, self.t); }
+        self.linea += 1; self.linea_t = 0.0; self.linea_toda = false; self.linea_dicha = false;
+        let c = GUION[self.linea].1; if c != self.cara.0 { self.cara = (c, self.t); }
     }
 
     /// la cámara y Dippy en la charla: miran el cielo al respirar, se da vuelta hacia Dippy, se cae de espaldas del susto
@@ -488,6 +598,10 @@ impl Juego {
     fn charla_paso(&mut self, dt: f32) {
         self.linea_t += dt; let (l, lt) = (self.linea, self.linea_t);
         if GUION[l].0 == Quien::Accion && lt > 1.9 { self.siguiente_linea(); return; }
+        // (la voz de la línea, cuando empieza a escribirse; el golpe de la caída)
+        if !self.linea_dicha && lt >= 0.0 && GUION[l].0 != Quien::Accion { self.linea_dicha = true; self.sonido.hablar(&format!("voz_{}_{:02}", self.ajustes.idioma.clave(), l)); }
+        if l == 4 && lt - dt < 0.62 && lt >= 0.62 { self.sonido.tocar("caida", 1.0, 1.0); }
+        self.sonido.lazo("dippy_flota", 0.5); self.sonido.lazo("amb_afuera", 0.55);
         let (ax, ay, ayaw) = self.ancla; let (sy, cy) = ayaw.to_radians().sin_cos();
         let resp = respiro(self.fase_t);
         // Tom: parado, cayéndose de espaldas, sentado en el pasto y levantándose (alto del ojo, cuánto hacia atrás)
@@ -503,7 +617,7 @@ impl Juego {
         let objetivo_yaw = if al_domo { (-dy).atan2(-dx) } else { (self.y - dy).atan2(self.x - dx) }.to_degrees() + 4.0 * (self.t * 0.7).sin();
         self.dippy_yaw += ang(objetivo_yaw - self.dippy_yaw) * (1.0 - (-dt * 4.0).exp());
         if l == 4 && lt > 0.55 && self.cara.0 != Cara::Confundida { self.cara = (Cara::Confundida, self.t); }
-        let incl = if l == 4 && lt < 0.55 { 0.0 } else { GUION[l].3 };
+        let incl = if l == 4 && lt < 0.55 { 0.0 } else { GUION[l].2 };
         self.dippy_incl += (incl - self.dippy_incl) * (1.0 - (-dt * 5.0).exp());
         // la cámara: hacia dónde mira, el campo visual y lo rápido que gira
         let mirar = |px: f32, py: f32, ph: f32| { let (ex, ey) = (px - self.x, py - self.y); (ey.atan2(ex).to_degrees(), (ph - h).atan2((ex * ex + ey * ey).sqrt()).to_degrees()) };
@@ -548,6 +662,7 @@ impl Juego {
     // ---- el tacto: mitad izquierda = joystick (aparece donde se apoya el dedo), el resto = mirar
     pub fn dedo_abajo(&mut self, id: i32, x: f32, y: f32, ancho: f32) {
         match self.fase {
+            Fase::Menu => { self.tocar_menu(x, y); return; }
             Fase::Cine => { self.fin_cine(); return; }
             Fase::Charla => { self.avanzar(); return; }
             Fase::Pulmones => if let Some((cx, cy, r, _)) = self.boton() {
@@ -562,8 +677,9 @@ impl Juego {
     pub fn dedo_mueve(&mut self, id: i32, x: f32, y: f32, alto: f32) {
         if let Some(d) = self.dedos.iter_mut().find(|d| d.id == id) {
             if !d.palanca {
-                self.yaw -= (x - d.x) / alto * 110.0;
-                self.pitch = (self.pitch - (y - d.y) / alto * 80.0).clamp(-85.0, 85.0);
+                let k = self.ajustes.sensibilidad;
+                self.yaw -= (x - d.x) / alto * 110.0 * k;
+                self.pitch = (self.pitch - (y - d.y) / alto * 80.0 * k).clamp(-85.0, 85.0);
             }
             d.x = x; d.y = y;
         }
@@ -585,7 +701,8 @@ impl Juego {
         let dt = dt.min(0.1); self.t += dt; self.fase_t += dt; self.pant = (ancho, alto);
         let (x0, y0, yaw0) = (self.x, self.y, self.yaw);
         match self.fase {
-            Fase::Cine => { self.cine_paso(); self.dedos.clear(); return; }
+            Fase::Menu => { self.menu_paso(dt); self.dedos.clear(); return; }
+            Fase::Cine => { self.cine_paso(dt); self.dedos.clear(); return; }
             Fase::Charla => { self.charla_paso(dt); self.dedos.clear(); return; }
             _ => {}
         }
@@ -601,14 +718,28 @@ impl Juego {
         let (s, c) = self.yaw.to_radians().sin_cos();
         self.x += (c * fy + s * fx) * v * dt; self.y += (s * fy - c * fx) * v * dt;
         self.chocar();
-        if mag > 0.05 { self.paso += dt * v * 2.2; }
+        // (los pasos: uno cada medio ciclo del balanceo, en pasto o en el piso del domo, cada uno un poco distinto)
+        if mag > 0.05 {
+            let antes = (self.paso / std::f32::consts::PI) as i32; self.paso += dt * v * 2.2;
+            if (self.paso / std::f32::consts::PI) as i32 != antes {
+                let tono = 0.92 + 0.16 * ((self.paso * 7.31).sin() * 0.5 + 0.5);
+                self.sonido.tocar(if self.adentro() { "paso_piso" } else { "paso_pasto" }, 0.55 + 0.15 * mag, tono);
+            }
+        }
+        // (el ambiente: adentro el zumbido del domo y el campo apagado; afuera el viento y los pájaros)
+        let adentro = self.adentro(); self.sonido.lazo("amb_adentro", if adentro { 0.6 } else { 0.0 }); self.sonido.lazo("amb_afuera", if adentro { 0.22 } else { 0.7 });
+        if self.fase == Fase::Libre {
+            let d = ((self.dippy[0] - self.x).powi(2) + (self.dippy[1] - self.y).powi(2)).sqrt(); self.sonido.lazo("dippy_flota", (0.5 / (1.0 + d * 0.4)).min(0.5));
+        } else { self.sonido.lazo("dippy_flota", 0.0); }
+        // (los sonidos del objetivo: al aparecer y al cumplirse)
+        if let Some((t0, h, _)) = self.objetivo { if !self.objetivo_sono && self.t >= t0 && h.is_none() { self.objetivo_sono = true; self.sonido.tocar("obj_nuevo", 0.8, 1.0); } }
         // (para la mano: la velocidad y el giro de verdad, suavizados)
         let k = (dt * 8.0).min(1.0);
         self.vel += (((self.x - x0).powi(2) + (self.y - y0).powi(2)).sqrt() / dt.max(1e-3) - self.vel) * k;
         self.giro_v += ((self.yaw - yaw0) / dt.max(1e-3) - self.giro_v) * k;
         // «Ir afuera»: se cumple al salir del domo y aparece el botón de respirar
         if self.fase == Fase::Afuera && (self.x * self.x + self.y * self.y).sqrt() > R + 1.0 {
-            if let Some((t0, None, s)) = self.objetivo { self.objetivo = Some((t0, Some(self.t), s)); }
+            if let Some((t0, None, s)) = self.objetivo { self.objetivo = Some((t0, Some(self.t), s)); self.sonido.tocar("obj_hecho", 0.9, 1.0); }
             self.a_fase(Fase::Pulmones);
         }
         if self.fase == Fase::Libre { self.dippy_sigue(dt); }
@@ -674,7 +805,9 @@ impl Juego {
             let tom = if self.fase == Fase::Cine { cine_tom(self.fase_t) } else { None };
             self.interior.items(self.t, ojo, tom, self.fase < Fase::Charla, &mut items);
             if self.fase >= Fase::Charla {
-                let d = self.dippy; let cuadro = self.cara.0.cuadro(self.t - self.cara.1);
+                // (la boca de Dippy se mueve con su voz)
+                let habla = self.fase == Fase::Charla && matches!(GUION[self.linea].0, Quien::Dippy | Quien::Nadie);
+                let d = self.dippy; let cuadro = self.cara.0.cuadro(self.t - self.cara.1, if habla { self.sonido.boca() } else { 0.0 });
                 self.interior.dippy.items(w(d[0], d[1], d[2]), self.dippy_yaw, self.dippy_incl, cuadro, &mut items);
             }
         }
@@ -686,7 +819,8 @@ impl Juego {
     /// párpados y el negro; en la charla, las barras y el cuadro de diálogo
     pub fn hud(&self, ancho: f32, alto: f32) -> Vec<(i64, Vec<f32>)> {
         let mut v: Vec<f32> = Vec::with_capacity(8192); let mut f: Vec<f32> = Vec::with_capacity(8192);
-        let k = alto / 720.0; let negro = [0.0, 0.0, 0.0, 1.0];
+        let k = alto / 720.0; let negro = [0.0, 0.0, 0.0, 1.0]; let idi = self.ajustes.idioma;
+        if self.fase == Fase::Menu { return self.menu_hud(ancho, alto); }
         if self.fase == Fase::Cine {
             let c = self.fase_t;
             let barras = alto * 0.1 * (1.0 - tramo(c, CINE_FIN - 1.0, CINE_FIN));
@@ -699,7 +833,7 @@ impl Juego {
                 hud::rect(&mut v, 0.0, alto - p, ancho, p, negro); hud::degradado(&mut v, 0.0, alto - p - b, ancho, b, [0.0; 4], negro);
             }
             let n = cine_negro(c); if n > 0.0 { hud::rect(&mut v, 0.0, 0.0, ancho, alto, [0.0, 0.0, 0.0, n]); }
-            let s = "TOCA PARA SALTAR"; let tt = 12.0 * k; let es = 2.5 * k;
+            let s = textos::t(idi, T::Saltar); let tt = 12.0 * k; let es = 2.5 * k;
             hud::texto_fino(&mut f, ancho - hud::ancho_fino(tt, es, s) - 26.0 * k, alto - barras * 0.5 - tt * 0.55, tt, es, [1.0, 1.0, 1.0, 0.5], s);
             return vec![(TEX_HUD, v), (TEX_LETRAS, f)];
         }
@@ -723,12 +857,12 @@ impl Juego {
                 let (cx, cy) = (ancho * 0.12, alto * 0.74);
                 hud::disco(&mut v, cx, cy, r, [0.10, 0.35, 0.60, 0.14 * ap]); hud::anillo(&mut v, cx, cy, r, 2.5 * k, [1.0, 1.0, 1.0, 0.4 * ap]);
                 hud::disco(&mut v, cx, cy, r * 0.42, [1.0, 1.0, 1.0, 0.4 * ap]);
-                let s = "MOVER"; let tt = 13.0 * k; let es = 3.0 * k;
+                let s = textos::t(idi, T::Mover); let tt = 13.0 * k; let es = 3.0 * k;
                 hud::texto_fino(&mut f, cx - hud::ancho_fino(tt, es, s) / 2.0, cy + r + 12.0 * k, tt, es, [1.0, 1.0, 1.0, 0.8 * ap], s);
             }
         }
         if !self.dedos.iter().any(|d| !d.palanca) {
-            let s = "ARRASTRA PARA MIRAR"; let tt = 13.0 * k; let es = 3.0 * k;
+            let s = textos::t(idi, T::Mirar); let tt = 13.0 * k; let es = 3.0 * k;
             hud::texto_fino(&mut f, ancho * 0.84 - hud::ancho_fino(tt, es, s) / 2.0, alto * 0.74 + r * 0.55 + 14.0 * k, tt, es, [1.0, 1.0, 1.0, 0.8 * ap], s);
             hud::anillo(&mut v, ancho * 0.84, alto * 0.74, r * 0.55, 2.0 * k, [1.0, 1.0, 1.0, 0.3 * ap]);
         }
@@ -744,7 +878,7 @@ impl Juego {
             grupos.push((TEX_HUD, o));
             let mut a0 = vec![]; hud::imagen(&mut a0, cx, cy, l, 1.0 - ins * 0.6); grupos.push((self.pulmones[0], a0));
             let mut a1 = vec![]; hud::imagen(&mut a1, cx, cy, l, ins * 0.9); grupos.push((self.pulmones[1], a1));
-            let s = "RESPIRAR"; let tt = 13.0 * k; let es = 3.5 * k;
+            let s = textos::t(idi, T::Respirar); let tt = 13.0 * k; let es = 3.5 * k;
             hud::texto_fino(&mut f, cx - hud::ancho_fino(tt, es, s) / 2.0 + 1.2 * k, cy + r * e + 14.0 * k, tt, es, [0.0, 0.05, 0.12, 0.3], s);
             hud::texto_fino(&mut f, cx - hud::ancho_fino(tt, es, s) / 2.0, cy + r * e + 12.6 * k, tt, es, [1.0, 1.0, 1.0, 0.9], s);
         }
@@ -758,7 +892,7 @@ impl Juego {
         let k = alto / 720.0; let negro = [0.0, 0.0, 0.0, 1.0];
         let barras = alto * 0.075 * tramo(self.fase_t, 0.0, 0.8);
         hud::rect(v, 0.0, 0.0, ancho, barras, negro); hud::rect(v, 0.0, alto - barras, ancho, barras, negro);
-        let (q, s, _, _) = GUION[self.linea]; let lt = self.linea_t;
+        let q = GUION[self.linea].0; let s = self.texto_linea(); let lt = self.linea_t;
         if q == Quien::Accion || lt < 0.0 { return; }
         let ent = tramo(lt, 0.0, 0.22);
         let pw = (ancho * 0.78).min(1060.0 * k); let ph = 144.0 * k; let px = (ancho - pw) * 0.5; let py = alto - barras - ph - 18.0 * k + (1.0 - ent) * 12.0 * k;
@@ -791,7 +925,7 @@ impl Juego {
         if n >= total {
             let b = (self.t * 4.0).sin() * 3.0 * k; let (cx, cy) = (px + pw - 30.0 * k, py + ph - 24.0 * k + b);
             for j in 0..6 { let a = j as f32 / 5.0; hud::rect(v, cx - 7.0 * k * (1.0 - a), cy - 5.0 * k + a * 9.0 * k, 14.0 * k * (1.0 - a), 1.8 * k, [1.0, 1.0, 1.0, 0.8]); }
-            let s = "TOCA PARA SEGUIR"; let tt = 11.0 * k; let es = 2.5 * k;
+            let s = textos::t(self.ajustes.idioma, T::Seguir); let tt = 11.0 * k; let es = 2.5 * k;
             hud::texto_fino(f, ancho - hud::ancho_fino(tt, es, s) - 26.0 * k, alto - barras * 0.5 - tt * 0.55, tt, es, [1.0, 1.0, 1.0, 0.45], s);
         }
     }
@@ -799,14 +933,15 @@ impl Juego {
     /// el objetivo, arriba a la derecha y minimalista: "OBJETIVO" chico con aire entre letras y su raya que crece de
     /// derecha a izquierda; el texto entra deslizándose (salida suave); al cumplirse se tacha y se va
     fn objetivo_hud(&self, ancho: f32, alto: f32, v: &mut Vec<f32>, f: &mut Vec<f32>) {
-        let Some((t0, hecho, te)) = self.objetivo else { return };
+        let Some((t0, hecho, que)) = self.objetivo else { return };
+        let te = textos::t(self.ajustes.idioma, que);
         let k = alto / 720.0; let e = self.t - t0; if e < 0.0 { return; }
         let sale = |u: f32| { let u = u.clamp(0.0, 1.0); 1.0 - (1.0 - u).powi(3) };
         let fin = hecho.map(|h| sale((self.t - h - 1.4) / 0.6)).unwrap_or(0.0);
         if fin >= 1.0 { return; }
         let a0 = sale(e / 0.45) * (1.0 - fin);
         let (der, arr) = (ancho - 30.0 * k, 26.0 * k);
-        let et = "OBJETIVO";
+        let et = textos::t(self.ajustes.idioma, T::Objetivo);
         let (t1, t2) = (13.0 * k, 26.0 * k);
         let w1 = hud::ancho_fino(t1, 3.0 * k, et); let w2 = hud::ancho_fino(t2, 0.5 * k, te);
         let anch = w1.max(w2) + 6.0 * k;
@@ -834,7 +969,8 @@ impl Juego {
     pub fn mano(&self, ancho: f32, alto: f32) -> (i64, Vec<f32>) {
         // los 12 cuadros y cuánto dura cada uno (s): abierta un rato, se cierra rápido, aprieta, se abre
         const SEC: [(usize, f32); 12] = [(0, 0.7), (1, 0.09), (2, 0.08), (3, 0.07), (4, 0.07), (5, 0.08), (6, 0.42), (5, 0.08), (4, 0.07), (3, 0.07), (2, 0.08), (1, 0.1)];
-        if self.solo_afuera || matches!(self.fase, Fase::Cine | Fase::Charla) { return (self.mano[0], vec![]); }
+        if self.solo_afuera || matches!(self.fase, Fase::Menu | Fase::Charla) { return (self.mano[0], vec![]); }
+        if self.fase == Fase::Cine { return self.manos_ojos_hud(ancho, alto); }
         let total: f32 = SEC.iter().map(|x| x.1).sum();
         let mut u = (self.t * 0.8) % total; let mut cuadro = 0;
         for &(c, d) in SEC.iter() { if u < d { cuadro = c; break; } u -= d; }
@@ -859,6 +995,116 @@ impl Juego {
             let p = q(u, w); v.extend_from_slice(&[p[0].round(), p[1].round(), u, w, 0.97, 0.95, 0.97, 1.0]);
         }
         (tex, v)
+    }
+}
+
+impl Juego {
+    /// las dos manos que se frotan los ojos (toma 2 de la cinemática): ocupan casi toda la pantalla, suben desde abajo,
+    /// frotan en círculos chiquitos (dos cuadros que se alternan) y bajan abiertas; se dibujan en la escena (toman el
+    /// mismo desenfoque: tan cerca de los ojos no se ven nítidas)
+    fn manos_ojos_hud(&self, ancho: f32, alto: f32) -> (i64, Vec<f32>) {
+        let Some((k, sube)) = cine_manos(self.fase_t) else { return (self.manos_ojos, vec![]) };
+        let w = ancho * 1.12; let h = w / 1.506;
+        let fr = if (1..=2).contains(&k) { let a = self.t * 9.5; (a.cos() * 0.014 * alto, a.sin() * 0.011 * alto) } else { (0.0, 0.0) };
+        // (los puños, a 0,42 del alto de la imagen, quedan en el medio de la pantalla cuando subieron del todo)
+        let cx = ancho * 0.5 + fr.0; let cy = alto * 0.5 - (0.42 - 0.5) * h + (1.0 - sube) * alto * 0.95 + fr.1;
+        let (u0, v0) = ((k % 2) as f32 * 0.5, (k / 2) as f32 * 0.5); let mut v = Vec::with_capacity(48);
+        for &(u, q) in &[(0.0f32, 0.0f32), (1.0, 0.0), (1.0, 1.0), (0.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
+            v.extend_from_slice(&[(cx - w * 0.5 + u * w).round(), (cy - h * 0.5 + q * h).round(), u0 + u * 0.5, v0 + q * 0.5, 0.86, 0.8, 0.8, 1.0]);
+        }
+        (self.manos_ojos, v)
+    }
+
+    /// el menú: el mapa de fondo en tomas lentas (más oscuro arriba y abajo para leer), el título «FindIt» flotando, los
+    /// botones de vidrio (JUGAR más claro), los idiomas abajo a la derecha y, en AJUSTES, el panel con el idioma y los
+    /// volúmenes; fundidos a negro al entrar, entre tomas y al empezar a jugar
+    fn menu_hud(&self, ancho: f32, alto: f32) -> Vec<(i64, Vec<f32>)> {
+        let k = alto / 720.0; let idi = self.ajustes.idioma;
+        let (mut v, mut f, mut ti) = (Vec::with_capacity(8192), Vec::with_capacity(4096), vec![]);
+        hud::degradado(&mut v, 0.0, 0.0, ancho, alto * 0.42, [0.01, 0.05, 0.13, 0.55], [0.01, 0.05, 0.13, 0.0]);
+        hud::degradado(&mut v, 0.0, alto * 0.55, ancho, alto * 0.45, [0.01, 0.05, 0.13, 0.0], [0.01, 0.05, 0.13, 0.6]);
+        let ent = tramo(self.fase_t, 0.2, 1.2);
+        let texto_c = |f: &mut Vec<f32>, cx: f32, y: f32, t: f32, es: f32, c: Col, s: &str| { hud::texto_fino(f, cx - hud::ancho_fino(t, es, s) * 0.5, y, t, es, c, s); };
+        let boton = |v: &mut Vec<f32>, f: &mut Vec<f32>, r: [f32; 4], s: &str, fuerte: bool, apretado: bool| {
+            let e = if apretado { 0.96 } else { 1.0 }; let (w, h) = (r[2] * e, r[3] * e); let (x, y) = (r[0] + (r[2] - w) * 0.5, r[1] + (r[3] - h) * 0.5);
+            hud::redondo(v, x + 3.0 * k, y + 5.0 * k, w, h, h * 0.5, [0.0, 0.03, 0.1, 0.22 * ent]);
+            let base: Col = if fuerte { [0.45, 0.85, 1.0, 0.36 * ent] } else { [0.85, 0.95, 1.0, 0.16 * ent] };
+            hud::redondo(v, x, y, w, h, h * 0.5, if apretado { [base[0], base[1], base[2], base[3] + 0.2] } else { base });
+            hud::redondo(v, x + h * 0.25, y + 2.0 * k, w - h * 0.5, h * 0.42, h * 0.21, [1.0, 1.0, 1.0, 0.13 * ent]);
+            hud::redondo_borde(v, x, y, w, h, h * 0.5, 1.6 * k, [1.0, 1.0, 1.0, 0.55 * ent]);
+            let tt = h * 0.34; texto_c(f, x + w * 0.5, y + (h - tt) * 0.5 - 1.0 * k, tt, tt * 0.16, [1.0, 1.0, 1.0, ent], s);
+        };
+        let apr = |b: Boton| self.apretado.map_or(false, |(a, t0)| a == b && self.t - t0 < 0.22);
+        let bs = self.botones();
+        if self.menu == 0 {
+            // el título: entra creciendo apenas y flota
+            let tw = (ancho * 0.56).min(780.0 * k); let th = tw / 3.2; let fl = (self.t * 1.1).sin() * 4.0 * k;
+            hud::imagen_r(&mut ti, ancho * 0.5, alto * 0.27 + fl, tw * (0.94 + 0.06 * ent), th * (0.94 + 0.06 * ent), ent);
+            for (b, r) in &bs {
+                match b {
+                    Boton::Jugar => boton(&mut v, &mut f, *r, textos::t(idi, T::Jugar), true, apr(*b)),
+                    Boton::Ajustes => boton(&mut v, &mut f, *r, textos::t(idi, T::Ajustes), false, apr(*b)),
+                    Boton::Salir => boton(&mut v, &mut f, *r, textos::t(idi, T::Salir), false, apr(*b)),
+                    Boton::Idioma(i) => {
+                        let act = *i == idi; let (x, y, w, h) = (r[0], r[1], r[2], r[3]);
+                        hud::redondo(&mut v, x, y, w, h, h * 0.5, if act { [0.45, 0.88, 1.0, 0.8 * ent] } else { [0.85, 0.95, 1.0, 0.12 * ent] });
+                        hud::redondo_borde(&mut v, x, y, w, h, h * 0.5, 1.4 * k, [1.0, 1.0, 1.0, 0.5 * ent]);
+                        let tt = h * 0.42; texto_c(&mut f, x + w * 0.5, y + (h - tt) * 0.5 - 1.0 * k, tt, 2.0 * k, if act { [0.02, 0.1, 0.2, ent] } else { [1.0, 1.0, 1.0, 0.9 * ent] }, i.sigla());
+                    }
+                    _ => {}
+                }
+            }
+            let s = textos::t(idi, T::Idioma); let tt = 12.0 * k;
+            if let Some((_, r)) = bs.iter().find(|(b, _)| matches!(b, Boton::Idioma(_))) { hud::texto_fino(&mut f, r[0], r[1] - tt - 10.0 * k, tt, 3.0 * k, [1.0, 1.0, 1.0, 0.7 * ent], s); }
+            hud::texto_fino(&mut f, 24.0 * k, alto - 36.0 * k, 12.0 * k, 2.5 * k, [1.0, 1.0, 1.0, 0.5 * ent], "DOMO AERO  BETA 0.15");
+        } else {
+            let (pw, ph) = (640.0 * k, 470.0 * k); let (px, py) = ((ancho - pw) * 0.5, (alto - ph) * 0.5 + 10.0 * k);
+            hud::redondo(&mut v, px + 4.0 * k, py + 8.0 * k, pw, ph, 26.0 * k, [0.0, 0.03, 0.1, 0.3]);
+            hud::redondo(&mut v, px, py, pw, ph, 26.0 * k, [0.03, 0.1, 0.2, 0.72]);
+            hud::redondo_borde(&mut v, px, py, pw, ph, 26.0 * k, 1.6 * k, [1.0, 1.0, 1.0, 0.4]);
+            texto_c(&mut f, ancho * 0.5, py + 24.0 * k, 22.0 * k, 5.0 * k, [1.0, 1.0, 1.0, 0.95], textos::t(idi, T::Ajustes));
+            let filas = [T::Idioma, T::Volumen, T::Voces, T::Efectos, T::Sensibilidad];
+            for (i, q) in filas.iter().enumerate() {
+                let y = py + 70.0 * k + i as f32 * 62.0 * k;
+                hud::rect(&mut v, px + 30.0 * k, y + 48.0 * k, pw - 60.0 * k, 1.0 * k, [1.0, 1.0, 1.0, 0.12]);
+                hud::texto_fino(&mut f, px + 34.0 * k, y + 8.0 * k, 17.0 * k, 3.0 * k, [1.0, 1.0, 1.0, 0.9], textos::t(idi, *q));
+                if i > 0 {
+                    // (el valor: una barra con su porcentaje entre los botones de menos y más)
+                    let fi = (i - 1) as u8; let val = match fi { 0 => self.ajustes.general, 1 => self.ajustes.voces, 2 => self.ajustes.efectos, _ => self.ajustes.sensibilidad };
+                    let u = if fi == 3 { (val - 0.4) / 1.6 } else { val };
+                    let (bx, bw) = (px + pw - 168.0 * k, 80.0 * k);
+                    hud::redondo(&mut v, bx, y + 16.0 * k, bw, 8.0 * k, 4.0 * k, [1.0, 1.0, 1.0, 0.15]);
+                    hud::redondo(&mut v, bx, y + 16.0 * k, (bw * u).max(8.0 * k), 8.0 * k, 4.0 * k, [0.45, 0.88, 1.0, 0.9]);
+                    let txt = if fi == 3 { format!("{val:.1}") } else { format!("{:.0}%", val * 100.0) };
+                    texto_c(&mut f, bx + bw * 0.5, y + 28.0 * k, 12.0 * k, 1.0 * k, [1.0, 1.0, 1.0, 0.75], &txt);
+                }
+            }
+            for (b, r) in &bs {
+                match b {
+                    Boton::Idioma(i) => {
+                        let act = *i == idi; let (x, y, w, h) = (r[0], r[1], r[2], r[3]);
+                        hud::redondo(&mut v, x, y, w, h, h * 0.5, if act { [0.45, 0.88, 1.0, 0.85] } else { [0.85, 0.95, 1.0, 0.12] });
+                        hud::redondo_borde(&mut v, x, y, w, h, h * 0.5, 1.4 * k, [1.0, 1.0, 1.0, 0.5]);
+                        let tt = h * 0.4; texto_c(&mut f, x + w * 0.5, y + (h - tt) * 0.5 - 1.0 * k, tt, 2.0 * k, if act { [0.02, 0.1, 0.2, 1.0] } else { [1.0, 1.0, 1.0, 0.9] }, i.sigla());
+                    }
+                    Boton::Menos(_) | Boton::Mas(_) => {
+                        let (x, y, w, h) = (r[0], r[1], r[2], r[3]); let a = if apr(*b) { 0.4 } else { 0.14 };
+                        hud::redondo(&mut v, x, y, w, h, h * 0.5, [0.85, 0.95, 1.0, a]); hud::redondo_borde(&mut v, x, y, w, h, h * 0.5, 1.4 * k, [1.0, 1.0, 1.0, 0.5]);
+                        let (cx, cy) = (x + w * 0.5, y + h * 0.5);
+                        hud::rect(&mut v, cx - 8.0 * k, cy - 1.2 * k, 16.0 * k, 2.4 * k, [1.0, 1.0, 1.0, 0.95]);
+                        if matches!(b, Boton::Mas(_)) { hud::rect(&mut v, cx - 1.2 * k, cy - 8.0 * k, 2.4 * k, 16.0 * k, [1.0, 1.0, 1.0, 0.95]); }
+                    }
+                    Boton::Volver => boton(&mut v, &mut f, *r, textos::t(idi, T::Volver), true, apr(*b)),
+                    _ => {}
+                }
+            }
+        }
+        // (los fundidos: al entrar, entre tomas y al empezar a jugar)
+        let u = (self.fase_t % TOMA_S) / TOMA_S; let corte = ((0.06 - u.min(1.0 - u)) / 0.06).clamp(0.0, 1.0) * if self.fase_t > TOMA_S * 0.5 { 1.0 } else { 0.0 };
+        let mut negro = (1.0 - tramo(self.fase_t, 0.0, 1.0)).max(corte);
+        if let Some(e0) = self.empezando { negro = negro.max(tramo(self.t - e0, 0.0, 0.85)); }
+        let mut n = vec![]; if negro > 0.0 { hud::rect(&mut n, 0.0, 0.0, ancho, alto, [0.0, 0.0, 0.0, negro]); }
+        vec![(TEX_HUD, v), (self.titulo, ti), (TEX_LETRAS, f), (TEX_HUD, n)]
     }
 }
 

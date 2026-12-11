@@ -36,9 +36,14 @@ fn main() {
     println!("[mundo] armado y subido en {:.0} ms ({} KB de datos) en {placa}", t0.elapsed().as_secs_f32() * 1000.0, esc.datos.len() / 1024);
     let (wf, hf) = (w as f32, h as f32); let dt = 1.0 / 60.0;
     let mut filtro = unsafe { mundo::pantalla::Filtro::nuevo(&m.gl) }.expect("filtro");
+    // IDIOMA=es|en|pt; el sonido de cada cuadro se junta acá (AUDIO=1: <carpeta>/audio.wav, para los videos)
+    j.ajustes.idioma = mundo::textos::Idioma::de(&std::env::var("IDIOMA").unwrap_or_default()); j.aplicar_ajustes();
+    let pcm = std::cell::RefCell::new(Vec::<i16>::new()); let resto = std::cell::Cell::new(0.0f64);
     let mut cuadro = |m: &mut Motor, j: &mut Juego| -> f32 {
         let t = Instant::now();
         j.paso(dt, wf, hf);
+        let n = resto.get() + mundo::audio::HZ as f64 * dt as f64; let ni = n as usize; resto.set(n - ni as f64);
+        pcm.borrow_mut().extend(j.sonido.sacar(ni));
         unsafe { mundo::pantalla::dibujar_todo(m, &mut filtro, j, Some(fb), w, h, std::env::var("SIN_HUD").is_err()); m.gl.finish(); }
         let ms = t.elapsed().as_secs_f32() * 1000.0; j.med.medir(dt.max(ms / 1000.0), ms); ms
     };
@@ -53,12 +58,32 @@ fn main() {
         enc.write_header().unwrap().write_image_data(&inv).unwrap();
         println!("[mundo] {out}/{nombre}.png");
     };
+    let wav = |nombre: &str| {
+        if std::env::var("AUDIO").is_err() { return; }
+        let d = pcm.borrow(); let mut b: Vec<u8> = vec![];
+        let hz = mundo::audio::HZ; let len = (d.len() * 2) as u32;
+        b.extend_from_slice(b"RIFF"); b.extend_from_slice(&(36 + len).to_le_bytes()); b.extend_from_slice(b"WAVEfmt "); b.extend_from_slice(&16u32.to_le_bytes());
+        b.extend_from_slice(&1u16.to_le_bytes()); b.extend_from_slice(&1u16.to_le_bytes()); b.extend_from_slice(&hz.to_le_bytes()); b.extend_from_slice(&(hz * 2).to_le_bytes());
+        b.extend_from_slice(&2u16.to_le_bytes()); b.extend_from_slice(&16u16.to_le_bytes()); b.extend_from_slice(b"data"); b.extend_from_slice(&len.to_le_bytes());
+        for x in d.iter() { b.extend_from_slice(&x.to_le_bytes()); }
+        std::fs::write(format!("{out}/{nombre}.wav"), b).unwrap(); println!("[mundo] {out}/{nombre}.wav ({:.1} s)", d.len() as f32 / hz as f32);
+    };
+    // MENU=n: el menú (la principal y los ajustes) en n cuadros a 24 por segundo (en <carpeta>/menu/)
+    if let Some(n) = std::env::var("MENU").ok().and_then(|x| x.parse::<usize>().ok()) {
+        std::fs::create_dir_all(format!("{out}/menu")).unwrap();
+        for k in 0..n {
+            for _ in 0..(60 / 24).max(1) { cuadro(&mut m, &mut j); }
+            if k == n * 2 / 3 { j.dedo_abajo(1, wf * 0.5, hf * 0.5 + (64.0 + 16.0) * hf / 720.0 + 30.0 * hf / 720.0, wf); j.dedo_arriba(1); }
+            guardar(&m, &format!("menu/{k:04}"));
+        }
+        wav("menu"); return;
+    }
     // CINE=n: la cinemática del principio en n cuadros (en <carpeta>/cine/); si no, se saltea para las fotos
     if let Some(n) = std::env::var("CINE").ok().and_then(|x| x.parse::<usize>().ok()) {
-        std::fs::create_dir_all(format!("{out}/cine")).unwrap();
+        std::fs::create_dir_all(format!("{out}/cine")).unwrap(); j.jugar(); pcm.borrow_mut().clear();
         let pasos = ((mundo::juego::CINE_FIN / dt) as usize / n).max(1);
         for k in 0..n { for _ in 0..pasos { cuadro(&mut m, &mut j); } guardar(&m, &format!("cine/{k:03}")); }
-        return;
+        wav("cine"); return;
     }
     j.fin_cine();
     // CHARLA=1: sale por el arco del este, aparece el botón de los pulmones (foto), lo toca y pasa la charla entera:
@@ -68,7 +93,7 @@ fn main() {
         j.x = 15.0; j.y = 0.4; j.yaw = 12.0; j.pitch = 2.0;
         for _ in 0..200 { cuadro(&mut m, &mut j); }
         guardar(&m, "charla/00_pulmones");
-        let (bx, by) = (wf * 0.5, hf * 0.79); j.dedo_abajo(1, bx, by, wf); j.dedo_arriba(1);
+        let (bx, by) = (wf * 0.5, hf * 0.79); pcm.borrow_mut().clear(); j.dedo_abajo(1, bx, by, wf); j.dedo_arriba(1);
         let mut k = 0; let mut n_vid = 0; let cada = if fps > 1 { (1.0 / (dt * fps as f32)).round().max(1.0) as usize } else { usize::MAX };
         let mut cuenta = 0usize;
         while j.fase == mundo::juego::Fase::Charla && k < 4000 {
@@ -81,7 +106,7 @@ fn main() {
         }
         for _ in 0..90 { cuadro(&mut m, &mut j); }
         guardar(&m, "charla/99_libre");
-        return;
+        wav("charla"); return;
     }
     // PANO=1: sólo lo de afuera visto desde el centro del domo a la altura del ojo, en 4 vistas de 90 grados (se hornea
     // desenfocado en el vidrio esmerilado con herramientas/aero.py); sale en <carpeta>/pano_<yaw>.png (cuadradas)

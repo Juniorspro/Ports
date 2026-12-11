@@ -1,6 +1,6 @@
 //! Android (NativeActivity sin Java): la ventana con OpenGL ES 2 por EGL, el bucle SIN tope de cuadros (swap interval
-//! 0, sin esperas) y el tacto. Los FPS que se ven y los potenciales (CPU + GPU de cada cuadro, medidos con glFinish)
-//! van en el HUD.
+//! 0, sin esperas), el tacto, el sonido (OpenSL ES: opensl.rs), los ajustes guardados (un archivo de texto en la carpeta
+//! de la app) y SALIR. Los FPS que se ven y los potenciales (CPU + GPU de cada cuadro, medidos con glFinish) van en el HUD.
 use crate::juego::{opciones, Juego};
 use android_activity::input::{InputEvent, MotionAction};
 use android_activity::{AndroidApp, InputStatus, MainEvent, PollEvent};
@@ -15,20 +15,25 @@ type Egl = egl::DynamicInstance<egl::EGL1_4>;
 struct Base { e: Egl, d: egl::Display, ctx: egl::Context, s: egl::Surface }
 struct Ventana { m: Motor, f: crate::pantalla::Filtro, b: Base, w: i32, h: i32, _win: android_activity::ndk::native_window::NativeWindow }
 
-extern "C" { fn __android_log_write(prio: i32, tag: *const std::ffi::c_char, text: *const std::ffi::c_char) -> i32; }
+extern "C" { fn __android_log_write(prio: i32, tag: *const std::ffi::c_char, text: *const std::ffi::c_char) -> i32; fn ANativeActivity_finish(a: *mut c_void); }
 fn log(t: &str) { if let Ok(c) = CString::new(t.replace('\0', " ")) { unsafe { __android_log_write(4, c"mundo".as_ptr(), c.as_ptr()); } } }
 
 #[no_mangle]
 fn android_main(app: AndroidApp) {
     let (mut j, esc) = Juego::nuevo();
-    let mut v: Option<Ventana> = None; let mut salir = false; let mut ult = Instant::now();
+    // los ajustes guardados (idioma, volúmenes, sensibilidad) y el sonido
+    let archivo = app.internal_data_path().map(|p| p.join("ajustes.txt"));
+    if let Some(t) = archivo.as_ref().and_then(|p| std::fs::read_to_string(p).ok()) { j.ajustes = crate::juego::Ajustes::de_texto(&t); }
+    j.aplicar_ajustes();
+    let sonido = match crate::opensl::Salida::abrir(j.sonido.mezcla.clone()) { Ok(s) => Some(s), Err(e) => { log(&format!("sonido: {e}")); None } };
+    let mut v: Option<Ventana> = None; let mut salir = false; let mut ult = Instant::now(); let mut cerrando = false;
     while !salir {
         let espera = if v.is_some() { Some(Duration::ZERO) } else { None };
         app.poll_events(espera, |ev| {
             if let PollEvent::Main(me) = ev {
                 match me {
-                    MainEvent::InitWindow { .. } => { if let Some(win) = app.native_window() { v = abrir(win, &esc, &mut j); ult = Instant::now(); } }
-                    MainEvent::TerminateWindow { .. } => { if let Some(x) = v.take() { cerrar(x); } }
+                    MainEvent::InitWindow { .. } => { if let Some(win) = app.native_window() { v = abrir(win, &esc, &mut j); ult = Instant::now(); } if let Some(s) = &sonido { s.pausar(false); } }
+                    MainEvent::TerminateWindow { .. } => { if let Some(x) = v.take() { cerrar(x); } if let Some(s) = &sonido { s.pausar(true); } }
                     MainEvent::Destroy => salir = true,
                     _ => {}
                 }
@@ -51,7 +56,10 @@ fn android_main(app: AndroidApp) {
             let _ = x.b.e.swap_buffers(x.b.d, x.b.s);
             j.med.medir(dt, ms);
         }
+        if j.ajustes_sucios { j.ajustes_sucios = false; if let Some(p) = &archivo { let _ = std::fs::write(p, j.ajustes.texto()); } }
+        if j.salir && !cerrando { cerrando = true; unsafe { ANativeActivity_finish(app.activity_as_ptr()); } }
     }
+    drop(sonido);
     if let Some(x) = v.take() { cerrar(x); }
 }
 
