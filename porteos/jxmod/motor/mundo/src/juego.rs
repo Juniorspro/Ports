@@ -50,15 +50,16 @@ const PASTO_M: f32 = 5.0;
 #[path = "cap3.rs"] mod cap3;
 
 macro_rules! activo { ($n:literal) => { ($n, include_bytes!(concat!("../activos/", $n, ".png")) as &[u8]) } }
-static ACTIVOS: [(&str, &[u8]); 67] = [
+static ACTIVOS: [(&str, &[u8]); 75] = [
     activo!("piso"), activo!("vidrio_adentro"), activo!("vidrio_afuera"), activo!("costilla"), activo!("pasto"), activo!("sombra_cama"), activo!("hud"),
     activo!("acolchado"), activo!("almohada"), activo!("colchon"), activo!("base_cama"), activo!("alfombra"), activo!("plastico"), activo!("gris"),
     activo!("robot_cuerpo"), activo!("robot_cara"), activo!("brillo"), activo!("orbe"), activo!("sombra_redonda"), activo!("tele_fondo"), activo!("tele_cartel"), activo!("cabecera"), activo!("manta"),
     activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"),
     activo!("mano_0"), activo!("mano_1"), activo!("mano_2"), activo!("mano_3"), activo!("mano_4"), activo!("mano_5"), activo!("mano_6"), activo!("letras"),
     activo!("cielo_domo"), activo!("negro"), activo!("tom_cama"), activo!("pulmones_0"), activo!("pulmones_1"), activo!("titulo"), activo!("manos_ojos"), activo!("mano_cuadro"), activo!("selfie_px"), activo!("cuadro_frente"), activo!("cuadro_dorso"), activo!("nota"), activo!("mano_icono"), activo!("destello"),
-    activo!("neuronas"), activo!("particulas"), activo!("metal"), activo!("piso_portal"), activo!("pared_sala"), activo!("luz_techo"), activo!("triangulo"),
-    activo!("arma"), activo!("arma_icono"), activo!("empujar"), activo!("tom_rasca"), activo!("arma_mano"), activo!("arma_izq"), activo!("arma_der"), activo!("arma_dedo"),
+    activo!("neuronas"), activo!("particulas"), activo!("metal"), activo!("luz_techo"), activo!("triangulo"), activo!("linea"),
+    activo!("panel_a"), activo!("panel_b"), activo!("panel_c"), activo!("piso_sala"), activo!("franja"), activo!("techo"), activo!("vidrio_obs"), activo!("cartel_03"),
+    activo!("arma"), activo!("arma_icono"), activo!("empujar"), activo!("tom_rasca"), activo!("arma_mano"), activo!("arma_giro"), activo!("arma_mirar"), activo!("arma_lados"), activo!("arma_dedo"),
 ];
 /// las plantas procedurales (herramientas/deco.py) y la medida de sus imágenes de lejos
 static MALLAS: [(&str, &[u8]); 5] = [
@@ -70,8 +71,8 @@ static LEJOS: &str = include_str!("../activos/lejos.txt");
 
 /// cómo se ve un material: transparente, sin luz, recortado (hojas), hoja (la normal no se da vuelta), color y UV
 #[derive(Clone, Copy, Debug)]
-pub struct Acab { pub blend: u8, pub unlit: u8, pub cut: u8, pub fol: u8, pub c: [f32; 4], pub st: [f32; 4] }
-impl Default for Acab { fn default() -> Self { Acab { blend: 0, unlit: 0, cut: 0, fol: 0, c: [1.0; 4], st: [1.0, 1.0, 0.0, 0.0] } } }
+pub struct Acab { pub blend: u8, pub unlit: u8, pub cut: u8, pub fol: u8, pub c: [f32; 4], pub st: [f32; 4], pub add: u8 }
+impl Default for Acab { fn default() -> Self { Acab { blend: 0, unlit: 0, cut: 0, fol: 0, c: [1.0; 4], st: [1.0, 1.0, 0.0, 0.0], add: 0 } } }
 
 /// el armado de la escena: los datos, las texturas por nombre y las mallas y materiales con números que se dan solos
 pub struct Armado {
@@ -90,7 +91,7 @@ impl Armado {
     }
     pub fn mat(&mut self, tex: &str, a: Acab) -> i64 {
         self.sig_t += 1; let id = self.sig_t; let t = self.tex(tex);
-        self.mats.push(Mat { pbr: [0.95, 0.0, 0.04], fol: a.fol, id, t2: -1, terr: None, c: a.c, st: a.st, t, blend: a.blend, cut: a.cut, unlit: a.unlit, add: 0, agua: 0, em: [0.0; 3], ti: [0.0; 12] });
+        self.mats.push(Mat { pbr: [0.95, 0.0, 0.04], fol: a.fol, id, t2: -1, terr: None, c: a.c, st: a.st, t, blend: a.blend, cut: a.cut, unlit: a.unlit, add: a.add, agua: 0, em: [0.0; 3], ti: [0.0; 12] });
         id
     }
     pub fn pieza(&mut self, c: &Constructor, tex: &str, a: Acab) -> (i64, i64) { (self.malla(c), self.mat(tex, a)) }
@@ -378,9 +379,9 @@ impl Juego {
         let mano = [0, 1, 2, 3, 4, 5, 6].map(|k| a.tex(&format!("mano_{k}"))); let pulmones = [a.tex("pulmones_0"), a.tex("pulmones_1")];
         let (titulo, manos_ojos) = (a.tex("titulo"), a.tex("manos_ojos"));
         let tx2 = ["mano_cuadro", "selfie_px", "cuadro_frente", "cuadro_dorso", "nota", "mano_icono"].map(|n| a.tex(n));
-        let tx3 = ["empujar", "arma_icono", "arma_mano", "arma_izq", "arma_der", "arma_dedo", "arma"].map(|n| a.tex(n));
+        let tx3 = ["empujar", "arma_icono", "arma_mano", "arma_giro", "arma_mirar", "arma_lados", "arma"].map(|n| a.tex(n));
         let asp = |n: &str| a.texs.iter().find(|t| t.n == n).map_or(1.0, |t| t.w as f32 / t.h.max(1) as f32);
-        let tx3_asp = [asp("arma_mano"), asp("arma_izq"), asp("arma_der"), asp("arma_dedo")];
+        let tx3_asp = [asp("arma_mano"), asp("arma_giro"), asp("arma_mirar"), asp("arma_lados")];
         let mut fijos: Vec<ItemDin> = vec![];
 
         // el suelo: blanco sólo adentro del domo y pasto afuera. Anillos hasta 30 m, un aro cosido a un cuadrado de 80 m y
@@ -1013,13 +1014,16 @@ impl Juego {
         let efectos = if self.en_otro() || self.c3.portal.is_some() { self.c3_efectos(ojo, der, arr) } else { vec![] };
         if self.en_otro() {
             let mut items = vec![]; self.otro.items(&vista_otro, ojo, &mut items);
+            // (dándose vuelta en el cruce: por la puerta se ve el mundo verde, hasta que se quema)
+            let mundo = self.c3_ve_mundo(); if mundo { items.extend(self.fijos.iter().cloned()); self.campo.items(self.x, self.y, self.t, &mut items); }
             if self.fase == Fase::Otro || self.fase_t >= cap3::C_CORTE {
                 let d = self.dippy; let cuadro = self.cara.0.cuadro(self.t - self.cara.1, 0.0);
                 let mut pose = self.dippy_pose; pose.cabeza[1] += self.dippy_incl;
                 let (ax, ay) = (0.05 * (self.t * 0.9).sin(), 0.035 * (self.t * 1.8).sin());
                 self.interior.dippy.items(w(d[0] + ax, d[1] + ay, d[2]), self.dippy_yaw, cuadro, &pose, &mut items);
             }
-            return Cuadro { vp, pos: ojo, luz: self.c3_luz(), agua_y: None, suelo_y: None, tiempo: self.t, luces: vec![], esp: vec![], items, efectos };
+            let luz = if mundo { Luz { nie: Niebla { m: 0.12, c: [0.0; 3], ..luz.nie }, ..luz } } else { self.c3_luz() };
+            return Cuadro { vp, pos: ojo, luz, agua_y: None, suelo_y: None, tiempo: self.t, luces: vec![], esp: vec![], items, efectos };
         }
         let mut items = self.fijos.clone();
         if !self.solo_afuera {

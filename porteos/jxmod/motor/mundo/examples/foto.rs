@@ -96,7 +96,7 @@ fn main() {
         j.teclas = [0.0, 0.0]; for _ in 0..420 { uno(&mut m, &mut j); }
         if std::env::var("SOLO_PORTAL").is_ok() { wav("cap3"); return; }
         j.teclas = [0.0, 1.0]; let mut g = 0; while j.fase != mundo::juego::Fase::Cruce && g < 2000 { uno(&mut m, &mut j); g += 1; }
-        j.teclas = [0.0, 0.0]; while j.fase == mundo::juego::Fase::Cruce { uno(&mut m, &mut j); }
+        j.teclas = [0.0, 0.0]; while j.fase == mundo::juego::Fase::Cruce { uno(&mut m, &mut j); if std::env::var("SOLO_CRUCE").is_ok() && j.fase_t > 7.0 { wav("cap3"); return; } }
         // (del otro lado: unos pasos por el camino; después, más cerca de la puerta)
         j.teclas = [0.0, 1.0]; for _ in 0..200 { uno(&mut m, &mut j); }
         j.teclas = [0.0, 0.0]; j.x = PUERTA_X - 2.7; j.y = 0.0; j.yaw = 0.0; j.pitch = 6.0; for _ in 0..40 { uno(&mut m, &mut j); }
@@ -104,9 +104,9 @@ fn main() {
         j.teclas = [0.0, 1.0]; while j.x < PUERTA_X + 2.2 { uno(&mut m, &mut j); }
         j.teclas = [0.0, 0.0]; for _ in 0..200 { uno(&mut m, &mut j); }
         // (a la pistola)
-        j.teclas = [0.0, 1.0]; while j.x < ARMA.0 - 1.6 { uno(&mut m, &mut j); }
-        j.teclas = [0.0, 0.0]; for q in 0..30 { j.pitch = -8.0 - q as f32; uno(&mut m, &mut j); }
-        toca(&mut j, wf * 0.5, hf * 0.79); for q in 0..120 { if q < 30 { j.pitch += 1.2; } uno(&mut m, &mut j); }
+        j.teclas = [0.0, 1.0]; let mut g = 0; while j.x < ARMA.0 - 2.9 && g < 900 { uno(&mut m, &mut j); g += 1; }
+        j.teclas = [0.0, 0.0]; for q in 0..30 { j.pitch = -q as f32 * 0.2; uno(&mut m, &mut j); }
+        toca(&mut j, wf * 0.5, hf * 0.79); for _ in 0..120 { uno(&mut m, &mut j); }
         // (la barra: tocar el cuadro, elegir la pistola)
         let l = 76.0 * k; let (bx, by) = (wf - 28.0 * k - l, 22.0 * k); toca(&mut j, bx + l * 0.5, by + l * 0.5); for _ in 0..50 { uno(&mut m, &mut j); }
         toca(&mut j, bx - (l + 10.0 * k) + l * 0.5, by + l * 0.5); for _ in 0..110 { uno(&mut m, &mut j); }

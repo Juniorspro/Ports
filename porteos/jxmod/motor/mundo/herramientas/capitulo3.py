@@ -8,8 +8,8 @@ uso: capitulo3.py <pistola.png> <carpeta_activos>
   el juego le sube el brillo de a poco.
 - particulas.png: el atlas de 2×2 de las partículas del motor (id fijo −1000): la chispa en cruz, el punto de polvo, la
   baldosa de vidrio (el camino) y una lengua de fuego.
-- metal.png, piso_portal.png, pared_sala.png, luz_techo.png, triangulo.png: la puerta de metal, la sala, sus luces y la
-  luz en triángulo de arriba de la puerta.
+- metal.png, luz_techo.png, triangulo.png: la puerta de metal, las luces y la luz en triángulo de arriba de la puerta;
+  panel_a/b/c, piso_sala, franja, techo, vidrio_obs, cartel_03 y linea: la sala grande y las líneas de las neuronas.
 - arma.png (el objeto tirado, que gira) y arma_icono.png (el cuadro de la barra): la pistola sin el fondo, pixelada.
 """
 import sys, os
@@ -87,24 +87,6 @@ for _ in range(12):
     x, y = rng.integers(0, M - 3, 2); m[y:y + 2, x:x + 3] = (96, 62, 40)
 guardar(np.round(m / 6) * 6, "metal.png")
 
-# --- el piso de la sala, estilo Portal: paneles claros con juntas, uno de cada cuatro con una línea cian --------------
-P = 128; p = np.zeros((P, P, 3), np.float32) + (206, 210, 214)
-p += rng.normal(0, 3, (P, P, 1))
-for k in range(0, P, 32):
-    p[k:k + 2, :] = (120, 126, 132); p[:, k:k + 2] = (120, 126, 132)
-for q in range(4):
-    x0, y0 = (q % 2) * 64 + 8, (q // 2) * 64 + 8
-    p[y0 + 4:y0 + 6, x0 + 4:x0 + 44] = (170, 176, 182)
-p[60:68, :] = (150, 156, 162); p[:, 60:68] = (150, 156, 162)
-p[62:66, :] = (70, 210, 240); p[:, 62:66] = (70, 210, 240)
-guardar(np.round(p / 4) * 4, "piso_portal.png")
-
-# --- la pared de la sala: concreto oscuro en paneles -----------------------------------------------------------------
-q = np.zeros((M, M, 3), np.float32) + (54, 58, 64); q += rng.normal(0, 5, (M, M, 1))
-for k in (0, 63): q[k, :] = (30, 32, 36); q[:, k] = (30, 32, 36)
-q[31:33, :] = (40, 42, 46)
-guardar(np.round(q / 6) * 6, "pared_sala.png")
-
 # --- la luz del techo (panel blanco con marco) y la luz en triángulo ------------------------------------------------
 l = np.zeros((16, 32, 3), np.float32) + (250, 252, 255); l[:2, :] = l[-2:, :] = (90, 94, 100); l[:, :2] = l[:, -2:] = (90, 94, 100)
 l[2:-2, 15:17] = (220, 228, 236)
@@ -113,6 +95,73 @@ t = np.zeros((32, 32, 4), np.float32); ti = Image.fromarray(t.astype(np.uint8), 
 dt.polygon([(16, 2), (30, 29), (2, 29)], fill=(60, 64, 70, 255)); dt.polygon([(16, 7), (26, 26), (6, 26)], fill=(255, 255, 255, 255))
 dt.line([(16, 12), (16, 19)], fill=(60, 64, 70, 255), width=2); dt.point([(16, 22), (15, 22)], fill=(60, 64, 70, 255))
 guardar(np.asarray(ti, np.float32), "triangulo.png")
+
+# --- la sala grande (v2): paneles blancos variados, piso grande sin repetirse a la vista, franja oscura con rejillas,
+# techo de vigas, el vidrio de observación y el cartel con el número de la sala -------------------------------------
+def panel(n, divs, semilla):
+    r_ = np.random.default_rng(semilla); a_ = np.zeros((n, n, 3), np.float32) + (214, 218, 222)
+    a_ += r_.normal(0, 2.2, (n, n, 1))
+    for (x0, y0, x1, y1) in divs:
+        tono = r_.uniform(-10, 6); a_[y0:y1, x0:x1] += tono
+        a_[y0:y0 + 2, x0:x1] = (150, 156, 162); a_[y0:y1, x0:x0 + 2] = (150, 156, 162)          # (juntas)
+        a_[y0 + 2:y0 + 3, x0 + 2:x1] += 14; a_[y0 + 2:y1, x0 + 2:x0 + 3] += 10                     # (bisel con luz)
+        for _ in range(int(r_.integers(0, 3))):                                                  # (manchitas de uso)
+            cx_, cy_ = r_.integers(x0 + 6, max(x0 + 7, x1 - 6)), r_.integers(y0 + 6, max(y0 + 7, y1 - 6)); a_[cy_:cy_ + 3, cx_:cx_ + 5] -= 14
+    return np.round(a_ / 3) * 3
+guardar(panel(128, [(0, 0, 128, 64), (0, 64, 64, 128), (64, 64, 128, 128)], 11), "panel_a.png")
+guardar(panel(128, [(0, 0, 64, 128), (64, 0, 128, 40), (64, 40, 128, 128)], 12), "panel_b.png")
+guardar(panel(128, [(0, 0, 128, 128)], 13), "panel_c.png")
+# el piso: 256 px = 8 m; losas de 2×2, 1×1 y 2×1 m mezcladas, alguna más gastada, y dos franjas cian de guía
+r_ = np.random.default_rng(21); F = 256; fl = np.zeros((F, F, 3), np.float32) + (196, 200, 205); fl += r_.normal(0, 2.5, (F, F, 1))
+ocupado = np.zeros((8, 8), bool)
+for gy in range(8):
+    for gx in range(8):
+        if ocupado[gy, gx]: continue
+        w_, h_ = [(2, 2), (1, 1), (2, 1), (1, 2), (1, 1)][int(r_.integers(0, 5))]
+        w_ = min(w_, 8 - gx); h_ = min(h_, 8 - gy)
+        if ocupado[gy:gy + h_, gx:gx + w_].any(): w_, h_ = 1, 1
+        ocupado[gy:gy + h_, gx:gx + w_] = True
+        x0, y0, x1, y1 = gx * 32, gy * 32, (gx + w_) * 32, (gy + h_) * 32
+        fl[y0:y1, x0:x1] += r_.uniform(-12, 8)
+        fl[y0:y0 + 2, x0:x1] = (118, 124, 130); fl[y0:y1, x0:x0 + 2] = (118, 124, 130)
+        fl[y0 + 2, x0 + 2:x1] += 10
+        if r_.random() < 0.25: fl[y0 + 6:y1 - 6, x0 + 6:x1 - 6] -= 8
+fl[126:130, :] = (70, 205, 236); fl[:, 126:130] = (70, 205, 236)
+guardar(np.round(fl / 3) * 3, "piso_sala.png")
+fr = np.zeros((64, 64, 3), np.float32) + (46, 50, 56); fr += rng.normal(0, 3, (64, 64, 1))
+for y in range(10, 54, 8): fr[y:y + 3, 6:58] = (22, 24, 28); fr[y + 3, 6:58] = (70, 74, 80)
+fr[0:2, :] = (90, 96, 104)
+guardar(np.round(fr / 4) * 4, "franja.png")
+te = np.zeros((64, 64, 3), np.float32) + (40, 43, 48); te += rng.normal(0, 3, (64, 64, 1))
+te[0:4, :] = (24, 26, 30); te[:, 0:4] = (24, 26, 30); te[30:34, :] = (30, 32, 36)
+guardar(np.round(te / 4) * 4, "techo.png")
+vi = np.zeros((32, 64, 3), np.float32) + (12, 22, 34)
+for k in range(-32, 64, 22): 
+    for y in range(32): x = k + y // 2
+    for y in range(32):
+        for dx in range(5): xx = k + y // 2 + dx
+        if 0 <= k + y // 2 < 64: vi[y, max(0, k + y // 2):min(64, k + y // 2 + 6)] += 18
+vi[:2, :] = vi[-2:, :] = (80, 86, 92); vi[:, :2] = vi[:, -2:] = (80, 86, 92)
+guardar(vi, "vidrio_obs.png")
+# el cartel: panel blanco con el número de la sala en esténcil y un pictograma propio (una mano que alcanza algo)
+from PIL import ImageFont
+ca = Image.new("RGB", (128, 128), (226, 228, 230)); dc = ImageDraw.Draw(ca)
+dc.rectangle([3, 3, 124, 124], outline=(150, 154, 160), width=2)
+def cifra(d, x, y, c, k=1.0):
+    segs = {"0": "abcdef", "3": "abcdg"}
+    for sg in segs[c]:
+        r0 = {"a": (x, y, x + 26 * k, y + 6 * k), "b": (x + 20 * k, y, x + 26 * k, y + 26 * k), "c": (x + 20 * k, y + 24 * k, x + 26 * k, y + 50 * k),
+              "d": (x, y + 44 * k, x + 26 * k, y + 50 * k), "e": (x, y + 24 * k, x + 6 * k, y + 50 * k), "f": (x, y, x + 6 * k, y + 26 * k), "g": (x + 4 * k, y + 22 * k, x + 26 * k, y + 28 * k)}[sg]
+        d.rectangle(r0, fill=(52, 56, 62))
+cifra(dc, 18, 14, "0"); cifra(dc, 54, 14, "3")
+dc.rectangle([14, 76, 114, 78], fill=(52, 56, 62))
+dc.ellipse([24, 90, 40, 106], outline=(52, 56, 62), width=3); dc.line([(40, 98), (70, 98)], fill=(52, 56, 62), width=3)
+dc.rectangle([76, 92, 104, 102], fill=(52, 56, 62)); dc.rectangle([80, 102, 86, 112], fill=(52, 56, 62))
+guardar(np.asarray(ca, np.float32), "cartel_03.png")
+# la línea de las neuronas: un núcleo blanco que se apaga hacia los bordes (se suma: negro = nada)
+li = np.zeros((16, 16, 3), np.float32); v_ = np.abs(np.arange(16) - 7.5) / 8.0
+li[:] = (np.clip(1.0 - v_ * 1.25, 0, 1) ** 1.6 * 255)[None, :, None]
+guardar(li, "linea.png")
 
 # --- la pistola: sin el fondo gris oscuro (lo que se aparta del fondo estimado en las orillas) y pixelada ------------
 im = np.asarray(Image.open(src).convert("RGB"), np.float32); h, w = im.shape[:2]

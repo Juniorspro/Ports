@@ -21,16 +21,20 @@ use jxmotor::escena::{EF_PART_ALFA, EF_PART_SUMA};
 
 /// el atlas de partículas del motor (2×2: chispa, polvo, baldosa, fuego); también sirve para el HUD
 pub const ATLAS: i64 = jxmotor::gpu::TEX_ATLAS;
-/// cuándo empieza cada parte del cruce (s desde que se cruza)
-const C_FUEGO: f32 = 2.3;
-const C_NEGRO: f32 = 4.3;
-pub const C_CORTE: f32 = 5.6;
-const C_PASA: f32 = 10.7;
-const C_DOMO: f32 = 10.85;
-pub const C_FIN: f32 = 13.6;
-/// el fuego de pixel art: celdas y cuánto calor como máximo
-const FW: usize = 48;
-const FH: usize = 34;
+/// el cruce (s desde que se cruza): se da vuelta, retrocede y la puerta al mundo verde arde hasta evaporarse; las
+/// cenizas caen; corte a Tom; la partícula que pasa por la cámara; la red de neuronas se prende; fin
+const C_QUEMA: f32 = 2.9;
+const C_NEGRO: f32 = 5.3;
+pub const C_CORTE: f32 = 6.9;
+const C_PASA: f32 = C_CORTE + 6.9;
+const C_DOMO: f32 = C_PASA + 0.12;
+pub const C_FIN: f32 = C_DOMO + 4.6;
+/// el fuego de pixel art sobre la puerta: la grilla de las celdas del portal (columnas, filas) y el calor máximo
+/// las animaciones de la pistola (de video, por cuadros): [cuadros, columnas, filas, caja respecto de la pose quieta
+/// (x0, y0, x1, y1)]; herramientas/arma_video.py las arma
+const ARMA_ANIM: [[f32; 7]; 3] = [include!("../activos/arma_giro.txt"), include!("../activos/arma_mirar.txt"), include!("../activos/arma_lados.txt")];
+const QC: usize = 32;
+const QF: usize = 54;
 const CALOR: u8 = 36;
 
 #[derive(Clone, Copy)]
@@ -48,8 +52,11 @@ pub struct Cap3 {
     pub arma: Option<f32>, pub en_mano: u8, cambio: Option<(f32, u8)>,
     /// la barra: cuándo se abrió o cerró y si está abierta; el gesto de reposo (cuándo toca, cuál, desde cuándo)
     barra: Option<(f32, bool)>, reposo: (f32, u8, Option<f32>),
-    /// las partículas 3D, el azar, el fuego del cruce y las cenizas de la pantalla (x, y, caída, lado, brillo)
-    parts: Vec<Part>, azar: u32, fuego: Vec<u8>, fuego_t: f32, ceniza: Vec<[f32; 5]>,
+    /// las partículas 3D, el azar y el fuego de la puerta (el calor de cada celda, y el tiempo para el próximo paso)
+    parts: Vec<Part>, azar: u32, quema: Vec<u8>, quema_t: f32,
+    /// la red de neuronas: cuándo empezó a prenderse; los pulsos que corren por las líneas (línea, dónde, velocidad) y
+    /// cuándo brilló cada soma
+    pub red_t: Option<f32>, pulsos: Vec<(usize, f32, f32)>, soma_t: Vec<f32>,
     /// el cruce: dónde empezó, la cámara (x, y, alto, yaw, pitch) y Tom (x, y, alto)
     inicio: (f32, f32, f32), pub cam: [f32; 5], pub tom: [f32; 3], sono: u32,
     /// el sacudón de la cámara (cuándo)
@@ -71,14 +78,15 @@ impl Cap3 {
         } }
         let baldosas = otro::baldosas(); let n = baldosas.len();
         Cap3 { portal: None, celdas, baldosas, luz_bal: vec![0.0; n], prendidas: 0, camino: None, tri: None, domo: 0.0, puerta_t: None, cerrada_t: None, luces_t: None,
-            arma: None, en_mano: 0, cambio: None, barra: None, reposo: (0.0, 0, None), parts: vec![], azar: 0x9E37_79B9, fuego: vec![0; FW * FH], fuego_t: 0.0, ceniza: vec![],
-            inicio: (0.0, 0.0, 0.0), cam: [0.0; 5], tom: [0.0; 3], sono: 0, golpe: -10.0 }
+            arma: None, en_mano: 0, cambio: None, barra: None, reposo: (0.0, 0, None), parts: vec![], azar: 0x9E37_79B9, quema: vec![0; QC * QF], quema_t: 0.0,
+            red_t: None, pulsos: vec![], soma_t: vec![-10.0; 64], inicio: (0.0, 0.0, 0.0), cam: [0.0; 5], tom: [0.0; 3], sono: 0, golpe: -10.0 }
     }
     fn f(&mut self) -> f32 { self.azar ^= self.azar << 13; self.azar ^= self.azar >> 17; self.azar ^= self.azar << 5; (self.azar % 1_000_000) as f32 / 1_000_000.0 }
 }
 
 /// suave de entrada y salida con un pasarse al final (la curva de la cámara: no lineal, nada robótica)
 fn curva(u: f32) -> f32 { let u = u.clamp(0.0, 1.0); let s = u * u * u * (u * (6.0 * u - 15.0) + 10.0); s + 0.06 * (u * std::f32::consts::PI).sin() * u }
+fn sum3(a: V3, b: V3, f: f32) -> V3 { [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f] }
 fn sale(u: f32) -> f32 { let u = u.clamp(0.0, 1.0); 1.0 - (1.0 - u).powi(3) }
 /// sale y se pasa un poco (rebote)
 fn rebota(u: f32) -> f32 { let u = u.clamp(0.0, 1.0); 1.0 + 2.7 * (u - 1.0).powi(3) + 1.7 * (u - 1.0).powi(2) }
@@ -122,14 +130,23 @@ impl Juego {
             (Some(t0), None) => 0.62 * sale((self.t - t0 - 0.45) / 3.0),
             _ => 0.0,
         };
-        let techo = match c.luces_t { Some(t0) => luces_techo(self.t - t0), None => 0.0 };
+        let techo: [f32; otro::LUCES] = std::array::from_fn(|k| c.luces_t.map_or(0.0, |t0| luces_techo(self.t - t0 - k as f32 * 0.42, k)));
         let tri = c.tri.map_or(false, |t0| { let e = self.t - t0; e > 0.0 && !(e < 0.35 && (e * 30.0) as i32 % 3 == 1) });
         let tom = if self.fase == Fase::Cruce && self.fase_t >= C_CORTE && self.fase_t < C_FIN {
-            let e = self.fase_t - C_CORTE; let ciclo = [0usize, 1, 2, 1, 2, 1, 2, 3, 3, 0]; let k = ((e * 4.5) as usize).min(40);
-            Some((c.tom, if e < 0.8 { 0 } else { ciclo[k % ciclo.len()] }))
+            let e = self.fase_t - C_CORTE; Some((c.tom, tom_cuadro(e), 0.008 * (self.t * 1.7).sin()))
         } else { None };
-        otro::Vista { domo: c.domo, techo, puerta, triangulo: tri, negra: !self.portal_abierto() || self.en_otro(), lado, arma: if c.arma.is_none() { Some(self.t * 95.0) } else { None }, tom }
+        // (la red: cada grupo se prende cuando le llega la onda —parpadea al prenderse— y después respira despacio)
+        let red: [f32; otro::GRUPOS] = std::array::from_fn(|g| c.red_t.map_or(0.0, |t0| {
+            let e = self.t - t0 - g as f32 * 0.42; if e < 0.0 { return 0.0; }
+            let titila = if e < 0.35 { if ((e * 26.0) as i32) % 3 == 1 { 0.15 } else { 1.0 } } else { 1.0 };
+            (tramo(e, 0.0, 0.25) * 1.0 - 0.35 * tramo(e, 0.25, 1.2)) * titila + 0.08 * (self.t * 0.9 + g as f32 * 0.8).sin() + 0.0
+        }).clamp(0.0, 1.0));
+        let negra = if self.fase == Fase::Cruce { self.fase_t >= C_NEGRO } else { !self.portal_abierto() || self.en_otro() };
+        let sala = self.fase == Fase::Otro && self.x > PUERTA_X + 0.4 && c.cerrada_t.map_or(false, |t0| self.t - t0 > 0.35);
+        otro::Vista { domo: c.domo, red, techo, puerta, triangulo: tri, negra, lado, sala, arma: if c.arma.is_none() { Some(self.t * 95.0) } else { None }, tom }
     }
+    /// ¿se ve el mundo verde? (en el cruce, mientras la puerta arde)
+    pub fn c3_ve_mundo(&self) -> bool { !self.en_otro() || (self.fase == Fase::Cruce && self.fase_t < C_NEGRO + 0.2) }
 
     // ------------------------------------------------------------------------------------------------- el portal ---
     /// en el campo, terminado el capítulo 2: al acercarse a la puerta negra se abre el portal y se arma el camino
@@ -193,42 +210,42 @@ impl Juego {
     pub(super) fn c3_cruce_paso(&mut self, dt: f32) {
         let e = self.fase_t; let (x0, y0, _) = self.c3.inicio; let nx = crate::campo::NEGRO.0;
         let suena = |j: &mut Juego, bit: u32, n: &str, vol: f32| { if j.c3.sono & (1 << bit) == 0 { j.c3.sono |= 1 << bit; j.sonido.tocar(n, vol, 1.0); } };
-        self.sonido.lazo("portal_lazo", 0.0);
         if e < C_CORTE {
-            // la entrada: un paso adelante, después el giro en curva (a la derecha y para abajo, como asustado) mientras
-            // retrocede; la mano sube y empieza a echar chispas; el fuego la consume; las cenizas caen a la nada
-            let ent = sale(e / 0.9); let gira = curva((e - 0.8) / 1.9); let atras = curva((e - 1.1) / 2.2);
-            let x = x0.max(nx - 0.1) + 1.7 * ent - 1.1 * atras; let y = y0 * (1.0 - ent) - 0.5 * atras;
-            let yaw = -125.0 * gira + 10.0 * (gira * std::f32::consts::PI).sin();
-            let pitch = -6.0 - 22.0 * (gira * std::f32::consts::PI).sin() - 55.0 * curva((e - C_FUEGO - 1.2) / 1.6);
-            let paso = (atras * 7.0).sin() * 0.035 * (1.0 - curva((e - 3.3) / 0.5));
-            let tiembla = if e > 1.6 { 0.6 * tramo(e, 1.6, 3.4) } else { 0.0 };
-            self.c3.cam = [x, y, self.alto_ojo + paso - 0.6 * curva((e - C_FUEGO) / 2.0), yaw + tiembla * (e * 37.0).sin(), pitch + tiembla * (e * 29.0).cos()];
-            self.roll = 7.0 * (gira * std::f32::consts::PI).sin() + 3.0 * tiembla * (e * 23.0).sin();
-            if e > 1.55 { suena(self, 1, "quemarse", 1.0); }
-            if e > C_NEGRO - 0.4 { suena(self, 2, "cenizas", 0.9); }
-            self.c3_fuego_paso(dt, e);
-            self.c3_cenizas_paso(dt, e);
+            // entra un paso, se da vuelta en una curva suave (con un poco de inercia al final) y retrocede unos pasos
+            // mirando la puerta: el mundo verde del que salió arde y se evapora; las cenizas caen a la nada
+            self.sonido.lazo("portal_lazo", 0.6 * (1.0 - tramo(e, C_QUEMA, C_NEGRO)));
+            let ent = sale(e / 0.9); let gira = curva((e - 0.6) / 2.0); let atras = curva((e - 1.9) / 2.5);
+            let x = x0.max(nx - 0.1) + 1.6 * ent + 2.6 * atras; let y = y0 * (1.0 - ent);
+            let yaw = 180.0 * gira + 6.0 * ((gira * std::f32::consts::PI).sin()); 
+            let paso = (atras * 8.0).sin().abs() * 0.04;
+            let mira_abajo = curva((e - C_NEGRO + 0.3) / 1.4);
+            let pitch = -4.0 * (gira * std::f32::consts::PI).sin() + 2.0 * tramo(e, 2.4, 3.2) - 34.0 * mira_abajo;
+            let tiembla = 0.35 * tramo(e, C_QUEMA, C_QUEMA + 0.6) * (1.0 - tramo(e, C_NEGRO - 0.6, C_NEGRO));
+            self.c3.cam = [x, y, self.alto_ojo - paso + 0.03 * (1.0 - tramo(e, 0.0, 1.0)), yaw + tiembla * (e * 31.0).sin(), pitch + tiembla * (e * 27.0).cos()];
+            self.roll = -5.0 * (gira * std::f32::consts::PI).sin() + 2.0 * (atras * 8.0 + 1.0).sin() * (1.0 - tramo(e, 4.2, 4.8)) * tramo(e, 1.9, 2.4);
+            if e > C_QUEMA - 0.2 { suena(self, 1, "quemarse", 1.0); }
+            if e > C_NEGRO - 0.5 { suena(self, 2, "cenizas", 0.9); }
+            self.c3_quema_paso(dt, e);
         } else {
-            // el corte: abajo a la derecha del comienzo del camino, mirando hacia atrás y arriba a Tom
+            // el corte: abajo a la derecha del comienzo del camino, mirando para arriba a Tom
             if self.c3.sono & (1 << 3) == 0 {
-                self.c3.sono |= 1 << 3; self.c3.tom = [X0 + 5.2, 0.0, 0.0]; self.roll = 0.0; self.c3.ceniza.clear();
-                self.sonido.tocar("reforma", 0.9, 1.0); self.sonido.lazo("amb_vacio", 0.6);
+                self.c3.sono |= 1 << 3; self.c3.tom = [X0 + 7.6, 0.0, 0.0]; self.roll = 0.0;
+                self.sonido.tocar("reforma", 0.9, 1.0); self.sonido.lazo("amb_vacio", 0.6); self.sonido.lazo("portal_lazo", 0.0);
             }
             let u = (e - C_CORTE) / (C_FIN - C_CORTE);
             let (tx, ty) = (self.c3.tom[0], self.c3.tom[1]);
-            let (cx, cy, ch) = (tx - 1.9 + 0.5 * curva(u), -2.25 + 0.25 * curva(u), -0.28 + 0.05 * u);
-            let (dx, dy, dh) = (tx + 0.4 - cx, ty - cy, 1.15 - ch);
-            self.c3.cam = [cx, cy, ch, dy.atan2(dx).to_degrees() * -1.0 + 0.0, dh.atan2((dx * dx + dy * dy).sqrt()).to_degrees()];
-            // (yaw: mirar a +x es 0 y a +y es +90 en el plano)
-            self.c3.cam[3] = dy.atan2(dx).to_degrees();
-            // Dippy: al lado, después le da una vuelta alrededor del cuerpo y vuelve al lado
-            let vuelta = curva((e - C_CORTE - 1.2) / 2.6);
+            // (la cámara se acerca despacio y sube un poco cuando Tom mira arriba: se ve más domo)
+            let sube = curva((e - C_PASA) / 2.5);
+            let (cx, cy, ch) = (tx - 1.95 + 0.45 * curva(u), -2.3 + 0.25 * curva(u), -0.28 + 0.1 * sube);
+            let (dx, dy, dh) = (tx + 0.4 - cx, ty - cy, 1.15 + 1.4 * sube - ch);
+            self.c3.cam = [cx, cy, ch, dy.atan2(dx).to_degrees(), dh.atan2((dx * dx + dy * dy).sqrt()).to_degrees()];
+            // Dippy: al lado; le da una vuelta alrededor del cuerpo y vuelve al lado
+            let vuelta = curva((e - C_CORTE - 1.5) / 2.8);
             let a = std::f32::consts::FRAC_PI_2 + vuelta * std::f32::consts::TAU; let r = 0.95;
             self.dippy = [tx + r * a.cos() * 0.8, ty + r * a.sin(), 1.38 + 0.06 * (self.t * 1.8).sin() + 0.12 * (vuelta * std::f32::consts::PI).sin()];
             let tang = a + std::f32::consts::FRAC_PI_2;
             self.dippy_yaw = if vuelta > 0.0 && vuelta < 1.0 { tang.to_degrees() } else { (ty - self.dippy[1]).atan2(tx - self.dippy[0]).to_degrees() + 40.0 };
-            if e > C_CORTE + 1.2 { suena(self, 4, "dippy_gira", 0.7); }
+            if e > C_CORTE + 1.5 { suena(self, 4, "dippy_gira", 0.7); }
             let vuela = if vuelta > 0.02 && vuelta < 0.98 { 0.8 } else { 0.0 };
             self.dippy_animar(dt, vuela, 0.0);
             // (el polvo que cae y se vuelve cian)
@@ -239,10 +256,8 @@ impl Juego {
                     c0: [0.55, 0.55, 0.6, 0.0], c1: [0.35, 0.95, 1.0, 0.0], tile: 1.0, suma: true, grav: 0.0, frena: 0.0 });
             }
             if e > C_PASA - 0.05 { suena(self, 5, "pasa_particula", 1.0); }
-            if e > C_DOMO { suena(self, 6, "domo_neuronas", 1.0); }
-            // (el domo: se prende de a escalones, con parpadeos al principio)
-            let d = tramo(e, C_DOMO, C_DOMO + 2.2); let titila = if d > 0.0 && d < 0.4 && ((e * 17.0) as i32 % 4 == 0) { 0.35 } else { 1.0 };
-            self.c3.domo = (0.07 + 0.93 * d) * titila;
+            if e > C_DOMO { suena(self, 6, "domo_neuronas", 1.0); if self.c3.red_t.is_none() { self.c3.red_t = Some(self.t); } }
+            self.c3.domo = 0.15 + 0.85 * tramo(e, C_DOMO, C_DOMO + 3.4);
             if e >= C_FIN {
                 // vuelve la primera persona, parado donde estaba Tom, mirando al fondo
                 self.x = tx; self.y = ty; self.yaw = 0.0; self.pitch = 0.0; self.roll = 0.0; self.c3.domo = 1.0; self.fov = FOV;
@@ -251,32 +266,84 @@ impl Juego {
             }
         }
         if self.fase == Fase::Cruce { self.x = self.c3.cam[0]; self.y = self.c3.cam[1]; self.yaw = self.c3.cam[3]; self.pitch = self.c3.cam[4]; self.fov = if e >= C_CORTE { 52.0 } else { FOV }; }
+        self.c3_red_paso(dt);
         self.c3_part_paso(dt);
     }
-    /// el fuego de pixel art: la fila de abajo arde (más cuanto más avanzó), cada celda pasa su calor a la de arriba
-    /// enfriándose al azar y corrida por el viento; al final se apaga desde abajo
-    fn c3_fuego_paso(&mut self, dt: f32, e: f32) {
-        let base = if e < C_FUEGO { 0.0 } else if e < C_NEGRO - 0.7 { tramo(e, C_FUEGO, C_FUEGO + 0.9) } else { 1.0 - tramo(e, C_NEGRO - 0.7, C_NEGRO + 0.4) };
-        self.c3.fuego_t += dt;
-        while self.c3.fuego_t > 1.0 / 30.0 {
-            self.c3.fuego_t -= 1.0 / 30.0;
-            for x in 0..FW { let r = self.c3.f(); self.c3.fuego[(FH - 1) * FW + x] = ((CALOR as f32) * base * (0.85 + 0.15 * r)) as u8; }
-            // (cuanto más arde, menos se enfría al subir: llega más alto y tapa todo)
-            let alto = tramo(e, C_FUEGO + 0.3, C_NEGRO - 0.9);
-            for y in 1..FH { for x in 0..FW {
-                let src = y * FW + x; let r = (self.c3.f() * 3.0) as usize;
-                let enfria = if self.c3.f() < 0.35 + 0.6 * alto { 0 } else { (r & 1) as u8 + 1 };
-                let dst = (src as isize - r as isize + 1).clamp(FW as isize, (FW * FH - 1) as isize) as usize;
-                self.c3.fuego[dst - FW] = self.c3.fuego[src].saturating_sub(enfria);
+    /// cuándo empieza a arder cada celda de la puerta: de abajo hacia arriba, con el borde desparejo del ruido
+    fn quema_t(&self, i: usize) -> f32 { let (_, h, th) = self.c3.celdas[i]; C_QUEMA + 1.55 * (h / 5.4).powf(0.85) + 0.35 * (th - 0.6) }
+    /// la puerta arde: las celdas que se prenden dan calor; el calor sube de celda en celda (el fuego del DOOM de PSX:
+    /// cada celda se lo pasa a la de arriba, enfriándose al azar y corrida por el viento): lenguas que lamen lo que todavía
+    /// se ve del mundo verde. Saltan llamas, chispas y cenizas
+    fn c3_quema_paso(&mut self, dt: f32, e: f32) {
+        if e < C_QUEMA - 0.1 { return; }
+        let nx = crate::campo::NEGRO.0 - 0.3;
+        self.c3.quema_t += dt;
+        while self.c3.quema_t > 1.0 / 30.0 {
+            self.c3.quema_t -= 1.0 / 30.0;
+            for i in 0..QC { for j in 0..QF {
+                let u = (e - self.quema_t(i * QF + j)) / 0.5; let r = QF - 1 - j;
+                if (0.0..1.0).contains(&u) { self.c3.quema[r * QC + i] = ((CALOR as f32) * (1.0 - 0.3 * u)) as u8; }
+                else if (1.0..1.6).contains(&u) { self.c3.quema[r * QC + i] = ((CALOR as f32) * 0.55 * (1.6 - u) / 0.6) as u8; }
+            } }
+            // (el fuego del DOOM de PSX tal cual: de abajo hacia arriba, cada celda copia a la de arriba —corrida 0..2 por el
+            // viento— y se enfría 0 o 1: así se forman lenguas enteras y no un granulado)
+            for r in (1..QF).rev() { for i in 0..QC {
+                let src = r * QC + i; let rr = (self.c3.f() * 3.0) as usize % 3;
+                let dst = (src as isize - rr as isize + 1).clamp(QC as isize, (QC * QF - 1) as isize) as usize;
+                self.c3.quema[dst - QC] = self.c3.quema[src].saturating_sub((rr & 1) as u8);
             } }
         }
+        // las llamas, las chispas y las cenizas que salen de lo que arde
+        let ardiendo: Vec<usize> = (0..self.c3.celdas.len()).filter(|&i| { let u = (e - self.quema_t(i)) / 0.5; (0.0..1.0).contains(&u) }).collect();
+        if ardiendo.is_empty() && e > C_NEGRO + 0.5 { return; }
+        let t = self.t;
+        let n_llama = (190.0 * dt + self.c3.f()) as usize; let n_chispa = (70.0 * dt + self.c3.f()) as usize;
+        let n_ceniza = ((if e < C_NEGRO + 0.8 { 95.0 } else { 30.0 }) * dt + self.c3.f()) as usize;
+        for k in 0..(n_llama + n_chispa) {
+            if ardiendo.is_empty() { break; }
+            let i = ardiendo[(self.c3.f() * ardiendo.len() as f32) as usize % ardiendo.len()]; let (y, h, _) = self.c3.celdas[i];
+            let (r1, r2, r3) = (self.c3.f(), self.c3.f(), self.c3.f());
+            if k < n_llama {
+                self.c3.parts.push(Part { p: w(nx + 0.05, y + (r1 - 0.5) * 0.1, h), v: w(0.15 * r2, (r1 - 0.5) * 0.3, 0.9 + 0.8 * r3), t0: t, vida: 0.35 + 0.35 * r2,
+                    tam: [0.12 + 0.14 * r3, 0.05], c0: [1.0, 0.75, 0.3, 0.95], c1: [0.9, 0.18, 0.04, 0.0], tile: 3.0, suma: true, grav: -0.4, frena: 0.6 });
+            } else {
+                self.c3.parts.push(Part { p: w(nx + 0.1, y, h), v: w(0.6 + 1.6 * r1, (r2 - 0.5) * 1.4, 0.3 + 1.2 * r3), t0: t, vida: 0.7 + 0.9 * r2,
+                    tam: [0.035 + 0.02 * r3, 0.01], c0: [1.0, 0.85, 0.45, 1.0], c1: [1.0, 0.35, 0.05, 0.0], tile: 0.0, suma: true, grav: 0.9, frena: 0.5 });
+            }
+        }
+        // (las cenizas: copos grises que se sueltan de lo quemado y caen despacio, meciéndose, a la nada de abajo)
+        for _ in 0..n_ceniza {
+            let i = (self.c3.f() * self.c3.celdas.len() as f32) as usize % self.c3.celdas.len(); let (y, h, _) = self.c3.celdas[i];
+            if e < self.quema_t(i) + 0.3 { continue; }
+            let (r1, r2, r3) = (self.c3.f(), self.c3.f(), self.c3.f()); let g = 0.25 + 0.3 * r3;
+            self.c3.parts.push(Part { p: w(nx + 0.15, y, h), v: w(0.35 + 0.9 * r1, (r2 - 0.5) * 0.6, -0.1 + 0.25 * r3), t0: t, vida: 3.5 + 2.0 * r2,
+                tam: [0.03 + 0.03 * r3, 0.02], c0: [g, g * 0.97, g * 0.94, 0.9], c1: [g * 0.6, g * 0.6, g * 0.6, 0.0], tile: 1.0, suma: false, grav: 0.35, frena: 0.25 });
+        }
     }
-    /// las cenizas de la pantalla: salen de donde arde y caen despacio, meciéndose, a la nada
-    fn c3_cenizas_paso(&mut self, dt: f32, e: f32) {
-        if e > C_FUEGO + 0.8 && e < C_CORTE - 0.6 { let n = (if e < C_NEGRO { 40.0 } else { 18.0 } * dt + self.c3.f()) as usize;
-            for _ in 0..n { let (a, b, c) = (self.c3.f(), self.c3.f(), self.c3.f()); self.c3.ceniza.push([a, if e < C_NEGRO { 0.3 + 0.6 * b } else { -0.05 }, 0.05 + 0.12 * c, a * 6.0, 0.4 + 0.6 * b]); } }
-        for c in self.c3.ceniza.iter_mut() { c[1] += c[2] * dt; c[0] += (e * 1.3 + c[3]).sin() * 0.012 * dt; }
-        self.c3.ceniza.retain(|c| c[1] < 1.05);
+    /// la red de neuronas: los pulsos corren por las líneas de los grupos prendidos; al llegar al final, el soma brilla
+    fn c3_red_paso(&mut self, dt: f32) {
+        let Some(t0) = self.c3.red_t else { return };
+        let n = self.otro.neuronas.lineas.len(); if n == 0 { return; }
+        let prendido = |g: usize, t: f32| t - t0 - g as f32 * 0.42 > 0.3;
+        let quiero = 70usize;
+        while self.c3.pulsos.len() < quiero {
+            let l = (self.c3.f() * n as f32) as usize % n; let g = self.otro.neuronas.lineas[l].1;
+            if !prendido(g, self.t) { if self.c3.f() < 0.9 { break; } else { continue; } }
+            let v = 3.0 + 5.0 * self.c3.f(); self.c3.pulsos.push((l, 0.0, v));
+        }
+        let mut fin = vec![];
+        for (k, p) in self.c3.pulsos.iter_mut().enumerate() {
+            let largo = (self.otro.neuronas.lineas[p.0].0.len() - 1) as f32;
+            p.1 += p.2 * dt / 1.2; if p.1 >= largo { fin.push(k); }
+        }
+        for &k in fin.iter().rev() {
+            let (l, _, _) = self.c3.pulsos.swap_remove(k);
+            // (el soma más cercano al final de la línea brilla)
+            let q = *self.otro.neuronas.lineas[l].0.last().unwrap();
+            if let Some((i, _)) = self.otro.neuronas.somas.iter().enumerate().map(|(i, s)| (i, (s.0[0] - q[0]).powi(2) + (s.0[1] - q[1]).powi(2) + (s.0[2] - q[2]).powi(2))).min_by(|a, b| a.1.total_cmp(&b.1)) {
+                if i < self.c3.soma_t.len() { self.c3.soma_t[i] = self.t; }
+            }
+        }
     }
 
     // ------------------------------------------------------------------------------------------ del otro lado ---
@@ -288,7 +355,7 @@ impl Juego {
         let d = ((self.x - otro::ARMA.0).powi(2) + (self.y - otro::ARMA.1).powi(2)).sqrt();
         self.sonido.lazo("aura_lazo", if c.arma.is_none() && adentro { (0.6 / (1.0 + d * 0.5)).min(0.5) } else { 0.0 });
         if adentro && c.cerrada_t.is_none() && c.puerta_t.is_some() && self.x > PUERTA_X + 1.3 {
-            self.c3.cerrada_t = Some(self.t); self.c3.luces_t = Some(self.t + 1.1); self.c3.golpe = self.t;
+            self.c3.cerrada_t = Some(self.t); self.c3.luces_t = Some(self.t + 1.3); self.c3.golpe = self.t;
             self.sonido.tocar("puerta_golpe", 1.0, 1.0);
             if let Some((t0, None, q)) = self.objetivo { self.objetivo = Some((t0, Some(self.t), q)); self.sonido.tocar("obj_hecho", 0.9, 1.0); }
         }
@@ -298,7 +365,7 @@ impl Juego {
         if self.c3.arma.is_none() {
             let n = (14.0 * dt + self.c3.f()) as usize;
             for _ in 0..n { let (a, r, h) = (self.c3.f() * 6.283, self.c3.f(), self.c3.f()); let t = self.t;
-                self.c3.parts.push(Part { p: w(otro::ARMA.0 + a.cos() * 0.45 * r, otro::ARMA.1 + a.sin() * 0.45 * r, 0.1 + 0.4 * h), v: w(0.0, 0.0, 0.35 + 0.3 * r), t0: t, vida: 1.0 + r,
+                self.c3.parts.push(Part { p: w(otro::ARMA.0 + a.cos() * 0.5 * r, otro::ARMA.1 + a.sin() * 0.5 * r, otro::ARMA_H - 0.5 + 0.5 * h), v: w(0.0, 0.0, 0.35 + 0.3 * r), t0: t, vida: 1.0 + r,
                     tam: [0.04, 0.0], c0: [0.4, 0.85, 1.0, 0.9], c1: [0.2, 0.4, 1.0, 0.0], tile: if r < 0.6 { 0.0 } else { 1.0 }, suma: true, grav: 0.0, frena: 0.5 }); }
         }
         // (el brillo de los pasos se apaga)
@@ -309,7 +376,7 @@ impl Juego {
         if self.c3.en_mano == 1 && self.c3.cambio.is_none() {
             let (prox, _, act) = self.c3.reposo;
             match act {
-                Some(t0) => { let largo = [1.25, 2.5, 3.4][self.c3.reposo.1 as usize]; if self.t - t0 > largo { let r = self.c3.f(); self.c3.reposo = (self.t + 10.0 + 5.0 * r, 0, None); } }
+                Some(t0) => { let largo = (ARMA_ANIM[self.c3.reposo.1 as usize % 3][0] / 12.0).max(0.1); if self.t - t0 > largo { let r = self.c3.f(); self.c3.reposo = (self.t + 10.0 + 5.0 * r, 0, None); } }
                 None if self.t > prox => {
                     let cual = (self.c3.f() * 3.0) as u8 % 3; self.c3.reposo = (prox, cual, Some(self.t));
                     self.sonido.tocar(if cual == 0 { "giro_arma" } else { "inspeccion" }, 0.8, 1.0);
@@ -317,6 +384,7 @@ impl Juego {
                 _ => {}
             }
         }
+        self.c3_red_paso(dt);
         self.c3_part_paso(dt);
         self.dippy_sigue(dt);
     }
@@ -360,25 +428,35 @@ impl Juego {
         }
         // el portal: celdas negras en el plano de la puerta y su borde que arde
         let pa = self.c3_avance();
-        if self.c3.portal.is_some() && !self.en_otro() && pa > 0.0 {
+        let cruce = self.fase == Fase::Cruce && self.fase_t < C_NEGRO + 0.3; let ec = self.fase_t;
+        if self.c3.portal.is_some() && (!self.en_otro() || cruce) && pa > 0.0 {
             let (mut negro, mut borde) = (cab([0.0, 0.0, -1.0], [0.0, 1.0, 0.0]), cab([0.0, 0.0, -1.0], [0.0, 1.0, 0.0]));
             let nx = crate::campo::NEGRO.0 - 0.26; let cw = crate::campo::NEGRO.2 / 32.0;
-            for &(y, h, th) in &self.c3.celdas {
+            for (ci, &(y, h, th)) in self.c3.celdas.iter().enumerate() {
                 let p = w(nx, y, h); let q = th - pa;
+                if cruce {
+                    // (ardiendo: lo que se prende se carboniza a negro; arriba el calor que sube, sumado; antes, un brillo)
+                    let u = (ec - self.quema_t(ci)) / 0.5;
+                    if q > 0.085 || u >= 0.55 { part(&mut negro, p, [0.0, 0.0, 0.0, 1.0], cw * 1.3, 1.0, 0.0); }
+                    else if u > -0.35 { part(&mut borde, add(p, [-0.02, 0.0, 0.0]), [1.0, 0.45, 0.12, 0.22 * (1.0 + u / 0.35).min(1.0)], cw * 0.85, 1.0, 0.0); }
+                    let (i, j) = (ci / QF, ci % QF); let calor = self.c3.quema[(QF - 1 - j) * QC + i];
+                    if calor > 2 { let c = paleta(calor); part(&mut borde, add(p, [-0.03, 0.0, 0.0]), [c[0], c[1], c[2], ((calor as f32 - 2.0) / 12.0).min(0.62)], cw * 0.85, 1.0, 0.0); }
+                    continue;
+                }
                 const B: f32 = 0.085;
-                if q > B { part(&mut negro, p, [0.0, 0.0, 0.0, 1.0], cw * 0.56, -1.0, 0.0); }
+                if q > B { part(&mut negro, p, [0.0, 0.0, 0.0, 1.0], cw * 1.3, 1.0, 0.0); }
                 else if q > 0.0 {
                     // (el borde que arde: blanco en el filo, rosa y violeta hacia afuera; titila)
-                    let k = q / B; part(&mut negro, p, [0.0, 0.0, 0.0, k], cw * 0.56, -1.0, 0.0);
+                    let k = q / B; part(&mut negro, p, [0.0, 0.0, 0.0, k], cw * 1.3, 1.0, 0.0);
                     let tit = 0.85 + 0.15 * ((t * 23.0 + y * 31.0 + h * 17.0).sin());
                     let col = if k < 0.3 { [1.0, 1.0, 1.0, 1.0] } else if k < 0.6 { [1.0, 0.55, 0.95, 0.85] } else { [0.6, 0.45, 1.0, 0.6] };
-                    part(&mut borde, add(p, [-0.02, 0.0, 0.0]), [col[0] * tit, col[1] * tit, col[2] * tit, col[3]], cw * 0.62, -1.0, 0.0);
+                    part(&mut borde, add(p, [-0.02, 0.0, 0.0]), [col[0] * tit, col[1] * tit, col[2] * tit, col[3]], cw * 0.95, 1.0, 0.0);
                     // (el halo iridiscente de afuera del borde, que cambia de rosa a cian a lo largo y con el tiempo)
                     if ((y * 13.0 + h * 7.0).sin() * 43758.5).fract().abs() < 0.3 {
                         let u = (h * 1.3 + y * 0.9 + t * 0.6).sin() * 0.5 + 0.5; let hc = mezcla([1.0, 0.35, 0.85, 0.2], [0.35, 0.9, 1.0, 0.2], u);
                         part(&mut borde, add(p, [-0.05, 0.0, 0.0]), hc, 0.2 + 0.12 * k, 1.0, 0.0);
                     }
-                } else if q > -0.05 { part(&mut borde, add(p, [-0.02, 0.0, 0.0]), [0.75, 0.95, 1.0, 0.45 * (1.0 + q / 0.05)], cw * 0.5, -1.0, 0.0); }
+                } else if q > -0.05 { part(&mut borde, add(p, [-0.02, 0.0, 0.0]), [0.75, 0.95, 1.0, 0.45 * (1.0 + q / 0.05)], cw * 0.85, 1.0, 0.0); }
             }
             out.push((EF_PART_ALFA, negro)); out.push((EF_PART_SUMA, borde));
         }
@@ -401,9 +479,39 @@ impl Juego {
         }
         // el aura de la pistola: un resplandor que late
         if self.c3.arma.is_none() && self.en_otro() {
-            let p = w(otro::ARMA.0, otro::ARMA.1, 0.45); let l = 0.8 + 0.2 * (t * 3.0).sin();
+            let p = w(otro::ARMA.0, otro::ARMA.1, otro::ARMA_H + 0.25); let l = 0.8 + 0.2 * (t * 3.0).sin();
             part(&mut suma, p, [0.25 * l, 0.6 * l, 1.0 * l, 0.45], 0.75, 1.0, 0.0);
-            part(&mut suma, w(otro::ARMA.0, otro::ARMA.1, 0.02), [0.2, 0.55, 1.0, 0.35 * l], 0.7, 1.0, 2.0);
+            part(&mut suma, w(otro::ARMA.0, otro::ARMA.1, 0.33), [0.2, 0.55, 1.0, 0.3 * l], 1.6, 1.0, 2.0);
+        }
+        // la red de neuronas: los somas (un resplandor que late, más fuerte al llegarle un pulso) y los pulsos con su estela
+        if let Some(t0) = self.c3.red_t {
+            let red = &self.otro.neuronas;
+            for (k, &(p, g, tam)) in red.somas.iter().enumerate() {
+                let e = t - t0 - g as f32 * 0.42; if e < 0.0 { continue; }
+                let flash = (-(t - self.c3.soma_t.get(k).copied().unwrap_or(-10.0)) * 3.0).exp();
+                let l = tramo(e, 0.0, 0.4) * (0.45 + 0.15 * (t * 1.3 + k as f32).sin() + 0.8 * flash);
+                part(&mut suma, p, [0.3 * l, 0.8 * l, 1.0 * l, 1.0], (0.55 + 0.35 * flash) * tam, 1.0, 0.0);
+                part(&mut suma, p, [0.85 * l, 0.97 * l, 1.0 * l, 1.0], 0.16 * tam, 1.0, 0.0);
+            }
+            for &(l, s_, _) in &self.c3.pulsos {
+                let pts = &red.lineas[l].0; let k = (s_ as usize).min(pts.len() - 2); let f = s_ - k as f32;
+                for (j, atras) in [0.0f32, 0.35, 0.7].iter().enumerate() {
+                    let ss = (s_ - atras).max(0.0); let k2 = (ss as usize).min(pts.len() - 2); let f2 = ss - k2 as f32;
+                    let q = sum3(pts[k2], pts[k2 + 1], f2); let a = [1.0, 0.55, 0.25][j];
+                    part(&mut suma, q, [0.6 * a, 0.95 * a, 1.0 * a, 1.0], [0.2, 0.15, 0.11][j], if j == 0 { 0.0 } else { 1.0 }, 0.0);
+                }
+                let _ = (k, f);
+            }
+        }
+        // las motas: polvo cian muy tenue que flota alrededor (da profundidad al vacío)
+        if self.en_otro() && !(self.fase == Fase::Cruce && self.fase_t < C_CORTE) && self.x < PUERTA_X + 0.5 {
+            for k in 0..70u32 {
+                let h = |s_: u32| (((k * 7919 + s_ * 104729) as f32 * 0.0001234).sin() * 43758.545).fract().abs();
+                let dr = [0.12 * (h(4) - 0.5), 0.05 * (h(5) - 0.3), 0.12 * (h(6) - 0.5)];
+                let pos: [f32; 3] = std::array::from_fn(|i| { let b = h(i as u32) * 16.0 + dr[i] * t; ojo[i] + ((b - ojo[i]).rem_euclid(16.0) - 8.0) });
+                let a = 0.35 * (0.5 + 0.5 * (t * 0.7 + k as f32).sin());
+                part(&mut suma, pos, [0.35 * a, 0.8 * a, 1.0 * a, 1.0], 0.022, 1.0, 0.0);
+            }
         }
         out.push((EF_PART_ALFA, alfa)); out.push((EF_PART_SUMA, suma));
         out.retain(|e| e.1.len() > 6);
@@ -417,7 +525,12 @@ impl Juego {
         else if x < PUERTA_X + 0.35 {
             // (el vano de la puerta)
             if !abierta || y.abs() > P_ANCHO * 0.5 - 0.3 { if self.x < PUERTA_X { x = x.min(PUERTA_X - 0.4); y = y.clamp(-1.4, 1.4); } else { x = x.max(PUERTA_X + 0.4); } }
-        } else { x = x.min(SALA_X1 - 0.45); y = y.clamp(-SALA_Y + 0.45, SALA_Y - 0.45); }
+        } else {
+            x = x.min(SALA_X1 - 0.45); y = y.clamp(-SALA_Y + 0.45, SALA_Y - 0.45);
+            // (el estrado redondo de la pistola)
+            let (dx, dy) = (x - otro::ARMA.0, y - otro::ARMA.1); let d = (dx * dx + dy * dy).sqrt(); let rr = otro::ESTRADO_R + 0.35;
+            if d < rr && d > 1e-3 { x = otro::ARMA.0 + dx / d * rr; y = otro::ARMA.1 + dy / d * rr; }
+        }
         (x, y)
     }
 
@@ -427,7 +540,7 @@ impl Juego {
         if self.fase != Fase::Otro { return None; }
         let (an, al) = self.pant; let (cx, cy, r) = (an * 0.5, al * 0.79, al * 0.095);
         if self.c3.puerta_t.is_none() && self.x > PUERTA_X - 3.2 && self.y.abs() < 1.6 && self.mira_a(w(PUERTA_X, 0.0, 1.4), 4.5) { return Some((cx, cy, r, T::Abrir)); }
-        if self.c3.arma.is_none() && self.c3.cerrada_t.is_some() && self.mira_a(w(otro::ARMA.0, otro::ARMA.1, 0.4), 2.4) { return Some((cx, cy, r, T::Agarrar)); }
+        if self.c3.arma.is_none() && self.c3.cerrada_t.is_some() && self.mira_a(w(otro::ARMA.0, otro::ARMA.1, otro::ARMA_H), 3.4) { return Some((cx, cy, r, T::Agarrar)); }
         None
     }
     /// el cuadro de la barra (arriba a la derecha) y las casillas cuando está abierta (de derecha a izquierda: la mano
@@ -473,27 +586,8 @@ impl Juego {
         if self.fase == Fase::Cruce {
             let e = self.fase_t; let mut v = vec![]; let mut a = vec![];
             if e < C_CORTE {
-                // las chispas de la mano y el fuego
-                if e > 1.6 && e < C_NEGRO {
-                    let n = (tramo(e, 1.6, 2.8) * 26.0) as usize;
-                    for i in 0..n {
-                        let s = i as f32 * 1.618; let u = ((t * (1.3 + (s * 3.1).sin() * 0.4) + s) % 1.0 + 1.0) % 1.0;
-                        let (x0, y0) = (ancho * (0.62 + 0.18 * (s * 2.7).sin()), alto * (0.55 + 0.25 * (s * 1.9).cos()));
-                        let (x, y) = (x0 + (s * 5.3).cos() * u * 160.0 * k, y0 - u * 220.0 * k + u * u * 140.0 * k);
-                        let c = if (s * 7.0).sin() > 0.3 { [1.0, 0.85, 0.45, 1.0 - u] } else { [0.55, 0.95, 1.0, 1.0 - u] };
-                        atlas_hud(&mut a, x, y, (18.0 - 10.0 * u) * k, s, 0, c);
-                    }
-                }
-                let cw = ancho / FW as f32; let chh = alto / (FH as f32 - 4.0);
-                for y in 0..FH { for x in 0..FW {
-                    let c = self.c3.fuego[y * FW + x]; if c == 0 { continue; }
-                    let p = paleta(c); let al = (c as f32 / 7.0).min(1.0);
-                    hud::rect(&mut v, x as f32 * cw, (y as f32 - 4.0) * chh, cw + 0.5, chh + 0.5, [p[0], p[1], p[2], al]);
-                } }
-                // (el negro de después: entra desde arriba mientras el fuego se apaga)
-                let ne = tramo(e, C_NEGRO - 0.9, C_NEGRO + 0.2); if ne > 0.0 { let mut n0 = vec![]; hud::rect(&mut n0, 0.0, 0.0, ancho, alto, [0.0, 0.0, 0.0, ne]); grupos.push((TEX_HUD, n0)); }
-                for c in &self.c3.ceniza { let s = (3.0 + 4.0 * c[4]) * k; let g = 0.35 + 0.4 * c[4]; hud::rect(&mut v, c[0] * ancho, c[1] * alto, s, s, [g, g * 0.95, g * 0.9, 0.9]); }
-                let en = 1.0 - tramo(e, C_CORTE - 0.4, C_CORTE); if en < 1.0 { hud::rect(&mut v, 0.0, 0.0, ancho, alto, [0.0, 0.0, 0.0, 1.0 - en]); }
+                // (al final, el negro: las cenizas siguen cayendo y se funde)
+                let n = tramo(e, C_CORTE - 0.7, C_CORTE - 0.1); if n > 0.0 { hud::rect(&mut v, 0.0, 0.0, ancho, alto, [0.0, 0.0, 0.0, n]); }
             } else {
                 // las barras de cine; la partícula que pasa por la cámara (4 cuadros); el fundido final
                 let b = alto * 0.11 * (1.0 - tramo(e, C_FIN - 0.6, C_FIN));
@@ -577,13 +671,7 @@ impl Juego {
     /// las manos del capítulo 3 (None: la mano de siempre). Empujar la puerta, la pistola (sostenerla, sus gestos) y,
     /// al cambiar, la mano que baja y sube con lo otro
     pub(super) fn c3_mano(&self, ancho: f32, alto: f32) -> Option<Vec<(i64, Vec<f32>)>> {
-        if self.fase == Fase::Cruce {
-            // (la mano levantada que echa chispas, hasta que el fuego la tapa)
-            let e = self.fase_t; if !(1.3..C_NEGRO).contains(&e) { return Some(vec![]); }
-            let sube = sale((e - 1.3) / 0.7); let tiembla = (t_sin(self.t * 31.0)) * 6.0 * tramo(e, 1.8, 3.0);
-            let h = alto * 0.8; let (cx, cy) = (ancho * 0.66 + tiembla, alto + h * 0.5 - h * 0.78 * sube);
-            let mut v = vec![]; hud::imagen(&mut v, cx, cy, h, 1.0); return Some(vec![(self.mano[0], v)]);
-        }
+        if self.fase == Fase::Cruce { return Some(vec![]); }
         if self.fase != Fase::Otro { return None; }
         // empujar la puerta: entra desde abajo a la derecha, va hacia adelante (se achica: se aleja) y vuelve
         if let Some(t0) = self.c3.puerta_t {
@@ -600,64 +688,33 @@ impl Juego {
         if self.c3.en_mano == 0 { if baja == 0.0 { return None; } let mut g = self.mano_una(ancho, alto); for q in g.1.chunks_exact_mut(8) { q[1] += baja; } return Some(vec![g]); }
         Some(self.c3_pistola(ancho, alto, baja))
     }
-    /// la pistola en la mano: apunta al centro (la mira); se mece al caminar y al girar, respira y cada tanto un gesto
+    /// la pistola en la mano: apunta al centro (la mira); se mece al caminar y al girar, respira; al sacarla sube en un
+    /// arco girando (y al guardarla baja igual); cada tanto un gesto de reposo: una animación por cuadros sacada de un
+    /// video de IA (girarla en el dedo, mirarla de costado, mirarla de un lado y del otro), a 12 cuadros por segundo
     fn c3_pistola(&self, ancho: f32, alto: f32, baja: f32) -> Vec<(i64, Vec<f32>)> {
         let a = (self.vel / 4.0).min(1.3) * 0.035 * alto; let f = self.paso;
         let bx = a * f.sin() * 0.6 + (self.t * 0.7).sin() * 0.006 * alto + (-self.giro_v * 0.0005 * alto).clamp(-0.05 * alto, 0.05 * alto);
         let by = a * f.cos().abs() + (self.t * 1.1).sin() * 0.008 * alto + baja;
-        let [ho, iz, de, dedo] = [self.tx3[2], self.tx3[3], self.tx3[4], self.tx3[5]];
-        // (las imágenes: (textura, ancho/alto) y dónde va su esquina de abajo a la derecha: corrida afuera de la pantalla
-        // —el brazo se corta en el borde— para que el caño quede a la altura de la mira, a la derecha)
-        let sost = |tex: i64, asp: f32, h: f32, ox: f32, giro: f32, sx: f32| -> (i64, Vec<f32>) {
-            let wd = h * asp; let (x1, y1) = (ancho + bx + ox + wd * 0.12, alto + by + h * 0.25);
-            let (px, py) = (x1 - wd * 0.35, y1);
-            let (s, c) = giro.to_radians().sin_cos();
-            let p = |u: f32, v: f32| { let (dx, dy) = ((x1 - wd * (1.0 - u) - px) * sx, y1 - h * (1.0 - v) - py); ((px + dx * c - dy * s).round(), (py + dx * s + dy * c).round()) };
-            let mut v = vec![]; quad_hud(&mut v, [p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0), p(0.0, 1.0)], [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)], [1.0; 4]); (tex, v)
+        // (la pose quieta: su caja en la pantalla, corrida afuera abajo a la derecha —el brazo se corta en el borde— para que el
+        // caño quede a la altura de la mira; al sacar o guardar, gira hasta 24° alrededor de la muñeca)
+        let h = alto * 0.75; let wd = h * self.tx3_asp[0];
+        let (x1, y1) = (ancho + bx + wd * 0.12, alto + by + h * 0.25); let r0 = [x1 - wd, y1 - h, wd, h];
+        let giro = (baja / (alto * 0.85)).clamp(-0.3, 1.0) * 24.0; let (s, c) = giro.to_radians().sin_cos(); let (px, py) = (x1 - wd * 0.25, y1);
+        let rot = |x: f32, y: f32| { let (dx, dy) = (x - px, y - py); ((px + dx * c - dy * s).round(), (py + dx * s + dy * c).round()) };
+        let dibujar = |tex: i64, caja: [f32; 4], uv: [f32; 4]| -> (i64, Vec<f32>) {
+            let (x0, y0, x1_, y1_) = (r0[0] + caja[0] * r0[2], r0[1] + caja[1] * r0[3], r0[0] + caja[2] * r0[2], r0[1] + caja[3] * r0[3]);
+            let mut v = vec![]; quad_hud(&mut v, [rot(x0, y0), rot(x1_, y0), rot(x1_, y1_), rot(x0, y1_)], [(uv[0], uv[1]), (uv[2], uv[1]), (uv[2], uv[3]), (uv[0], uv[3])], [1.0; 4]); (tex, v)
         };
-        let h = alto * 0.75; let (a_ho, a_iz, a_de, a_dedo) = (self.tx3_asp[0], self.tx3_asp[1], self.tx3_asp[2], self.tx3_asp[3]);
-        let Some(t0) = self.c3.reposo.2 else { return vec![sost(ho, a_ho, h, 0.0, 0.0, 1.0)] };
-        let e = self.t - t0;
-        // (el paso de una imagen a otra: se aplasta de costado hasta la mitad —como girando la muñeca— y la otra crece)
-        let giro_a = |de_: (i64, f32), a_: (i64, f32), u: f32, h: f32, sentido: f32| -> (i64, Vec<f32>) {
-            let u = u.clamp(0.0, 1.0); let q = (u * 4.0).floor() / 4.0;   // (a escalones de 4 cuadros: como en la PS1)
-            if q < 0.5 { sost(de_.0, de_.1, h, -0.04 * alto * q * sentido, -10.0 * q * sentido, 1.0 - q * 1.2) } else { sost(a_.0, a_.1, h, -0.04 * alto * (1.0 - q) * sentido, 10.0 * (1.0 - q) * sentido, 0.4 + (q - 0.5) * 1.2) }
-        };
-        match self.c3.reposo.1 {
-            0 => {
-                // girarla en el dedo: anticipa (baja y se tuerce), cambia a la mano con el dedo y la pistola da una
-                // vuelta entera alrededor del dedo con su estela; vuelve a agarrarla con un rebote
-                if e < 0.16 { return vec![sost(ho, a_ho, h, 0.0, -8.0 * sale(e / 0.16), 1.0)]; }
-                if e < 0.95 {
-                    let u = curva((e - 0.16) / 0.79); let mut g = vec![sost(dedo, a_dedo, h * 0.9, -0.02 * alto, 0.0, 1.0)];
-                    // (la punta del dedo: en la imagen de la mano con el dedo, ~ (0,30, 0,40) del ancho y alto)
-                    let wd = h * 0.9 * a_dedo; let (x1, y1) = (ancho + bx - 0.02 * alto + wd * 0.12, alto + by + h * 0.9 * 0.25); let (fx, fy) = (x1 - wd * (1.0 - 0.3), y1 - h * 0.9 * (1.0 - 0.4));
-                    let ang = -u * std::f32::consts::TAU; let (gw, gh) = (alto * 0.34, alto * 0.34 * 136.0 / 256.0);
-                    let (s, c) = ang.sin_cos(); let piv = (0.36, 0.62);
-                    let p = |uu: f32, vv: f32| { let (dx, dy) = ((uu - piv.0) * gw, (vv - piv.1) * gh); ((fx + dx * c - dy * s).round(), (fy + dx * s + dy * c).round()) };
-                    let mut v = vec![]; quad_hud(&mut v, [p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0), p(0.0, 1.0)], [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)], [1.0; 4]);
-                    // (la estela: arcos de partículas atrás del giro, como los efectos 2D del video)
-                    let mut est = vec![];
-                    for j in 0..10 { let aa = ang + j as f32 * 0.16; let r = gw * 0.62; atlas_hud(&mut est, fx + r * aa.cos(), fy + r * aa.sin(), (26.0 - 2.0 * j as f32) * alto / 720.0, aa, 1, [0.85, 0.95, 1.0, 0.32 * (1.0 - j as f32 / 10.0) * (1.0 - (u - 0.5).abs() * 1.4).max(0.0)]); }
-                    g.push((self.tx3[6], v)); g.push((ATLAS, est)); return g;
-                }
-                let u = (e - 0.95) / 0.3; return vec![sost(ho, a_ho, h, 0.0, 6.0 * (1.0 - rebota(u)), 1.0)];
-            }
-            1 => {
-                // mirarla de costado: gira hacia la izquierda, la mira un rato (meciéndola) y vuelve
-                if e < 0.35 { return vec![giro_a((ho, a_ho), (iz, a_iz), e / 0.35, h, 1.0)]; }
-                if e < 2.1 { return vec![sost(iz, a_iz, h, 0.0, 2.5 * ((e - 0.35) * 2.2).sin(), 1.0)]; }
-                return vec![giro_a((iz, a_iz), (ho, a_ho), (e - 2.1) / 0.35, h, -1.0)];
-            }
-            _ => {
-                // de un lado y del otro: a la izquierda, a la derecha y vuelve
-                if e < 0.35 { return vec![giro_a((ho, a_ho), (iz, a_iz), e / 0.35, h, 1.0)]; }
-                if e < 1.3 { return vec![sost(iz, a_iz, h, 0.0, 2.0 * ((e - 0.35) * 2.4).sin(), 1.0)]; }
-                if e < 1.75 { return vec![giro_a((iz, a_iz), (de, a_de), (e - 1.3) / 0.45, h, -1.0)]; }
-                if e < 2.95 { return vec![sost(de, a_de, h, 0.0, -2.0 * ((e - 1.75) * 2.4).sin(), 1.0)]; }
-                return vec![giro_a((de, a_de), (ho, a_ho), (e - 2.95) / 0.35, h, 1.0)];
+        if let Some(t0) = self.c3.reposo.2 {
+            let an = ARMA_ANIM[self.c3.reposo.1 as usize % 3]; let n = an[0] as usize;
+            let k = ((self.t - t0) * 12.0) as usize;
+            if n > 1 && k < n {
+                let (cols, filas) = (an[1] as usize, an[2] as usize); let (cx, cy) = ((k % cols) as f32, (k / cols) as f32);
+                let uv = [cx / cols as f32, cy / filas as f32, (cx + 1.0) / cols as f32, (cy + 1.0) / filas as f32];
+                return vec![dibujar(self.tx3[3 + self.c3.reposo.1 as usize % 3], [an[3], an[4], an[5], an[6]], uv)];
             }
         }
+        vec![dibujar(self.tx3[2], [0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 1.0, 1.0])]
     }
     /// (para las pruebas: empezar ya un gesto de reposo con la pistola)
     pub fn probar_reposo(&mut self, cual: u8) { self.c3.reposo = (self.t, cual, Some(self.t)); self.sonido.tocar(if cual == 0 { "giro_arma" } else { "inspeccion" }, 0.8, 1.0); }
@@ -666,7 +723,7 @@ impl Juego {
     /// la luz del lugar: el vacío oscuro (con el azul del domo) o la sala (según sus luces)
     pub(super) fn c3_luz(&self) -> Luz {
         let adentro = self.x > PUERTA_X + 0.1 && self.fase == Fase::Otro;
-        let techo = if adentro { self.c3_vista().techo } else { 0.0 };
+        let techo = if adentro { let t = self.c3_vista().techo; t.iter().sum::<f32>() / t.len() as f32 } else { 0.0 };
         let d = self.c3.domo;
         let amb = |c: [f32; 3], k: f32| lin3(c).map(|x| x * k);
         // (afuera, el azul del domo; con las luces de la sala prendidas, blanco parejo de tubos)
@@ -677,11 +734,21 @@ impl Juego {
     }
 }
 
-fn t_sin(x: f32) -> f32 { x.sin() }
-/// las luces del techo: parpadean (prendida, apagada, a medias…) y quedan prendidas
-fn luces_techo(e: f32) -> f32 {
+/// una tira de luz del techo: parpadea (cada una a su manera) y queda prendida
+fn luces_techo(e: f32, k: usize) -> f32 {
     if e < 0.0 { return 0.0; }
-    const P: [(f32, f32); 11] = [(0.08, 1.0), (0.22, 0.0), (0.27, 0.6), (0.62, 0.0), (0.7, 1.0), (0.78, 0.0), (1.0, 0.5), (1.22, 0.0), (1.3, 1.0), (1.38, 0.3), (1.6, 0.0)];
-    for (hasta, l) in P { if e < hasta { return l; } }
-    tramo(e, 1.6, 2.1)
+    const P: [[(f32, f32); 6]; 3] = [[(0.06, 1.0), (0.2, 0.0), (0.26, 0.7), (0.55, 0.0), (0.62, 1.0), (0.7, 0.2)],
+                                    [(0.1, 0.5), (0.18, 0.0), (0.4, 1.0), (0.48, 0.0), (0.56, 0.4), (0.8, 0.0)],
+                                    [(0.05, 1.0), (0.3, 0.0), (0.36, 1.0), (0.42, 0.0), (0.7, 0.6), (0.78, 0.0)]];
+    for (hasta, l) in P[k % 3] { if e < hasta { return l; } }
+    tramo(e, 0.8, 1.15)
+}
+/// qué cuadro de Tom en la toma de abajo (e: desde el corte): quieto mirando adelante; levanta la mano y se rasca;
+/// baja la mano girando la cabeza, mira a la izquierda, a la derecha, vuelve al frente y, cuando se prende el domo,
+/// mira para arriba
+fn tom_cuadro(e: f32) -> usize {
+    // (la hoja: 0 quieto, 1 levanta la mano, 2 y 3 se rasca, 4 mira a la izquierda, 5 de espaldas mirando adelante,
+    // 6 mira a la derecha, 7 mira para arriba)
+    if e < 1.0 { 0 } else if e < 1.3 { 1 } else if e < 3.3 { if ((e - 1.3) / 0.27) as i32 % 2 == 0 { 2 } else { 3 } }
+    else if e < 3.7 { 5 } else if e < 4.9 { 4 } else if e < 6.2 { 6 } else if e < C_PASA - C_CORTE { 5 } else { 7 }
 }
