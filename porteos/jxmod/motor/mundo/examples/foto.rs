@@ -84,7 +84,20 @@ fn main() {
     }
     // CAP3=1: el capítulo 3 entero, a 30 cuadros por segundo con su sonido (en <carpeta>/cap3/): el portal, el camino,
     // el cruce (el fuego, las cenizas, Tom y Dippy, el domo de neuronas), la puerta, la sala, la pistola y la barra
-    if std::env::var("CAP3").is_ok() {
+    // CAMINAR=1: una caminata en el domo y afuera, a 30 cuadros por segundo, para ver la cámara viva (en <carpeta>/caminar/)
+    if std::env::var("CAMINAR").is_ok() {
+        std::fs::create_dir_all(format!("{out}/caminar")).unwrap(); j.saltar_a_libre(); j.cap2 = 4; pcm.borrow_mut().clear();
+        j.x = 0.0; j.y = 3.0; j.yaw = 0.0; j.pitch = 0.0; for _ in 0..20 { cuadro(&mut m, &mut j); }
+        let mut k = 0usize; let mut uno = |m: &mut Motor, j: &mut Juego, k: &mut usize| { cuadro(m, j); guardar(m, &format!("caminar/{:04}", *k)); *k += 1; };
+        // adelante, girando despacio; después corre; después para y mira alrededor
+        j.teclas = [0.0, 1.0]; for i in 0..180 { j.giro = [if i < 90 { 10.0 } else { -14.0 }, 0.0]; uno(&mut m, &mut j, &mut k); }
+        j.giro = [0.0; 2]; for _ in 0..120 { uno(&mut m, &mut j, &mut k); }
+        j.teclas = [0.0, 0.0]; for _ in 0..60 { uno(&mut m, &mut j, &mut k); }
+        j.teclas = [1.0, 1.0]; for i in 0..120 { j.giro = [8.0 * (i as f32 * 0.05).sin(), 0.0]; uno(&mut m, &mut j, &mut k); }
+        j.teclas = [0.0; 2]; j.giro = [0.0; 2]; for _ in 0..40 { uno(&mut m, &mut j, &mut k); }
+        wav("caminar"); return;
+    }
+        if std::env::var("CAP3").is_ok() {
         use mundo::otro::{ARMA, PUERTA_X};
         std::fs::create_dir_all(format!("{out}/cap3")).unwrap(); j.saltar_a_libre(); j.cap2 = 4;
         let k = hf / 720.0; let mut n = 0usize; let mut i = 0usize;

@@ -247,6 +247,8 @@ pub struct Juego {
     dippy_vel: crate::decor::Pose, dippy_obj: crate::decor::Pose,
     /// la puerta negra del fondo: cuándo empezó a apagarse la imagen y cuándo a volver (ya en el domo)
     apagando: Option<f32>, volviendo: Option<f32>,
+    /// el golpe de cámara (cámara viva): cuándo empezó, su fuerza y su frecuencia (susto, caída, portazo, impacto)
+    golpe_t: f32, golpe_fuerza: f32, golpe_hz: f32,
     /// el sonido (la mezcla: app.rs la saca por OpenSL ES) y los ajustes (si cambiaron, app.rs los guarda)
     pub sonido: Sonido, pub ajustes: Ajustes, pub ajustes_sucios: bool,
     /// el menú: qué pantalla (0 la principal, 1 los ajustes), el botón apretado (y cuándo) y el fundido al empezar
@@ -506,7 +508,7 @@ impl Juego {
             alto_ojo: 1.7, interior, campo, med: Medidor::default(), placa: String::new(), pant: (1280.0, 720.0), fase: Fase::Menu, fase_t: 0.0, brillo: 1.0,
             linea: 0, linea_t: 0.0, linea_toda: false, linea_dicha: false, ancla: (0.0, 0.0, 0.0), dippy: [0.0; 3], dippy_yaw: 0.0, dippy_incl: 0.0, cara: (Cara::Abierta, 0.0),
             sonido: Sonido::default(), ajustes: Ajustes::default(), ajustes_sucios: false, menu: 0, apretado: None, empezando: None, salir: false,
-            dippy_pose: Default::default(), dippy_va: false, saludo: -10.0, dippy_vel: Default::default(), dippy_obj: Default::default(), apagando: None, volviendo: None,
+            dippy_pose: Default::default(), dippy_va: false, saludo: -10.0, dippy_vel: Default::default(), dippy_obj: Default::default(), apagando: None, volviendo: None, golpe_t: -10.0, golpe_fuerza: 0.0, golpe_hz: 7.0,
             cap2: 0, insp: None, c2: (0, 0.0, false, false), eleccion: None, tx2, c3: cap3::Cap3::nuevo(), otro, tx3, tx3_asp };
         j.menu_paso(0.0);
         (j, Escena { c: cab, datos: a.datos })
@@ -653,8 +655,8 @@ impl Juego {
             if matches!(GUION[l].0, Quien::Dippy | Quien::Nadie) { self.sonido.hablar_robot(self.texto_linea(), self.ajustes.idioma); } else { self.sonido.callar(); }
         }
         let cruza = |a: f32| lt - dt < a && lt >= a;
-        if l == 4 && cruza(0.05) { self.sonido.tocar("susto", 1.0, 1.0); }
-        if l == 4 && cruza(0.62) { self.sonido.tocar("caida", 1.0, 1.0); }
+        if l == 4 && cruza(0.05) { self.sonido.tocar("susto", 1.0, 1.0); self.sacudir(1.15, 7.5); }
+        if l == 4 && cruza(0.62) { self.sonido.tocar("caida", 1.0, 1.0); self.sacudir(0.8, 6.0); }
         if l == 3 && cruza(0.1) { self.sonido.tocar("dippy_risa", 0.7, 1.0); }
         if (l == 5 || l == 2) && cruza(if l == 2 { 0.9 } else { 0.2 }) { self.sonido.tocar("dippy_bips", 0.6, 1.0); }
         if l == 14 && cruza(0.4) { self.sonido.tocar("pararse_pasto", 0.9, 1.0); }
@@ -985,6 +987,26 @@ impl Juego {
         self.x = x; self.y = y;
     }
 
+    /// disparar un golpe de cámara (cámara viva): fuerza ~0.3 un pasito, ~1 un susto fuerte; hz la aspereza del temblor
+    pub fn sacudir(&mut self, fuerza: f32, hz: f32) { self.golpe_t = self.t; self.golpe_fuerza = fuerza; self.golpe_hz = hz; }
+
+    /// el movimiento de cámara viva de este cuadro: el corrimiento del ojo y los grados de más de yaw, pitch y roll.
+    /// Mezcla la cámara en mano (según la fase) con el golpe que esté activo
+    fn camara_mov(&self) -> (V3, f32, f32, f32) {
+        // cuánta cámara en mano según el momento: nada en el menú y con la imagen apagada; poca al mirar algo de cerca o
+        // en diálogo; en el cruce ya tiene la suya; normal el resto
+        let nivel = if self.fase == Fase::Menu || self.apagando.is_some() { 0.0 }
+            else if self.fase == Fase::Cruce { 0.0 }
+            else if self.insp.is_some() { 0.22 }
+            else if self.fase == Fase::Cine { 0.42 }
+            else if self.fase == Fase::Charla || self.cap2 == 3 { 0.5 }
+            else { 1.0 };
+        let (mut dp, mut dyaw, mut dpitch, mut droll) = crate::camara::viva(self.t, nivel, self.vel, self.paso);
+        let (gy, gp, gr, gz) = crate::camara::golpe(self.t - self.golpe_t, self.golpe_fuerza, self.golpe_hz);
+        dyaw += gy; dpitch += gp; droll += gr; dp[1] += gz;
+        (dp, dyaw, dpitch, droll)
+    }
+
     pub fn ojo(&self) -> V3 {
         if self.fase == Fase::Cruce { let c = self.c3.cam; return w(c[0], c[1], c[2]); }
         let libre = matches!(self.fase, Fase::Afuera | Fase::Pulmones | Fase::Libre | Fase::Otro);
@@ -993,10 +1015,11 @@ impl Juego {
 
     /// el cuadro para `Motor::poner_cuadro`
     pub fn cuadro(&self, ancho: f32, alto: f32) -> Cuadro {
-        let ojo = self.ojo(); let (sy, cy) = self.yaw.to_radians().sin_cos(); let (sp, cp) = self.pitch.to_radians().sin_cos();
+        let (dojo, dyaw, dpitch, droll) = self.camara_mov();
+        let ojo = add(self.ojo(), dojo); let (sy, cy) = (self.yaw + dyaw).to_radians().sin_cos(); let (sp, cp) = (self.pitch + dpitch).to_radians().sin_cos();
         let fr = [cp * cy, sp, -cp * sy];
         // (ladeada: «arriba» gira hacia la derecha de la cámara)
-        let der = norm(cruz(fr, [0.0, 1.0, 0.0])); let arr = cruz(der, fr); let (sr, cr) = (self.roll + self.c3_sacudon()).to_radians().sin_cos();
+        let der = norm(cruz(fr, [0.0, 1.0, 0.0])); let arr = cruz(der, fr); let (sr, cr) = (self.roll + droll).to_radians().sin_cos();
         let vista = mat::mirar(ojo, add(ojo, fr), add(esc(arr, cr), esc(der, sr)));
         let t = 1.0 / (self.fov.to_radians() / 2.0).tan(); let asp = ancho / alto.max(1.0);
         // (el plano cercano lejos del ojo para que la profundidad de 16 bits alcance hasta el borde del mundo; en la cama, cerca)

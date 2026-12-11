@@ -2,6 +2,7 @@
 //! viejos (Moto G de primera generación). Lo reutilizable para otros juegos: `malla` (mallas al formato del motor),
 //! `hud` (texto y formas del HUD) y `examples/foto.rs` (fotos y medición sin celular).
 pub mod audio;
+pub mod camara;
 pub mod campo;
 pub mod decor;
 pub mod hud;

@@ -15,3 +15,12 @@ mundo/activos/tom_rasca.png
 # se arma con mundo/herramientas/capitulo3.py <pistola.png> mundo/activos
 mundo/activos/arma.png
 mundo/activos/arma_icono.png
+# La mano sosteniendo la pistola del capítulo 3 (la pistola es de una imagen que pasó el dueño, origen sin confirmar):
+# fuera del repo público como la pistola suelta; se arma con mundo/herramientas/arma_video.py desde los videos de IA.
+mundo/activos/arma_mano.png
+mundo/activos/arma_giro.png
+mundo/activos/arma_giro.txt
+mundo/activos/arma_mirar.png
+mundo/activos/arma_mirar.txt
+mundo/activos/arma_lados.png
+mundo/activos/arma_lados.txt

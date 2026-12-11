@@ -59,8 +59,6 @@ pub struct Cap3 {
     pub red_t: Option<f32>, pulsos: Vec<(usize, f32, f32)>, soma_t: Vec<f32>,
     /// el cruce: dónde empezó, la cámara (x, y, alto, yaw, pitch) y Tom (x, y, alto)
     inicio: (f32, f32, f32), pub cam: [f32; 5], pub tom: [f32; 3], sono: u32,
-    /// el sacudón de la cámara (cuándo)
-    golpe: f32,
 }
 
 impl Cap3 {
@@ -79,7 +77,7 @@ impl Cap3 {
         let baldosas = otro::baldosas(); let n = baldosas.len();
         Cap3 { portal: None, celdas, baldosas, luz_bal: vec![0.0; n], prendidas: 0, camino: None, tri: None, domo: 0.0, puerta_t: None, cerrada_t: None, luces_t: None,
             arma: None, en_mano: 0, cambio: None, barra: None, reposo: (0.0, 0, None), parts: vec![], azar: 0x9E37_79B9, quema: vec![0; QC * QF], quema_t: 0.0,
-            red_t: None, pulsos: vec![], soma_t: vec![-10.0; 64], inicio: (0.0, 0.0, 0.0), cam: [0.0; 5], tom: [0.0; 3], sono: 0, golpe: -10.0 }
+            red_t: None, pulsos: vec![], soma_t: vec![-10.0; 64], inicio: (0.0, 0.0, 0.0), cam: [0.0; 5], tom: [0.0; 3], sono: 0 }
     }
     fn f(&mut self) -> f32 { self.azar ^= self.azar << 13; self.azar ^= self.azar >> 17; self.azar ^= self.azar << 5; (self.azar % 1_000_000) as f32 / 1_000_000.0 }
 }
@@ -355,8 +353,8 @@ impl Juego {
         let d = ((self.x - otro::ARMA.0).powi(2) + (self.y - otro::ARMA.1).powi(2)).sqrt();
         self.sonido.lazo("aura_lazo", if c.arma.is_none() && adentro { (0.6 / (1.0 + d * 0.5)).min(0.5) } else { 0.0 });
         if adentro && c.cerrada_t.is_none() && c.puerta_t.is_some() && self.x > PUERTA_X + 1.3 {
-            self.c3.cerrada_t = Some(self.t); self.c3.luces_t = Some(self.t + 1.3); self.c3.golpe = self.t;
-            self.sonido.tocar("puerta_golpe", 1.0, 1.0);
+            self.c3.cerrada_t = Some(self.t); self.c3.luces_t = Some(self.t + 1.3);
+            self.sonido.tocar("puerta_golpe", 1.0, 1.0); self.sacudir(1.0, 9.0);
             if let Some((t0, None, q)) = self.objetivo { self.objetivo = Some((t0, Some(self.t), q)); self.sonido.tocar("obj_hecho", 0.9, 1.0); }
         }
         if let Some(t0) = self.c3.luces_t { if self.t > t0 && self.c3.sono & (1 << 8) == 0 { self.c3.sono |= 1 << 8; self.sonido.tocar("luces_parpadeo", 0.9, 1.0); } }
@@ -722,7 +720,6 @@ impl Juego {
     /// (para las pruebas: empezar ya un gesto de reposo con la pistola)
     pub fn probar_reposo(&mut self, cual: u8) { self.c3.reposo = (self.t, cual, Some(self.t)); self.sonido.tocar(if cual == 0 { "giro_arma" } else { "inspeccion" }, 0.8, 1.0); }
     /// el sacudón de la cámara (el portazo)
-    pub(super) fn c3_sacudon(&self) -> f32 { let e = self.t - self.c3.golpe; if (0.0..0.5).contains(&e) { (1.0 - e / 0.5).powi(2) * (e * 60.0).sin() * 1.6 } else { 0.0 } }
     /// la luz del lugar: el vacío oscuro (con el azul del domo) o la sala (según sus luces)
     pub(super) fn c3_luz(&self) -> Luz {
         let adentro = self.x > PUERTA_X + 0.1 && self.fase == Fase::Otro;
