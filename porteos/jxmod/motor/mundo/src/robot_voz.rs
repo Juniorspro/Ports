@@ -181,6 +181,8 @@ fn anchos(s: char) -> [f32; 3] {
 }
 
 /// lee `texto` en `idi` con la voz del robot: muestras μ-law a 22050 Hz (128 = silencio)
+/// cuánto suena el ruido de las consonantes (s, f, j, t…) frente a la voz: bajo, como en el habla real (~-12 dB)
+const RUIDO: f32 = 0.55;
 pub fn leer(texto: &str, idi: Idioma) -> Vec<u8> {
     let f = a_fonemas(texto, idi);
     // la pista de parámetros, un cuadro cada 5 ms: formantes, voz, ruido, centro del ruido, tono, anchos, cierre
@@ -222,8 +224,11 @@ pub fn leer(texto: &str, idi: Idioma) -> Vec<u8> {
     let n = pista.len(); let mut liso = pista.clone();
     for i in 0..n {
         let (a, b) = (i.saturating_sub(3), (i + 3).min(n - 1)); let m = (b - a + 1) as f32;
-        let (mut f3, mut vz, mut tono, mut bw) = ([0.0f32; 3], 0.0, 0.0, [0.0f32; 3]);
+        let (mut f3, mut vz, mut tono, mut bw, mut rz) = ([0.0f32; 3], 0.0, 0.0, [0.0f32; 3], 0.0f32);
         for p in &pista[a..=b] { for k in 0..3 { f3[k] += p.f[k] / m; bw[k] += p.bw[k] / m; } vz += p.vz / m; tono += p.tono / m; }
+        // (el ruido se abre y se cierra en ~10 ms: sin el chasquido de golpe que sonaba a soplido blanco)
+        for p in &pista[i.saturating_sub(1)..=(i + 1).min(n - 1)] { rz += p.rz / 3.0; }
+        liso[i].rz = rz.min(pista[i].rz.max(rz * 0.6));
         liso[i].f = f3; liso[i].vz = if pista[i].vz == 0.0 && pista[i].rz == 0.0 { vz * 0.3 } else { vz }; liso[i].tono = tono; liso[i].bw = bw;
     }
     // la síntesis: el pulso de la garganta (Rosenberg: sube suave y cierra de golpe) → cuatro formantes; durante una
@@ -231,10 +236,10 @@ pub fn leer(texto: &str, idi: Idioma) -> Vec<u8> {
     let glotis = |ph: f32| if ph < 0.4 { 0.5 * (1.0 - (std::f32::consts::PI * ph / 0.4).cos()) } else if ph < 0.56 { (std::f32::consts::PI * (ph - 0.4) / 0.32).cos() } else { 0.0 };
     let (mut fase, mut g_ant, mut azar) = (0.0f32, 0.0f32, 0x1234_5678u32);
     let mut r = [Reso::default(); 4]; r[3].poner(3500.0, 250.0); let mut rc = Reso::default(); rc.poner(200.0, 80.0);
-    let mut rn = Reso::default(); let mut sal = Vec::with_capacity(n * CUADRO); let mut pico = 1e-4f32;
+    let mut rn = Reso::default(); let mut sal = Vec::with_capacity(n * CUADRO);
     for q in liso.iter() {
         for k in 0..3 { r[k].poner(q.f[k] * 1.06, q.bw[k]); }
-        if q.fr > 0.0 { rn.poner(q.fr.min(HZ as f32 * 0.45), (q.fr * 0.4).max(600.0)); }
+        if q.fr > 0.0 { rn.poner(q.fr.min(4800.0), (q.fr * 0.22).max(350.0)); }
         for _ in 0..CUADRO {
             fase += q.tono / HZ as f32; if fase >= 1.0 { fase -= 1.0; }
             let g = glotis(fase); let e = (g - g_ant) * 6.0; g_ant = g;
@@ -243,11 +248,14 @@ pub fn leer(texto: &str, idi: Idioma) -> Vec<u8> {
                 if q.cierre { x = rc.paso(e * q.vz) * 0.5; }
                 else { let a = r[0].paso(e * q.vz); let b = r[1].paso(a); let c = r[2].paso(b); x = c + r[3].paso(c) * 0.3; }
             }
-            if q.rz > 0.0 { azar ^= azar << 13; azar ^= azar >> 17; azar ^= azar << 5; x += rn.paso(((azar as f32 / u32::MAX as f32) - 0.5) * q.rz) * 2.5; }
-            pico = pico.max(x.abs()); sal.push(x);
+            if q.rz > 0.0 { azar ^= azar << 13; azar ^= azar >> 17; azar ^= azar << 5; x += rn.paso(((azar as f32 / u32::MAX as f32) - 0.5) * q.rz) * RUIDO; }
+            sal.push(x);
         }
     }
     // (un toque de robot: un anillo leve a 50 Hz; el volumen parejo y a μ-law)
+    let a = (-2.0 * std::f32::consts::PI * 4500.0 / HZ as f32).exp(); let mut lp = 0.0f32;
+    let sal: Vec<f32> = sal.into_iter().map(|x| { lp = x * (1.0 - a) + lp * a; lp }).collect();
+    let pico = sal.iter().fold(1e-4f32, |m, x| m.max(x.abs()));
     let k = 0.9 / pico; let mut out = Vec::with_capacity(sal.len());
     for (i, x) in sal.into_iter().enumerate() {
         let anillo = 0.85 + 0.15 * (2.0 * std::f32::consts::PI * 50.0 * i as f32 / HZ as f32).sin();

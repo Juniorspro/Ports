@@ -141,8 +141,9 @@ const CABEZA: V3 = [0.6, 0.72, 0.98];
 const CABEZA_R: f32 = 0.15;
 const PANTALLA: (f32, f32) = (0.27, 0.2);
 /// lo que devuelve robot_piezas: el cuerpo (plástico, panel, gris, brillo), la cabeza (plástico, gris, brillo), la cara y,
-/// flotando, los dos brazos aparte (plástico y gris, alrededor del hombro: para moverlos) con dónde está cada hombro
-type Piezas = ([Constructor; 4], [Constructor; 3], Constructor, [[Constructor; 2]; 2], [V3; 2]);
+/// flotando, los dos brazos aparte (el brazo en plástico y gris alrededor del hombro, y el antebrazo con la mano
+/// alrededor del codo: para moverlos) con dónde está cada hombro y cada codo (respecto del hombro)
+type Piezas = ([Constructor; 4], [Constructor; 3], Constructor, [[Constructor; 3]; 2], [(V3, V3); 2]);
 fn robot_piezas(flotando: bool) -> Piezas {
     let (mut blanco, mut cuerpo, mut gris, mut brillo) = (Constructor::nuevo(), Constructor::nuevo(), Constructor::nuevo(), Constructor::nuevo());
     let (mut cab_b, mut cab_g, mut cab_l, mut cara) = (Constructor::nuevo(), Constructor::nuevo(), Constructor::nuevo(), Constructor::nuevo());
@@ -174,17 +175,23 @@ fn robot_piezas(flotando: bool) -> Piezas {
     luz.elipsoide(add(base, crate::malla::esc(eje_b, -0.05)), [0.02, 0.1, 0.1], &cr, 12, 8);
     // los brazos: el hombro, el brazo, el codo, el antebrazo y una mano redonda (como un guante). Flotando van aparte,
     // armados alrededor del hombro (para los gestos); echado, pegados al cuerpo
-    let mut brazos = [[Constructor::nuevo(), Constructor::nuevo()], [Constructor::nuevo(), Constructor::nuevo()]]; let mut hombros = [[0.0f32; 3]; 2];
+    let mut brazos = [[Constructor::nuevo(), Constructor::nuevo(), Constructor::nuevo()], [Constructor::nuevo(), Constructor::nuevo(), Constructor::nuevo()]];
+    let mut hombros = [([0.0f32; 3], [0.0f32; 3]); 2];
     for (i, sd) in [-1.0f32, 1.0].into_iter().enumerate() {
         let (h, co, ma) = if flotando { ([0.0, 0.16, 0.36 * sd], [0.05, -0.16, 0.48 * sd], [0.13, -0.47, 0.45 * sd]) } else { ([0.2, 0.44, 0.36 * sd], [0.5, 0.14, 0.48 * sd], [0.86, 0.1, 0.44 * sd]) };
-        let o = if flotando { hombros[i] = h; h } else { [0.0; 3] };
+        // (flotando, el antebrazo sale derecho siguiendo al brazo y se dobla en el codo con la pose: así el codo se dobla
+        // sólo para adentro, como uno de verdad, y nunca para atrás)
+        let ma = if flotando { let u = crate::malla::norm([co[0] - h[0], co[1] - h[1], co[2] - h[2]]); add(co, crate::malla::esc(u, 0.32)) } else { ma };
+        let o = if flotando { hombros[i] = (h, [co[0] - h[0], co[1] - h[1], co[2] - h[2]]); h } else { [0.0; 3] };
         let rel = |q: V3| [q[0] - o[0], q[1] - o[1], q[2] - o[2]];
-        let [pb, pg] = &mut brazos[i];
+        let relc = |q: V3| if flotando { [q[0] - co[0], q[1] - co[1], q[2] - co[2]] } else { q };
+        let [pb, pg, pa] = &mut brazos[i];
         let (b, g) = if flotando { (pb, pg) } else { (&mut blanco, &mut gris) };
         g.elipsoide(rel(h), [0.09, 0.09, 0.09], &ID3, 12, 8);
         b.capsula(rel(h), rel(co), 0.075); g.elipsoide(rel(co), [0.068, 0.068, 0.068], &ID3, 10, 8);
-        b.capsula(rel(co), rel(ma), 0.07);
-        b.elipsoide(rel(add(ma, if flotando { [0.01, -0.07, 0.0] } else { [0.07, 0.0, 0.0] })), [0.11, 0.11, 0.1], &ID3, 14, 10);
+        let a = if flotando { pa } else { &mut blanco };
+        a.capsula(relc(co), relc(ma), 0.07);
+        a.elipsoide(relc(add(ma, if flotando { crate::malla::esc(crate::malla::norm([ma[0] - co[0], ma[1] - co[1], ma[2] - co[2]]), 0.07) } else { [0.07, 0.0, 0.0] })), [0.11, 0.11, 0.1], &ID3, 14, 10);
     }
     // la cabeza: caja redondeada, la pantalla en la parte plana del frente, su marco, las orejas con luz y la antena
     let en = |q: V3| add(crate::malla::rot(&hr, q), hc);
@@ -256,28 +263,37 @@ fn robot(a: &mut Armado, f: &mut Vec<ItemDin>, caras: &[i64; 32]) -> Vec<ItemDin
 }
 
 /// Dippy flotando: los grupos en coordenadas locales (el cuerpo y la cabeza aparte, para inclinarla)
-pub struct Dippy { cuerpo: Vec<ItemDin>, cabeza: Vec<ItemDin>, cara: ItemDin, caras: [i64; 32], brazos: [Vec<ItemDin>; 2], hombros: [V3; 2] }
+pub struct Dippy { cuerpo: Vec<ItemDin>, cabeza: Vec<ItemDin>, cara: ItemDin, caras: [i64; 32], brazos: [Vec<ItemDin>; 2], antebrazos: [ItemDin; 2], hombros: [(V3, V3); 2] }
 fn dippy(a: &mut Armado, caras: [i64; 32]) -> Dippy {
     let (g, c, cara, br, hombros) = robot_piezas(true);
-    let mut cuerpo = vec![]; let mut cabeza = vec![]; let mut brazos = [vec![], vec![]];
+    let mut cuerpo = vec![]; let mut cabeza = vec![]; let mut brazos = [vec![], vec![]]; let mut ante = vec![];
     for (k, tex) in g.iter().zip(TEX_GRUPO) { if k.i.is_empty() { continue; } let (m, mt) = a.pieza(k, tex, acab_de(tex)); cuerpo.push(a.item(m, mt, mat::id())); }
     for (k, tex) in c.iter().zip(TEX_CABEZA) { if k.i.is_empty() { continue; } let (m, mt) = a.pieza(k, tex, acab_de(tex)); cabeza.push(a.item(m, mt, mat::id())); }
-    for (i, par) in br.iter().enumerate() { for (k, tex) in par.iter().zip(["plastico", "gris"]) { let (m, mt) = a.pieza(k, tex, Acab::default()); brazos[i].push(a.item(m, mt, mat::id())); } }
-    let m = a.malla(&cara);
-    Dippy { cuerpo, cabeza, cara: a.item(m, caras[0], mat::id()), caras, brazos, hombros }
+    for (i, par) in br.iter().enumerate() {
+        for (k, tex) in par[..2].iter().zip(["plastico", "gris"]) { let (m, mt) = a.pieza(k, tex, Acab::default()); brazos[i].push(a.item(m, mt, mat::id())); }
+        let (m, mt) = a.pieza(&par[2], "plastico", Acab::default()); ante.push(a.item(m, mt, mat::id()));
+    }
+    let m = a.malla(&cara); let antebrazos = [ante[0].clone(), ante[1].clone()];
+    Dippy { cuerpo, cabeza, cara: a.item(m, caras[0], mat::id()), caras, brazos, antebrazos, hombros }
 }
 /// la pose de Dippy en cada cuadro: los brazos (cuánto adelante y cuánto al costado, grados; [izquierdo, derecho]), el
-/// cuerpo inclinado adelante/atrás y de costado, la cabeza girada, ladeada y mirando abajo (+) o arriba (−) (grados)
+/// cuerpo inclinado adelante/atrás y de costado, la cabeza girada, ladeada y mirando abajo (+) o arriba (−) (grados);
+/// estira: el estirón (+) o el aplastón (−) del cuerpo, con el volumen parejo; sube: cuánto sube o baja (m); codos:
+/// cuánto se dobla cada codo (0 derecho; sólo para adentro, hasta ~150°); giros: cuánto gira el brazo sobre su largo
+/// (la rotación del hombro: con 90° y el brazo al costado, el antebrazo se dobla para arriba, como al saludar)
 #[derive(Clone, Copy, Default, Debug)]
-pub struct Pose { pub brazos: [[f32; 2]; 2], pub cuerpo: [f32; 2], pub cabeza: [f32; 3] }
+pub struct Pose { pub brazos: [[f32; 2]; 2], pub cuerpo: [f32; 2], pub cabeza: [f32; 3], pub estira: f32, pub sube: f32, pub codos: [f32; 2], pub giros: [f32; 2] }
 impl Dippy {
     /// pos: el centro del cuerpo (motor); yaw: hacia dónde mira (grados); cuadro: el cuadro del atlas de caras
     /// (Cara::cuadro); p: la pose (los brazos, el cuerpo y la cabeza)
     pub fn items(&self, pos: V3, yaw: f32, cuadro: usize, p: &Pose, out: &mut Vec<ItemDin>) {
         let e = ROBOT_ESC; let r = mulr(&mulr(&rot_y(yaw), &rot_z(-p.cuerpo[0])), &crate::malla::rot_x(p.cuerpo[1]));
-        let mm = matriz(&r, [e; 3], pos);
-        let cuello = add(pos, crate::malla::rot(&r, [0.0, 0.4 * e, 0.0]));
-        let rc = mulr(&mulr(&mulr(&r, &rot_y(p.cabeza[0])), &crate::malla::rot_x(p.cabeza[1])), &rot_z(-p.cabeza[2])); let mc = matriz(&rc, [e; 3], cuello);
+        // (estirar y aplastar con el volumen parejo: alto × (1 + s), ancho ÷ √(1 + s); la cabeza la mitad)
+        let sy = (1.0 + p.estira).clamp(0.6, 1.5); let sx = 1.0 / sy.sqrt(); let (hy, hx) = (1.0 + (sy - 1.0) * 0.5, 1.0 / (1.0 + (sy - 1.0) * 0.5).sqrt());
+        let pos = [pos[0], pos[1] + p.sube, pos[2]];
+        let mm = matriz(&r, [e * sx, e * sy, e * sx], pos);
+        let cuello = add(pos, crate::malla::rot(&r, [0.0, 0.4 * e * sy, 0.0]));
+        let rc = mulr(&mulr(&mulr(&r, &rot_y(p.cabeza[0])), &crate::malla::rot_x(p.cabeza[1])), &rot_z(-p.cabeza[2])); let mc = matriz(&rc, [e * hx, e * hy, e * hx], cuello);
         let esf = [pos[0], pos[1], pos[2], 1.2];
         for it in &self.cuerpo { let mut it = it.clone(); it.mm = mm; it.esf = esf; out.push(it); }
         for it in &self.cabeza { let mut it = it.clone(); it.mm = mc; it.esf = esf; out.push(it); }
@@ -285,8 +301,12 @@ impl Dippy {
         for (i, b) in self.brazos.iter().enumerate() {
             let sd = if i == 0 { 1.0 } else { -1.0 };
             let ra = mulr(&r, &mulr(&rot_z(p.brazos[i][0]), &crate::malla::rot_x(sd * p.brazos[i][1])));
-            let piv = add(pos, crate::malla::rot(&r, crate::malla::esc(self.hombros[i], e)));
+            let (h, co) = self.hombros[i]; let piv = add(pos, crate::malla::rot(&r, [h[0] * e * sx, h[1] * e * sy, h[2] * e * sx]));
             for it in b { let mut it = it.clone(); it.mm = matriz(&ra, [e; 3], piv); it.esf = esf; out.push(it); }
+            // (el antebrazo: gira en el codo alrededor del eje de costado del brazo, hacia adelante del brazo)
+            let codo = add(piv, crate::malla::rot(&ra, crate::malla::esc(co, e)));
+            let rf = mulr(&ra, &mulr(&rot_y(sd * p.giros[i].clamp(-70.0, 95.0)), &rot_z(p.codos[i].clamp(0.0, 150.0))));
+            let mut it = self.antebrazos[i].clone(); it.mm = matriz(&rf, [e; 3], codo); it.esf = esf; out.push(it);
         }
         let mut c = self.cara.clone(); c.mm = mc; c.esf = esf; c.mat = self.caras[cuadro.min(31)]; out.push(c);
     }

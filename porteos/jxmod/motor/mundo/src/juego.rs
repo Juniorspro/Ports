@@ -47,14 +47,18 @@ const FILAS: usize = 22;
 const PASTO_Q: f32 = 40.0;
 const PASTO_M: f32 = 5.0;
 
+#[path = "cap3.rs"] mod cap3;
+
 macro_rules! activo { ($n:literal) => { ($n, include_bytes!(concat!("../activos/", $n, ".png")) as &[u8]) } }
-static ACTIVOS: [(&str, &[u8]); 52] = [
+static ACTIVOS: [(&str, &[u8]); 67] = [
     activo!("piso"), activo!("vidrio_adentro"), activo!("vidrio_afuera"), activo!("costilla"), activo!("pasto"), activo!("sombra_cama"), activo!("hud"),
     activo!("acolchado"), activo!("almohada"), activo!("colchon"), activo!("base_cama"), activo!("alfombra"), activo!("plastico"), activo!("gris"),
     activo!("robot_cuerpo"), activo!("robot_cara"), activo!("brillo"), activo!("orbe"), activo!("sombra_redonda"), activo!("tele_fondo"), activo!("tele_cartel"), activo!("cabecera"), activo!("manta"),
     activo!("hojas"), activo!("corteza"), activo!("mata"), activo!("arbol_a_lejos"), activo!("arbol_b_lejos"), activo!("arbusto_lejos"), activo!("burbuja"),
     activo!("mano_0"), activo!("mano_1"), activo!("mano_2"), activo!("mano_3"), activo!("mano_4"), activo!("mano_5"), activo!("mano_6"), activo!("letras"),
     activo!("cielo_domo"), activo!("negro"), activo!("tom_cama"), activo!("pulmones_0"), activo!("pulmones_1"), activo!("titulo"), activo!("manos_ojos"), activo!("mano_cuadro"), activo!("selfie_px"), activo!("cuadro_frente"), activo!("cuadro_dorso"), activo!("nota"), activo!("mano_icono"), activo!("destello"),
+    activo!("neuronas"), activo!("particulas"), activo!("metal"), activo!("piso_portal"), activo!("pared_sala"), activo!("luz_techo"), activo!("triangulo"),
+    activo!("arma"), activo!("arma_icono"), activo!("empujar"), activo!("tom_rasca"), activo!("arma_mano"), activo!("arma_izq"), activo!("arma_der"), activo!("arma_dedo"),
 ];
 /// las plantas procedurales (herramientas/deco.py) y la medida de sus imágenes de lejos
 static MALLAS: [(&str, &[u8]); 5] = [
@@ -186,7 +190,7 @@ fn celda(c: &mut Constructor, u0: f32, u1: f32, s0: f32, s1: f32, prof: u32) {
 /// en qué parte de la historia está: el menú, la cinemática de despertarse, «Ir afuera», el botón de respirar, la
 /// charla con Dippy y el juego libre («Encuéntrate», Dippy te sigue)
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub enum Fase { Menu, Cine, Afuera, Pulmones, Charla, Libre }
+pub enum Fase { Menu, Cine, Afuera, Pulmones, Charla, Libre, Cruce, Otro }
 
 /// los ajustes (se guardan en el celular: app.rs)
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -238,6 +242,8 @@ pub struct Juego {
     dippy: [f32; 3], dippy_yaw: f32, dippy_incl: f32, cara: (Cara, f32),
     /// la pose de Dippy (brazos, cuerpo y cabeza: se acerca suave a la de cada momento) y si te está siguiendo
     dippy_pose: crate::decor::Pose, dippy_va: bool, saludo: f32,
+    /// los resortes de Dippy: la velocidad de cada parte de la pose y la pose a la que iba (para la anticipación)
+    dippy_vel: crate::decor::Pose, dippy_obj: crate::decor::Pose,
     /// la puerta negra del fondo: cuándo empezó a apagarse la imagen y cuándo a volver (ya en el domo)
     apagando: Option<f32>, volviendo: Option<f32>,
     /// el sonido (la mezcla: app.rs la saca por OpenSL ES) y los ajustes (si cambiaron, app.rs los guarda)
@@ -252,6 +258,9 @@ pub struct Juego {
     pub cap2: u8, insp: Option<Insp>, c2: (usize, f32, bool, bool), eleccion: Option<u8>,
     /// sus texturas: la mano con el cuadro, la selfie, el frente y el dorso del cuadro, la nota y el ícono de agarrar
     tx2: [i64; 6],
+    /// el capítulo 3 (cap3.rs) y el otro lado (otro.rs); sus texturas (empujar, el ícono de la pistola, la pistola en la
+    /// mano, de costado a la izquierda y a la derecha, la mano con el dedo, la pistola sola) y lo ancho de cada mano
+    c3: cap3::Cap3, otro: crate::otro::Otro, tx3: [i64; 7], tx3_asp: [f32; 4],
 }
 
 /// quién habla en la charla
@@ -296,6 +305,7 @@ const TOMA_S: f32 = 7.5;
 pub const CINE_FIN: f32 = 18.8;
 const CINE_1: f32 = 8.0;
 fn suave(u: f32) -> f32 { let u = u.clamp(0.0, 1.0); u * u * (3.0 - 2.0 * u) }
+pub fn suave_pub(u: f32) -> f32 { suave(u) }
 fn tramo(t: f32, a: f32, b: f32) -> f32 { suave((t - a) / (b - a)) }
 /// la cámara: x, y, alto, yaw, pitch, roll
 fn cine_camara(t: f32) -> (f32, f32, f32, f32, f32, f32) {
@@ -359,13 +369,18 @@ impl Juego {
             let (tw, th, px) = crate::png_rgba(b);
             while a.datos.len() % 4 != 0 { a.datos.push(0); }
             let o = a.datos.len(); a.datos.extend_from_slice(&px);
-            sig += 1; let id = if *n == "hud" { TEX_HUD } else if *n == "letras" { TEX_LETRAS } else { sig };
-            a.texs.push(Tex { id, n: n.to_string(), w: tw, h: th, a: 1, o });
+            sig += 1; let id = if *n == "hud" { TEX_HUD } else if *n == "letras" { TEX_LETRAS } else if *n == "particulas" { cap3::ATLAS } else { sig };
+            // (el atlas de partículas: con el id fijo del motor y "px:" para que los píxeles queden duros)
+            let nombre = if *n == "particulas" { "px:particulas".to_string() } else { n.to_string() };
+            a.texs.push(Tex { id, n: nombre, w: tw, h: th, a: 1, o });
         }
         a.arbusto = Constructor::leer_jxm1(MALLAS[4].1);
         let mano = [0, 1, 2, 3, 4, 5, 6].map(|k| a.tex(&format!("mano_{k}"))); let pulmones = [a.tex("pulmones_0"), a.tex("pulmones_1")];
         let (titulo, manos_ojos) = (a.tex("titulo"), a.tex("manos_ojos"));
         let tx2 = ["mano_cuadro", "selfie_px", "cuadro_frente", "cuadro_dorso", "nota", "mano_icono"].map(|n| a.tex(n));
+        let tx3 = ["empujar", "arma_icono", "arma_mano", "arma_izq", "arma_der", "arma_dedo", "arma"].map(|n| a.tex(n));
+        let asp = |n: &str| a.texs.iter().find(|t| t.n == n).map_or(1.0, |t| t.w as f32 / t.h.max(1) as f32);
+        let tx3_asp = [asp("arma_mano"), asp("arma_izq"), asp("arma_der"), asp("arma_dedo")];
         let mut fijos: Vec<ItemDin> = vec![];
 
         // el suelo: blanco sólo adentro del domo y pasto afuera. Anillos hasta 30 m, un aro cosido a un cuadrado de 80 m y
@@ -408,7 +423,9 @@ impl Juego {
         while v < 60.0 { lx.push(v); v += paso_g; }
         while v <= 160.0 { lx.push(v); v += 20.0; }
         for a in 0..lx.len() - 1 { for b in 0..lx.len() - 1 {
-            let (x0, x1, y0, y1) = (lx[a], lx[a + 1], lx[b], lx[b + 1]);
+            // (al este no pasa del borde del mundo: atrás de la puerta negra está el vacío del otro lado)
+            let (x0, x1, y0, y1) = (lx[a], lx[a + 1].min(crate::campo::RM), lx[b], lx[b + 1]);
+            if x1 <= x0 { continue; }
             if x0 >= -q && x1 <= q && y0 >= -q && y1 <= q { continue; }
             let (u1, v1) = ((x1 - x0) / PASTO_M, (y1 - y0) / PASTO_M);
             pasto.quad([w(x0, y0, 0.0), w(x1, y0, 0.0), w(x1, y1, 0.0), w(x0, y1, 0.0)], [0.0, 1.0, 0.0], [[0.0, 0.0], [u1, 0.0], [u1, v1], [0.0, v1]]);
@@ -476,6 +493,7 @@ impl Juego {
         let interior = crate::decor::armar(&mut a, &mut adentro);
         a.soltar_fijos(&mut adentro);
         let campo = crate::campo::armar(&mut a, &mut fijos, LEJOS, &MALLAS);
+        let otro = crate::otro::armar(&mut a);
         a.soltar_fijos(&mut fijos);
         // (el piso, el pasto y las piedras no tiran sombra: la pasada de sombras no los vuelve a dibujar)
         for it in fijos.iter_mut() { it.fl |= FL_SIN_SOMBRA; }
@@ -487,8 +505,8 @@ impl Juego {
             alto_ojo: 1.7, interior, campo, med: Medidor::default(), placa: String::new(), pant: (1280.0, 720.0), fase: Fase::Menu, fase_t: 0.0, brillo: 1.0,
             linea: 0, linea_t: 0.0, linea_toda: false, linea_dicha: false, ancla: (0.0, 0.0, 0.0), dippy: [0.0; 3], dippy_yaw: 0.0, dippy_incl: 0.0, cara: (Cara::Abierta, 0.0),
             sonido: Sonido::default(), ajustes: Ajustes::default(), ajustes_sucios: false, menu: 0, apretado: None, empezando: None, salir: false,
-            dippy_pose: Default::default(), dippy_va: false, saludo: -10.0, apagando: None, volviendo: None,
-            cap2: 0, insp: None, c2: (0, 0.0, false, false), eleccion: None, tx2 };
+            dippy_pose: Default::default(), dippy_va: false, saludo: -10.0, dippy_vel: Default::default(), dippy_obj: Default::default(), apagando: None, volviendo: None,
+            cap2: 0, insp: None, c2: (0, 0.0, false, false), eleccion: None, tx2, c3: cap3::Cap3::nuevo(), otro, tx3, tx3_asp };
         j.menu_paso(0.0);
         (j, Escena { c: cab, datos: a.datos })
     }
@@ -719,46 +737,84 @@ impl Juego {
         use crate::decor::Pose;
         let t = self.t;
         let mut p = Pose { brazos: [[4.0 * (t * 1.3).sin(), 10.0 + 4.0 * (t * 1.1).sin()], [4.0 * (t * 1.3 + 1.7).sin(), 10.0 + 4.0 * (t * 1.05 + 0.9).sin()]],
-            cuerpo: [3.0 * (t * 0.9).sin() + 12.0 * vuela, 2.5 * (t * 0.7).sin()], cabeza: [5.0 * (t * 0.43).sin(), 0.0, 0.0] };
-        if vuela > 0.0 { p.brazos[0][0] -= 25.0 * vuela; p.brazos[1][0] -= 25.0 * vuela; }
+            cuerpo: [3.0 * (t * 0.9).sin() + 12.0 * vuela, 2.5 * (t * 0.7).sin()], cabeza: [5.0 * (t * 0.43).sin(), 0.0, 0.0], codos: [24.0 + 6.0 * (t * 1.1 + 0.4).sin(), 24.0 + 6.0 * (t * 1.05 + 1.3).sin()], ..Default::default() };
+        if vuela > 0.0 { p.brazos[0][0] -= 25.0 * vuela; p.brazos[1][0] -= 25.0 * vuela; p.codos[0] -= 14.0 * vuela; p.codos[1] -= 14.0 * vuela; }
         // (al alcanzarte, saluda con la mano)
-        if self.fase == Fase::Libre && t - self.saludo < 1.8 { p.brazos[1] = [10.0, 150.0 + 22.0 * (t * 9.0).sin()]; }
+        if self.fase == Fase::Libre && t - self.saludo < 1.8 { p.brazos[1] = [12.0, 92.0]; p.giros[1] = 88.0; p.codos[1] = 78.0 + 30.0 * (t * 9.0).sin(); }
         if self.fase == Fase::Charla {
             let (l, lt) = (self.linea, self.linea_t);
             match l {
-                3 => { p.cuerpo[0] += 6.0 * (t * 14.0).sin(); p.brazos[0][1] = 35.0; p.brazos[1][1] = 35.0; }                       // jeje
-                4 => { p.brazos[0][1] = 100.0; p.brazos[1][1] = 100.0; p.cuerpo[0] = -10.0; }                                         // se asusta
-                5 => { p.cuerpo[0] = 14.0; p.brazos[1][0] = 50.0; }                                                                   // se acerca
-                7 => { p.brazos[1] = [10.0, 150.0 + 22.0 * (t * 8.0).sin()]; }                                                        // saluda
-                9 => { p.brazos[1][0] = 80.0; p.cuerpo[0] = 6.0; }                                                                    // te señala
-                11 => { p.brazos[0] = [140.0, 30.0]; p.brazos[1] = [140.0, 30.0]; p.cuerpo[0] = -6.0; }                               // se agarra la cabeza
-                13 => { p.brazos[0][1] = 65.0; p.brazos[1][1] = 65.0; p.cuerpo[0] += 5.0 * (t * 10.0).sin(); }                        // vivito y coleando
-                15 => { p.brazos[0] = [110.0, 15.0]; }                                                                                // la mano en el mentón
-                17 => if lt < 1.6 { let e = 8.0 * (t * 6.0).sin().abs(); p.brazos[0][1] = 45.0 + e; p.brazos[1][1] = 45.0 + e; }     // ni idea
-                      else if lt < 6.0 { p.brazos[1] = [85.0, 15.0]; },                                                               // señala el domo
+                3 => { p.cuerpo[0] += 6.0 * (t * 14.0).sin(); p.brazos[0] = [30.0, 25.0]; p.brazos[1] = [30.0, 25.0]; p.codos = [95.0, 95.0]; } // jeje (manos a la panza)
+                4 => { p.brazos[0] = [25.0, 70.0]; p.brazos[1] = [25.0, 70.0]; p.codos = [110.0, 110.0]; p.cuerpo[0] = -10.0; }           // se asusta (manos a la cara)
+                5 => { p.cuerpo[0] = 14.0; p.brazos[1][0] = 50.0; p.codos[1] = 12.0; }                                              // se acerca
+                7 => { p.brazos[1] = [12.0, 92.0]; p.giros[1] = 88.0; p.codos[1] = 78.0 + 30.0 * (t * 8.0).sin(); }                  // saluda (el antebrazo de lado a lado)
+                9 => { p.brazos[1][0] = 80.0; p.codos[1] = 4.0; p.cuerpo[0] = 6.0; }                                                // te señala (brazo derecho)
+                11 => { p.brazos[0] = [140.0, 30.0]; p.brazos[1] = [140.0, 30.0]; p.codos = [118.0, 118.0]; p.cuerpo[0] = -6.0; }    // se agarra la cabeza
+                13 => { p.brazos[0][1] = 85.0; p.brazos[1][1] = 85.0; p.giros = [85.0, 85.0]; p.codos = [105.0 + 15.0 * (t * 10.0).sin(), 105.0 - 15.0 * (t * 10.0).sin()]; p.cuerpo[0] += 5.0 * (t * 10.0).sin(); } // vivito y coleando (saca músculo)
+                15 => { p.brazos[0] = [70.0, 12.0]; p.codos[0] = 128.0; }                                                         // la mano en el mentón
+                17 => if lt < 1.6 { let e = 8.0 * (t * 6.0).sin().abs(); p.brazos[0] = [10.0, 30.0 + e]; p.brazos[1] = [10.0, 30.0 + e]; p.codos = [85.0, 85.0]; } // ni idea (palmas arriba)
+                      else if lt < 6.0 { p.brazos[1] = [85.0, 15.0]; p.codos[1] = 4.0; },                                         // señala el domo
                 _ => {}
             }
             let _ = lt;
             // (al hablar, el brazo derecho acompaña la voz si no está haciendo otra cosa)
-            if boca > 0.1 && !matches!(l, 7 | 9 | 11 | 15 | 17) { p.brazos[1][0] += 18.0 + 25.0 * boca; p.cuerpo[0] += 3.0 * boca; }
+            if boca > 0.1 && !matches!(l, 7 | 9 | 11 | 15 | 17) { p.brazos[1][0] += 18.0 + 25.0 * boca; p.codos[1] += 25.0 + 30.0 * boca; p.cuerpo[0] += 3.0 * boca; }
         }
         // (la segunda charla: habla moviendo un brazo; al final contesta mirando abajo —triste: «¿qué haré?»— o al cielo)
         if self.cap2 == 3 {
-            if boca > 0.1 { p.brazos[1][0] += 18.0 + 25.0 * boca; }
+            if boca > 0.1 { p.brazos[1][0] += 18.0 + 25.0 * boca; p.codos[1] += 25.0 + 30.0 * boca; }
             if self.c2.0 == C2_FIN {
-                if self.eleccion == Some(0) { p.cabeza[2] = 32.0; p.cuerpo[0] += 8.0; p.brazos = [[-6.0, 4.0], [-6.0, 4.0]]; }
-                else { p.cabeza[2] = -38.0; p.cuerpo[0] -= 6.0; p.brazos[0][1] = 30.0; p.brazos[1][1] = 30.0; }
+                if self.eleccion == Some(0) { p.cabeza[2] = 32.0; p.cuerpo[0] += 8.0; p.brazos = [[-6.0, 4.0], [-6.0, 4.0]]; p.codos = [6.0, 6.0]; }
+                else { p.cabeza[2] = -38.0; p.cuerpo[0] -= 6.0; p.brazos[0][1] = 30.0; p.brazos[1][1] = 30.0; p.codos = [30.0, 30.0]; }
             }
         }
-        let k = 1.0 - (-dt * 7.0).exp(); let q = &mut self.dippy_pose;
-        for i in 0..2 { for j in 0..2 { q.brazos[i][j] += (p.brazos[i][j] - q.brazos[i][j]) * k; } q.cuerpo[i] += (p.cuerpo[i] - q.cuerpo[i]) * k; }
-        for i in 0..3 { q.cabeza[i] += (p.cabeza[i] - q.cabeza[i]) * k; }
+        // (flotar en arcos: el estirón sigue al vaivén —se estira al subir rápido, se aplasta abajo al frenar— y, al
+        // hablar, asiente con las sílabas fuertes)
+        let fl = (t * 1.8).sin(); p.estira += 0.035 * (t * 1.8).cos().abs() - 0.05 * (-fl).max(0.0).powi(2);
+        if boca > 0.1 { p.estira += 0.05 * boca; p.cabeza[2] += 8.0 * boca; p.cabeza[1] += 5.0 * ((t * 0.7).sin()).signum(); }
+        // (la acción secundaria: cada tanto, sin que nadie se lo pida, mira a un costado, da un saltito o estira los
+        // brazos; no en la charla, que tiene sus gestos)
+        let quieto = self.fase == Fase::Libre && self.cap2 != 3 && vuela < 0.2;
+        if quieto {
+            let n = (t / 5.5).floor(); let u = t - n * 5.5; let h = ((n * 12.9898).sin() * 43758.545).fract().abs();
+            if u < 1.4 {
+                let e = (u / 1.4 * std::f32::consts::PI).sin();
+                if h < 0.4 { p.cabeza[0] += 38.0 * e * if h < 0.2 { 1.0 } else { -1.0 }; p.cabeza[1] += 8.0 * e; }       // mira a un costado
+                else if h < 0.7 { if u < 0.18 { p.estira -= 0.16; p.sube -= 0.05; } else if u < 0.6 { p.estira += 0.14; p.sube += 0.16 * e; } } // saltito
+                else { p.brazos[0][1] += 70.0 * e; p.brazos[1][1] += 70.0 * e; p.codos[0] -= 18.0 * e; p.codos[1] -= 18.0 * e; p.estira += 0.08 * e; p.cabeza[2] -= 12.0 * e; } // se estira
+            }
+        }
+        // (la anticipación: si la pose cambia mucho de golpe, primero va un poco para el otro lado y se aplasta; después
+        // el resorte la lleva y se pasa —el estirón rebota—)
+        let o = &self.dippy_obj; let mut salto = 0.0;
+        for i in 0..2 { for j in 0..2 { salto += (p.brazos[i][j] - o.brazos[i][j]).abs(); } salto += (p.cuerpo[i] - o.cuerpo[i]).abs() + 0.5 * (p.codos[i] - o.codos[i]).abs(); }
+        for i in 0..3 { salto += (p.cabeza[i] - o.cabeza[i]).abs(); }
+        if salto > 40.0 {
+            let (q, v) = (&self.dippy_pose, &mut self.dippy_vel);
+            for i in 0..2 { for j in 0..2 { v.brazos[i][j] -= (p.brazos[i][j] - q.brazos[i][j]) * 2.2; } v.cuerpo[i] -= (p.cuerpo[i] - q.cuerpo[i]) * 1.6; }
+            v.estira -= 1.6; v.sube -= 0.25;
+        }
+        self.dippy_obj = p;
+        // (resortes en vez de acercarse parejo: cada parte llega a su tiempo y se pasa un poco —seguimiento y acción
+        // superpuesta—: el cuerpo primero, los brazos rápidos y elásticos, la cabeza atrasada, el estirón que tiembla)
+        let (q, v) = (&mut self.dippy_pose, &mut self.dippy_vel);
+        let pasos = (dt / (1.0 / 60.0)).ceil().clamp(1.0, 4.0) as usize; let h = dt / pasos as f32;
+        let res = |x: &mut f32, vv: &mut f32, obj: f32, w: f32, z: f32| { for _ in 0..pasos { *vv += (w * w * (obj - *x) - 2.0 * z * w * *vv) * h; *x += *vv * h; } };
+        for i in 0..2 { for j in 0..2 { res(&mut q.brazos[i][j], &mut v.brazos[i][j], p.brazos[i][j], 13.0, 0.42); } res(&mut q.cuerpo[i], &mut v.cuerpo[i], p.cuerpo[i], 8.0, 0.5); }
+        for i in 0..3 { res(&mut q.cabeza[i], &mut v.cabeza[i], p.cabeza[i], 6.5, 0.48); }
+        res(&mut q.estira, &mut v.estira, p.estira, 17.0, 0.28); res(&mut q.sube, &mut v.sube, p.sube, 11.0, 0.45);
+        // (los codos un poco atrasados respecto del hombro —el antebrazo se arrastra— y nunca para atrás: si el resorte se
+        // pasa de derecho, el codo se traba en 0 como uno de verdad)
+        for i in 0..2 { res(&mut q.giros[i], &mut v.giros[i], p.giros[i], 9.0, 0.6); }
+        for i in 0..2 { res(&mut q.codos[i], &mut v.codos[i], p.codos[i].clamp(0.0, 150.0), 10.0, 0.5); if q.codos[i] < 0.0 { q.codos[i] = 0.0; v.codos[i] = v.codos[i].max(0.0); } q.codos[i] = q.codos[i].min(150.0); }
+        q.estira = q.estira.clamp(-0.3, 0.35);
     }
     /// cuánto estás afuera del domo (0 adentro, 1 afuera; en el medio cerca de la pared: el vidrio y la luz se funden)
     fn afuera_k(&self) -> f32 { let r = (self.x * self.x + self.y * self.y).sqrt(); tramo(r, R - 1.3, R + 1.3) }
     /// la distorsión al acercarse a la puerta negra (0 lejos, 1 pegado) y lo apagada que está la imagen (el apagón de
     /// tele vieja: se aplasta a una raya, a un punto y negro; al volver, al revés)
     pub fn distorsion(&self) -> (f32, f32) {
+        if self.cap2 >= 4 || matches!(self.fase, Fase::Cruce | Fase::Otro) { return (0.0, 0.0); }
         let (nx, ny, _) = crate::campo::NEGRO; let d = ((self.x - nx).powi(2) + (self.y - ny).powi(2)).sqrt();
         let mut g = tramo(-d, -34.0, -3.0).powf(1.6);
         let mut a = 0.0;
@@ -800,6 +856,8 @@ impl Juego {
             Fase::Cine => { self.fin_cine(); return; }
             Fase::Charla => { self.avanzar(); return; }
             Fase::Libre => if self.tocar_cap2(x, y) { return; },
+            Fase::Otro => if self.c3_tocar(x, y) { return; },
+            Fase::Cruce => return,
             Fase::Pulmones => if let Some((cx, cy, r, _)) = self.boton() {
                 if (x - cx).powi(2) + (y - cy).powi(2) < (r * 1.3).powi(2) { self.empezar_charla(); return; }
             },
@@ -841,9 +899,11 @@ impl Juego {
             Fase::Menu => { self.menu_paso(dt); self.dedos.clear(); return; }
             Fase::Cine => { self.cine_paso(dt); self.dedos.clear(); return; }
             Fase::Charla => { self.charla_paso(dt); self.dedos.clear(); return; }
+            Fase::Cruce => { self.c3_cruce_paso(dt); self.dedos.clear(); return; }
             _ => {}
         }
-        self.puerta_paso();
+        // (terminado el capítulo 2, la puerta negra es un portal: ya no hay interferencia)
+        if self.fase == Fase::Libre && self.cap2 >= 4 { self.c3_portal_paso(dt); if self.fase == Fase::Cruce { return; } } else if self.fase != Fase::Otro { self.puerta_paso(); }
         if self.apagando.is_some() { self.dedos.clear(); self.sonido.lazo("dippy_flota", 0.0); return; }
         if self.cap2 == 3 { self.charla2_paso(dt); self.dedos.clear(); return; }
         if self.insp.is_some() { self.dippy_sigue(dt); return; }
@@ -865,14 +925,17 @@ impl Juego {
             let antes = (self.paso / std::f32::consts::PI) as i32; self.paso += dt * v * 2.2;
             if (self.paso / std::f32::consts::PI) as i32 != antes {
                 let tono = 0.94 + 0.12 * ((self.paso * 7.31).sin() * 0.5 + 0.5); let otro = (self.paso / std::f32::consts::PI) as i32 % 2 == 0;
-                let n = match (self.adentro(), otro) { (true, false) => "paso_piso", (true, true) => "paso_piso2", (false, false) => "paso_pasto", (false, true) => "paso_pasto2" };
+                let n = if self.fase == Fase::Otro { if self.x > crate::otro::PUERTA_X { if otro { "paso_piso2" } else { "paso_piso" } } else if otro { "paso_cristal2" } else { "paso_cristal" } }
+                    else { match (self.adentro(), otro) { (true, false) => "paso_piso", (true, true) => "paso_piso2", (false, false) => "paso_pasto", (false, true) => "paso_pasto2" } };
                 self.sonido.tocar(n, 0.5 + 0.15 * mag, tono);
+                if self.fase == Fase::Otro { self.c3_pisada(); }
             }
         }
-        if self.adentro() != adentro0 { self.sonido.tocar("entrar_domo", 0.6, 1.0); }
-        // (el ambiente: adentro el zumbido del domo y el campo apagado; afuera el viento y los pájaros)
-        let adentro = self.adentro(); self.sonido.lazo("amb_adentro", if adentro { 0.6 } else { 0.0 }); self.sonido.lazo("amb_afuera", if adentro { 0.22 } else { 0.7 });
-        if self.fase == Fase::Libre {
+        if self.adentro() != adentro0 && self.fase != Fase::Otro { self.sonido.tocar("entrar_domo", 0.6, 1.0); }
+        // (el ambiente: adentro el zumbido del domo y el campo apagado; afuera el viento y los pájaros; del otro lado, nada)
+        let adentro = self.adentro(); let lejos = self.fase == Fase::Otro;
+        self.sonido.lazo("amb_adentro", if adentro && !lejos { 0.6 } else { 0.0 }); self.sonido.lazo("amb_afuera", if lejos { 0.0 } else if adentro { 0.22 } else { 0.7 });
+        if matches!(self.fase, Fase::Libre | Fase::Otro) {
             let d = ((self.dippy[0] - self.x).powi(2) + (self.dippy[1] - self.y).powi(2)).sqrt(); self.sonido.lazo("dippy_flota", (0.5 / (1.0 + d * 0.4)).min(0.5));
         } else { self.sonido.lazo("dippy_flota", 0.0); }
         // (los sonidos del objetivo: al aparecer y al cumplirse)
@@ -887,10 +950,14 @@ impl Juego {
             self.a_fase(Fase::Pulmones);
         }
         if self.fase == Fase::Libre { self.dippy_sigue(dt); }
+        if self.fase == Fase::Otro { self.c3_otro_paso(dt); }
     }
 
     fn chocar(&mut self) {
+        if self.fase == Fase::Otro { let (x, y) = self.c3_chocar(self.x, self.y); self.x = x; self.y = y; return; }
         let (mut x, mut y) = (self.x, self.y);
+        // (el portal abierto: por la puerta negra se pasa)
+        let portal = self.portal_abierto() && y.abs() < 1.45 && x > 100.0;
         // la pared del domo: sólo se cruza por los arcos
         let r = (x * x + y * y).sqrt(); let banda = 0.45;
         if r > 0.01 && (r - R).abs() < banda {
@@ -898,9 +965,9 @@ impl Juego {
             if !por_arco { let nr = if r < R { R - banda } else { R + banda }; x *= nr / r; y *= nr / r; }
         }
         // el borde del mundo: la pared del domo del cielo
-        let lim = crate::campo::RM - 1.5; if r > lim { x *= lim / r; y *= lim / r; }
+        let lim = crate::campo::RM - 1.5; if r > lim && !portal { x *= lim / r; y *= lim / r; }
         // la cama y el cuadrado negro (cajas), el robot, las macetas, los troncos y los molinos (círculos) y la mesa curva
-        for &(x0, x1, y0, y1) in self.interior.cajas.iter().chain(self.campo.cajas.iter()) {
+        for &(x0, x1, y0, y1) in self.interior.cajas.iter().chain(self.campo.cajas.iter().filter(|_| !portal)) {
             if x > x0 && x < x1 && y > y0 && y < y1 {
                 let (dl, dr, dd, du) = (x - x0, x1 - x, y - y0, y1 - y); let mn = dl.min(dr).min(dd).min(du);
                 if mn == dl { x = x0 } else if mn == dr { x = x1 } else if mn == dd { y = y0 } else { y = y1 }
@@ -918,7 +985,8 @@ impl Juego {
     }
 
     pub fn ojo(&self) -> V3 {
-        let libre = matches!(self.fase, Fase::Afuera | Fase::Pulmones | Fase::Libre);
+        if self.fase == Fase::Cruce { let c = self.c3.cam; return w(c[0], c[1], c[2]); }
+        let libre = matches!(self.fase, Fase::Afuera | Fase::Pulmones | Fase::Libre | Fase::Otro);
         w(self.x, self.y, self.alto_ojo + if libre { (self.paso * 2.0).sin() * 0.035 } else { 0.0 })
     }
 
@@ -927,7 +995,7 @@ impl Juego {
         let ojo = self.ojo(); let (sy, cy) = self.yaw.to_radians().sin_cos(); let (sp, cp) = self.pitch.to_radians().sin_cos();
         let fr = [cp * cy, sp, -cp * sy];
         // (ladeada: «arriba» gira hacia la derecha de la cámara)
-        let der = norm(cruz(fr, [0.0, 1.0, 0.0])); let arr = cruz(der, fr); let (sr, cr) = self.roll.to_radians().sin_cos();
+        let der = norm(cruz(fr, [0.0, 1.0, 0.0])); let arr = cruz(der, fr); let (sr, cr) = (self.roll + self.c3_sacudon()).to_radians().sin_cos();
         let vista = mat::mirar(ojo, add(ojo, fr), add(esc(arr, cr), esc(der, sr)));
         let t = 1.0 / (self.fov.to_radians() / 2.0).tan(); let asp = ancho / alto.max(1.0);
         // (el plano cercano lejos del ojo para que la profundidad de 16 bits alcance hasta el borde del mundo; en la cama, cerca)
@@ -939,7 +1007,20 @@ impl Juego {
         let fuera = self.afuera_k(); let k_sol = 0.8 + 0.15 * fuera;
         let expo = EXPO * self.brillo;
         let luz = Luz { sol: norm(SOL), sol_c: lin3([1.0, 0.93, 0.82]).map(|x| x * 2.05 * k_sol), amb_s: lin3([0.58, 0.74, 1.0]).map(|x| x * 1.02),
-            amb_g: lin3([0.86, 0.84, 0.78]).map(|x| x * 0.72), nie: Niebla { c: niebla_para(HORIZONTE, EXPO).map(|x| x * 0.96), a: 45.0, b: 560.0, m: 1.0, s: [0.0; 3] }, expo };
+            amb_g: lin3([0.86, 0.84, 0.78]).map(|x| x * 0.72), nie: Niebla { c: niebla_para(HORIZONTE, EXPO).map(|x| x * 0.96), a: 45.0, b: 560.0, m: 1.0 - 0.93 * self.c3_cerca_portal(), s: [0.0; 3] }, expo };
+        // del otro lado: sólo el vacío, el camino, la sala y Dippy (el mundo de acá ni se manda)
+        let vista_otro = self.c3_vista();
+        let efectos = if self.en_otro() || self.c3.portal.is_some() { self.c3_efectos(ojo, der, arr) } else { vec![] };
+        if self.en_otro() {
+            let mut items = vec![]; self.otro.items(&vista_otro, ojo, &mut items);
+            if self.fase == Fase::Otro || self.fase_t >= cap3::C_CORTE {
+                let d = self.dippy; let cuadro = self.cara.0.cuadro(self.t - self.cara.1, 0.0);
+                let mut pose = self.dippy_pose; pose.cabeza[1] += self.dippy_incl;
+                let (ax, ay) = (0.05 * (self.t * 0.9).sin(), 0.035 * (self.t * 1.8).sin());
+                self.interior.dippy.items(w(d[0] + ax, d[1] + ay, d[2]), self.dippy_yaw, cuadro, &pose, &mut items);
+            }
+            return Cuadro { vp, pos: ojo, luz: self.c3_luz(), agua_y: None, suelo_y: None, tiempo: self.t, luces: vec![], esp: vec![], items, efectos };
+        }
         let mut items = self.fijos.clone();
         if !self.solo_afuera {
             items.extend(self.adentro.iter().cloned());
@@ -958,11 +1039,14 @@ impl Juego {
                 let habla = (self.fase == Fase::Charla && matches!(GUION[self.linea].0, Quien::Dippy | Quien::Nadie)) || (self.cap2 == 3 && self.quien_c2() == Quien::Dippy);
                 let d = self.dippy; let cuadro = self.cara.0.cuadro(self.t - self.cara.1, if habla { self.sonido.boca() } else { 0.0 });
                 let mut pose = self.dippy_pose; pose.cabeza[1] += self.dippy_incl;
-                self.interior.dippy.items(w(d[0], d[1], d[2]), self.dippy_yaw, cuadro, &pose, &mut items);
+                // (flota en arcos chiquitos, un ocho lento, no sólo para arriba y abajo)
+                let (ax, ay) = (0.05 * (self.t * 0.9).sin(), 0.035 * (self.t * 1.8).sin());
+                self.interior.dippy.items(w(d[0] + ax, d[1] + ay, d[2]), self.dippy_yaw, cuadro, &pose, &mut items);
             }
         }
         self.campo.items(self.x, self.y, self.t, &mut items);
-        Cuadro { vp, pos: ojo, luz, agua_y: None, suelo_y: None, tiempo: self.t, luces: vec![], esp: vec![], items, efectos: vec![] }
+        self.otro.items(&vista_otro, ojo, &mut items);
+        Cuadro { vp, pos: ojo, luz, agua_y: None, suelo_y: None, tiempo: self.t, luces: vec![], esp: vec![], items, efectos }
     }
 
     /// el HUD: en el juego, los FPS, el joystick, el objetivo y el botón de respirar; en la cinemática, las barras, los
@@ -990,6 +1074,7 @@ impl Juego {
             return vec![(TEX_HUD, v), (TEX_LETRAS, f)];
         }
         if self.fase == Fase::Charla { self.charla_hud(ancho, alto, &mut v, &mut f); return vec![(TEX_HUD, v), (TEX_LETRAS, f)]; }
+        if self.fase == Fase::Cruce { let mut g = vec![]; self.c3_hud(ancho, alto, &mut g, &mut f); g.push((TEX_LETRAS, f)); return g; }
         let blanco: Col = [1.0, 1.0, 1.0, 0.95];
         let m = &self.med;
         let linea = format!("{:.0} FPS   POTENCIAL {:.0} FPS   {:.2} MS", m.fps, m.potencial, m.ms);
@@ -1035,6 +1120,7 @@ impl Juego {
             hud::texto_fino(&mut f, cx - hud::ancho_fino(tt, es, s) / 2.0, cy + r * e + 12.6 * k, tt, es, [1.0, 1.0, 1.0, 0.9], s);
         }
         self.cap2_hud(ancho, alto, &mut grupos, &mut f);
+        self.c3_hud(ancho, alto, &mut grupos, &mut f);
         grupos.push((TEX_LETRAS, f));
         grupos
     }
@@ -1099,7 +1185,7 @@ impl Juego {
         let fin = hecho.map(|h| sale((self.t - h - 1.4) / 0.6)).unwrap_or(0.0);
         if fin >= 1.0 { return; }
         let a0 = sale(e / 0.45) * (1.0 - fin);
-        let (der, arr) = (ancho - 30.0 * k, 26.0 * k);
+        let (der, arr) = (ancho - 30.0 * k, (26.0 + self.c3_objetivo_baja()) * k);
         let et = textos::t(self.ajustes.idioma, T::Objetivo);
         let (t1, t2) = (13.0 * k, 26.0 * k);
         let w1 = hud::ancho_fino(t1, 3.0 * k, et); let w2 = hud::ancho_fino(t2, 0.5 * k, te);
@@ -1126,6 +1212,7 @@ impl Juego {
     /// escena (antes del filtro): toma la misma imagen de baja resolución, brillo y grano. No está en la cinemática ni en
     /// la charla; al terminar la cinemática sube desde abajo
     pub fn mano(&self, ancho: f32, alto: f32) -> Vec<(i64, Vec<f32>)> {
+        if let Some(g) = self.c3_mano(ancho, alto) { return g; }
         if self.fase == Fase::Libre && self.cap2 == 1 && self.insp.is_none() { return self.mano_cuadro(ancho, alto); }
         if self.insp.is_some() || self.cap2 == 3 { return vec![]; }
         let (t, v) = self.mano_una(ancho, alto); vec![(t, v)]

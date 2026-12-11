@@ -59,22 +59,12 @@ fn reservado(x: f32, y: f32, margen: f32) -> bool {
 
 /// el domo del cielo: media esfera de radio RM vista desde adentro (sin luz), con la foto del cielo en equirectangular
 /// (el sol de la foto en u = 0,604 cae en la dirección del sol del juego); baja un poco bajo el suelo para no dejar rendijas
+/// (con el hueco justo de la puerta negra: del otro lado está el camino; ver otro.rs)
 fn cielo(c: &mut Constructor) {
     let sol = (-0.363f32).atan2(0.386).to_degrees();
     let (nu, nv) = (48u32, 14u32);
-    let k0 = c.p.len() as u32;
-    for j in 0..=nv {
-        let e = -8.0 + 98.0 * j as f32 / nv as f32; let (se, ce) = e.to_radians().sin_cos();
-        let v = if e >= 0.0 { 0.48 * (1.0 - e / 90.0) } else { 0.48 - e / 90.0 };
-        for i in 0..=nu {
-            let u = i as f32 / nu as f32; let az = (sol - (u - 0.604) * 360.0).to_radians();
-            let d = [ce * az.cos(), ce * az.sin(), se];
-            c.p.push(w(RM * d[0], RM * d[1], RM * d[2])); c.n.push(w(-d[0], -d[1], -d[2])); c.uv.push([u, v.min(0.995)]);
-        }
-    }
-    let i0 = c.i.len();
-    for j in 0..nv { for i in 0..nu { let a = k0 + j * (nu + 1) + i; let b = a + nu + 1; c.i.extend_from_slice(&[a, a + 1, b + 1, a, b + 1, b]); } }
-    c.orientar(0, i0);
+    let v_de = |v: f32| { let e = -8.0 + 98.0 * v; (if e >= 0.0 { 0.48 * (1.0 - e / 90.0) } else { 0.48 - e / 90.0 }).min(0.995) };
+    crate::otro::esfera_con_hueco(c, [0.0; 3], RM, nu, nv, -8.0, 90.0, sol + 0.604 * 360.0, -1.0, &|u, v| [u, v_de(v)], w(RM, 0.0, 2.7), 24.0, 30);
 }
 
 /// un molino (local: la base de la torre en el origen, el rotor mirando a +x): la torre afinándose, la góndola y la
@@ -177,9 +167,8 @@ pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>, lejos: &str, mallas: &[(&str,
     let mut cie = Constructor::nuevo(); cielo(&mut cie);
     a.fijo(&cie, "cielo_domo", Acab { unlit: 1, c: [0.86, 0.86, 0.86, 1.0], ..Default::default() });
     // (la puerta: un hueco negro en la pared del mundo, con su marco de vidrio grueso como los nervios del domo)
-    let mut ng = Constructor::nuevo(); let (nx, ny, nl) = NEGRO;
-    ng.caja(w(nx, ny, PUERTA_ALTO * 0.5), [0.5, PUERTA_ALTO, nl], 1.0, &ID3);
-    a.fijo(&ng, "negro", Acab { unlit: 1, ..Default::default() });
+    // (el cuadrado negro en sí lo dibuja otro.rs: se deshace cuando se abre el portal)
+    let (nx, ny, nl) = NEGRO;
     let mut marco = Constructor::nuevo(); let g = 0.22;
     for sd in [-1.0f32, 1.0] { marco.caja_redonda(w(nx - 0.1, ny + sd * (nl * 0.5 + g * 0.5), (PUERTA_ALTO + g) * 0.5), [0.7, PUERTA_ALTO + g, g], 0.07, 2, 1, &ID3, &|q| q); }
     marco.caja_redonda(w(nx - 0.1, ny, PUERTA_ALTO + g * 0.5), [0.7, g, nl + 2.0 * g], 0.07, 2, 1, &ID3, &|q| q);

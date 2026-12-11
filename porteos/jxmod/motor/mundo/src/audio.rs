@@ -10,13 +10,19 @@ const HZ_SONIDOS: f64 = 11025.0;
 
 macro_rules! sonido { ($n:literal) => { ($n, include_bytes!(concat!("../activos/sonidos/", $n, ".u8")) as &[u8]) } }
 /// los sonidos embebidos: 8 bits μ-law (128 = silencio), mono, 11025 Hz
-pub static SONIDOS: [(&str, &[u8]); 31] = [
+pub static SONIDOS: [(&str, &[u8]); 56] = [
     sonido!("amb_afuera"), sonido!("amb_adentro"), sonido!("ui_toque"), sonido!("ui_ok"), sonido!("ui_atras"), sonido!("ui_abrir"),
     sonido!("obj_nuevo"), sonido!("obj_hecho"), sonido!("respirar"), sonido!("caida"), sonido!("dippy_prende"), sonido!("dippy_flota"),
     sonido!("paso_pasto"), sonido!("paso_piso"), sonido!("sabanas"), sonido!("frotar_ojos"), sonido!("titulo"),
     sonido!("paso_pasto2"), sonido!("paso_piso2"), sonido!("susto"), sonido!("respira_dormido"), sonido!("bostezo"), sonido!("levantarse"),
     sonido!("pararse_pasto"), sonido!("dippy_bips"), sonido!("dippy_risa"), sonido!("entrar_domo"), sonido!("estatica"), sonido!("apagon"), sonido!("reinicio"),
     sonido!("silencio"),
+    // (el capítulo 3: el portal, el camino, la quemazón, el domo de neuronas, la sala y la pistola)
+    sonido!("portal_abre"), sonido!("portal_lazo"), sonido!("baldosa"), sonido!("puerta_luz"), sonido!("quemarse"), sonido!("cenizas"),
+    sonido!("reforma"), sonido!("pasa_particula"), sonido!("domo_neuronas"), sonido!("paso_cristal"), sonido!("paso_cristal2"), sonido!("puerta_abre"),
+    sonido!("puerta_golpe"), sonido!("luces_parpadeo"), sonido!("aura_lazo"), sonido!("agarrar_arma"), sonido!("hud_arma"), sonido!("sacar_arma"),
+    sonido!("guardar_arma"), sonido!("giro_arma"), sonido!("inspeccion"), sonido!("dippy_gira"), sonido!("amb_vacio"), sonido!("amb_sala"),
+    sonido!("abre_hotbar"),
 ];
 /// de un código μ-law (128 + 127·signo·log(1 + 255|x|)/log 256) a la muestra (−1..1)
 fn mu(c: u8) -> f32 { let m = (c as f32 - 128.0) / 127.0; m.signum() * ((256.0f32).powf(m.abs()) - 1.0) / 255.0 }

@@ -17,7 +17,7 @@ crudo, guion_p, act = sys.argv[1:4]
 salida = os.path.join(act, "sonidos"); os.makedirs(salida, exist_ok=True)
 guion = json.load(open(guion_p))
 SR = 11025
-LAZOS = {"amb_afuera", "amb_adentro", "dippy_flota", "estatica", "respira_dormido"}
+LAZOS = {"amb_afuera", "amb_adentro", "dippy_flota", "estatica", "respira_dormido", "portal_lazo", "aura_lazo", "amb_vacio", "amb_sala"}
 # volumen final (pico) de cada tipo: la interfaz suave, los ambientes bajos
 PICO = {"ui_": 0.55, "amb_": 0.5, "obj_": 0.6, "paso_": 0.45, "dippy_flota": 0.4}
 

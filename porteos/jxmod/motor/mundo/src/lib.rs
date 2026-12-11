@@ -8,6 +8,7 @@ pub mod hud;
 pub mod letras;
 pub mod juego;
 pub mod malla;
+pub mod otro;
 pub mod pantalla;
 pub mod robot_voz;
 pub mod textos;

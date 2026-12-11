@@ -8,3 +8,10 @@ mundo/activos/tom_cama.png
 # se arma con mundo/herramientas/capitulo2.py <selfie.png> mundo/activos
 mundo/activos/selfie_px.png
 mundo/activos/cuadro_frente.png
+# Tom rascándose la cabeza (capítulo 3, persona generada con IA): tampoco va al repo; se arma con
+# mundo/herramientas/verde.py <hoja.png> mundo/activos/tom_rasca.png 512 48 0
+mundo/activos/tom_rasca.png
+# La pistola del capítulo 3 recortada de la imagen que pasó el dueño (origen sin confirmar): fuera del repo público;
+# se arma con mundo/herramientas/capitulo3.py <pistola.png> mundo/activos
+mundo/activos/arma.png
+mundo/activos/arma_icono.png

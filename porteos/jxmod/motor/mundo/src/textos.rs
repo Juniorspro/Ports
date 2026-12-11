@@ -13,7 +13,7 @@ impl Idioma {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum T {
     Jugar, Ajustes, Salir, Idioma, Volumen, Voces, Efectos, Sensibilidad, Volver, Objetivo, Mover, Mirar, Respirar, Saltar, Seguir,
-    IrAfuera, Encuentrate, Narra, Agarrar, Leer, Girar, RevisaMesa, SigueBuscando, DorsoCuadro,
+    IrAfuera, Encuentrate, Narra, Agarrar, Leer, Girar, RevisaMesa, SigueBuscando, DorsoCuadro, VeALaPuerta, Abrir, Pistola, Mano,
 }
 pub fn t(i: Idioma, k: T) -> &'static str {
     let v: [&str; 3] = match k {
@@ -40,6 +40,10 @@ pub fn t(i: Idioma, k: T) -> &'static str {
         T::Girar => ["ARRASTRA PARA GIRAR", "DRAG TO ROTATE", "ARRASTE PARA GIRAR"],
         T::RevisaMesa => ["Revisa la mesa", "Check the table", "Olhe a mesa"],
         T::SigueBuscando => ["Sigue buscando", "Keep searching", "Continue procurando"],
+        T::VeALaPuerta => ["Ve a la puerta", "Go to the door", "Vá até a porta"],
+        T::Abrir => ["ABRIR", "OPEN", "ABRIR"],
+        T::Pistola => ["PISTOLA", "PISTOL", "PISTOLA"],
+        T::Mano => ["MANO", "HAND", "MÃO"],
         T::DorsoCuadro => ["\"Para mí, por si me olvido.\"", "\"For me, in case I forget.\"", "\"Para mim, caso eu esqueça.\""],
     };
     v[i as usize]

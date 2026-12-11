@@ -82,6 +82,38 @@ fn main() {
         }
         wav("puerta"); return;
     }
+    // CAP3=1: el capítulo 3 entero, a 30 cuadros por segundo con su sonido (en <carpeta>/cap3/): el portal, el camino,
+    // el cruce (el fuego, las cenizas, Tom y Dippy, el domo de neuronas), la puerta, la sala, la pistola y la barra
+    if std::env::var("CAP3").is_ok() {
+        use mundo::otro::{ARMA, PUERTA_X};
+        std::fs::create_dir_all(format!("{out}/cap3")).unwrap(); j.saltar_a_libre(); j.cap2 = 4;
+        let k = hf / 720.0; let mut n = 0usize; let mut i = 0usize;
+        j.x = 127.0; j.y = 0.0; j.yaw = 0.0; j.pitch = 2.0; for _ in 0..30 { cuadro(&mut m, &mut j); } pcm.borrow_mut().clear();
+        let mut uno = |m: &mut Motor, j: &mut Juego| { cuadro(m, j); if i % 2 == 0 { guardar(m, &format!("cap3/{n:04}")); n += 1; } i += 1; };
+        let toca = |j: &mut Juego, x: f32, y: f32| { j.dedo_abajo(9, x, y, wf); j.dedo_arriba(9); };
+        // (camina hasta la puerta, mira cómo se abre y se arma el camino, y entra)
+        j.teclas = [0.0, 1.0]; while j.x < 135.5 { uno(&mut m, &mut j); }
+        j.teclas = [0.0, 0.0]; for _ in 0..420 { uno(&mut m, &mut j); }
+        if std::env::var("SOLO_PORTAL").is_ok() { wav("cap3"); return; }
+        j.teclas = [0.0, 1.0]; let mut g = 0; while j.fase != mundo::juego::Fase::Cruce && g < 2000 { uno(&mut m, &mut j); g += 1; }
+        j.teclas = [0.0, 0.0]; while j.fase == mundo::juego::Fase::Cruce { uno(&mut m, &mut j); }
+        // (del otro lado: unos pasos por el camino; después, más cerca de la puerta)
+        j.teclas = [0.0, 1.0]; for _ in 0..200 { uno(&mut m, &mut j); }
+        j.teclas = [0.0, 0.0]; j.x = PUERTA_X - 2.7; j.y = 0.0; j.yaw = 0.0; j.pitch = 6.0; for _ in 0..40 { uno(&mut m, &mut j); }
+        toca(&mut j, wf * 0.5, hf * 0.79); for _ in 0..240 { uno(&mut m, &mut j); }
+        j.teclas = [0.0, 1.0]; while j.x < PUERTA_X + 2.2 { uno(&mut m, &mut j); }
+        j.teclas = [0.0, 0.0]; for _ in 0..200 { uno(&mut m, &mut j); }
+        // (a la pistola)
+        j.teclas = [0.0, 1.0]; while j.x < ARMA.0 - 1.6 { uno(&mut m, &mut j); }
+        j.teclas = [0.0, 0.0]; for q in 0..30 { j.pitch = -8.0 - q as f32; uno(&mut m, &mut j); }
+        toca(&mut j, wf * 0.5, hf * 0.79); for q in 0..120 { if q < 30 { j.pitch += 1.2; } uno(&mut m, &mut j); }
+        // (la barra: tocar el cuadro, elegir la pistola)
+        let l = 76.0 * k; let (bx, by) = (wf - 28.0 * k - l, 22.0 * k); toca(&mut j, bx + l * 0.5, by + l * 0.5); for _ in 0..50 { uno(&mut m, &mut j); }
+        toca(&mut j, bx - (l + 10.0 * k) + l * 0.5, by + l * 0.5); for _ in 0..110 { uno(&mut m, &mut j); }
+        for c in 0..3u8 { j.probar_reposo(c); for _ in 0..[100, 180, 230][c as usize] { uno(&mut m, &mut j); } }
+        j.teclas = [0.0, 1.0]; for q in 0..90 { j.yaw += if q < 45 { 0.6 } else { -0.6 }; uno(&mut m, &mut j); }
+        wav("cap3"); println!("[mundo] cap3: {n} cuadros"); return;
+    }
     // CAP2=0|1: el capítulo 2 entero (en <carpeta>/cap2/): el cuadro de la cama, mirarlo y girarlo, los papeles de la
     // mesa, la segunda charla y la elección (0: «¿qué haré?», 1: «¿qué haremos?»)
     if let Ok(e) = std::env::var("CAP2") {
