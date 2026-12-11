@@ -1,7 +1,7 @@
 //! Android (NativeActivity sin Java): la ventana con OpenGL ES 2 por EGL, el bucle SIN tope de cuadros (swap interval
 //! 0, sin esperas), el tacto, el sonido (OpenSL ES: opensl.rs), los ajustes guardados (un archivo de texto en la carpeta
 //! de la app) y SALIR. Los FPS que se ven y los potenciales (CPU + GPU de cada cuadro, medidos con glFinish) van en el HUD.
-use crate::juego::{opciones, Juego};
+use crate::juego::{opciones_para, gpu_flojo, poca_ram, Juego};
 use android_activity::input::{InputEvent, MotionAction};
 use android_activity::{AndroidApp, InputStatus, MainEvent, PollEvent};
 use glow::HasContext;
@@ -78,8 +78,10 @@ fn abrir(win: android_activity::ndk::native_window::NativeWindow, esc: &Escena, 
     let p = win.ptr().as_ptr() as *mut c_void;
     match abrir_gl(p) {
         Ok((gl, b, w, h, placa)) => {
+            let flojo = gpu_flojo(&placa) || poca_ram();
+            log(&format!("GPU: {placa} — {}", if flojo { "gama baja → Patata" } else { "Simple" }));
             j.placa = placa;
-            match unsafe { Motor::nuevo(gl, opciones()) } {
+            match unsafe { Motor::nuevo(gl, opciones_para(flojo)) } {
                 Ok(mut m) => {
                     if let Err(e) = unsafe { m.cargar(esc) } { log(&format!("cargar: {e}")); }
                     let f = match unsafe { crate::pantalla::Filtro::nuevo(&m.gl) } { Ok(f) => f, Err(e) => { log(&format!("filtro: {e}")); return None; } };

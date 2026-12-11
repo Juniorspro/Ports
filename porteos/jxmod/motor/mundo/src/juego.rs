@@ -129,12 +129,32 @@ impl Medidor {
 
 /// las opciones del motor para celulares muy viejos: Patata, sin sombras, sin retoque, sin reflejos y sin la resolución
 /// adaptativa (dibuja directo en la pantalla, a resolución completa)
-pub fn opciones() -> jxmotor::gl2::Opciones2 {
-    // (con JXM_PATATA=1 el modo más flojo de todos, sin sombras; si no, Simple: el sol con su sombra cercana —una cascada de
-    // 1024 que sigue al jugador, rehecha cada 2 cuadros—)
-    let patata = std::env::var("JXM_PATATA").is_ok();
+/// ¿el GPU es de gama muy baja? (por el nombre que da OpenGL: GL_RENDERER). El Moto G1 es un Adreno 305
+pub fn gpu_flojo(placa: &str) -> bool {
+    let p = placa.to_lowercase();
+    if p.contains("mali-4") || p.contains("mali-t6") || p.contains("mali-t7") { return true; }     // Mali-400/450/470, T6xx, T7xx
+    if p.contains("powervr") && (p.contains("sgx") || p.contains("ge8")) { return true; }           // PowerVR SGX / GE8x00
+    if p.contains("vivante") || p.contains("videocore") { return true; }
+    if let Some(i) = p.find("adreno") {
+        let num: String = p[i..].chars().filter(|c| c.is_ascii_digit()).take(3).collect();
+        if let Ok(n) = num.parse::<u32>() { return n <= 320; }                                        // Adreno 2xx y 302–320 (305 del Moto G1)
+    }
+    false
+}
+/// ¿poca RAM? (menos de ~1,35 GB, como el Moto G1 con 1 GB)
+pub fn poca_ram() -> bool {
+    std::fs::read_to_string("/proc/meminfo").ok()
+        .and_then(|s| s.lines().find(|l| l.starts_with("MemTotal")).and_then(|l| l.split_whitespace().nth(1)).and_then(|n| n.parse::<u64>().ok()))
+        .map_or(false, |kb| kb < 1_400_000)
+}
+pub fn opciones() -> jxmotor::gl2::Opciones2 { opciones_para(std::env::var("JXM_PATATA").is_ok()) }
+/// las opciones según si el aparato es flojo: Patata (sin sombras, sin lo lejano, la escena a 0,8 y estirada) o Simple
+/// (el sol con su sombra cercana de 1024). El Moto G1 cae en Patata por el GPU o la RAM.
+pub fn opciones_para(flojo: bool) -> jxmotor::gl2::Opciones2 {
+    let patata = flojo || std::env::var("JXM_PATATA").is_ok();
     jxmotor::gl2::Opciones2 { patata, simple: !patata, sombras: !patata, sombra_px: 1024, sombra_cada: 3, sombra_radio: 22.0, cascadas: 1,
-        retoque: false, reflejo: false, reflejo_piso: false, adapta: false, turbo: false, aaa: false, rayos: false, hongo: 0, escala: 1.0, ..Default::default() }
+        retoque: false, reflejo: false, reflejo_piso: false, adapta: false, turbo: false, aaa: false, rayos: false, hongo: 0,
+        escala: 1.0, ..Default::default() }
 }
 
 /// el color de niebla que, después de la exposición y la curva del modo Patata, da `gamma` en pantalla (así el piso

@@ -236,6 +236,25 @@ fn main() {
         for k in 0..n { for _ in 0..2 { cuadro(&mut m, &mut j); } guardar(&m, &format!("clip/{k:03}")); }
         j.teclas = [0.0; 2]; j.giro = [0.0; 2];
     }
+    // BENCH3=1: mide el capítulo 3 (sala con la pistola, campo de neuronas, portal) — lo pesado nuevo
+    if std::env::var("BENCH3").is_ok() {
+        use mundo::otro::{ARMA, PUERTA_X, DOMO_X};
+        j.saltar_a_libre(); j.cap2 = 4;
+        let poses: [(&str, fn(&mut Juego)); 3] = [
+            ("sala+pistola", |j| { j.x = mundo::otro::PUERTA_X + 6.0; j.y = 0.0; j.yaw = 0.0; j.pitch = -2.0; j.c3_probar_otro(); j.c3_probar_arma(); }),
+            ("red_neuronas", |j| { j.c3_probar_otro(); j.x = mundo::otro::DOMO_X - 30.0; j.y = 6.0; j.yaw = 20.0; j.pitch = 10.0; }),
+            ("portal+camino", |j| { j.cap2 = 4; j.x = 137.0; j.y = 0.0; j.yaw = 0.0; j.pitch = 2.0; }),
+        ];
+        let _ = (ARMA, PUERTA_X, DOMO_X);
+        for (nombre, poner) in poses {
+            poner(&mut j);
+            for _ in 0..200 { cuadro(&mut m, &mut j); }
+            let mut tot = 0.0; let n = 200; let mut dmax = 0u32;
+            for _ in 0..n { tot += cuadro(&mut m, &mut j); dmax = dmax.max(m.dibujos); }
+            println!("[bench3] {:14}: {:.2} ms = {:.0} FPS, {} dibujos", nombre, tot / n as f32, 1000.0 / (tot / n as f32), dmax);
+        }
+        return;
+    }
     // 5) medición: 300 cuadros
     j.x = 0.0; j.y = -8.5; j.yaw = 90.0; j.pitch = 3.0;
     let mut tot = 0.0; let n = 300; for _ in 0..n { tot += cuadro(&mut m, &mut j); }

@@ -247,7 +247,7 @@ impl Juego {
             let vuela = if vuelta > 0.02 && vuelta < 0.98 { 0.8 } else { 0.0 };
             self.dippy_animar(dt, vuela, 0.0);
             // (el polvo que cae y se vuelve cian)
-            let n = (26.0 * dt + self.c3.f()) as usize;
+            let n = (16.0 * dt + self.c3.f()) as usize;
             for _ in 0..n {
                 let (r1, r2, r3) = (self.c3.f(), self.c3.f(), self.c3.f()); let t = self.t;
                 self.c3.parts.push(Part { p: w(tx - 2.0 + 4.5 * r1, ty - 2.2 + 4.4 * r2, 3.2 + 1.5 * r3), v: w(0.02, 0.0, -0.32 - 0.2 * r3), t0: t, vida: 6.5, tam: [0.025, 0.045],
@@ -361,7 +361,7 @@ impl Juego {
         if let Some(t0) = self.c3.puerta_t { if self.t > t0 + 0.4 && self.c3.sono & (1 << 7) == 0 { self.c3.sono |= 1 << 7; self.sonido.tocar("puerta_abre", 1.0, 1.0); } }
         // (el aura de la pistola: chispas cian que suben)
         if self.c3.arma.is_none() {
-            let n = (14.0 * dt + self.c3.f()) as usize;
+            let n = (9.0 * dt + self.c3.f()) as usize;
             for _ in 0..n { let (a, r, h) = (self.c3.f() * 6.283, self.c3.f(), self.c3.f()); let t = self.t;
                 self.c3.parts.push(Part { p: w(otro::ARMA.0 + a.cos() * 0.5 * r, otro::ARMA.1 + a.sin() * 0.5 * r, otro::ARMA_H - 0.5 + 0.5 * h), v: w(0.0, 0.0, 0.35 + 0.3 * r), t0: t, vida: 1.0 + r,
                     tam: [0.04, 0.0], c0: [0.4, 0.85, 1.0, 0.9], c1: [0.2, 0.4, 1.0, 0.0], tile: if r < 0.6 { 0.0 } else { 1.0 }, suma: true, grav: 0.0, frena: 0.5 }); }
@@ -409,7 +409,7 @@ impl Juego {
             p.p = [p.p[0] + p.v[0] * dt, p.p[1] + p.v[1] * dt, p.p[2] + p.v[2] * dt];
         }
         self.c3.parts.retain(|p| t - p.t0 < p.vida);
-        if self.c3.parts.len() > 2500 { let n = self.c3.parts.len() - 2500; self.c3.parts.drain(0..n); }
+        if self.c3.parts.len() > 1400 { let n = self.c3.parts.len() - 1400; self.c3.parts.drain(0..n); }
     }
 
     /// las partículas para el cuadro: las chispas y el polvo (siempre de frente a la cámara), el negro del portal (en
@@ -506,7 +506,7 @@ impl Juego {
         }
         // las motas: polvo cian muy tenue que flota alrededor (da profundidad al vacío)
         if self.en_otro() && !(self.fase == Fase::Cruce && self.fase_t < C_CORTE) && self.x < PUERTA_X + 0.5 {
-            for k in 0..70u32 {
+            for k in 0..44u32 {
                 let h = |s_: u32| (((k * 7919 + s_ * 104729) as f32 * 0.0001234).sin() * 43758.545).fract().abs();
                 let dr = [0.12 * (h(4) - 0.5), 0.05 * (h(5) - 0.3), 0.12 * (h(6) - 0.5)];
                 let pos: [f32; 3] = std::array::from_fn(|i| { let b = h(i as u32) * 16.0 + dr[i] * t; ojo[i] + ((b - ojo[i]).rem_euclid(16.0) - 8.0) });
@@ -718,6 +718,14 @@ impl Juego {
         vec![dibujar(self.tx3[2], [0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 1.0, 1.0])]
     }
     /// (para las pruebas: empezar ya un gesto de reposo con la pistola)
+    /// (para las pruebas: saltar ya al otro lado, en la sala con las luces y la red prendidas y la puerta cerrada)
+    pub fn c3_probar_otro(&mut self) {
+        self.fase = Fase::Otro; self.cap2 = 4; self.c3.domo = 1.0; self.c3.portal = Some(self.t - 10.0); self.c3.camino = Some(self.t - 10.0);
+        self.c3.prendidas = self.c3.baldosas.len(); self.c3.red_t = Some(self.t - 10.0); self.c3.tri = Some(self.t - 10.0);
+        self.c3.puerta_t = Some(self.t - 10.0); self.c3.cerrada_t = Some(self.t - 8.0); self.c3.luces_t = Some(self.t - 7.0);
+    }
+    /// (para las pruebas: la pistola ya en la mano)
+    pub fn c3_probar_arma(&mut self) { self.c3.arma = Some(self.t - 5.0); self.c3.en_mano = 1; }
     pub fn probar_reposo(&mut self, cual: u8) { self.c3.reposo = (self.t, cual, Some(self.t)); self.sonido.tocar(if cual == 0 { "giro_arma" } else { "inspeccion" }, 0.8, 1.0); }
     /// el sacudón de la cámara (el portazo)
     /// la luz del lugar: el vacío oscuro (con el azul del domo) o la sala (según sus luces)
