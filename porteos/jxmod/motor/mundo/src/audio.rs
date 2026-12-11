@@ -1,5 +1,5 @@
-//! El sonido del Domo Aero, sin bibliotecas de afuera: los sonidos van embebidos en 8 bits a 11025 Hz (ya con el tono
-//! retro: herramientas/sonidos.py) y los mezcla este módulo; en Android salen por OpenSL ES (app.rs: anda desde Android
+//! El sonido del Domo Aero, sin bibliotecas de afuera: los sonidos van embebidos en 8 bits μ-law a 11025 Hz (ya con el
+//! tono retro: herramientas/sonidos.py) y los mezcla este módulo; en Android salen por OpenSL ES (app.rs: anda desde Android
 //! 2.3, también en el Moto G1) y en la compu (examples/foto.rs) se sacan cuadro a cuadro para grabarlos con el video.
 //! Tres canales con su volumen (las voces, los efectos y el ambiente); los ambientes son lazos que suben y bajan suaves.
 use std::sync::{Arc, Mutex};
@@ -10,11 +10,14 @@ const HZ_SONIDOS: f64 = 11025.0;
 
 macro_rules! sonido { ($n:literal) => { ($n, include_bytes!(concat!("../activos/sonidos/", $n, ".u8")) as &[u8]) } }
 macro_rules! voces { ($($n:literal),*) => { [$( sonido!($n) ),*] } }
-/// los sonidos embebidos: 8 bits sin signo (128 = silencio), mono, 11025 Hz
-pub static SONIDOS: [(&str, &[u8]); 17] = [
+/// los sonidos embebidos: 8 bits μ-law (128 = silencio), mono, 11025 Hz
+pub static SONIDOS: [(&str, &[u8]); 31] = [
     sonido!("amb_afuera"), sonido!("amb_adentro"), sonido!("ui_toque"), sonido!("ui_ok"), sonido!("ui_atras"), sonido!("ui_abrir"),
     sonido!("obj_nuevo"), sonido!("obj_hecho"), sonido!("respirar"), sonido!("caida"), sonido!("dippy_prende"), sonido!("dippy_flota"),
     sonido!("paso_pasto"), sonido!("paso_piso"), sonido!("sabanas"), sonido!("frotar_ojos"), sonido!("titulo"),
+    sonido!("paso_pasto2"), sonido!("paso_piso2"), sonido!("susto"), sonido!("respira_dormido"), sonido!("bostezo"), sonido!("levantarse"),
+    sonido!("pararse_pasto"), sonido!("dippy_bips"), sonido!("dippy_risa"), sonido!("entrar_domo"), sonido!("estatica"), sonido!("apagon"), sonido!("reinicio"),
+    sonido!("silencio"),
 ];
 /// las voces de la charla: voz_<idioma>_<línea> (la línea 4 es la caída: no tiene voz)
 pub static VOCES: [(&str, &[u8]); 51] = voces!(
@@ -22,6 +25,8 @@ pub static VOCES: [(&str, &[u8]); 51] = voces!(
     "voz_en_00", "voz_en_01", "voz_en_02", "voz_en_03", "voz_en_05", "voz_en_06", "voz_en_07", "voz_en_08", "voz_en_09", "voz_en_10", "voz_en_11", "voz_en_12", "voz_en_13", "voz_en_14", "voz_en_15", "voz_en_16", "voz_en_17",
     "voz_pt_00", "voz_pt_01", "voz_pt_02", "voz_pt_03", "voz_pt_05", "voz_pt_06", "voz_pt_07", "voz_pt_08", "voz_pt_09", "voz_pt_10", "voz_pt_11", "voz_pt_12", "voz_pt_13", "voz_pt_14", "voz_pt_15", "voz_pt_16", "voz_pt_17"
 );
+/// de un código μ-law (128 + 127·signo·log(1 + 255|x|)/log 256) a la muestra (−1..1)
+fn mu(c: u8) -> f32 { let m = (c as f32 - 128.0) / 127.0; m.signum() * ((256.0f32).powf(m.abs()) - 1.0) / 255.0 }
 fn buscar(n: &str) -> Option<&'static [u8]> { SONIDOS.iter().chain(VOCES.iter()).find(|s| s.0 == n).map(|s| s.1) }
 /// cuánto dura un sonido (s)
 pub fn largo(n: &str) -> f32 { buscar(n).map(|s| s.len() as f32 / HZ_SONIDOS as f32).unwrap_or(0.0) }
@@ -31,23 +36,30 @@ pub enum Canal { Voz = 0, Efecto = 1, Ambiente = 2 }
 
 struct Voz { s: &'static [u8], pos: f64, paso: f64, vol: f32, canal: Canal, lazo: Option<&'static str>, meta: f32, hablar: bool }
 
+/// la tabla de μ-law a muestra
+static MU: std::sync::LazyLock<[f32; 256]> = std::sync::LazyLock::new(|| std::array::from_fn(|c| mu(c as u8)));
+
 /// la mezcla (la comparten el juego y el hilo del sonido)
-pub struct Mezcla { voces: Vec<Voz>, pub vol: [f32; 3], pub general: f32 }
+pub struct Mezcla { voces: Vec<Voz>, pub vol: [f32; 3], pub general: f32, bajar: f32 }
 impl Mezcla {
     /// llena `out` (muestras de 16 bits) con todo lo que suena
     pub fn llenar(&mut self, out: &mut [i16]) {
         let mut acc = vec![0.0f32; out.len()];
+        // (cuando alguien habla, el ambiente baja: rápido al empezar, despacio al terminar)
+        let habla = self.voces.iter().any(|v| v.hablar);
+        let meta = if habla { 0.3 } else { 1.0 }; let n = out.len() as f32 / HZ as f32;
+        let antes = self.bajar; self.bajar += (meta - self.bajar) * (1.0 - (-n / if habla { 0.15 } else { 0.9 }).exp());
         for v in self.voces.iter_mut() {
-            let k = self.vol[v.canal as usize] * self.general;
+            let k = self.vol[v.canal as usize] * self.general * if v.canal == Canal::Ambiente { (antes + self.bajar) * 0.5 } else { 1.0 };
             // (los lazos se acercan a su volumen de a poco: un ambiente entra y sale en ~1 s)
             let suave = 1.0 / (HZ as f32 * 0.8);
             for a in acc.iter_mut() {
                 let i = v.pos as usize;
                 if i + 1 >= v.s.len() { if v.lazo.is_some() { v.pos -= (v.s.len() - 1) as f64; } else { v.pos = v.s.len() as f64; break; } }
                 let i = v.pos as usize; let f = (v.pos - i as f64) as f32;
-                let m0 = v.s[i] as f32 - 128.0; let m1 = v.s[(i + 1).min(v.s.len() - 1)] as f32 - 128.0;
+                let m0 = MU[v.s[i] as usize]; let m1 = MU[v.s[(i + 1).min(v.s.len() - 1)] as usize];
                 if v.lazo.is_some() { v.vol += (v.meta - v.vol).clamp(-suave, suave); }
-                *a += (m0 + (m1 - m0) * f) / 128.0 * v.vol * k;
+                *a += (m0 + (m1 - m0) * f) * v.vol * k;
                 v.pos += v.paso;
             }
         }
@@ -60,7 +72,7 @@ impl Mezcla {
 /// lo que usa el juego: tocar un efecto, poner un ambiente, hacer hablar a alguien
 #[derive(Clone)]
 pub struct Sonido { pub mezcla: Arc<Mutex<Mezcla>> }
-impl Default for Sonido { fn default() -> Self { Sonido { mezcla: Arc::new(Mutex::new(Mezcla { voces: vec![], vol: [1.0, 0.8, 0.7], general: 1.0 })) } } }
+impl Default for Sonido { fn default() -> Self { Sonido { mezcla: Arc::new(Mutex::new(Mezcla { voces: vec![], vol: [1.0, 0.8, 0.7], general: 1.0, bajar: 1.0 })) } } }
 impl Sonido {
     /// un efecto (tono 1 = normal)
     pub fn tocar(&self, n: &str, vol: f32, tono: f32) {
@@ -88,7 +100,7 @@ impl Sonido {
         let Ok(m) = self.mezcla.lock() else { return 0.0 };
         m.voces.iter().find(|v| v.hablar).map(|v| {
             let i = v.pos as usize; let n = 300usize; let a = i.saturating_sub(n / 2).min(v.s.len()); let b = (a + n).min(v.s.len());
-            let e = v.s[a..b].iter().map(|&x| (x as f32 - 128.0).abs()).sum::<f32>() / (b - a).max(1) as f32 / 40.0;
+            let e = v.s[a..b].iter().map(|&x| MU[x as usize].abs()).sum::<f32>() / (b - a).max(1) as f32 / 0.12;
             e.min(1.0)
         }).unwrap_or(0.0)
     }

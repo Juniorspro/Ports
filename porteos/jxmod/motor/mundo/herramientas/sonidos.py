@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Los sonidos del Domo Aero con el tono retro: de los WAV generados en Rezona Lab (voces con seed-audio-1.0 y efectos
 con noiz) a activos/sonidos/<nombre>.u8 (8 bits sin signo, mono, 11025 Hz: lo que mezcla src/audio.rs).
-  - voces (voz_<idioma>_<línea>): sin los silencios de las puntas y con el volumen parejo; cada personaje con su color:
-      Tom: el tono llevado a ~110 Hz (la voz de cada idioma sale distinta: así suena siempre el mismo), formantes iguales
-      Dippy: más agudo (~240 Hz) y robótico: modulación en anillo, un flanger chico y un poco de bitcrush
+  - voces (voz_<idioma>_<línea>, ya elegidas con elegir_voces.py: cada personaje con la misma voz): sin los silencios de
+    las puntas y con el volumen parejo, naturales (sin cambiarles el tono); cada personaje con su color:
+      Tom: tal cual, apenas más cálido
+      Dippy: un poco más agudo (3 semitonos, la boca igual: se entiende) y un brillo metálico suave (un peine corto y
+      un anillo muy leve)
       narración: eco suave, como un recuerdo
-  - todo: banda de radio vieja (180 Hz a 4,2 kHz), 11025 Hz y 8 bits (con un tramado chiquito): el tono retro
+  - todo: 11025 Hz y 8 bits en μ-law (como el teléfono digital: mucho menos ruido que 8 bits lineales), el tono retro
   - los lazos (ambientes, el zumbido de Dippy): el final se funde con el principio, sin corte
 uso: sonidos.py <carpeta_wav> <guion3.json> <carpeta_activos>"""
 import sys, os, json, glob, subprocess, wave, tempfile
@@ -49,9 +51,10 @@ def recortar(x, umbral=0.02, margen=0.06):
     m = int(margen * SR); return x[max(i[0] - m, 0):min(i[-1] + m, len(x))]
 
 def a_u8(x, pico):
-    x = x / max(np.abs(x).max(), 1e-4) * pico
-    x = x + (np.random.default_rng(1).random(len(x)) - 0.5) / 255          # (tramado chiquito: sin zumbido de 8 bits)
-    return np.clip(np.round(x * 127 + 128), 0, 255).astype(np.uint8)
+    """a 8 bits μ-law (G.711, μ = 255): el código 128 + 127·signo·log(1 + μ|x|)/log(1 + μ); 128 es el silencio"""
+    x = np.clip(x / max(np.abs(x).max(), 1e-4) * pico, -1, 1)
+    m = np.sign(x) * np.log1p(255 * np.abs(x)) / np.log1p(255)
+    return np.clip(np.round(m * 127 + 128), 1, 255).astype(np.uint8)
 
 quien = {}
 for i, g in enumerate(guion):
@@ -62,23 +65,20 @@ for p in sorted(glob.glob(os.path.join(crudo, "*.wav"))):
     n = os.path.splitext(os.path.basename(p))[0]
     if n.startswith("prueba"): continue
     x, sr = leer(p)
-    radio = "highpass=f=180,lowpass=f=4200"
+    radio = "highpass=f=110,lowpass=f=5200"
     if n in quien:
         f0 = tono(x, sr); q = quien[n]
         x = x / max(np.abs(x).max(), 1e-4) * 0.9                             # (primero el volumen parejo)
         if q == "tom":
-            # (si la voz de base salió aguda, se bajan también los formantes: así suena a un muchacho)
-            r = float(np.clip(110.0 / f0, 0.6, 1.5)); fm = ":formant=preserved" if f0 < 160 else ""
-            y = ffmpeg(x, sr, f"rubberband=pitch={r:.4f}{fm},{radio}", SR)
+            y = ffmpeg(x, sr, f"{radio},equalizer=f=220:t=q:w=1:g=2", SR)
         elif q == "dippy":
-            r = float(np.clip(240.0 / f0, 1.2, 3.0))
-            y = ffmpeg(x, sr, f"rubberband=pitch={r:.4f},flanger=delay=2:depth=2:speed=0.6,{radio}", SR)
+            y = ffmpeg(x, sr, f"rubberband=pitch=1.19:formant=preserved,{radio}", SR)
             y = y / max(np.abs(y).max(), 1e-4) * 0.9; t = np.arange(len(y)) / SR
-            y = y * (0.62 + 0.38 * np.sin(2 * np.pi * 55 * t))                  # (modulación en anillo: robot)
-            y = np.round(y * 40) / 40                                          # (un poco de bitcrush, ya con el volumen arriba)
+            d = int(0.004 * SR); peine = np.concatenate([np.zeros(d), y[:-d]])
+            y = 0.8 * y + 0.3 * peine                                          # (el brillo metálico: un eco de 4 ms)
+            y = y * (0.9 + 0.1 * np.sin(2 * np.pi * 90 * t))                    # (un anillo muy leve)
         else:
-            r = float(np.clip(125.0 / f0, 0.7, 1.4))
-            y = ffmpeg(x, sr, f"rubberband=pitch={r:.4f}:formant=preserved,aecho=0.8:0.5:90|180:0.25|0.12,{radio}", SR)
+            y = ffmpeg(x, sr, f"aecho=0.8:0.5:90|180:0.22|0.1,{radio}", SR)
         y = recortar(y); pico = 0.92
     else:
         y = ffmpeg(x, sr, "highpass=f=60,lowpass=f=5000", SR)

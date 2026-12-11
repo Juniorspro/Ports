@@ -68,6 +68,20 @@ fn main() {
         for x in d.iter() { b.extend_from_slice(&x.to_le_bytes()); }
         std::fs::write(format!("{out}/{nombre}.wav"), b).unwrap(); println!("[mundo] {out}/{nombre}.wav ({:.1} s)", d.len() as f32 / hz as f32);
     };
+    // PUERTA=1: camina por el camino del este hasta la puerta negra: la distorsión, el apagón y la vuelta al domo
+    // (en <carpeta>/puerta/, a 30 cuadros por segundo, con su sonido)
+    if std::env::var("PUERTA").is_ok() {
+        std::fs::create_dir_all(format!("{out}/puerta")).unwrap(); j.fin_cine();
+        j.x = 112.0; j.y = 0.0; j.yaw = 0.0; j.pitch = 2.0; for _ in 0..10 { cuadro(&mut m, &mut j); } pcm.borrow_mut().clear();
+        j.teclas = [0.0, 1.0]; let mut k = 0;
+        for i in 0..1500 {
+            cuadro(&mut m, &mut j);
+            if j.x < 20.0 { j.teclas = [0.0; 2]; }
+            if i % 2 == 0 { guardar(&m, &format!("puerta/{k:04}")); k += 1; }
+            if j.x < 20.0 && i > 200 && k > 60 && (i % 2 == 0) && j.t > 0.0 && k > 700 { break; }
+        }
+        wav("puerta"); return;
+    }
     // MENU=n: el menú (la principal y los ajustes) en n cuadros a 24 por segundo (en <carpeta>/menu/)
     if let Some(n) = std::env::var("MENU").ok().and_then(|x| x.parse::<usize>().ok()) {
         std::fs::create_dir_all(format!("{out}/menu")).unwrap();
@@ -96,7 +110,7 @@ fn main() {
         let (bx, by) = (wf * 0.5, hf * 0.79); pcm.borrow_mut().clear(); j.dedo_abajo(1, bx, by, wf); j.dedo_arriba(1);
         let mut k = 0; let mut n_vid = 0; let cada = if fps > 1 { (60 / fps).max(1) } else { usize::MAX };
         let mut cuenta = 0usize;
-        while j.fase == mundo::juego::Fase::Charla && k < 4000 {
+        while j.fase == mundo::juego::Fase::Charla && k < 9000 {
             let l = j.linea;
             // (cada cuadro de la simulación cuenta para el video: así el sonido y la imagen van juntos)
             let mut uno = |m: &mut Motor, j: &mut Juego, cuenta: &mut usize, n_vid: &mut usize| {

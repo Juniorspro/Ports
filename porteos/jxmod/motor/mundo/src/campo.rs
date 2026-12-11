@@ -12,9 +12,9 @@ use jxmotor::escena::{ItemDin, Malla};
 use std::cell::Cell;
 
 /// distancias: hasta dónde va la 3D y hasta dónde el cartel (el modo Patata del motor ya no dibuja más allá de ~110 m)
-const ARBOL_CERCA: f32 = 30.0;
+const ARBOL_CERCA: f32 = 44.0;
 const ARBOL_LEJOS: f32 = 112.0;
-const ARBUSTO_CERCA: f32 = 16.0;
+const ARBUSTO_CERCA: f32 = 24.0;
 const ARBUSTO_LEJOS: f32 = 70.0;
 const PASTO_DIST: f32 = 24.0;
 const TROZO: f32 = 20.0;
@@ -23,7 +23,9 @@ const PASTO_LADO: f32 = 60.0;
 const CAMINO_HASTA: f32 = 42.0;
 /// el domo del cielo: su radio (el borde del mundo) y el cuadrado negro (centro en el plano, lado)
 pub const RM: f32 = 150.0;
-pub const NEGRO: (f32, f32, f32) = (RM - 7.0, 0.0, 3.0);
+/// la puerta negra: dónde está (x, y del plano, pegada a la pared del cielo) y su ancho (el alto: PUERTA_ALTO)
+pub const NEGRO: (f32, f32, f32) = (RM - 1.2, 0.0, 3.2);
+const PUERTA_ALTO: f32 = 5.4;
 /// los molinos: alto del eje, largo de las aspas y cuántos (en un anillo entre 118 y 128 m)
 const MOLINO_H: f32 = 30.0;
 const ASPA: f32 = 13.0;
@@ -174,9 +176,14 @@ pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>, lejos: &str, mallas: &[(&str,
     // el cielo (otro domo) y el cuadrado negro: sin luz; el negro, un cubo apoyado en el suelo
     let mut cie = Constructor::nuevo(); cielo(&mut cie);
     a.fijo(&cie, "cielo_domo", Acab { unlit: 1, c: [0.86, 0.86, 0.86, 1.0], ..Default::default() });
+    // (la puerta: un hueco negro en la pared del mundo, con su marco de vidrio grueso como los nervios del domo)
     let mut ng = Constructor::nuevo(); let (nx, ny, nl) = NEGRO;
-    ng.caja(w(nx, ny, nl * 0.5), [nl, nl, nl], 1.0, &ID3);
+    ng.caja(w(nx, ny, PUERTA_ALTO * 0.5), [0.5, PUERTA_ALTO, nl], 1.0, &ID3);
     a.fijo(&ng, "negro", Acab { unlit: 1, ..Default::default() });
+    let mut marco = Constructor::nuevo(); let g = 0.22;
+    for sd in [-1.0f32, 1.0] { marco.caja_redonda(w(nx - 0.1, ny + sd * (nl * 0.5 + g * 0.5), (PUERTA_ALTO + g) * 0.5), [0.7, PUERTA_ALTO + g, g], 0.07, 2, 1, &ID3, &|q| q); }
+    marco.caja_redonda(w(nx - 0.1, ny, PUERTA_ALTO + g * 0.5), [0.7, g, nl + 2.0 * g], 0.07, 2, 1, &ID3, &|q| q);
+    a.fijo(&marco, "costilla", Acab::default());
     // los molinos, rodeando todo (las torres juntas en una malla; los rotores giran cada uno)
     let (tm, rm) = molino(); let mut torres = Constructor::nuevo(); let mut rotores = vec![];
     for k in 0..MOLINOS {
@@ -194,7 +201,7 @@ pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>, lejos: &str, mallas: &[(&str,
 
     let mut troncos: Vec<(f32, f32, f32)> = arboles.iter().map(|p| (p.x, p.y, 0.45 * p.esc)).collect();
     troncos.extend(rotores.iter().map(|(e, yaw, _, _)| { let r = crate::malla::rot(&rot_y(*yaw), [3.3, 0.0, 0.0]); (e[0] - r[0], -(e[2] - r[2]), 1.6) }));
-    let h = nl * 0.5 + 0.35; let cajas = vec![(nx - h, nx + h, ny - h, ny + h)];
+    let cajas = vec![(nx - 0.6, nx + 0.6, ny - nl * 0.5 - 0.35, ny + nl * 0.5 + 0.35)];
     Campo { arboles, arbustos, v_arbol, v_arbusto, trozos, troncos, cajas, rotor, rotores, lejos, n_lejos: [Cell::new(0), Cell::new(0), Cell::new(0)], clave: Cell::new((i32::MIN, 0)) }
 }
 

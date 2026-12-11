@@ -25,11 +25,24 @@ void main(){\n\
   gl_FragColor = vec4(b * 0.1, 1.0);\n\
 }\n";
 /// la pantalla: píxeles nítidos + brillo + saturación Frutiger + 15 bits tramados + viñeta, grano y desenfoque
-const FS_FINAL: &str = "uniform sampler2D src; uniform sampler2D brillo; uniform float borroso;\n\
+const FS_FINAL: &str = "uniform sampler2D src; uniform sampler2D brillo; uniform float borroso; uniform float glitch; uniform float apagado;\n\
 float bayer2(vec2 a){ a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }\n\
 void main(){\n\
-  vec2 p = floor(uv * res); vec2 q = (p + 0.5) / res;\n\
+  vec2 u2 = uv;\n\
+  if (glitch > 0.001) {\n\
+    float fr = floor(t * 14.0), banda = floor(uv.y * 30.0), g2 = glitch * glitch;\n\
+    u2.x += (azar(vec2(banda, fr)) - 0.5) * 0.16 * g2 * step(1.0 - 0.7 * glitch, azar(vec2(banda * 3.1, fr + 7.0)));\n\
+    u2.x += sin(uv.y * 40.0 + t * 25.0) * 0.003 * glitch;\n\
+    u2.y += (azar(vec2(fr, 1.0)) - 0.5) * 0.04 * g2 * step(0.85, azar(vec2(fr, 5.0)));\n\
+  }\n\
+  if (apagado > 0.001) {\n\
+    float a1 = clamp(apagado / 0.6, 0.0, 1.0), a2 = clamp((apagado - 0.6) / 0.4, 0.0, 1.0);\n\
+    u2 = (u2 - 0.5) / vec2(mix(1.0, 0.002, a2), mix(1.0, 0.004, a1 * a1)) + 0.5;\n\
+  }\n\
+  float fuera = (u2.x < 0.0 || u2.x > 1.0 || u2.y < 0.0 || u2.y > 1.0) ? 1.0 : 0.0;\n\
+  vec2 p = floor(u2 * res); vec2 q = (p + 0.5) / res;\n\
   vec3 c = texture2D(src, q).rgb;\n\
+  if (glitch > 0.001) { float ca = 0.008 * glitch; c.r = texture2D(src, q + vec2(ca, 0.0)).r; c.b = texture2D(src, q - vec2(ca * 0.7, 0.0)).b; }\n\
   if (borroso > 0.01) { vec2 d = borroso * 6.0 / res; vec3 s = c;\n\
     for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; s += texture2D(src, uv + vec2(cos(a), sin(a)) * d).rgb + texture2D(src, uv + vec2(cos(a), sin(a)) * d * 2.0).rgb; }\n\
     c = mix(c, s / 17.0, clamp(borroso * 1.5, 0.0, 1.0)); }\n\
@@ -41,6 +54,13 @@ void main(){\n\
   c = floor(clamp(c, 0.0, 1.0) * 31.0 + d * 0.85 + 0.075) / 31.0;\n\
   vec2 v = uv - 0.5; c *= 1.0 - dot(v, v) * 0.4;\n\
   c += (azar(p + fract(t) * 91.0) - 0.5) * 0.012;\n\
+  if (glitch > 0.001) {\n\
+    c = mix(c, vec3(azar(floor(uv * res) + fract(t) * 73.0)), glitch * glitch * 0.4);\n\
+    c *= 1.0 - 0.3 * glitch * step(0.5, fract(gl_FragCoord.y * 0.25));\n\
+    c = mix(c, c.gbr, 0.35 * glitch * step(0.9, azar(vec2(floor(uv.y * 12.0), floor(t * 8.0)))));\n\
+  }\n\
+  if (apagado > 0.001) { c = mix(c, vec3(1.0), clamp(apagado * 1.6, 0.0, 0.85)); c *= 1.0 - smoothstep(0.85, 1.0, apagado); }\n\
+  c *= 1.0 - fuera;\n\
   gl_FragColor = vec4(c, 1.0);\n\
 }\n";
 
@@ -54,6 +74,8 @@ pub struct Filtro {
     px: bool,
     /// la resolución dinámica: qué parte de las líneas se dibuja (baja si el cuadro tarda, sube si sobra tiempo)
     pub escala: f32, ajuste: f32,
+    /// cuántos segundos seguidos fue muy lento (o muy rápido) y si había sombras al empezar
+    lento: u32, rapido: u32, sombras_al_empezar: bool,
 }
 
 unsafe fn programa(gl: &glow::Context, fs: &str, us: &[&'static str]) -> Result<Prog, String> {
@@ -80,11 +102,11 @@ unsafe fn textura(gl: &glow::Context, d: &Destino, w: i32, h: i32, filtro: u32) 
 impl Filtro {
     pub unsafe fn nuevo(gl: &glow::Context) -> Result<Filtro, String> {
         let p_brillo = programa(gl, FS_BRILLO, &["src", "res"])?;
-        let p_final = programa(gl, FS_FINAL, &["src", "brillo", "res", "t", "borroso"])?;
+        let p_final = programa(gl, FS_FINAL, &["src", "brillo", "res", "t", "borroso", "glitch", "apagado"])?;
         let vb = gl.create_buffer()?; gl.bind_buffer(glow::ARRAY_BUFFER, Some(vb));
         let q: [f32; 12] = [-1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, 1.0];
         gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, std::slice::from_raw_parts(q.as_ptr() as *const u8, 48), glow::STATIC_DRAW);
-        Ok(Filtro { escena: destino(gl)?, z: gl.create_renderbuffer()?, brillo: destino(gl)?, vb, p_brillo, p_final, w: 0, h: 0, px: false, escala: 1.0, ajuste: 0.0 })
+        Ok(Filtro { escena: destino(gl)?, z: gl.create_renderbuffer()?, brillo: destino(gl)?, vb, p_brillo, p_final, w: 0, h: 0, px: false, escala: 1.0, ajuste: 0.0, lento: 0, rapido: 0, sombras_al_empezar: true })
     }
     /// el tamaño del búfer chico para una pantalla de sw x sh (las líneas por la escala dinámica, mismo aspecto)
     pub unsafe fn preparar(&mut self, gl: &glow::Context, sw: i32, sh: i32) -> (i32, i32) {
@@ -104,7 +126,7 @@ impl Filtro {
         gl.draw_arrays(glow::TRIANGLES, 0, 6); gl.disable_vertex_attrib_array(0);
     }
     /// el brillo a baja resolución y después la pantalla
-    pub unsafe fn aplicar(&mut self, gl: &glow::Context, salida: Option<glow::Framebuffer>, sw: i32, sh: i32, t: f32, borroso: f32) {
+    pub unsafe fn aplicar(&mut self, gl: &glow::Context, salida: Option<glow::Framebuffer>, sw: i32, sh: i32, t: f32, borroso: f32, dist: (f32, f32)) {
         gl.disable(glow::DEPTH_TEST); gl.disable(glow::BLEND); gl.disable(glow::CULL_FACE); gl.depth_mask(false);
         gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.brillo.fb)); gl.viewport(0, 0, self.w, self.h);
         let u = &self.p_brillo.u; gl.use_program(Some(self.p_brillo.p));
@@ -117,7 +139,7 @@ impl Filtro {
         gl.active_texture(glow::TEXTURE0); gl.bind_texture(glow::TEXTURE_2D, Some(self.escena.tex));
         gl.uniform_1_i32(u["src"].as_ref(), 0); gl.uniform_1_i32(u["brillo"].as_ref(), 1);
         gl.uniform_2_f32(u["res"].as_ref(), self.w as f32, self.h as f32); gl.uniform_1_f32(u["t"].as_ref(), t % 1000.0);
-        gl.uniform_1_f32(u["borroso"].as_ref(), borroso);
+        gl.uniform_1_f32(u["borroso"].as_ref(), borroso); gl.uniform_1_f32(u["glitch"].as_ref(), dist.0); gl.uniform_1_f32(u["apagado"].as_ref(), dist.1);
         self.cuadrado(gl);
         gl.active_texture(glow::TEXTURE0); gl.depth_mask(true); gl.enable(glow::DEPTH_TEST);
     }
@@ -127,17 +149,20 @@ impl Filtro {
 pub unsafe fn dibujar_todo(m: &mut Motor, f: &mut Filtro, j: &Juego, salida: Option<glow::Framebuffer>, sw: i32, sh: i32, con_hud: bool) {
     let (wf, hf) = (sw as f32, sh as f32);
     for (mm, d) in j.vivas() { let _ = m.malla_rehacer(&mm, &d); }
-    if !f.px { m.texturas_pixel(true); f.px = true; }
+    if !f.px { m.texturas_pixel(true); f.px = true; f.sombras_al_empezar = m.op.sombras; }
     // (resolución dinámica: cada 1 s mira lo que tardan los cuadros —medido con glFinish— y baja o sube un 10%)
     if j.t - f.ajuste > 1.0 && j.med.ms > 0.0 {
         f.ajuste = j.t;
         if j.med.ms > 20.0 && f.escala > 0.6 { f.escala = (f.escala - 0.1).max(0.6); } else if j.med.ms < 11.0 && f.escala < 1.0 { f.escala = (f.escala + 0.1).min(1.0); }
+        // (si aun con la imagen al mínimo no llega, sin sombras —lo más caro— y las vuelve a prender cuando sobra tiempo)
+        if f.escala <= 0.6 && j.med.ms > 26.0 { f.lento += 1; if f.lento >= 3 && m.op.sombras { m.op.sombras = false; f.lento = 0; } } else { f.lento = 0; }
+        if !m.op.sombras && f.escala >= 1.0 && j.med.ms < 9.0 { f.rapido += 1; if f.rapido >= 5 { m.op.sombras = f.sombras_al_empezar; f.rapido = 0; } } else { f.rapido = 0; }
     }
     let (w, h) = f.preparar(&m.gl, sw, sh);
     // (el temblor del PS1: los vértices pegados a la grilla de 320 líneas; sin textura afín —el último 0—)
     m.ps1 = [1.0, w as f32 * 0.5, h as f32 * 0.5, 0.0];
     m.poner_cuadro(j.cuadro(w as f32, h as f32)); m.dibujar(Some(f.escena.fb), w, h);
     { let (t, v) = j.mano(w as f32, h as f32); if !v.is_empty() { m.ui(Some(f.escena.fb), w, h, t, &v); } }
-    f.aplicar(&m.gl, salida, sw, sh, j.t, j.borroso());
+    f.aplicar(&m.gl, salida, sw, sh, j.t, j.borroso(), j.distorsion());
     if con_hud { for (t, v) in j.hud(wf, hf) { if !v.is_empty() { m.ui(salida, sw, sh, t, &v); } } }
 }
