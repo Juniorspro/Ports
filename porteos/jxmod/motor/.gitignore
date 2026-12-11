@@ -1,5 +1,5 @@
 target/
 
-# Tom acostado (sale de la foto personal del dueño: no va al repo público hasta que lo autorice; se arma con
-# mundo/herramientas/tom_cama.py <foto> mundo/activos)
+# Tom acostado (atlas de una persona generado con IA): no va al repo público; se arma con
+# mundo/herramientas/tom_hoja.py <hoja.png> mundo/activos
 mundo/activos/tom_cama.png

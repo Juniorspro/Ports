@@ -272,12 +272,14 @@ fn cine_camara(t: f32) -> (f32, f32, f32, f32, f32, f32) {
     let resp = 0.008 * (t2 * 1.9).sin() * (1.0 - a);
     (m(0), m(1), m(2) + resp, -90.0 - 10.0 * a + 18.0 * b, 2.0 - 16.0 * a + 13.0 * b, 90.0 * (1.0 - suave(a * 1.15)))
 }
-/// qué cuadro de Tom acostado en la toma 1: respira dormido (12 cuadros, un ciclo cada 3,6 s) y al final abre los ojos
-/// (entreabiertos, abiertos, un parpadeo y abiertos)
+/// qué cuadro de Tom acostado en la toma 1: la respiración dormido en 4 cuadros, entrecortada como stop-motion (como
+/// los personajes de video de Vick Vacilo): suelta el aire un rato, inspira, se queda lleno y suelta (un ciclo de 3,45 s)
 fn cine_tom(t: f32) -> Option<usize> {
+    const RESPIRA: [(usize, f32); 4] = [(0, 1.4), (1, 0.55), (2, 0.9), (3, 0.6)];
     if t >= CINE_1 { return None; }
-    if t > 6.3 { let e = t - 6.3; return Some(if e < 0.45 { 12 } else if e < 1.05 { 13 } else if e < 1.17 { 14 } else { 15 }); }
-    Some(((t / 3.6).fract() * 12.0) as usize % 12)
+    let mut u = t % 3.45;
+    for &(k, d) in RESPIRA.iter() { if u < d { return Some(k); } u -= d; }
+    Some(0)
 }
 /// el negro encima de todo (aparece, el fundido entre tomas)
 fn cine_negro(t: f32) -> f32 {

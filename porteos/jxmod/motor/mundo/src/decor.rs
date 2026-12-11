@@ -13,10 +13,10 @@ pub const CAMA_POS: (f32, f32) = (0.0, 7.6);
 pub const CAMA_GIRO: f32 = 90.0;
 pub const CAMA_ESC: V3 = [1.45, 1.3, 1.45];
 const ALFOMBRA: (f32, f32, f32) = (0.5, 4.5, 2.4);
-/// la lámina de Tom acostado: ancho y alto (el cuerpo, 1,85 m, ocupa 443 de los 512 píxeles) y dónde está su esquina de
-/// abajo a la izquierda (x, y del plano, alto): la cabeza en la almohada del sur, el costado apoyado en el acolchado
-pub const TOM_LAMINA: (f32, f32) = (2.14, 0.668);
-pub const TOM_POS: (f32, f32, f32) = (-1.2, 6.95, 0.84);
+/// la lámina de Tom acostado: ancho y alto (de la cabeza a los pies, encogido, 1,75 m: 504 de los 512 píxeles) y dónde
+/// está su esquina de abajo a la izquierda (x, y del plano, alto): la cabeza en la almohada del sur, el costado en la cama
+pub const TOM_LAMINA: (f32, f32) = (1.78, 0.612);
+pub const TOM_POS: (f32, f32, f32) = (-1.27, 6.95, 0.93);
 pub const ROBOT: (f32, f32) = (1.8, 3.7);
 const TELE: (f32, f32, f32) = (-3.2, 2.6, 2.5);
 const TELE_ESC: f32 = 1.45;
@@ -37,8 +37,8 @@ const BURBUJAS: [(f32, f32, f32, f32, f32); 12] = [(-2.5, -1.5, 0.0, 0.32, 0.9),
 /// lo que se mueve o cambia en cada cuadro, y con qué se choca
 pub struct Interior {
     pub robot_echado: Vec<ItemDin>, pub dippy: Dippy,
-    /// Tom acostado en la cama (la lámina 2.5D): los 16 cuadros (respira dormido, abre los ojos)
-    tom: (ItemDin, [i64; 16]),
+    /// Tom acostado en la cama (la lámina 2.5D): los 4 cuadros de la respiración
+    tom: (ItemDin, [i64; 4]),
     tele: Vec<ItemDin>, cartel: ItemDin,
     tele_az: f32,
     burbuja: ItemDin,
@@ -344,13 +344,13 @@ pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>) -> Interior {
     let caras: [i64; 16] = std::array::from_fn(|k| a.mat("robot_cara", Acab { unlit: 1, st: [0.25, 0.25, (k % 4) as f32 * 0.25, (k / 4) as f32 * 0.25], ..Default::default() }));
     let robot_echado = robot(a, f, &caras);
     let dippy = dippy(a, caras);
-    // Tom de cuerpo entero (herramientas/tom_cama.py, sacado de la foto): una lámina parada a lo largo de la cama, de
-    // costado sobre el lado derecho mirando al sur (por donde pasa la cámara), la cabeza en la almohada y el cuerpo
-    // apoyado arriba del acolchado (que le tapa apenas el borde de abajo). El atlas: 4x4 cuadros de 512x160
+    // Tom de cuerpo entero (herramientas/tom_hoja.py: una hoja de 4 cuadros de la respiración hecha con IA): una lámina
+    // parada a lo largo de la cama, de costado sobre el lado derecho mirando al sur (por donde pasa la cámara), la cabeza
+    // en la almohada y el cuerpo apoyado en la cama. El atlas: 2x2 cuadros de 512x176
     let (ancho, alto) = TOM_LAMINA; let (tx, ty, th) = TOM_POS;
     let mut tq = Constructor::nuevo();
     tq.quad([w(tx, ty, th), w(tx + ancho, ty, th), w(tx + ancho, ty, th + alto), w(tx, ty, th + alto)], [0.0, 0.0, 1.0], [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]);
-    let mt: [i64; 16] = std::array::from_fn(|k| a.mat("tom_cama", Acab { blend: 1, unlit: 1, c: [0.97, 0.95, 0.95, 1.0], st: [0.25, 0.25, (k % 4) as f32 * 0.25, (k / 4) as f32 * 0.25], ..Default::default() }));
+    let mt: [i64; 4] = std::array::from_fn(|k| a.mat("tom_cama", Acab { blend: 1, unlit: 1, c: [0.97, 0.95, 0.95, 1.0], st: [0.5, 0.5, (k % 2) as f32 * 0.5, (k / 2) as f32 * 0.5], ..Default::default() }));
     let mtom = a.malla(&tq); let tom = (a.item(mtom, mt[0], mat::id()), mt);
     let (tele, tele_az, cartel) = tele(a, f);
     mesa(a, f);
@@ -387,7 +387,7 @@ impl Interior {
     /// lo que cambia en cada cuadro: la tele sube y baja (y se mece) con su cartel que rebota y las burbujas suben
     /// tom: qué cuadro de Tom acostado (None: no está); echado: si el robot sigue apagado en el piso
     pub fn items(&self, t: f32, ojo: V3, tom: Option<usize>, echado: bool, out: &mut Vec<ItemDin>) {
-        if let Some(k) = tom { let mut it = self.tom.0.clone(); it.mat = self.tom.1[k.min(15)]; out.push(it); }
+        if let Some(k) = tom { let mut it = self.tom.0.clone(); it.mat = self.tom.1[k.min(3)]; out.push(it); }
         if echado { out.extend(self.robot_echado.iter().cloned()); }
         // las burbujas: suben despacio meciéndose, nacen y se apagan achicándose, siempre de frente a la cámara
         for &(x, y, fase, vel, tam) in BURBUJAS.iter() {
