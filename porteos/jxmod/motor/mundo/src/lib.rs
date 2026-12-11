@@ -9,6 +9,7 @@ pub mod letras;
 pub mod juego;
 pub mod malla;
 pub mod pantalla;
+pub mod robot_voz;
 pub mod textos;
 #[cfg(target_os = "android")]
 mod app;

@@ -3,3 +3,8 @@ target/
 # Tom acostado (atlas de una persona generado con IA): no va al repo público; se arma con
 # mundo/herramientas/tom_hoja.py <hoja.png> mundo/activos
 mundo/activos/tom_cama.png
+
+# La selfie de Tom (también una persona generada con IA, para el cuadro del capítulo 2): tampoco va al repo;
+# se arma con mundo/herramientas/capitulo2.py <selfie.png> mundo/activos
+mundo/activos/selfie_px.png
+mundo/activos/cuadro_frente.png

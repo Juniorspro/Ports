@@ -162,7 +162,7 @@ pub unsafe fn dibujar_todo(m: &mut Motor, f: &mut Filtro, j: &Juego, salida: Opt
     // (el temblor del PS1: los vértices pegados a la grilla de 320 líneas; sin textura afín —el último 0—)
     m.ps1 = [1.0, w as f32 * 0.5, h as f32 * 0.5, 0.0];
     m.poner_cuadro(j.cuadro(w as f32, h as f32)); m.dibujar(Some(f.escena.fb), w, h);
-    { let (t, v) = j.mano(w as f32, h as f32); if !v.is_empty() { m.ui(Some(f.escena.fb), w, h, t, &v); } }
+    for (t, v) in j.mano(w as f32, h as f32) { if !v.is_empty() { m.ui(Some(f.escena.fb), w, h, t, &v); } }
     f.aplicar(&m.gl, salida, sw, sh, j.t, j.borroso(), j.distorsion());
     if con_hud { for (t, v) in j.hud(wf, hf) { if !v.is_empty() { m.ui(salida, sw, sh, t, &v); } } }
 }

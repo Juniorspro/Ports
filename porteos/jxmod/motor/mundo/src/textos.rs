@@ -13,7 +13,7 @@ impl Idioma {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum T {
     Jugar, Ajustes, Salir, Idioma, Volumen, Voces, Efectos, Sensibilidad, Volver, Objetivo, Mover, Mirar, Respirar, Saltar, Seguir,
-    IrAfuera, Encuentrate, Narra,
+    IrAfuera, Encuentrate, Narra, Agarrar, Leer, Girar, RevisaMesa, SigueBuscando, DorsoCuadro,
 }
 pub fn t(i: Idioma, k: T) -> &'static str {
     let v: [&str; 3] = match k {
@@ -35,6 +35,12 @@ pub fn t(i: Idioma, k: T) -> &'static str {
         T::IrAfuera => ["Ir afuera", "Go outside", "Ir lá fora"],
         T::Encuentrate => ["Encuéntrate", "Find yourself", "Encontre-se"],
         T::Narra => ["", "", ""],
+        T::Agarrar => ["AGARRAR", "TAKE", "PEGAR"],
+        T::Leer => ["LEER", "READ", "LER"],
+        T::Girar => ["ARRASTRA PARA GIRAR", "DRAG TO ROTATE", "ARRASTE PARA GIRAR"],
+        T::RevisaMesa => ["Revisa la mesa", "Check the table", "Olhe a mesa"],
+        T::SigueBuscando => ["Sigue buscando", "Keep searching", "Continue procurando"],
+        T::DorsoCuadro => ["\"Para mí, por si me olvido.\"", "\"For me, in case I forget.\"", "\"Para mim, caso eu esqueça.\""],
     };
     v[i as usize]
 }
@@ -60,3 +66,28 @@ pub const CHARLA: [[&str; 3]; 18] = [
     ["¿Y qué hacemos?", "So what do we do?", "E o que a gente faz?"],
     ["Ni idea, hermano, yo solamente existo. Puedes fijarte qué hay ahí adentro de ese domo extraño en medio de la nada: de ahí aparecimos, jeje.", "No idea, bro, I just exist. You could check what's inside that weird dome in the middle of nowhere: that's where we came from, hehe.", "Sei lá, mano, eu só existo. Você pode ver o que tem dentro daquele domo estranho no meio do nada: foi de lá que a gente apareceu, hehe."],
 ];
+
+/// el párrafo de la nota de la mesa (los manuales de Dippy, en un idioma extraño: sólo esto se llega a leer)
+pub const NOTA: [&str; 3] = [
+    "Primera prueba. Lo siento, Tom, no sé por qué me disculpo: tú elegiste estar aquí. Pero ojalá estés bien. Tu esposa e hijos te extrañan. Aunque es irónico: aunque estés años aquí, para ellos sólo será un minuto. No te preocupes, esperemos que todo salga bien… Dippy FiTux",
+    "First test. I'm sorry, Tom. I don't know why I'm apologizing: you chose to be here. But I hope you're okay. Your wife and kids miss you. It's ironic, though: even if you spend years in here, for them it will only be a minute. Don't worry, let's hope everything goes well… Dippy FiTux",
+    "Primeiro teste. Desculpa, Tom, não sei por que estou me desculpando: você escolheu estar aqui. Mas espero que você esteja bem. Sua esposa e seus filhos sentem sua falta. É irônico: mesmo que você fique anos aqui, para eles será só um minuto. Não se preocupe, vamos torcer para que tudo dê certo… Dippy FiTux",
+];
+
+/// la segunda charla (después de leer la nota): quién habla (true: Dippy) y el texto; después viene la elección
+pub const CHARLA2: [(bool, [&str; 3]); 5] = [
+    (true, ["Datos descargándose… oh, vaya, así que había más cosas. ¿Qué rayos son fulgores? Hermano, no entiendo nada, y eso que soy una IA.",
+            "Data downloading… oh, wow, so there was more stuff. What on earth are \"fulgores\"? Bro, I don't get any of it, and I'm an AI.",
+            "Baixando dados… nossa, então tinha mais coisa. Que raios são fulgores? Mano, não entendo nada, e olha que eu sou uma IA."]),
+    (false, ["¿De qué hablas? ¿Quién soy?", "What are you talking about? Who am I?", "Do que você está falando? Quem sou eu?"]),
+    (true, ["Usuario625, Tom Gómez, 37 años, estadía: departamento Don Juárez, casado… mmm, eso no importa tanto… oh, wow, económicamente fascinante.",
+            "User625, Tom Gómez, 37 years old, residence: Don Juárez apartment, married… hmm, that doesn't matter much… oh, wow, financially fascinating.",
+            "Usuário625, Tom Gómez, 37 anos, estadia: apartamento Don Juárez, casado… hmm, isso não importa tanto… nossa, economicamente fascinante."]),
+    (false, ["¿Qué dices? No entiendo nada.", "What are you saying? I don't understand anything.", "O que você está dizendo? Não entendo nada."]),
+    (true, ["Eres una clase de científico rico en money, que se encuentra en un… punto, punto, punto. Y no hay nada más que decir: la base de datos no me deja descargar lo restante debido a un formato desconocido.",
+            "You're some kind of scientist, rich in money, who is currently in a… dot, dot, dot. And there's nothing more to say: the database won't let me download the rest because of an unknown format.",
+            "Você é um tipo de cientista rico em money, que se encontra em um… ponto, ponto, ponto. E não há mais nada a dizer: o banco de dados não me deixa baixar o resto por causa de um formato desconhecido."]),
+];
+/// la elección de Tom: [\"¿Qué haré?\", \"¿Qué haremos?\"] y lo que contesta Dippy (igual en las dos: cambia cómo lo dice)
+pub const ELECCION: [[&str; 3]; 2] = [["¿Qué haré?", "What will I do?", "O que eu vou fazer?"], ["¿Qué haremos?", "What will we do?", "O que nós vamos fazer?"]];
+pub const SEGUIR: [&str; 3] = ["Seguir buscando.", "Keep searching.", "Continuar procurando."];

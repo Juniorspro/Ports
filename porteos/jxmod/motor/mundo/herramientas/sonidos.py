@@ -4,7 +4,7 @@ con noiz) a activos/sonidos/<nombre>.u8 (8 bits sin signo, mono, 11025 Hz: lo qu
   - voces (voz_<idioma>_<línea>, ya elegidas con elegir_voces.py: cada personaje con la misma voz): sin los silencios de
     las puntas y con el volumen parejo, naturales (sin cambiarles el tono); cada personaje con su color:
       Tom: tal cual, apenas más cálido
-      Dippy: un poco más agudo (3 semitonos, la boca igual: se entiende) y un brillo metálico suave (un peine corto y
+      Dippy: apenas más agudo (1 semitono, la boca igual: se entiende) y un brillo metálico suave (un peine corto y
       un anillo muy leve)
       narración: eco suave, como un recuerdo
   - todo: 11025 Hz y 8 bits en μ-law (como el teléfono digital: mucho menos ruido que 8 bits lineales), el tono retro
@@ -17,7 +17,7 @@ crudo, guion_p, act = sys.argv[1:4]
 salida = os.path.join(act, "sonidos"); os.makedirs(salida, exist_ok=True)
 guion = json.load(open(guion_p))
 SR = 11025
-LAZOS = {"amb_afuera", "amb_adentro", "dippy_flota"}
+LAZOS = {"amb_afuera", "amb_adentro", "dippy_flota", "estatica", "respira_dormido"}
 # volumen final (pico) de cada tipo: la interfaz suave, los ambientes bajos
 PICO = {"ui_": 0.55, "amb_": 0.5, "obj_": 0.6, "paso_": 0.45, "dippy_flota": 0.4}
 
@@ -72,7 +72,7 @@ for p in sorted(glob.glob(os.path.join(crudo, "*.wav"))):
         if q == "tom":
             y = ffmpeg(x, sr, f"{radio},equalizer=f=220:t=q:w=1:g=2", SR)
         elif q == "dippy":
-            y = ffmpeg(x, sr, f"rubberband=pitch=1.19:formant=preserved,{radio}", SR)
+            y = ffmpeg(x, sr, f"rubberband=pitch=1.06:formant=preserved,{radio}", SR)
             y = y / max(np.abs(y).max(), 1e-4) * 0.9; t = np.arange(len(y)) / SR
             d = int(0.004 * SR); peine = np.concatenate([np.zeros(d), y[:-d]])
             y = 0.8 * y + 0.3 * peine                                          # (el brillo metálico: un eco de 4 ms)

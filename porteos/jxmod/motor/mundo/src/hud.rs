@@ -31,6 +31,10 @@ pub fn redondo_borde(v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, r: f32, g
     let n = po.len();
     for k in 0..n { let j = (k + 1) % n; tri(v, [po[k], po[j], pi[j]], [b; 3], c); tri(v, [po[k], pi[j], pi[k]], [b; 3], c); }
 }
+/// un polígono convexo de un color (abanico desde el primer punto)
+pub fn poligono(v: &mut Vec<f32>, p: &[(f32, f32)], c: Col) {
+    let b = blanco(); for k in 1..p.len().saturating_sub(1) { tri(v, [p[0], p[k], p[k + 1]], [b; 3], c); }
+}
 /// un rectángulo que pasa de un color arriba a otro abajo
 pub fn degradado(v: &mut Vec<f32>, x: f32, y: f32, w: f32, h: f32, c0: Col, c1: Col) {
     let b = blanco();

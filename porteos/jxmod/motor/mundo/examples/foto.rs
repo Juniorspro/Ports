@@ -82,6 +82,36 @@ fn main() {
         }
         wav("puerta"); return;
     }
+    // CAP2=0|1: el capítulo 2 entero (en <carpeta>/cap2/): el cuadro de la cama, mirarlo y girarlo, los papeles de la
+    // mesa, la segunda charla y la elección (0: «¿qué haré?», 1: «¿qué haremos?»)
+    if let Ok(e) = std::env::var("CAP2") {
+        std::fs::create_dir_all(format!("{out}/cap2")).unwrap(); j.saltar_a_libre(); pcm.borrow_mut().clear();
+        let mut n = 0; let foto = |m: &Motor, nombre: &str, n: &mut i32| { guardar(m, &format!("cap2/{:02}_{nombre}", *n)); *n += 1; };
+        let toca = |j: &mut Juego, x: f32, y: f32| { j.dedo_abajo(9, x, y, wf); j.dedo_arriba(9); };
+        j.x = -0.4; j.y = 5.15; j.yaw = 90.0; j.pitch = -28.0; for _ in 0..40 { cuadro(&mut m, &mut j); } foto(&m, "cuadro_brilla", &mut n);
+        toca(&mut j, wf * 0.5, hf * 0.79); for _ in 0..50 { cuadro(&mut m, &mut j); } j.pitch = 0.0; for _ in 0..20 { cuadro(&mut m, &mut j); } foto(&m, "en_la_mano", &mut n);
+        // (MANO=1: 12 s con el cuadro en la mano, caminando un poco, a 30 cuadros por segundo, en cap2/mano/)
+        if std::env::var("MANO").is_ok() {
+            std::fs::create_dir_all(format!("{out}/cap2/mano")).unwrap();
+            for i in 0..720 { j.teclas = if (240..420).contains(&i) { [0.0, 1.0] } else { [0.0; 2] }; cuadro(&mut m, &mut j); if i % 2 == 0 { guardar(&m, &format!("cap2/mano/{:04}", i / 2)); } }
+            j.teclas = [0.0; 2]; return;
+        }
+        toca(&mut j, wf * 0.5, hf * 0.79); for _ in 0..40 { cuadro(&mut m, &mut j); } foto(&m, "mirar", &mut n);
+        j.dedo_abajo(8, wf * 0.6, hf * 0.5, wf); for i in 0..30 { j.dedo_mueve(8, wf * 0.6 + i as f32 * 12.0, hf * 0.5 + i as f32 * 2.0, hf); cuadro(&mut m, &mut j); } j.dedo_arriba(8); foto(&m, "girado", &mut n);
+        j.dedo_abajo(8, wf * 0.3, hf * 0.5, wf); for i in 0..40 { j.dedo_mueve(8, wf * 0.3 + i as f32 * 14.0, hf * 0.5, hf); cuadro(&mut m, &mut j); } j.dedo_arriba(8); foto(&m, "dorso", &mut n);
+        let k = hf / 720.0; toca(&mut j, wf * 0.5, hf - 60.0 * k); for _ in 0..30 { cuadro(&mut m, &mut j); }
+        j.x = 4.7; j.y = 5.6; j.yaw = 50.0; j.pitch = -30.0; for _ in 0..40 { cuadro(&mut m, &mut j); } foto(&m, "papeles", &mut n);
+        toca(&mut j, wf * 0.5, hf * 0.79); for _ in 0..40 { cuadro(&mut m, &mut j); } foto(&m, "nota", &mut n);
+        toca(&mut j, wf * 0.5, hf - 60.0 * k); let mut l0 = 99;
+        for _ in 0..4000 {
+            cuadro(&mut m, &mut j);
+            if j.cap2 != 3 { break; }
+            if j.c2_linea() != l0 { l0 = j.c2_linea(); }
+            if j.c2_linea() == 5 { for _ in 0..30 { cuadro(&mut m, &mut j); } foto(&m, "eleccion", &mut n); let b = if e == "0" { 0.5 - 0.12 } else { 0.5 + 0.12 }; toca(&mut j, wf * b, hf * 0.46 + 29.0 * k); continue; }
+            if j.c2_lista() && !j.sonido.hablando() { for _ in 0..20 { cuadro(&mut m, &mut j); } foto(&m, &format!("charla2_{}", j.c2_linea()), &mut n); toca(&mut j, wf * 0.5, hf * 0.3); }
+        }
+        for _ in 0..60 { cuadro(&mut m, &mut j); } foto(&m, "fin", &mut n); wav("cap2"); return;
+    }
     // MENU=n: el menú (la principal y los ajustes) en n cuadros a 24 por segundo (en <carpeta>/menu/)
     if let Some(n) = std::env::var("MENU").ok().and_then(|x| x.parse::<usize>().ok()) {
         std::fs::create_dir_all(format!("{out}/menu")).unwrap();

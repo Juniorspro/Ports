@@ -33,8 +33,17 @@ const PLANTA: (f32, f32) = (2.6, 8.9);
 const BURBUJAS: [(f32, f32, f32, f32, f32); 8] = [(-2.5, -1.5, 0.0, 0.32, 0.9), (1.2, -3.0, 2.3, 0.27, 0.6), (3.8, 1.5, 4.1, 0.36, 1.1), (-4.6, 4.8, 1.2, 0.3, 0.75),
     (-0.9, -5.6, 3.3, 0.34, 0.95), (5.2, -2.4, 0.8, 0.29, 0.7), (2.6, 5.0, 2.9, 0.26, 0.6), (0.0, -1.8, 1.7, 0.3, 1.0)];
 
+/// el cuadro de la selfie, acostado en la cama (x, y, alto) y los papeles en la mesa curva (grados, radio, alto)
+pub const CUADRO_POS: (f32, f32, f32) = (-0.95, 6.9, 1.17);
+pub const PAPELES_POS: (f32, f32, f32) = (50.0, 9.12, 0.775);
+/// dónde están en el motor (para acercarse, el botón de agarrar y el destello)
+pub fn cuadro_pos() -> V3 { w(CUADRO_POS.0, CUADRO_POS.1, CUADRO_POS.2 + 0.05) }
+pub fn papeles_pos() -> V3 { let (g, r, h) = PAPELES_POS; let t = g.to_radians(); w(r * t.cos(), r * t.sin(), h + 0.02) }
+
 /// lo que se mueve o cambia en cada cuadro, y con qué se choca
 pub struct Interior {
+    /// el cuadro de la cama y los papeles de la mesa (se sacan al agarrarlos) y el destello que los señala
+    cuadro: Vec<ItemDin>, papeles: Vec<ItemDin>, destello: ItemDin,
     pub robot_echado: Vec<ItemDin>, pub dippy: Dippy,
     /// Tom acostado en la cama (la lámina 2.5D): los 4 cuadros de la respiración
     tom: (ItemDin, [i64; 4]),
@@ -258,9 +267,9 @@ fn dippy(a: &mut Armado, caras: [i64; 32]) -> Dippy {
     Dippy { cuerpo, cabeza, cara: a.item(m, caras[0], mat::id()), caras, brazos, hombros }
 }
 /// la pose de Dippy en cada cuadro: los brazos (cuánto adelante y cuánto al costado, grados; [izquierdo, derecho]), el
-/// cuerpo inclinado adelante/atrás y de costado, la cabeza girada y ladeada (grados)
+/// cuerpo inclinado adelante/atrás y de costado, la cabeza girada, ladeada y mirando abajo (+) o arriba (−) (grados)
 #[derive(Clone, Copy, Default, Debug)]
-pub struct Pose { pub brazos: [[f32; 2]; 2], pub cuerpo: [f32; 2], pub cabeza: [f32; 2] }
+pub struct Pose { pub brazos: [[f32; 2]; 2], pub cuerpo: [f32; 2], pub cabeza: [f32; 3] }
 impl Dippy {
     /// pos: el centro del cuerpo (motor); yaw: hacia dónde mira (grados); cuadro: el cuadro del atlas de caras
     /// (Cara::cuadro); p: la pose (los brazos, el cuerpo y la cabeza)
@@ -268,7 +277,7 @@ impl Dippy {
         let e = ROBOT_ESC; let r = mulr(&mulr(&rot_y(yaw), &rot_z(-p.cuerpo[0])), &crate::malla::rot_x(p.cuerpo[1]));
         let mm = matriz(&r, [e; 3], pos);
         let cuello = add(pos, crate::malla::rot(&r, [0.0, 0.4 * e, 0.0]));
-        let rc = mulr(&mulr(&r, &rot_y(p.cabeza[0])), &crate::malla::rot_x(p.cabeza[1])); let mc = matriz(&rc, [e; 3], cuello);
+        let rc = mulr(&mulr(&mulr(&r, &rot_y(p.cabeza[0])), &crate::malla::rot_x(p.cabeza[1])), &rot_z(-p.cabeza[2])); let mc = matriz(&rc, [e; 3], cuello);
         let esf = [pos[0], pos[1], pos[2], 1.2];
         for it in &self.cuerpo { let mut it = it.clone(); it.mm = mm; it.esf = esf; out.push(it); }
         for it in &self.cabeza { let mut it = it.clone(); it.mm = mc; it.esf = esf; out.push(it); }
@@ -426,10 +435,47 @@ pub fn armar(a: &mut Armado, f: &mut Vec<ItemDin>) -> Interior {
     let (cx, cy) = CAMA_POS; let (hx, hy) = (1.075 * CAMA_ESC[2] + 0.35, 0.9 * CAMA_ESC[0] + 0.35);
     let mut circulos = vec![(ROBOT.0, ROBOT.1, 0.8), (PUF.0, PUF.1, 0.95), (PLANTA.0, PLANTA.1, 0.65), (MESITA.0, MESITA.1, 0.65)];
     for g in MACETAS { let t = g.to_radians(); circulos.push((MACETA_R * t.cos(), MACETA_R * t.sin(), 0.62)); }
-    Interior { robot_echado, dippy, tom, tele, cartel, tele_az, burbuja, circulos, cajas: vec![(cx - hx, cx + hx, cy - hy, cy + hy)], mesa: (MESA.0 - 0.35, MESA.1 + 0.35, MESA.2 - 2.0, MESA.3 + 2.0) }
+    // el cuadro: el marco de plástico (una caja redondeada finita), el frente con la selfie y el dorso de cartón, acostado
+    // en la cama apenas torcido; los papeles: tres hojas un poco corridas sobre la mesa
+    let mut marco = Constructor::nuevo(); marco.caja_redonda([0.0, 0.0, 0.0], [0.3, 0.022, 0.3], 0.01, 2, 1, &ID3, &|q| q);
+    let mut frente = Constructor::nuevo(); frente.quad([[-0.15, 0.0115, 0.15], [0.15, 0.0115, 0.15], [0.15, 0.0115, -0.15], [-0.15, 0.0115, -0.15]], [0.0, 1.0, 0.0], [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]); frente.orientar(0, 0);
+    let mut dorso = Constructor::nuevo(); dorso.quad([[-0.15, -0.0115, -0.15], [0.15, -0.0115, -0.15], [0.15, -0.0115, 0.15], [-0.15, -0.0115, 0.15]], [0.0, -1.0, 0.0], [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]); dorso.orientar(0, 0);
+    // (acostado sobre la almohada, la foto para arriba, apenas levantado hacia el cuarto: se ve desde la entrada)
+    let rc = mulr(&rot_y(-18.0), &crate::malla::rot_x(-38.0)); let pc = w(CUADRO_POS.0, CUADRO_POS.1, CUADRO_POS.2);
+    let mut cuadro = vec![];
+    // (la esfera de cada pieza, donde quedó en el mundo: si no, el motor la descarta por fuera de la vista)
+    for (k, tex) in [(&marco, "plastico"), (&frente, "cuadro_frente"), (&dorso, "cuadro_dorso")] { let (m, t) = a.pieza(k, tex, Acab::default()); let mut it = a.item(m, t, matriz(&rc, [1.0; 3], pc)); it.esf = [pc[0], pc[1], pc[2], 0.25]; cuadro.push(it); }
+    let mut hojas = Constructor::nuevo();
+    for (k, (dx, dz, g)) in [(0.0f32, 0.0f32, 0.0f32), (0.02, 0.015, 9.0), (-0.015, 0.02, -7.0), (0.09, -0.04, 24.0)].iter().enumerate() {
+        let h = 0.004 + 0.002 * k as f32; let r = rot_y(*g); let q = |x: f32, z: f32| add(crate::malla::rot(&r, [x, h, z]), [*dx, 0.0, *dz]);
+        hojas.quad([q(-0.11, -0.15), q(0.11, -0.15), q(0.11, 0.15), q(-0.11, 0.15)], [0.0, 1.0, 0.0], [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]);
+    }
+    hojas.orientar(0, 0);
+    let pp = papeles_pos(); let (m, t) = a.pieza(&hojas, "nota", Acab::default());
+    let mut papeles = vec![{ let mut it = a.item(m, t, matriz(&rot_y(-PAPELES_POS.0 + 90.0), [1.0; 3], pp)); it.esf = [pp[0], pp[1], pp[2], 0.3]; it }];
+    // (debajo, una carpeta de cartón marrón: las hojas claras sobre la mesa blanca casi no se veían)
+    let mut carpeta = Constructor::nuevo(); let rc = rot_y(-5.0); let q = |x: f32, z: f32| crate::malla::rot(&rc, [x, 0.001, z]);
+    carpeta.quad([q(-0.18, -0.22), q(0.18, -0.22), q(0.18, 0.22), q(-0.18, 0.22)], [0.0, 1.0, 0.0], [[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95]]); carpeta.orientar(0, 0);
+    let (m, t) = a.pieza(&carpeta, "cuadro_dorso", Acab::default());
+    papeles.push({ let mut it = a.item(m, t, matriz(&rot_y(-PAPELES_POS.0 + 90.0), [1.0; 3], pp)); it.esf = [pp[0], pp[1], pp[2], 0.3]; it });
+    let mut q = Constructor::nuevo(); q.quad([[-0.5, -0.5, 0.0], [0.5, -0.5, 0.0], [0.5, 0.5, 0.0], [-0.5, 0.5, 0.0]], [0.0, 0.0, 1.0], [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]);
+    let (m, t) = a.pieza(&q, "destello", Acab { blend: 1, unlit: 1, c: [0.8, 0.97, 1.0, 0.85], ..Default::default() }); let destello = a.item(m, t, mat::id());
+    Interior { cuadro, papeles, destello, robot_echado, dippy, tom, tele, cartel, tele_az, burbuja, circulos, cajas: vec![(cx - hx, cx + hx, cy - hy, cy + hy)], mesa: (MESA.0 - 0.35, MESA.1 + 0.35, MESA.2 - 2.0, MESA.3 + 2.0) }
 }
 
 impl Interior {
+    /// el cuadro y los papeles (si todavía están) y el destello que late sobre lo que hay que buscar
+    pub fn objetos(&self, t: f32, ojo: V3, cuadro: bool, papeles: bool, brillo: Option<V3>, out: &mut Vec<ItemDin>) {
+        if cuadro { out.extend(self.cuadro.iter().cloned()); }
+        if papeles { out.extend(self.papeles.iter().cloned()); }
+        if let Some(p) = brillo {
+            let fz = crate::malla::norm([ojo[0] - p[0], ojo[1] - p[1], ojo[2] - p[2]]);
+            let rx = crate::malla::norm(crate::malla::cruz([0.0, 1.0, 0.0], fz)); let uy = crate::malla::cruz(fz, rx);
+            let rr = [[rx[0], uy[0], fz[0]], [rx[1], uy[1], fz[1]], [rx[2], uy[2], fz[2]]];
+            let s = 0.55 + 0.12 * (t * 3.0).sin(); let p = [p[0], p[1] + 0.12, p[2]];
+            let mut b = self.destello.clone(); b.mm = matriz(&rr, [s, s, s], p); b.esf = [p[0], p[1], p[2], s]; out.push(b);
+        }
+    }
     /// lo que cambia en cada cuadro: la tele sube y baja (y se mece) con su cartel que rebota y las burbujas suben
     /// tom: qué cuadro de Tom acostado (None: no está); echado: si el robot sigue apagado en el piso
     pub fn items(&self, t: f32, ojo: V3, tom: Option<usize>, echado: bool, out: &mut Vec<ItemDin>) {
