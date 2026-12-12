@@ -51,6 +51,10 @@ COLLAGE=1 PANO=/tmp/pano python3 mundo/herramientas/aero.py /tmp/aero <foto> 512
 - `campo.rs`: árboles y arbustos en bosquecitos; cerca la 3D, lejos carteles que miran al jugador, todos los de una
   imagen en una sola malla que se rehace al moverse (`Motor::malla_rehacer`); matas en trozos de 20 m; caminos de piedras.
 
+## Animación
+
+Todas las técnicas de animación del juego, con sus fórmulas y números: [`ANIMACIONES.md`](ANIMACIONES.md).
+
 ## Piezas reutilizables
 
 | Archivo | Qué es |
