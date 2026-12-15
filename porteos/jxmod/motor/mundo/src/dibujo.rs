@@ -54,10 +54,10 @@ impl Obra5 {
     fn bloque(&mut self, x0: f32, x1: f32, y0: f32, y1: f32, h0: f32, h1: f32, tapa: &str, lado: &str, zona: u8) {
         let p = |x: f32, y: f32, h: f32| w(x, y, h);
         self.c(tapa, zona, Acab::default()).quad([p(x0, y0, h1), p(x1, y0, h1), p(x1, y1, h1), p(x0, y1, h1)], [0.0, 1.0, 0.0], [[x0 / 6.0, y0 / 6.0], [x1 / 6.0, y0 / 6.0], [x1 / 6.0, y1 / 6.0], [x0 / 6.0, y1 / 6.0]]);
-        let alto = h1 - h0;
+        let alto = h1 - h0; let m = if lado == "colina5" { 2.5 } else { alto.max(1.0) };   // (la colina: una vuelta cada 2,5 m)
         for (a, b, n) in [((x0, y0), (x1, y0), [0.0, 0.0, 1.0]), ((x1, y1), (x0, y1), [0.0, 0.0, -1.0]), ((x1, y0), (x1, y1), [1.0, 0.0, 0.0]), ((x0, y1), (x0, y0), [-1.0, 0.0, 0.0])] {
             let l = (b.0 - a.0 as f32).hypot(b.1 - a.1);
-            self.c(lado, zona, Acab::default()).quad([p(a.0, a.1, h0), p(b.0, b.1, h0), p(b.0, b.1, h1), p(a.0, a.1, h1)], n, [[0.0, 1.0], [l / alto.max(1.0), 1.0], [l / alto.max(1.0), 0.0], [0.0, 0.0]]);
+            self.c(lado, zona, Acab::default()).quad([p(a.0, a.1, h0), p(b.0, b.1, h0), p(b.0, b.1, h1), p(a.0, a.1, h1)], n, [[0.0, alto / m], [l / m, alto / m], [l / m, 0.0], [0.0, 0.0]]);
         }
         col_caja(&mut self.t, x0, x1, y0, y1, h0, h1);
     }

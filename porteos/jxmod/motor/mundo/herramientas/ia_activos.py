@@ -41,13 +41,24 @@ def sin_fondo(im):
     al = np.array(Image.fromarray(al).filter(ImageFilter.MinFilter(3)))
     a[..., 3] = al; return Image.fromarray(a)
 
-def gris(im):
-    """el dibujo sin colores: gris lápiz claro (el papel queda blanco)"""
+def gris(im, fuerza=0.8):
+    """el dibujo sin colores: gris lápiz (el papel queda blanco); el cielo, más suave, para que no raye la vista"""
     a = np.array(im.convert("RGBA")).astype(np.float32)
     l = 0.3 * a[..., 0] + 0.59 * a[..., 1] + 0.11 * a[..., 2]
-    g = 255 - (255 - l) * 0.8; g = g * 0.96 + 2
+    g = 255 - (255 - l) * fuerza; g = g * 0.96 + 2
     a[..., 0] = g; a[..., 1] = g; a[..., 2] = g * 1.02
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+def encajar(im, tam, n):
+    """un recorte: se corta a lo dibujado (el alfa) y se encaja en el tamaño sin deformarlo, apoyado abajo (lo que está
+    parado en el papel) o centrado (las nubes, el sol, el pasto); el borde roto del agujero se estira entero"""
+    bb = im.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+    if not bb: return im.resize(tam, Image.LANCZOS)
+    m = max(2, (bb[2] - bb[0]) // 50); im = im.crop((max(0, bb[0] - m), max(0, bb[1] - m), min(im.width, bb[2] + m), min(im.height, bb[3] + m)))
+    if n == "roto5": return im.resize(tam, Image.LANCZOS)
+    W, H = tam; e = min(W / im.width, H / im.height); w, h = max(1, round(im.width * e)), max(1, round(im.height * e))
+    lienzo = Image.new("RGBA", tam, (0, 0, 0, 0)); abajo = n not in ("nube5", "sol5", "pasto5")
+    lienzo.paste(im.resize((w, h), Image.LANCZOS), ((W - w) // 2, H - h if abajo else (H - h) // 2)); return lienzo
 
 # los recuerdos
 for k in range(1, 7):
@@ -76,10 +87,12 @@ for ia, n, tam, transp, g in TEX:
         if n == "franja":    # (la IA dibujó paneles blancos con la franja oscura abajo: sólo la franja, en un cuadrado)
             l = np.array(im.convert("L")).mean(axis=1); filas = np.where(l < 140)[0]
             if len(filas) > 20: y0, y1 = filas.min(), filas.max() + 1; im = im.crop((0, y0, y1 - y0, y1))
-        im = im.resize(tam, Image.LANCZOS); guardar(im, n)
+        if transp: im = encajar(im, tam, n)
+        else: im = im.resize(tam, Image.LANCZOS)
+        guardar(im, n)
         if n == "panel_a":   # (las otras dos clases de panel: la misma espejada y un poco más gris)
             guardar(im.transpose(Image.FLIP_LEFT_RIGHT), "panel_b")
             b = np.array(im.transpose(Image.FLIP_TOP_BOTTOM)).astype(np.float32) * 0.94 + 6; guardar(Image.fromarray(np.clip(b, 0, 255).astype(np.uint8)), "panel_c")
     elif not os.path.exists(dst):
         guardar(Image.new("RGBA" if transp else "RGB", tam, (0, 0, 0, 0) if transp else (200, 200, 205)), n)
-    if g and os.path.exists(dst): guardar(gris(Image.open(dst)), n + "_g")
+    if g and os.path.exists(dst): guardar(gris(Image.open(dst), 0.4 if n == "cielo5" else 0.8), n + "_g")

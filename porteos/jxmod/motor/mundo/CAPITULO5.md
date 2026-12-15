@@ -55,7 +55,7 @@ como referencia la imagen pública de Tom de antes. Los recuerdos tienen persona
 ## Cómo se prueba
 
 ```bash
-# un bot juega el capítulo 5 entero (BOT5=<etapa>: 7 la llegada, 9 la casa, 10 el sol; VIDEO=1 AUDIO=1 guarda todo)
+# un bot juega el capítulo 5 entero (BOT5=<etapa>: 7 la llegada, 9 la casa, 10 el sol; VIDEO=1 AUDIO=1 guarda todo; VER_REC=1 mira los recuerdos enteros)
 BOT5=7 cargo run --release -p jx-mundo --example foto -- /tmp/c5 640 360
 # fotos del dibujo y de los 6 recuerdos
 FOTOS5=1 cargo run --release -p jx-mundo --example foto -- /tmp/c5 960 540

@@ -257,7 +257,9 @@ fn main() {
         }} }
         macro_rules! caminar { ($hasta:expr, $max:expr) => {{ j.teclas = [0.0, 1.0]; let mut g = 0; while j.c4_estado().unwrap().4[0] < $hasta && g < $max { uno(&mut m, &mut j); g += 1; } j.teclas = [0.0; 2]; g }} }
         let cerca = |j: &Juego, p: Prop, x: f32, y: f32| j.c4_objetos().into_iter().filter(|o| o.0 == p).min_by(|a, b| ((a.1[0]-x).powi(2)+(a.1[1]-y).powi(2)).total_cmp(&((b.1[0]-x).powi(2)+(b.1[1]-y).powi(2)))).map(|o| o.1);
-        let saltar_rec = |j: &mut Juego| j.c4_bot_saltar_recuerdo();
+        // (VER_REC=1: los recuerdos se miran enteros, para el video; si no, se saltean)
+        let ver_rec = std::env::var("VER_REC").is_ok();
+        macro_rules! saltar_rec { ($j:expr) => { if ver_rec { paso!(1240); } else { $j.c4_bot_saltar_recuerdo(); } } }
         // ---- la llegada y el río: tres reglas soldadas en el piso; después el puente entero sobre el río ----
         if desde <= 8 {
             j.c4_empezar(desde.max(7), false); paso!(260); estado!("llegó al papel");
@@ -271,7 +273,7 @@ fn main() {
             println!("[bot5]   el puente soldado, del medio: {:?}", medio); llevar!(medio, [2025.5, 0.0, 0.35], 0.0, false);
             paso!(60); println!("[bot5]   reglas: {:?}", j.c4_objetos().iter().filter(|o| o.0 == Prop::Regla).map(|o| [o.1[0] as i32, o.1[2] as i32]).collect::<Vec<_>>());
             j.c4_poner(2020.5, 0.0, 0.0, 0.0); j.yaw = 0.0; paso!(5); let g = caminar!(2032.6, 400); estado!(format!("cruzó el río ({g})"));
-            j.teclas = [0.0, 0.5]; paso!(40); j.teclas = [0.0; 2]; paso!(30); estado!("toca el crayón azul"); saltar_rec(&mut j); paso!(120); estado!("después de la playa");
+            j.teclas = [0.0, 0.5]; paso!(40); j.teclas = [0.0; 2]; paso!(30); estado!("toca el crayón azul"); saltar_rec!(j); paso!(120); estado!("después de la playa");
         }
         // ---- la casa: tres gomas soldadas en torre contra la pared y una de escalón; se trepa a la puerta alta ----
         if desde <= 9 {
@@ -282,7 +284,7 @@ fn main() {
             println!("[bot5]   gomas: {:?}", j.c4_objetos().iter().filter(|o| o.0 == Prop::Goma).map(|o| [o.1[0], o.1[1], o.1[2]]).collect::<Vec<_>>());
             j.c4_poner(2046.5, -11.0, 0.0, 0.0); j.yaw = 0.0; paso!(10);
             for _ in 0..4 { j.teclas = [0.0, 0.7]; for q in 0..50 { if q % 12 == 0 { j.c4_apretar("saltar"); } uno(&mut m, &mut j); } j.teclas = [0.0; 2]; paso!(15); let e = j.c4_estado().unwrap(); println!("[bot5]   trepando: pie a {:.2} x {:.1}", e.4[2], e.4[0]); }
-            let g = caminar!(2056.6, 300); paso!(60); estado!(format!("en la casa ({g})")); saltar_rec(&mut j); paso!(120); estado!("después de la discusión");
+            let g = caminar!(2056.6, 300); paso!(60); estado!(format!("en la casa ({g})")); saltar_rec!(j); paso!(120); estado!("después de la discusión");
         }
         // ---- el sol: sube la escalera dibujada; arma un puente de cuatro reglas soldadas; espera la goma y cruza ----
         if desde <= 10 {
@@ -299,7 +301,7 @@ fn main() {
             }
             println!("[bot5]   el puente: {:?} (t de la etapa {:.1})", j.c4_objetos().iter().filter(|o| o.0 == Prop::Regla && o.1[1].abs() < 0.5).map(|o| [o.1[0], o.1[2]]).collect::<Vec<_>>(), j.c4_bot_et_t());
             j.c4_poner(2086.5, 0.0, 6.0, 0.0); j.yaw = 0.0; paso!(5); let g = caminar!(2100.5, 600); paso!(40); estado!(format!("cruzó al sol ({g})"));
-            saltar_rec(&mut j); paso!(2700); estado!("el final");
+            saltar_rec!(j); paso!(if ver_rec { 2000 } else { 2700 }); estado!("el final");
         }
         println!("[bot5] cuadros guardados: {n}"); wav("bot5");
         return;
