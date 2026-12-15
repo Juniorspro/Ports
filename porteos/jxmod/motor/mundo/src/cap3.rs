@@ -140,7 +140,7 @@ impl Juego {
             (tramo(e, 0.0, 0.25) * 1.0 - 0.35 * tramo(e, 0.25, 1.2)) * titila + 0.08 * (self.t * 0.9 + g as f32 * 0.8).sin() + 0.0
         }).clamp(0.0, 1.0));
         let negra = if self.fase == Fase::Cruce { self.fase_t >= C_NEGRO } else { !self.portal_abierto() || self.en_otro() };
-        let sala = self.fase == Fase::Otro && self.x > PUERTA_X + 0.4 && c.cerrada_t.map_or(false, |t0| self.t - t0 > 0.35);
+        let sala = matches!(self.fase, Fase::Otro | Fase::Cap4) && self.x > PUERTA_X + 0.4 && c.cerrada_t.map_or(false, |t0| self.t - t0 > 0.35);
         otro::Vista { domo: c.domo, red, techo, puerta, triangulo: tri, negra, lado, sala, arma: if c.arma.is_none() { Some(self.t * 95.0) } else { None }, tom }
     }
     /// ¿se ve el mundo verde? (en el cruce, mientras la puerta arde)
@@ -370,21 +370,7 @@ impl Juego {
         for l in self.c3.luz_bal.iter_mut() { *l *= (-dt * 1.6).exp(); }
         // la barra y el cambio de mano
         if let Some((t0, nuevo)) = self.c3.cambio { if self.t - t0 > 0.3 && self.c3.en_mano != nuevo { self.c3.en_mano = nuevo; } if self.t - t0 > 0.75 { self.c3.cambio = None; } }
-        // el gesto de reposo con la pistola (cada 10 a 15 s, quieto o caminando)
-        if self.c3.en_mano == 1 && self.c3.cambio.is_none() {
-            let (prox, _, act) = self.c3.reposo;
-            match act {
-                Some(t0) => { let largo = (ARMA_ANIM[self.c3.reposo.1 as usize % 3][0] / 12.0).max(0.1); if self.t - t0 > largo { let r = self.c3.f(); self.c3.reposo = (self.t + 10.0 + 5.0 * r, 0, None); } }
-                None if self.t > prox => {
-                    // (entre los gestos que tienen su animación: uno al azar, que no sea el mismo de recién)
-                    let hay: Vec<u8> = (0..3u8).filter(|&k| ARMA_ANIM[k as usize][0] > 1.0 && (k != self.c3.reposo.1 || self.c3.reposo.2.is_none() && false)).collect();
-                    let hay = if hay.is_empty() { vec![0u8] } else { hay };
-                    let cual = hay[(self.c3.f() * hay.len() as f32) as usize % hay.len()]; self.c3.reposo = (prox, cual, Some(self.t));
-                    self.sonido.tocar(if cual == 0 { "giro_arma" } else { "inspeccion" }, 0.8, 1.0);
-                }
-                _ => {}
-            }
-        }
+        self.c3_reposo();
         self.c3_red_paso(dt);
         self.c3_part_paso(dt);
         self.dippy_sigue(dt);
@@ -692,7 +678,7 @@ impl Juego {
     /// la pistola en la mano: apunta al centro (la mira); se mece al caminar y al girar, respira; al sacarla sube en un
     /// arco girando (y al guardarla baja igual); cada tanto un gesto de reposo: una animación por cuadros sacada de un
     /// video de IA (girarla en el dedo, mirarla de costado, mirarla de un lado y del otro), a 12 cuadros por segundo
-    fn c3_pistola(&self, ancho: f32, alto: f32, baja: f32) -> Vec<(i64, Vec<f32>)> {
+    pub(super) fn c3_pistola(&self, ancho: f32, alto: f32, baja: f32) -> Vec<(i64, Vec<f32>)> {
         let a = (self.vel / 4.0).min(1.3) * 0.035 * alto; let f = self.paso;
         let bx = a * f.sin() * 0.6 + (self.t * 0.7).sin() * 0.006 * alto + (-self.giro_v * 0.0005 * alto).clamp(-0.05 * alto, 0.05 * alto);
         let by = a * f.cos().abs() + (self.t * 1.1).sin() * 0.008 * alto + baja;
@@ -717,6 +703,34 @@ impl Juego {
         }
         vec![dibujar(self.tx3[2], [0.0, 0.0, 1.0, 1.0], [0.0, 0.0, 1.0, 1.0])]
     }
+    /// el gesto de reposo con la pistola en la mano (también en el capítulo 4)
+    pub(super) fn c3_reposo(&mut self) {
+        // el gesto de reposo con la pistola (cada 10 a 15 s, quieto o caminando)
+        if self.c3.en_mano == 1 && self.c3.cambio.is_none() {
+            let (prox, _, act) = self.c3.reposo;
+            match act {
+                Some(t0) => { let largo = (ARMA_ANIM[self.c3.reposo.1 as usize % 3][0] / 12.0).max(0.1); if self.t - t0 > largo { let r = self.c3.f(); self.c3.reposo = (self.t + 10.0 + 5.0 * r, 0, None); } }
+                None if self.t > prox => {
+                    // (entre los gestos que tienen su animación: uno al azar, que no sea el mismo de recién)
+                    let hay: Vec<u8> = (0..3u8).filter(|&k| ARMA_ANIM[k as usize][0] > 1.0 && (k != self.c3.reposo.1 || self.c3.reposo.2.is_none() && false)).collect();
+                    let hay = if hay.is_empty() { vec![0u8] } else { hay };
+                    let cual = hay[(self.c3.f() * hay.len() as f32) as usize % hay.len()]; self.c3.reposo = (prox, cual, Some(self.t));
+                    self.sonido.tocar(if cual == 0 { "giro_arma" } else { "inspeccion" }, 0.8, 1.0);
+                }
+                _ => {}
+            }
+        }
+    }
+    /// todo lo del capítulo 3 hecho (para empezar el capítulo 4 desde el menú): la pistola en la mano, la sala con luz
+    pub(super) fn c3_listo_para_cap4(&mut self) {
+        let t = self.t; let c = &mut self.c3;
+        c.arma = Some(t - 10.0); c.en_mano = 1; c.cambio = None; c.barra = None;
+        c.cerrada_t.get_or_insert(t - 10.0); c.luces_t.get_or_insert(t - 10.0); c.puerta_t.get_or_insert(t - 10.0);
+        c.red_t.get_or_insert(t - 10.0); c.domo = 1.0; c.portal.get_or_insert(t - 10.0); c.tri.get_or_insert(t - 10.0); c.camino.get_or_insert(t - 10.0);
+        c.prendidas = c.baldosas.len(); c.reposo = (t + 14.0, 0, None);
+    }
+    /// la pistola en la mano y ya sin el cambio ni la barra: ¿hace cuánto se agarró? (el capítulo 4 empieza solo)
+    pub(super) fn c3_arma_hace(&self) -> Option<f32> { self.c3.arma.map(|a| self.t - a) }
     /// (para las pruebas: empezar ya un gesto de reposo con la pistola)
     /// (para las pruebas: saltar ya al otro lado, en la sala con las luces y la red prendidas y la puerta cerrada)
     pub fn c3_probar_otro(&mut self) {
@@ -730,7 +744,7 @@ impl Juego {
     /// el sacudón de la cámara (el portazo)
     /// la luz del lugar: el vacío oscuro (con el azul del domo) o la sala (según sus luces)
     pub(super) fn c3_luz(&self) -> Luz {
-        let adentro = self.x > PUERTA_X + 0.1 && self.fase == Fase::Otro;
+        let adentro = self.x > PUERTA_X + 0.1 && matches!(self.fase, Fase::Otro | Fase::Cap4);
         let techo = if adentro { let t = self.c3_vista().techo; t.iter().sum::<f32>() / t.len() as f32 } else { 0.0 };
         let d = self.c3.domo;
         let amb = |c: [f32; 3], k: f32| lin3(c).map(|x| x * k);

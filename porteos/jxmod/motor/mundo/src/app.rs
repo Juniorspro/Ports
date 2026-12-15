@@ -25,6 +25,9 @@ fn android_main(app: AndroidApp) {
     let archivo = app.internal_data_path().map(|p| p.join("ajustes.txt"));
     if let Some(t) = archivo.as_ref().and_then(|p| std::fs::read_to_string(p).ok()) { j.ajustes = crate::juego::Ajustes::de_texto(&t); }
     j.aplicar_ajustes();
+    // el progreso de la historia (el capítulo 4: hasta qué sala llegó; 7 = terminado) para CONTINUAR y el Taller
+    let progreso = app.internal_data_path().map(|p| p.join("progreso.txt"));
+    if let Some(n) = progreso.as_ref().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| t.trim().parse::<u8>().ok()) { j.progreso = n.min(7); }
     let sonido = match crate::opensl::Salida::abrir(j.sonido.mezcla.clone()) { Ok(s) => Some(s), Err(e) => { log(&format!("sonido: {e}")); None } };
     let mut v: Option<Ventana> = None; let mut salir = false; let mut ult = Instant::now(); let mut cerrando = false;
     while !salir {
@@ -57,6 +60,7 @@ fn android_main(app: AndroidApp) {
             j.med.medir(dt, ms);
         }
         if j.ajustes_sucios { j.ajustes_sucios = false; if let Some(p) = &archivo { let _ = std::fs::write(p, j.ajustes.texto()); } }
+        if j.progreso_sucio { j.progreso_sucio = false; if let Some(p) = &progreso { let _ = std::fs::write(p, j.progreso.to_string()); } }
         if j.salir && !cerrando { cerrando = true; unsafe { ANativeActivity_finish(app.activity_as_ptr()); } }
     }
     drop(sonido);

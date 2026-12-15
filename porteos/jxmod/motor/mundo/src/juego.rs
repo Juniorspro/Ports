@@ -48,9 +48,10 @@ const PASTO_Q: f32 = 40.0;
 const PASTO_M: f32 = 5.0;
 
 #[path = "cap3.rs"] mod cap3;
+#[path = "cap4.rs"] mod cap4;
 
 macro_rules! activo { ($n:literal) => { ($n, include_bytes!(concat!("../activos/", $n, ".png")) as &[u8]) } }
-static ACTIVOS: [(&str, &[u8]); 75] = [
+static ACTIVOS: [(&str, &[u8]); 95] = [
     activo!("piso"), activo!("vidrio_adentro"), activo!("vidrio_afuera"), activo!("costilla"), activo!("pasto"), activo!("sombra_cama"), activo!("hud"),
     activo!("acolchado"), activo!("almohada"), activo!("colchon"), activo!("base_cama"), activo!("alfombra"), activo!("plastico"), activo!("gris"),
     activo!("robot_cuerpo"), activo!("robot_cara"), activo!("brillo"), activo!("orbe"), activo!("sombra_redonda"), activo!("tele_fondo"), activo!("tele_cartel"), activo!("cabecera"), activo!("manta"),
@@ -60,6 +61,8 @@ static ACTIVOS: [(&str, &[u8]); 75] = [
     activo!("neuronas"), activo!("particulas"), activo!("metal"), activo!("luz_techo"), activo!("triangulo"), activo!("linea"),
     activo!("panel_a"), activo!("panel_b"), activo!("panel_c"), activo!("piso_sala"), activo!("franja"), activo!("techo"), activo!("vidrio_obs"), activo!("cartel_03"),
     activo!("arma"), activo!("arma_icono"), activo!("empujar"), activo!("tom_rasca"), activo!("arma_mano"), activo!("arma_giro"), activo!("arma_mirar"), activo!("arma_lados"), activo!("arma_dedo"),
+    // (el capítulo 4: los objetos, las salas, los íconos y los recuerdos)
+    activo!("cubo4"), activo!("tabla4"), activo!("esfera4"), activo!("pelota4"), activo!("barril4"), activo!("vidrio4"), activo!("puerta4"), activo!("boton4"), activo!("carteles4"), activo!("iconos4"), activo!("botones4"), activo!("recuerdo1_a"), activo!("recuerdo1_b"), activo!("recuerdo1_c"), activo!("recuerdo2_a"), activo!("recuerdo2_b"), activo!("recuerdo2_c"), activo!("recuerdo3_a"), activo!("recuerdo3_b"), activo!("recuerdo3_c"),
 ];
 /// las plantas procedurales (herramientas/deco.py) y la medida de sus imágenes de lejos
 static MALLAS: [(&str, &[u8]); 5] = [
@@ -211,7 +214,7 @@ fn celda(c: &mut Constructor, u0: f32, u1: f32, s0: f32, s1: f32, prof: u32) {
 /// en qué parte de la historia está: el menú, la cinemática de despertarse, «Ir afuera», el botón de respirar, la
 /// charla con Dippy y el juego libre («Encuéntrate», Dippy te sigue)
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub enum Fase { Menu, Cine, Afuera, Pulmones, Charla, Libre, Cruce, Otro }
+pub enum Fase { Menu, Cine, Afuera, Pulmones, Charla, Libre, Cruce, Otro, Cap4 }
 
 /// los ajustes (se guardan en el celular: app.rs)
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -233,7 +236,7 @@ impl Ajustes {
 
 /// los botones del menú
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Boton { Jugar, Ajustes, Salir, Idioma(Idioma), Menos(u8), Mas(u8), Volver }
+enum Boton { Jugar, Continuar, Taller, Ajustes, Salir, Idioma(Idioma), Menos(u8), Mas(u8), Volver }
 
 pub struct Juego {
     pub x: f32, pub y: f32, pub yaw: f32, pub pitch: f32,
@@ -284,6 +287,11 @@ pub struct Juego {
     /// el capítulo 3 (cap3.rs) y el otro lado (otro.rs); sus texturas (empujar, el ícono de la pistola, la pistola en la
     /// mano, de costado a la izquierda y a la derecha, la mano con el dedo, la pistola sola) y lo ancho de cada mano
     c3: cap3::Cap3, otro: crate::otro::Otro, tx3: [i64; 7], tx3_asp: [f32; 4],
+    /// el capítulo 4 (cap4.rs): el complejo (las salas y sus choques), los objetos, el estado (sólo mientras se juega),
+    /// sus texturas (los íconos del menú de crear, los de los botones y las capas de los recuerdos) y los índices de
+    /// cada malla; el progreso guardado (0 nada; 1..5 la etapa del capítulo 4; 6 terminado) y qué empezar al tocar
+    complejo: crate::complejo::Complejo, props: crate::props::Props, pub c4: Option<Box<cap4::Cap4>>, tx4: [i64; 2], tx4_rec: Vec<i64>, complejo_ni: HashMap<i64, u32>,
+    pub progreso: u8, pub progreso_sucio: bool, empezar_c4: Option<(u8, bool)>,
 }
 
 /// quién habla en la charla
@@ -517,11 +525,15 @@ impl Juego {
         a.soltar_fijos(&mut adentro);
         let campo = crate::campo::armar(&mut a, &mut fijos, LEJOS, &MALLAS);
         let otro = crate::otro::armar(&mut a);
+        let complejo = crate::complejo::armar(&mut a); let props = crate::props::Props::armar(&mut a);
+        let tx4 = [a.tex("iconos4"), a.tex("botones4")];
+        let tx4_rec: Vec<i64> = ["recuerdo1_a", "recuerdo1_b", "recuerdo1_c", "recuerdo2_a", "recuerdo2_b", "recuerdo2_c", "recuerdo3_a", "recuerdo3_b", "recuerdo3_c"].iter().map(|n| a.tex(n)).collect();
         a.soltar_fijos(&mut fijos);
         // (el piso, el pasto y las piedras no tiran sombra: la pasada de sombras no los vuelve a dibujar)
         for it in fijos.iter_mut() { it.fl |= FL_SIN_SOMBRA; }
         // el cielo de fondo: sólo los colores (el ambiente); lo que se ve es el domo del cielo (campo.rs)
         let cielo = Cielo { top: [0.30, 0.55, 0.85], mid: HORIZONTE, bot: [0.93, 0.95, 0.97], exp: [0.8, 1.0], tinte: [1.0; 3], dia: 1.0, k: 1.0, cubo: 0, caras: None };
+        let complejo_ni = a.ni.clone();
         let cab = Cabecera { mapa: "domo".into(), w: 0, h: 0, cam: None, luz: None, mallas: a.mallas, mats: a.mats, texs: a.texs, lms: vec![], items: vec![], agua: None, cielo: Some(cielo) };
         let mut j = Juego { x: 0.0, y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0, t: 0.0, paso: 0.0, dedos: vec![], teclas: [0.0; 2], giro: [0.0; 2],
             fijos, adentro, gajos, vidrio, solo_afuera: false, fov: FOV, mano, manos_ojos, pulmones, titulo, vel: 0.0, giro_v: 0.0, objetivo: None, objetivo_sono: false,
@@ -529,7 +541,8 @@ impl Juego {
             linea: 0, linea_t: 0.0, linea_toda: false, linea_dicha: false, ancla: (0.0, 0.0, 0.0), dippy: [0.0; 3], dippy_yaw: 0.0, dippy_incl: 0.0, cara: (Cara::Abierta, 0.0),
             sonido: Sonido::default(), ajustes: Ajustes::default(), ajustes_sucios: false, menu: 0, apretado: None, empezando: None, salir: false,
             dippy_pose: Default::default(), dippy_va: false, saludo: -10.0, dippy_vel: Default::default(), dippy_obj: Default::default(), apagando: None, volviendo: None, golpe_t: -10.0, golpe_fuerza: 0.0, golpe_hz: 7.0,
-            cap2: 0, insp: None, c2: (0, 0.0, false, false), eleccion: None, tx2, c3: cap3::Cap3::nuevo(), otro, tx3, tx3_asp };
+            cap2: 0, insp: None, c2: (0, 0.0, false, false), eleccion: None, tx2, c3: cap3::Cap3::nuevo(), otro, tx3, tx3_asp,
+            complejo, props, c4: None, tx4, tx4_rec, complejo_ni, progreso: 0, progreso_sucio: false, empezar_c4: None };
         j.menu_paso(0.0);
         (j, Escena { c: cab, datos: a.datos })
     }
@@ -582,7 +595,8 @@ impl Juego {
         self.sonido.lazo("amb_afuera", if adentro { 0.2 } else { 0.7 }); self.sonido.lazo("amb_adentro", if adentro { 0.6 } else { 0.0 });
         if self.fase_t - dt < 0.05 && self.fase_t >= 0.05 { self.sonido.tocar("titulo", 0.8, 1.0); }
         // JUGAR: el fundido a negro y la cinemática
-        if let Some(e0) = self.empezando { if self.t - e0 > 0.9 { self.empezando = None; self.a_fase(Fase::Cine); self.cine_paso(0.0); } }
+        if let Some(e0) = self.empezando { if self.t - e0 > 0.9 { self.empezando = None;
+            if let Some((e, libre)) = self.empezar_c4.take() { self.c4_empezar(e, libre); } else { self.a_fase(Fase::Cine); self.cine_paso(0.0); } } }
     }
     /// salta al juego libre después de la primera charla (las pruebas del capítulo 2)
     pub fn saltar_a_libre(&mut self) {
@@ -596,7 +610,11 @@ impl Juego {
         let (an, al) = self.pant; let k = al / 720.0; let mut v = vec![];
         if self.menu == 0 {
             let (w, h) = (300.0 * k, 64.0 * k); let x = (an - w) * 0.5; let y0 = al * 0.5;
-            for (i, b) in [Boton::Jugar, Boton::Ajustes, Boton::Salir].into_iter().enumerate() { v.push((b, [x, y0 + i as f32 * (h + 16.0 * k), w, h])); }
+            let mut lista = vec![];
+            if (1..7).contains(&self.progreso) { lista.push(Boton::Continuar); }
+            lista.push(Boton::Jugar); if self.progreso >= 5 { lista.push(Boton::Taller); } lista.push(Boton::Ajustes); lista.push(Boton::Salir);
+            let y0 = y0 - (lista.len() as f32 - 3.0) * (h + 16.0 * k) * 0.5;
+            for (i, b) in lista.into_iter().enumerate() { v.push((b, [x, y0 + i as f32 * (h + 16.0 * k), w, h])); }
             let (pw, ph) = (66.0 * k, 38.0 * k); let px0 = an - 3.0 * (pw + 10.0 * k) - 20.0 * k;
             for (i, idi) in Idioma::TODOS.into_iter().enumerate() { v.push((Boton::Idioma(idi), [px0 + i as f32 * (pw + 10.0 * k), al - ph - 22.0 * k, pw, ph])); }
         } else {
@@ -619,7 +637,9 @@ impl Juego {
         let Some((b, _)) = self.botones().into_iter().find(|(_, r)| x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]) else { return };
         self.apretado = Some((b, self.t));
         match b {
-            Boton::Jugar => { self.empezando = Some(self.t); self.sonido.tocar("ui_ok", 0.9, 1.0); }
+            Boton::Jugar => { self.empezando = Some(self.t); self.empezar_c4 = None; self.sonido.tocar("ui_ok", 0.9, 1.0); }
+            Boton::Continuar => { self.empezando = Some(self.t); self.empezar_c4 = Some((self.progreso.clamp(1, 6) - 1, false)); self.sonido.tocar("ui_ok", 0.9, 1.0); }
+            Boton::Taller => { self.empezando = Some(self.t); self.empezar_c4 = Some((4, true)); self.sonido.tocar("ui_ok", 0.9, 1.0); }
             Boton::Ajustes => { self.menu = 1; self.sonido.tocar("ui_abrir", 0.8, 1.0); }
             Boton::Salir => { self.salir = true; self.sonido.tocar("ui_atras", 0.8, 1.0); }
             Boton::Volver => { self.menu = 0; self.sonido.tocar("ui_atras", 0.8, 1.0); }
@@ -880,6 +900,7 @@ impl Juego {
             Fase::Charla => { self.avanzar(); return; }
             Fase::Libre => if self.tocar_cap2(x, y) { return; },
             Fase::Otro => if self.c3_tocar(x, y) { return; },
+            Fase::Cap4 => if self.c4_tocar(x, y) { return; },
             Fase::Cruce => return,
             Fase::Pulmones => if let Some((cx, cy, r, _)) = self.boton() {
                 if (x - cx).powi(2) + (y - cy).powi(2) < (r * 1.3).powi(2) { self.empezar_charla(); return; }
@@ -895,9 +916,12 @@ impl Juego {
             if !d.palanca && self.insp.is_some() {
                 if let Some(i) = self.insp.as_mut() { i.yaw += (x - d.x) / alto * 220.0; i.pitch = (i.pitch + (y - d.y) / alto * 160.0).clamp(-80.0, 80.0); }
             } else if !d.palanca {
+                let (dx, dy) = (x - d.x, y - d.y); d.x = x; d.y = y;
+                if self.fase == Fase::Cap4 && self.c4_girar(dx, dy, alto) { return; }
                 let k = self.ajustes.sensibilidad;
-                self.yaw -= (x - d.x) / alto * 110.0 * k;
-                self.pitch = (self.pitch - (y - d.y) / alto * 80.0 * k).clamp(-85.0, 85.0);
+                self.yaw -= dx / alto * 110.0 * k;
+                self.pitch = (self.pitch - dy / alto * 80.0 * k).clamp(-85.0, 85.0);
+                return;
             }
             d.x = x; d.y = y;
         }
@@ -923,6 +947,10 @@ impl Juego {
             Fase::Cine => { self.cine_paso(dt); self.dedos.clear(); return; }
             Fase::Charla => { self.charla_paso(dt); self.dedos.clear(); return; }
             Fase::Cruce => { self.c3_cruce_paso(dt); self.dedos.clear(); return; }
+            Fase::Cap4 => { self.c4_paso(dt, alto);
+                // (el gesto de reposo con la pistola: sólo quieto, con nada agarrado y fuera de la huida)
+                if self.vel < 0.4 && self.c4.as_ref().map_or(false, |c| c.mold.agarre.is_none() && c.etapa < cap4::Etapa::Huida && c.recuerdo.is_none()) { self.c3_reposo(); }
+                return; }
             _ => {}
         }
         // (terminado el capítulo 2, la puerta negra es un portal: ya no hay interferencia)
@@ -973,7 +1001,9 @@ impl Juego {
             self.a_fase(Fase::Pulmones);
         }
         if self.fase == Fase::Libre { self.dippy_sigue(dt); }
-        if self.fase == Fase::Otro { self.c3_otro_paso(dt); }
+        if self.fase == Fase::Otro { self.c3_otro_paso(dt);
+            // (con la pistola agarrada empieza solo el capítulo 4)
+            if self.c3_arma_hace().map_or(false, |a| a > 3.0) { self.c4_empezar(0, false); } }
     }
 
     fn chocar(&mut self) {
@@ -1029,6 +1059,7 @@ impl Juego {
 
     pub fn ojo(&self) -> V3 {
         if self.fase == Fase::Cruce { let c = self.c3.cam; return w(c[0], c[1], c[2]); }
+        if self.fase == Fase::Cap4 { if let Some(o) = self.c4_ojo() { return o; } }
         let libre = matches!(self.fase, Fase::Afuera | Fase::Pulmones | Fase::Libre | Fase::Otro);
         w(self.x, self.y, self.alto_ojo + if libre { (self.paso * 2.0).sin() * 0.035 } else { 0.0 })
     }
@@ -1053,6 +1084,8 @@ impl Juego {
         let luz = Luz { sol: norm(SOL), sol_c: lin3([1.0, 0.93, 0.82]).map(|x| x * 2.05 * k_sol), amb_s: lin3([0.58, 0.74, 1.0]).map(|x| x * 1.02),
             amb_g: lin3([0.86, 0.84, 0.78]).map(|x| x * 0.72), nie: Niebla { c: niebla_para(HORIZONTE, EXPO).map(|x| x * 0.96), a: 45.0, b: 560.0, m: 1.0 - 0.93 * self.c3_cerca_portal(), s: [0.0; 3] }, expo };
         // del otro lado: sólo el vacío, el camino, la sala y Dippy (el mundo de acá ni se manda)
+        if self.fase == Fase::Cap4 { let mut items = vec![]; self.c4_items(ojo, &mut items); let efectos = self.c4_efectos(ojo, der, arr);
+            return Cuadro { vp, pos: ojo, luz: self.c4_luz(), agua_y: None, suelo_y: None, tiempo: self.t, luces: vec![], esp: vec![], items, efectos }; }
         let vista_otro = self.c3_vista();
         let efectos = if self.en_otro() || self.c3.portal.is_some() { self.c3_efectos(ojo, der, arr) } else { vec![] };
         if self.en_otro() {
@@ -1122,6 +1155,7 @@ impl Juego {
         }
         if self.fase == Fase::Charla { self.charla_hud(ancho, alto, &mut v, &mut f); return vec![(TEX_HUD, v), (TEX_LETRAS, f)]; }
         if self.fase == Fase::Cruce { let mut g = vec![]; self.c3_hud(ancho, alto, &mut g, &mut f); g.push((TEX_LETRAS, f)); return g; }
+        if self.fase == Fase::Cap4 && self.c4.as_ref().map_or(false, |c| c.recuerdo.is_some() || c.fin_t.is_some()) { let mut g = vec![]; self.c4_hud(ancho, alto, &mut g, &mut f); g.push((TEX_LETRAS, f)); return g; }
         let blanco: Col = [1.0, 1.0, 1.0, 0.95];
         let m = &self.med;
         let linea = format!("{:.0} FPS   POTENCIAL {:.0} FPS   {:.2} MS", m.fps, m.potencial, m.ms);
@@ -1145,7 +1179,7 @@ impl Juego {
                 hud::texto_fino(&mut f, cx - hud::ancho_fino(tt, es, s) / 2.0, cy + r + 12.0 * k, tt, es, [1.0, 1.0, 1.0, 0.8 * ap], s);
             }
         }
-        if ap > 0.0 && !self.dedos.iter().any(|d| !d.palanca) {
+        if ap > 0.0 && !self.dedos.iter().any(|d| !d.palanca) && self.fase != Fase::Cap4 {
             let s = textos::t(idi, T::Mirar); let tt = 13.0 * k; let es = 3.0 * k;
             hud::texto_fino(&mut f, ancho * 0.84 - hud::ancho_fino(tt, es, s) / 2.0, alto * 0.74 + r * 0.55 + 14.0 * k, tt, es, [1.0, 1.0, 1.0, 0.8 * ap], s);
             hud::anillo(&mut v, ancho * 0.84, alto * 0.74, r * 0.55, 2.0 * k, [1.0, 1.0, 1.0, 0.3 * ap]);
@@ -1168,6 +1202,7 @@ impl Juego {
         }
         self.cap2_hud(ancho, alto, &mut grupos, &mut f);
         self.c3_hud(ancho, alto, &mut grupos, &mut f);
+        if self.fase == Fase::Cap4 { self.c4_hud(ancho, alto, &mut grupos, &mut f); }
         grupos.push((TEX_LETRAS, f));
         grupos
     }
@@ -1259,6 +1294,7 @@ impl Juego {
     /// escena (antes del filtro): toma la misma imagen de baja resolución, brillo y grano. No está en la cinemática ni en
     /// la charla; al terminar la cinemática sube desde abajo
     pub fn mano(&self, ancho: f32, alto: f32) -> Vec<(i64, Vec<f32>)> {
+        if self.fase == Fase::Cap4 { return self.c4_mano(ancho, alto); }
         if let Some(g) = self.c3_mano(ancho, alto) { return g; }
         if self.fase == Fase::Libre && self.cap2 == 1 && self.insp.is_none() { return self.mano_cuadro(ancho, alto); }
         if self.insp.is_some() || self.cap2 == 3 { return vec![]; }
@@ -1341,7 +1377,9 @@ impl Juego {
             hud::imagen_r(&mut ti, ancho * 0.5, alto * 0.27 + fl, tw * (0.94 + 0.06 * ent), th * (0.94 + 0.06 * ent), ent);
             for (b, r) in &bs {
                 match b {
-                    Boton::Jugar => boton(&mut v, &mut f, *r, textos::t(idi, T::Jugar), true, apr(*b)),
+                    Boton::Jugar => boton(&mut v, &mut f, *r, textos::t(idi, T::Jugar), !(1..7).contains(&self.progreso), apr(*b)),
+                    Boton::Continuar => boton(&mut v, &mut f, *r, textos::t(idi, T::Continuar), true, apr(*b)),
+                    Boton::Taller => boton(&mut v, &mut f, *r, textos::t(idi, T::Taller), false, apr(*b)),
                     Boton::Ajustes => boton(&mut v, &mut f, *r, textos::t(idi, T::Ajustes), false, apr(*b)),
                     Boton::Salir => boton(&mut v, &mut f, *r, textos::t(idi, T::Salir), false, apr(*b)),
                     Boton::Idioma(i) => {

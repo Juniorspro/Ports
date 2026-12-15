@@ -226,7 +226,12 @@ pub fn armar(a: &mut Armado) -> Otro {
     let (m, t) = a.pieza(&fr, "metal", Acab::default()); fijo.push(a.item(m, t, jxmotor::mat::id()));
     // el piso: losas variadas de 8 m de textura, con la cruz cian centrada en el estrado
     let mut pi = Constructor::nuevo(); let uv = |x: f32, y: f32| [(x - (ARMA.0 - 4.0)) / 8.0, (y + 4.0) / 8.0];
-    pi.quad([w(px, -sy, 0.0), w(x1, -sy, 0.0), w(x1, sy, 0.0), w(px, sy, 0.0)], [0.0, 1.0, 0.0], [uv(px, -sy), uv(x1, -sy), uv(x1, sy), uv(px, sy)]); pi.orientar(0, 0);
+    // (con el agujero del tubo-ascensor del capítulo 4: la plataforma baja por ahí)
+    let (tx, ty) = crate::complejo::S3_TUBO; let hl = 0.8;
+    for (a0, a1, b0, b1) in [(px, x1, -sy, ty - hl), (px, x1, ty + hl, sy), (px, tx - hl, ty - hl, ty + hl), (tx + hl, x1, ty - hl, ty + hl)] {
+        pi.quad([w(a0, b0, 0.0), w(a1, b0, 0.0), w(a1, b1, 0.0), w(a0, b1, 0.0)], [0.0, 1.0, 0.0], [uv(a0, b0), uv(a1, b0), uv(a1, b1), uv(a0, b1)]);
+    }
+    pi.orientar(0, 0);
     let (m, t) = a.pieza(&pi, "piso_sala", Acab::default()); fijo.push(a.item(m, t, jxmotor::mat::id()));
     // las paredes de adentro: abajo la franja oscura con rejillas; arriba paneles blancos de tres clases mezcladas (al azar,
     // corridos y dados vuelta: no se nota que se repiten) y pilastras de metal oscuro cada 4,5 m
@@ -335,6 +340,14 @@ pub fn armar(a: &mut Armado) -> Otro {
 }
 
 impl Otro {
+    /// el domo de neuronas copiado y agrandado alrededor de otro centro (el vacío del complejo del capítulo 4), con su red
+    /// prendida (`brillo` de 0 a 1)
+    pub fn domo_copia(&self, cx: f32, esc: f32, brillo: f32, out: &mut Vec<ItemDin>) {
+        let t = [cx - DOMO_X * esc, 0.0, 0.0]; let mm = matriz(&ID3, [esc; 3], t);
+        let esf = |e: [f32; 4]| [e[0] * esc + t[0], e[1] * esc, e[2] * esc, e[3] * esc];
+        let mut d = self.domo.clone(); d.mm = mm; d.esf = esf(d.esf); d.mat = self.domo_mats[(brillo.clamp(0.0, 1.0) * 3.0).round() as usize + 1]; out.push(d);
+        for it in &self.red { let mut it = it.clone(); it.mm = mm; it.esf = esf(it.esf); it.mat = self.red_mats[(brillo.clamp(0.0, 1.0) * 9.0).round() as usize]; out.push(it); }
+    }
     /// lo que se dibuja; ojo: la cámara (motor), para girar los carteles hacia ella
     pub fn items(&self, v: &Vista, ojo: V3, out: &mut Vec<ItemDin>) {
         if v.negra { out.push(self.negra.clone()); }

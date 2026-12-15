@@ -13,6 +13,16 @@ pub mod otro;
 pub mod pantalla;
 pub mod robot_voz;
 pub mod textos;
+pub mod complejo;
+pub mod moldeador;
+pub mod props;
+pub mod recuerdos;
+// la física de JXMod (cuerpos rígidos con XPBD, el mapa de choques y el jugador de cápsula): los mismos archivos de juego/src,
+// sin copiarlos (el crate jxjuego entero necesita la versión web); `persona` sólo aporta la constante que usa el jugador
+#[path = "../../juego/src/fisica.rs"] pub mod fisica;
+#[path = "../../juego/src/mundo.rs"] pub mod mundo;
+#[path = "../../juego/src/jugador.rs"] pub mod jugador;
+pub mod persona { pub const GRUPO_MUNECO: u32 = 1000; }
 #[cfg(target_os = "android")]
 mod app;
 #[cfg(target_os = "android")]

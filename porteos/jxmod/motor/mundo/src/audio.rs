@@ -10,7 +10,7 @@ const HZ_SONIDOS: f64 = 11025.0;
 
 macro_rules! sonido { ($n:literal) => { ($n, include_bytes!(concat!("../activos/sonidos/", $n, ".u8")) as &[u8]) } }
 /// los sonidos embebidos: 8 bits μ-law (128 = silencio), mono, 11025 Hz
-pub static SONIDOS: [(&str, &[u8]); 56] = [
+pub static SONIDOS: [(&str, &[u8]); 84] = [
     sonido!("amb_afuera"), sonido!("amb_adentro"), sonido!("ui_toque"), sonido!("ui_ok"), sonido!("ui_atras"), sonido!("ui_abrir"),
     sonido!("obj_nuevo"), sonido!("obj_hecho"), sonido!("respirar"), sonido!("caida"), sonido!("dippy_prende"), sonido!("dippy_flota"),
     sonido!("paso_pasto"), sonido!("paso_piso"), sonido!("sabanas"), sonido!("frotar_ojos"), sonido!("titulo"),
@@ -23,6 +23,8 @@ pub static SONIDOS: [(&str, &[u8]); 56] = [
     sonido!("puerta_golpe"), sonido!("luces_parpadeo"), sonido!("aura_lazo"), sonido!("agarrar_arma"), sonido!("hud_arma"), sonido!("sacar_arma"),
     sonido!("guardar_arma"), sonido!("giro_arma"), sonido!("inspeccion"), sonido!("dippy_gira"), sonido!("amb_vacio"), sonido!("amb_sala"),
     sonido!("abre_hotbar"),
+    // (el capítulo 4: el Moldeador, los botones, las puertas, el tubo, los fulgores, los recuerdos y el Olvido)
+    sonido!("moldear"), sonido!("moldear_vacio"), sonido!("soltar"), sonido!("congelar"), sonido!("descongelar"), sonido!("lanzar"), sonido!("moldear_lazo"), sonido!("dispensador"), sonido!("boton_on"), sonido!("boton_off"), sonido!("puerta_corre"), sonido!("tubo_baja"), sonido!("tubo_llega"), sonido!("golpe_caja"), sonido!("fulgor_lazo"), sonido!("fulgor_toma"), sonido!("recuerdo_entra"), sonido!("recuerdo_sale"), sonido!("caida_vacio"), sonido!("aterriza"), sonido!("salto"), sonido!("crear"), sonido!("borrar"), sonido!("olvido_lazo"), sonido!("olvido_ruge"), sonido!("baldosa_cae"), sonido!("portal_fin"), sonido!("jaula_cierra"),
 ];
 /// de un código μ-law (128 + 127·signo·log(1 + 255|x|)/log 256) a la muestra (−1..1)
 fn mu(c: u8) -> f32 { let m = (c as f32 - 128.0) / 127.0; m.signum() * ((256.0f32).powf(m.abs()) - 1.0) / 255.0 }

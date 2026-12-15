@@ -128,6 +128,145 @@ fn main() {
         j.teclas = [0.0, 1.0]; for q in 0..90 { j.yaw += if q < 45 { 0.6 } else { -0.6 }; uno(&mut m, &mut j); }
         wav("cap3"); println!("[mundo] cap3: {n} cuadros"); return;
     }
+    // BOT4=1: un bot juega el capítulo 4 entero con el Moldeador (VIDEO=1: guarda los cuadros en <carpeta>/bot4/): saca
+    // el cubo y lo pone en el botón, baja por el tubo, arma el puente con tablas congeladas, sube la escalera de cubos
+    // saltando, libera a Dippy con los dos cubos grandes, construye la escalera del Taller y escapa del Olvido
+    if std::env::var("BOT4").is_ok() {
+        use mundo::props::Prop;
+        let video = std::env::var("VIDEO").is_ok(); std::fs::create_dir_all(format!("{out}/bot4")).unwrap();
+        let (mut n, mut i) = (0usize, 0usize);
+        let mut uno = |m: &mut Motor, j: &mut Juego| { cuadro(m, j); if video && i % 2 == 0 { guardar(m, &format!("bot4/{n:05}")); n += 1; } i += 1; };
+        macro_rules! paso { ($k:expr) => { for _ in 0..$k { uno(&mut m, &mut j); } } }
+        macro_rules! mirar { ($p:expr, $k:expr) => { for _ in 0..$k { j.c4_mirar_a($p[0], $p[1], $p[2]); uno(&mut m, &mut j); } } }
+        macro_rules! estado { ($t:expr) => { let e = j.c4_estado().unwrap(); println!("[bot4] {:<28} etapa {} fulgores {} agarra {} pos [{:.1}, {:.1}, {:.2}] t {:.0}s", $t, e.0, e.1, e.2, e.4[0], e.4[1], e.4[2], j.t); } }
+        // agarra lo que está en `p` (plano), lo lleva a `meta` con giro `g` y lo congela (o lo suelta)
+        macro_rules! llevar { ($p:expr, $meta:expr, $g:expr, $congela:expr) => {{
+            let objetivo: [f32; 3] = $meta; let desde: [f32; 3] = $p;
+            mirar!(desde, 3); let ok = j.c4_apretar("moldear"); paso!(2);
+            let agarra = j.c4_estado().unwrap().2;
+            if agarra {
+                // (el punto agarrado no es el centro: se apunta a meta + (punto - centro), con el giro ya puesto)
+                j.c4_bot_fijar($g, None); paso!(25);
+                let (pt, ce) = (j.c4_bot_agarrado().unwrap(), j.c4_bot_centro().unwrap());
+                let mm = [objetivo[0] + pt[0] - ce[0], objetivo[1] + pt[1] - ce[1], objetivo[2] + pt[2] - ce[2]];
+                let o = j.ojo(); let q = mundo::juego::w(mm[0], mm[1], mm[2]); let d = ((q[0]-o[0]).powi(2)+(q[1]-o[1]).powi(2)+(q[2]-o[2]).powi(2)).sqrt();
+                j.c4_bot_fijar(None, Some(d)); let mut mm = mm;
+                for q in 0..110 { j.c4_mirar_a(mm[0], mm[1], mm[2]); j.c4_bot_fijar($g, None); uno(&mut m, &mut j);
+                    if q % 10 == 9 { if let (Some(pt), Some(ce)) = (j.c4_bot_agarrado(), j.c4_bot_centro()) { mm = [objetivo[0] + pt[0] - ce[0], objetivo[1] + pt[1] - ce[1], objetivo[2] + pt[2] - ce[2]];
+                        let o = j.ojo(); let q = mundo::juego::w(mm[0], mm[1], mm[2]); j.c4_bot_fijar(None, Some(((q[0]-o[0]).powi(2)+(q[1]-o[1]).powi(2)+(q[2]-o[2]).powi(2)).sqrt())); } }
+                    if std::env::var("DEPURA").is_ok() && q % 10 == 0 { let e = j.c4_estado().unwrap(); println!("[bot4]     q {q} agarra {} centro {:?} jugador {:?}", e.2, j.c4_bot_centro(), e.4); } }
+                let f = j.c4_bot_centro().unwrap_or([0.0; 3]); let err = ((f[0]-objetivo[0]).powi(2)+(f[1]-objetivo[1]).powi(2)+(f[2]-objetivo[2]).powi(2)).sqrt();
+                if $congela { j.c4_apretar("congelar"); } else { j.c4_apretar("moldear"); }
+                println!("[bot4]   llevar {:?} -> centro {:?}: ok {} error {:.2} m", desde, objetivo, ok, err);
+            } else { println!("[bot4]   llevar {:?}: NO AGARRÓ", desde); }
+            paso!(20);
+        }} }
+        macro_rules! caminar { ($hasta:expr, $max:expr, $salta:expr) => {{ j.teclas = [0.0, 1.0]; let mut g = 0; while j.c4_estado().unwrap().4[0] < $hasta && g < $max { if $salta && g % 22 == 0 { j.c4_apretar("saltar"); } uno(&mut m, &mut j); g += 1; } j.teclas = [0.0; 2]; g }} }
+        let cerca = |j: &Juego, p: Prop, x: f32, y: f32| j.c4_objetos().into_iter().filter(|o| o.0 == p && !o.2).min_by(|a, b| ((a.1[0]-x).powi(2)+(a.1[1]-y).powi(2)).total_cmp(&((b.1[0]-x).powi(2)+(b.1[1]-y).powi(2)))).map(|o| o.1);
+        let desde: u8 = std::env::var("BOT4").ok().and_then(|x| x.parse().ok()).unwrap_or(0);
+        // ---- Sala 03 ----
+        if desde == 0 {
+        j.c4_empezar(0, false); paso!(60); estado!("sala 03");
+        paso!(560); let cubo = cerca(&j, Prop::Cubo, 230.0, 0.0).expect("el cubo del dispensador"); println!("[bot4] el cubo cayó en {:?}", cubo);
+        let b = mundo::complejo::S3_BOTON; llevar!(cubo, [b.0, b.1, 1.4], None, false); paso!(90);
+        estado!("cubo en el botón"); paso!(400);
+        let tb = mundo::complejo::S3_TUBO; j.c4_poner(tb.0 - 2.6, tb.1, 0.0, 0.0); paso!(10); caminar!(tb.0 - 0.1, 400, false); paso!(30); estado!("adentro del tubo");
+        paso!(760); estado!("después del tubo");
+        }
+        if desde == 1 { j.c4_empezar(1, false); paso!(30); }
+        if desde <= 1 {
+        // ---- Sala 04: el puente ----
+        for k in 0..4 {
+            let x = 1012.1 + k as f32 * 2.2; let borde = if k == 0 { 1010.4 } else { x - 1.3 };
+            if k == 0 { j.c4_poner(borde, 0.0, 0.0, 0.0); } else { j.yaw = 0.0; j.pitch = 0.0; j.teclas = [0.0, 1.0]; let mut g = 0; while j.c4_estado().unwrap().4[0] < borde - 1.0 && g < 400 { uno(&mut m, &mut j); g += 1; } j.teclas = [0.0; 2]; }
+            paso!(15); let e = j.c4_estado().unwrap(); println!("[bot4]   en el borde {:.1}: pie a {:.2}", e.4[0], e.4[2]);
+            let t = cerca(&j, Prop::Tabla, borde, 3.0).expect("una tabla"); llevar!(t, [x, 0.0, 0.07], Some(0.0), true);
+        }
+        j.c4_poner(1010.0, 0.0, 0.0, 0.0); j.yaw = 0.0; j.pitch = 0.0; paso!(10); let g = caminar!(1021.0, 900, false); estado!(format!("cruzó el puente ({g} cuadros)"));
+        caminar!(1043.5, 900, false); paso!(30); estado!("sala 05");
+        }
+        if desde == 2 { j.c4_empezar(2, false); paso!(30); }
+        // ---- Sala 05: la escalera ----
+        // (dos cubos grandes congelados de escalones de 1,5 m: se trepa saltando contra cada borde)
+        let escalones = [(1055.4, 0.9), (1056.7, 2.4)];
+        for (x, hh) in escalones { let c = cerca(&j, Prop::CuboGrande, 1050.0, 0.0).expect("un cubo grande"); j.c4_poner(1050.5, -2.0, 0.0, 0.0); paso!(5); llevar!(c, [x, 0.0, hh], Some(0.0), true); }
+        // (sube como una persona: se acerca al escalón, salta empujando para adelante, frena arriba; al final trepa a la repisa)
+        j.c4_poner(1052.6, 0.0, 0.0, 0.0); j.yaw = 0.0; j.pitch = 0.0; paso!(10);
+        for (x, hh) in escalones.iter().map(|e| (e.0, e.1 + 0.6)).chain(std::iter::once((1059.2, 4.5))) {
+            let mut g = 0; j.teclas = [0.0, 0.6];
+            while j.c4_estado().unwrap().4[0] < x - 1.45 && g < 200 { uno(&mut m, &mut j); g += 1; }
+            j.c4_apretar("saltar"); for _ in 0..40 { uno(&mut m, &mut j); }
+            j.teclas = [0.0; 2]; paso!(20);
+            let e = j.c4_estado().unwrap(); println!("[bot4]   escalón x {x} (arriba {hh:.2}): pie a {:.2} en x {:.2}", e.4[2], e.4[0]);
+        }
+        let g = caminar!(1059.5, 300, true); estado!(format!("subió a la repisa ({g} cuadros)"));
+        caminar!(1061.0, 300, false); paso!(60); estado!("toca el fulgor 1"); paso!(if video { 720 } else { 0 }); j.c4_bot_saltar_recuerdo(); paso!(120); estado!("después del recuerdo 1");
+        paso!(500); caminar!(1077.5, 1500, false); paso!(30); estado!("sala 06");
+        // ---- Sala 06: la balanza ----
+        paso!(380); j.c4_poner(1090.0, -5.0, 0.0, 30.0); paso!(10);
+        let es = mundo::complejo::ESTANTE; llevar!([(es.0 + es.1) * 0.5, (es.2 + es.3) * 0.5, es.4 + 0.75], [mundo::complejo::BALANZA.0, mundo::complejo::BALANZA.1, 1.6], None, false); paso!(60);
+        let co = mundo::complejo::COLUMNA; j.c4_poner(1092.0, 3.0, 0.0, 150.0); paso!(5); llevar!([(co.0 + co.1) * 0.5, (co.2 + co.3) * 0.5, co.4 + 0.75], [mundo::complejo::BALANZA.0 + 0.2, mundo::complejo::BALANZA.1, 2.6], None, false); paso!(120);
+        estado!("los dos cubos en la balanza");
+        // (el botón de pared: un cubo del dispensador)
+        let bp = mundo::complejo::BOTON_PARED; j.c4_poner(1080.0, -1.8, 0.0, 180.0); mirar!([bp.0, bp.1, bp.2], 3); j.c4_apretar("moldear"); paso!(150);
+        println!("[bot4] cubos chicos: {}", j.c4_objetos().iter().filter(|o| o.0 == Prop::Cubo).count());
+        paso!(200); j.c4_poner(1095.0, 3.0, 0.0, 90.0); paso!(10); j.teclas = [0.0, 1.0]; paso!(80); j.teclas = [0.0; 2]; paso!(30); estado!("toca el fulgor 2");
+        j.c4_bot_saltar_recuerdo(); paso!(120); paso!(600);
+        j.c4_poner(1098.0, 0.0, 0.0, 0.0); paso!(10); caminar!(1111.5, 900, false); paso!(30); estado!("el taller");
+        // ---- Sala 07: el Taller: la escalera de tablas creadas ----
+        for k in 1..=7 {
+            let (x, top) = (1135.5 + k as f32 * 0.95, k as f32 * 0.9);
+            j.c4_poner(1131.5, 4.0, 0.0, 0.0); paso!(5); j.c4_mirar_a(1134.0, 4.0, 1.0); paso!(2);
+            j.c4_apretar("crear"); paso!(3); j.c4_apretar("item2"); paso!(40);
+            let t = cerca(&j, Prop::Tabla, 1134.0, 4.0).expect("la tabla creada"); llevar!(t, [x, 0.0, top - 0.06], Some(90.0), true);
+        }
+        for k in 1..=7 { let (x, top) = (1135.5 + k as f32 * 0.95, k as f32 * 0.9); j.c4_bot_poner(x, 0.0, top + 0.08, 0.0); paso!(20); let e = j.c4_estado().unwrap(); println!("[bot4]   escalón {k}: pie a {:.2} (tabla {:.2}) suelo {}", e.4[2], top, j.c4_bot_suelo()); }
+        j.teclas = [0.0, 1.0]; for g in 0..120 { if g % 20 == 0 { j.c4_apretar("saltar"); } uno(&mut m, &mut j); } j.teclas = [0.0; 2]; estado!("al balcón");
+        caminar!(1147.0, 300, false); paso!(40); estado!("toca el fulgor 3"); j.c4_bot_saltar_recuerdo(); paso!(60);
+        // ---- la huida ----
+        estado!("la huida"); let g = caminar!(1199.0, 3000, false); paso!(480); estado!(format!("final ({g} cuadros)"));
+        println!("[bot4] cuadros guardados: {n}"); wav("bot4");
+        return;
+    }
+    // BENCH4=1: cuánto tarda el paso del capítulo 4 (física + jugador + lógica, sin dibujar) con el Taller lleno de objetos
+    if std::env::var("BENCH4").is_ok() {
+        j.c4_empezar(4, true); for _ in 0..30 { j.paso(dt, wf, hf); }
+        for (k, n) in [(0usize, 8usize), (1, 4), (2, 6), (8, 3), (6, 3), (7, 3)] { for q in 0..n { j.c4_mirar_a(1125.0 + q as f32 * 1.3, -4.0 + (k as f32) * 1.4, 1.5); j.c4_apretar("crear"); j.paso(dt, wf, hf); j.c4_apretar(&format!("item{k}")); for _ in 0..6 { j.paso(dt, wf, hf); } } }
+        let n = j.c4_objetos().len(); let mut ms = vec![];
+        for i in 0..600 { let t0 = Instant::now(); j.paso(dt, wf, hf); if i >= 60 { ms.push(t0.elapsed().as_secs_f32() * 1000.0); } }
+        ms.sort_by(|a, b| a.total_cmp(b)); let prom = ms.iter().sum::<f32>() / ms.len() as f32;
+        println!("[bench4] {n} objetos: paso promedio {prom:.2} ms, p95 {:.2} ms, máx {:.2} ms", ms[ms.len() * 95 / 100], ms[ms.len() - 1]);
+        return;
+    }
+    // FOTOS4=1: el capítulo 4, una foto de cada sala desde varios lados (en <carpeta>/fotos4/)
+    if std::env::var("FOTOS4").is_ok() {
+        std::fs::create_dir_all(format!("{out}/fotos4")).unwrap();
+        let vistas: [(u8, [f32; 3], [f32; 3]); 12] = [
+            (0, [222.0, -2.0, 0.0], [232.0, 4.0, 1.5]), (0, [230.0, 2.0, 0.0], [226.0, -3.5, 3.0]),
+            (1, [1004.0, -4.0, 0.0], [1020.0, 0.0, 1.0]), (1, [1010.5, 3.0, 0.0], [1018.0, -3.0, -2.0]),
+            (1, [1034.0, 0.0, 0.0], [1040.0, 1.6, 1.6]),
+            (2, [1043.5, 0.0, 0.0], [1060.0, 0.0, 4.0]), (2, [1056.0, -4.0, 0.0], [1048.0, 3.0, 0.5]),
+            (3, [1077.5, 0.0, 0.0], [1095.0, 6.0, 1.5]), (3, [1090.0, -2.0, 0.0], [1084.0, -5.0, 0.0]),
+            (4, [1112.0, 0.0, 0.0], [1146.0, 0.0, 7.5]), (4, [1130.0, 8.0, 0.0], [1118.0, -6.0, 0.5]), (5, [1148.0, 0.0, 7.0], [1180.0, 0.0, 8.0]),
+        ];
+        for (i, (e, p, mira)) in vistas.iter().enumerate() {
+            j.c4_empezar(*e, false); j.c4_poner(p[0], p[1], p[2], 0.0);
+            for _ in 0..40 { j.c4_mirar_a(mira[0], mira[1], mira[2]); cuadro(&mut m, &mut j); }
+            guardar(&m, &format!("fotos4/{i:02}"));
+            if let Some(s) = j.c4_estado() { println!("[cap4] vista {i}: etapa {} pos {:?}", s.0, s.4); }
+        }
+        // (el Moldeador: agarra una tabla en la Sala 04 y la levanta)
+        j.c4_empezar(1, false); j.c4_poner(1004.0, 3.0, 0.0, 0.0); for _ in 0..30 { cuadro(&mut m, &mut j); }
+        let t = j.c4_objetos().into_iter().find(|o| o.0 == mundo::props::Prop::Tabla).unwrap().1;
+        for _ in 0..3 { j.c4_mirar_a(t[0], t[1], t[2]); cuadro(&mut m, &mut j); }
+        println!("[cap4] moldear: {}", j.c4_apretar("moldear"));
+        for q in 0..50 { j.c4_mirar_a(1012.0, 0.0, 1.2 + q as f32 * 0.01); cuadro(&mut m, &mut j); }
+        guardar(&m, "fotos4/20_agarra"); println!("[cap4] congelar: {}", j.c4_apretar("congelar")); for _ in 0..20 { cuadro(&mut m, &mut j); } guardar(&m, "fotos4/21_congelada");
+        j.c4_empezar(4, false); for _ in 0..30 { cuadro(&mut m, &mut j); } j.c4_apretar("crear"); for _ in 0..10 { cuadro(&mut m, &mut j); } guardar(&m, "fotos4/22_menu");
+        j.c4_apretar("item8"); for _ in 0..60 { cuadro(&mut m, &mut j); } guardar(&m, "fotos4/23_maniqui");
+        println!("[cap4] objetos: {:?}", j.c4_objetos().iter().map(|o| format!("{:?}", o.0)).collect::<Vec<_>>());
+        return;
+    }
     // CAP2=0|1: el capítulo 2 entero (en <carpeta>/cap2/): el cuadro de la cama, mirarlo y girarlo, los papeles de la
     // mesa, la segunda charla y la elección (0: «¿qué haré?», 1: «¿qué haremos?»)
     if let Ok(e) = std::env::var("CAP2") {

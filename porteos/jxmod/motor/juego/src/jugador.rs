@@ -31,6 +31,8 @@ pub struct Jugador {
     /// (desde, hasta, de 0 a 1) con cuándo fue el último
     pub tac_carga: f32, pub tac_k: f32, pub cancelados: u32, /** deslizamientos y zambullidas (para los sonidos y las pruebas) */ pub deslizados: u32, pub zambullidas: u32, pub trepa: Option<(V, V, f32)>, trepa_t: f32, pub trepados: u32, /** los pies la última vez en el piso */ suelo_y: f32,
     pub noclip: bool,
+    /// trepar también a los objetos de la física (Domo Aero: lo congelado con el Moldeador); apagado, sólo al mapa
+    pub trepa_objetos: bool,
     // la cámara
     ojo_esc: f32, caida_v: f32, caida_p: f32, bob: f32, bob_k: f32, ag_k: f32,
     /// la gravedad propia del jugador (la de un mod), por la del mapa
@@ -57,7 +59,7 @@ impl Jugador {
     pub fn nuevo() -> Jugador {
         let mut j = Jugador { pos: [0.0, 5.0, 0.0], vel: [0.0; 3], yaw: 0.0, pitch: 0.0, suelo: false, suelo_n: [0.0, 1.0, 0.0], radio: 0.45, medio: 0.5,
             vel_max: 6.0, acel: 24.0, salto: 1.1, esf: vec![(-0.5, true), (0.0, false), (0.5, false)], esf_ag: vec![], ojo_alto: 1.67, ojo_ag: 0.0, tam: 1.0,
-            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, tumb_lado: 0, ag_ant: false, suelo_ant: true, pos_ant: [0.0; 3], interp: 1.0, desl_k: 0.0, tac_carga: TAC_MAX, tac_k: 0.0, cancelados: 0, deslizados: 0, zambullidas: 0, trepa: None, trepa_t: -9.0, trepados: 0, suelo_y: 0.0, noclip: false,
+            tiempo_suelo: 0.0, t_aire: 0.0, reloj: 0.0, salto_t: -9.0, ag_col: false, agachado: false, desliz: 0.0, tumbado: false, tumb_k: 0.0, tumb_lado: 0, ag_ant: false, suelo_ant: true, pos_ant: [0.0; 3], interp: 1.0, desl_k: 0.0, tac_carga: TAC_MAX, tac_k: 0.0, cancelados: 0, deslizados: 0, zambullidas: 0, trepa: None, trepa_t: -9.0, trepados: 0, suelo_y: 0.0, noclip: false, trepa_objetos: false,
             ojo_esc: 0.0, caida_v: 0.0, caida_p: 0.0, bob: 0.0, bob_k: 0.0, ag_k: 0.0, grav: 1.0, golpe: 0.0,
             aguas: vec![], nada: false, hondo: 0.0, vadeo: 1.0, aire: 12.0, ahogo_t: 0.0, tiempo_salida: 0.0, vida: 100.0, saltos: 0, ahogos: 0, blindaje: 150.0, placas: 5, sin_dano: 99.0 };
         j.ag_esf(); j
@@ -191,10 +193,19 @@ impl Jugador {
     /// dónde queda el centro del cuerpo arriba
     fn borde(&mut self, m: &Mundo, f: &mut Option<&mut Fisica>, fw: V) -> Option<V> {
         let pies = self.pos[1] - 0.95;
-        let h = m.rayo([self.pos[0], pies + 1.0, self.pos[2]], fw, self.radio + 0.5)?;
+        // (con `trepa_objetos`, los rayos ven también los cuerpos de la física, salvo lo agarrado)
+        let objetos = self.trepa_objetos;
+        let mut rayo = |o: V, d: V, max: f32| -> Option<crate::mundo::Golpe> {
+            if objetos { if let Some(fz) = f.as_deref_mut() {
+                let agarrados: Vec<u32> = fz.cuerpos.iter().filter(|b| b.agarrado || b.grupo >= crate::persona::GRUPO_MUNECO).map(|b| b.id).collect();
+                return fz.rayo(m, [o[0] as f64, o[1] as f64, o[2] as f64], [d[0] as f64, d[1] as f64, d[2] as f64], max as f64, &agarrados).map(|g| crate::mundo::Golpe { t: g.t as f32, n: [g.n[0] as f32, g.n[1] as f32, g.n[2] as f32] });
+            } }
+            m.rayo(o, d, max)
+        };
+        let h = rayo([self.pos[0], pies + 1.0, self.pos[2]], fw, self.radio + 0.5)?;
         if h.n[1].abs() > 0.5 { return None; }
         let d = h.t + 0.4; let alto = pies + 2.3; let q = [self.pos[0] + fw[0] * d, alto, self.pos[2] + fw[2] * d];
-        let arriba = m.rayo(q, [0.0, -1.0, 0.0], 2.3 - 0.45)?;
+        let arriba = rayo(q, [0.0, -1.0, 0.0], 2.3 - 0.45)?;
         if arriba.n[1] < 0.7 { return None; }
         let tope = alto - arriba.t; let sube = tope - pies;
         // (saltando se llega un poco más alto, pero no más de 2,3 m sobre el piso de donde saltó)

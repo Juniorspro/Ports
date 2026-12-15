@@ -14,6 +14,10 @@ impl Idioma {
 pub enum T {
     Jugar, Ajustes, Salir, Idioma, Volumen, Voces, Efectos, Sensibilidad, Volver, Objetivo, Mover, Mirar, Respirar, Saltar, Seguir,
     IrAfuera, Encuentrate, Narra, Agarrar, Leer, Girar, RevisaMesa, SigueBuscando, DorsoCuadro, VeALaPuerta, Abrir, Pistola, Mano,
+    // (el capítulo 4)
+    Moldear, Soltar, Congelar, Lanzar, GirarObj, Brincar, Crear, Borrar, Continuar, Taller, Menu, Capitulo4, Cap4Titulo,
+    ObjAgarraCubo, ObjBoton, ObjTubo, ObjFulgores0, ObjFulgores1, ObjFulgores2, ObjFulgores3, ObjCruza, ObjSube, ObjLibera, ObjConstruye, ObjEscapa,
+    FinCap4, Continuara, Tiempo, Creados, Caidas, Recuerdo1, Recuerdo2, Recuerdo3, Kg, ModoTaller, BorrarTodo, Descongelar,
 }
 pub fn t(i: Idioma, k: T) -> &'static str {
     let v: [&str; 3] = match k {
@@ -45,6 +49,43 @@ pub fn t(i: Idioma, k: T) -> &'static str {
         T::Pistola => ["PISTOLA", "PISTOL", "PISTOLA"],
         T::Mano => ["MANO", "HAND", "MÃO"],
         T::DorsoCuadro => ["\"Para mí, por si me olvido.\"", "\"For me, in case I forget.\"", "\"Para mim, caso eu esqueça.\""],
+        T::Moldear => ["MOLDEAR", "SHAPE", "MOLDAR"],
+        T::Soltar => ["SOLTAR", "DROP", "SOLTAR"],
+        T::Congelar => ["CONGELAR", "FREEZE", "CONGELAR"],
+        T::Lanzar => ["LANZAR", "THROW", "LANÇAR"],
+        T::GirarObj => ["GIRAR", "ROTATE", "GIRAR"],
+        T::Brincar => ["SALTAR", "JUMP", "PULAR"],
+        T::Crear => ["CREAR", "CREATE", "CRIAR"],
+        T::Borrar => ["BORRAR", "DELETE", "APAGAR"],
+        T::Continuar => ["CONTINUAR", "CONTINUE", "CONTINUAR"],
+        T::Taller => ["TALLER", "SANDBOX", "OFICINA"],
+        T::Menu => ["MENÚ", "MENU", "MENU"],
+        T::Capitulo4 => ["CAPÍTULO 4", "CHAPTER 4", "CAPÍTULO 4"],
+        T::Cap4Titulo => ["Fulgores", "Glimmers", "Fulgores"],
+        T::ObjAgarraCubo => ["Agarra el cubo", "Grab the cube", "Pegue o cubo"],
+        T::ObjBoton => ["Pon el cubo en el botón", "Put the cube on the button", "Ponha o cubo no botão"],
+        T::ObjTubo => ["Entra al tubo", "Get in the tube", "Entre no tubo"],
+        T::ObjFulgores0 => ["Encuentra los fulgores (0/3)", "Find the glimmers (0/3)", "Encontre os fulgores (0/3)"],
+        T::ObjFulgores1 => ["Encuentra los fulgores (1/3)", "Find the glimmers (1/3)", "Encontre os fulgores (1/3)"],
+        T::ObjFulgores2 => ["Encuentra los fulgores (2/3)", "Find the glimmers (2/3)", "Encontre os fulgores (2/3)"],
+        T::ObjFulgores3 => ["Fulgores (3/3)", "Glimmers (3/3)", "Fulgores (3/3)"],
+        T::ObjCruza => ["Cruza el pozo", "Cross the pit", "Atravesse o poço"],
+        T::ObjSube => ["Sube a la salida", "Reach the exit", "Suba até a saída"],
+        T::ObjLibera => ["Libera a Dippy", "Free Dippy", "Liberte o Dippy"],
+        T::ObjConstruye => ["Construye un camino al balcón", "Build a way up to the balcony", "Construa um caminho até a sacada"],
+        T::ObjEscapa => ["¡Escapa!", "Run!", "Fuja!"],
+        T::FinCap4 => ["FIN DEL CAPÍTULO 4", "END OF CHAPTER 4", "FIM DO CAPÍTULO 4"],
+        T::Continuara => ["Continuará…", "To be continued…", "Continua…"],
+        T::Tiempo => ["TIEMPO", "TIME", "TEMPO"],
+        T::Creados => ["OBJETOS CREADOS", "OBJECTS CREATED", "OBJETOS CRIADOS"],
+        T::Caidas => ["CAÍDAS", "FALLS", "QUEDAS"],
+        T::Recuerdo1 => ["El laboratorio", "The lab", "O laboratório"],
+        T::Recuerdo2 => ["La cocina", "The kitchen", "A cozinha"],
+        T::Recuerdo3 => ["El mensaje", "The message", "A mensagem"],
+        T::Kg => ["KG", "KG", "KG"],
+        T::ModoTaller => ["Taller: crea, congela y lanza lo que quieras", "Sandbox: create, freeze and throw anything", "Oficina: crie, congele e lance o que quiser"],
+        T::BorrarTodo => ["BORRAR TODO", "CLEAR ALL", "APAGAR TUDO"],
+        T::Descongelar => ["DESCONGELAR TODO", "UNFREEZE ALL", "DESCONGELAR TUDO"],
     };
     v[i as usize]
 }
@@ -95,3 +136,73 @@ pub const CHARLA2: [(bool, [&str; 3]); 5] = [
 /// la elección de Tom: [\"¿Qué haré?\", \"¿Qué haremos?\"] y lo que contesta Dippy (igual en las dos: cambia cómo lo dice)
 pub const ELECCION: [[&str; 3]; 2] = [["¿Qué haré?", "What will I do?", "O que eu vou fazer?"], ["¿Qué haremos?", "What will we do?", "O que nós vamos fazer?"]];
 pub const SEGUIR: [&str; 3] = ["Seguir buscando.", "Keep searching.", "Continuar procurando."];
+
+/// el capítulo 4: quién habla (0 Tom, 1 Dippy, 2 la voz de un recuerdo, 3 un chico del recuerdo) y el texto. Las líneas de
+/// Dippy las lee su voz de robot en el momento (robot_voz.rs); las demás son sólo texto
+pub const C4: [(u8, [&str; 3]); 54] = [
+    // 0..6 la Sala 03
+    (1, ["¡Wow, hermano! Eso no es una pistola. Según mis .md es un Moldeador: agarra las cosas de este lugar y las acomoda.", "Whoa, bro! That's not a gun. According to my .md files it's a Shaper: it grabs the stuff in this place and moves it around.", "Uau, mano! Isso não é uma pistola. Segundo meus .md é um Moldador: ele pega as coisas deste lugar e arruma."]),
+    (0, ["¿Un Moldeador? ¿Y por qué estaba acá… esperándome?", "A Shaper? And why was it here… waiting for me?", "Um Moldador? E por que ele estava aqui… me esperando?"]),
+    (1, ["Ni idea. Mirá, cayó un cubo. Apuntale y tocá MOLDEAR.", "No idea. Look, a cube dropped. Aim at it and tap SHAPE.", "Sei lá. Olha, caiu um cubo. Mira nele e toque em MOLDAR."]),
+    (1, ["¡Eso! Ahora moverlo es como pensar. ¿Ves ese botón en el piso? Ponele el cubo encima.", "That's it! Moving it is like thinking now. See that button on the floor? Put the cube on it.", "Isso! Agora mover é como pensar. Tá vendo aquele botão no chão? Coloca o cubo em cima."]),
+    (1, ["¡Se abrió el tubo! Parece que alguien armó todo esto como… una prueba.", "The tube opened! Looks like someone built all this as… a test.", "O tubo abriu! Parece que alguém montou tudo isso como… um teste."]),
+    (0, ["La nota decía «primera prueba».", "The note said \"first test\".", "O bilhete dizia \"primeiro teste\"."]),
+    (1, ["Y que vos elegiste estar acá. Eso también decía. Entrá al tubo, yo voy atrás.", "And that you chose to be here. It said that too. Get in the tube, I'm right behind you.", "E que você escolheu estar aqui. Isso também dizia. Entra no tubo, eu vou atrás."]),
+    // 7..9 el tubo
+    (1, ["Datos descargándose… ¡ah! «Fulgor: fragmento de memoria del usuario. Intensidad alta.» ¡Los fulgores son recuerdos, Tom!", "Data downloading… ah! \"Glimmer: user memory fragment. High intensity.\" Glimmers are memories, Tom!", "Baixando dados… ah! \"Fulgor: fragmento de memória do usuário. Intensidade alta.\" Os fulgores são lembranças, Tom!"]),
+    (0, ["¿Recuerdos míos?", "My memories?", "Lembranças minhas?"]),
+    (1, ["Tuyos. Hay tres cerca. Si los juntamos, quizás sepas quién sos.", "Yours. There are three nearby. If we gather them, maybe you'll know who you are.", "Suas. Tem três por perto. Se a gente juntar, talvez você saiba quem é."]),
+    // 10..16 la Sala 04
+    (1, ["Un pozo. Y del otro lado, la salida. Y acá… tablas. Hermano, sé lo que estás pensando.", "A pit. And on the other side, the exit. And here… planks. Bro, I know what you're thinking.", "Um poço. E do outro lado, a saída. E aqui… tábuas. Mano, eu sei o que você está pensando."]),
+    (1, ["Si soltás la tabla, se cae al vacío. Pero si la congelás, se queda quieta en el aire. Probá CONGELAR.", "If you drop the plank, it falls into the void. But if you freeze it, it stays still in the air. Try FREEZE.", "Se você soltar a tábua, ela cai no vazio. Mas se congelar, ela fica parada no ar. Tenta CONGELAR."]),
+    (1, ["¡Flota! Ahora hacé un puente. Un paso a la vez.", "It floats! Now build a bridge. One step at a time.", "Flutua! Agora faz uma ponte. Um passo de cada vez."]),
+    (1, ["Eso no cuenta. Otra vez.", "That doesn't count. Again.", "Essa não conta. De novo."]),
+    (1, ["¿Estás bien? El vacío no duele, creo.", "Are you okay? The void doesn't hurt, I think.", "Tá tudo bem? O vazio não dói, eu acho."]),
+    (1, ["Tranqui, acá no se muere nadie. Bueno, eso dicen mis .md.", "Relax, nobody dies here. Well, that's what my .md files say.", "Relaxa, aqui ninguém morre. Bom, é o que dizem meus .md."]),
+    (1, ["¡Lo cruzaste! Sos un ingeniero de puentes flotantes. Eso no existe, pero sos el mejor.", "You crossed it! You're a floating-bridge engineer. That's not a thing, but you're the best.", "Você atravessou! Você é engenheiro de pontes flutuantes. Isso não existe, mas você é o melhor."]),
+    // 17..18 el pasillo 1
+    (0, ["Dippy… ¿qué hay afuera de estas ventanas?", "Dippy… what's outside these windows?", "Dippy… o que tem lá fora dessas janelas?"]),
+    (1, ["Neuronas. Millones. Y se prenden cuando pasás cerca. Es como si el lugar te reconociera.", "Neurons. Millions of them. And they light up when you walk by. It's like the place recognizes you.", "Neurônios. Milhões. E eles acendem quando você passa perto. É como se o lugar te reconhecesse."]),
+    // 19..22 la Sala 05
+    (1, ["La salida está allá arriba. ¿Y si congelás cosas como escalones? Ahora podés SALTAR: si saltás contra un borde, trepás.", "The exit is way up there. What if you freeze stuff as steps? Now you can JUMP: jump against a ledge to climb it.", "A saída está lá em cima. E se você congelar coisas como degraus? Agora você pode PULAR: pule contra uma borda para escalar."]),
+    (1, ["Ese maniquí no está muerto. Bueno, nunca estuvo vivo. Podés moverlo, si querés.", "That dummy isn't dead. Well, it was never alive. You can move it, if you want.", "Esse manequim não está morto. Bom, nunca esteve vivo. Você pode mexer nele, se quiser."]),
+    (1, ["¡Lo revoleaste! Eso fue cruel. Hacelo de nuevo.", "You flung it! That was cruel. Do it again.", "Você arremessou ele! Isso foi cruel. Faz de novo."]),
+    (1, ["¡Arriba! ¿Y eso que brilla? ¡Es un fulgor! Tocalo.", "You're up! And what's that glowing thing? It's a glimmer! Touch it.", "Lá em cima! E aquilo brilhando? É um fulgor! Toca nele."]),
+    // 23..26 después del fulgor 1
+    (1, ["¿Lo viste? ¡Yo también lo vi! Estaba en mis datos como un video.", "Did you see that? I saw it too! It was in my data, like a video.", "Você viu? Eu também vi! Estava nos meus dados como um vídeo."]),
+    (0, ["Ese era yo… construyendo esto.", "That was me… building this.", "Aquele era eu… construindo isso."]),
+    (1, ["Construiste tu propia cabeza, broski. Qué raro sos. Me caés bien.", "You built your own head, broski. You're so weird. I like you.", "Você construiu a sua própria cabeça, broski. Que esquisito você é. Gostei de você."]),
+    (1, ["¿Sentís eso? Hay algo raro en el aire. Como si faltaran pedazos.", "Do you feel that? There's something strange in the air. Like pieces are missing.", "Sentiu isso? Tem algo estranho no ar. Como se faltassem pedaços."]),
+    // 27..34 la Sala 06
+    (1, ["¡Ooh, una caja de vidrio! ¿Qué será…?", "Ooh, a glass box! I wonder what…", "Ooh, uma caixa de vidro! O que será…?"]),
+    (1, ["¡Tom! ¡Esto no estaba en mis .md!", "Tom! This wasn't in my .md files!", "Tom! Isso não estava nos meus .md!"]),
+    (1, ["La balanza de ahí abre la jaula. Necesita peso. Mucho peso.", "That scale over there opens the cage. It needs weight. A lot of weight.", "A balança ali abre a jaula. Precisa de peso. Muito peso."]),
+    (1, ["Arriba, en el estante, hay un cubo grande. Y ese botón en la pared… apuntale con el Moldeador.", "Up on the shelf there's a big cube. And that button on the wall… aim the Shaper at it.", "Lá em cima, na prateleira, tem um cubo grande. E aquele botão na parede… mira o Moldador nele."]),
+    (1, ["No me dejes acá, me aburro rapidísimo.", "Don't leave me here, I get bored super fast.", "Não me deixa aqui, eu fico entediado rapidinho."]),
+    (1, ["¡Casi! Falta un poco más.", "Almost! A little more.", "Quase! Falta só um pouco."]),
+    (1, ["¡Libre! Te debo una. Bueno, te debo todo: me hicieron para vos.", "Free! I owe you one. Well, I owe you everything: I was made for you.", "Livre! Te devo uma. Bom, te devo tudo: me fizeram pra você."]),
+    (1, ["Mirá, había un fulgor escondido en mi jaula.", "Look, there was a glimmer hidden in my cage.", "Olha, tinha um fulgor escondido na minha jaula."]),
+    // 35..39 después del fulgor 2 y el pasillo 3
+    (0, ["Mis hijos… dibujaron este lugar. Y a vos, Dippy.", "My kids… drew this place. And you, Dippy.", "Meus filhos… desenharam este lugar. E você, Dippy."]),
+    (1, ["…¿Yo salgo en un dibujo? ¿Soy famoso?", "…I'm in a drawing? Am I famous?", "…Eu apareço num desenho? Eu sou famoso?"]),
+    (1, ["Tom… entonces afuera te están esperando.", "Tom… then someone's waiting for you out there.", "Tom… então lá fora estão te esperando."]),
+    (0, ["¿Qué es ese polvo negro?", "What's that black dust?", "Que pó preto é esse?"]),
+    (1, ["No sé. Pero no me gusta. Vamos rápido.", "I don't know. But I don't like it. Let's hurry.", "Não sei. Mas não gosto. Vamos rápido."]),
+    // 40..46 el Taller
+    (1, ["¡Nueva función desbloqueada! El Moldeador ahora puede CREAR cosas que recordás.", "New feature unlocked! The Shaper can now CREATE things you remember.", "Nova função desbloqueada! O Moldador agora pode CRIAR coisas que você lembra."]),
+    (1, ["La salida está en ese balcón. No hay escalera. Vas a tener que construirla vos.", "The exit is on that balcony. There are no stairs. You'll have to build them yourself.", "A saída está naquela sacada. Não tem escada. Você vai ter que construir."]),
+    (1, ["Idea: tablas congeladas como escalones. O una rampa. O una torre de cubos. O la cama, ¿por qué no?", "Idea: frozen planks as steps. Or a ramp. Or a tower of cubes. Or the bed, why not?", "Ideia: tábuas congeladas como degraus. Ou uma rampa. Ou uma torre de cubos. Ou a cama, por que não?"]),
+    (1, ["Esto ya parece un museo de cosas raras. Me encanta.", "This is starting to look like a museum of weird stuff. I love it.", "Isso já parece um museu de coisas estranhas. Adorei."]),
+    (1, ["¿Otro maniquí? Les vas a hacer una fiesta.", "Another dummy? You're throwing them a party.", "Outro manequim? Vai dar uma festa pra eles."]),
+    (1, ["¡Una pelota! Tirámela. No, mejor no, no tengo manos para atajar. Bueno, sí tengo.", "A ball! Throw it to me. No, wait, I don't have hands to catch. Well, actually I do.", "Uma bola! Joga pra mim. Não, melhor não, não tenho mãos pra pegar. Bom, tenho sim."]),
+    (1, ["¡Llegaste! El último fulgor está ahí.", "You made it! The last glimmer is right there.", "Você chegou! O último fulgor está ali."]),
+    // 47..49 la huida
+    (1, ["¡Tom! ¡Lo negro se está comiendo todo! ¡CORRÉ!", "Tom! The black stuff is eating everything! RUN!", "Tom! O preto está comendo tudo! CORRE!"]),
+    (1, ["¡Te alcanzó! Otra vez, ¡rápido!", "It caught you! Again, quick!", "Te pegou! De novo, rápido!"]),
+    (1, ["¡Ahí! ¡La luz! ¡Saltá!", "There! The light! Jump!", "Ali! A luz! Pula!"]),
+    // 50..53 las voces de los recuerdos
+    (2, ["Si funciona, voy a poder entrar… y salir cuando quiera. Diez minutos afuera serán años adentro.", "If it works, I'll be able to go in… and come out whenever I want. Ten minutes outside will be years inside.", "Se funcionar, vou poder entrar… e sair quando quiser. Dez minutos lá fora serão anos aqui dentro."]),
+    (3, ["Papá, mirá: un mundo celeste con una cama y un robot que te cuida.", "Dad, look: a sky-blue world with a bed and a robot that takes care of you.", "Pai, olha: um mundo azul-céu com uma cama e um robô que cuida de você."]),
+    (2, ["Les prometí volver antes de la cena.", "I promised them I'd be back before dinner.", "Prometi a eles que voltaria antes do jantar."]),
+    (2, ["Tom, si ves esto, algo salió mal. El Olvido no es un error: es la puerta de salida. No le tengas miedo… o sí. Todavía no lo sé.", "Tom, if you're seeing this, something went wrong. The Oblivion isn't a bug: it's the way out. Don't be afraid of it… or do. I don't know yet.", "Tom, se você está vendo isso, algo deu errado. O Esquecimento não é um erro: é a porta de saída. Não tenha medo dele… ou tenha. Ainda não sei."]),
+];
