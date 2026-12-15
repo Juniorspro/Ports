@@ -18,9 +18,13 @@ use crate::props::{Obj, Prop, Props};
 use jxmotor::escena::{EF_PART_ALFA, EF_PART_SUMA};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub enum Etapa { Sala03 = 0, Puente = 1, Escalera = 2, Balanza = 3, Taller = 4, Huida = 5, Fin = 6 }
+pub enum Etapa { Sala03 = 0, Puente = 1, Escalera = 2, Balanza = 3, Taller = 4, Huida = 5, Fin = 6,
+    // (el capítulo 5: adentro del dibujo)
+    Dibujo = 7, Rio = 8, Casa = 9, Sol = 10, Fin5 = 11 }
 impl Etapa {
-    pub fn de(k: u8) -> Etapa { [Etapa::Sala03, Etapa::Puente, Etapa::Escalera, Etapa::Balanza, Etapa::Taller, Etapa::Huida, Etapa::Fin][(k as usize).min(6)] }
+    pub fn de(k: u8) -> Etapa { [Etapa::Sala03, Etapa::Puente, Etapa::Escalera, Etapa::Balanza, Etapa::Taller, Etapa::Huida, Etapa::Fin, Etapa::Dibujo, Etapa::Rio, Etapa::Casa, Etapa::Sol, Etapa::Fin5][(k as usize).min(11)] }
+    /// del capítulo 5
+    pub fn c5(self) -> bool { self >= Etapa::Dibujo }
 }
 
 /// una partícula del capítulo (las mismas cuentas que las del capítulo 3)
@@ -29,9 +33,10 @@ struct P4 { p: V3, v: V3, t0: f32, vida: f32, tam: [f32; 2], c0: [f32; 4], c1: [
 
 /// los botones de la pantalla del capítulo
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Bot { Moldear, Congelar, Lanzar, Girar, Mas, Menos, Saltar, Crear, Borrar, Item(usize), BorrarTodo, Descongelar, Cerrar, Fin }
+enum Bot { Moldear, Unir, Congelar, Lanzar, Girar, Mas, Menos, Saltar, Crear, Borrar, Item(usize), BorrarTodo, Descongelar, Cerrar, Fin }
 
 pub struct Cap4 {
+    // (los campos que usa también el capítulo 5: cap5.rs)
     pub etapa: Etapa, pub et_t: f32, pub libre: bool,
     pub fis: Fisica, pub mapa: Mundo, pub jug: Jugador, pub objs: Vec<Obj>, pub mold: Moldeador,
     acum: f32,
@@ -45,14 +50,17 @@ pub struct Cap4 {
     boton_pared: u32, bp_t: f32, estrado: u32,
     /// los botones de piso: el peso que tienen encima y si están prendidos
     pub kg: Vec<f32>, pub on: Vec<bool>, latch: Vec<bool>,
-    disp_cola: Vec<(usize, Prop, f32)>,
+    pub(super) disp_cola: Vec<(usize, Prop, f32)>,
     pub fulgor: [Option<f32>; 3],
     pub recuerdo: Option<(usize, f32)>,
     /// los diálogos: la cola y la línea que se ve (línea de C4, tiempo, entera, dicha); las que ya se dijeron (una vez)
-    cola: Vec<usize>, pub linea: Option<(usize, f32, bool, bool)>, dichas: u64,
+    pub(super) cola: Vec<usize>, pub linea: Option<(usize, f32, bool, bool)>, dichas: u128,
+    /// el capítulo 5: los crayones (cuándo se tomó cada uno), cuándo volvió el color de cada zona (0 el final), la goma
+    /// gigante (cuerpo) y cuándo borró lo último
+    pub crayon: [Option<f32>; 3], pub color: [Option<f32>; 4], pub(super) goma: u32, pub(super) goma_borro: f32,
     parts: Vec<P4>, azar: u32,
     /// dónde reaparece (motor) y mirando hacia dónde (grados)
-    check: (V3, f32),
+    pub(super) check: (V3, f32),
     pub saltar_ok: bool, pub crear_ok: bool, pub menu: bool, pub borrar: bool,
     pub caidas: u32, pub creados: u32, pub t0: f32, pub fin_t: Option<f32>,
     pub olvido: f32, fundido: Option<f32>, alcanzado: u32,
@@ -66,14 +74,15 @@ fn v32(a: [f64; 3]) -> V3 { [a[0] as f32, a[1] as f32, a[2] as f32] }
 fn qy(g: f32) -> [f64; 4] { crate::fisica::qeje([0.0, 1.0, 0.0], (g as f64).to_radians()) }
 
 impl Cap4 {
-    fn f(&mut self) -> f32 { self.azar ^= self.azar << 13; self.azar ^= self.azar >> 17; self.azar ^= self.azar << 5; (self.azar % 1_000_000) as f32 / 1_000_000.0 }
+    pub(super) fn f(&mut self) -> f32 { self.azar ^= self.azar << 13; self.azar ^= self.azar >> 17; self.azar ^= self.azar << 5; (self.azar % 1_000_000) as f32 / 1_000_000.0 }
     /// un cuerpo fijo (caja de medios lados h, plano) para lo que se mueve: puertas, plataformas, paneles
     fn fijo(fis: &mut Fisica, c: V3, h: [f64; 3], yaw: f32) -> u32 {
         let mut b = crate::fisica::Cuerpo::nuevo(std::sync::Arc::new(crate::fisica::forma_caja(h[0], h[1], h[2])), FIJO, Default::default());
         b.pos = v64(c); b.q = qy(yaw); fis.agregar(b)
     }
-    pub fn nuevo(c: &cx::Complejo) -> Cap4 {
-        let mapa = Mundo::nuevo(c.tris.clone(), vec![], 1.0);
+    pub fn nuevo(c: &cx::Complejo, d: &crate::dibujo::Dibujo) -> Cap4 {
+        let mut tris = c.tris.clone(); tris.extend_from_slice(&d.tris);
+        let mapa = Mundo::nuevo(tris, vec![], 1.0);
         let mut fis = Fisica::nueva(); fis.hilos = 1; fis.sub = 8;
         let mut puertas = vec![];
         for p in &c.puertas {
@@ -98,6 +107,7 @@ impl Cap4 {
         let b = cx::BOTON_PARED; let boton_pared = Cap4::fijo(&mut fis, w(b.0 + 0.08, b.1, b.2), [0.08, 0.3, 0.3], 0.0);
         let estrado = { let mut e = crate::fisica::Cuerpo::nuevo(std::sync::Arc::new(crate::fisica::forma_prisma(crate::otro::ESTRADO_R as f64, crate::otro::ESTRADO_R as f64 + 0.12, 0.15, 16)), FIJO, Default::default());
             e.pos = v64(w(crate::otro::ARMA.0, crate::otro::ARMA.1, 0.15)); fis.agregar(e) };
+        let g = crate::dibujo::GOMA; let goma = Cap4::fijo(&mut fis, w(crate::dibujo::goma_x(), -200.0, 5.0), [g.0 as f64 * 0.5, g.2 as f64 * 0.5, g.1 as f64 * 0.5], 0.0);
         let mut jug = Jugador::nuevo(); jug.vel_max = 4.4; jug.salto = 1.15; jug.trepa_objetos = true;
         let nb = c.botones.len(); let np = puertas.len(); let nt = tubos.len();
         Cap4 { etapa: Etapa::Sala03, et_t: 0.0, libre: false, fis, mapa, jug, objs: vec![], mold: Moldeador::default(), acum: 0.0,
@@ -106,14 +116,14 @@ impl Cap4 {
             fulgor: [None; 3], recuerdo: None, cola: vec![], linea: None, dichas: 0, parts: vec![], azar: 0x1234_5678,
             check: (w(crate::otro::ARMA.0 - 3.0, 0.0, 0.0), 0.0), saltar_ok: false, crear_ok: false, menu: false, borrar: false,
             caidas: 0, creados: 0, t0: 0.0, fin_t: None, olvido: cx::S7.0, fundido: None, alcanzado: 0, saltar_pide: false, pasos_d: 0.0, sono: 0,
-            ojo: [0.0; 3], ojo_ant: [0.0; 3], dippy_h: 1.42, tiro_falla: None, baldosas: vec![] }
+            ojo: [0.0; 3], ojo_ant: [0.0; 3], dippy_h: 1.42, tiro_falla: None, baldosas: vec![], crayon: [None; 3], color: [None; 4], goma, goma_borro: -10.0 }
     }
     /// una línea a la cola (una sola vez cada una)
-    fn decir(&mut self, k: usize) { if k < 64 && self.dichas & (1 << k) != 0 { return; } if k < 64 { self.dichas |= 1 << k; } self.cola.push(k); }
+    pub(super) fn decir(&mut self, k: usize) { if k < 128 && self.dichas & (1u128 << k) != 0 { return; } if k < 128 { self.dichas |= 1u128 << k; } self.cola.push(k); }
     /// una línea aunque ya se haya dicho (las caídas)
-    fn decir_otra(&mut self, k: usize) { if self.linea.map_or(true, |l| l.0 != k) && !self.cola.contains(&k) { self.cola.push(k); } }
-    fn una_vez(&mut self, bit: u32) -> bool { if self.sono & (1 << bit) != 0 { return false; } self.sono |= 1 << bit; true }
-    fn chispas(&mut self, p: V3, n: usize, c: [f32; 4], vel: f32, t: f32) {
+    pub(super) fn decir_otra(&mut self, k: usize) { if self.linea.map_or(true, |l| l.0 != k) && !self.cola.contains(&k) { self.cola.push(k); } }
+    pub(super) fn una_vez(&mut self, bit: u32) -> bool { if self.sono & (1 << bit) != 0 { return false; } self.sono |= 1 << bit; true }
+    pub(super) fn chispas(&mut self, p: V3, n: usize, c: [f32; 4], vel: f32, t: f32) {
         for _ in 0..n {
             let (a, b, r) = (self.f() * 6.283, self.f() * 3.14, self.f());
             let v = [b.sin() * a.cos() * vel * (0.4 + r), b.cos().abs() * vel * (0.5 + r) + 0.4, b.sin() * a.sin() * vel * (0.4 + r)];
@@ -141,7 +151,7 @@ impl Cap4 {
 impl Juego {
     /// empezar el capítulo 4 en una etapa (CONTINUAR) o el modo Taller
     pub fn c4_empezar(&mut self, etapa: u8, libre: bool) {
-        if self.c4.is_none() { self.c4 = Some(Box::new(Cap4::nuevo(&self.complejo))); }
+        if self.c4.is_none() { self.c4 = Some(Box::new(Cap4::nuevo(&self.complejo, &self.dibujo))); }
         self.a_fase(Fase::Cap4); self.cap2 = 4; self.insp = None; self.dedos.clear(); self.apagando = None; self.volviendo = None;
         self.c3_listo_para_cap4();
         let mut c = self.c4.take().unwrap(); c.libre = libre; c.t0 = self.t;
@@ -158,6 +168,9 @@ impl Juego {
         c.saltar_ok = e >= Etapa::Escalera; c.crear_ok = e >= Etapa::Taller;
         for k in 0..3 { if c.fulgor[k].is_none() && (k as u8) + 2 < e as u8 { c.fulgor[k] = Some(t - 100.0); } }
         if e >= Etapa::Puente { c.dichas |= (1 << 10) - 1; }
+        if e.c5() { c.dichas |= (1u128 << 54) - 1; c.fulgor = [Some(t - 100.0); 3]; c.saltar_ok = true; c.crear_ok = false; }
+        for k in 0..3 { c.crayon[k] = if (e as u8) > 8 + k as u8 { Some(t - 100.0) } else { None }; c.color[k + 1] = c.crayon[k]; }
+        c.color[0] = None; c.goma_borro = -10.0;
         for k in 0..c.quiere.len() { c.quiere[k] = false; c.abre[k] = 0.0; }
         c.preso = false; c.jaula_abre = if e >= Etapa::Balanza { 0.0 } else { 1.0 };
         let mut poner = |c: &mut Cap4, p: Prop, x: f32, y: f32, h: f32, yaw: f32, disp: Option<usize>| {
@@ -184,6 +197,11 @@ impl Juego {
                 for k in 0..c.quiere.len() { c.abre[k] = if k <= 1 { 1.0 } else { 0.0 }; }
                 (w(cx::S6.0 + 1.5, 0.0, 0.0), 0.0)
             }
+            Etapa::Dibujo | Etapa::Rio | Etapa::Casa | Etapa::Sol | Etapa::Fin5 => {
+                for (p, x, y, h, g, d) in crate::dibujo::objetos(e as u8) { poner(c, p, x, y, h, g, d); }
+                let (lx, ly) = crate::dibujo::LLEGADA;
+                match e { Etapa::Dibujo => (w(lx, ly, 26.0), 0.0), Etapa::Rio => (w(lx + 2.0, ly, 0.0), 0.0), Etapa::Casa => (w(2036.0, -4.0, 0.0), -20.0), Etapa::Sol => (w(2071.0, 8.0, 0.0), 0.0), _ => (w(2101.0, 0.0, 6.0), 0.0) }
+            }
             Etapa::Taller | Etapa::Huida | Etapa::Fin => {
                 for (p, x, y) in [(Prop::Tabla, 1116.0, -6.0), (Prop::Tabla, 1117.0, -5.0), (Prop::Cubo, 1120.0, 8.0), (Prop::CuboGrande, 1125.0, -9.0), (Prop::Viga, 1130.0, 5.0), (Prop::Maniqui, 1122.0, 3.0), (Prop::Pelota, 1128.0, -2.0)] { poner(c, p, x, y, 0.0, x * 3.0, None); }
                 for k in 0..c.quiere.len() { c.abre[k] = if k <= 3 { 1.0 } else { 0.0 }; }
@@ -194,8 +212,9 @@ impl Juego {
         self.c4_reaparecer(c);
         if e == Etapa::Sala03 { c.decir(0); c.decir(1); c.decir(2); }
         if e == Etapa::Taller && !c.libre { c.decir(40); c.decir(41); }
-        if e == Etapa::Taller && c.libre { c.dichas = u64::MAX; }
-        self.poner_objetivo(match e { Etapa::Sala03 => T::ObjAgarraCubo, Etapa::Puente => T::ObjCruza, Etapa::Escalera => T::ObjSube, Etapa::Balanza => T::ObjLibera, _ if c.libre => T::ModoTaller, _ => T::ObjConstruye }, 1.0);
+        if e == Etapa::Taller && c.libre { c.dichas = u128::MAX; }
+        self.poner_objetivo(match e { Etapa::Sala03 => T::ObjAgarraCubo, Etapa::Puente => T::ObjCruza, Etapa::Escalera => T::ObjSube, Etapa::Balanza => T::ObjLibera,
+            Etapa::Dibujo | Etapa::Rio => T::ObjRio, Etapa::Casa => T::ObjCasa, Etapa::Sol | Etapa::Fin5 => T::ObjSol, _ if c.libre => T::ModoTaller, _ => T::ObjConstruye }, if e == Etapa::Dibujo { 6.0 } else { 1.0 });
         let n = c.fulgor.iter().filter(|f| f.is_some()).count();
         let _ = n; if !c.libre { self.progreso = self.progreso.max(e as u8 + 1); self.progreso_sucio = true; }
         if e == Etapa::Huida { c.fulgor = [Some(self.t - 100.0); 3]; self.c4_armar_huida(c); c.decir(47); self.poner_objetivo(T::ObjEscapa, 0.5); }
@@ -248,21 +267,22 @@ impl Juego {
         let golpes: Vec<f32> = c.fis.golpes.iter().map(|g| g.v as f32).collect();
         for v in golpes.into_iter().take(2) { if v > 2.0 { self.sonido.tocar("golpe_caja", (v / 9.0).min(0.8), 0.85 + 0.3 * c.f()); } }
         // la caída al vacío: reaparece (y Dippy dice algo); lo que cae se borra y, si era del puzzle, sale otro del dispensador
-        if c.jug.pos[1] < -7.0 && c.fin_t.is_none() {
+        let cae = if c.etapa.c5() { c.jug.pos[1] < 0.15 } else { c.jug.pos[1] < -7.0 };
+        if cae && c.fin_t.is_none() {
             c.caidas += 1; c.fundido = Some(t); self.sonido.tocar("caida_vacio", 0.8, 1.0);
             c.mold.olvidar(&mut c.fis); self.c4_reaparecer(&mut c);
-            let k = 13 + (c.caidas as usize % 3); c.decir_otra(k);
+            let k = if c.etapa.c5() { if (crate::dibujo::RIO.0..crate::dibujo::RIO.1).contains(&c.jug.pos[0]) { 62 } else { 75 } } else { 13 + (c.caidas as usize % 3) }; c.decir_otra(k);
         }
         let mut i = 0;
         while i < c.objs.len() {
-            let abajo = c.objs[i].ids.first().and_then(|&id| c.fis.cuerpo(id)).map_or(true, |b| b.pos[1] < -14.0);
+            let abajo = c.objs[i].ids.first().and_then(|&id| c.fis.cuerpo(id)).map_or(true, |b| b.pos[1] < if c.etapa.c5() { -6.0 } else { -14.0 } || (c.etapa.c5() && b.pos[1] < -0.4 && -b.pos[2] > 40.0));
             if abajo { let o = c.objs.remove(i); if c.mold.agarrado().map_or(false, |a| o.ids.contains(&a)) { c.mold.olvidar(&mut c.fis); }
                 Props::borrar(&mut c.fis, &o); if let Some(d) = o.disp { c.disp_cola.push((d, o.prop, t + 1.0)); } } else { i += 1; }
         }
         // los dispensadores
         let mut i = 0;
         while i < c.disp_cola.len() {
-            if t >= c.disp_cola[i].2 { let (d, p, _) = c.disp_cola.remove(i); let (x, y, hh) = self.complejo.disps[d];
+            if t >= c.disp_cola[i].2 { let (d, p, _) = c.disp_cola.remove(i); let (x, y, hh) = if d >= 100 { crate::dibujo::REPONER[(d - 100).min(crate::dibujo::REPONER.len() - 1)] } else { self.complejo.disps[d] };
                 let giro = c.f() * 360.0; let ids = self.props.crear(&mut c.fis, p, w(x, y, hh - p.medio_alto()), giro);
                 if let Some(b) = c.fis.cuerpo_mut(ids[0]) { b.vel = [0.0, -2.0, 0.0]; }
                 c.objs.push(Obj { prop: p, ids, nace: t, disp: Some(d), puzzle: true }); self.sonido.tocar("dispensador", 0.8, 1.0);
@@ -442,9 +462,10 @@ impl Juego {
                 }
             }
             Etapa::Fin => { self.sonido.lazo("olvido_lazo", 0.0); }
+            _ => { self.c5_historia(c, dt); }
         }
     }
-    fn objetivo_hecho(&mut self) { if let Some((t0, None, q)) = self.objetivo { self.objetivo = Some((t0, Some(self.t), q)); self.sonido.tocar("obj_hecho", 0.8, 1.0); } }
+    pub(super) fn objetivo_hecho(&mut self) { if let Some((t0, None, q)) = self.objetivo { self.objetivo = Some((t0, Some(self.t), q)); self.sonido.tocar("obj_hecho", 0.8, 1.0); } }
     fn c4_siguiente(&mut self, c: &mut Cap4, e: Etapa) {
         // (los objetos de las salas que quedaron atrás se borran: ya no se ven y pesan en la física)
         let x0 = match e { Etapa::Escalera => cx::C1.0, Etapa::Balanza => cx::C2.0, Etapa::Taller => cx::C3.0, _ => 0.0 };
@@ -494,6 +515,7 @@ impl Juego {
     fn c4_fin_recuerdo(&mut self, c: &mut Cap4, k: usize) {
         let n = c.fulgor.iter().filter(|f| f.is_some()).count();
         self.poner_objetivo([T::ObjFulgores0, T::ObjFulgores1, T::ObjFulgores2, T::ObjFulgores3][n.min(3)], 0.5);
+        if k >= 3 { self.c5_fin_recuerdo(c, k); return; }
         match k {
             0 => { c.decir(23); c.decir(24); c.decir(25); }
             1 => { c.decir(35); c.decir(36); c.decir(37); }
@@ -531,7 +553,7 @@ impl Juego {
         v.push((Bot::Moldear, mx, my, 66.0 * k));
         if c.saltar_ok { v.push((Bot::Saltar, an - 280.0 * k, al - 92.0 * k, 50.0 * k)); }
         if c.mold.agarre.is_some() {
-            v.push((Bot::Congelar, mx - 12.0 * k, my - 150.0 * k, 46.0 * k));
+            v.push((if c.etapa.c5() { Bot::Unir } else { Bot::Congelar }, mx - 12.0 * k, my - 150.0 * k, 46.0 * k));
             v.push((Bot::Lanzar, mx - 150.0 * k, my - 70.0 * k, 42.0 * k));
             v.push((Bot::Girar, mx - 140.0 * k, my - 190.0 * k, 38.0 * k));
             v.push((Bot::Mas, an - 46.0 * k, my - 230.0 * k, 28.0 * k)); v.push((Bot::Menos, an - 46.0 * k, my - 160.0 * k, 28.0 * k));
@@ -565,6 +587,10 @@ impl Juego {
                     }
                     if !c.mold.pego { c.tiro_falla = Some((t, ojo, dir)); }
                 }
+            }
+            Bot::Unir => {
+                let cand: Vec<u32> = c.objs.iter().filter(|o| o.prop != Prop::Baldosa).flat_map(|o| o.ids.iter().copied()).collect();
+                if let Some((a, b)) = c.mold.unir(&mut c.fis, &c.mapa, &cand) { if let (Some(pa), Some(pb)) = (c.fis.cuerpo(a).map(|x| x.pos), c.fis.cuerpo(b).map(|x| x.pos)) { let p = [((pa[0] + pb[0]) * 0.5) as f32, ((pa[1] + pb[1]) * 0.5) as f32, ((pa[2] + pb[2]) * 0.5) as f32]; c.chispas(p, 24, [1.0, 0.85, 0.4, 1.0], 2.0, t); } }
             }
             Bot::Congelar => { c.mold.soltar(&mut c.fis, true); if let Some(p) = c.mold.punto(&c.fis) { c.chispas(p, 10, [0.6, 0.95, 1.0, 1.0], 1.0, t); } }
             Bot::Lanzar => c.mold.lanzar(&mut c.fis, dir),
@@ -613,7 +639,8 @@ impl Juego {
     pub(super) fn c4_items(&self, ojo: V3, out: &mut Vec<ItemDin>) {
         let Some(c) = self.c4.as_ref() else { return };
         let px = c.jug.pos[0]; let id = jxmotor::mat::id();
-        if px < 500.0 {
+        if px > 1900.0 { self.c5_items(c, out); }
+        else if px < 500.0 {
             let vista = self.c3_vista(); self.otro.items(&vista, ojo, out);
             out.extend(self.complejo.salas[0].items.iter().cloned());
         } else {
@@ -680,11 +707,12 @@ impl Juego {
         let (ax, ay) = (0.05 * (self.t * 0.9).sin(), 0.035 * (self.t * 1.8).sin());
         self.interior.dippy.items(w(d[0] + ax, d[1] + ay, d[2]), self.dippy_yaw, cuadro, &pose, out);
     }
-    fn complejo_n(&self, m: i64) -> u32 { self.complejo_ni.get(&m).copied().unwrap_or(0) }
+    pub(super) fn complejo_n(&self, m: i64) -> u32 { self.complejo_ni.get(&m).copied().unwrap_or(0) }
 
     pub(super) fn c4_luz(&self) -> Luz {
         let Some(c) = self.c4.as_ref() else { return self.c3_luz() };
         if c.jug.pos[0] < 500.0 { return self.c3_luz(); }
+        if c.jug.pos[0] > 1900.0 { return self.c5_luz(c); }
         let amb = |col: [f32; 3], k: f32| lin3(col).map(|x| x * k);
         let olv = if c.etapa == Etapa::Huida { 0.5 } else { 1.0 };
         Luz { sol: norm([0.3, 0.9, 0.2]), sol_c: amb([0.95, 0.97, 1.0], 0.55 * olv), amb_s: amb([0.92, 0.95, 1.0], 1.0 * olv), amb_g: amb([0.7, 0.72, 0.75], 0.7 * olv),
@@ -744,7 +772,7 @@ impl Juego {
             }
         }
         // las motas del vacío
-        if c.jug.pos[0] > 500.0 {
+        if c.jug.pos[0] > 500.0 && !c.etapa.c5() {
             for k in 0..30u32 {
                 let h = |s_: u32| (((k * 7919 + s_ * 104729) as f32 * 0.0001234).sin() * 43758.545).fract().abs();
                 let pos: [f32; 3] = std::array::from_fn(|i| { let b = h(i as u32) * 14.0 + [0.05, 0.03, -0.04][i] * t; ojo[i] + ((b - ojo[i]).rem_euclid(14.0) - 7.0) });
@@ -752,6 +780,7 @@ impl Juego {
                 if negra { part(&mut alfa, pos, [0.02, 0.02, 0.03, 0.8], 0.03, 1.0); } else { part(&mut suma, pos, [0.35 * a, 0.8 * a, 1.0 * a, 1.0], 0.022, 1.0); }
             }
         }
+        if c.etapa.c5() { for (p, col, s, sm) in self.c5_particulas(c) { part(if sm { &mut suma } else { &mut alfa }, p, col, s, 1.0); } }
         let mut out = vec![(EF_PART_ALFA, alfa), (EF_PART_SUMA, suma)];
         out.retain(|e| e.1.len() > 6);
         out
@@ -765,10 +794,10 @@ impl Juego {
         // el recuerdo (tapa todo)
         if let Some((rk, rt)) = c.recuerdo {
             crate::recuerdos::hud(rk, rt, ancho, alto, &self.tx4_rec, grupos);
-            let (q, tx) = textos::C4[[50, 51, 53][rk]]; let s = tx[idi as usize];
-            let lt = rt - 3.0; if lt > 0.0 { self.caja_dialogo(ancho, alto, alto * 0.1, if q == 3 { Quien::Narra } else { Quien::Tom }, s, lt, false, &mut v, f); }
+            let (q, tx) = textos::C4[[50, 51, 53, 82, 83, 84][rk.min(5)]]; let s = tx[idi as usize];
+            let lt = rt - 3.0; if lt > 0.0 && !(rk == 1 && rt > 11.0) { self.caja_dialogo(ancho, alto, alto * 0.1, if q == 3 { Quien::Narra } else { Quien::Tom }, s, lt, false, &mut v, f); }
             if rk == 1 && rt > 11.0 { let s2 = textos::C4[52].1[idi as usize]; self.caja_dialogo(ancho, alto, alto * 0.1, Quien::Tom, s2, rt - 11.0, false, &mut v, f); }
-            let tit = textos::t(idi, [T::Recuerdo1, T::Recuerdo2, T::Recuerdo3][rk]); let a = tramo(rt, 0.6, 1.4) * (1.0 - tramo(rt, 4.0, 5.0));
+            let tit = textos::t(idi, [T::Recuerdo1, T::Recuerdo2, T::Recuerdo3, T::Recuerdo4, T::Recuerdo5, T::Recuerdo6][rk.min(5)]); let a = tramo(rt, 0.6, 1.4) * (1.0 - tramo(rt, 4.0, 5.0));
             hud::texto_fino(f, ancho * 0.5 - hud::ancho_fino(30.0 * k, 4.0 * k, tit) * 0.5, alto * 0.16, 30.0 * k, 4.0 * k, [1.0, 0.95, 0.85, a], tit);
             grupos.push((TEX_HUD, v)); return;
         }
@@ -780,7 +809,7 @@ impl Juego {
             hud::rect(&mut v, 0.0, 0.0, ancho, alto, [0.01, 0.02, 0.04, tramo(e, 0.0, 1.5)]);
             if bl > 0.0 { hud::rect(&mut v, 0.0, 0.0, ancho, alto, [1.0, 1.0, 1.0, bl]); }
             let a = tramo(e, 1.8, 3.0);
-            let s1 = textos::t(idi, T::FinCap4); let s2 = textos::t(idi, T::Continuara);
+            let s1 = textos::t(idi, if c.etapa.c5() { T::FinCap5 } else { T::FinCap4 }); let s2 = textos::t(idi, T::Continuara);
             hud::texto_fino(f, ancho * 0.5 - hud::ancho_fino(44.0 * k, 8.0 * k, s1) * 0.5, alto * 0.24, 44.0 * k, 8.0 * k, [1.0, 1.0, 1.0, a], s1);
             hud::texto_fino(f, ancho * 0.5 - hud::ancho_fino(24.0 * k, 2.0 * k, s2) * 0.5, alto * 0.34, 24.0 * k, 2.0 * k, [0.6, 0.9, 1.0, a], s2);
             let dur = f0 - c.t0; let lineas = [(T::Tiempo, format!("{}:{:02}", (dur / 60.0) as i32, (dur % 60.0) as i32)), (T::Creados, c.creados.to_string()), (T::Caidas, (c.caidas + c.alcanzado).to_string())];
@@ -794,8 +823,8 @@ impl Juego {
         hud::disco(&mut v, ancho * 0.5, alto * 0.5, 3.6 * k, [0.0, 0.0, 0.0, 0.45]); hud::disco(&mut v, ancho * 0.5, alto * 0.5, 2.2 * k, if c.borrar { [1.0, 0.45, 0.4, 0.95] } else if ag { [0.5, 0.95, 1.0, 1.0] } else { [1.0, 1.0, 1.0, 0.95] });
         if ag { hud::anillo(&mut v, ancho * 0.5, alto * 0.5, 14.0 * k, 2.0 * k, [0.5, 0.95, 1.0, 0.6]); }
         // los botones del Moldeador: un disco de vidrio, el ícono y el nombre
-        let icono = |ic: &mut Vec<f32>, cxp: f32, cyp: f32, l: f32, cel: usize, col: [f32; 4]| { let (u0, v0) = ((cel % 4) as f32 * 0.25, (cel / 4) as f32 * 0.5);
-            super::cap3::quad_hud(ic, [(cxp - l, cyp - l), (cxp + l, cyp - l), (cxp + l, cyp + l), (cxp - l, cyp + l)], [(u0, v0), (u0 + 0.25, v0), (u0 + 0.25, v0 + 0.5), (u0, v0 + 0.5)], col); };
+        let icono = |ic: &mut Vec<f32>, cxp: f32, cyp: f32, l: f32, cel: usize, col: [f32; 4]| { let (u0, v0) = ((cel % 4) as f32 * 0.25, (cel / 4) as f32 / 3.0);
+            super::cap3::quad_hud(ic, [(cxp - l, cyp - l), (cxp + l, cyp - l), (cxp + l, cyp + l), (cxp - l, cyp + l)], [(u0, v0), (u0 + 0.25, v0), (u0 + 0.25, v0 + 1.0 / 3.0), (u0, v0 + 1.0 / 3.0)], col); };
         let mut items = vec![];
         for (b, bx, by, r) in self.c4_botones() {
             match b {
@@ -814,10 +843,10 @@ impl Juego {
             if b == Bot::Congelar && c.etapa == Etapa::Puente && c.dichas & (1 << 12) == 0 { let u = (t / 1.2).fract(); hud::anillo(&mut v, bx, by, r * (1.0 + 0.5 * u), 2.0 * k, [0.5, 0.95, 1.0, 0.7 * (1.0 - u) * (1.0 - u)]); }
             let (cel, nom) = match b {
                 Bot::Moldear => if c.borrar { (7, T::Borrar) } else if ag { (1, T::Soltar) } else { (0, T::Moldear) },
-                Bot::Congelar => (2, T::Congelar), Bot::Lanzar => (4, T::Lanzar), Bot::Girar => (3, T::GirarObj), Bot::Saltar => (5, T::Brincar), Bot::Crear => (6, T::Crear), Bot::Borrar => (7, T::Borrar),
+                Bot::Congelar => (2, T::Congelar), Bot::Unir => (8, T::Unir), Bot::Lanzar => (4, T::Lanzar), Bot::Girar => (3, T::GirarObj), Bot::Saltar => (5, T::Brincar), Bot::Crear => (6, T::Crear), Bot::Borrar => (7, T::Borrar),
                 Bot::Mas => (99, T::Narra), Bot::Menos => (98, T::Narra), _ => (99, T::Narra),
             };
-            if cel < 8 { icono(&mut ic, bx, by - r * 0.12, r * 0.55, cel, if b == Bot::Moldear && c.borrar { [1.0, 0.5, 0.45, 1.0] } else { [1.0; 4] }); }
+            if cel < 12 { icono(&mut ic, bx, by - r * 0.12, r * 0.55, cel, if b == Bot::Moldear && c.borrar { [1.0, 0.5, 0.45, 1.0] } else { [1.0; 4] }); }
             else { hud::texto_fino(f, bx - 8.0 * k, by - 14.0 * k, 26.0 * k, 0.0, [1.0; 4], if b == Bot::Mas { "+" } else { "-" }); }
             let s = textos::t(idi, nom); if !s.is_empty() { let tt = 11.0 * k; hud::texto_fino(f, bx - hud::ancho_fino(tt, 2.0 * k, s) * 0.5, by + r * 0.48, tt, 2.0 * k, [1.0, 1.0, 1.0, 0.85], s); }
         }
@@ -901,4 +930,21 @@ impl Juego {
     }
     /// (para las pruebas) el centro de lo agarrado (plano)
     pub fn c4_bot_centro(&self) -> Option<[f32; 3]> { let c = self.c4.as_ref()?; let b = c.fis.cuerpo(c.mold.agarrado()?)?; Some([b.pos[0] as f32, -b.pos[2] as f32, b.pos[1] as f32]) }
+    /// (para las pruebas) crear un objeto en el plano (los pies a h) y devolver su número
+    pub fn c4_bot_crear(&mut self, p: Prop, x: f32, y: f32, h: f32, yaw: f32) -> usize {
+        let t = self.t; let ids = self.props.crear(&mut self.c4.as_mut().unwrap().fis, p, w(x, y, h + p.medio_alto()), yaw);
+        let c = self.c4.as_mut().unwrap(); c.objs.push(Obj { prop: p, ids, nace: t - 1.0, disp: None, puzzle: false }); c.objs.len() - 1
+    }
+    /// (para las pruebas) soldar dos objetos (como UNIR) y la posición de un objeto (plano)
+    pub fn c4_bot_unir(&mut self, i: usize, k: usize) {
+        let c = self.c4.as_mut().unwrap(); let (a, b) = (c.objs[i].ids[0], c.objs[k].ids[0]);
+        let (pa, pb) = (c.fis.cuerpo(a).unwrap().pos, c.fis.cuerpo(b).unwrap().pos); let d = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]]; let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        if let Some(x) = c.fis.cuerpo_mut(a) { x.no_choca.push(b); } if let Some(x) = c.fis.cuerpo_mut(b) { x.no_choca.push(a); }
+        c.fis.unir(a, b, [(pa[0] + pb[0]) * 0.5, (pa[1] + pb[1]) * 0.5, (pa[2] + pb[2]) * 0.5], [d[0] / l, d[1] / l, d[2] / l], crate::fisica::OpUnion { swing: 0.0, twist: 0.0, ..Default::default() });
+    }
+    pub fn c4_bot_pos(&self, i: usize) -> [f32; 3] { let c = self.c4.as_ref().unwrap(); let b = c.fis.cuerpo(c.objs[i].ids[0]).unwrap(); [b.pos[0] as f32, -b.pos[2] as f32, b.pos[1] as f32] }
+    /// (para las pruebas) ver un recuerdo ya, a los `t` segundos
+    pub fn c4_bot_recuerdo(&mut self, k: usize, t: f32) { if let Some(c) = self.c4.as_mut() { c.recuerdo = Some((k, t)); } }
+    /// (para las pruebas) el tiempo de la etapa (la vuelta de la goma gigante)
+    pub fn c4_bot_et_t(&self) -> f32 { self.c4.as_ref().map_or(0.0, |c| c.et_t) }
 }

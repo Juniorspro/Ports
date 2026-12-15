@@ -24,3 +24,6 @@ mundo/activos/arma_mirar.png
 mundo/activos/arma_mirar.txt
 mundo/activos/arma_lados.png
 mundo/activos/arma_lados.txt
+# Los recuerdos de IA tienen personas: no van al repo público, como las imágenes de Tom. Se arman con
+# mundo/herramientas/ia_activos.py mundo/activos <carpeta_ia> (sin carpeta: provisorios oscuros, para que compile)
+mundo/activos/recuerdo*.png

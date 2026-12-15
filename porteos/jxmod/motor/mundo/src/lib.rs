@@ -14,6 +14,7 @@ pub mod pantalla;
 pub mod robot_voz;
 pub mod textos;
 pub mod complejo;
+pub mod dibujo;
 pub mod moldeador;
 pub mod props;
 pub mod recuerdos;

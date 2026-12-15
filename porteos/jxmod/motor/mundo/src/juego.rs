@@ -49,9 +49,10 @@ const PASTO_M: f32 = 5.0;
 
 #[path = "cap3.rs"] mod cap3;
 #[path = "cap4.rs"] mod cap4;
+#[path = "cap5.rs"] mod cap5;
 
 macro_rules! activo { ($n:literal) => { ($n, include_bytes!(concat!("../activos/", $n, ".png")) as &[u8]) } }
-static ACTIVOS: [(&str, &[u8]); 95] = [
+static ACTIVOS: [(&str, &[u8]); 130] = [
     activo!("piso"), activo!("vidrio_adentro"), activo!("vidrio_afuera"), activo!("costilla"), activo!("pasto"), activo!("sombra_cama"), activo!("hud"),
     activo!("acolchado"), activo!("almohada"), activo!("colchon"), activo!("base_cama"), activo!("alfombra"), activo!("plastico"), activo!("gris"),
     activo!("robot_cuerpo"), activo!("robot_cara"), activo!("brillo"), activo!("orbe"), activo!("sombra_redonda"), activo!("tele_fondo"), activo!("tele_cartel"), activo!("cabecera"), activo!("manta"),
@@ -62,7 +63,10 @@ static ACTIVOS: [(&str, &[u8]); 95] = [
     activo!("panel_a"), activo!("panel_b"), activo!("panel_c"), activo!("piso_sala"), activo!("franja"), activo!("techo"), activo!("vidrio_obs"), activo!("cartel_03"),
     activo!("arma"), activo!("arma_icono"), activo!("empujar"), activo!("tom_rasca"), activo!("arma_mano"), activo!("arma_giro"), activo!("arma_mirar"), activo!("arma_lados"), activo!("arma_dedo"),
     // (el capítulo 4: los objetos, las salas, los íconos y los recuerdos)
-    activo!("cubo4"), activo!("tabla4"), activo!("esfera4"), activo!("pelota4"), activo!("barril4"), activo!("vidrio4"), activo!("puerta4"), activo!("boton4"), activo!("carteles4"), activo!("iconos4"), activo!("botones4"), activo!("recuerdo1_a"), activo!("recuerdo1_b"), activo!("recuerdo1_c"), activo!("recuerdo2_a"), activo!("recuerdo2_b"), activo!("recuerdo2_c"), activo!("recuerdo3_a"), activo!("recuerdo3_b"), activo!("recuerdo3_c"),
+    activo!("cubo4"), activo!("tabla4"), activo!("esfera4"), activo!("pelota4"), activo!("barril4"), activo!("vidrio4"), activo!("puerta4"), activo!("boton4"), activo!("carteles4"), activo!("iconos4"), activo!("botones4"), 
+    // (los recuerdos de IA, dos tomas cada uno, y el dibujo del capítulo 5 con su versión gris)
+    activo!("recuerdo1_a"), activo!("recuerdo1_b"), activo!("recuerdo2_a"), activo!("recuerdo2_b"), activo!("recuerdo3_a"), activo!("recuerdo3_b"), activo!("recuerdo4_a"), activo!("recuerdo4_b"), activo!("recuerdo5_a"), activo!("recuerdo5_b"), activo!("recuerdo6_a"), activo!("recuerdo6_b"), activo!("papel5"), activo!("pasto5"), activo!("pasto5_lleno"), activo!("casa5"), activo!("techo5"), activo!("colina5"), activo!("cielo5"), activo!("agua5"), activo!("domo5"), activo!("dippy5"), activo!("familia5"), activo!("arbol5"), activo!("nube5"), activo!("sol5"), activo!("papel5_g"), activo!("pasto5_g"), activo!("pasto5_lleno_g"), activo!("casa5_g"), activo!("techo5_g"), activo!("colina5_g"), activo!("cielo5_g"), activo!("agua5_g"), activo!("domo5_g"), activo!("dippy5_g"), activo!("familia5_g"), activo!("arbol5_g"), activo!("nube5_g"), activo!("sol5_g"), activo!("roto5"),
+    activo!("regla5"), activo!("goma5"), activo!("lapiz5"),
 ];
 /// las plantas procedurales (herramientas/deco.py) y la medida de sus imágenes de lejos
 static MALLAS: [(&str, &[u8]); 5] = [
@@ -290,7 +294,7 @@ pub struct Juego {
     /// el capítulo 4 (cap4.rs): el complejo (las salas y sus choques), los objetos, el estado (sólo mientras se juega),
     /// sus texturas (los íconos del menú de crear, los de los botones y las capas de los recuerdos) y los índices de
     /// cada malla; el progreso guardado (0 nada; 1..5 la etapa del capítulo 4; 6 terminado) y qué empezar al tocar
-    complejo: crate::complejo::Complejo, props: crate::props::Props, pub c4: Option<Box<cap4::Cap4>>, tx4: [i64; 2], tx4_rec: Vec<i64>, complejo_ni: HashMap<i64, u32>,
+    complejo: crate::complejo::Complejo, dibujo: crate::dibujo::Dibujo, props: crate::props::Props, pub c4: Option<Box<cap4::Cap4>>, tx4: [i64; 2], tx4_rec: Vec<i64>, complejo_ni: HashMap<i64, u32>,
     pub progreso: u8, pub progreso_sucio: bool, empezar_c4: Option<(u8, bool)>,
 }
 
@@ -525,9 +529,9 @@ impl Juego {
         a.soltar_fijos(&mut adentro);
         let campo = crate::campo::armar(&mut a, &mut fijos, LEJOS, &MALLAS);
         let otro = crate::otro::armar(&mut a);
-        let complejo = crate::complejo::armar(&mut a); let props = crate::props::Props::armar(&mut a);
+        let complejo = crate::complejo::armar(&mut a); let dibujo = crate::dibujo::armar(&mut a); let props = crate::props::Props::armar(&mut a);
         let tx4 = [a.tex("iconos4"), a.tex("botones4")];
-        let tx4_rec: Vec<i64> = ["recuerdo1_a", "recuerdo1_b", "recuerdo1_c", "recuerdo2_a", "recuerdo2_b", "recuerdo2_c", "recuerdo3_a", "recuerdo3_b", "recuerdo3_c"].iter().map(|n| a.tex(n)).collect();
+        let tx4_rec: Vec<i64> = (1..=crate::recuerdos::CUANTOS).flat_map(|k| ["a", "b"].map(|c| format!("recuerdo{k}_{c}"))).map(|n| a.tex(&n)).collect();
         a.soltar_fijos(&mut fijos);
         // (el piso, el pasto y las piedras no tiran sombra: la pasada de sombras no los vuelve a dibujar)
         for it in fijos.iter_mut() { it.fl |= FL_SIN_SOMBRA; }
@@ -542,7 +546,7 @@ impl Juego {
             sonido: Sonido::default(), ajustes: Ajustes::default(), ajustes_sucios: false, menu: 0, apretado: None, empezando: None, salir: false,
             dippy_pose: Default::default(), dippy_va: false, saludo: -10.0, dippy_vel: Default::default(), dippy_obj: Default::default(), apagando: None, volviendo: None, golpe_t: -10.0, golpe_fuerza: 0.0, golpe_hz: 7.0,
             cap2: 0, insp: None, c2: (0, 0.0, false, false), eleccion: None, tx2, c3: cap3::Cap3::nuevo(), otro, tx3, tx3_asp,
-            complejo, props, c4: None, tx4, tx4_rec, complejo_ni, progreso: 0, progreso_sucio: false, empezar_c4: None };
+            complejo, dibujo, props, c4: None, tx4, tx4_rec, complejo_ni, progreso: 0, progreso_sucio: false, empezar_c4: None };
         j.menu_paso(0.0);
         (j, Escena { c: cab, datos: a.datos })
     }
@@ -611,7 +615,7 @@ impl Juego {
         if self.menu == 0 {
             let (w, h) = (300.0 * k, 64.0 * k); let x = (an - w) * 0.5; let y0 = al * 0.5;
             let mut lista = vec![];
-            if (1..7).contains(&self.progreso) { lista.push(Boton::Continuar); }
+            if (1..12).contains(&self.progreso) { lista.push(Boton::Continuar); }
             lista.push(Boton::Jugar); if self.progreso >= 5 { lista.push(Boton::Taller); } lista.push(Boton::Ajustes); lista.push(Boton::Salir);
             let y0 = y0 - (lista.len() as f32 - 3.0) * (h + 16.0 * k) * 0.5;
             for (i, b) in lista.into_iter().enumerate() { v.push((b, [x, y0 + i as f32 * (h + 16.0 * k), w, h])); }
@@ -638,7 +642,7 @@ impl Juego {
         self.apretado = Some((b, self.t));
         match b {
             Boton::Jugar => { self.empezando = Some(self.t); self.empezar_c4 = None; self.sonido.tocar("ui_ok", 0.9, 1.0); }
-            Boton::Continuar => { self.empezando = Some(self.t); self.empezar_c4 = Some((self.progreso.clamp(1, 6) - 1, false)); self.sonido.tocar("ui_ok", 0.9, 1.0); }
+            Boton::Continuar => { self.empezando = Some(self.t); self.empezar_c4 = Some((if self.progreso == 7 { 7 } else { self.progreso.clamp(1, 12) - 1 }, false)); self.sonido.tocar("ui_ok", 0.9, 1.0); }
             Boton::Taller => { self.empezando = Some(self.t); self.empezar_c4 = Some((4, true)); self.sonido.tocar("ui_ok", 0.9, 1.0); }
             Boton::Ajustes => { self.menu = 1; self.sonido.tocar("ui_abrir", 0.8, 1.0); }
             Boton::Salir => { self.salir = true; self.sonido.tocar("ui_atras", 0.8, 1.0); }
@@ -1377,7 +1381,7 @@ impl Juego {
             hud::imagen_r(&mut ti, ancho * 0.5, alto * 0.27 + fl, tw * (0.94 + 0.06 * ent), th * (0.94 + 0.06 * ent), ent);
             for (b, r) in &bs {
                 match b {
-                    Boton::Jugar => boton(&mut v, &mut f, *r, textos::t(idi, T::Jugar), !(1..7).contains(&self.progreso), apr(*b)),
+                    Boton::Jugar => boton(&mut v, &mut f, *r, textos::t(idi, T::Jugar), !(1..12).contains(&self.progreso), apr(*b)),
                     Boton::Continuar => boton(&mut v, &mut f, *r, textos::t(idi, T::Continuar), true, apr(*b)),
                     Boton::Taller => boton(&mut v, &mut f, *r, textos::t(idi, T::Taller), false, apr(*b)),
                     Boton::Ajustes => boton(&mut v, &mut f, *r, textos::t(idi, T::Ajustes), false, apr(*b)),

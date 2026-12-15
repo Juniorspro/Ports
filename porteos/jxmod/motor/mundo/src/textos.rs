@@ -18,6 +18,8 @@ pub enum T {
     Moldear, Soltar, Congelar, Lanzar, GirarObj, Brincar, Crear, Borrar, Continuar, Taller, Menu, Capitulo4, Cap4Titulo,
     ObjAgarraCubo, ObjBoton, ObjTubo, ObjFulgores0, ObjFulgores1, ObjFulgores2, ObjFulgores3, ObjCruza, ObjSube, ObjLibera, ObjConstruye, ObjEscapa,
     FinCap4, Continuara, Tiempo, Creados, Caidas, Recuerdo1, Recuerdo2, Recuerdo3, Kg, ModoTaller, BorrarTodo, Descongelar,
+    // (el capítulo 5)
+    Unir, Cap5Titulo, FinCap5, ObjColores0, ObjColores1, ObjColores2, ObjColores3, ObjRio, ObjCasa, ObjSol, Recuerdo4, Recuerdo5, Recuerdo6,
 }
 pub fn t(i: Idioma, k: T) -> &'static str {
     let v: [&str; 3] = match k {
@@ -86,6 +88,19 @@ pub fn t(i: Idioma, k: T) -> &'static str {
         T::ModoTaller => ["Taller: crea, congela y lanza lo que quieras", "Sandbox: create, freeze and throw anything", "Oficina: crie, congele e lance o que quiser"],
         T::BorrarTodo => ["BORRAR TODO", "CLEAR ALL", "APAGAR TUDO"],
         T::Descongelar => ["DESCONGELAR TODO", "UNFREEZE ALL", "DESCONGELAR TUDO"],
+        T::Unir => ["UNIR", "WELD", "UNIR"],
+        T::Cap5Titulo => ["El dibujo", "The drawing", "O desenho"],
+        T::FinCap5 => ["FIN DEL CAPÍTULO 5", "END OF CHAPTER 5", "FIM DO CAPÍTULO 5"],
+        T::ObjColores0 => ["Devuelve los colores (0/3)", "Bring the colors back (0/3)", "Devolva as cores (0/3)"],
+        T::ObjColores1 => ["Devuelve los colores (1/3)", "Bring the colors back (1/3)", "Devolva as cores (1/3)"],
+        T::ObjColores2 => ["Devuelve los colores (2/3)", "Bring the colors back (2/3)", "Devolva as cores (2/3)"],
+        T::ObjColores3 => ["Colores (3/3)", "Colors (3/3)", "Cores (3/3)"],
+        T::ObjRio => ["Cruza el río", "Cross the river", "Atravesse o rio"],
+        T::ObjCasa => ["Entra a la casa", "Get into the house", "Entre na casa"],
+        T::ObjSol => ["Llega al sol", "Reach the sun", "Chegue ao sol"],
+        T::Recuerdo4 => ["La playa", "The beach", "A praia"],
+        T::Recuerdo5 => ["La discusión", "The argument", "A discussão"],
+        T::Recuerdo6 => ["La visita", "The visit", "A visita"],
     };
     v[i as usize]
 }
@@ -139,7 +154,7 @@ pub const SEGUIR: [&str; 3] = ["Seguir buscando.", "Keep searching.", "Continuar
 
 /// el capítulo 4: quién habla (0 Tom, 1 Dippy, 2 la voz de un recuerdo, 3 un chico del recuerdo) y el texto. Las líneas de
 /// Dippy las lee su voz de robot en el momento (robot_voz.rs); las demás son sólo texto
-pub const C4: [(u8, [&str; 3]); 54] = [
+pub const C4: [(u8, [&str; 3]); 85] = [
     // 0..6 la Sala 03
     (1, ["¡Wow, hermano! Eso no es una pistola. Según mis .md es un Moldeador: agarra las cosas de este lugar y las acomoda.", "Whoa, bro! That's not a gun. According to my .md files it's a Shaper: it grabs the stuff in this place and moves it around.", "Uau, mano! Isso não é uma pistola. Segundo meus .md é um Moldador: ele pega as coisas deste lugar e arruma."]),
     (0, ["¿Un Moldeador? ¿Y por qué estaba acá… esperándome?", "A Shaper? And why was it here… waiting for me?", "Um Moldador? E por que ele estava aqui… me esperando?"]),
@@ -205,4 +220,43 @@ pub const C4: [(u8, [&str; 3]); 54] = [
     (3, ["Papá, mirá: un mundo celeste con una cama y un robot que te cuida.", "Dad, look: a sky-blue world with a bed and a robot that takes care of you.", "Pai, olha: um mundo azul-céu com uma cama e um robô que cuida de você."]),
     (2, ["Les prometí volver antes de la cena.", "I promised them I'd be back before dinner.", "Prometi a eles que voltaria antes do jantar."]),
     (2, ["Tom, si ves esto, algo salió mal. El Olvido no es un error: es la puerta de salida. No le tengas miedo… o sí. Todavía no lo sé.", "Tom, if you're seeing this, something went wrong. The Oblivion isn't a bug: it's the way out. Don't be afraid of it… or do. I don't know yet.", "Tom, se você está vendo isso, algo deu errado. O Esquecimento não é um erro: é a porta de saída. Não tenha medo dele… ou tenha. Ainda não sei."]),
+    // 54..59 el capítulo 5: la llegada al dibujo
+    (1, ["¡Auch! Esto es… ¿papel? Tom, estamos ADENTRO del dibujo de tus hijos.", "Ouch! Is this… paper? Tom, we're INSIDE your kids' drawing.", "Ai! Isso é… papel? Tom, a gente está DENTRO do desenho dos seus filhos."]),
+    (0, ["Es el dibujo de la heladera. Pero está todo gris…", "It's the drawing from the fridge. But everything's gray…", "É o desenho da geladeira. Mas está tudo cinza…"]),
+    (1, ["El Olvido le borró los colores. Si se olvida del todo, se olvida de ellos. Y vos también.", "The Oblivion erased its colors. If it fades completely, it forgets them. And so do you.", "O Esquecimento apagou as cores. Se ele sumir de vez, esquece deles. E você também."]),
+    (0, ["Entonces hay que devolverle los colores.", "Then we have to bring the colors back.", "Então temos que devolver as cores."]),
+    (1, ["¡Ahí! Un crayón azul, del otro lado del río. Y una cosa: acá no se puede congelar nada. El papel no tiene aire.", "There! A blue crayon, across the river. And one thing: you can't freeze anything here. Paper has no air.", "Ali! Um giz azul, do outro lado do rio. E uma coisa: aqui não dá pra congelar nada. Papel não tem ar."]),
+    (1, ["Pero aprendí algo nuevo: UNIR. Apoyá una cosa contra otra —o contra el papel— y tocá UNIR: quedan pegadas.", "But I learned something new: WELD. Push one thing against another —or against the paper— and tap WELD: they stick together.", "Mas eu aprendi algo novo: UNIR. Encoste uma coisa na outra —ou no papel— e toque em UNIR: elas ficam grudadas."]),
+    // 60..63 el río
+    (1, ["El río es más ancho que una regla. ¿Y si pegás varias?", "The river is wider than one ruler. What if you stick a few together?", "O rio é mais largo que uma régua. E se você grudar várias?"]),
+    (1, ["Agarrá una regla, acercala a otra hasta que se toquen, y UNIR. Después llevá todo junto.", "Grab a ruler, bring it against another until they touch, then WELD. Then carry the whole thing.", "Pegue uma régua, encoste em outra até se tocarem, e UNIR. Depois leve tudo junto."]),
+    (1, ["¡Al agua no! Bueno, al crayón. Otra vez.", "Not into the water! Well, the crayon. Again.", "Na água não! Bom, no giz. De novo."]),
+    (1, ["¡El azul!", "The blue one!", "O azul!"]),
+    // 64..66 después de la playa
+    (0, ["La playa… le enseñé a remontar un barrilete. Me había olvidado.", "The beach… I taught him to fly a kite. I had forgotten.", "A praia… eu ensinei ele a soltar pipa. Eu tinha esquecido."]),
+    (1, ["Mirá el cielo, Tom. ¡Volvió el celeste!", "Look at the sky, Tom. The blue is back!", "Olha o céu, Tom. O azul voltou!"]),
+    (1, ["El verde está en la casa. Pero la puerta… la dibujaron en el segundo piso.", "The green one is in the house. But the door… they drew it on the second floor.", "O verde está na casa. Mas a porta… desenharam no segundo andar."]),
+    // 67..69 la casa
+    (1, ["Típico de un chico de siete años. ¿Una torre de gomas, quizás? Unilas, que si no se caen.", "Classic seven-year-old. A tower of erasers, maybe? Weld them, or they'll fall.", "Típico de uma criança de sete anos. Uma torre de borrachas, talvez? Une elas, senão caem."]),
+    (1, ["Pegá la primera goma al papel con UNIR y las otras arriba: una torre firme. Saltá contra el borde para trepar.", "Weld the first eraser to the paper, then the others on top: a solid tower. Jump against the edge to climb.", "Grude a primeira borracha no papel com UNIR e as outras em cima: uma torre firme. Pule contra a borda para escalar."]),
+    (1, ["¡Verde!", "Green!", "Verde!"]),
+    // 70..73 después de la discusión
+    (0, ["Ella no quería que entrara. Le prometí que era la última prueba.", "She didn't want me to go in. I promised her it was the last test.", "Ela não queria que eu entrasse. Prometi que era o último teste."]),
+    (1, ["Tom… ¿cuánto tiempo pasó afuera?", "Tom… how much time has passed out there?", "Tom… quanto tempo passou lá fora?"]),
+    (0, ["No lo sé. Para mí fueron años.", "I don't know. For me, it's been years.", "Não sei. Pra mim foram anos."]),
+    (1, ["El último color es el del sol. Arriba de la colina, cruzando el papel roto.", "The last color is the sun's. Up the hill, across the torn paper.", "A última cor é a do sol. Em cima da colina, atravessando o papel rasgado."]),
+    // 74..77 el sol y la goma gigante
+    (1, ["¿Ves esa goma gigante? Borra todo lo que hay sobre el agujero. Cuando pase, pegá una regla al borde y seguí uniendo reglas hasta la isla. ¡Rápido!", "See that giant eraser? It erases everything over the hole. When it passes, weld a ruler to the edge and keep welding rulers out to the island. Quick!", "Tá vendo aquela borracha gigante? Ela apaga tudo em cima do buraco. Quando ela passar, grude uma régua na borda e vá unindo réguas até a ilha. Rápido!"]),
+    (1, ["¡Se lo borró todo! Tranqui, armalo de nuevo.", "It erased everything! Easy, build it again.", "Apagou tudo! Calma, monta de novo."]),
+    (1, ["Cinco reglas, una pegada a la otra, llegan a la isla. Empezá justo cuando la goma se va.", "Five rulers, each welded to the last, reach the island. Start right as the eraser leaves.", "Cinco réguas, uma grudada na outra, chegam até a ilha. Comece logo que a borracha for embora."]),
+    (1, ["¡El amarillo! ¡Tom, el sol!", "The yellow one! Tom, the sun!", "O amarelo! Tom, o sol!"]),
+    // 78..81 el final
+    (0, ["Están ahí. Al lado mío. Me están esperando…", "They're there. Right next to me. They're waiting for me…", "Eles estão lá. Do meu lado. Estão me esperando…"]),
+    (1, ["El sol es una puerta, Tom. Del otro lado estás vos. El de verdad.", "The sun is a door, Tom. On the other side there's you. The real you.", "O sol é uma porta, Tom. Do outro lado está você. O de verdade."]),
+    (0, ["¿Y vos, Dippy?", "And you, Dippy?", "E você, Dippy?"]),
+    (1, ["Yo soy un dibujo de tus hijos. Siempre voy a estar donde ellos me dibujen.", "I'm a drawing by your kids. I'll always be wherever they draw me.", "Eu sou um desenho dos seus filhos. Sempre vou estar onde eles me desenharem."]),
+    // 82..84 las voces de los recuerdos del capítulo 5
+    (3, ["¡Papá, más alto! ¡Que el barrilete toque el sol!", "Higher, Dad! Let the kite touch the sun!", "Mais alto, pai! Que a pipa toque o sol!"]),
+    (3, ["Siempre es la última prueba, Tom. Los chicos preguntan por vos.", "It's always the last test, Tom. The kids keep asking for you.", "É sempre o último teste, Tom. As crianças perguntam por você."]),
+    (3, ["Tom, si nos escuchás… los chicos te trajeron el dibujo. Volvé con nosotros.", "Tom, if you can hear us… the kids brought you the drawing. Come back to us.", "Tom, se você está nos ouvindo… as crianças te trouxeram o desenho. Volta pra gente."]),
 ];

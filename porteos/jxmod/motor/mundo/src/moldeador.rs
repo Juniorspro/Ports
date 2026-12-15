@@ -2,7 +2,7 @@
 //! Un toque agarra lo que está en la mira (hasta 30 m) y otro lo suelta; CONGELAR lo deja quieto en el aire; agarrar algo
 //! congelado lo descongela; GIRAR hace que el arrastre gire el objeto; + y − lo alejan y acercan; LANZAR lo suelta con
 //! fuerza hacia donde se mira. Lo agarrado va adonde se mira, con el mismo giro relativo a la cámara que cuando se agarró.
-use crate::fisica::{qeje, qmul, rot, rot_inv, Fisica, Q, V};
+use crate::fisica::{qeje, qmul, rot, rot_inv, Fisica, OpUnion, Q, V};
 use crate::mundo::Mundo;
 
 /// lo agarrado: el cuerpo, a qué distancia, el punto agarrado (en el cuerpo) y el giro relativo a la cámara
@@ -56,6 +56,36 @@ impl Moldeador {
             if congelar { b.congelado = true; b.vel = [0.0; 3]; b.ang = [0.0; 3]; } else { b.despertar(); }
         }
         self.sonidos.push(if congelar { ("congelar", 0.8) } else { ("soltar", 0.55) });
+    }
+    /// UNIR (la soldadura, como la de Garry's Mod): lo agarrado se une rígido a lo más cercano de `candidatos` que lo toque
+    /// (las cajas a menos de 0,35 m) y se suelta. Devuelve los dos cuerpos unidos
+    /// Si no toca ningún objeto pero está apoyado en el mapa (el papel, una pared), queda pegado ahí: fijo (devuelve (a, a))
+    pub fn unir(&mut self, fis: &mut Fisica, mundo: &Mundo, candidatos: &[u32]) -> Option<(u32, u32)> {
+        let a = self.agarre.as_ref()?.id; let ba = fis.cuerpo(a)?.aabb();
+        let mut mejor: Option<(u32, f64)> = None;
+        for &id in candidatos {
+            if id == a { continue; } let Some(b) = fis.cuerpo(id) else { continue }; let bb = b.aabb();
+            let gap = (0..3).map(|e| (bb[e] - ba[e + 3]).max(ba[e] - bb[e + 3])).fold(f64::MIN, f64::max).max(0.0);
+            if gap < 0.35 && mejor.map_or(true, |m| gap < m.1) { mejor = Some((id, gap)); }
+        }
+        let Some((b, _)) = mejor else {
+            // (pegado al papel: el mapa a menos de 0,35 m de su caja, abajo o a los costados)
+            let c = [(ba[0] + ba[3]) * 0.5, (ba[1] + ba[4]) * 0.5, (ba[2] + ba[5]) * 0.5];
+            let h = [(ba[3] - ba[0]) * 0.5, (ba[4] - ba[1]) * 0.5, (ba[5] - ba[2]) * 0.5];
+            let toca = [([0.0, -1.0, 0.0], h[1]), ([1.0, 0.0, 0.0], h[0]), ([-1.0, 0.0, 0.0], h[0]), ([0.0, 0.0, 1.0], h[2]), ([0.0, 0.0, -1.0], h[2])].iter()
+                .any(|&(d, m)| mundo.rayo([c[0] as f32, c[1] as f32, c[2] as f32], d, (m + 0.35) as f32).is_some());
+            if !toca { self.sonidos.push(("moldear_vacio", 0.6)); return None; }
+            self.soltar(fis, true); self.sonidos.pop(); self.sonidos.push(("unir", 0.9));
+            return Some((a, a));
+        };
+        let (pa, pb) = (fis.cuerpo(a)?.pos, fis.cuerpo(b)?.pos);
+        let punto = [(pa[0] + pb[0]) * 0.5, (pa[1] + pb[1]) * 0.5, (pa[2] + pb[2]) * 0.5];
+        let d = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]]; let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1e-6);
+        // (lo soldado no choca entre sí, como en Garry's Mod: si no, el choque y la soldadura se pelean y tiemblan)
+        if let Some(x) = fis.cuerpo_mut(a) { x.no_choca.push(b); } if let Some(x) = fis.cuerpo_mut(b) { x.no_choca.push(a); }
+        fis.unir(a, b, punto, [d[0] / l, d[1] / l, d[2] / l], OpUnion { swing: 0.0, twist: 0.0, ..Default::default() });
+        self.soltar(fis, false); self.sonidos.pop(); self.sonidos.push(("unir", 0.9));
+        Some((a, b))
     }
     /// lanzar: lo suelta con un empujón hacia donde se mira (más fuerte cuanto más liviano, con tope)
     pub fn lanzar(&mut self, fis: &mut Fisica, dir: [f32; 3]) {

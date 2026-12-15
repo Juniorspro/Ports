@@ -11,8 +11,8 @@ use jxmotor::escena::ItemDin;
 use std::sync::Arc;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
-pub enum Prop { Cubo, CuboGrande, Tabla, Viga, Esfera, Pelota, Barril, Rampa, Cama, Maceta, Tele, Maniqui, Baldosa }
-pub const TODOS: [Prop; 13] = [Prop::Cubo, Prop::CuboGrande, Prop::Tabla, Prop::Viga, Prop::Esfera, Prop::Pelota, Prop::Barril, Prop::Rampa, Prop::Cama, Prop::Maceta, Prop::Tele, Prop::Maniqui, Prop::Baldosa];
+pub enum Prop { Cubo, CuboGrande, Tabla, Viga, Esfera, Pelota, Barril, Rampa, Cama, Maceta, Tele, Maniqui, Baldosa, Regla, Goma, Lapiz }
+pub const TODOS: [Prop; 16] = [Prop::Cubo, Prop::CuboGrande, Prop::Tabla, Prop::Viga, Prop::Esfera, Prop::Pelota, Prop::Barril, Prop::Rampa, Prop::Cama, Prop::Maceta, Prop::Tele, Prop::Maniqui, Prop::Baldosa, Prop::Regla, Prop::Goma, Prop::Lapiz];
 /// lo que ofrece el menú de crear del Taller (en este orden: el ícono k es la celda k del atlas iconos4)
 pub const MENU: [Prop; 12] = [Prop::Cubo, Prop::CuboGrande, Prop::Tabla, Prop::Viga, Prop::Rampa, Prop::Esfera, Prop::Pelota, Prop::Barril, Prop::Maniqui, Prop::Cama, Prop::Maceta, Prop::Tele];
 
@@ -46,7 +46,7 @@ pub const GRUPO_MANIQUI: u32 = 1001;
 impl Prop {
     pub fn masa(self) -> f64 {
         match self { Prop::Cubo => 25.0, Prop::CuboGrande => 60.0, Prop::Tabla => 20.0, Prop::Viga => 40.0, Prop::Esfera => 10.0, Prop::Pelota => 3.0, Prop::Barril => 30.0,
-            Prop::Rampa => 50.0, Prop::Cama => 80.0, Prop::Maceta => 20.0, Prop::Tele => 18.0, Prop::Maniqui => 64.0, Prop::Baldosa => 40.0 }
+            Prop::Rampa => 50.0, Prop::Cama => 80.0, Prop::Maceta => 20.0, Prop::Tele => 18.0, Prop::Maniqui => 64.0, Prop::Baldosa => 40.0, Prop::Regla => 18.0, Prop::Goma => 30.0, Prop::Lapiz => 12.0 }
     }
     pub fn nombre(self, i: Idioma) -> &'static str {
         let v: [&str; 3] = match self {
@@ -54,13 +54,14 @@ impl Prop {
             Prop::Viga => ["Viga", "Beam", "Viga"], Prop::Esfera => ["Esfera", "Orb", "Esfera"], Prop::Pelota => ["Pelota", "Ball", "Bola"], Prop::Barril => ["Barril", "Barrel", "Barril"],
             Prop::Rampa => ["Rampa", "Ramp", "Rampa"], Prop::Cama => ["Cama", "Bed", "Cama"], Prop::Maceta => ["Maceta", "Plant", "Vaso"], Prop::Tele => ["Tele", "TV", "TV"],
             Prop::Maniqui => ["Maniquí", "Dummy", "Manequim"], Prop::Baldosa => ["Baldosa", "Tile", "Ladrilho"],
+            Prop::Regla => ["Regla", "Ruler", "Régua"], Prop::Goma => ["Goma", "Eraser", "Borracha"], Prop::Lapiz => ["Lápiz", "Pencil", "Lápis"],
         };
         v[i as usize]
     }
     /// la mitad del alto apoyado (para crearlo sobre el piso)
     pub fn medio_alto(self) -> f32 {
         match self { Prop::Cubo => 0.4, Prop::CuboGrande => 0.6, Prop::Tabla => 0.06, Prop::Viga => 0.15, Prop::Esfera => 0.35, Prop::Pelota => 0.5, Prop::Barril => 0.5,
-            Prop::Rampa => 0.5, Prop::Cama => 0.27, Prop::Maceta => 0.3, Prop::Tele => 0.33, Prop::Maniqui => 0.0, Prop::Baldosa => 0.06 }
+            Prop::Rampa => 0.5, Prop::Cama => 0.27, Prop::Maceta => 0.3, Prop::Tele => 0.33, Prop::Maniqui => 0.0, Prop::Baldosa => 0.06, Prop::Regla => 0.05, Prop::Goma => 0.45, Prop::Lapiz => 0.15 }
     }
     fn forma(self) -> Forma {
         match self {
@@ -68,6 +69,7 @@ impl Prop {
             Prop::Viga => fz::forma_caja(2.0, 0.15, 0.15), Prop::Esfera => fz::forma_esfera(0.35), Prop::Pelota => fz::forma_esfera(0.5),
             Prop::Barril => fz::forma_prisma(0.4, 0.4, 0.5, 12), Prop::Cama => fz::forma_caja(1.0, 0.27, 0.6), Prop::Maceta => fz::forma_prisma(0.24, 0.3, 0.3, 10),
             Prop::Tele => fz::forma_caja(0.45, 0.33, 0.12), Prop::Baldosa => fz::forma_caja(0.75, 0.06, 1.5),
+            Prop::Regla => fz::forma_caja(1.5, 0.05, 0.45), Prop::Goma => fz::forma_caja(0.7, 0.45, 0.45), Prop::Lapiz => fz::forma_caja(1.75, 0.15, 0.15),
             Prop::Rampa => {
                 let v = vec![[-1.0, -0.5, -0.6], [1.0, -0.5, -0.6], [1.0, -0.5, 0.6], [-1.0, -0.5, 0.6], [1.0, 0.5, -0.6], [1.0, 0.5, 0.6]];
                 let caras = [vec![0, 1, 2, 3], vec![1, 4, 5, 2], vec![0, 3, 5, 4], vec![0, 4, 1], vec![3, 2, 5]];
@@ -164,6 +166,9 @@ impl Props {
             let mut p = Constructor::nuevo(); p.quad([[-0.38, -0.25, 0.125], [0.38, -0.25, 0.125], [0.38, 0.27, 0.125], [-0.38, 0.27, 0.125]], [0.0, 0.0, 1.0], [[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]]);
             pieza(a, k, &p, "tele_cartel", Acab { unlit: 1, ..Default::default() }, id);
         }
+        { let mut c = Constructor::nuevo(); c.caja([0.0; 3], [3.0, 0.1, 0.9], 0.9, &ID3); pieza(a, ix(Prop::Regla), &c, "regla5", Acab::default(), id); }
+        { let mut c = Constructor::nuevo(); c.caja_redonda([0.0; 3], [1.4, 0.9, 0.9], 0.12, 3, 1, &ID3, &|q| q); pieza(a, ix(Prop::Goma), &c, "goma5", Acab::default(), id); }
+        { let mut c = Constructor::nuevo(); c.cilindro_t([0.0; 3], 0.15, 0.15, 3.1, [1.0, 0.0, 0.0], 6, true); c.cilindro_t([-1.75, 0.0, 0.0], 0.15, 0.01, 0.4, [1.0, 0.0, 0.0], 6, true); pieza(a, ix(Prop::Lapiz), &c, "lapiz5", Acab::default(), id); }
         {
             let k = ix(Prop::Baldosa);
             let mut v = Constructor::nuevo(); v.caja([0.0; 3], [1.5, 0.12, 3.0], 1.5, &ID3); pieza(a, k, &v, "vidrio4", Acab { blend: 1, ..Default::default() }, id);

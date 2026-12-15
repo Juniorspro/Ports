@@ -170,8 +170,8 @@ def iconos():
 
 # --- los íconos de los botones del Moldeador (4×2 de 64, blancos) -----------------------------------------------------
 def botones():
-    im = Image.new("RGBA", (256, 128), (0, 0, 0, 0)); d = ImageDraw.Draw(im); W = (255, 255, 255, 255); C = (120, 235, 255, 255)
-    for k in range(8):
+    im = Image.new("RGBA", (256, 192), (0, 0, 0, 0)); d = ImageDraw.Draw(im); W = (255, 255, 255, 255); C = (120, 235, 255, 255)
+    for k in range(9):
         x0, y0 = (k % 4) * 64, (k // 4) * 64; cx, cy = x0 + 32, y0 + 32
         if k == 0:  # moldear: el haz que se curva hasta un cubo
             d.arc([cx - 26, cy - 6, cx + 14, cy + 34], 200, 300, fill=C, width=4); d.rectangle([cx + 6, cy - 20, cx + 22, cy - 4], outline=W, width=3); d.ellipse([cx - 24, cy + 14, cx - 14, cy + 24], fill=W)
@@ -190,6 +190,9 @@ def botones():
             d.polygon([(cx, cy - 24), (cx - 16, cy - 4), (cx - 6, cy - 4), (cx - 6, cy + 12), (cx + 6, cy + 12), (cx + 6, cy - 4), (cx + 16, cy - 4)], fill=W); d.rectangle([cx - 20, cy + 18, cx + 20, cy + 22], fill=C)
         elif k == 6:  # crear
             d.rectangle([cx - 20, cy - 4, cx + 4, cy + 20], outline=W, width=3); d.line([(cx + 14, cy - 24), (cx + 14, cy - 4)], fill=C, width=5); d.line([(cx + 4, cy - 14), (cx + 24, cy - 14)], fill=C, width=5)
+        elif k == 8:  # unir: dos eslabones y la chispa de la soldadura
+            d.rounded_rectangle([cx - 24, cy - 10, cx + 2, cy + 10], 9, outline=W, width=4); d.rounded_rectangle([cx - 2, cy - 10, cx + 24, cy + 10], 9, outline=W, width=4)
+            for a in range(8): t = a * math.pi / 4; d.line([(cx, cy - 18), (cx + 8 * math.cos(t), cy - 18 + 8 * math.sin(t))], fill=(255, 210, 90, 255), width=2)
         else:  # borrar
             d.rectangle([cx - 14, cy - 12, cx + 14, cy + 22], outline=W, width=3); d.rectangle([cx - 20, cy - 18, cx + 20, cy - 13], fill=W); d.rectangle([cx - 6, cy - 23, cx + 6, cy - 18], fill=W)
             for i in (-6, 0, 6): d.line([(cx + i, cy - 6), (cx + i, cy + 16)], fill=W, width=2)

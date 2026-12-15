@@ -109,3 +109,13 @@ coro = sum(np.sin(2 * np.pi * f * t_(d) + 0.3 * np.sin(2 * np.pi * 5 * t_(d))) f
 guardar("portal_fin", mezcla(coro, filtro(ruido(d), 3000, True) * np.linspace(0, 1, n) ** 3 * 0.4, campana([1047, 1568, 2093], d, 0.8) * 0.3))
 d = 0.7; n = int(d * HZ)
 guardar("jaula_cierra", mezcla(np.sin(2 * np.pi * 60 * t_(0.3)) * env(int(0.3 * HZ), 0.001, curva=7), campana([1900, 2700, 3600], d, 4.0) * 0.5, filtro(ruido(0.06), 2500) * 0.8))
+# ---- el capítulo 5: soldar, el crayón, el golpe contra el papel y la goma gigante ----
+d = 0.5; n = int(d * HZ)
+guardar("unir", mezcla(filtro(ruido(0.3), 3000, True) * env(int(0.3 * HZ), 0.002, curva=4) * 0.6, campana([1320, 1760], d, 6.0) * 0.5, np.sin(2 * np.pi * 120 * t_(0.12)) * env(int(0.12 * HZ), 0.001, curva=9) * 0.7))
+d = 1.4
+guardar("crayon", mezcla(np.concatenate([campana([f], 0.14, 7.0) for f in (659, 784, 988, 1319, 1568)]) * 0.6, np.concatenate([np.zeros(int(0.7 * HZ)), campana([1976, 2637, 3136], 0.9, 2.5) * 0.5]), filtro(ruido(0.4), 2500, True) * env(int(0.4 * HZ), 0.01, curva=5) * 0.3))
+d = 0.8; n = int(d * HZ)
+guardar("papel_cae", mezcla(np.sin(2 * np.pi * 55 * t_(0.35)) * env(int(0.35 * HZ), 0.002, curva=6) * 0.9, filtro(ruido(d), 2500, True) * env(n, 0.002, curva=5) * 0.7, filtro(ruido(d), 600) * env(n, 0.01, curva=3) * 0.5))
+t = t_(2.0)
+goma = filtro(np.resize(ruido(0.5), len(t)), 300) * 1.2 + np.sin(2 * np.pi * 47 * t) * 0.4 + np.sin(2 * np.pi * 94.5 * t) * 0.15
+guardar("goma_lazo", goma, 0.7)

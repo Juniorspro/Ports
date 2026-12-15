@@ -57,6 +57,12 @@ La pistola es el Moldeador (una physgun) y hay física de verdad (la de JXMod). 
 y cómo se prueba están en [`CAPITULO4.md`](CAPITULO4.md). El menú ofrece CONTINUAR (el progreso se guarda en
 `progreso.txt`) y TALLER, el sandbox suelto.
 
+## Capítulo 5
+
+Adentro del dibujo de los hijos de Tom: papel, crayón y la soldadura (UNIR). Ver [`CAPITULO5.md`](CAPITULO5.md). Los
+recuerdos y las texturas son imágenes de IA (`herramientas/ia_activos.py` las convierte); los recuerdos tienen personas
+y no van al repo.
+
 ## Animación
 
 Todas las técnicas de animación del juego, con sus fórmulas y números: [`ANIMACIONES.md`](ANIMACIONES.md).
