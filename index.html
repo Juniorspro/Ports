@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Winter Arcade · 20 juegos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1020;--px:4px;--ink:#e8f1ff;--ice:#7fd8ff;--gold:#ffd25a;--red:#ff5a6e;--panel:#141b33}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:"Press Start 2P",monospace;background:var(--bg);
+background-image:radial-gradient(#ffffff22 1px,transparent 1px),radial-gradient(#ffffff14 1px,transparent 1px);background-size:24px 24px,40px 40px;background-position:0 0,12px 20px;image-rendering:pixelated}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:1200px;margin:auto;padding:40px 20px 60px}
+header{text-align:center;margin-bottom:28px}
+h1{font-size:clamp(22px,5vw,46px);line-height:1.3;margin:0;color:var(--ice);text-shadow:4px 4px 0 #1e4fa0,8px 8px 0 #000;letter-spacing:2px}
+h1 b{color:var(--gold);text-shadow:4px 4px 0 #a0521e,8px 8px 0 #000}
+.sub{font-size:11px;color:#9fb3d9;margin-top:18px;line-height:2}
+.blink{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:26px 0 30px}
+nav button{font:inherit;font-size:10px;color:var(--ink);background:var(--panel);border:0;padding:12px 14px;cursor:pointer;
+box-shadow:0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,inset -4px -4px 0 0 #0a0e1c,inset 4px 4px 0 0 #2a3766}
+nav button.on{background:var(--gold);color:#2a1600;box-shadow:0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,inset -4px -4px 0 0 #b8801a,inset 4px 4px 0 0 #fff1b0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:28px}
+.card{position:relative;display:flex;flex-direction:column;text-decoration:none;color:inherit;background:var(--panel);padding:10px 10px 12px;
+box-shadow:0 -4px 0 0 #000,0 4px 0 0 #000,-4px 0 0 0 #000,4px 0 0 0 #000,inset -4px -4px 0 0 #0a0e1c,inset 4px 4px 0 0 #2a3766;
+transition:transform .12s steps(2);animation:pop .4s steps(4) both;animation-delay:var(--d)}
+@keyframes pop{from{opacity:0;transform:translateY(16px)}}
+.card:hover,.card:focus-visible{transform:translate(-4px,-4px);outline:none;
+box-shadow:0 -4px 0 0 var(--gold),0 4px 0 0 var(--gold),-4px 0 0 0 var(--gold),4px 0 0 0 var(--gold),8px 8px 0 0 #000,inset -4px -4px 0 0 #0a0e1c,inset 4px 4px 0 0 #2a3766}
+.shot{display:block;aspect-ratio:390/560;overflow:hidden;background:#000;box-shadow:0 0 0 4px #000}
+.shot img{width:100%;height:auto;display:block;image-rendering:pixelated;filter:saturate(1.1)}
+.card:hover .shot img{image-rendering:auto}
+.num{position:absolute;top:2px;left:2px;z-index:2;font-size:9px;background:var(--red);color:#fff;padding:6px;box-shadow:3px 3px 0 #000}
+.name{font-size:10px;line-height:1.6;margin-top:14px;min-height:32px}
+.cat{font-size:7px;color:var(--ice);margin-top:6px;opacity:.8}
+.card[hidden]{display:none}
+footer{text-align:center;font-size:8px;color:#5d6f96;margin-top:40px}
+@media (max-width:560px){.grid{grid-template-columns:repeat(2,1fr);gap:18px}.name{font-size:8px}.card{padding:8px}}
+@media (prefers-reduced-motion:reduce){.card,.blink{animation:none}}
+</style></head><body>
+<canvas class="snow"></canvas>
+<main><header><h1>WINTER<br><b>ARCADE</b></h1>
+<p class="sub">20 JUEGOS · ELIGE UNO <span class="blink">▶</span></p></header>
+<nav><button data-f="all" class="on">Todos</button><button data-f="Premiere">Estreno</button><button data-f="Noche-de-Jugar">Noche de Jugar</button><button data-f="Solsticio-Arcade">Solsticio Arcade</button></nav>
+<section class="grid">
+<a class="card" data-cat="Premiere" href="Premiere/Garden-of-Stars/" style="--d:40ms">
+<span class="num">01</span><span class="shot"><img src="thumbs/Garden-of-Stars.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Jardín de Estrellas</span><span class="cat">Estreno</span></a>
+<a class="card" data-cat="Noche-de-Jugar" href="Noche-de-Jugar/Aurora-Orchestra/" style="--d:80ms">
+<span class="num">02</span><span class="shot"><img src="thumbs/Aurora-Orchestra.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Aurora Orchestra</span><span class="cat">Noche de Jugar</span></a>
+<a class="card" data-cat="Noche-de-Jugar" href="Noche-de-Jugar/Candela-The-Last-Ferry/" style="--d:120ms">
+<span class="num">03</span><span class="shot"><img src="thumbs/Candela-The-Last-Ferry.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Candela: The Last Ferry</span><span class="cat">Noche de Jugar</span></a>
+<a class="card" data-cat="Noche-de-Jugar" href="Noche-de-Jugar/Christmas-Eve-Express/" style="--d:160ms">
+<span class="num">04</span><span class="shot"><img src="thumbs/Christmas-Eve-Express.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Christmas Eve Express</span><span class="cat">Noche de Jugar</span></a>
+<a class="card" data-cat="Noche-de-Jugar" href="Noche-de-Jugar/Cinnamon-Bakery/" style="--d:200ms">
+<span class="num">05</span><span class="shot"><img src="thumbs/Cinnamon-Bakery.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Cinnamon Bakery</span><span class="cat">Noche de Jugar</span></a>
+<a class="card" data-cat="Noche-de-Jugar" href="Noche-de-Jugar/Glacier-Spin/" style="--d:240ms">
+<span class="num">06</span><span class="shot"><img src="thumbs/Glacier-Spin.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Glacier Spin</span><span class="cat">Noche de Jugar</span></a>
+<a class="card" data-cat="Noche-de-Jugar" href="Noche-de-Jugar/Polar-Bounce/" style="--d:280ms">
+<span class="num">07</span><span class="shot"><img src="thumbs/Polar-Bounce.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Polar Bounce</span><span class="cat">Noche de Jugar</span></a>
+<a class="card" data-cat="Noche-de-Jugar" href="Noche-de-Jugar/Pompons-Christmas-Minigolf/" style="--d:320ms">
+<span class="num">08</span><span class="shot"><img src="thumbs/Pompons-Christmas-Minigolf.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Pompon’s Christmas Minigolf</span><span class="cat">Noche de Jugar</span></a>
+<a class="card" data-cat="Noche-de-Jugar" href="Noche-de-Jugar/Reindeer-on-Watch/" style="--d:360ms">
+<span class="num">09</span><span class="shot"><img src="thumbs/Reindeer-on-Watch.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Reindeer on Watch</span><span class="cat">Noche de Jugar</span></a>
+<a class="card" data-cat="Noche-de-Jugar" href="Noche-de-Jugar/Shadows-on-Christmas-Eve/" style="--d:400ms">
+<span class="num">10</span><span class="shot"><img src="thumbs/Shadows-on-Christmas-Eve.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Shadows on Christmas Eve</span><span class="cat">Noche de Jugar</span></a>
+<a class="card" data-cat="Solsticio-Arcade" href="Solsticio-Arcade/Below-Zero/" style="--d:440ms">
+<span class="num">11</span><span class="shot"><img src="thumbs/Below-Zero.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Below Zero</span><span class="cat">Solsticio Arcade</span></a>
+<a class="card" data-cat="Solsticio-Arcade" href="Solsticio-Arcade/Blue-Kite/" style="--d:480ms">
+<span class="num">12</span><span class="shot"><img src="thumbs/Blue-Kite.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Blue Kite</span><span class="cat">Solsticio Arcade</span></a>
+<a class="card" data-cat="Solsticio-Arcade" href="Solsticio-Arcade/Crystal-Choir/" style="--d:520ms">
+<span class="num">13</span><span class="shot"><img src="thumbs/Crystal-Choir.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Crystal Choir</span><span class="cat">Solsticio Arcade</span></a>
+<a class="card" data-cat="Solsticio-Arcade" href="Solsticio-Arcade/Emerald-Express/" style="--d:560ms">
+<span class="num">14</span><span class="shot"><img src="thumbs/Emerald-Express.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Emerald Express</span><span class="cat">Solsticio Arcade</span></a>
+<a class="card" data-cat="Solsticio-Arcade" href="Solsticio-Arcade/Ice-Festival/" style="--d:600ms">
+<span class="num">15</span><span class="shot"><img src="thumbs/Ice-Festival.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Ice Festival</span><span class="cat">Solsticio Arcade</span></a>
+<a class="card" data-cat="Solsticio-Arcade" href="Solsticio-Arcade/Lunar-Clockworks/" style="--d:640ms">
+<span class="num">16</span><span class="shot"><img src="thumbs/Lunar-Clockworks.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Lunar Clockworks</span><span class="cat">Solsticio Arcade</span></a>
+<a class="card" data-cat="Solsticio-Arcade" href="Solsticio-Arcade/Midnight-Food-Stall/" style="--d:680ms">
+<span class="num">17</span><span class="shot"><img src="thumbs/Midnight-Food-Stall.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Midnight Food Stall</span><span class="cat">Solsticio Arcade</span></a>
+<a class="card" data-cat="Solsticio-Arcade" href="Solsticio-Arcade/Moon-Mail/" style="--d:720ms">
+<span class="num">18</span><span class="shot"><img src="thumbs/Moon-Mail.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Moon Mail</span><span class="cat">Solsticio Arcade</span></a>
+<a class="card" data-cat="Solsticio-Arcade" href="Solsticio-Arcade/Snow-Ranger/" style="--d:760ms">
+<span class="num">19</span><span class="shot"><img src="thumbs/Snow-Ranger.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Snow Ranger</span><span class="cat">Solsticio Arcade</span></a>
+<a class="card" data-cat="Solsticio-Arcade" href="Solsticio-Arcade/Tide-of-Lights/" style="--d:800ms">
+<span class="num">20</span><span class="shot"><img src="thumbs/Tide-of-Lights.webp" alt="" loading="lazy" width="390" height="720"></span>
+<span class="name">Tide of Lights</span><span class="cat">Solsticio Arcade</span></a>
+</section>
+<footer>PRESS START · ☃ · 2026</footer></main>
+<script>
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+document.querySelectorAll('.card').forEach(c=>c.hidden=b.dataset.f!=='all'&&c.dataset.cat!==b.dataset.f)});
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const c=document.querySelector('.snow'),x=c.getContext('2d');let f=[];
+const r=()=>{c.width=innerWidth/4|0;c.height=innerHeight/4|0;c.style.width='100%';c.style.height='100%';c.style.imageRendering='pixelated';
+f=Array.from({length:60},()=>({x:Math.random()*c.width,y:Math.random()*c.height,s:.2+Math.random()*.5}))};r();onresize=r;
+(function t(){x.clearRect(0,0,c.width,c.height);x.fillStyle='#ffffffaa';for(const p of f){p.y+=p.s;p.x+=Math.sin(p.y/9)*.15;if(p.y>c.height){p.y=-1;p.x=Math.random()*c.width}x.fillRect(p.x|0,p.y|0,1,1)}requestAnimationFrame(t)})()}
+</script></body></html>
