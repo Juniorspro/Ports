@@ -53,7 +53,7 @@ pub fn aplicar(m: &[V3; 3], v: V3) -> V3 { V3::n(m[0].punto(v), m[1].punto(v), m
 
 /// lo que sale: los puntos en metros frente a la cámara y cuánto quedó sin explicar (en palmas: 0,03 es bueno)
 #[derive(Clone, Copy, Debug)]
-pub struct Ajustada { pub p: [V3; PUNTOS], pub error: f32 }
+pub struct Ajustada { pub p: [V3; PUNTOS], /** la forma que dio la red, ya girada al rayo de la cámara (desde la muñeca) */ pub forma: [V3; PUNTOS], pub error: f32 }
 
 /// `largos`: los de esta mano (en el orden de `PARES`). `antes`: los puntos del cuadro anterior, si la mano se venía
 /// siguiendo (sólo para arrancar cerca y terminar en menos vueltas: no frena el movimiento)
@@ -122,7 +122,7 @@ pub fn ajustar(img: &[P3; PUNTOS], mundo: &[P3; PUNTOS], roi: &Roi, l: &Lente, l
         t = t.mas(V3::n(b[63] as f32, b[64] as f32, b[65] as f32));
         if mayor < 2e-4 && vuelta > 0 { break; }
     }
-    Ajustada { p, error: error / 21.0 * 0.03 }
+    Ajustada { p, forma, error: error / 21.0 * 0.03 }
 }
 
 /// resuelve M x = b por Cholesky (M simétrica y definida positiva); x queda en b. Saltea los ceros: la matriz casi no

@@ -207,7 +207,7 @@ impl FiltroMano {
 #[derive(Clone, Copy, Debug)]
 pub struct FiltroLugar { d: [Suave; 3], g: Ganancia, gz: Ganancia, k: [Estado3; 3], pub lado: Ajustes, pub lejos: Ajustes, t: f64, tam: f32, listo: bool }
 impl Default for FiltroLugar {
-    fn default() -> Self { FiltroLugar { d: [Suave::nuevo(); 3], g: Ganancia::nueva(Q_MANO, R_MANO), gz: Ganancia::nueva(150.0, 1.0e-4), k: [Estado3::default(); 3], lado: Ajustes { min_corte: 0.8, beta: 120.0, d_corte: 5.0, piso: 0.02, despegue: 4.0 }, lejos: Ajustes { min_corte: 0.5, beta: 25.0, d_corte: 3.0, piso: 0.05, despegue: 2.0 }, t: 0.0, tam: 1.0, listo: false } }
+    fn default() -> Self { FiltroLugar { d: [Suave::nuevo(); 3], g: Ganancia::nueva(Q_MANO, R_MANO), gz: Ganancia::nueva(150.0, 1.0e-4), k: [Estado3::default(); 3], lado: Ajustes { min_corte: 0.8, beta: 120.0, d_corte: 5.0, piso: 0.02, despegue: 4.0 }, lejos: Ajustes { min_corte: 0.4, beta: 25.0, d_corte: 3.0, piso: 0.07, despegue: 2.0 }, t: 0.0, tam: 1.0, listo: false } }
 }
 impl FiltroLugar {
     pub fn filtrar(&mut self, p: [f32; 3], t: f64) -> [f32; 3] {
@@ -232,7 +232,7 @@ impl FiltroLugar {
 /// un giro (cuaternión x, y, z, w) con One Euro: la velocidad angular abre el filtro
 #[derive(Clone, Copy, Debug)]
 pub struct FiltroGiro { pub min_corte: f32, pub beta: f32, pub d_corte: f32, pub piso: f32, q: [f32; 4], crudo: [f32; 4], w: [f32; 3], t: f64, listo: bool }
-impl Default for FiltroGiro { fn default() -> Self { FiltroGiro { min_corte: 1.0, beta: 4.0, d_corte: 4.0, piso: 0.15, q: [0.0, 0.0, 0.0, 1.0], crudo: [0.0, 0.0, 0.0, 1.0], w: [0.0; 3], t: 0.0, listo: false } } }
+impl Default for FiltroGiro { fn default() -> Self { FiltroGiro { min_corte: 0.4, beta: 5.0, d_corte: 3.0, piso: 0.22, q: [0.0, 0.0, 0.0, 1.0], crudo: [0.0, 0.0, 0.0, 1.0], w: [0.0; 3], t: 0.0, listo: false } } }
 pub fn qpor(a: [f32; 4], b: [f32; 4]) -> [f32; 4] { [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]] }
 fn qinv(a: [f32; 4]) -> [f32; 4] { [-a[0], -a[1], -a[2], a[3]] }
 /// el giro como vector (eje × radianes)
@@ -252,10 +252,36 @@ impl FiltroGiro {
         let k = alfa(self.min_corte + self.beta * (vel - self.piso).max(0.0), dt);
         self.q = qnorm(qpor(qexp([d[0] * k, d[1] * k, d[2] * k]), self.q)); self.q
     }
+    /// la velocidad (radianes por segundo)
+    pub fn velocidad(&self) -> f32 { (self.w[0].powi(2) + self.w[1].powi(2) + self.w[2].powi(2)).sqrt() }
     pub fn predecir(&self, seg: f32) -> [f32; 4] {
-        let v = (self.w[0].powi(2) + self.w[1].powi(2) + self.w[2].powi(2)).sqrt(); let k = ((v - 0.2) / 0.8).clamp(0.0, 1.0); let k = k * k * (3.0 - 2.0 * k) * seg;
+        let v = (self.w[0].powi(2) + self.w[1].powi(2) + self.w[2].powi(2)).sqrt(); let k = ((v - 0.35) / 0.9).clamp(0.0, 1.0); let k = k * k * (3.0 - 2.0 * k) * seg;
         qnorm(qpor(qexp([self.w[0] * k, self.w[1] * k, self.w[2] * k]), self.q))
     }
+}
+
+/// lo que el ajuste corrige de la red. La red sola es muy pareja de un cuadro al otro, pero se equivoca siempre para el mismo
+/// lado; el ajuste no se equivoca así, pero amplifica el ruido (una palma de frente casi no cambia en la imagen al
+/// inclinarse). Se usan los dos para lo que sirven: el movimiento sale de la red y la diferencia con el ajuste se suma
+/// filtrada, despacio con la mano quieta y más rápido cuanto más se mueve (el error de la red cambia con la pose)
+#[derive(Clone, Copy, Debug)]
+pub struct Correccion { giro: [f32; 4], pub lejos: f32, pub dedos: [[f32; 4]; 5], t: f64, n: f32 }
+impl Default for Correccion { fn default() -> Self { Correccion { giro: [0.0, 0.0, 0.0, 1.0], lejos: 0.0, dedos: [[0.0; 4]; 5], t: 0.0, n: 0.0 } } }
+impl Correccion {
+    /// `red` y `ajuste`: los dos giros de la palma; `lejos`: el logaritmo de la distancia del ajuste sobre la de la red;
+    /// `dedos`: la diferencia de cada ángulo; `vel`: cuánto se mueve la mano (radianes por segundo)
+    pub fn sumar(&mut self, red: [f32; 4], ajuste: [f32; 4], lejos: f32, dedos: [[f32; 4]; 5], vel: f32, t: f64) {
+        if self.n > 0.0 && t - self.t > 1.5 { *self = Correccion::default(); }
+        let dt = if self.n > 0.0 { ((t - self.t) as f32).clamp(1e-3, 0.5) } else { 1.0 / 30.0 }; self.t = t; self.n += 1.0;
+        // (los primeros cuadros, el promedio: si no, tardaría segundos en llegar)
+        let k = alfa(0.08 + 1.2 * (vel - 0.35).max(0.0), dt).max(1.0 / self.n);
+        let c = qnorm(qpor(ajuste, qinv(red))); let d = qlog(qpor(c, qinv(self.giro)));
+        // (un salto grande del ajuste —una palma que no sabe para qué lado está inclinada— entra de a poco)
+        let g = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt(); let kg = k * (0.6 / g.max(0.6));
+        self.giro = qnorm(qpor(qexp([d[0] * kg, d[1] * kg, d[2] * kg]), self.giro)); self.lejos += (lejos - self.lejos) * k;
+        for i in 0..5 { for j in 0..4 { self.dedos[i][j] += (dedos[i][j] - self.dedos[i][j]) * k; } }
+    }
+    pub fn girar(&self, red: [f32; 4]) -> [f32; 4] { qnorm(qpor(self.giro, red)) }
 }
 
 #[cfg(test)]

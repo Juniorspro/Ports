@@ -7,7 +7,7 @@
 //! coincide en ser derecha o izquierda); la otra está tapada: se la sigue esperando donde iría, y vuelve con su número.
 use crate::ajuste::{self, Lente};
 use crate::esqueleto::{self, AngDedo, Calibracion, Marco, V3};
-use crate::filtro::{FiltroGiro, FiltroLugar, FiltroMano, UnoEuro};
+use crate::filtro::{Correccion, FiltroGiro, FiltroLugar, FiltroMano, UnoEuro};
 use crate::gestos::{self, Estable, Gesto, Medidas};
 use crate::mano::{self, Detector, Puntero, Roi, P3, PUNTOS};
 
@@ -40,7 +40,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config { max_manos: 2, min_presencia: 0.5, min_palma: 0.5, cada_busqueda_ms: 500.0, buscar_cada: 1, prediccion_ms: 50.0, fov_grados: 66.0, foco: 0.0, escala_mano: 1.0,
-            img_min_corte: 0.6, img_beta: 160.0, img_d_corte: 5.0, ang_min_corte: 1.2, ang_beta: 3.0 }
+            img_min_corte: 0.6, img_beta: 160.0, img_d_corte: 5.0, ang_min_corte: 0.6, ang_beta: 3.5 }
     }
 }
 
@@ -69,7 +69,7 @@ pub struct Mano {
 
 struct Pista {
     id: u32, roi: Roi, derecha_ema: f32, geom_derecha: bool,
-    f_mano: FiltroMano, f_ang: [[UnoEuro; 4]; 5], f_pos: FiltroLugar, f_giro: FiltroGiro,
+    f_mano: FiltroMano, f_ang: [[UnoEuro; 4]; 5], f_pos: FiltroLugar, f_giro: FiltroGiro, corr: Correccion,
     cal: Calibracion, gesto: Estable, salida: Option<Mano>,
     /// cuándo se la vio por última vez (segundos), cuántas veces, y los puntos en el espacio de esa vez
     t: f64, vistas: u32, espacio: Option<[V3; PUNTOS]>,
@@ -465,7 +465,7 @@ impl Motor {
                     let mut fm = FiltroMano::default(); fm.mano.min_corte = self.cfg.img_min_corte; fm.mano.beta = self.cfg.img_beta; fm.mano.d_corte = self.cfg.img_d_corte;
                     let mut cal = self.recuerdo[der as usize].clone().unwrap_or_else(|| Calibracion::nueva(self.cfg.escala_mano)); cal.cambiar_escala(self.cfg.escala_mano);
                     self.sig_id += 1;
-                    Pista { id: self.sig_id - 1, roi, derecha_ema: r.derecha, geom_derecha: der, f_mano: fm, f_ang: [[a; 4]; 5], f_pos: FiltroLugar::default(), f_giro: FiltroGiro::default(), cal, gesto: Estable::default(), salida: None,
+                    Pista { id: self.sig_id - 1, roi, derecha_ema: r.derecha, geom_derecha: der, f_mano: fm, f_ang: [[a; 4]; 5], f_pos: FiltroLugar::default(), f_giro: FiltroGiro::default(), corr: Correccion::default(), cal, gesto: Estable::default(), salida: None,
                         t: -1e9, vistas: 0, espacio: None, medidos: r.img, vel: [0.0; 3] }
                 }
             };
@@ -503,24 +503,37 @@ impl Motor {
         let lente = self.lente(w, h);
         let aj = ajuste::ajustar(&r.img, &r.mundo, &r.roi, &lente, &p.cal.pares, if seguida { p.espacio.as_ref() } else { None }, 6);
         p.espacio = Some(aj.p); p.t = t; p.vistas += 1;
-        // el esqueleto: marco de la palma (su giro, filtrado), ángulos con límites (filtrados) y la mano armada con los largos
-        let m0 = esqueleto::marco_palma(&aj.p, p.geom_derecha);
+        // el marco de la palma según la red (parejo de un cuadro al otro) y según el ajuste (el que acierta)
+        let (mr, ma) = (esqueleto::marco_palma(&aj.forma, p.geom_derecha), esqueleto::marco_palma(&aj.p, p.geom_derecha));
         if r.presencia > 0.9 && aj.error < 0.045 {
-            let red: [V3; PUNTOS] = std::array::from_fn(|i| V3::de(&r.mundo[i])); p.cal.sumar(&red, &aj.p, &m0);
+            p.cal.sumar(&aj.forma, &aj.p, &ma);
             if p.vistas % 30 == 0 { self.recuerdo[p.geom_derecha as usize] = Some(p.cal.clone()); }
         }
-        p.f_giro.filtrar(m0.cuaternion(), t);
-        let m = Marco::de_cuaternion(p.f_giro.predecir(pred), V3::default(), m0.pz);
-        // (los ángulos, contra la palma de este cuadro y no la filtrada: si no, el atraso del giro se ve como dedos que se doblan)
-        let mut ang = esqueleto::angulos(&aj.p, &m0);
-        for d in 0..5 {
-            let f = &mut p.f_ang[d];
-            ang[d] = AngDedo { flex: f[0].filtrar(ang[d].flex, t, 1.0), abre: f[1].filtrar(ang[d].abre, t, 1.0), medio: f[2].filtrar(ang[d].medio, t, 1.0), punta: f[3].filtrar(ang[d].punta, t, 1.0) };
+        // la distancia según la red: f · largo real / largo en píxeles, con la proyección de los huesos de la palma
+        let (mut real, mut px) = (0f32, 0f32);
+        for &(a, b) in &[(0usize, 5usize), (0, 17), (5, 17), (0, 9), (9, 13)] {
+            real += (r.mundo[b].x - r.mundo[a].x).hypot(r.mundo[b].y - r.mundo[a].y); px += (r.img[b].x - r.img[a].x).hypot(r.img[b].y - r.img[a].y);
         }
-        let armada: [V3; PUNTOS] = if p.cal.lista { esqueleto::armar(&m, &p.cal, &ang) } else { std::array::from_fn(|i| m.a_global(m0.a_local(aj.p[i]))) };
-        // dónde está: el centro de la palma
-        let mut cen = V3::default(); for i in [0, 5, 9, 13, 17] { cen = cen.mas(aj.p[i].por(0.2)); }
-        p.f_pos.filtrar([cen.x, cen.y, cen.z], t);
+        let z_red = (lente.fx * real / px.max(1.0)).clamp(0.05, 5.0); let z_aj = [0, 5, 9, 13, 17].iter().map(|&i| aj.p[i].z).sum::<f32>() / 5.0;
+        // los ángulos de los dedos, cada uno contra su propia palma. El doblez va entre el ajuste y la red: el ajuste acierta
+        // la palma, pero en los dedos cada milímetro de más en un hueso se vuelve un quiebre que no está. Medido contra la
+        // verdad, a mitad de camino es mejor que cualquiera de los dos solos: 14° en la articulación del medio contra 15,7°
+        // la red y 17,9° el ajuste. El pulgar, sólo la red
+        let mut ang = esqueleto::angulos(&aj.forma, &mr); let a2 = esqueleto::angulos(&aj.p, &ma); let mut dif = [[0f32; 4]; 5];
+        for d in 1..5 { let (a, b) = (a2[d], ang[d]); dif[d] = [(a.flex - b.flex) * 0.5, (a.abre - b.abre) * 0.5, (a.medio - b.medio) * 0.5, (a.punta - b.punta) * 0.3]; }
+        // el movimiento sale de la red y el ajuste corrige de fondo (`Correccion`)
+        let q_red = mr.cuaternion(); p.f_giro.filtrar(q_red, t);
+        let vel = p.f_giro.velocidad() + (p.vel[0].hypot(p.vel[1]) / lado) * 0.8;
+        p.corr.sumar(q_red, ma.cuaternion(), (z_aj / z_red).ln(), dif, vel, t);
+        let m = Marco::de_cuaternion(p.corr.girar(p.f_giro.predecir(pred)), V3::default(), mr.pz);
+        for d in 0..5 {
+            let f = &mut p.f_ang[d]; let c = p.corr.dedos[d]; let l = |i: usize, x: f32| esqueleto::limitar(d, i, x);
+            ang[d] = AngDedo { flex: l(0, f[0].filtrar(ang[d].flex, t, 1.0) + c[0]), abre: l(1, f[1].filtrar(ang[d].abre, t, 1.0) + c[1]), medio: l(2, f[2].filtrar(ang[d].medio, t, 1.0) + c[2]), punta: l(3, f[3].filtrar(ang[d].punta, t, 1.0) + c[3]) };
+        }
+        let armada: [V3; PUNTOS] = if p.cal.lista { esqueleto::armar(&m, &p.cal, &ang) } else { std::array::from_fn(|i| m.a_global(mr.a_local(aj.forma[i]))) };
+        // dónde está el centro de la palma: la dirección, de la imagen; la distancia, la de la red corregida por el ajuste
+        let z = z_red * p.corr.lejos.exp(); let (mut u, mut v) = (0f32, 0f32); for i in [0, 5, 9, 13, 17] { u += r.img[i].x * 0.2; v += r.img[i].y * 0.2; }
+        p.f_pos.filtrar([(u - lente.cx) * z / lente.fx, (v - lente.cy) * z / lente.fy, z], t);
         let pos = p.f_pos.predecir(pred);
         // gestos
         let cierre = esqueleto::cierre(&ang);

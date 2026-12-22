@@ -78,6 +78,9 @@ const LIM: [[(f32, f32); 4]; 5] = [
     [(-25.0, 95.0), (-30.0, 22.0), (-5.0, 115.0), (-10.0, 90.0)],
 ];
 
+/// un ángulo dentro de lo que puede doblarse esa articulación (0 flexión de la base, 1 apertura, 2 media, 3 punta)
+pub fn limitar(dedo: usize, cual: usize, x: f32) -> f32 { let l = LIM[dedo][cual]; x.clamp(l.0 * GR, l.1 * GR) }
+
 /// lo que se calibra de cada mano: el largo de los huesos y dónde están los nudillos en la palma. Arranca con la mano
 /// promedio (`ajuste::PROMEDIO`, a la escala de la persona) y las falanges se van corrigiendo con lo que da la red, a mitad
 /// de camino y sin alejarse más de un 20 %: la red sola se equivoca hasta un 25 % en una falange (medido contra la verdad)
