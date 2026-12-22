@@ -31,7 +31,8 @@ visto… lograr algo mejor o igual a Meta Quest… en la APK, no web, y que se a
 | `motor/src/tflite.rs` | Lector de TFLite (FlatBuffers) hecho a mano. Pasa los pesos en float16 a f32 al cargar. |
 | `motor/src/red.rs` | El intérprete. Ordena los pesos para los kernels y reserva toda la memoria una vez. Kernels propios: convolución 1×1 como multiplicación de matrices en bloques de 4×8 en registros, depthwise sin revisar bordes en el interior, y SIMD explícito de WebAssembly con FMA (relaxed SIMD) si la vista web lo tiene. |
 | `motor/src/mano.rs` | El camino de MediaPipe Hands: 2016 anclas SSD, supresión ponderada, el cuadrado rotado de la mano, la proyección de los puntos y el cuadrado del cuadro siguiente sacado de los puntos. |
-| `motor/src/filtro.rs` | One Euro con la velocidad relativa al tamaño de la mano. La predicción usa su propia velocidad y se apaga con la mano quieta. |
+| `motor/src/filtro.rs` | Los filtros y la predicción: la mano entera por un lado y cada dedo por otro, y la corrección lenta del ajuste (ver «3.0»). |
+| `motor/src/ajuste.rs` | El ajuste de la mano en el espacio, con la perspectiva de la cámara y los largos de los huesos (ver «3.0»). |
 | `motor/src/esqueleto.rs` | El esqueleto (ver abajo). |
 | `motor/src/gestos.rs` | Abierta, puño, señalar, pinza, paz, pulgar arriba y abajo, OK, cuernos y «llamame», con intensidad, histéresis y 3 cuadros para cambiar. |
 | `motor/src/motor.rs` | Sigue hasta 2 manos. Sin manos, el detector corre en el cuadro mismo, con todos los núcleos. Si ya hay una y falta otra, busca cada 300 ms en otro hilo (en los núcleos chicos), así no frena el cuadro. Saca la posición en metros frente a la cámara. |
@@ -42,7 +43,8 @@ visto… lograr algo mejor o igual a Meta Quest… en la APK, no web, y que se a
 | `motor/src/android.rs` | La puerta de Android (JNI): YUV → RGBA derecho, motor, salida y dibujo. |
 | `motor/src/wasm.rs` | La puerta de WebAssembly. |
 | `web/jxhand.js` | Carga y uso desde JavaScript. Elige sola la versión con FMA o sin. |
-| `banco/` | Herramienta nativa: `ver`, `foto`, `medir`, `perfil`, `video`, `noche`, `noche_foto`, `f16` y `escena` (abajo). |
+| `banco/` | Herramienta nativa: `ver`, `foto`, `medir`, `perfil`, `video`, `noche`, `noche_foto`, `f16`, `escena`, `verdad`, `ajuste` y `seguir` (abajo). |
+| `banco/medir/` | Los programas en Python que arman los videos de prueba y comparan dos versiones del motor. |
 
 **El esqueleto:**
 - **Marco de la palma:** rígido y de mano derecha (para el cuaternión). Con un signo para la palma, así los ángulos
@@ -50,6 +52,61 @@ visto… lograr algo mejor o igual a Meta Quest… en la APK, no web, y que se a
 - **Ángulos con límites de una mano de verdad:** base con flexión y apertura; media y punta sólo se doblan.
 - **Se vuelve a armar con el largo de tus huesos:** la mediana de los últimos 90 cuadros buenos.
 - **Cierre de cada dedo:** la curva total menos la natural de una mano estirada (medida en fotos: 50° a 70°).
+
+## 3.0 (22/12): la mano en el espacio
+
+El pedido: «mejorarlo a tal punto de superar a Meta Quest 3». Se midió la 2.6 contra manos con la verdad en 3D, se
+buscó dónde fallaba y se arregló eso.
+
+**Qué cambió**
+- **El ajuste (`ajuste.rs`):** la red da la forma de la mano como si siempre estuviera en el centro de la imagen y con la
+  profundidad aplastada. Ahora se resuelve dónde tienen que estar los 21 puntos para que la cámara los vea donde los vio,
+  con huesos que miden lo que miden en una mano. 0,08 ms por mano en la PC.
+- **La red da el movimiento y el ajuste corrige despacio (`Correccion`):** el ajuste acierta más pero tiembla; la red es
+  pareja pero se equivoca siempre para el mismo lado. Un salto de más de 20° del ajuste casi no entra: con la palma casi de
+  frente hay dos inclinaciones que en la imagen se ven igual.
+- **Filtro de la mano entera y de los dedos, aparte (`FiltroMano`):** mover la mano no es doblar un dedo.
+- **Predicción con aceleración** (Kalman), que se apaga con la mano quieta.
+- **El foco real de la cámara** (`Camara.focoDe`, clave `FOCO`) en vez de 66° fijos, y **el tamaño de tu mano** (ajuste de la
+  app, clave `TAMANO_MANO`).
+- **Manos que se cruzan, se tapan o están lejos:** cada mano se espera donde iba a estar; una mano perdida se recuerda 1,2 s
+  y vuelve con su número; el detector mira zonas de cerca para encontrar manos chicas.
+- **Arriba, «De la cámara al dibujo»:** los ms reales desde la foto hasta que sale el dibujo.
+
+**Medido en la PC, 2.6 contra 3.0** (modelo completo, y entre paréntesis el liviano con 8 bits, como en el celular)
+
+| | 2.6 | 3.0 |
+|---|---|---|
+| Manos de verdad (HanCo, 37 grabaciones, 444 vistas): la encuentra | 368 (364) | 430 (421) |
+| … dónde está la palma, error mediano | 18,9 cm (19,4) | 8,3 cm (7,5) |
+| … para dónde mira la palma, error mediano | 22,7° (23,5°) | 14,8° (14,7°) |
+| … doblez de las articulaciones, error medio | 13,3° (13,0°) | 13,0° (13,4°) |
+| Mano rápida, error de los 21 puntos en el espacio | 15,3 mm (15,3) | 6,8 mm (7,7) |
+| … adelantando 67 ms | 26,5 mm (26,4) | 9,7 mm (11,2) |
+| Quieta, temblor de los puntos en la imagen (% de la palma) | 0,085–0,090 (0,14–0,16) | 0,042–0,047 (0,08–0,09) |
+| Quieta, temblor del giro por cuadro | 0,08–0,10° | 0,10–0,13° (peor) |
+| Quieta, temblor de los dedos en el espacio por cuadro | 0,07–0,08 mm | 0,10–0,11 mm (peor) |
+| Dos manos que se cruzan: cambios de número, lento / rápido | 2 / 4 (3 / 5) | 0 / 0 (2 / 0) |
+| Mano tapada 0,7 s: ¿vuelve con su número? | no | sí |
+| Mano de 45 px / de 36 px: cuadros en que la ve | 75 % / 0 % | 94 % / 44 % |
+| Fotos sin manos: cuadros con una mano que no existe (de 280) | 7 | 10 (peor) |
+| ms por cuadro, 1 hilo en la PC | 40 (20) | 35–41 (20) |
+
+- La distancia sale de una sola cámara: HanCo tiene manos de varios tamaños y acá se midió sin decirle cuál. Con el tamaño
+  puesto en la app debería errar menos; no está medido.
+- HanCo es sólo para investigación: se usó para medir y no está ni en el repo ni en la app.
+- **Quest 3, de afuera:** 1,73 cm de error medio en las mejores condiciones y 38 ms de atraso, medido con un robot
+  (<https://ericg5.github.io/ResearchPortfolio/papers/characterization>). No es la misma prueba. En la posición absoluta el
+  Quest gana lejos: tiene varias cámaras y mide la distancia de verdad.
+- El código de ARM se probó emulado (qemu, float32, float16 y 8 bits): los puntos difieren de 0,15 a 0,66 píxeles de la PC,
+  igual que en la 2.6.
+- **No se probó en un celular:** la cámara, el foco que informa cada marca, los ms ni el atraso.
+- Se descartó pasar el YUV a RGBA por bloques de 8 × 8: en la PC tardaba el doble.
+- La versión web (`web/*.wasm`) sigue siendo la de antes.
+
+**Para repetirlo:** `JXH_MEDIR` es una carpeta con `fotos/`, `vid/`, `hc/`, `target/` (este banco) y `target_viejo/` (el de la
+versión a comparar, con el comando `seguir`). `gen.py`, `gencam.py`, `gensin.py` y `hcvid.py` arman los videos; `evalv.py`,
+`eval3d.py`, `evalcam.py` y `evalhc.py` comparan.
 
 ## Mediciones
 
@@ -351,6 +408,7 @@ nativa: «no web, Rust».
   - La mano en 3D: Cristal, Piel, Robot o Esqueleto.
   - Modelo Auto, Completo o Liviano.
   - 1 o 2 manos.
+  - Tamaño de tu mano.
   - Adelantar.
   - Ver de noche.
   - Realce para poca luz.
@@ -373,6 +431,9 @@ nativa: «no web, Rust».
   - Páginas de 16 KB, como piden Android 15 y los celulares nuevos.
 - Después: javac, d8, aapt2 (los modelos sin comprimir), la librería sin comprimir y alineada a 16 KB, zipalign y
   apksigner.
+- `--al-lado 'JX Hand 3'` la arma como otra app (`com.jxapps.jxhand.prueba`), para tenerla junto a la de siempre. La 3.0 se
+  entregó así: la firma de siempre no estaba en la máquina donde se armó, y con otra firma Android no deja actualizar.
+  `JXHand.apk` sigue siendo la 2.6 hasta que se arme con la firma de siempre.
 - Firma propia en `/root/.jxhand/firma`, fuera del repo, con la clave al azar en `clave.txt` (chmod 600).
 - Revisa las firmas (v1, v2 y v3) y `aapt2 dump badging` (paquete, nombre, permiso de cámara, actividad y
   `arm64-v8a`).

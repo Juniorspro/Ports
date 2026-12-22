@@ -41,6 +41,7 @@ fn main() {
     let a: Vec<String> = std::env::args().collect();
     if let Some(n) = std::env::var("JXH_HILOS").ok().and_then(|v| v.parse().ok()) { jxhand::hilos::configurar(n); }
     if std::env::var("JXH_F16").map(|v| v == "0").unwrap_or(false) { jxhand::red::USAR_F16.store(false, std::sync::atomic::Ordering::Relaxed); }
+    if std::env::var("JXH_8BITS").map(|v| v == "0").unwrap_or(false) { jxhand::red::USAR_8.store(false, std::sync::atomic::Ordering::Relaxed); }
     match a.get(1).map(|s| s.as_str()) {
         Some("ver") => {
             let m = jxhand::tflite::leer(&fs::read(&a[2]).unwrap()).unwrap();

@@ -100,7 +100,7 @@ impl Calibracion {
         Calibracion { muestras: vec![], nudillos: vec![], sig: 0, n: 0, largos: std::array::from_fn(|i| pares[i]), pares, base: [V3::default(); 5], lista: false, escala }
     }
     pub fn cambiar_escala(&mut self, e: f32) { if (e - self.escala).abs() > 1e-4 { *self = Calibracion::nueva(e); } }
-    /// suma un cuadro bueno. `red`: los puntos en metros tal como los dio la red (para el largo de las falanges); `p`: los
+    /// suma un cuadro bueno. `red`: la forma que dio la red, ya en el tamaño de esta mano (para el largo de las falanges); `p`: los
     /// ajustados, y `m` su marco (para el lugar de los nudillos). Se guardan 60 y se usa la mediana: un cuadro malo no la
     /// mueve. Al principio entran todos los cuadros; después 1 de cada 6 (así junta poses distintas y no cuesta nada)
     pub fn sumar(&mut self, red: &[V3; PUNTOS], p: &[V3; PUNTOS], m: &Marco) {
@@ -111,7 +111,7 @@ impl Calibracion {
         let k = (self.muestras.len() as f32 / 40.0).min(1.0) * 0.5;
         for i in 0..20 { if crate::ajuste::es_falange(i) {
             let base = crate::ajuste::PROMEDIO[i] * self.escala;
-            let v = (mediana(self.muestras.iter().map(|s| s[i]).collect()) * self.escala).clamp(base * 0.8, base * 1.2);
+            let v = mediana(self.muestras.iter().map(|s| s[i]).collect()).clamp(base * 0.8, base * 1.2);
             self.largos[i] = base + (v - base) * k; self.pares[i] = self.largos[i];
         } }
         for d in 0..5 { self.base[d] = V3::n(mediana(self.nudillos.iter().map(|s| s[d].x).collect()), mediana(self.nudillos.iter().map(|s| s[d].y).collect()), mediana(self.nudillos.iter().map(|s| s[d].z).collect())); }

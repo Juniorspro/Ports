@@ -11,7 +11,7 @@
 //!      arrastra a los demás);
 //!   2. los 20 huesos y 9 distancias de la palma tienen que medir lo que miden en una mano;
 //!   3. la forma se tiene que parecer a la que dio la red, más floja en profundidad (que es donde la red duda).
-//! La palma va con las proporciones de la anatomía (radiografías: Buryanov y Kotiuk, 2010); los dedos, con las de la
+//! La palma va con proporciones aproximadas de una mano adulta; los dedos, con las de la
 //! red, que marca los nudillos sobre la piel, corregidas con TU mano (`esqueleto::Calibracion`).
 use crate::esqueleto::V3;
 use crate::mano::{Roi, P3, PUNTOS};

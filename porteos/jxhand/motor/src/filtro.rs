@@ -266,6 +266,8 @@ impl FiltroGiro {
 /// filtrada, despacio con la mano quieta y más rápido cuanto más se mueve (el error de la red cambia con la pose)
 #[derive(Clone, Copy, Debug)]
 pub struct Correccion { giro: [f32; 4], pub lejos: f32, pub dedos: [[f32; 4]; 5], t: f64, n: f32 }
+/// desde qué diferencia (radianes) el ajuste es sospechoso
+const G_RARO: f32 = 0.35;
 impl Default for Correccion { fn default() -> Self { Correccion { giro: [0.0, 0.0, 0.0, 1.0], lejos: 0.0, dedos: [[0.0; 4]; 5], t: 0.0, n: 0.0 } } }
 impl Correccion {
     /// `red` y `ajuste`: los dos giros de la palma; `lejos`: el logaritmo de la distancia del ajuste sobre la de la red;
@@ -276,8 +278,9 @@ impl Correccion {
         // (los primeros cuadros, el promedio: si no, tardaría segundos en llegar)
         let k = alfa(0.08 + 1.2 * (vel - 0.35).max(0.0), dt).max(1.0 / self.n);
         let c = qnorm(qpor(ajuste, qinv(red))); let d = qlog(qpor(c, qinv(self.giro)));
-        // (un salto grande del ajuste —una palma que no sabe para qué lado está inclinada— entra de a poco)
-        let g = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt(); let kg = k * (0.6 / g.max(0.6));
+        // (un salto grande del ajuste casi no entra: con una palma casi de frente hay dos inclinaciones que en la imagen se
+        // ven igual, y a veces cae en la equivocada por un rato. Sin esto, un puño de frente quedaba torcido hasta 50°)
+        let g = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt(); let kg = k * (G_RARO / g.max(G_RARO)).powi(2);
         self.giro = qnorm(qpor(qexp([d[0] * kg, d[1] * kg, d[2] * kg]), self.giro)); self.lejos += (lejos - self.lejos) * k;
         for i in 0..5 { for j in 0..4 { self.dedos[i][j] += (dedos[i][j] - self.dedos[i][j]) * k; } }
     }

@@ -501,8 +501,12 @@ impl Motor {
         // en el espacio: los puntos en metros frente a la cámara, con los largos de esta mano
         p.cal.cambiar_escala(c.escala_mano);
         let lente = self.lente(w, h);
-        let aj = ajuste::ajustar(&r.img, &r.mundo, &r.roi, &lente, &p.cal.pares, if seguida { p.espacio.as_ref() } else { None }, 6);
-        p.espacio = Some(aj.p); p.t = t; p.vistas += 1;
+        // (el ajuste se hace en una mano promedio y recién después se lleva al tamaño de ésta: en la imagen, una mano 10 % más
+        // grande y 10 % más lejos es idéntica, así que todo —la distancia también— crece parejo)
+        let e = c.escala_mano; let grande = |q: &[V3; PUNTOS]| q.map(|v| v.por(e)); let largos = p.cal.pares.map(|x| x / e);
+        let mut aj = ajuste::ajustar(&r.img, &r.mundo, &r.roi, &lente, &largos, if seguida { p.espacio.as_ref() } else { None }, 6);
+        p.espacio = Some(aj.p); aj.p = grande(&aj.p); aj.forma = grande(&aj.forma);
+        p.t = t; p.vistas += 1;
         // el marco de la palma según la red (parejo de un cuadro al otro) y según el ajuste (el que acierta)
         let (mr, ma) = (esqueleto::marco_palma(&aj.forma, p.geom_derecha), esqueleto::marco_palma(&aj.p, p.geom_derecha));
         if r.presencia > 0.9 && aj.error < 0.045 {
@@ -512,7 +516,7 @@ impl Motor {
         // la distancia según la red: f · largo real / largo en píxeles, con la proyección de los huesos de la palma
         let (mut real, mut px) = (0f32, 0f32);
         for &(a, b) in &[(0usize, 5usize), (0, 17), (5, 17), (0, 9), (9, 13)] {
-            real += (r.mundo[b].x - r.mundo[a].x).hypot(r.mundo[b].y - r.mundo[a].y); px += (r.img[b].x - r.img[a].x).hypot(r.img[b].y - r.img[a].y);
+            real += (r.mundo[b].x - r.mundo[a].x).hypot(r.mundo[b].y - r.mundo[a].y) * e; px += (r.img[b].x - r.img[a].x).hypot(r.img[b].y - r.img[a].y);
         }
         let z_red = (lente.fx * real / px.max(1.0)).clamp(0.05, 5.0); let z_aj = [0, 5, 9, 13, 17].iter().map(|&i| aj.p[i].z).sum::<f32>() / 5.0;
         // los ángulos de los dedos, cada uno contra su propia palma. El doblez va entre el ajuste y la red: el ajuste acierta

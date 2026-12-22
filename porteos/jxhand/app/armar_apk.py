@@ -1,7 +1,9 @@
 # Arma el APK de JX Hand sin Gradle (como el de JXMod): el motor en Rust para Android (cargo, ARM de 64 bits, con el
 # enlazador del NDK) → javac → d8 → aapt2 compile/link (los modelos en assets/modelos) → la librería en
 # lib/arm64-v8a → zipalign → apksigner, y lo revisa (firmas, aapt2 dump badging).
-# Uso: python3 -I app/armar_apk.py [SALIDA.apk] [--version-name 1.0] [--version-code N]
+# Uso: python3 -I app/armar_apk.py [SALIDA.apk] [--version-name 1.0] [--version-code N] [--al-lado NOMBRE]
+#   --al-lado: otra app aparte (paquete com.jxapps.jxhand.prueba, con ese nombre), para tenerla instalada junto a la de
+#   siempre y comparar; también sirve si no está la firma de siempre (con otra firma Android no deja actualizar).
 #   SALIDA: por defecto porteos/jxhand/JXHand.apk. versionCode: fecha y hora UTC (AAMMDDHH).
 # Herramientas: JXHAND_SDK (por defecto /tmp/claude-0/android_dl/sdk, con android-15/{aapt2, zipalign, lib/d8.jar,
 #   lib/apksigner.jar, lib64/} y android-35/android.jar), las mismas de JXMod; JXHAND_NDK (por defecto
@@ -71,7 +73,9 @@ def main():
     ap.add_argument('salida', nargs='?', default=os.path.join(RAIZ, 'JXHand.apk'))
     ap.add_argument('--version-name', default='1.0')
     ap.add_argument('--version-code', type=int, default=int(datetime.datetime.now(datetime.timezone.utc).strftime('%y%m%d%H')))
+    ap.add_argument('--al-lado', default='')
     a = ap.parse_args(); h = herramientas()
+    paquete, nombre = ('com.jxapps.jxhand.prueba', a.al_lado) if a.al_lado else ('com.jxapps.jxhand', 'JX Hand')
     with tempfile.TemporaryDirectory() as tmp:
         # 1) Java (Java 8, sin lambdas: no hacen falta los stubs de LambdaMetafactory)
         # (la app y la clase del motor, que está aparte en java/: la comparte con JXMod)
@@ -92,7 +96,10 @@ def main():
         rz = os.path.join(tmp, 'res.zip')
         correr([h['aapt2'], 'compile', '--dir', os.path.join(AQUI, 'res'), '-o', rz], 'aapt2 compile')
         base = os.path.join(tmp, 'base.apk')
-        correr([h['aapt2'], 'link', '-o', base, '--manifest', os.path.join(AQUI, 'AndroidManifest.xml'), '-I', h['android'], '--min-sdk-version', MIN_SDK,
+        man = os.path.join(tmp, 'AndroidManifest.xml'); txt = open(os.path.join(AQUI, 'AndroidManifest.xml'), encoding='utf-8').read()
+        if txt.count('android:label="JX Hand"') != 1: fallar('el manifiesto no tiene el nombre esperado')
+        with open(man, 'w', encoding='utf-8') as f: f.write(txt.replace('android:label="JX Hand"', 'android:label="%s"' % nombre))
+        correr([h['aapt2'], 'link', '-o', base, '--manifest', man, '--rename-manifest-package', paquete, '-I', h['android'], '--min-sdk-version', MIN_SDK,
                 '--target-sdk-version', TARGET_SDK, '--version-code', a.version_code, '--version-name', a.version_name, '-A', os.path.join(tmp, 'assets'),
                 '-0', 'tflite', '-0', 'png', rz], 'aapt2 link')
         crudo = os.path.join(tmp, 'crudo.apk')
@@ -111,7 +118,7 @@ def main():
         v = correr(['java', '-jar', h['apksigner'], 'verify', '--verbose', '--min-sdk-version', MIN_SDK, final], 'apksigner verify')
         if 'Verified using v2 scheme (APK Signature Scheme v2): true' not in v: fallar('la firma v2 no se verificó')
         b = correr([h['aapt2'], 'dump', 'badging', final], 'aapt2 dump badging', h['entorno'])
-        for esperado in ("package: name='com.jxapps.jxhand'", "application-label:'JX Hand'", "uses-permission: name='android.permission.CAMERA'", "launchable-activity: name='com.jxapps.jxhand.Principal'", "native-code: 'arm64-v8a'"):
+        for esperado in ("package: name='%s'" % paquete, "application-label:'%s'" % nombre, "uses-permission: name='android.permission.CAMERA'", "launchable-activity: name='com.jxapps.jxhand.Principal'", "native-code: 'arm64-v8a'"):
             if esperado not in b: fallar('badging: falta', esperado, '\n' + b[:1500])
         os.makedirs(os.path.dirname(os.path.abspath(a.salida)), exist_ok=True); shutil.copy(final, a.salida)
         print('%s · %.2f MB · versionCode %d · versionName %s · minSdk %d targetSdk %d · firmas v1+v2+v3 bien'
