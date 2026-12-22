@@ -17,9 +17,9 @@ import android.view.View;
 public class Capa extends View {
     /** lo que se muestra arriba a la izquierda y en las tarjetas */
     public static class Hud {
-        public double msMotor, msCuadro, msDibujo, cps, msRecorte, msRed, msDet, msBuscar; public boolean buscando; public String perfil = ""; public int auto; public boolean ocho, i8mm; public int hilos, grandes, medianos, chicos; public boolean dot; public String modelo = "", estilo = "";
+        public double msMotor, msCuadro, msDibujo, msDemora, cps, msRecorte, msRed, msDet, msBuscar; public boolean buscando; public String perfil = ""; public int auto; public boolean ocho, i8mm; public int hilos, grandes, medianos, chicos; public boolean dot; public String modelo = "", estilo = "";
         public float brillo, ganancia = 1; public boolean noche, frente; public long sinManosDesde;
-        void copiar(Hud o) { msMotor = o.msMotor; ocho = o.ocho; i8mm = o.i8mm; medianos = o.medianos; auto = o.auto; perfil = o.perfil; msBuscar = o.msBuscar; buscando = o.buscando; msRecorte = o.msRecorte; msRed = o.msRed; msDet = o.msDet; grandes = o.grandes; chicos = o.chicos; dot = o.dot; msCuadro = o.msCuadro; msDibujo = o.msDibujo; cps = o.cps; hilos = o.hilos; modelo = o.modelo; estilo = o.estilo;
+        void copiar(Hud o) { msMotor = o.msMotor; msDemora = o.msDemora; ocho = o.ocho; i8mm = o.i8mm; medianos = o.medianos; auto = o.auto; perfil = o.perfil; msBuscar = o.msBuscar; buscando = o.buscando; msRecorte = o.msRecorte; msRed = o.msRed; msDet = o.msDet; grandes = o.grandes; chicos = o.chicos; dot = o.dot; msCuadro = o.msCuadro; msDibujo = o.msDibujo; cps = o.cps; hilos = o.hilos; modelo = o.modelo; estilo = o.estilo;
             brillo = o.brillo; ganancia = o.ganancia; noche = o.noche; frente = o.frente; sinManosDesde = o.sinManosDesde; }
     }
 
@@ -88,7 +88,7 @@ public class Capa extends View {
         }
     }
 
-    private final String[] lineas = new String[10];
+    private final String[] lineas = new String[12];
 
     private void arriba(Canvas c, float W, Hud h) {
         int k = 0;
@@ -100,6 +100,8 @@ public class Capa extends View {
             : String.format("recorte %.1f · red %.1f ms", h.msRecorte, h.msRed);
         lineas[k++] = "Rust nativo · " + h.hilos + " hilos" + (h.auto == 2 ? " (probando)" : h.auto == 1 ? " (auto)" : "") + " de " + h.grandes + " grandes" + (h.medianos > 0 ? " + " + h.medianos + " medianos" : "") + (h.chicos > 0 ? " + " + h.chicos + " chicos" : "") + " · " + h.modelo + (h.i8mm ? " · 8 bits i8mm" : h.ocho ? " · 8 bits" : h.dot ? " · dot" : "");
         lineas[k++] = String.format("Mano 3D: %s · dibujo %.1f ms", h.estilo, h.msDibujo);
+        // (lo que de verdad tarda en verse: la foto de la cámara, el motor y el dibujo, todo junto)
+        if (h.msDemora > 0) lineas[k++] = String.format("De la cámara al dibujo: %.0f ms", h.msDemora);
         if (!h.perfil.isEmpty()) { String[] pp = h.perfil.split("\n", 2); String pf = pp[0]; String med = pp.length > 1 ? pp[1].trim() : ""; int corte = pf.indexOf(" · ", Math.min(pf.length(), 48)); if (corte > 0) { lineas[k++] = pf.substring(0, corte); lineas[k++] = pf.substring(corte + 3); } else lineas[k++] = pf; if (!med.isEmpty()) lineas[k++] = "medido: " + med; }
         if (h.ganancia > 1.05f) lineas[k++] = String.format("Poca luz: aclarado ×%.1f", h.ganancia);
         else if (h.noche) lineas[k++] = "Ver de noche";

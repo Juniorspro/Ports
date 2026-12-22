@@ -214,6 +214,8 @@ pub unsafe extern "system" fn Java_com_jxapps_jxhand_Motor_soltar(_env: Env, _c:
 /// · 14 cuentas en float16 si el procesador las tiene (1/0) · 15 hilos: los núcleos grandes menos éstos (entre 2 y 3;
 /// para dejarle uno al juego) · 16 medir cada tipo de capa (1/0; ver perfil()) · 17 sin manos, buscar 1 de cada N cuadros
 /// · 18 hilos elegidos midiendo (1/0) · 19 las 1×1 de la red de los puntos en 8 bits si el procesador tiene SDOT (1/0)
+/// · 20 distancia focal de la cámara sobre el lado largo de la imagen (0: no se sabe, se usa el campo de visión)
+/// · 21 tamaño de la mano contra la de un adulto promedio (1 = 18,3 cm de la muñeca a la punta del medio)
 #[no_mangle]
 pub unsafe extern "system" fn Java_com_jxapps_jxhand_Motor_config(_env: Env, _c: Obj, m: i64, clave: i32, valor: f32) {
     if m == 0 { return; }
@@ -243,6 +245,9 @@ pub unsafe extern "system" fn Java_com_jxapps_jxhand_Motor_config(_env: Env, _c:
             // (el tope; los hilos se eligen midiendo, de ahí para abajo)
             hilos::configurar(n); e.motor.auto.tope = n; e.motor.auto.base = cuenta(&GRANDES).saturating_sub(valor.max(0.0) as usize).max(1); e.motor.auto.elegido = 0; e.motor.auto.activo = true; }
         18 => e.motor.auto.activo = valor > 0.5,
+        // (la distancia focal de verdad, sobre el lado largo de la imagen; algo imposible = no se sabe, y va el campo de visión)
+        20 => c.foco = if (0.3..=3.0).contains(&valor) { valor } else { 0.0 },
+        21 => c.escala_mano = if valor > 0.0 { valor.clamp(0.5, 1.5) } else { 1.0 },
         19 => { e.ocho_si = valor > 0.5; crate::red::USAR_8.store(e.ocho_si, std::sync::atomic::Ordering::Relaxed);
             if e.ocho_si { e.motor.auto.ocho_medir = true; } else { e.motor.auto.ocho_parar(); } }
         _ => {}

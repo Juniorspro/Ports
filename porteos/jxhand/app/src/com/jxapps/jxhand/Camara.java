@@ -2,6 +2,7 @@ package com.jxapps.jxhand;
 
 import android.content.Context;
 import android.graphics.ImageFormat;
+import android.graphics.Rect;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
@@ -14,8 +15,10 @@ import android.media.Image;
 import android.media.ImageReader;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.SystemClock;
 import android.util.Range;
 import android.util.Size;
+import android.util.SizeF;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -44,6 +47,11 @@ public class Camara {
     private Range<Integer>[] rangos;
     private int rotSensor;
     private boolean frente, hayFlash, afContinuo;
+    /** la distancia focal sobre el lado largo de la imagen (0: la cámara no la dice), y la que ya tiene el motor */
+    private volatile float foco; private float focoPuesto = -1;
+    /** el reloj de los cuadros: el que cuenta también dormido (true) o el de System.nanoTime (false) */
+    private volatile boolean relojReal;
+    private double msDemora;
     /** si se cerró mientras la cámara todavía se estaba abriendo: cuando avise que abrió, se la cierra */
     private volatile boolean cerrada = true;
 
@@ -100,6 +108,8 @@ public class Camara {
             rangos = ch.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES);
             StreamConfigurationMap mapa = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
             Size t = tamano(mapa.getOutputSizes(ImageFormat.YUV_420_888));
+            foco = focoDe(ch, t);
+            Integer rl = ch.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE); relojReal = rl != null && rl == CameraMetadata.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME;
             lector = ImageReader.newInstance(t.getWidth(), t.getHeight(), ImageFormat.YUV_420_888, 3);
             lector.setOnImageAvailableListener(alLlegar, hMotor);
             cm.openCamera(id, estado, hCam);
@@ -149,6 +159,28 @@ public class Camara {
             if (p < pm) { pm = p; mejor = s; }
         }
         return mejor;
+    }
+
+    /**
+     * la distancia focal en píxeles sobre el lado largo de la imagen, con los datos de fábrica de la cámara: con eso el motor
+     * sabe a cuántos centímetros está la mano y para dónde mira la palma lejos del centro (antes suponía la misma lente en
+     * todos los celulares). La imagen sale del centro del sensor, recortada a su forma (4:3), sin zoom. 0 si no se sabe.
+     */
+    static float focoDe(CameraCharacteristics ch, Size t) {
+        try {
+            float[] mm = ch.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS); SizeF fis = ch.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE);
+            Size todos = ch.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE); Rect act = ch.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
+            if (mm == null || mm.length == 0 || fis == null || todos == null || act == null) return 0;
+            double ancho = Math.min(act.width(), act.height() * (double) t.getWidth() / t.getHeight());
+            // (el tamaño físico es el de todos los píxeles del sensor; los que se usan pueden ser algunos menos)
+            double f = mm[0] / fis.getWidth() * todos.getWidth() / ancho;
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                // la calibración medida de esa cámara, si está y es creíble (algunas marcas la llenan con cualquier cosa)
+                float[] k = ch.get(CameraCharacteristics.LENS_INTRINSIC_CALIBRATION);
+                if (k != null && k.length >= 1 && Math.abs(Math.log(k[0] / ancho / f)) < 0.12) f = k[0] / ancho;
+            }
+            return f > 0.3 && f < 3 ? (float) f : 0;
+        } catch (Exception e) { return 0; }
     }
 
     /** cuadros por segundo: rápido = el tope más alto y fijo; ver de noche = dejar que baje (más tiempo de exposición) */
@@ -222,6 +254,7 @@ public class Camara {
         if (m == 0) return -1;
         int w = im.getWidth(), h = im.getHeight(), rot = rotSensor;
         boolean espejo = frente;
+        if (foco != focoPuesto) { focoPuesto = foco; Motor.config(m, Motor.FOCO, foco); }
         Image.Plane[] p = im.getPlanes();
         int n = Motor.procesar(m, p[0].getBuffer(), p[1].getBuffer(), p[2].getBuffer(), w, h, p[0].getRowStride(), p[1].getRowStride(), p[1].getPixelStride(),
             rot, espejo, im.getTimestamp(), salida, null, noche);
@@ -244,6 +277,9 @@ public class Camara {
                 return;
             }
             pantalla.mostrar();
+            // desde que la cámara empezó a sacar la foto hasta que el dibujo salió para la pantalla
+            double de = ((relojReal ? SystemClock.elapsedRealtimeNanos() : System.nanoTime()) - tCuadro) / 1e6;
+            if (de > 0 && de < 500) msDemora = msDemora == 0 ? de : msDemora * 0.9 + de * 0.1;
             double md = (System.nanoTime() - t0) / 1e6; msDibujo = msDibujo == 0 ? md : msDibujo * 0.9 + md * 0.1;
         }
         // lo de arriba: cuadros por segundo de la cámara y lo que tarda el motor (promedios cortos)
@@ -261,7 +297,7 @@ public class Camara {
         hud.msMotor = ms; hud.msCuadro = datos[4]; hud.cps = cps; hud.hilos = (int) datos[7];
         hud.msRecorte = hud.msRecorte == 0 ? datos[10] : hud.msRecorte * 0.9 + datos[10] * 0.1; hud.msRed = hud.msRed == 0 ? datos[11] : hud.msRed * 0.9 + datos[11] * 0.1;
         hud.msDet = datos[12]; hud.grandes = (int) datos[9]; hud.chicos = (int) datos[13]; hud.medianos = (int) datos[16]; hud.dot = datos[14] > 0.5f; hud.ocho = datos[14] > 1.5f; hud.i8mm = datos[14] > 2.5f; hud.auto = Math.round(datos[15]);
-        hud.brillo = datos[5]; hud.ganancia = datos[6]; hud.noche = noche; hud.frente = frente; hud.msDibujo = msDibujo; hud.estilo = Motor.ESTILOS[Math.max(0, Math.min(3, estilo))];
+        hud.brillo = datos[5]; hud.ganancia = datos[6]; hud.noche = noche; hud.frente = frente; hud.msDibujo = msDibujo; hud.msDemora = msDemora; hud.estilo = Motor.ESTILOS[Math.max(0, Math.min(3, estilo))];
         hud.modelo = (usaLiviano ? "liviano" : "completo") + (modelo == AUTO ? " (auto)" : "") + (datos[8] > 0.5f ? " · float16" : "");
         if (n == 0) { if (hud.sinManosDesde == 0) hud.sinManosDesde = System.nanoTime(); } else hud.sinManosDesde = 0;
         // Auto: si el modelo completo tarda más de 5 ms en este celular, pasa al liviano (una vez)

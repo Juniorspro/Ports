@@ -76,7 +76,7 @@ pub extern "C" fn jx_reiniciar() { if let Some(m) = estado().motor.as_mut() { m.
 
 /// ajustes: 0 máximo de manos · 1 presencia mínima · 2 puntaje mínimo de palma · 3 cada cuánto buscar otra mano (ms)
 /// · 4 predicción (ms) · 5 campo de visión (grados) · 6, 7 filtro de los puntos (corte mínimo, beta) · 8, 9 filtro de
-/// los ángulos (corte mínimo, beta)
+/// los ángulos (corte mínimo, beta) · 20 foco de la cámara sobre el lado largo · 21 tamaño de la mano (como en android.rs)
 #[no_mangle]
 pub extern "C" fn jx_config(clave: u32, valor: f32) {
     let Some(m) = estado().motor.as_mut() else { return };
@@ -84,6 +84,7 @@ pub extern "C" fn jx_config(clave: u32, valor: f32) {
     match clave {
         0 => c.max_manos = valor.max(1.0) as usize, 1 => c.min_presencia = valor, 2 => c.min_palma = valor, 3 => c.cada_busqueda_ms = valor as f64,
         4 => c.prediccion_ms = valor, 5 => c.fov_grados = valor, 6 => c.img_min_corte = valor, 7 => c.img_beta = valor, 8 => c.ang_min_corte = valor, 9 => c.ang_beta = valor,
+        20 => c.foco = if (0.3..=3.0).contains(&valor) { valor } else { 0.0 }, 21 => c.escala_mano = if valor > 0.0 { valor.clamp(0.5, 1.5) } else { 1.0 },
         _ => {}
     }
 }

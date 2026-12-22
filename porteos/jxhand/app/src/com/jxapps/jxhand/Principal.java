@@ -38,6 +38,8 @@ import java.nio.ByteBuffer;
  */
 public class Principal extends Activity {
     static final int PEDIR_CAMARA = 1;
+    /** la mano de un adulto promedio: de la muñeca a la punta del dedo del medio (la escala 1 del motor) */
+    static final int MANO_MM = 183;
     private Capa capa;
     private Pantalla pantalla;
     private Camara camara;
@@ -162,6 +164,7 @@ public class Principal extends Activity {
             long m = camara.motor; if (m == 0) return;
             Motor.config(m, Motor.MAX_MANOS, prefs.getInt("manos", 2));
             Motor.config(m, Motor.PREDICCION_MS, prefs.getInt("adelantar", 0));
+            Motor.config(m, Motor.TAMANO_MANO, prefs.getInt("mano_mm", MANO_MM) / (float) MANO_MM);
             Motor.config(m, Motor.POCA_LUZ, prefs.getBoolean("realce", true) ? 1 : 0);
             Motor.config(m, Motor.FLOAT16, prefs.getBoolean("float16", true) ? 1 : 0);
             Motor.config(m, Motor.PERFIL, prefs.getBoolean("perfil", false) ? 1 : 0);
@@ -261,6 +264,18 @@ public class Principal extends Activity {
             prefs.edit().putInt("manos", i + 1).apply(); aplicarAjustes();
         } });
 
+        seccion(l, "Tamaño de tu mano");
+        final TextView largo = texto(centimetros(prefs.getInt("mano_mm", MANO_MM)), 14, true);
+        l.addView(largo);
+        SeekBar sm = new SeekBar(this); sm.setMax(100); sm.setProgress(prefs.getInt("mano_mm", MANO_MM) - 130);
+        sm.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int p, boolean u) { largo.setText(centimetros(130 + p)); }
+            public void onStartTrackingTouch(SeekBar s) { }
+            public void onStopTrackingTouch(SeekBar s) { prefs.edit().putInt("mano_mm", 130 + s.getProgress()).apply(); aplicarAjustes(); }
+        });
+        l.addView(sm);
+        nota(l, "Medila con una regla, de la muñeca a la punta del dedo del medio. Con una sola cámara, una mano grande lejos y una chica cerca se ven igual: con este dato la distancia en centímetros sale bien.");
+
         seccion(l, "Adelantar los puntos");
         final TextView valor = texto(prefs.getInt("adelantar", 0) + " ms", 14, true);
         l.addView(valor);
@@ -271,7 +286,7 @@ public class Principal extends Activity {
             public void onStopTrackingTouch(SeekBar s) { prefs.edit().putInt("adelantar", s.getProgress()).apply(); aplicarAjustes(); }
         });
         l.addView(sb);
-        nota(l, "0: el esqueleto queda pegado a la mano en la imagen. Para usar las manos como control, de 30 a 60 ms compensan lo que tarda la cámara.");
+        nota(l, "0: el esqueleto queda pegado a la mano en la imagen. Para usar las manos como control, poné los ms que dice arriba «De la cámara al dibujo»: el motor calcula dónde va a estar la mano para cuando la veas.");
 
         interruptor(l, "Ver de noche", "Aclara la imagen y deja que la cámara junte más luz (puede bajar a menos cuadros por segundo). También en el botón de la luna.",
             camara.noche, new CompoundButton.OnCheckedChangeListener() { public void onCheckedChanged(CompoundButton c, boolean v) {
@@ -301,6 +316,8 @@ public class Principal extends Activity {
         pie.setAlpha(0.6f); pie.setPadding(0, (int) (18 * dp), 0, 0);
         l.addView(pie);
     }
+
+    private static String centimetros(int mm) { return String.format("%.1f cm", mm / 10f); }
 
     interface Elegir { void elegir(int i); }
 
