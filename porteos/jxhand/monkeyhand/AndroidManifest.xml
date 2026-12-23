@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El de MonkeyHand Native Preview v4 (armar.py le pone el paquete y la versión). La librería se carga directo de la APK. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="games.monkeyhand.nativegame">
+    <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="MonkeyHand JX" android:icon="@drawable/hand" android:allowBackup="false"
+        android:hardwareAccelerated="true" android:supportsRtl="true" android:extractNativeLibs="false" android:usesCleartextTraffic="false">
+        <activity android:name=".NativeGameActivity" android:exported="true" android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

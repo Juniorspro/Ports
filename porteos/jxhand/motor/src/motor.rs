@@ -75,12 +75,19 @@ struct Pista {
     t: f64, vistas: u32, espacio: Option<[V3; PUNTOS]>,
     /// los últimos puntos medidos y la velocidad del cuadrado (píxeles por segundo, y giro en radianes por segundo)
     medidos: [P3; PUNTOS], vel: [f32; 3],
+    /// el último cuadro en que se la vio sin ninguna duda (cuándo, el cuadrado y la velocidad), y si la tapó la otra mano
+    clara: Option<(f64, Roi, [f32; 3])>, tapada: bool,
 }
 impl Pista {
+    /// la tapó la otra mano: los últimos cuadros antes de taparse ya se confundían con ella (y la velocidad salía mal). Se
+    /// sigue desde el último en que se la vio bien
+    fn tapar(&mut self) {
+        if let Some((t, roi, vel)) = self.clara { if self.t - t < 0.25 { self.t = t; self.roi = roi; self.vel = vel; self.tapada = true; } }
+    }
     /// dónde va a estar el cuadrado en el instante `t`: con la velocidad que traía, que se va apagando (una mano que no se ve
     /// hace un rato pudo frenar)
     fn esperada(&self, t: f64) -> Roi {
-        let dt = ((t - self.t) as f32).clamp(0.0, 1.0); let k = if dt < 0.12 { dt } else { 0.12 + (1.0 - (-(dt - 0.12) / 0.15).exp()) * 0.15 };
+        let dt = ((t - self.t) as f32).clamp(0.0, 1.0); let k = if dt < 0.12 { dt } else { let f = if self.tapada { 0.4 } else { 0.15 }; 0.12 + (1.0 - (-(dt - 0.12) / f).exp()) * f };
         let mut r = self.roi; let tope = r.lado * 0.8;
         r.cx += (self.vel[0] * k).clamp(-tope, tope); r.cy += (self.vel[1] * k).clamp(-tope, tope); r.ang = mano::normalizar_ang(r.ang + (self.vel[2] * k.min(0.1)).clamp(-0.5, 0.5)); r
     }
@@ -91,9 +98,23 @@ impl Pista {
         let d: f32 = (0..PUNTOS).map(|i| (r.img[i].x - self.medidos[i].x - dx).hypot(r.img[i].y - self.medidos[i].y - dy)).sum::<f32>() / PUNTOS as f32 / self.roi.lado.max(1.0);
         d + (self.derecha_ema - r.derecha).abs() * 0.35
     }
+    /// ¿estos puntos son, seguro, de una mano del otro lado? (con la pista ya asentada)
+    fn del_otro_lado(&self, r: &mano::Puntos) -> bool { self.vistas > 10 && segura(r) == Some(!self.geom_derecha) }
+    /// una es izquierda y la otra derecha, las dos ya asentadas: pueden estar una encima de la otra y seguir siendo dos
+    fn par(&self, o: &Pista) -> bool { self.vistas > 10 && o.vistas > 10 && self.geom_derecha != o.geom_derecha }
+    /// ¿estos puntos son los de esta mano, aunque estén pegados a la otra del par (en `otra`)? Tienen que ser, seguro, de su
+    /// lado, y no los mismos puntos que los de la otra
+    fn detras(&self, r: &mano::Puntos, otra: &[P3; PUNTOS]) -> bool {
+        segura(r) == Some(self.geom_derecha) && (0..PUNTOS).map(|i| (r.img[i].x - otra[i].x).hypot(r.img[i].y - otra[i].y)).sum::<f32>() / PUNTOS as f32 > r.roi.lado * 0.08
+    }
 }
+/// derecha (true) o izquierda, si la red está segura
+fn segura(r: &mano::Puntos) -> Option<bool> { if r.derecha > 0.75 { Some(true) } else if r.derecha < 0.25 { Some(false) } else { None } }
 /// las dos miran la misma mano (los centros, a menos de 0,3 de lado)
 fn encima(a: &Roi, b: &Roi) -> bool { (a.cx - b.cx).hypot(a.cy - b.cy) < a.lado.min(b.lado) * 0.3 }
+
+/// pegadas: tanto como para haberse cambiado una por la otra
+fn cerca(a: &Roi, b: &Roi) -> bool { (a.cx - b.cx).hypot(a.cy - b.cy) < a.lado.max(b.lado) }
 
 /// cuántos hilos, elegido midiendo en el celular mismo: con la mano a la vista prueba cada cantidad (de `tope` a 1, 12
 /// cuadros cada una, sin contar los 2 primeros) y se queda con la de menor mediana; si dos están a menos de 3 %, la de
@@ -339,19 +360,38 @@ impl Motor {
             }
             if r.presencia < min { perdidas_ahora.push(p); } else { vistas.push((p, r)); }
         }
+        // 1a) una izquierda y una derecha que se cruzan: si la red ve cada una donde seguía a la otra, las pistas se cambiaron
+        //     de mano. Se devuelven en el mismo cuadro, antes de que se mezcle nada (ni el número, ni la calibración)
+        if vistas.len() == 2 {
+            let (a, b) = vistas.split_at_mut(1); let (a, b) = (&mut a[0], &mut b[0]);
+            if a.0.geom_derecha != b.0.geom_derecha && a.0.del_otro_lado(&a.1) && b.0.del_otro_lado(&b.1) && cerca(&a.1.roi, &b.1.roi) { std::mem::swap(&mut a.1, &mut b.1); }
+        }
+        //     y si una está tapada y la que se ve es ella (la otra se le pasó encima): sigue ella, y la otra es la tapada
+        for (p, r) in vistas.iter_mut() {
+            if !p.del_otro_lado(r) { continue; }
+            let q = mano::roi_de_puntos(&r.img);
+            if let Some(o) = perdidas_ahora.iter_mut().chain(self.perdidas.iter_mut()).find(|o| o.vistas > 10 && o.geom_derecha != p.geom_derecha && t - o.t < 1.2 && cerca(&o.esperada(t), &q)) { std::mem::swap(p, o); }
+        }
+        //     y si no se sabe de qué lado es la que está al lado de la otra, es que ya se está tapando: mejor no creerle
+        if let Some(k) = (0..vistas.len()).find(|&k| vistas.len() == 2 && vistas[k].0.par(&vistas[1 - k].0) && segura(&vistas[k].1) != Some(vistas[k].0.geom_derecha)
+            && segura(&vistas[1 - k].1) == Some(vistas[1 - k].0.geom_derecha) && encima(&mano::roi_de_puntos(&vistas[k].1.img), &mano::roi_de_puntos(&vistas[1 - k].1.img))) { perdidas_ahora.push(vistas.remove(k).0); }
         // 1b) dos pistas sobre la misma mano (se cruzaron): se la queda la que la esperaba ahí; la otra está tapada
         let mut i = 0;
         while i < vistas.len() {
             let mut j = i + 1; let mut saco_i = false;
             while j < vistas.len() {
-                if encima(&mano::roi_de_puntos(&vistas[i].1.img), &mano::roi_de_puntos(&vistas[j].1.img)) {
-                    if vistas[i].0.rareza(&vistas[i].1, t) <= vistas[j].0.rareza(&vistas[j].1, t) { perdidas_ahora.push(vistas.remove(j).0); continue; }
+                let (a, b) = (&vistas[i], &vistas[j]); let dos = a.0.par(&b.0) && a.0.detras(&a.1, &b.1.img) && b.0.detras(&b.1, &a.1.img);
+                if !dos && encima(&mano::roi_de_puntos(&a.1.img), &mano::roi_de_puntos(&b.1.img)) {
+                    // (si una es izquierda y la otra derecha, la del lado que se ve)
+                    let (di, dj) = (vistas[i].0.del_otro_lado(&vistas[i].1), vistas[j].0.del_otro_lado(&vistas[j].1));
+                    if if di != dj { dj } else { vistas[i].0.rareza(&vistas[i].1, t) <= vistas[j].0.rareza(&vistas[j].1, t) } { perdidas_ahora.push(vistas.remove(j).0); continue; }
                     saco_i = true; break;
                 }
                 j += 1;
             }
             if saco_i { perdidas_ahora.push(vistas.remove(i).0); } else { i += 1; }
         }
+        for p in perdidas_ahora.iter_mut() { if vistas.iter().any(|(v, _)| v.par(p) && cerca(&v.roi, &p.roi)) { p.tapar(); } }
         let mut vivas: Vec<Pista> = Vec::new();
         for (mut p, r) in vistas { self.actualizar(&mut p, r, w, h, t, espejada); vivas.push(p); }
         // 1c) las que no se ven hace poco: donde irían, con el cuadrado más grande. Cuesta una pasada de la red chica (en
@@ -363,12 +403,13 @@ impl Motor {
             let fuera = e.cx < 0.0 || e.cy < 0.0 || e.cx > w as f32 || e.cy > h as f32;
             if hace > 1.2 || hace < 0.0 || (fuera && hace > 0.25) { continue; }
             let toca = hace < 0.3 || (t_ms / 33.0) as u64 % 3 == 0;
-            if vivas.len() >= self.cfg.max_manos || !toca || vivas.iter().any(|v| encima(&v.roi, &e)) { esperando.push(p); continue; }
-            e.lado *= 1.4;
+            if vivas.len() >= self.cfg.max_manos || !toca || vivas.iter().any(|v| encima(&v.roi, &e) && !v.par(&p)) { esperando.push(p); continue; }
+            // (al lado de otra mano, sin agrandar: que no entre la otra)
+            if !vivas.iter().any(|v| cerca(&v.roi, &e)) { e.lado *= 1.4; }
             let r = self.pun.puntos(rgba, w, h, &e); self.inferencias += 1;
             let q = mano::roi_de_puntos(&r.img);
             // (que siga siendo la misma mano: ni otra que ya se sigue, ni una izquierda donde había una derecha)
-            if r.presencia < min || vivas.iter().any(|v| encima(&v.roi, &q)) || (hace > 0.2 && (r.derecha > 0.5) != p.geom_derecha) { esperando.push(p); continue; }
+            if r.presencia < min || vivas.iter().any(|v| encima(&v.roi, &q) && !(v.par(&p) && p.detras(&r, &v.medidos))) || (hace > 0.2 && (r.derecha > 0.5) != p.geom_derecha) { esperando.push(p); continue; }
             self.actualizar(&mut p, r, w, h, t, espejada); vivas.push(p);
         }
         esperando.extend(perdidas_ahora);
@@ -447,17 +488,18 @@ impl Motor {
         for pa in palmas {
             if vivas.len() >= self.cfg.max_manos { break; }
             let (cx, cy) = (pa.caja[0], pa.caja[1]);
-            if vivas.iter().any(|v| ((v.roi.cx - cx).powi(2) + (v.roi.cy - cy).powi(2)).sqrt() < v.roi.lado * 0.3) { continue; }
+            if vivas.iter().any(|v| ((v.roi.cx - cx).powi(2) + (v.roi.cy - cy).powi(2)).sqrt() < v.roi.lado * 0.3 && !self.perdidas.iter().any(|p| p.par(v))) { continue; }
             let roi = mano::roi_de_palma(&pa);
             let r = self.pun.puntos(rgba, w, h, &roi); self.inferencias += 1;
             if r.presencia < self.cfg.min_presencia { continue; }
             let q = mano::roi_de_puntos(&r.img);
-            if vivas.iter().any(|v| encima(&v.roi, &q)) { continue; }
             // ¿es una de las perdidas? del mismo lado (derecha o izquierda), de un tamaño parecido y a una distancia que pudo recorrer
             let der = r.derecha > 0.5;
             let cual = self.perdidas.iter().enumerate().filter(|(_, p)| p.geom_derecha == der && (p.roi.lado / q.lado).ln().abs() < 0.7)
                 .map(|(i, p)| { let e = p.esperada(t); (i, (e.cx - q.cx).hypot(e.cy - q.cy) / q.lado, (t - p.t) as f32) }).filter(|&(_, d, hace)| d < 0.6 + hace * 2.0)
                 .min_by(|a, b| a.1.partial_cmp(&b.1).unwrap()).map(|x| x.0);
+            // (encima de una que ya se sigue: es la misma, salvo que sea la otra del par, que asoma por detrás)
+            if vivas.iter().any(|v| encima(&v.roi, &q) && !cual.is_some_and(|i| self.perdidas[i].par(v) && self.perdidas[i].detras(&r, &v.medidos))) { continue; }
             let mut p = match cual {
                 Some(i) => self.perdidas.remove(i),
                 None => {
@@ -466,7 +508,7 @@ impl Motor {
                     let mut cal = self.recuerdo[der as usize].clone().unwrap_or_else(|| Calibracion::nueva(self.cfg.escala_mano)); cal.cambiar_escala(self.cfg.escala_mano);
                     self.sig_id += 1;
                     Pista { id: self.sig_id - 1, roi, derecha_ema: r.derecha, geom_derecha: der, f_mano: fm, f_ang: [[a; 4]; 5], f_pos: FiltroLugar::default(), f_giro: FiltroGiro::default(), corr: Correccion::default(), cal, gesto: Estable::default(), salida: None,
-                        t: -1e9, vistas: 0, espacio: None, medidos: r.img, vel: [0.0; 3] }
+                        t: -1e9, vistas: 0, espacio: None, medidos: r.img, vel: [0.0; 3], clara: None, tapada: false }
                 }
             };
             self.actualizar(&mut p, r, w, h, t, espejada);
@@ -493,7 +535,8 @@ impl Motor {
             let v = [(nuevo.cx - p.roi.cx) / dt, (nuevo.cy - p.roi.cy) / dt, mano::normalizar_ang(nuevo.ang - p.roi.ang) / dt];
             for i in 0..3 { p.vel[i] += (v[i] - p.vel[i]) * k; }
         } else if !seguida { p.vel = [0.0; 3]; }
-        p.roi = nuevo; p.medidos = r.img;
+        p.roi = nuevo; p.medidos = r.img; p.tapada = false;
+        if r.presencia > 0.95 && (if p.geom_derecha { r.derecha } else { 1.0 - r.derecha }) > 0.9 { p.clara = Some((t, nuevo, p.vel)); }
         // puntos en la imagen: filtrados (la mano entera y cada dedo, aparte) y adelantados
         let lado = nuevo.lado.max(1.0); let pred = c.prediccion_ms / 1000.0;
         p.f_mano.filtrar(&std::array::from_fn(|i| [r.img[i].x, r.img[i].y, r.img[i].z]), t, lado);
