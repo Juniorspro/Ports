@@ -15,7 +15,8 @@ def escena():
     K.personaje('coloso', dict(t=(-3.6, 13.5, 7.5, -12, 18, 5), h=(10, 12, -10), d=dict(a_punto=(-14.5, 3, 10.5), codo=34, r=14), i=dict(a_punto=(8.8, 3, 12.6), codo=30, r=-14), D=dict(p=34, a=8, codo=-40), I=dict(p=-26, a=10, codo=-30)), R.viste(R.buzo('#2c1f52', '#b14cff', piel='#8a5ad0'), R.pantalon('#1d1738', franja='#b14cff')), R.cara('furia', iris='#ffd23a', brillo='#ff2d6a'), piel='#8a5ad0', cabello=dict(estilo='puntas', c='#1a1036', punta='#8a3cff'), accesorios=[dict(tipo='corona', c='#ff2d6a', c2='#ffb52a')], escala=3.4, brillo_cara=.5)
     K.piso('#8fa4dc', baldosa=4, c2='#5b6fb4'); z = __import__('random').Random(4)
     for i in range(18): a = 1 if i % 2 else -1; K.caja(f'col{i}', (a * (12.5 + z.uniform(0, 3)), 3 + i * 3.2, 3), (2.6, 2.6, 6 + z.uniform(0, 6)), '#a3b2e2', (z.uniform(-5, 5), z.uniform(-9, 9), z.uniform(0, 40)), .12)
-    for i in range(34): s = z.uniform(.15, .95); K.caja(f'roca{i}', (z.uniform(-9, 9), z.uniform(1.5, 9), z.uniform(.2, 8)), (s, s * z.uniform(.6, 1.2), s), '#9aaade', [z.uniform(0, 90) for _ in range(3)], .05)
+    for i in range(34): s = z.uniform(.15, .95); x = z.uniform(-9, 9); K.caja(f'roca{i}', (x, z.uniform(1.5, 9), z.uniform(.2, 8) if x > 5 or x < -7.5 else z.uniform(.1, 2.6)),   # ninguna tapa una cara
+            (s, s * z.uniform(.6, 1.2), s), '#9aaade', [z.uniform(0, 90) for _ in range(3)], .05)
     K.luz((-5, -9, 8), (1.3, 0, 3.8), 1150, '#ffe9cc', 3.5); K.luz((6, 4.5, 6), (1.3, 0, 3.6), 1300, '#58c4ff', 2); K.luz((-4, 4.5, 6), (1.3, 0, 3.2), 800, '#ff5ac8', 2); K.luz((-10, -4, 16), (-3.4, 12, 13), 7000, '#ffd0f0', 5); K.luz((9, 20, 20), (-3.4, 12, 13), 12000, '#4cc4ff', 6); K.luz((-15, 20, 16), (-3.4, 12, 12), 9000, '#ff4c9a', 6)
     K.camara(cam, (.05, 4, 4.15), 61, rol=-6); K.guarda_blend(N + '.blend'); K.rinde(N, CAL)
 

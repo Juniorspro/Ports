@@ -12,7 +12,7 @@ def escena():
     M2 = K.personaje('amiga', dict(t=(*p(-1.15, 2.5, 4.75), g - 40, -6, 8), h=(14, 2, 6), d=dict(p=165, a=34, codo=16), i=dict(p=40, a=58, codo=40), D=dict(p=46, a=10, codo=-60), I=dict(p=-6, a=14, codo=-20)), R.viste(R.buzo('#e0286e', '#ffffff', logo=R.calavera('#ffffff')), R.pantalon('#1f2236', franja='#e0286e')), R.cara('sonrisa', iris='#22b07a'), piel='#c98a5e', cabello=dict(estilo='largo', c='#ff8ac0', punta='#ffd0e6', viento=(.8, 2.2, .7)))
     z = random.Random(8); K.piso('#8d7fb8', z=-.6); asf = K.material('asfalto', '#54506e', rugoso=.85)
     for i in range(9): K.caja(f'ruta{i}', (z.uniform(-.6, .6), 6.4 + i * 3.1, -.1 - .15 * (i < 2)), (9.5, 2.9, .9), asf, (z.uniform(-5, 5) * (i < 3), z.uniform(-4, 4) * (i < 3), g * .0 + z.uniform(-3, 3)), .12)
-    for i in range(30): s = z.uniform(.2, 1.1); K.caja(f'cascote{i}', (z.uniform(-8, 9), z.uniform(-3.5, 9), z.uniform(-.3, 6.5) if i % 2 else -.3), (s, s * z.uniform(.5, 1.1), s * z.uniform(.5, 1)), asf, [z.uniform(0, 90) for _ in range(3)], .06)
+    for i in range(30): s = z.uniform(.2, 1.1); x = z.uniform(-8, 9); K.caja(f'cascote{i}', (x, z.uniform(-3.5, 9), (z.uniform(-.3, 6.5) if abs(x) > 4.4 else z.uniform(-.3, .9)) if i % 2 else -.3), (s, s * z.uniform(.5, 1.1), s * z.uniform(.5, 1)), asf, [z.uniform(0, 90) for _ in range(3)], .06)
     K.luz((-8, -10, 9), (0, 0, 3), 1700, '#dfe6ff', 5); K.luz((3, 13, 7), (0, 0, 3), 5200, '#ff6a1f', 6); K.luz((10, 3, 3), (0, 0, 2), 1800, '#ff3a2a', 4)
     K.camara((-2.5, -10.2, .95), (.15, 0, 3.6), 53, rol=-7); K.guarda_blend(N + '.blend'); K.rinde(N, CAL, puntos=dict(foco=p(0, -4.6, 1.3), faro_d=p(-1.68, -4.7, 1.3), faro_i=p(1.68, -4.7, 1.3), cola=p(0, 5, 2)))
 
