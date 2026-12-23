@@ -201,7 +201,12 @@ def eclipse(d, n=1024):                                             # disco negr
     def rayos(k, s): v = np.interp(np.arange(n), np.linspace(0, n, k + 1), np.append(z := G.random(k), z[0])); return v[u.astype(int) % n] ** s
     ry = .55 * rayos(26, 1.4) + .45 * rayos(170, 1.); ex = np.clip(r - r0, 0, None); co = np.exp(-ex / (.055 + .16 * ry)) * (.55 + .45 * ry) + .9 * np.exp(-ex / .014); fuera = sm(r0 - .004, r0 + .004, r); X, Y = np.mgrid[0:n, 0:n][1] / n - .5, .5 - np.mgrid[0:n, 0:n][0] / n; ad = math.radians(38); dx, dy = X - r0 / 2 * math.cos(ad), Y - r0 / 2 * math.sin(ad); dd = np.hypot(dx, dy); br = np.exp(-dd / .020) * 1.3 + np.exp(-np.abs(dx * math.cos(ad) + dy * math.sin(ad)) / .05) * np.exp(-np.abs(-dx * math.sin(ad) + dy * math.cos(ad)) / .0035) * .8
     g = np.clip(co * fuera + br, 0, 1); a = np.clip(np.maximum(1 - fuera, np.maximum(co * fuera, br)), 0, 1) * (1 - sm(.86, 1., r)); png(d + '/eclipse.png', g, a)
+def pluma(d, w=768, h=160):                                          # pluma de energía: la raíz a la izquierda, la punta a la derecha; barbas inclinadas y dos cortes
+    x, y = np.meshgrid(np.linspace(0, 1, w), np.linspace(-1, 1, h)); G = np.random.default_rng(3); m = .82 * np.sin(np.pi * np.clip(x, 0, 1) ** 1.35) ** .55 * (1 - .35 * x); u = np.clip(x - .16 * np.abs(y), 0, 1); b = np.interp(u.ravel(), np.linspace(0, 1, 90), G.uniform(.72, 1., 90)).reshape(u.shape); e = np.abs(y + .10 * np.sin(x * 3)) / np.maximum(m * b, 1e-3)
+    a = np.clip((1 - e) * 5, 0, 1) * np.clip(x / .04, 0, 1) * np.clip((1 - x) / .03, 0, 1)
+    for c, l in ((.44, 1), (.68, -1)): a *= 1 - np.clip(1 - np.abs(u - c) / .010, 0, 1) * (y * l > .12)
+    g = np.clip(1.06 - .62 * e ** 1.3 + .12 * np.sin(u * 230) * (e > .15), .30, 1); png(d + '/pluma.png', g, a)
 if __name__ == '__main__':
-    F = [llama, ignicion, chispazo, pinches, golpe, anillo, cristales, tinta, sangre, vortice, rayones, garabato, estrellas, humo, grieta, soplo, viento, astilla, cortes, carita, llama_frente, caras, eclipse]
+    F = [pluma, llama, ignicion, chispazo, pinches, golpe, anillo, cristales, tinta, sangre, vortice, rayones, garabato, estrellas, humo, grieta, soplo, viento, astilla, cortes, carita, llama_frente, caras, eclipse]
     for f in F:
         if len(sys.argv) < 3 or f.__name__ in sys.argv[2:]: f(sys.argv[1])

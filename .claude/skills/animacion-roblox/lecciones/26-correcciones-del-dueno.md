@@ -13,6 +13,9 @@ Cada corrección, qué significaba y dónde quedó aplicada. Si algo de esta ski
 | «Va re bien» | La dirección de la versión 2 es la buena: no volver a la 1 |
 | «Falta mejorar esos estilos a algo más profesional con más movimientos y encima callejero todos se deben ver serios» | Las esperas pasaron de un gesto por ciclo a una coreografía por capas: pasos, amagues, cambios de guardia y mirada clavada en el rival (lección 12). Caras 8 a 11, serias; nadie sonríe |
 | «el de 4 patas o patas abiertas no da busca una solución a eso para que no se vea tan así» | **Nunca bajar el cuerpo abriendo las piernas de costado.** La de adelante hace de canilla, la de atrás se va para atrás. La bestia va de pie y encorvada |
+| «Y hacerlas diferentes en animaciones cinemáticas cámaras fov fondo etc» (las ultis) | Cada ulti tiene su escenario (`fondos.py`), su lente, su manera de mover la cámara y su final. Nada se repite entre estilos |
+| «con mejores vfx exagerados y también a gran escalas más anime que dibujos son tanto estilo» | Efectos enormes con luz y resplandor (`ulti_fx.py` y el pase final `post.py`), no garabatos planos. Cada ulti tiene un momento a escala de ciudad, montaña o cielo |
+| «No solamente eclipse todas las animaciones hasta la última de idle nos sirve para esto o sea ir aprendiendo» | Cada trabajo nuevo junta lo aprendido en todos los anteriores: la ulti arranca y termina en la espera de su estilo, con piernas en fila y mirada clavada |
 
 ## El pedido detrás de los pedidos
 

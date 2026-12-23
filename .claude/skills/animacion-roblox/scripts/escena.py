@@ -8,6 +8,8 @@ El guion tiene dos tipos de línea:
     @ cortes 30 52                    cuadros donde arranca una toma nueva (la cámara salta y los resortes se reinician)
     @ muneco A Azul limbo .66 .62 .57 torso .05 .05 .06 soltura 1        (y si hace falta: piernas r g b, guantes r g b)
     @ cielo dia|ocaso|noche           clima fijo
+    @ fondo callejon rompe 104 4 3 4  escenario con decorado y luces (ver fondos.py)
+    @ humo .4                         cuánto se oscurece el polvo (escenas de noche)
     @ sol x y z fuerza                de dónde viene la luz
     @ sacudon 38:1.1 49:.5            temblor de cámara al golpe (cuadro:fuerza)
     @ pulso .5                        cuánto tiembla la cámara en mano (0 = trípode)
@@ -25,10 +27,12 @@ El guion tiene dos tipos de línea:
     @ fx impacto 38 255 255 255 0 0 0           cuadro de impacto: color de fondo y color de los muñecos
     @ fx aura A2 60:0 64:1 90:0 0     fuego en un antebrazo: pieza, cuadro:fuerza…, paleta
 Lugar = letra y número de pieza (0 torso 1 cabeza 2 antebrazo D 3 antebrazo I 4 pierna D 5 pierna I; toma la punta) o «x,y,z».
+Los efectos de ulti (poder, crater, garra, alas, tornado, ambiente…) están explicados al principio de ulti_fx.py.
 Paletas: 0 azul 1 violeta 2 rojo-amarillo 3 cian 4 blanco 5 sangre 6 rojo puro 7 ocaso 8 crema 9 dorado."""
 import sys
 from rig import *
 from eclipse_fx import FX, aura
+import ulti_fx, fondos
 
 COLORES = dict(A=('Azul', (.66, .62, .57), (.045, .06, .16)), R=('Rojo', (.115, .125, .165), (.33, .035, .045)), B=('Verde', (.60, .60, .60), (.05, .20, .10)))
 CLIMAS = dict(dia={}, ocaso=dict(OCASO=.7, AMBIENTE=.9), noche=dict(NOCHE=.94, VIOLETA=.3, AMBIENTE=.35))
@@ -115,7 +119,9 @@ def main(guion, salida, tex):
         if ',' in t: return (0, 0, 1)
         v = np.array(punta(t[0], int(t[1]), f)) - np.array(punta(t[0], int(t[1]), f - 2)); n = np.linalg.norm(v); return tuple(v / n) if n > .05 else (0, 0, 1)
     E = FX(CAM, cam, tex, w, h, fin, pose); oculta = {}
-    g = dict(CAM=CAM, cam=cam, TEX=tex, MUN=MUN, FR=FR)
+    g = dict(CAM=CAM, cam=cam, TEX=tex, MUN=MUN, FR=FR); ROCAS = []; E.oscuro = float(uno('humo', [0])[0]); LUG = []
+    for a in AJ:
+        if a[0] == 'fondo': lu_ = fondos.arma_fondo(a[1], a[2:], E, cie, pi_, fin); LUG += lu_.O; pi_.hide_render = lu_.sin_piso
     for a in AJ:
         if a[0] == 'smear':
             sin = tuple(int(x) for x in a[a.index('sin') + 1:]) if 'sin' in a else ()
@@ -135,8 +141,11 @@ def main(guion, salida, tex):
                 for i, k in enumerate(('res', 'rr', 'rg', 'rb')): o[k] = float(o.get(k, 0.))
             IMP = getattr(main, 'imp', {}); IMP[f] = c[3:6]; main.imp = IMP
         elif t == 'aura': l, i = r[0][0], int(r[0][1]); K = pares(r[1:]); aura(g, M[l], i, 'D' if i == 2 else 'I', K, pal=float(([x for x in r[1:] if ':' not in x] or [9])[0]))
+        else: ulti_fx.extra(t, r, E, M, pose, punta, lugar, pares, ROCAS)
+    for a in AJ:
+        if a[0] == 'ambiente': ulti_fx.ambiente(a[1:], E, su, cie, TODO + ROCAS + LUG, pi_)
     if getattr(main, 'imp', None):
-        clave(pi_, 'hide_render', {0: 0., **{k: v for k, v in oculta.items()}}); fs = sorted(main.imp); K = {0: (0., 0, 0, 0)}
+        [clave(o, 'hide_render', {0: 0., **{k: v for k, v in oculta.items()}}) for o in ([] if pi_.hide_render else [pi_]) + LUG if 'propio' not in o]; fs = sorted(main.imp); K = {0: (0., 0, 0, 0)}
         for f in fs:
             K[f] = (1., *main.imp[f])
             if f + 1 not in main.imp: K[f + 1] = (0., 0, 0, 0)

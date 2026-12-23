@@ -4,13 +4,13 @@ ORO, BL, ROJO, NARJ = 9., 4., 6., 2.; W_, H_ = 1280, 720
 class FX(VFX):
     def giro_px(s, f, p, d): a, b = s.pix(f, p), s.pix(f, Vector(p) + Vector(d) * .2); return math.degrees(math.atan2(a[1] - b[1], b[0] - a[0]))
     def sello(s, tex, p, K, pal=ORO, delante=0., dirs=None, nombre=None):   # carta en el mundo mirando a cámara: K {cuadro: (ancho, alto|None, ángulo, opacidad, celda, brillo)} en studs; p fijo o función del cuadro; dirs = dirección 3D a la que se alinea
-        fs = sorted(K); FR = range(fs[0], fs[-1] + 1); T = {f: (list(K[f]) + [None, 0., 1., 0, 0.][len(K[f]) - 1:]) for f in fs}; I = lambda i, d=None: {f: float(np.interp(f, fs, [T[z][i] if T[z][i] is not None else T[z][d] for z in fs])) for f in FR}; A_, B_, G_, O_, R_ = I(0), I(1, 0), I(2), I(3), I(5); C_ = {f: T[max(z for z in fs if z <= f)][4] for f in FR}
+        fs = sorted(K); FR = range(fs[0], min(fs[-1], s.fin) + 1); T = {f: (list(K[f]) + [None, 0., 1., 0, 0.][len(K[f]) - 1:]) for f in fs}; I = lambda i, d=None: {f: float(np.interp(f, fs, [T[z][i] if T[z][i] is not None else T[z][d] for z in fs])) for f in FR}; A_, B_, G_, O_, R_ = I(0), I(1, 0), I(2), I(3), I(5); C_ = {f: T[max(z for z in fs if z <= f)][4] for f in FR}
         o = sin_sombra(props(obj(s.nombre(nombre or tex), plano(tex, -.5, .5, -.5, .5, 0, s.material(tex)), 'Efectos'), pal=pal)); o.rotation_mode = 'QUATERNION'; L, S, Qn = {}, {}, {}; u = None
         for f in FR:
             P = Vector(p(f) if callable(p) else p); c, R, _ = s.CAM[f]; d = (c - P); k = 1 - delante / max(d.length, delante * 1.4 + .01); L[f] = c - d * k; S[f] = (max(A_[f], 1e-4) * k, max(B_[f], 1e-4) * k, 1); g = G_[f] + (s.giro_px(f, P, dirs(f) if callable(dirs) else dirs) if dirs is not None else 0.); q = (R @ Matrix.Rotation(math.radians(g), 3, 'Z')).to_quaternion(); q = -q if u and q.dot(u) < 0 else q; u = Qn[f] = q
         clave(o, 'location', L, 'LINEAR'); clave(o, 'scale', S, 'LINEAR'); clave(o, 'rotation_quaternion', Qn, 'LINEAR')
         for n_, V in (('op', O_), ('bri', R_)): clave(o, f'["{n_}"]', V, 'LINEAR') if len(set(V.values())) > 1 else o.__setitem__(n_, V[fs[0]])
-        clave(o, '["cel"]', C_); return s.ver(o, fs[0], fs[-1])
+        clave(o, '["cel"]', C_); return s.ver(o, fs[0], min(fs[-1], s.fin))
     def golpe(s, f, p, t=4., pal=ORO, eje=None, ch=14, delante=1.7, fin=6, polvo=0., rgb=(255, 190, 50)):   # núcleo con agujas → aro → aro fino, en 5 cuadros; más onda, brillo, chispas y polvo
         a = (f * 47) % 360; s.sello('golpe', p, {f: (t * .95, None, a, 1, 0), f + 1: (t * 1.0, None, a + 12, .8, 1), f + 2: (t * 1.15, None, a + 20, .35, 2), f + 3: (t * 1.25, None, a + 26, .12, 3), f + 4: (t * 1.4, None, a + 32, 0, 3)}, pal, delante)
         s.sello('punto', p, {f: (t * 1.5, None, 0, .8), f + 2: (t * 1.8, None, 0, .35), f + 5: (t * 2., None, 0, 0)}, pal, delante + .1); s.sello('soplo', p, {f + 1: (t * .9, None, 40, .4, 1), f + 3: (t * 1.4, None, 55, .3, 2), f + 7: (t * 2., None, 70, 0, 3)}, BL, delante * .5)
@@ -24,7 +24,7 @@ class FX(VFX):
         if not isinstance(eje, str): v = (s.CAM[f][0] - Vector(p)).normalized(); e = Vector(eje).normalized(); e = -e if e.dot(v) < 0 else e; e = (e + v * max(0., 1.15 - e.dot(v))).normalized(); eje = tuple(e)
         al = .035 if eje == 'Z' else .10; s.aro({f: (*p, r * .25, r * al, op), f + 2: (*p, r * .95, r * al * 1.2, op * .8), f + n: (*p, r * 1.55, r * .02, 0.)}, eje, rgb)
     def polvo(s, f, p, t=1.6, n=4, dur=16, op=.62, bri=-.18, dire=(0, 0, 0), az=None):   # nubes bajas que se abren y se aplastan
-        G = np.random.default_rng(f * 7 + int(p[0] * 13) + n if az is None else az)
+        bri -= getattr(s, 'oscuro', 0.); G = np.random.default_rng(f * 7 + int(p[0] * 13) + n if az is None else az)
         for i in range(n):
             a = G.uniform(0, 2 * math.pi); v = np.array([math.cos(a), math.sin(a) * .7, 0]) * t * G.uniform(.5, 1.1) + np.array(dire, float); e = t * G.uniform(.7, 1.2); g = G.uniform(0, 360); d = int(dur * G.uniform(.7, 1.1)); q = np.array(p, float)
             fn = lambda x, v=v, e=e, d=d: tuple(q + v * (1 - math.exp(-(x - f) / (d * .28))) + np.array([0, 0, e * .30 + .02 * (x - f) * t]))

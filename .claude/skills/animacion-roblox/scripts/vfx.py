@@ -2,7 +2,7 @@
 Todo queda como objetos con claves editables, en la colección «Efectos». Las posiciones van en píxeles de una vista de ANCHO×ALTO.
 Una carta se escribe como {cuadro: 'x,y ancho[xalto] a<ángulo> o<opacidad> c<celda> b<brillo> d<distancia> p<paleta>'}; lo que no se dice se hereda."""
 import re, cv2; from base import *
-CELDAS = dict(ignicion=(4, 2, 1), chispazo=(4, 1, 1), pinches=(4, 1, 1), anillo=(1, 1, 1), cristales=(2, 2, 0), tinta=(1, 3, 0), sangre=(3, 2, 1), nube=(1, 1, 1), vortice=(1, 1, 1), rayones=(1, 3, 1), garabato=(1, 1, 0), estrella=(1, 1, 1), punto=(1, 1, 1), estrella_negra=(1, 1, 0), humo=(3, 2, 1), grieta=(1, 1, 0), viento=(1, 1, 1), astilla=(1, 1, 0), cortes=(1, 1, 1), llama=(6, 4, 1), llama_frente=(4, 3, 1), soplo=(4, 1, 1), golpe=(4, 1, 1), eclipse=(1, 1, 1))
+CELDAS = dict(pluma=(1, 1, 1), ignicion=(4, 2, 1), chispazo=(4, 1, 1), pinches=(4, 1, 1), anillo=(1, 1, 1), cristales=(2, 2, 0), tinta=(1, 3, 0), sangre=(3, 2, 1), nube=(1, 1, 1), vortice=(1, 1, 1), rayones=(1, 3, 1), garabato=(1, 1, 0), estrella=(1, 1, 1), punto=(1, 1, 1), estrella_negra=(1, 1, 0), humo=(3, 2, 1), grieta=(1, 1, 0), viento=(1, 1, 1), astilla=(1, 1, 0), cortes=(1, 1, 1), llama=(6, 4, 1), llama_frente=(4, 3, 1), soplo=(4, 1, 1), golpe=(4, 1, 1), eclipse=(1, 1, 1))
 def mat_estela(nombre, lineas=6., semilla=0., nucleo=.35):          # cinta que se dibuja sola: UV.x = cuadro en que pasó la mano; props t (cuadro actual), vida, op, pal
     m = bpy.data.materials.get(nombre)
     if m: return m
