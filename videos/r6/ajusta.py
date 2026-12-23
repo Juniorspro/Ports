@@ -241,3 +241,6 @@ def muneco(pos=(0, 0, 3), giro=(0, 0, 0), cab=(0, 0, 0), bd=(0, 0, 0), bi=(0, 0,
     q = np.zeros(NP); q[:3] = E(*giro); q[3:6] = pos
     for j, a in enumerate((cab, bd, bi, pd, pi)): q[6 + j * 6:9 + j * 6] = E(*a)
     return q
+def gira_cabeza(p, m, cu, cf):                                      # orienta la cabeza del muñeco m (vectores vistos desde la cámara) sin mover su centro
+    p = p.copy(); i = NC + m * NP; Rc = rot(p[:3]); u, v = Rc @ np.array(cu, float), Rc @ np.array(cf, float); u /= np.linalg.norm(u); v -= u * (u @ v); v /= np.linalg.norm(v); H = np.stack([np.cross(u, v), -v, u], 1); R = rot(p[i:i + 3]); h0 = R @ rot(p[i + 6:i + 9])
+    p[i + 9:i + 12] += R.T @ (h0 @ C1[1] - H @ C1[1]); p[i + 6:i + 9] = log(R.T @ H); return p

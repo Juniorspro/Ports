@@ -4,6 +4,7 @@ Archivo de texto, un bloque por cuadro:
   v t195,180,158,238 c217,167 bd190,192,193,267 pd… g80 cara70,-10,0 s:pd,pi,bd zbi-.5 e40
 t = centro de arriba y de abajo del torso; c = centro de la cabeza; bd bi pd pi = hombro/cadera y punta; g = hacia dónde mira el torso
 (0 = a cámara, 90 = a la derecha, −90 = a la izquierda, 180 = de espaldas); cara = lo mismo para la cabeza; s: = lo que apoya en el piso;
+kbd kbi kc = cuántos studs más cerca de la cámara que el torso están brazo o cabeza;
 p = centro del torso, u y f = hacia dónde apuntan su arriba y su frente vistos desde la cámara (derecha, arriba, hacia la cámara); cu cf = lo mismo para la cabeza.
 En R6 el brazo se usa como antebrazo (codo → mano): bd/bi marcan codo y mano, y puede separarse del hombro, atravesar el cuerpo o girar sobre su eje (rbd rbi = giro en grados).
 z.. = cuánto viene la punta hacia la cámara (−1…1); e = píxeles por stud si no hay nada apoyado."""
@@ -21,7 +22,7 @@ def lee(ruta):
         else: d = R[k][l[0]] = {}; l = l[1:]
         for w in l:
             if w.startswith('s:'): d['s'] = w[2:].split(','); continue
-            m = re.match(r'(hor|alto|campo|rol|sol|cara|giro|cam|zt|zbd|zbi|zpd|zpi|pul|wg|rbd|rbi|rpd|rpi|bd|bi|pd|pi|t|c|g|e|x|p|u|f|cu|cf)(-?[\d.,-]+)$', w); assert m, (k, w); v = [float(z) for z in m[2].split(',')]; d[m[1]] = v if len(v) > 1 else v[0]
+            m = re.match(r'(hor|alto|campo|rol|sol|cara|giro|cam|zt|zbd|zbi|zpd|zpi|pul|wg|rbd|rbi|rpd|rpi|kbd|kbi|kc|bd|bi|pd|pi|t|c|g|e|x|p|u|f|cu|cf)(-?[\d.,-]+)$', w); assert m, (k, w); v = [float(z) for z in m[2].split(',')]; d[m[1]] = v if len(v) > 1 else v[0]
     return R
 def cam_de(c):
     return cam_px(c['hor'], c.get('alto', 4), c.get('campo', 35), c.get('rol', 0))
@@ -59,6 +60,8 @@ def resuelve(d, cam, previa=None):
         bajo = C[:, 2] - (np.abs(B[:, 2, :]) * MED).sum(1); r += list(np.minimum(0, bajo) * 8); r += [bajo[i] * 5 for i in ap]
         for j in range(5): a = p[NC + 6 + j * 6:NC + 12 + j * 6]; r += list(a[:2] * .06) + [(a[2] - math.radians(gi[j])) * (.12 if j == 0 else .5)] + list(a[3:6] * (5 if j == 0 else .7 if j < 3 else 1.1))
         r.append((-(Rc.T @ (C[0] - cam[3:6]))[2] * e / f - 1) * 8)
+        for k, i in (('kc', 1), ('kbd', 2), ('kbi', 3)):              # cuántos studs más cerca de la cámara que el torso
+            if k in d: r.append(((Rc.T @ (C[i] - C[0]))[2] - d[k]) * 1.5)
         if previa is not None: r += list((p[NC + 3:NC + 6] - previa[3:6]) * .3)
         return np.array(r)
     z = least_squares(res, np.zeros(NP), max_nfev=60, x_scale='jac'); p = suma(p0, np.concatenate([np.zeros(NC), z.x * esc])); n = len(M) * 2; return p[NC:], float(np.abs(z.fun[:n]).max() / .12)
