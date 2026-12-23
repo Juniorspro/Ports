@@ -1,0 +1,19 @@
+"""Eclipse: pelea R6 original (coreografía propia). eclipse.py carpeta_texturas salida.blend [fuente.ttf] [--simple]"""
+import sys; from rig import *
+TEX, SAL = sys.argv[1:3]; SIMPLE = '--simple' in sys.argv; FIN = 295; esc = limpia(); esc.frame_start, esc.frame_end = 0, FIN; esc.render.resolution_x, esc.render.resolution_y = 1920, 1080; FR = range(FIN + 1)
+AQUI = os.path.dirname(os.path.abspath(__file__)); T = lee(open(AQUI + '/eclipse_poses.txt', encoding='utf8').read())
+A = Muneco('A', 'Prota', T, TEX, (.66, .62, .57), (.045, .045, .060), FIN); R = Muneco('R', 'Rival', T, TEX, (.115, .125, .165), (.33, .035, .045), FIN)
+GOLPES = {38: 1., 53: .7, 62: .9, 73: 1.1, 87: .6, 151: .8, 163: .9, 168: 1.2, 194: 1.8, 260: .35}      # cuadro: fuerza del sacudón
+def sacudon(fin):
+    S = {}
+    for f in range(fin + 1):
+        x = y = g = 0.
+        for k, a in GOLPES.items():
+            if 0 <= f - k < 16: e = a * math.exp(-(f - k) / 4.2) * (.09 if k < 169 else .13); s = (f - k); x += e * math.cos(s * 2.6 + k); y += e * math.sin(s * 3.1 + k * 2) * (1 if s else -1.4); g += e * .12 * math.sin(s * 2.2 + k)
+        if 113 <= f <= 135: z = (f - 113) / 22; x += .012 * z * math.sin(f * 2.4); y += .012 * z * math.cos(f * 2.9)
+        S[f] = (x, y, g)
+    return S
+cam, CAM = camara(T, FIN, sacudon); BUF = bufanda(A, FIN, viento=lambda f: (-1.5, .5, 0) if f < 104 else (-1.2, 1.0, .2) if f < 144 else (-1.8, .3, 0) if f < 212 else (1.3, .9, 0), cortes=(104, 144, 177, 212)); pi_ = piso(); su = sol((-.45, -.55, .70), 2.3); cie = cielo()
+MUN = mundo([A, R], FIN) if not SIMPLE else {}
+if not SIMPLE: import eclipse_fx; eclipse_fx.monta(globals())
+bpy.ops.wm.save_as_mainfile(filepath=SAL, compress=True); print('listo', len(bpy.data.objects))
