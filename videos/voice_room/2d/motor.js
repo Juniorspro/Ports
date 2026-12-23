@@ -20,17 +20,17 @@
   })();
   let act = null;
   window.seek = async t => {
-    const { im, fl } = await listo, f = Math.min(Math.round(t * FPS), FIN - 1), g = G.find(g => f >= g.f0 && f < g.f1), i = f - g.f0, x = i / FPS, p = x / B;
+    const { im, fl } = await listo, f = Math.min(Math.round(t * FPS), FIN - 1), g = G.find(g => f >= g.f0 && f < g.f1), i0 = f - g.f0, x0 = i0 / FPS, x = g.mapa ? g.mapa(x0) : x0, i = g.mapa ? Math.round(x * FPS) : i0, p = x / B;
     if (act !== g) { if (act) act.div.style.visibility = 'hidden'; act = g; g.div.style.visibility = 'visible'; }
     const e = g.sala ? g.sala(x, p, i) : null, d3 = g.tres ? (typeof g.tres === 'string' ? { dir: g.tres } : g.tres(x, p, i)) : null, hu = e && e.hueco != null ? e.hueco : 1;
     img.style.visibility = vin.style.visibility = d3 && !d3.sobre ? 'visible' : 'hidden'; cv.style.visibility = e ? 'visible' : 'hidden'; im.style.visibility = 'hidden';
     if (d3) {
       const src = u(`r3d/${d3.dir}/${n4(d3.n ?? i)}.${d3.sobre ? 'png' : 'jpg'}`);
       if (d3.sobre) { im.style.visibility = 'visible'; im.style.transform = d3.css || ''; await pone(im, src); }
-      else { await pone(img, src); const k = d3.quieto ? 0 : Math.exp(-x * 20), s = i % 2 ? 1 : -1, h = UTIL.lerp(500 / 540, 1, hu); img.style.transform = `translateY(${42 * (1 - hu)}px) scale(${(1.004 + .055 * k) * h * (d3.z || 1)}) translate(${s * 7 * k}px,${-s * 5 * k}px)`; img.style.filter = d3.filtro || 'contrast(1.05) saturate(1.04) brightness(1.05)'; }
+      else { await pone(img, src); const k = d3.quieto ? 0 : Math.exp(-x0 * 20), s = i % 2 ? 1 : -1, h = UTIL.lerp(500 / 540, 1, hu); img.style.transform = `translateY(${42 * (1 - hu)}px) scale(${(1.004 + .055 * k) * h * (d3.z || 1)}) translate(${s * 7 * k}px,${-s * 5 * k}px)`; img.style.filter = d3.filtro || 'contrast(1.05) saturate(1.04) brightness(1.05)'; }
     }
     if (e) { const s = await sala(e.juego); s.pinta(e); cx.clearRect(0, 0, 1080, 1920); cx.drawImage(s.lienzo, 0, 0); cv.style.transform = e.css || ''; cv.style.filter = e.filtro || ''; cv.style.opacity = e.op ?? 1; }
     if (g.pl) g.pl.dibuja(g.tiempo ? g.tiempo(x) : x); if (g.dibuja) await g.dibuja(x, p, i);
-    fl.style.opacity = g.flash && i < g.flash.length ? g.flash[i] : 0;
+    fl.style.opacity = g.flash && i0 < g.flash.length ? g.flash[i0] : 0;
   };
 })();
