@@ -1,4 +1,5 @@
 """Sonido común de los videos de Voice Room: cortes, voces, efectos sintetizados y mezcla con la música que se agacha."""
+import os
 import sys, subprocess, numpy as np, soundfile as sf
 from pathlib import Path
 from scipy.signal import butter, sosfilt, resample_poly
@@ -75,3 +76,7 @@ class Mezcla:
         for i in range(s.N): v = s.llave[i] + (v - s.llave[i]) * (a if s.llave[i] > v else r); env[i] = v
         g = 10 ** (-(baja * env) / 20); m = s.musica * vm * g[:, None] + s.fx * vf + s.voz * vv; m = np.tanh(m * 1.05) / 1.05; sf.write(sal, m[:int(s.dur * SR)], SR)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', sal, '-af', f'loudnorm=I={lufs}:TP=-1.2:LRA=9', '-ar', '48000', sal + '.tmp.wav'], check=True); Path(sal + '.tmp.wav').replace(sal); print('dur', round(s.dur, 3))
+        d = os.environ.get('PISTAS')                              # PISTAS=carpeta/prefijo: además guarda voces, música y efectos por separado, ya sincronizados
+        if d:
+            L = int(s.dur * SR); k = np.sqrt((sf.read(sal)[0] ** 2).mean()) / np.sqrt((m[:L] ** 2).mean())
+            for n, z in (('voices', s.voz * vv), ('music', s.musica * vm * g[:, None]), ('sfx', s.fx * vf)): sf.write(f'{d}_{n}.wav', np.clip(z[:L] * k, -1, 1), SR)

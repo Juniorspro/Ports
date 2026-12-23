@@ -17,7 +17,7 @@
   window.sala = {
     async elenco(L) {
       await Promise.all(L.map(async ([n, src], i) => { const im = new Image(); im.src = src; await im.decode(); Object.assign(slots[i], { n, img: im }); }));
-      await document.fonts.ready; await Promise.all(Object.values(art).map(i => i.decode().catch(() => 0)));
+      await Promise.all([400, 500, 600, 700, 800, 900].map(w => document.fonts.load(w + ' 20px Poppins'))); await document.fonts.ready; await Promise.all(Object.values(art).map(i => i.decode().catch(() => 0)));
     },
     lienzo: cv,
     // e: {t, n, yo, voz, linea, lobby:[listos], fin:{orden,puntos,sube}, regalo, …estado del juego}
