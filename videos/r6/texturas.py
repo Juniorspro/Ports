@@ -99,10 +99,10 @@ def tinta(d, w=1024, h=512):                                        # cono de ti
     T, A = [], []; Y, X = np.mgrid[0:h, 0:w] / np.array([h, w])[:, None, None]
     for k in range(3):
         G = np.random.default_rng(80 + k); ab = [.14, .42, .36][k]; bo = np.zeros((h, w), np.uint8); P = [(0, .5)]; n = trazo(w, h, G, [30, 60, 30][k], .5, [.05, .15, .11][k], (.6, 1.05), (.012, .05), 1.7)
-        ma = (np.abs(Y - .5) < .02 + ab * X ** .85 * (.75 + .5 * ruido(h, w, 7, 400 + k, 3))) * (1 - sm(.55, .98, X + .28 * (ruido(h, 64, 40, 410 + k, 3)[:, :1] - .5))) if k else n * 0; al = np.maximum(n, ma); C = np.zeros((h, w, 3)) + (.012, .014, .025)
+        ma = (np.abs(Y - .5) < .003 + ab * X ** .85 * (.75 + .5 * ruido(h, w, 7, 400 + k, 3))) * (1 - sm(.40, .90, X + .28 * (ruido(h, 64, 40, 410 + k, 3)[:, :1] - .5))) if k else n * 0; al = np.maximum(n, ma); C = np.zeros((h, w, 3)) + (.012, .014, .025)
         ce = np.zeros((h, w), np.uint8)
         for _ in range([10, 34, 16][k]): x = w * G.uniform(.42, .8); l = w * G.uniform(.15, .45); v = G.normal(0, .5); y = h * (.5 + v * ab * .8 * x / w); dy = v * ab * h * .8 * l / w; g = h * G.uniform(.006, .03); cv2.fillPoly(ce, [np.array([(x, y), (x + l * .5, y + dy * .5 - g), (x + l, y + dy), (x + l * .5, y + dy * .5 + g)], np.int32)], 255, cv2.LINE_AA)
-        ce = ce / 255. * sm(.30, .62, X); C = C * (1 - ce[..., None]) + np.array((.06, .66, 1.)) * ce[..., None]; T.append(C); A.append(np.maximum(al, ce) * sm(0, .02, X) * (1 - sm(.97, 1, X)))
+        ce = ce / 255. * sm(.22, .55, X); C = C * (1 - ce[..., None]) + np.array((.06, .66, 1.)) * ce[..., None]; T.append(C); A.append(np.maximum(al, ce) * sm(0, .02, X) * (1 - sm(.97, 1, X)))
     color(d + '/tinta.png', np.vstack(T), np.vstack(A))
 def sangre(d, n=512):                                               # salpicadura con dedos que salen del centro, y nube
     r, th = polar(n); pl = ruido(256, 512, 3, 90, 3); g = ruido(n, n, 5, 91, 3); T, A = [], []
@@ -113,13 +113,12 @@ def vortice(d, n=640):                                              # estrella d
     r, th = polar(n); a = th + 2.4 * r; p = ((a * 9 / (2 * math.pi)) % 1); R = .30 * (1 + .42 * (1 - p) ** 1.5); c = 1 - sm(-.01, .01, r - R); z = np.zeros((n, n)); G = np.random.default_rng(3)
     for _ in range(240): q = .80 + G.normal(0, .045); t0 = G.uniform(0, 360); l = G.uniform(20, 120); cv2.ellipse(z, (n // 2, n // 2), (int(q * n / 2), int(q * n / 2)), 0, t0, t0 + l, float(G.uniform(.3, 1)), int(G.integers(1, 4)), cv2.LINE_AA)
     an = np.exp(-((r - .80) / .045) ** 2) * .55; al = np.clip(c + z * .8 + an, 0, 1); png(d + '/vortice.png', np.clip(.76 * c + .58 * z + .50 * an, 0, 1), al * (1 - sm(.97, 1, r)))
-def rayones(d, w=1024, h=448):                                      # trazos blancos que salen de un punto (420–423)
-    A = []
+def rayones(d, w=1024, h=448):                                      # barrido blanco en abanico desde la izquierda, corrido como pincel seco: el centro queda negro (420–423)
+    A = []; Y, X = np.mgrid[0:h, 0:w].astype(np.float32); X /= w; Y /= h
     for k in range(3):
-        G = np.random.default_rng(110 + k); M = np.zeros((h, w), np.float32)
-        for _ in range(130):
-            x0, y0 = w * G.uniform(-.1, .5), h * (.5 + G.normal(0, .10)); s = G.normal(0, .55); l = w * G.uniform(.4, 1.1); y1 = y0 + s * h * .9; xs = np.linspace(0, 1, 24); P = [(x0 + l * z, y0 + (y1 - y0) * z ** .6) for z in xs]; g = G.uniform(1, 9); L = np.zeros((h, w), np.uint8); Q = [(x, y - g * math.sin(math.pi * z)) for (x, y), z in zip(P, xs)] + [(x, y + g * math.sin(math.pi * z)) for (x, y), z in zip(P[::-1], xs[::-1])]; cv2.fillPoly(L, [np.array(Q, np.int32)], 255, cv2.LINE_AA); M = np.maximum(M, L / 255 * G.uniform(.2, .95))
-        A.append(M)
+        G = np.random.default_rng(110 + k); an = np.arctan2(Y - .5, X + .42); u = (an / 1.75 + .5) * 2047; lar = np.hypot(Y - .5, X + .42)
+        def hebras(n, p, blan): r = np.kron(G.random((n, 10)), np.ones((max(1, 2048 // n), 1))).astype(np.float32); r = cv2.GaussianBlur(cv2.resize(r, (512, 2048), interpolation=cv2.INTER_CUBIC), (0, 0), blan, sigmaY=blan); return cv2.remap(r, np.clip(lar / 1.6, 0, 1) * 511, u, cv2.INTER_LINEAR) ** p
+        m = sm(.50, .92, hebras(64, 1., 5.)) * (.45 + .55 * hebras(512, 1., 1.2)); fi = sm(.80, .97, hebras(256, 1., 1.5)) * .9; bo = sm(.05, .34, np.abs(an)); a = np.clip(m * .75 + fi, 0, 1) * (.10 + .90 * bo) * sm(0, .10, X) * (1 - sm(.93, 1, X)) * sm(0, .05, Y) * (1 - sm(.95, 1, Y)); A.append(a)
     a = np.vstack(A); png(d + '/rayones.png', np.ones_like(a), a)
 def garabato(d, w=1024, h=448):                                     # cuadro de impacto: negro con garabatos blancos (36)
     G = np.random.default_rng(5); M = np.zeros((h, w), np.uint8); Y, X = np.mgrid[0:h, 0:w]

@@ -1,0 +1,104 @@
+0 viento .10 0 18
+0 tela .8 -.1
+2 aire .8 0 .3
+9 aire .9 .1 .16
+12 golpe 1.2 0
+12 retumbe .7 0 1.3
+12 fuego .5 0 .5 1.4
+20 aire .5 .3 .25
+26 paso .7 -.4
+31 aire .9 .2 .18
+36 silencio .85 0 .066
+38 golpe 1.35 -.1 0 .8
+38 retumbe .5 0 .9
+55 tela .8 -.2 .4 .7
+78 golpe 1.1 -.2 0 1.1
+78 aire .9 -.3 .4 .8
+84 paso .9 .4
+88 golpe .7 -.5 0 .7
+88 paso .9 -.5
+97 tela .5 0
+106 tela .5 .1 .3
+134 subida .35 0 .25 1.5
+135 fuego 1.2 0 .8 1.1
+135 retumbe .7 0 1.2
+138 brillo .5 0 .8
+144 fuego .28 .3 3.4 .9
+152 aire .6 .4 .3
+159 aire .9 .4 .45 .6
+160 retumbe .35 .3 .8
+173 brillo .6 -.4 .7 .8
+184 paso .6 .4
+186 paso .6 -.4
+189 aire .7 0 .2
+195 golpe .7 0 0 1.2
+199 aire .7 .1 .16
+200 aire .6 0 .14 1.2
+204 golpe 1.3 -.2 0 .9
+204 zumbido .25 -.2 .2 2
+209 aire .5 .2 .2
+212 aire .7 0 .18
+214 golpe .5 0 0 1.3
+219 aire .7 0 .12
+221 golpe 1.0 0 0 1.05
+225 aire .5 -.1 .16
+227 golpe .55 .1 0 1.3
+233 brillo .35 -.2 .4 .5
+235 aire 1. .4 .3 1.5
+240 tajo .8 .2 .2
+245 golpe 1.35 -.2 0 .85
+245 zumbido .3 0 .25 1.8
+253 golpe .9 0 0 .75
+255 golpe 1.1 0 0 .7
+255 brillo .2 0 .4 1.3
+261 golpe 1.4 -.1 0 .7
+261 zumbido .35 0 .3 1.4
+261 retumbe .5 0 .8
+271 fuego .3 0 2. 1.
+276 golpe .8 -.1 0 1.2
+280 aire .5 0 .12
+283 golpe .75 0 0 1.1
+287 aire .5 0 .12
+290 golpe .9 .1 0 1.15
+294 aire .5 0 .12
+297 golpe .8 0 0 1.05
+300 tajo .5 0 .16 1.3
+302 golpe .9 0 0 1.2
+306 aire .5 0 .12
+308 golpe .85 -.1 0 1.1
+312 aire .5 0 .12
+314 golpe .7 0 0 1.2
+318 golpe .9 0 0 1.
+324 tajo .7 0 .2 1.4
+327 subida .4 0 .14 2
+331 golpe 1.4 0 0 .75
+331 tajo .9 .2 .35 .8
+331 retumbe .7 0 1.2
+333 brillo .3 0 .8 1.2
+345 tela .5 -.3
+352 aire .4 -.3 .3
+358 subida .6 0 .12 2
+361 trueno .85 -.1 1.4 1.1
+362 tajo 1. .3 .4 .7
+371 aire .9 -.5 .4 .8
+378 silencio .9 0 .05
+378 golpe 1.2 0 0 .5
+380 brillo .4 0 .4 .4
+381 zumbido .3 0 .7 .7
+381 tajo .7 -.4 .4 .6
+384 fuego .6 0 1.2 .7
+384 subida .45 0 .4 .8
+396 retumbe .5 -.2 .8 .8
+401 zumbido .5 0 .25 2.4
+402 tajo .8 0 .3 1.8
+402 subida .8 0 .58 1.
+416 silencio 1 0 .06
+418 golpe .8 0 0 .6
+420 trueno 1.5 0 3.4 .9
+422 tajo .9 .3 .5 .7
+423 zumbido .35 .2 .5 1.
+428 brillo .3 -.4 1.2 .6
+430 brillo .22 .4 1.2 .7
+440 fuego .2 .1 2.6 .8
+492 aire .4 .2 .6 .5
+495 viento .22 0 1.5 .8
