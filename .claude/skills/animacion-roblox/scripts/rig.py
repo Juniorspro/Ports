@@ -5,7 +5,7 @@ canales del muñeco (lo que no se nombra no se clava: así cada parte llega a su
   t x y z giro inclina ladea   torso (manda: todo cuelga de él); giro 0 mira a −Y, 90 a +X y crece hacia su izquierda; inclina + = hacia adelante; ladea + = hacia su izquierda
   h giro inclina ladea         cabeza, relativa al torso
   d / i  p a r [s f u]         antebrazo derecho / izquierdo en FK, relativo al torso: p balanceo (0 cuelga, 90 adelante, 180 arriba, −60 atrás), a abre (+ afuera, − cruza el cuerpo), r giro sobre su eje, s f u cuánto se despega del hombro (afuera, adelante, arriba)
-  D / I  s f z [giro]          pierna con el pie clavado en el piso (lado, frente, altura)
+  D / I  s f z [giro]          pierna con el pie clavado en el piso (lado, frente, altura); con @ (D@ x y z [giro]) el pie va en coordenadas del mundo y no patina aunque el torso se mueva
 sufijos: ! = contacto: esa pose se cumple exacta y sin demora; ^ = pierna suelta en FK (p a [r s f u], como los brazos); > = apuntado: rumbo (0 = −Y, 90 = +X) y elevación en el mundo en vez de p a; @ = antebrazo suelto en el mundo (mano xyz, codo xyz, giro); + = suma a la clave anterior
 demoras: torso 0, antebrazo derecho 1, izquierdo 2, cabeza 2 cuadros, más lo que arrastra cada resorte
 cámara:  p x y z | q x y z (a dónde mira) | f ángulo | r giro"""
@@ -102,7 +102,7 @@ class Muneco:
                 _, m, v, _ = L[k]
                 if fk[k]: return s.cuelga(i, com(v), f)
                 if brazo: return s.barra(Vector(v[:3]), Vector(v[3:6]), f)
-                fa = K_f[k]; r_, a_ = s.ejes(fa); p = s.pos[fa] + r_ * ((1 if c == 'D' else -1) * v[0]) + a_ * v[1]; p.z = v[2]; return s.apoya(c, f, p, math.radians(v[3]) if len(v) > 3 else 0.)
+                fa = K_f[k]; r_, a_ = s.ejes(fa); p = s.pos[fa] + r_ * ((1 if c == 'D' else -1) * v[0]) + a_ * v[1]; p.z = v[2]; p = Vector(v[:3]) if '@' in m else p; return s.apoya(c, f, p, math.radians(v[3]) if len(v) > 3 else 0.)
             K_f = [x[0] for x in L]; Kr = [(f, (lambda x, z=(v[2] if k and len(v) > 2 else v[6] if brazo and not k and len(v) > 6 else 0.): np.array([z])), cu) for (f, m, v, cu), k in zip(L, fk)]
             BAS, PLA = [], []
             for f in range(fin + 1):

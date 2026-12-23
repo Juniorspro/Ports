@@ -9,6 +9,18 @@ Ver ficha 221533 y `ejercicios/01-respirar.txt`.
 
 Para que no canse: cada 3 o 4 ciclos, un gesto (mirar al costado, acomodar el hombro). En el juego se hace con una segunda animación que se dispara al azar.
 
+### Diez esperas de estilos de pelea (hechas con `scripts/poses_estilos.py`)
+
+`python3 scripts/poses_estilos.py carpeta [estilo …]` escribe los guiones; `python3 scripts/mide_espera.py [estilo …]` los revisa con números sin rendir nada (5 segundos para las diez).
+
+1. **Bien parado no es quieto.** Relajado: torso en 2,8 a 3,0. Agazapado sólo si el personaje lo pide (bestia, lucha).
+2. **Si el torso baja, los pies se abren.** La pierna mide 2 y no se dobla: con la cadera a 1,5 del piso, el pie va a 1,2 de distancia. Si no, la pierna se mete en el torso. La función `abre` lo hace sola para todo el tramo en que el pie está apoyado.
+3. **Un brazo que apunta derecho a la cámara se lee como un cubo.** De frente o de espaldas (lo normal en un juego), alejarse de p 70 a 110 o abrirlo más de 25°.
+4. **Un gesto por ciclo**, con su anticipación: el callejero llama con la mano, el boxeador amaga un jab, el karateca cruza y se clava, la grulla se cae y se salva.
+5. **Ciclos de distinto largo** (56 a 144 cuadros): si varios personajes esperan juntos, no se mueven a coro.
+6. **Para que el bucle cierre con resortes**, escribir tres ciclos y usar el segundo, sin soltura al azar.
+7. **El pie que cruza rodea por afuera** (ginga): si pasa por debajo de la cadera, se mete en el torso.
+
 ## Girar para mirar
 
 Dos versiones en `ejercicios/02-giro-lento-y-seco.txt`.

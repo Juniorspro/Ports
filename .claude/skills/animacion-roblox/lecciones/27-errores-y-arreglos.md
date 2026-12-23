@@ -18,6 +18,7 @@
 | El rival sube derecho como un cohete | recorre más en alto que en largo en los 2 primeros cuadros y ya no está doblado | la clave de +2 cuadros sigue doblada (`inclina` 34) y avanza más en x que en z |
 | No se ve dónde pegó | la guardia del rival, del lado de la cámara, tapa el contacto | en el susto, que ese brazo quede abajo; cubrirse con el otro |
 | Esquive que es una pelota de brazos | los dos cuerpos a la misma altura y el brazo cercano cruzado | separar en altura (1,2 contra 2,9), el brazo cercano colgando y sostener el puño pasado 3 cuadros |
+| Las piernas se meten en el torso en las posturas bajas | la pierna mide 2 y la cadera quedó a menos de 2 del pie | subir el torso o abrir los pies; medirlo con `scripts/mide_espera.py` |
 
 ## De efectos
 
