@@ -63,9 +63,9 @@ v74, v85, v84 = lee('ref/v74.mp4'), lee('ref/v85.mp4'), lee('aud/v84.wav')
 v74 = filtra(v74, 'highpass', 110)
 nar = S / 'rz/assets/voz.wav'
 if nar.exists(): pon(voz, corta(lee(nar), 0, 3.1, .004, .05), .06, -3, True)
-pon(voz, corta(v74, 12.42, 14.80), P(15) + .02, -3, True)
-pon(voz, corta(v74, 16.92, 19.20), P(24) + .02, -3, True)
-pon(voz, corta(v74, 22.06, 23.18), P(31), -1.5, True)
+pon(voz, corta(v74, 10.10, 11.145), P(15), -3, True); pon(voz, corta(v74, 13.25, 14.64), P(18), -3, True)
+pon(voz, corta(v74, 16.85, 19.25), P(24), -3, True)
+pon(voz, corta(v74, 22.05, 23.13), P(31), -1.5, True)
 hs = corta(v85, .30, 1.92, .003, .04); pon(voz, hs, P(34), -1.5, True); pon(voz, corta(v85, 1.26, 1.92, .003, .04), P(43), -1.5, True)
 
 # ---------- memes ----------
