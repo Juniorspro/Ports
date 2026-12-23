@@ -46,6 +46,15 @@ def campana(f=330, d=1.6): t = t_(d); return est(sum(np.sin(2 * np.pi * f * k * 
 def error(d=.5): t = t_(d); return est(np.tanh(3 * np.sin(2 * np.pi * 155 * t) * (np.sin(2 * np.pi * 4 * t) > -.2)) * np.exp(-t * 3))
 def acierto(): t = t_(.5); return est(sum(np.sin(2 * np.pi * f * t) * (t > i * .09) * np.exp(-np.maximum(t - i * .09, 0) * 9) for i, f in enumerate((880, 1318))))
 
+def rapido(arch, a, b, v):                            # misma voz, más ligera: estira el tiempo sin cambiar el tono
+    s = f'aud/v/e_{Path(arch).stem}_{int(a * 1000)}_{int(b * 1000)}_{int(v * 100)}.wav'
+    if not (S / s).exists(): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(S / arch), '-af', f'atrim={a}:{b},asetpts=PTS-STARTPTS,atempo={v}', '-ar', '48000', str(S / s)], check=True)
+    return s, 0, (b - a) / v
+V84 = dict(fahh=(2.66, 4.0), latigo=(4.84, 5.6), triste=(7.25, 9.05), golpazo=(12.29, 12.75), bonk=(13.39, 13.75), nani=(15.02, 16.38), auh=(20.68, 22.45), yeet=(31.18, 31.75))
+def meme(n, a=0., b=None, sal=.12):                   # sonido de meme conocido, recortado: nombre de memes/ o del compilado v84
+    if n in V84: p, q = V84[n]; return corta(lee('aud/v84.wav'), p + a, p + b if b else q, .003, sal)
+    y = lee(f'memes/{n}.wav'); i = np.argmax(np.abs(y).max(1) > .04 * np.abs(y).max()) / SR; a += i; return corta(y, a, min(a + b, len(y) / SR) if b else len(y) / SR, .003, sal)
+
 class Mezcla:
     def __init__(s, dur): s.dur, s.N = dur, int((dur + .05) * SR); s.musica, s.fx, s.voz, s.llave = np.zeros((s.N, 2)), np.zeros((s.N, 2)), np.zeros((s.N, 2)), np.zeros(s.N)
     def pon(s, bus, z, t, db=None, agacha=False):
