@@ -42,6 +42,7 @@ No leas todo: abrí la lección que corresponde.
 | Llevarlo a Studio | `lecciones/24` |
 | Algo salió mal | `lecciones/27` |
 | Palabra desconocida | `lecciones/28` |
+| Pasar golpes, semiultis y ultis a un juego | `lecciones/30` |
 
 Bases: `01` (el cuerpo R6 y las coordenadas), `02` (los 12 principios en R6), `03` (tiempo y espaciado). Caso completo: `25`. **Antes de decidir algo de gusto, leer `26`**: es lo que ya corrigió el dueño.
 
