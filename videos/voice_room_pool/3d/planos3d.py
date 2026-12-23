@@ -9,7 +9,7 @@ import bar, persona, actuacion as A
 V = lambda *a: Vector(a); Z = V(0, 0, 1); B = 60 / 172.265625; FPS = 30
 PULSOS = dict(S3=(9, 11), S4=(11, 13), S5=(13, 15), S6=(15, 22), S7=(22, 24), S8=(24, 31), S9=(31, 34), S10=(34, 39), S11=(39, 43), S12=(43, 45), S18=(75, 83))
 CUAD = {k: (round(a * B * FPS), round(b * B * FPS)) for k, (a, b) in PULSOS.items()}
-ap = argparse.ArgumentParser(); ap.add_argument('S'); ap.add_argument('plano'); ap.add_argument('--hoja', type=int, default=0); ap.add_argument('--ini', type=int, default=0); ap.add_argument('--fin', type=int, default=9999); ap.add_argument('--hilos', type=int, default=4); ap.add_argument('--esc', type=float, default=1.); ap.add_argument('--sal', default='r3d')
+ap = argparse.ArgumentParser(); ap.add_argument('S'); ap.add_argument('plano'); ap.add_argument('--hoja', type=int, default=0); ap.add_argument('--ini', type=int, default=0); ap.add_argument('--fin', type=int, default=9999); ap.add_argument('--hilos', type=int, default=4); ap.add_argument('--esc', type=float, default=1.); ap.add_argument('--sal', default='r3d'); ap.add_argument('--borde', default='')      # borde x0,x1,y0,y1 (0 a 1): sólo esa zona, para retoques
 
 ss = A.ease
 def tramo(t, a, b): return ss((t - a) / (b - a))
@@ -34,7 +34,7 @@ class Esc:
     def pared_sur(e):
         r = bpy.data.objects['bar']; m = bpy.data.objects['pared_izq'].data.materials[0]; bar._pared('pared_sur', (2.8, -3.6), (-2.8, -3.6), 3.1, m, r); f = bpy.data.fonts.load(e.S + '/fuentes/Poppins-800.ttf', check_existing=True)
         n = bar.mat('neon_naranja', '#F97316'); az = bar.mat('neon_cian2', '#35D6FF', .4, 0, '#35D6FF', 1.6)
-        bar._texto('100%', .34, (-.95, -3.52, 2.12), n, f, r, rz=math.pi); bar._texto('LEGIT', .30, (-.95, -3.52, 1.84), az, f, r, rz=math.pi)
+        bar._texto('100%', .34, (-.95, -3.52, 2.12), n, f, r, rz=math.pi); lg = bar._texto('LEGIT', .31, (-.95, -3.52, 1.83), az, f, r, rz=math.pi, grosor=.001); lg.data.offset = -.0075; lg.data.space_character = 1.12
         for x in (.9, 1.5): bar._tubo([(x + .22 * math.cos(q / 24 * math.tau), -3.53, 1.75 + .22 * math.sin(q / 24 * math.tau)) for q in range(24)], .012, n if x < 1 else az, r, True)
         l = bar._luz('sur', (-.6, -2.6, 2.7), (-.9, -3.6, 1.2), '#C86BFF', 18, 1.2); e.sola(bar._luz('cara', (.45, .1, 1.75), (-.75, -1.65, 1.2), '#FFF3E8', 42, .5))
     def cam(e, de, a, lente=35, rueda=0., foco=None, f=2.8):
@@ -204,6 +204,7 @@ def main():
     r.engine = 'CYCLES'; y.device = 'CPU'; y.samples = 6; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_quality = 'FAST'; y.denoising_prefilter = 'FAST'; y.max_bounces = 2; y.use_fast_gi = True; y.fast_gi_method = 'REPLACE'; y.ao_bounces_render = 1; y.caustics_reflective = y.caustics_refractive = False; s.world.light_settings.distance = 1.
     r.threads_mode = 'FIXED'; r.threads = a.hilos; r.use_persistent_data = True; r.resolution_x, r.resolution_y = round(540 * a.esc), round(960 * a.esc); r.use_motion_blur = not a.hoja and a.plano in ('S3', 'S7', 'S10', 'S12'); r.motion_blur_shutter = .45; r.image_settings.file_format = 'PNG' if a.plano == 'S18' else 'JPEG'; r.image_settings.quality = 95
     if a.plano == 'S18': r.image_settings.color_mode = 'RGBA'
+    if a.borde: r.use_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = map(float, a.borde.split(','))
     if not getattr(e, 'sin_claves', 0): e.hornea(f, n)
     if persona.FALTA[0] > .004: print('OJO: un brazo o una pierna no llega por', round(persona.FALTA[0], 3))
     d = f'{a.S}/{"hojas" if a.hoja else a.sal}/{a.plano}'; os.makedirs(d, exist_ok=True); L = [round((i + .5) * n / a.hoja) for i in range(a.hoja)] if a.hoja else range(max(0, a.ini), min(n, a.fin)); t0 = time.time(); q = 0
