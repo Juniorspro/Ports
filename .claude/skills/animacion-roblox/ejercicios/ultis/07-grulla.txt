@@ -1,4 +1,4 @@
-# ULTI 7 — GRULLA «Mil plumas»: no se apura nunca. En un pie, desvía tres golpes con las alas en una sola toma sin cortes, abre alas de luz y con una patada en el aire abre una flor gigante en el lago
+# ULTI 7 — GRULLA «Mil plumas»: no se apura nunca. En un pie, desvía tres golpes en una sola toma sin cortes, abre las alas y con una patada en el aire abre una flor gigante en el lago, de donde sale volando una grulla enorme
 # lugar: lago con bruma al amanecer, cerezos y un sol enorme · lente: 20 desde lejos y se acerca sin cortar (plano secuencia) → el reflejo dado vuelta → pegada al pie → flor gigante desde el aire · cámara: lenta, panorámica, baila con él
 # contactos: 26 desvío · 36 desvío · 46 salta la patada · 54 pico con los dos brazos · 100 patada 1 · 105 patada de la grulla
 # congela 54:2,100:1,105:3
@@ -30,14 +30,14 @@
 63 C c  | p .8 -10.4 1.5 | q 2.6 0 3.0 | f 46 | r -2
 64 C s  | p -1.0 -23 .9 | q .6 0 -4.7 | f 23 | r 180
 74 C i  | p -.6 -22.6 .9 | q .6 0 -4.6 | f 21 | r 180
-84 C s  | p .4 -20 1.0 | q .6 0 3.6 | f 32 | r 360
-96 C c  | p .8 -18.4 1.1 | q .9 0 4.4 | f 38 | r 360
+84 C s  | p .4 -21 1.0 | q .8 0 4.6 | f 37 | r 360
+96 C c  | p .8 -18.4 1.1 | q .9 0 4.8 | f 42 | r 360
 104 C o | p 3.4 -9.0 1.6 | q 2.9 0 5.0 | f 66 | r -10
 106 C c | p 3.2 -8.8 1.6 | q 3.0 0 5.0 | f 70 | r -12
 107 C o | p -3.4 -7.6 2.6 | q 9 0 5.4 | f 78 | r 8
 111 C c | p -7.0 -9.4 2.4 | q 9 0 6.4 | f 92 | r 4
-112 C o | p -86 -128 58 | q 4 0 14 | f 50 | r 5
-151 C c | p -46 -160 92 | q 4 0 8 | f 52 | r 0
+112 C o | p -86 -132 52 | q 4 0 24 | f 50 | r 5
+151 C c | p -50 -166 74 | q 0 0 46 | f 56 | r 0
 165 C s | p 7.4 -9.4 1.5 | q 1.0 0 3.5 | f 44 | r 0
 208 C s | p 9.6 -16.0 2.0 | q .4 0 3.7 | f 27 | r 0
 # ---------- A ----------
@@ -54,8 +54,8 @@
 60 A s  | t .8 0 2.86 86 14 2 | h 4 -4 0 | d 92 4 -20 .05 1.0 0 | i 88 6 20 .05 1.0 0
 64 A s  | t .4 0 2.94 62 2 3 | h 28 4 0 | d 40 40 20 .3 .1 0 | i 36 44 -20 .3 .1 0 | D^ 60 10 14 .1 .4 .3 | I .46 .1 0
 74 A s  | t .3 0 3.04 52 -2 4 | h 38 6 0 | d 70 72 30 .42 .1 .1 | i 64 74 -30 .42 .1 .1 | D^ 96 8 18 .12 .56 .56 | I .46 .02 0
-86 A s  | t .3 0 3.14 48 -8 6 | h 42 8 0 | d 128 62 60 .42 .08 .35 | i 124 64 -60 .42 .08 .35 | D^ 104 6 20 .12 .56 .66
-95 A i  | t .3 0 2.84 54 6 4 | h 36 0 0 | d 60 60 30 .4 .1 0 | i 56 62 -30 .4 .1 0 | D^ 90 6 20 .12 .5 .5
+86 A s  | t .3 0 3.14 20 -8 6 | h 66 8 0 | d 128 62 60 .42 .08 .35 | i 124 64 -60 .42 .08 .35 | D^ 104 6 20 .12 .56 .66
+95 A i  | t .3 0 2.84 34 6 4 | h 52 0 0 | d 60 60 30 .4 .1 0 | i 56 62 -30 .4 .1 0 | D^ 90 6 20 .12 .5 .5
 98 A i  | t .6 0 3.7 70 -8 2 | h 20 0 0 | d 150 60 60 .4 0 .4 | i 146 60 -60 .4 0 .4 | D^ 40 6 | I^ 10 4
 100 A O | t! 1.0 0 4.5 78 -22 6 | h 12 14 0 | d 40 66 40 .4 0 .1 | i 36 68 -40 .4 0 .1 | I^!> 90 6 0 .1 .4 .4 | D^ -20 6
 102 A i | t 1.2 0 5.0 82 -16 0 | d 160 54 60 .4 0 .5 | i 156 56 -60 .4 0 .5 | I^ 20 4 | D^ 40 6
@@ -101,14 +101,19 @@
 @ fx estela R4 43 49 .6 4
 @ fx polvo 43 .1,0,0 .9
 @ fx onda 43 .1,0,.1 6
-@ fx alas A 42:0 45:.6 49:.9 54:.4 60:0 6 3.2
+@ fx alas A 41:0 45:1.05 49:.9 54:.35 60:0 6 4.4
+@ fx plumas 46 .1,0,4.6 16 6 .45
+@ fx plumas 54 3.1,-.4,3.0 22 6 .5
 @ fx estela A2 50 57 .9 6
 @ fx estela A3 50 57 .9 6
 @ fx golpe 54 3.1,-.5,3.0 3.8 6
 @ fx aros 54 3.6,0,3.0 1 0 0 3.5 4 6
 @ fx onda 54 2.0,0,.1 6
 # se abren las alas de luz
-@ fx alas A 68:0 74:.35 86:1 95:.7 98:1.1 104:.4 6 8
+@ fx alas A 68:0 73:.25 78:.35 84:1.08 88:1 95:.6 98:1.08 105:.55 111:1 6 8.5
+@ fx plumas 84 .3,.6,4.6 26 6 .6
+@ fx plumas 100 2.4,-.4,4.4 16 6 .5
+@ fx plumas 107 3.4,-.6,5.4 40 6 .9
 @ fx poder A 74:0 84:.4 97:.7 105:1.0 109:0 6 7
 @ fx espiral A0 72 94 8 6 12
 @ fx brasas 66 108 0,0,0 9 60 6
@@ -126,14 +131,16 @@
 @ fx luz 107 2,-3,6 500 255 190 220 12
 @ fx estela R0 107 124 1.6 6
 # la flor
-@ fx alas A 111:0 117:.7 132:1 146:1 151:.5 152:0 6 62
+@ fx grulla 6 58 113:1,0,4 121:2,0,28 134:-6,0,52 151:-32,0,74
+@ fx plumas 120 2,0,30 60 6 7
 @ fx esfera 110 1.8,0,0 80 6 24
 @ fx pilar 110 1.8,0,0 2.4 130 6 34
 @ fx brasas 112 152 0,0,0 60 120 6
 @ fx viento 154 166 A0 0 0 -1 8 4
 @ fx polvo 161 1.1,0,0 1.4
 @ fx onda 161 1.1,0,.1 6
-@ fx alas A 158:0 162:.8 172:.5 184:0 6 4
+@ fx alas A 152:1 161:1.08 172:.8 186:.2 190:0 6 6
+@ fx plumas 161 1.1,.4,4 26 6 .5
 @ fx brasas 160 208 1,0,0 10 50 6
 # ---------- pase final ----------
 @ brillo .5

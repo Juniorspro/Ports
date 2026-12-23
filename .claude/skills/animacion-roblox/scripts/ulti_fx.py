@@ -11,7 +11,9 @@
   @ fx viento 40 60 A0 -1 0 0 14 4             rayas de velocidad: desde, hasta, a quién siguen, dirección, cuántas, paleta
   @ fx tornado 40 70 A0 3 7 0 8                remolino: desde, hasta, centro, radio, alto, paleta, cuántas vueltas
   @ fx garra 60 A0 40 6 6 3                    zarpazo: cuadro, lugar, ángulo en pantalla, largo, paleta, cuántas uñas
-  @ fx alas A 60:0 66:1 90:1 94:0 0 5          alas de energía: cuadro:apertura…, paleta, largo
+  @ fx alas A 60:0 66:1 90:1 94:0 6 5          alas dibujadas pluma por pluma (alas.py): cuadro:apertura…, paleta, largo de cada ala
+  @ fx grulla 6 60 112:0,0,2 151:-30,0,80      grulla gigante que pasa por esos lugares: paleta, largo de cada ala, cuadro:x,y,z…
+  @ fx plumas 54 3,0,3 24 6 .5                 plumas que saltan y bajan flotando: cuadro, lugar, cuántas, paleta, tamaño
   @ fx fantasma A 40 60 2 255 60 60            copias que quedan atrás: desde, hasta, cada cuántos, color
   @ fx rafaga A R 43 67 3 1.5                 lluvia de puños: quién, a quién, desde, hasta, cuántos por cuadro, qué tan abierta
   @ fx aros 113 3,0,2.6 1 0 0 14 7 9           anillos de aire que se abren por el camino del golpe: cuadro, desde, dirección, radio, cuántos, paleta
@@ -26,6 +28,7 @@
   @ fx gigante A 40:0 50:1 80:1 86:0 5 6 0 4   guerrero de energía que copia al muñeco: cuadro:fuerza…, escala, paleta, y cuánto se corre (x y)"""
 from eclipse_fx import *
 from rig import C1
+from alas import alas, grulla, plumas
 TINTA = {0: (90, 170, 255), 1: (190, 110, 255), 2: (255, 150, 50), 3: (110, 240, 255), 4: (255, 250, 240), 5: (255, 40, 40), 6: (255, 50, 50), 7: (255, 150, 90), 8: (255, 236, 200), 9: (255, 200, 80)}
 LIN = 'LINEAR'; CLIMA = dict(dia=(0, 0, 0, 1., 2.3, 0.), ocaso=(0, .7, 0, .9, 2.0, 0.), noche=(.94, 0, .3, .30, .16, .85), focos=(.94, 0, .3, .62, 1.25, .22), sombra=(.62, 0, .5, .5, .7, .55))      # NOCHE OCASO VIOLETA AMBIENTE sol noche-de-los-objetos
 
@@ -136,18 +139,6 @@ def garra(E, f, p, ang, largo, pal, n):
         E.estela(lambda x, o=o, m=m: c + Rc @ (d * largo * m * ((x - f + 1) / 3 - .5) + s * (o + largo * .11 * (1 - (2 * (x - f + 1) / 3 - 1) ** 2))), f - 1, f + 2, .24 + .05 * largo * .2, 7, pal, 1., 3., .65, nombre='garra')
 
 
-def alas(E, pose, l, K, pal, largo):
-    fs = sorted(K); FR = range(fs[0], min(fs[-1], E.fin) + 1); g = {f: float(np.interp(f, fs, [K[z] for z in fs])) for f in FR}
-    for lado in (-1, 1):
-        for k in range(9):
-            u = k / 8
-            def raiz(f, u=u, lado=lado): R, C = pose(l, 0, f); y = np.array((0, 0, 1.)); x = R[:, 0] * lado; b = g[f]; return np.array(C) - R[:, 1] * -.55 + y * .55 + (x * .85 + y * .8 * b) * (.4 + 1.5 * u * (.35 + .65 * b))
-            def dirv(f, u=u, lado=lado): R, _ = pose(l, 0, f); x = R[:, 0] * lado; b = g[f]; a = math.radians(-78 + (30 + 118 * u) * b + 5 * math.sin(f * .30 + u * 3)); return x * math.cos(a) + np.array((0, 0, 1.)) * math.sin(a)
-            L = largo * (.62 + .5 * math.sin(math.pi * (.15 + .75 * u)))
-            def an(f): v = np.array(E.CAM[f][0]) - raiz(f); v /= np.linalg.norm(v); d = dirv(f); return max(.25, float(np.linalg.norm(d - v * (d @ v))))
-            E.sello('pluma', lambda f, L=L, raiz=raiz, dirv=dirv: tuple(raiz(f) + dirv(f) * L * .5), {f: (L * an(f), L * .20, 0, min(1., g[f] * 1.6) * .95, 0) for f in FR}, pal, -.3 - .03 * k, dirv, nombre='pluma')
-
-
 def fantasma(E, m, pose, l, f0, f1, cada, rgb):
     for f in range(f0, min(f1, E.fin - 2) + 1, max(1, cada)):
         for i, o in enumerate(m.O[:6]):
@@ -247,6 +238,8 @@ def extra(t, r, E, M, pose, punta, lugar, pares, R):
     elif t == 'viento': viento(E, P(r[2]), I(r[0]), I(r[1]), tuple(map(F, r[3:6])), I(r[6]), F(r[7]) if len(r) > 7 else 4.)
     elif t == 'tornado': tornado(E, P(r[2]), I(r[0]), I(r[1]), F(r[3]), F(r[4]), F(r[5]), I(r[6]))
     elif t == 'garra': garra(E, I(r[0]), P(r[1]), F(r[2]), F(r[3]), F(r[4]), I(r[5]))
+    elif t == 'grulla': n = [F(x) for x in r if ':' not in x]; grulla(E, n[0], n[1], {int(k): tuple(map(float, v.split(','))) for k, v in (x.split(':') for x in r if ':' in x)}, *n[2:3])
+    elif t == 'plumas': n = [F(x) for x in r[2:]]; plumas(E, int(r[0]), lugar(r[1], int(r[0])), *n[:3])
     elif t == 'alas': n = [F(x) for x in r[1:] if ':' not in x]; alas(E, pose, r[0], pares(r[1:]), n[0], n[1])
     elif t == 'fantasma': fantasma(E, M[r[0]], pose, r[0], I(r[1]), I(r[2]), I(r[3]), tuple(map(I, r[4:7])))
     elif t == 'rafaga': rafaga(E, M, pose, r[0], r[1], I(r[2]), I(r[3]), I(r[4]), F(r[5]))
