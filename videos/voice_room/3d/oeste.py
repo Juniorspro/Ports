@@ -111,12 +111,9 @@ def O8(e):                                                       # saca el +4…
     return f
 def O9(e):                                                       # «No. No, no, no…»: vértigo
     e.el(); ca = carta(e.S, 'uno', .16); e.luz('f', (GX - .9, -2.2, 2.1), (GX, 0, 1.6), '#FFF3E8', 95, .7); e.luz('l', (GX - 1.6, 1.4, 2.3), (GX, 0, 1.5), '#FF5FA0', 130, .6); e.luz('r', (GX + 1.5, 1.4, 2.2), (GX, 0, 1.4), '#FF7A2A', 120, .6)
-    NO = [(.0, .20), (.95, 1.12), (1.14, 1.30), (1.33, 1.50), (1.55, 1.85)]
+    NO = [(.0, .17), (.26, .40), (.46, .60), (.66, .90)]
     def f(t, i):
-        g = 0; b = 0
-        for a_, c_ in NO:
-            if a_ <= t < c_: b = .35 + .55 * (t > .9)
-        g = math.sin((t - .92) * 32) * clamp((t - .92) * 6) * .55 if t > .92 else 0.; s = dict(SUSTO); s['mira'] = (g, -3, 1.52 - .12 * (t < .9)); s['pelvis'] = (.02 * g, .10 + .05 * t, .82); persona.posa(e.p, coloca(s, V(GX, 0, 0), 0)); persona.boca(e.p, b, .8); en_mano(ca, e.p, 'R', .16, frente=1); k = ss(t / 1.25); l = lerp(78, 24, k); D = .98 * l / 36 + .02; c = V(GX, -.06, 1.58)
+        b = max([.45 + .5 * (n / 3) for n, (a_, c_) in enumerate(NO) if a_ <= t < c_] or [0]); g = math.sin(t * 32) * clamp(t * 8) * .55; s = dict(SUSTO); s['mira'] = (g, -3, 1.52 - .10 * clamp(1 - t * 6)); s['pelvis'] = (.02 * g, .10 + .05 * t, .82); persona.posa(e.p, coloca(s, V(GX, 0, 0), 0)); persona.boca(e.p, b, .8); en_mano(ca, e.p, 'R', .16, frente=1); k = ss(t / .86); l = lerp(78, 24, k); D = .98 * l / 36 + .02; c = V(GX, -.06, 1.58)
         e.cam(c + V(.03, -max(D, .60), -.04), c, l, math.radians(-3 + 7 * k + 2 * g))
     return f
 def _caida(e, N, sem, al=.17):                                    # lluvia de cartas: [objeto, x, y, z0, vel, fase, eje]
@@ -156,12 +153,12 @@ def O12(e):                                                      # Rezo arriba d
 def O13(e):                                                      # cierre: los dos bailan con las cartas (transparente)
     for o in list(e.s.collection.objects): 
         if o is not e.c and not o.name.startswith('sol'): bpy.data.objects.remove(o)
-    e.alfa = 1; e.el(); e.dino(.64, 0, 0); e.sombre(); e.r['raiz'].location.x = .64; cs = [carta(e.S, 'mas4', .24) for _ in range(3)]; ca = carta(e.S, 'uno', .21); e.luces_r(.64, 0); e.luz('f', (-2.2, -3.2, 2.9), (-.7, 0, 1.2), '#FFF0DE', 150, 1.); e.luz('l', (-2.2, 1.8, 2.4), (-.7, 0, 1.2), '#FF8A2A', 150, .8); r = e.s.render; r.use_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, 0, .45; P = (UNO, UNO2, GANO, espejo(DISCO), UNO, GANO, UNO2, DISCO, UNO, GANO, UNO2)
+    e.alfa = 1; e.el(); e.dino(.64, 0, 0); e.sombre(); e.r['raiz'].location.x = .64; cs = [carta(e.S, 'mas4', .24) for _ in range(3)]; ca = carta(e.S, 'uno', .21); e.luces_r(.64, 0); e.luz('f', (-2.2, -3.2, 2.9), (-.7, 0, 1.2), '#FFF0DE', 150, 1.); e.luz('l', (-2.2, 1.8, 2.4), (-.7, 0, 1.2), '#FF8A2A', 150, .8); r = e.s.render; r.use_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, 0, .45; P = (UNO, UNO2, GANO, espejo(DISCO))                       # vuelta de 4 tiempos: se repite sin salto
     def f(t, i):
-        n = min(int(t / B + 1e-4), 10); x = t - n * B; s = A.mezcla(P[(n - 1) % 11], P[n], rebote(x / .18)); persona.posa(e.p, coloca(s, V(-.70, 0, 0), math.radians(10), .08 * math.sin(math.pi * clamp(x / .24)))); persona.boca(e.p, .7 * math.exp(-x * 7), .9); en_mano(ca, e.p, 'R', .21); sal = .085 * math.sin(math.pi * clamp(x / .30)); k = 1 if n % 2 else -1
+        n = int(t / B + 1e-4) % 4; x = t - int(t / B + 1e-4) * B; s = A.mezcla(P[(n - 1) % 4], P[n], rebote(x / .18)); persona.posa(e.p, coloca(s, V(-.70, 0, 0), math.radians(10), .08 * math.sin(math.pi * clamp(x / .24)))); persona.boca(e.p, .7 * math.exp(-x * 7), .9); en_mano(ca, e.p, 'R', .21); sal = .085 * math.sin(math.pi * clamp(x / .30)); k = 1 if n % 2 else -1
         pose_rezo(e.r, cab=(-3, 10 * k * ss(x / .25) - 10 * k * (1 - ss(x / .25)), -14), sonrisa=1., boca=.35 + .3 * math.cos(x * 14), t=t, mira=.6, ceja=.4, salto=sal, aplasta=1 - .09 * math.exp(-x * 16) + .05 * math.sin(math.pi * clamp(x / .3)), I=mano_r(1, (.42, -.42, .98), (.10 + .2 * k, -.18, 1), (0, -1, -.18), (1, .4, -.6)), cI=60); e.pon_sombrero(ang=10)
         for j, c in enumerate(cs): en_garra(c, e.r, 'I', .24, ang=(j - 1) * 24, lado=(1 - j) * .006)
         e.cam((0, -8, 1.1), (0, 0, 1.1), 36 * 8 / 5.45); e.c.data.shift_y = (2.60 - 1.1) / 5.45
     return f
-PL = dict(O1=(O1, q(0, 2)), O2=(O2, q(2, 4)), O3=(O3, q(4, 6)), O4=(O4, q(6, 8)), O5=(O5, q(21, 25)), O6=(O6, q(25, 29)), O7=(O7, q(29, 32)), O8=(O8, q(32, 35)), O9=(O9, q(35, 38)), O10=(O10, q(41, 43)), O11=(O11, q(45, 52)), O12=(O12, q(52, 56)), O13=(O13, q(67, 78)))
+PL = dict(O1=(O1, q(0, 2)), O2=(O2, q(2, 4)), O3=(O3, q(4, 6)), O4=(O4, q(6, 8)), O5=(O5, q(21, 25)), O6=(O6, q(25, 29)), O7=(O7, q(29, 32)), O8=(O8, q(32, 35)), O9=(O9, q(0, 2)), O10=(O10, q(41, 43)), O11=(O11, q(45, 52)), O12=(O12, q(52, 56)), O13=(O13, q(0, 4) + 1))
 if __name__ == '__main__': corre(PL)
