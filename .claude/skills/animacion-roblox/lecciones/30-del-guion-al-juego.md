@@ -30,7 +30,9 @@ mismos cuadros de impacto. No se vuelve a animar: se exporta. Todo está en `scr
    héroe y se gira para que el guion camine hacia el rival.
 9. **Cámara de la semi**: más atrás que en la ulti hasta el golpe final (`lejos` en `semis.py`), porque no hay cortes que
    salven un brazo tapando todo. En el último golpe se mete.
-10. **Probar sin abrir el juego**: una simulación que corra las 20 escenas y mida saltos de lugar entre cuadros, distancia
+10. **Nadie a contraluz**: el sol de Roblox no se puede apuntar por escena, así que va una luz puntual del lado de la cámara
+    y el ambiente nunca baja de 95. Sin eso, en los planos de noche los muñecos quedan negros.
+11. **Probar sin abrir el juego**: una simulación que corra las 20 escenas y mida saltos de lugar entre cuadros, distancia
     de la cámara, qué queda estirado y cuánta vida pierde el rival. Los números engañan si los cuerpos de mentira
     arrancan en el origen: hay que ponerlos donde van.
 
