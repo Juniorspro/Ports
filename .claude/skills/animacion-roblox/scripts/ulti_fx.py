@@ -12,6 +12,9 @@
   @ fx garra 60 A0 40 6 6 3                    zarpazo: cuadro, lugar, ángulo en pantalla, largo, paleta, cuántas uñas
   @ fx alas A 60:0 66:1 90:1 94:0 0 5          alas de energía: cuadro:apertura…, paleta, largo
   @ fx fantasma A 40 60 2 255 60 60            copias que quedan atrás: desde, hasta, cada cuántos, color
+  @ fx rafaga A R 43 67 3 1.5                 lluvia de puños: quién, a quién, desde, hasta, cuántos por cuadro, qué tan abierta
+  @ fx aros 113 3,0,2.6 1 0 0 14 7 9           anillos de aire que se abren por el camino del golpe: cuadro, desde, dirección, radio, cuántos, paleta
+  @ fx lluvia 150 190 2,0,0 16 150 3           gotas que caen: desde, hasta, centro, radio, cuántas, paleta
   @ fx contorno A 40 60 2 255 200 90           borde de luz del cuerpo
   @ fx luz 88 2,0,2 400 255 200 90 8           fogonazo que ilumina la escena: cuadro, lugar, fuerza, color, cuánto dura
   @ fx sello estrella A2 0 1 40:1,1,0,1 44:3,3,20,0     cualquier dibujo: textura, lugar, paleta, cuánto se acerca a la cámara, cuadro:ancho,alto,ángulo,opacidad[,dibujo]
@@ -22,7 +25,7 @@
 from eclipse_fx import *
 from rig import C1
 TINTA = {0: (90, 170, 255), 1: (190, 110, 255), 2: (255, 150, 50), 3: (110, 240, 255), 4: (255, 250, 240), 5: (255, 40, 40), 6: (255, 50, 50), 7: (255, 150, 90), 8: (255, 236, 200), 9: (255, 200, 80)}
-LIN = 'LINEAR'; CLIMA = dict(dia=(0, 0, 0, 1., 2.3, 0.), ocaso=(0, .7, 0, .9, 2.0, 0.), noche=(.94, 0, .3, .30, .16, .85), sombra=(.62, 0, .5, .5, .7, .55))      # NOCHE OCASO VIOLETA AMBIENTE sol noche-de-los-objetos
+LIN = 'LINEAR'; CLIMA = dict(dia=(0, 0, 0, 1., 2.3, 0.), ocaso=(0, .7, 0, .9, 2.0, 0.), noche=(.94, 0, .3, .30, .16, .85), focos=(.94, 0, .3, .62, 1.25, .22), sombra=(.62, 0, .5, .5, .7, .55))      # NOCHE OCASO VIOLETA AMBIENTE sol noche-de-los-objetos
 
 
 def ambiente(a, E, su, cie, objs, piso_):
@@ -143,6 +146,30 @@ def fantasma(E, m, pose, l, f0, f1, cada, rgb):
             R, C = pose(l, i, f); d = o.data.copy(); d.materials.clear(); d.materials.append(mat_color('Fantasma_%02x%02x%02x' % tuple(rgb), rgb)); q = sin_sombra(props(obj(E.nombre('fantasma'), d, 'Efectos'))); q.rotation_mode = 'QUATERNION'; q.rotation_quaternion = Matrix(R.tolist()).to_quaternion(); q.location = tuple(np.array(C) - R @ np.array(C1[i])); clave(q, '["op"]', {f + 1: .42, min(f + 8, E.fin): 0.}, LIN); E.ver(q, f + 1, min(f + 8, E.fin))
 
 
+def rafaga(E, M, pose, a, b, f0, f1, n, ab):                          # puños que se multiplican: cada uno vive 3 cuadros y deja dos copias atrás
+    G = np.random.default_rng(f0); m = M[a]
+    for f in range(f0, f1 + 1):
+        P, Q = np.array(pose(a, 0, f)[1]), np.array(pose(b, 0, f)[1])
+        for j in range(n):
+            i = 2 + (j + f) % 2; u = (Q - P) / np.linalg.norm(Q - P); s = np.cross(u, (0, 0, 1)); s /= np.linalg.norm(s); an, r = G.uniform(0, 6.283), ab * math.sqrt(G.uniform(.12, 1)); de = s * r * math.cos(an) + np.array((0, 0, 1)) * (r * math.sin(an) + .35); v = u * np.linalg.norm(Q - P) * .62 - de * .45; v /= np.linalg.norm(v); q0 = Vector(v).to_track_quat('-Z', 'X') @ Matrix.Rotation(G.uniform(-1, 1), 3, 'Z').to_quaternion(); L = G.uniform(1.3, 2.05); ro = mat_color('Fantasma_ff3c2c', (255, 60, 44))
+            for k in range(3):
+                d = m.O[i].data if not k else m.O[i].data.copy(); (d.materials.clear(), d.materials.append(ro)) if k else 0; q = sin_sombra(props(obj(E.nombre('puno'), d, 'Efectos'), op=(1., .34, .16)[k])); q.rotation_mode = 'QUATERNION'; q.rotation_quaternion = q0; c = P + de + v * (L - k * .55) - np.array(q0.to_matrix() @ Vector(C1[i])) * np.array((1., 1., 1.)); q.scale = (1.02 - k * .16, 1.02 - k * .16, .92 + k * .3); clave(q, 'location', {f: tuple(c - v * .5), f + 1: tuple(c + v * .25), min(f + 3, E.fin): tuple(c + v * .4)}, LIN); clave(q, '["op"]', {f + 1: (1., .34, .16)[k], min(f + 3, E.fin): 0.}, LIN); E.ver(q, f, min(f + 3, E.fin))
+
+
+def aros(E, f, p, d, r, n, pal):
+    d = np.array(d, float); d /= np.linalg.norm(d); R = Vector(d).to_track_quat('Z', 'Y'); A = np.linspace(0, 2 * math.pi, 48, endpoint=False); m = mat_color('Aro_%02x%02x%02x' % TINTA[int(pal)], TINTA[int(pal)])
+    for k in range(int(n)):
+        q = f + int(k * .8); x = 1.5 * 1.9 ** k; R_ = r * (.35 + .22 * k); a = .045 + .02 * (k % 2); V = [(z * math.cos(t), z * math.sin(t), h) for z, h in ((1, 0), (1 - a, .10), (1 - a * .4, .05)) for t in A]; N_ = len(A); F = [(j * N_ + i, j * N_ + (i + 1) % N_, ((j + 1) % 3) * N_ + (i + 1) % N_, ((j + 1) % 3) * N_ + i) for j in range(3) for i in range(N_)]
+        o = sin_sombra(props(obj(E.nombre('aro_aire'), malla('aro', V, F, None, m), 'Efectos'))); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = R; o.location = tuple(np.array(p) + d * x); fi = min(q + 13, E.fin); clave(o, 'scale', {q: (R_ * .12,) * 3, q + 2: (R_ * .8,) * 3, q + 6: (R_ * 1.1,) * 3, fi: (R_ * 1.3,) * 3}, LIN); clave(o, '["op"]', {q: .8, q + 4: .45, fi: 0.}, LIN); E.ver(o, q, fi)
+
+
+def lluvia(E, f0, f1, c, r, n, pal):
+    G = np.random.default_rng(f0 + 11); m = mat_color('Gota_%02x%02x%02x' % TINTA[int(pal)], TINTA[int(pal)]); me = {}
+    for k in range(3): w, L_ = (.018, .024, .035)[k], (.5, .8, 1.2)[k]; me[k] = malla(f'gota{k}', [(-w, 0, 0), (0, -w, 0), (w, 0, 0), (0, w, 0), (0, 0, L_), (0, 0, -L_ * .3)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (1, 0, 5), (2, 1, 5), (3, 2, 5), (0, 3, 5)], None, m)
+    for _ in range(int(n)):
+        x, y = c[0] + r * G.uniform(-1, 1), c[1] + r * G.uniform(-.7, .9); z = G.uniform(9, 17); v = G.uniform(.75, 1.15); i0 = int(G.uniform(f0, max(f0 + 1, f1 - 8))); i1 = min(i0 + int(z / v), f1, E.fin); o = sin_sombra(props(obj(E.nombre('gota'), me[int(G.integers(3))], 'Efectos'), op=.62)); clave(o, 'location', {i0: (x, y, z), i1: (x + .3, y, z - v * (i1 - i0))}, LIN); E.ver(o, i0, i1)
+
+
 def luz(E, f, p, e, rgb, d):
     l = bpy.data.lights.new(E.nombre('Fogonazo'), 'POINT'); l.color = tuple(x / 255 for x in rgb); l.shadow_soft_size = .6; o = obj(l.name, l, 'Efectos'); o.location = p; clave(l, 'energy', {0: 0., f - 1: 0., f: e, f + max(1, d // 3): e * .5, f + d: 0.}, LIN)
 
@@ -200,6 +227,9 @@ def extra(t, r, E, M, pose, punta, lugar, pares, R):
     elif t == 'garra': garra(E, I(r[0]), P(r[1]), F(r[2]), F(r[3]), F(r[4]), I(r[5]))
     elif t == 'alas': n = [F(x) for x in r[1:] if ':' not in x]; alas(E, pose, r[0], pares(r[1:]), n[0], n[1])
     elif t == 'fantasma': fantasma(E, M[r[0]], pose, r[0], I(r[1]), I(r[2]), I(r[3]), tuple(map(I, r[4:7])))
+    elif t == 'rafaga': rafaga(E, M, pose, r[0], r[1], I(r[2]), I(r[3]), I(r[4]), F(r[5]))
+    elif t == 'aros': aros(E, I(r[0]), lugar(r[1], I(r[0])), tuple(map(F, r[2:5])), F(r[5]), I(r[6]), I(r[7]))
+    elif t == 'lluvia': lluvia(E, I(r[0]), I(r[1]), lugar(r[2], I(r[0])), F(r[3]), I(r[4]), I(r[5]))
     elif t == 'contorno': E.contorno(r[0], range(I(r[1]), I(r[2]) + 1), F(r[3]), tuple(map(I, r[4:7])))
     elif t == 'luz': luz(E, I(r[0]), lugar(r[1], I(r[0])), F(r[2]), tuple(map(I, r[3:6])), I(r[6]))
     elif t == 'esfera': esfera(E, I(r[0]), lugar(r[1], I(r[0])), F(r[2]), F(r[3]), I(r[4]))

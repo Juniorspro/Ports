@@ -16,6 +16,8 @@ Cada corrección, qué significaba y dónde quedó aplicada. Si algo de esta ski
 | «Y hacerlas diferentes en animaciones cinemáticas cámaras fov fondo etc» (las ultis) | Cada ulti tiene su escenario (`fondos.py`), su lente, su manera de mover la cámara y su final. Nada se repite entre estilos |
 | «con mejores vfx exagerados y también a gran escalas más anime que dibujos son tanto estilo» | Efectos enormes con luz y resplandor (`ulti_fx.py` y el pase final `post.py`), no garabatos planos. Cada ulti tiene un momento a escala de ciudad, montaña o cielo |
 | «No solamente eclipse todas las animaciones hasta la última de idle nos sirve para esto o sea ir aprendiendo» | Cada trabajo nuevo junta lo aprendido en todos los anteriores: la ulti arranca y termina en la espera de su estilo, con piernas en fila y mirada clavada |
+| «Algo que falta son la exageración y el desgarre, aaa el smears eso te falta y los cambios de cámara con fov tipo alargado desde la pierna o zonas exactas etc» | **Todo golpe rápido se desgarra** en jirones del color de la pieza (`@ desgarre`), el brazo o la pierna llega estirado y gigante (`@ exagera`, `@ deforma`) y la cámara se pega a una zona exacta —pie, puño, hombro, piso— con lente de 80 a 118 (`@ toma`), más ojo de pez en el contacto (`@ lente`, `@ estiron`) |
+| «Y también animación chop no tan bajos dos pero si note chop» / «No tan bajos pero de fps pero si que se note el chop siempre todas las animaciones chop che» | **Siempre a saltos.** Las poses se clavan 2 cuadros en la acción y 3 en lo quieto (15 y 10 por segundo sobre 30); los contactos caen en su cuadro exacto; cámara y efectos quedan fluidos para que el salto se note. Viene de fábrica en `escena.py` (`@ chop 2 3`) |
 
 ## El pedido detrás de los pedidos
 

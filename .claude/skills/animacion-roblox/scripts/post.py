@@ -1,6 +1,8 @@
 """post.py guion.txt cuadros salida : pase final tipo anime, sobre los cuadros ya rendidos (en Roblox son Bloom, ColorCorrection y Blur). Ajustes en el guion:
   @ brillo .9                  cuánto resplandece lo muy claro o muy saturado
   @ radial 94:1 98:.3 102:0    desenfoque que sale del centro (o de «centro x y» en 0-1) en los golpes
+  @ lente 96:0 98:.5 104:0     ojo de pez: el centro se infla y los bordes se alargan (negativo = al revés)
+  @ estiron 98:.18 101:0       la imagen entera se estira de costado (negativo: hacia arriba) en el golpe
   @ croma 94:6 99:0            separación de colores en los bordes, en píxeles a 960
   @ destello 104:1 109:0       pantalla que se va a blanco (o «color r g b»)
   @ tono 1.05 1 .95 1.08 1.1   rojo verde azul contraste saturación
@@ -15,7 +17,7 @@ def lee_ajustes(g):
     A = {}
     for l in open(g, encoding='utf8'):
         l = l.split('#')[0].split()
-        if l[:1] == ['@'] and l[1] in ('brillo', 'radial', 'croma', 'destello', 'tono', 'barras', 'negro', 'vineta'): A[l[1]] = l[2:]
+        if l[:1] == ['@'] and l[1] in ('brillo', 'lente', 'estiron', 'radial', 'croma', 'destello', 'tono', 'barras', 'negro', 'vineta'): A[l[1]] = l[2:]
     return A
 
 
@@ -26,6 +28,9 @@ def val(A, n, f):
 
 def uno(t):
     ruta, sal, A = t; f = int(os.path.basename(ruta)[:4]); im = cv2.imread(ruta)[..., :3].astype(np.float32) / 255; h, w = im.shape[:2]; k = w / 960
+    le, es = val(A, 'lente', f), val(A, 'estiron', f)
+    if abs(le) > .01 or abs(es) > .005:
+        Y, X = np.mgrid[0:h, 0:w].astype(np.float32); x, y = (X / w - .5) * 2, (Y / h - .5) * 2; r2 = (x * x + y * y) / 2; m = (1 + le * r2) / (1 + le); x, y = x * m / (1 + max(es, 0)), y * m / (1 + max(-es, 0)); im = cv2.remap(im, (x / 2 + .5) * w, (y / 2 + .5) * h, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     q = val(A, 'radial', f)
     if q > .01:                                                     # cuatro ampliaciones promediadas, dos veces: queda liso
         c = A['radial']; c = [float(x) for x in c[c.index('centro') + 1:][:2]] if 'centro' in c else (.5, .5); c = (c[0] * w, c[1] * h)
