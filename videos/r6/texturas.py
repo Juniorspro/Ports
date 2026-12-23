@@ -27,6 +27,7 @@ def llama(d, N=24, H=256, W=448, s=100.):                           # aura del a
         ra = banda(dd, -.12 * brillo - .02, -.02, .05) * brillo; t, al = encima(t, al, .50 + .24 * b, ra * .95); r2 = banda(dd, -.055 * brillo - .01, -.02, .018) * sm(.25, .6, brillo); t, al = encima(t, al, np.full_like(t, .84), r2 * .9)
         ng = banda(dd, -.012, .045 + .03 * fr, .014) * np.clip(fr * 1.4 + sm(.55, .75, a) * (1 - sm(1.9, 2.7, u)), 0, 1); t, al = encima(t, al, np.full_like(t, .02), ng * .95)
         z = corre(n1, -W * q + 60, H * q + 40) * (sm(-.4, .3, u) * (1 - sm(1.6, 2.5, u))) * banda(d0, .12, .52, .1) * np.where(v > 0, 1, .55); g = sm(.52, .60, z); t, al = encima(t, al, .12 + .5 * g * b, g * .55); hs = sm(.50, .72, corre(n2, -W * 2 * q, 0) * .5 + z * .5) * (1 - sm(.2, .5, np.hypot((u - .35) / 2.2, (v - .85) / 1.2))); t, al = encima(t, al, np.full_like(t, .07), hs * .62); g2 = linea(z, .55, .04) * (z > .45); t, al = encima(t, al, np.full_like(t, .05), g2 * .7)
+        yy, xx = np.mgrid[0:H, 0:W]; al = al * sm(0, 26, np.minimum(np.minimum(xx, W - 1 - xx), np.minimum(yy, H - 1 - yy)))      # el halo muere antes del borde de la carta
         T.append(t); A.append(al)
     png(d + '/llama.png', tira(T, 6), tira(A, 6))
 

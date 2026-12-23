@@ -31,13 +31,13 @@ class FX(VFX):
             s.sello('nube', fn, {f: (e * .5, e * .4, g, op * .7, 0, bri), f + 2: (e * 1.3, e * .95, g + 8, op, 0, bri), f + d // 2: (e * 2., e * 1.35, g + 20, op * .5, 0, bri), f + d: (e * 2.5, e * 1.6, g + 30, 0, 0, bri)}, BL, .2, nombre='polvo')
     def fondo(s, f0, f1, rgb):                                       # cuadro de impacto: color plano detrás de los personajes, sin piso
         s.mancha({f0: [(-40, -40), (W_ + 40, -40), (W_ + 40, H_ + 40), (-40, H_ + 40)], f1 + 1: None}, rgb, 260., nombre='fondo')
-def aura(g, m, i, l, F, pal=ORO, col=(1., .50, .06), en_mano=1.15, luz=120.):   # fuego de un antebrazo (misma idea que en el estudio): carta de costado o de frente según hacia dónde apunta. F {cuadro: intensidad}
+def aura(g, m, i, l, F, pal=ORO, col=(1., .50, .06), en_mano=1.55, luz=120.):   # fuego de un antebrazo (misma idea que en el estudio): carta de costado o de frente según hacia dónde apunta. F {cuadro: intensidad}
     CAM, MUN, FR = g['CAM'], g['MUN'], g['FR']; a, b, lu = llamas(f'Aura_{m.l}{l}_{min(F)}', m.O[i], l, g['TEX'], g['cam']); fs = sorted(F); L, F2, E, S, PA, PB, SB = {}, {}, {}, {}, {}, {}, {}
     for f in FR:
         g0 = float(np.interp(f, fs, [F[z] for z in fs])) if fs[0] <= f <= fs[-1] else 0.
         if g0 <= 0: L[f] = F2[f] = E[f] = 0.; S[f] = SB[f] = (1, 1, 1); PA[f] = PB[f] = tuple(a.location); continue
-        B, C = MUN[m.l, i, f]; vis = np.array(CAM[f][0]) - C; vis /= np.linalg.norm(vis); ej = B[:, 2]; k = float(-(ej @ vis)); fr = float(np.clip((k - .62) / .25, 0, 1)); L[f], F2[f], E[f] = (1 - fr) * min(1, g0), fr * min(1, g0), luz * g0; y = np.cross(vis, ej); sg = 1. if y @ np.array(CAM[f][1].col[1]) >= 0 else -1.; cp = np.array(CAM[f][0])
-        for off, P, SS, g2 in ((-1., PA, S, sg), (-.85, PB, SB, 1.)): O_ = C + ej * off; dd = float((O_ - cp) @ -np.array(CAM[f][1].col[2])); q = max(.35, 1 - en_mano / max(dd, 1.2)); w = B.T @ (cp + (O_ - cp) * q - C) + np.array(C1[i]); P[f] = tuple(map(float, w)); SS[f] = (q, q * g2, q)
+        B, C = MUN[m.l, i, f]; vis = np.array(CAM[f][0]) - C; vis /= np.linalg.norm(vis); ej = B[:, 2]; k = float(-(ej @ vis)); fr = float(np.clip((abs(k) - .62) / .25, 0, 1)); L[f], F2[f], E[f] = (1 - fr) * min(1, g0), fr * min(1, g0), luz * g0; y = np.cross(vis, ej); sg = 1. if y @ np.array(CAM[f][1].col[1]) >= 0 else -1.; cp = np.array(CAM[f][0])
+        for off, P, SS, g2 in ((-1., PA, S, sg), (-.85 if k > 0 else .85, PB, SB, 1.)): O_ = C + ej * off; dd = float((O_ - cp) @ -np.array(CAM[f][1].col[2])); q = max(.35, 1 - en_mano / max(dd, 1.2)); w = B.T @ (cp + (O_ - cp) * q - C) + np.array(C1[i]); P[f] = tuple(map(float, w)); SS[f] = (q, q * g2, q)
     for o, d in ((a, L), (b, F2)): clave(o, '["op"]', d); clave(o, '["cel"]', {f: (f + (7 if l == 'I' else 0)) % (24 if o is a else 12) for f in FR}); o['pal'] = float(pal); h = {f: float(d[f] < .01) for f in FR}; clave(o, 'hide_render', {f: h[f] for f in FR if f == 0 or h[f] != h[f - 1]})
     clave(a, 'scale', S); clave(b, 'scale', SB); clave(a, 'location', PA); clave(b, 'location', PB); clave(lu.data, 'energy', E); lu.data.color = col
 def monta(g):
