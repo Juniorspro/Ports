@@ -27,6 +27,7 @@ Si hay capturas del juego, se miran primero y la ficha se llena con lo que se ve
 |---|---|---|
 | Pelea anime | dos poderes que chocan, uno enorme adelante y otro chico | confianza contra furia |
 | Obby, parkour | salto hacia la cámara, el vacío abajo, algo que persigue | susto divertido |
+| Héroes que suben de poder | el mismo héroe en cuatro etapas, de gris y chico a enorme y con aura; o el despertar, con la calle rota y cosas flotando | orgullo, sorpresa |
 | Simulador, mascotas | el jugador diminuto al lado de una mascota gigante y brillante | asombro |
 | Tycoon | antes chico y gris a la izquierda, después enorme y dorado a la derecha | orgullo |
 | Terror | cara iluminada desde abajo, algo mal enfocado detrás | miedo |
@@ -43,6 +44,9 @@ Son ideas de arranque: se cambia todo lo que el juego tenga de propio.
 
 Para que sea el **mismo personaje** en todas: generar primero su imagen de frente, entero, sobre fondo liso, y mandarla como referencia
 en las demás con `Image 1: the character to preserve. Keep the same face, hair, outfit and colours. Do not redesign the character.`
+
+**Lo que se probó:** repetir palabra por palabra la descripción del personaje en cada prompt alcanzó para que se reconozca en ocho escenas, sin
+mandar imagen de referencia. Lo que se corre son los detalles chicos: dibujos de la ropa, y si un puño lleva guante o no.
 
 ## Lo que no se promete
 No mostrar cosas que el juego no tiene. No usar personajes ni logos de series, películas u otros juegos: Roblox lo modera y puede bajar

@@ -16,7 +16,9 @@ No other text anywhere.
 
 - Una a tres palabras. Las largas o raras se deletrean: `B-O-U-N-D`.
 - Reservar el lugar desde la escena: `the left third is a smooth dark gradient with almost no stars`.
-- El texto se pide **en la última vuelta**, editando la imagen ya elegida, para no volver a pagar la escena si sale una letra mal.
+- Dos palabras cortas salen bien escritas a la primera: un título de juego de dos palabras se probó cuatro veces y salió cuatro veces bien, pedido junto con la escena.
+- Con más texto, pedirlo **en la última vuelta**, editando la imagen ya elegida.
+- Agregar `the whole title stays inside the frame with a margin above it`: tiende a pegarse al borde.
 - Revisar letra por letra en grande. Una letra mal hecha arruina todo.
 - Guardar siempre la versión **sin** texto: sirve para otro idioma.
 

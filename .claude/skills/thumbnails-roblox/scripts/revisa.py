@@ -1,14 +1,20 @@
 """Revisa una thumbnail o un ícono y lo exporta. Sólo necesita: pip install pillow numpy
   python revisa.py hoja SALIDA.jpg a.png [b.png …]         cada imagen grande, a los tamaños reales, en grises y borrosa
   python revisa.py mide a.png [b.png …]                    números: contraste, blanco y negro perdidos, color dominante
-  python revisa.py exporta a.png SALIDA.jpg [1920x1080]    recorta lo justo, lleva a medida y baja la calidad hasta entrar en 3 MB
+  python revisa.py exporta a.png SALIDA.jpg [1920x1080] [0..1]   recorta lo justo, lleva a medida y entra en 3 MB; 0 conserva el borde de arriba, 1 el de abajo
 No dice si una imagen es linda: dice dónde mirar. Un número raro puede ser una decisión (la ficha 2 quema la luna a propósito)."""
 import sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-abre = lambda f: Image.open(f).convert('RGB')
-def encaja(im, w, h):
-    e = max(w / im.width, h / im.height); im = im.resize((max(w, round(im.width * e)), max(h, round(im.height * e))), Image.LANCZOS); x, y = (im.width - w) // 2, (im.height - h) // 2; return im.crop((x, y, x + w, y + h))
+def abre(f):  # algunas imágenes vuelven con esquinas transparentes: se rellenan con el color de fondo más cercano, no con la basura que queda debajo
+    im = Image.open(f)
+    if im.mode != 'RGBA' or im.getchannel('A').getextrema()[0] > 250: return im.convert('RGB')
+    a = im.getchannel('A'); base = Image.new('RGB', im.size); base.paste(im.convert('RGB'), mask=a.point(lambda v: 255 if v > 245 else 0)); m = a.point(lambda v: 255 if v > 245 else 0); R, M = base, m
+    for r in (4, 12, 32, 80, 200):
+        b, w = (np.asarray(base.filter(ImageFilter.GaussianBlur(r)), 'f4'), np.asarray(m.filter(ImageFilter.GaussianBlur(r)), 'f4')[..., None] / 255); ll = Image.fromarray(np.clip(b / np.maximum(w, 1e-3), 0, 255).astype('u1')); nuevo = Image.fromarray(((w[..., 0] > .02) * 255).astype('u1')); hueco = Image.composite(Image.new('L', im.size), nuevo, M); R = Image.composite(ll, R, hueco); M = Image.fromarray(np.maximum(np.asarray(M), np.asarray(nuevo)))
+    return R
+def encaja(im, w, h, alto=.5):
+    e = max(w / im.width, h / im.height); im = im.resize((max(w, round(im.width * e)), max(h, round(im.height * e))), Image.LANCZOS); x, y = (im.width - w) // 2, round((im.height - h) * alto); return im.crop((x, y, x + w, y + h))
 def hoja(sal, fs):
     A = []
     for f in fs:
@@ -34,7 +40,7 @@ if __name__ == '__main__':
         print('| imagen | oscuro–medio–claro | negro % | blanco % | saturación | manda | segundo | masas | mirar |\n|---|---|---|---|---|---|---|---|---|')
         for f in r: m, A = mide(f); print(f"| {os.path.basename(f)} | {m['claros']} | {m['negro']:.0f} | {m['blanco']:.0f} | {m['sat']:.2f} | {m['familia']:.0f} % ({m['tono']}°) | {m['otro']}° | {m['masas']:.2f} | {', '.join(A) or 'nada raro'} |")
     elif q == 'exporta':
-        w, h = map(int, (r[2] if len(r) > 2 else '1920x1080').split('x')); im = encaja(abre(r[0]), w, h)
+        w, h = map(int, (r[2] if len(r) > 2 else '1920x1080').split('x')); im = encaja(abre(r[0]), w, h, float(r[3]) if len(r) > 3 else .5)
         for c in (96, 93, 90, 86, 82, 76, 70):
             im.save(r[1], quality=c, subsampling=0, optimize=True) if r[1].lower().endswith(('.jpg', '.jpeg')) else im.save(r[1], optimize=True)
             if os.path.getsize(r[1]) < 3e6 or not r[1].lower().endswith(('.jpg', '.jpeg')): break

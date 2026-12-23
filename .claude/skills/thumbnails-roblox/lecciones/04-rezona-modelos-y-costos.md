@@ -17,14 +17,16 @@ La medida va en `size`, **siempre**:
 
 | Pieza | `size` | Lo que devolvió |
 |---|---|---|
-| Thumbnail 16:9 | `1536x864` | 1672×941 |
+| Thumbnail 16:9 | `1536x864` | 1672×941 casi siempre; a veces unos 1608×978, que se recorta |
+| Ícono | `1024x1024` | 1254×1254 |
 
-Si en lugar de `size` se manda `extra: {"aspect_ratio": "16:9"}`, la forma **no está asegurada**: del mismo lote, una pieza salió
-1672×941 y otra casi cuadrada, 1323×1189.
+Si en lugar de `size` se manda `extra: {"aspect_ratio": "16:9"}`, la forma **no está asegurada**: una pieza salió casi cuadrada,
+1323×1189. Escribir también `16:9` en `Use case` ayuda.
 
-**Costo medido:** las tres primeras imágenes descontaron 17 créditos en total, entre 4 y 9 cada una, aunque dos se pidieron con
-`quality: high` y `resolution: 2K`. La lista de precios publicada da mucho más para esa calidad (hasta 556), así que conviene mirar el
-saldo antes y después en vez de confiar en la cuenta.
+**Costo medido:** 34 imágenes gastaron 246 créditos, **unos 7 cada una**, con y sin `quality: high`. La lista de precios publicada da
+mucho más para esa calidad (hasta 556), así que conviene mirar el saldo antes y después en vez de confiar en la cuenta.
+
+**Tiempo medido:** muy variable. El mismo día, a la tarde, cada imagen esperó 25 minutos; dos horas después, menos de uno.
 
 ## La fila
 - Acepta **12 pedidos sin terminar** a la vez. El número 13 contesta `GENERATION_TOO_MANY_IN_FLIGHT`.

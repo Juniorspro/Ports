@@ -52,6 +52,9 @@ Ladrillos para armar el prompt. Cada fila dice qué se quiere ver y cómo se pid
 | Agua | `ribbons of cyan water with white foam edges and flying drops` |
 | Fuego dibujado | `flat painted flame shapes: dark red outside, orange, yellow, white-hot core` |
 | Rayo | `thin branching white lightning with a cyan glow` |
+| Aura de anime | `layered anime flame aura: white core close to the body, coloured body, sharp darker tips, small stones floating upward, it passes behind the head` |
+| Subir de poder | `the same hero shown four times in a diagonal row, growing in size and power from left to right`, y una etapa por renglón con su color |
+| Varias auras juntas | un color por personaje y `the colours stay separate and light the street` |
 | Profundidad | `large blurred light dots near the lens, small sharp sparks further back` |
 | Movimiento | `speed lines and debris all pointing toward the hero` |
 

@@ -30,7 +30,7 @@ qué pedirle, cómo mirar lo que devuelve y cómo corregirlo.
 | Un ícono | `lecciones/06` |
 | Título o texto adentro | `lecciones/07` |
 | Cuánto cuesta, por qué no sale, qué modelo | `lecciones/04` |
-| Prompts listos | `prompts/00-plantilla.md`, `prompts/01-probados.md`, `prompts/02-listos-para-probar.md` |
+| Prompts listos | `prompts/00-plantilla.md`, `prompts/01-probados.md` |
 
 | Estilo | Ficha |
 |---|---|
