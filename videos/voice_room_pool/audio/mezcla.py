@@ -61,7 +61,7 @@ J1 = J0 + P(108); pon(musica, corta(j, J1, J1 + P(24) + .04, .002, .30), P(59))
 # ---------- voces ----------
 v74, v85, v84 = lee('ref/v74.mp4'), lee('ref/v85.mp4'), lee('aud/v84.wav')
 v74 = filtra(v74, 'highpass', 110)
-nar = S / 'rz/assets/voz.wav'
+nar = S / 'rz/assets/voz_en.wav'
 if nar.exists(): pon(voz, corta(lee(nar), 0, 3.1, .004, .05), .06, -3, True)
 pon(voz, corta(v74, 10.10, 11.145), P(15), -3, True); pon(voz, corta(v74, 13.25, 14.64), P(18), -3, True)
 pon(voz, corta(v74, 16.85, 19.25), P(24), -3, True)

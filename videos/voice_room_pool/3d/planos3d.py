@@ -34,7 +34,7 @@ class Esc:
     def pared_sur(e):
         r = bpy.data.objects['bar']; m = bpy.data.objects['pared_izq'].data.materials[0]; bar._pared('pared_sur', (2.8, -3.6), (-2.8, -3.6), 3.1, m, r); f = bpy.data.fonts.load(e.S + '/fuentes/Poppins-800.ttf', check_existing=True)
         n = bar.mat('neon_naranja', '#F97316'); az = bar.mat('neon_cian2', '#35D6FF', .4, 0, '#35D6FF', 1.6)
-        bar._texto('100%', .34, (-.95, -3.52, 2.12), n, f, r, rz=math.pi); bar._texto('LEGÍTIMA', .20, (-.95, -3.52, 1.84), az, f, r, rz=math.pi)
+        bar._texto('100%', .34, (-.95, -3.52, 2.12), n, f, r, rz=math.pi); bar._texto('LEGIT', .30, (-.95, -3.52, 1.84), az, f, r, rz=math.pi)
         for x in (.9, 1.5): bar._tubo([(x + .22 * math.cos(q / 24 * math.tau), -3.53, 1.75 + .22 * math.sin(q / 24 * math.tau)) for q in range(24)], .012, n if x < 1 else az, r, True)
         l = bar._luz('sur', (-.6, -2.6, 2.7), (-.9, -3.6, 1.2), '#C86BFF', 18, 1.2); e.sola(bar._luz('cara', (.45, .1, 1.75), (-.75, -1.65, 1.2), '#FFF3E8', 42, .5))
     def cam(e, de, a, lente=35, rueda=0., foco=None, f=2.8):

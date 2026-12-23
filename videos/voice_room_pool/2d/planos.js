@@ -202,7 +202,7 @@ function interfaz(c, gato) {
   avatarGato(c, 114, 242, 35, gato);
   avatarJXS(c, 299, 242, 35);
   txt(c, 'playwithme', 114, 296, 22, '#fff', 500);
-  txt(c, 'Tú', 299, 296, 22, '#fff', 500);
+  txt(c, 'You', 299, 296, 22, '#fff', 500);
   // placa marrón con rombos
   c.save(); rr(c, 22, 324, 737, 1197, 32); c.fillStyle = '#211716'; c.fill(); c.clip();
   const paso = 230;
@@ -336,8 +336,8 @@ const S13 = {
     this.gato = amigos;
     this.cv = creaCanvas(esc);
     this.vin = crea(esc, 'left:0;top:0;width:1080px;height:1920px;background:radial-gradient(ellipse 75% 60% at 55% 56%,transparent 45%,rgba(0,0,0,.92) 100%)');
-    this.eh = ancla(esc, 330, 420, etiqueta('¿eh?', { tam: 150 }));
-    this.para = ancla(esc, 510, 450, etiqueta('pará…', { tam: 180, fondo: TINTA, color: '#fff' }));
+    this.eh = ancla(esc, 330, 420, etiqueta('huh?', { tam: 150 }));
+    this.para = ancla(esc, 510, 450, etiqueta('wait…', { tam: 180, fondo: TINTA, color: '#fff' }));
     this.no = ancla(esc, 505, 500, `<div style="font:900 440px/1 PopVR;color:#fff;-webkit-text-stroke:36px ${TINTA};paint-order:stroke fill;text-shadow:22px 28px 0 ${NAR};letter-spacing:-.04em">NO</div>`);
     this.fl = crea(esc, 'left:0;top:0;width:1080px;height:1920px;background:#fff;opacity:0');
   },
@@ -412,23 +412,23 @@ const S14 = {
     const fotoGato = amigos
       ? `<div style="width:92px;height:92px;border-radius:50%;overflow:hidden">${cara(amigos, 0, 92)}</div>` : trozo(solo(0));
     crea(P, 'left:494px;top:30px;width:92px;height:9px;border-radius:5px;background:#777');
-    crea(P, 'left:60px;top:100px;width:960px;text-align:center;font:800 57px/1.38 PopVR;color:#fff', 'QUEDASTE EN SEGUNDO PUESTO<br>LUGAR');
+    crea(P, 'left:60px;top:100px;width:960px;text-align:center;font:800 57px/1.38 PopVR;color:#fff', 'YOU FINISHED IN<br>SECOND PLACE');
     const fila = (y, n, foto, nombre, mia) => crea(P,
       `left:60px;top:${y}px;width:920px;height:162px;border-radius:34px;display:flex;align-items:center;gap:30px;padding:0 36px;font:700 52px PopVR;color:#fff;` +
       (mia ? `background:#2f1d11;border:4px solid ${NAR}` : ''),
       `<span style="width:30px">${n}</span>${foto}<span style="flex:1">${nombre}</span><span style="font-weight:600;color:#cfcfcf;font-size:46px">0 pts</span>`);
     this.f1 = fila(330, 1, fotoGato, 'playwithme', false);
-    this.f2 = fila(510, 2, trozo(solo(1)), 'Tú', true);
+    this.f2 = fila(510, 2, trozo(solo(1)), 'You', true);
     const boton = (y, texto, bg, borde) => crea(P,
       `left:60px;top:${y}px;width:920px;height:136px;border-radius:68px;background:${bg};border:3px solid ${borde};text-align:center;font:700 54px/128px PopVR;color:#fff`, texto);
-    this.b1 = boton(730, 'Jugar de nuevo', NAR, '#ffa766');
-    this.b2 = boton(892, 'Salir de la sala', '#262626', '#555');
+    this.b1 = boton(730, 'Play again', NAR, '#ffa766');
+    this.b2 = boton(892, 'Leave room', '#262626', '#555');
     this.rayos = ancla(this.todo, 510, 1075, `<svg width="1300" height="900" viewBox="-650 -450 1300 900">${Array.from({ length: 16 }, (_, i) => {
       const a2 = i / 16 * Math.PI * 2 + .2, x = Math.cos(a2), y = Math.sin(a2);
       return `<line x1="${x * 470}" y1="${y * 300}" x2="${x * 590}" y2="${y * 385}" stroke="${i % 2 ? AMA : '#fff'}" stroke-width="18" stroke-linecap="round"/>`;
     }).join('')}</svg>`);
     this.sello = ancla(this.todo, 510, 1075, `<div style="background:${NAR};padding:18px;box-shadow:20px 26px 0 rgba(0,0,0,.65)">
-      <div style="border:10px solid ${CREMA};padding:14px 46px 20px;text-align:center;font:900 156px/1.02 PopVR;color:${TINTA};letter-spacing:-.02em;white-space:nowrap">SEGUNDO<br><span style="color:#fff">DE DOS</span></div></div>`);
+      <div style="border:10px solid ${CREMA};padding:14px 46px 20px;text-align:center;font:900 156px/1.02 PopVR;color:${TINTA};letter-spacing:-.02em;white-space:nowrap">SECOND<br><span style="color:#fff">OUT OF 2</span></div></div>`);
     this.risa = ancla(this.todo, 530, 1640, pegatina(stick, 1, 720));
     this.risa.hijo.style.filter = 'drop-shadow(0 -6px 30px rgba(0,0,0,.6)) drop-shadow(16px 20px 0 rgba(0,0,0,.55))';
   },
@@ -458,7 +458,7 @@ const S14 = {
 };
 
 /* ═════════ S15 · la sala ═════════ */
-const NOMBRES = ['Michi', 'Toby', 'Lola', 'Rulo', 'Pandi', 'Sapo'];
+const NOMBRES = ['Kitty', 'Toby', 'Bunny', 'Foxy', 'Panda', 'Froggy'];
 const onda = (color, n = 5) => `<div style="display:flex;gap:7px;align-items:center;height:54px">${Array.from({ length: n }, () => `<i style="display:block;width:11px;height:20px;border-radius:6px;background:${color}"></i>`).join('')}</div>`;
 function mueveOnda(el, t, semilla, alto = 50) {
   el.querySelectorAll('i').forEach((b, i) => {
@@ -472,7 +472,7 @@ const S15 = {
     const [, amigos] = await Promise.all([cargaFuentes(rutas), cargaImagen(rutas.amigos)]);
     this.fr = franjas(esc, [[-40, 190, MARRON], [170, 60, NAR], [800, 90, NAR], [910, 300, MARRON]]);
     this.fr.style.opacity = .55;
-    this.titulo = ancla(esc, 510, 272, etiqueta('Hasta 6 en la sala', { tam: 82 }));
+    this.titulo = ancla(esc, 510, 272, etiqueta('Up to 6 in a room', { tam: 82 }));
     this.halo = ancla(esc, 510, 606, `<div style="width:500px;height:500px;border-radius:50%;background:${NAR};box-shadow:18px 22px 0 rgba(0,0,0,.5)"></div>`);
     this.num = ancla(esc, 510, 606, `<div style="font:900 440px/1 PopVR;color:#fff;text-shadow:14px 18px 0 ${TINTA};width:600px;text-align:center">1</div>`);
     this.asientos = NOMBRES.map((n, i) => {
@@ -615,7 +615,7 @@ const JUEGOS = [
       <g id="lapiz"><path d="M0 0 L22 -56 L56 -22 Z" fill="#F2D2A2" stroke="${TINTA}" stroke-width="8" stroke-linejoin="round"/><path d="M0 0 L8 -20 L20 -8 Z" fill="${TINTA}"/>
         <path d="M22 -56 L190 -224 L224 -190 L56 -22 Z" fill="${NAR}" stroke="${TINTA}" stroke-width="8" stroke-linejoin="round"/><path d="M190 -224 L214 -248 Q232 -260 248 -240 Q262 -228 248 -214 L224 -190 Z" fill="#F472B6" stroke="${TINTA}" stroke-width="8" stroke-linejoin="round"/></g>
       <g id="adivina"><path d="M150 205 H430 Q460 205 460 235 V300 Q460 330 430 330 H250 L190 375 L205 330 H150 Q120 330 120 300 V235 Q120 205 150 205Z" fill="${VERDE}" stroke="${TINTA}" stroke-width="10"/>
-        <text x="290" y="293" text-anchor="middle" font-family="PopVR" font-weight="900" font-size="72" fill="#fff">¡gato!</text></g>`),
+        <text x="290" y="293" text-anchor="middle" font-family="PopVR" font-weight="900" font-size="72" fill="#fff">cat!</text></g>`),
     anima(el, u) {
       const p = el.querySelector('#trazo'), L = p.getTotalLength(), k = clamp(u / .24);
       p.style.strokeDasharray = `${k * L} ${L + 40}`;
@@ -718,12 +718,12 @@ const S16 = {
   },
 };
 
-/* ═════════ S17 · stickers con audio ═════════ */
+/* ═════════ S17 · chiste: los amigos reaccionan al tiro (no es una función del producto: sin ícono de audio) ═════════ */
 // [celda, grito, x, y, giro, pulso de golpe, color de la etiqueta]
 const PEGADAS = [
-  [0, '¿EH?', 290, 630, -6, 0, AMA], [4, 'BRUH', 765, 650, 7, .34, '#fff'],
-  [2, '¡QUÉ!', 300, 1015, 6, 1, AMA], [5, 'NOOO', 765, 1035, -7, 1.34, NAR],
-  [1, 'JAJA', 300, 1400, -5, 2, '#fff'], [3, 'FAHH', 770, 1425, 8, 2.34, NAR],
+  [0, 'HUH?', 290, 630, -6, 0, AMA], [4, 'BRUH', 765, 650, 7, .34, '#fff'],
+  [2, 'WHAT?!', 300, 1015, 6, 1, AMA], [5, 'NOOO', 765, 1035, -7, 1.34, NAR],
+  [1, 'LMAO', 300, 1400, -5, 2, '#fff'], [3, 'FAHH', 770, 1425, 8, 2.34, NAR],
 ];
 const S17 = {
   id: 'S17', dur: 4 * PULSO,
@@ -741,16 +741,13 @@ const S17 = {
       }).join('')}</svg>`);
       const s = ancla(capaS, x, y, pegatina(stick, c, 450));
       s.hijo.style.filter = 'drop-shadow(14px 18px 0 rgba(60,15,0,.45))';
-      // ondas de sonido hacia afuera
-      const arcos = ancla(capaE, der ? 920 : 100, y - 70, `<svg width="110" height="170" viewBox="-55 -85 110 170">${[0, 1, 2].map(i =>
-        `<path class="a" d="M ${-30 + i * 24} ${-24 - i * 19} Q ${-4 + i * 30} 0 ${-30 + i * 24} ${24 + i * 19}" fill="none" stroke="${TINTA}" stroke-width="13" stroke-linecap="round" transform="scale(${der ? 1 : -1} 1)"/>`).join('')}</svg>`);
       const et = ancla(capaE, x + (der ? 70 : -80), Math.min(y + 172, 1466),
         `<div style="display:flex;align-items:center;gap:14px;background:${TINTA};padding:0 24px;box-shadow:10px 12px 0 ${col}">
-          <span style="font:900 56px/1.26 PopVR;color:#fff;white-space:nowrap">${grito}</span>${onda(col, 4)}</div>`);
-      return { estrella, s, arcos, et, golpe: p * PULSO, giro };
+          <span style="font:900 56px/1.26 PopVR;color:#fff;white-space:nowrap">${grito}</span></div>`);
+      return { estrella, s, et, golpe: p * PULSO, giro };
     });
-    this.titulo = ancla(esc, 510, 250, etiqueta('Stickers con audio', { tam: 80 }));
-    this.sub = ancla(esc, 510, 372, etiqueta('de memes', { tam: 80, fondo: TINTA, color: '#fff', sombra: AMA }));
+    this.titulo = ancla(esc, 510, 250, etiqueta('Your friends', { tam: 96 }));
+    this.sub = ancla(esc, 510, 372, etiqueta('after that shot:', { tam: 80, fondo: TINTA, color: '#fff', sombra: AMA }));
   },
   dibuja(t) {
     this.fr.style.transform = `translateX(${t * 60}px)`;
@@ -759,7 +756,7 @@ const S17 = {
     let sac = 0, semilla = 0;
     this.items.forEach((it, i) => {
       const u = t - it.golpe, baja = .14;
-      if (u < -baja) return [it.estrella, it.s, it.arcos, it.et].forEach(e => pon(e, { o: 0 }));
+      if (u < -baja) return [it.estrella, it.s, it.et].forEach(e => pon(e, { o: 0 }));
       const k = tramo(t, it.golpe - baja, baja);
       if (u >= 0) { const a = 18 * Math.exp(-u * 18); if (a > sac) { sac = a; semilla = i; } }
       const sq = u < 0 ? -.12 * k : .24 * Math.exp(-u * 15) * Math.cos(u * 34);
@@ -770,9 +767,6 @@ const S17 = {
       });
       pon(it.estrella, u < 0 || u > .16 ? { o: 0 } : { s: lerp(.8, 1.12, outQuint(u / .16)), o: 1 - tramo(u, .07, .09) });
       pon(it.et, u < 0 ? { o: 0 } : { s: lerp(.8, 1, outBack(tramo(u, 0, .16), 2.8)), r: -it.giro * .5 });
-      mueveOnda(it.et, t, i, 36);
-      pon(it.arcos, u < .03 ? { o: 0 } : { s: outBack(tramo(u, .03, .15), 2) });
-      it.arcos.querySelectorAll('.a').forEach((a, j) => { a.style.opacity = ((t * 9 + i) % 3) >= j ? 1 : .18; });
     });
     const [vx, vy] = temblor(t, sac, semilla);
     pon(this.todo, { x: vx, y: vy });
@@ -793,10 +787,10 @@ const S18 = {
     const grande = (s, col, sombra) => `<div style="font:900 262px/1 PopVR;color:${col};letter-spacing:-.035em;text-shadow:6px 7px 0 ${sombra},12px 14px 0 ${sombra},18px 21px 0 ${sombra};white-space:nowrap">${s}</div>`;
     this.voice = ancla(esc, 505, 478, grande('Voice', '#fff', NAR));
     this.room = ancla(esc, 505, 712, grande('Room', AMA, MARRON));
-    this.sub = ancla(esc, 510, 920, etiqueta('6 minijuegos · hasta 6 jugadores', { tam: 46, peso: 800, pad: '.14em .45em' }));
+    this.sub = ancla(esc, 510, 920, etiqueta('6 mini-games · up to 6 players', { tam: 46, peso: 800, pad: '.14em .45em' }));
     this.aro = ancla(esc, 510, 1090, `<div style="width:862px;height:146px;border-radius:80px;border:10px solid ${NAR}"></div>`);
     this.boton = ancla(esc, 510, 1090, `<div style="position:relative;overflow:hidden;width:848px;height:136px;border-radius:70px;background:${NAR};border:6px solid #fff;box-shadow:0 16px 0 ${MARRON};text-align:center;font:900 57px/122px PopVR;color:#fff;white-space:nowrap">
-      <i style="position:absolute;top:-20px;left:0;width:90px;height:180px;background:rgba(255,255,255,.4);transform:skewX(-22deg)"></i><span style="position:relative">Abrí Rezona y sumate</span></div>`);
+      <i style="position:absolute;top:-20px;left:0;width:90px;height:180px;background:rgba(255,255,255,.4);transform:skewX(-22deg)"></i><span style="position:relative">Open Rezona & jump in</span></div>`);
     this.brillo = this.boton.querySelector('i');
     const r = azar(75);
     this.papel = Array.from({ length: 34 }, () => {
@@ -882,11 +876,11 @@ function rayos(padre, x, y, r0, r1, n, color, ancho, semilla) {
 /* ═════════ S1 · el gancho ═════════ */
 // [inicio del grupo, [palabra, momento, destacada]]
 const SUBS_S1 = [
-  [0, [['En', 0], ['este', 0]]],
-  [.36, [['Voice', .36, 1], ['Room', .60, 1]]],
-  [.99, [['todos', .99], ['saben', 1.17]]],
-  [1.40, [['jugar', 1.40], ['al', 1.57]]],
-  [1.70, [['pool…', 1.70, 1]]],
+  [0, [['In', 0], ['this', 0]]],
+  [.31, [['Voice', .31, 1], ['Room', .54, 1]]],
+  [.97, [['everyone', .97], ['can', 1.20]]],
+  [1.43, [['play', 1.43]]],
+  [1.64, [['pool…', 1.64, 1]]],
 ];
 const S1 = {
   id: 'S1', dur: 6 * PULSO,
@@ -940,7 +934,7 @@ const S1 = {
   },
 };
 
-/* ═════════ S2 · excepto él ═════════ */
+/* ═════════ S2 · except him ═════════ */
 const S2 = {
   id: 'S2', dur: 3 * PULSO,
   async monta(raiz, rutas) {
@@ -953,9 +947,9 @@ const S2 = {
     this.idf = idf;
     this.todo = crea(esc, 'left:0;top:0;width:1080px;height:1920px');
     this.fr = franjas(this.todo, [[-60, 90, NAR], [60, 26, MARRON], [960, 26, MARRON], [1020, 190, NAR]]);
-    // detrás del personaje, pero legible: «EXCEPTO» sobre la cabeza y «É · L» a los dos lados de ella
-    this.excepto = ancla(this.todo, 510, 255, grito('EXCEPTO', { tam: 188, color: '#fff', borde: NAR, grosor: .1, sombra: MARRON }));
-    this.el = [['É', 255], ['L', 790]].map(([l, x]) => ancla(this.todo, x, 545, grito(l, { tam: 310, color: AMA, borde: NAR, grosor: .07, sombra: MARRON })));
+    // detrás del personaje, pero legible: «EXCEPT» sobre la cabeza y «H · M» a los lados: él es la I de «HIM»
+    this.excepto = ancla(this.todo, 510, 255, grito('EXCEPT', { tam: 188, color: '#fff', borde: NAR, grosor: .1, sombra: MARRON }));
+    this.el = [['H', 235], ['M', 805]].map(([l, x]) => ancla(this.todo, x, 545, grito(l, { tam: 310, color: AMA, borde: NAR, grosor: .07, sombra: MARRON })));
     ajusta(this.excepto, 880);
     this.cuerpo = crea(this.todo, 'left:0;top:0;width:1080px;height:1920px');
     this.cuerpo.style.transformOrigin = '540px 760px';
@@ -1027,7 +1021,7 @@ const C5 = capa('C5', 2, function (esc) {
   this.cruz = ancla(esc, 800, 420, `<svg width="520" height="520" viewBox="-260 -260 520 520">
     <circle r="62" fill="#fff" opacity=".45"/><path d="M0-250Q10-10 250 0Q10 10 0 250Q-10 10-250 0Q-10-10 0-250Z" fill="#fff"/>
     <path d="M0-90Q6-6 90 0Q6 6 0 90Q-6 6-90 0Q-6-6 0-90Z" transform="rotate(45)" fill="${AMA}"/></svg>`);
-  this.et = ancla(esc, 510, 1370, etiqueta('concentrado', { tam: 98, fondo: TINTA, color: '#fff' }));
+  this.et = ancla(esc, 510, 1370, etiqueta('locked in', { tam: 98, fondo: TINTA, color: '#fff' }));
 }, function (t) {
   const f = Math.floor((t - .12) / CUADRO + 1e-6);
   pon(this.cruz, f < 0 || f > 2 ? { o: 0 } : { s: [.6, 1.15, .75][f], r: f * 12 });
@@ -1060,16 +1054,17 @@ function mueveSubtitulos(lista, t) {
 }
 const C6 = capa('C6', 7, function (esc) {
   this.subs = subtitulos(esc, [
-    [.05, 1.05, [['ahí…', .05], ['perfecto', .45]]],
-    [1.12, 1.52, [['creo', 1.12], ['que', 1.3]]],
-    [1.52, 1.9, [['ahí', 1.52], ['es', 1.72]]],
-    [1.9, 2.35, [['el', 1.9], ['tiro', 2.05]]],
+    [.05, .45, [['right', .05], ['there…', .22]]],
+    [.45, 1.05, [['perfect', .45]]],
+    [1.12, 1.52, [['I', 1.12], ['think', 1.24]]],
+    [1.52, 1.9, [["that's", 1.52]]],
+    [1.9, 2.35, [['the', 1.9], ['shot', 2.05]]],
   ], 1370, 180);
 }, function (t) { mueveSubtitulos(this.subs, t); });
 
 const C7 = capa('C7', 2, function (esc) {
   this.lineas = [0, 1, 2].map(i => rayos(esc, 540, 960, 600, 1190, 46, i === 1 ? AMA : '#fff', 17, 20 + i));
-  this.tac = ancla(esc, 510, 400, grito('¡TAC!', { tam: 290, color: AMA, grosor: .14 }));
+  this.tac = ancla(esc, 510, 400, grito('CLACK!', { tam: 290, color: AMA, grosor: .14 }));
   ajusta(this.tac, 720);
   this.blanco = crea(esc, 'left:0;top:0;width:1080px;height:1920px;background:#fff');
 }, function (t) {
@@ -1082,7 +1077,7 @@ const C7 = capa('C7', 2, function (esc) {
 
 const C8 = capa('C8', 7, function (esc) {
   this.veces = [[.05, 128, -3, '#fff'], [.75, 156, 6, '#fff'], [1.53, 188, -9, AMA]].map(([t0, tam, giro, color], i) => {
-    const el = ancla(esc, 510, 1365, grito('a ver si va' + (i === 2 ? '…' : ''), { tam, color }));
+    const el = ancla(esc, 510, 1365, grito("let's see" + (i === 2 ? '…' : ''), { tam, color }));
     ajusta(el, [700, 790, 850][i]);
     return { el, t0, giro };
   });
@@ -1101,7 +1096,7 @@ const C9 = capa('C9', 3, function (esc) {
     const el = ancla(esc, 540, 900, `<div style="width:${20 + r() * 22}px;height:${38 + r() * 26}px;background:${[NAR, AMA, '#fff', VERDE, '#38BDF8', '#E11D48'][Math.floor(r() * 6)]}"></div>`);
     return { el, a: r() * Math.PI * 2, v: 850 + r() * 800, g: r() * 900 - 450 };
   });
-  this.palabras = [['¡QUÉ', .03, 510, 300, 236, '#fff', -7], ['TIRAZO', .28, 510, 515, 250, AMA, 4], ['PAPI!', .75, 510, 1355, 300, '#fff', -5]].map(([s, t0, x, y, tam, color, giro]) => {
+  this.palabras = [['WHAT A', .03, 510, 300, 236, '#fff', -7], ['SHOT', .28, 510, 515, 250, AMA, 4], ['PAPI!', .75, 510, 1355, 300, '#fff', -5]].map(([s, t0, x, y, tam, color, giro]) => {
     const el = ancla(esc, x, y, grito(s, { tam, color, grosor: .15, sombra: NAR }));
     ajusta(el, 850);
     return { el, t0, giro };
@@ -1131,7 +1126,7 @@ const C9 = capa('C9', 3, function (esc) {
 function hussar(lista, tam, ancho) {
   return function (esc) {
     this.huss = lista.map(([t0, x, y, giro]) => {
-      const el = ancla(esc, x, y, grito('¡HUSS!', { tam, color: '#E3202B', borde: '#fff', grosor: .2 }));
+      const el = ancla(esc, x, y, grito('HUSS!', { tam, color: '#E3202B', borde: '#fff', grosor: .2 }));
       ajusta(el, ancho);
       return { el, t0, giro };
     });
@@ -1151,7 +1146,7 @@ const C11 = capa('C11', 4, function (esc) {
   this.q = [[220, 500, 270, -18, '#fff'], [510, 330, 340, 4, AMA], [800, 500, 290, 20, '#fff']].map(([x, y, tam, giro, color]) => ({
     el: ancla(esc, x, y, grito('?', { tam, color, grosor: .15 })), giro,
   }));
-  this.et = ancla(esc, 510, 1370, etiqueta('Rezo: ¿qué hace?', { tam: 100 }));
+  this.et = ancla(esc, 510, 1370, etiqueta('what is he doing?', { tam: 100 }));
   ajusta(this.et, 870);
 }, function (t) {
   this.q.forEach((q, i) => {
