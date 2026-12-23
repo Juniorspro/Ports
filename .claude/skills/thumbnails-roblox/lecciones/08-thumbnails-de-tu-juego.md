@@ -10,6 +10,7 @@ El momento más divertido:                    (la escena de la thumbnail sale de
 Lugar reconocible del juego:                 (colores, piso, cielo, un objeto único)
 Personaje o mascota principal:               (pelo, ropa, colores, arma)
 Rival o peligro:
+Cómo se pelea:                               (a golpes, espadas, poderes, armas… y qué NO hay)
 Dos colores del juego:
 ```
 Si hay capturas del juego, se miran primero y la ficha se llena con lo que se ve, no con lo que uno imagina.
@@ -47,6 +48,16 @@ en las demás con `Image 1: the character to preserve. Keep the same face, hair,
 
 **Lo que se probó:** repetir palabra por palabra la descripción del personaje en cada prompt alcanzó para que se reconozca en ocho escenas, sin
 mandar imagen de referencia. Lo que se corre son los detalles chicos: dibujos de la ropa, y si un puño lleva guante o no.
+
+## Que el héroe no sea el de una serie
+Error cometido y corregido por el dueño de un juego: pelo dorado en punta más aura de fuego dorada es, para cualquiera, un personaje
+muy conocido, aunque el prompt no lo nombre. Con anime la IA cae sola en esos moldes. Antes de pedir, elegir **tres rasgos que no vayan
+juntos en ningún famoso** y repetirlos siempre: `soft jet-black hair falling over the forehead with one teal streak, small bandage on the
+nose, fists wrapped in white cloth bandages`. El aura también se cambia de forma, no sólo de color:
+`smoke-like waves curling upward like slow water, thin bright core, ink-black outer edges`.
+
+Segundo error de la misma vez: se agregaron arco, escudo y guante a un juego de puños. Si se pelea a mano limpia, decirlo:
+`Everyone fights bare-handed, hands hold nothing.`
 
 ## Lo que no se promete
 No mostrar cosas que el juego no tiene. No usar personajes ni logos de series, películas u otros juegos: Roblox lo modera y puede bajar
