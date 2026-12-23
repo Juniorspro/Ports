@@ -196,10 +196,10 @@ def luz(E, f, p, e, rgb, d):
     l = bpy.data.lights.new(E.nombre('Fogonazo'), 'POINT'); l.color = tuple(x / 255 for x in rgb); l.shadow_soft_size = .6; o = obj(l.name, l, 'Efectos'); o.location = p; clave(l, 'energy', {0: 0., f - 1: 0., f: e, f + max(1, d // 3): e * .5, f + d: 0.}, LIN)
 
 
-def mat_cascara(pal):                                               # cáscara translúcida: brilla en el borde, casi nada en el medio
-    nm = f'Cascara_{int(pal)}'; m = bpy.data.materials.get(nm)
+def mat_cascara(pal, lleno=0.):                                               # cáscara translúcida: brilla en el borde, casi nada en el medio
+    nm = f'Cascara_{int(pal)}_{lleno:g}'; m = bpy.data.materials.get(nm)
     if m: return m
-    m = bpy.data.materials.new(nm); n = N(m); w = n('LayerWeight', .32).outputs[1]; ru = n('TexNoise', n('TexCoord').outputs[3], None, 3.2, 3., .6).outputs[0]; a = n('Clamp', n.m('MULTIPLY', n.m('MULTIPLY', n.m('POWER', w, 2.6), n.m('ADD', .45, ru)), n.prop('op'))).outputs[0]; g = n('Clamp', n.m('ADD', .45, n.m('MULTIPLY', w, .6))).outputs[0]
+    m = bpy.data.materials.new(nm); n = N(m); w = n('LayerWeight', .32).outputs[1]; ru = n('TexNoise', n('TexCoord').outputs[3], None, 3.2, 3., .6).outputs[0]; a = n('Clamp', n.m('MULTIPLY', n.m('ADD', lleno, n.m('MULTIPLY', n.m('POWER', w, 2.6), n.m('ADD', .45, ru))), n.prop('op'))).outputs[0]; g = n('Clamp', n.m('ADD', .45, n.m('MULTIPLY', w, .6))).outputs[0]
     e = n('Emission', n.rampa(g, PAL[int(pal)]), 1.); n.sale(n('MixShader', a, n('BsdfTransparent').outputs[0], e.outputs[0]).outputs[0]); m.cycles.emission_sampling = 'NONE'; return m
 
 
@@ -228,7 +228,7 @@ def llamarada(E, f, c, h, pal, d):                                  # abanico de
 def gigante(E, m, pose, l, K, esc, pal, dx, dy):
     fs = sorted(K); FR = range(fs[0], min(fs[-1], E.fin) + 1)
     for i, o in enumerate(m.O[:6]):
-        d = o.data.copy(); d.materials.clear(); d.materials.append(mat_cascara(pal)); q = sin_sombra(props(obj(E.nombre('gigante'), d, 'Efectos'))); q.rotation_mode = 'QUATERNION'; Lc, Q, S = {}, {}, {}; u = None
+        d = o.data.copy(); d.materials.clear(); d.materials.append(mat_cascara(pal, .30)); q = sin_sombra(props(obj(E.nombre('gigante'), d, 'Efectos'))); q.rotation_mode = 'QUATERNION'; Lc, Q, S = {}, {}, {}; u = None
         for f in FR:
             R, C = pose(l, i, f); T = np.array(pose(l, 0, f)[1]); b = np.array((T[0] + dx, T[1] + dy, 0)); P = np.array(C) - np.array((T[0], T[1], 0)); Lc[f] = tuple(b + (P - R @ np.array(C1[i])) * esc); z = Matrix(R.tolist()).to_quaternion(); z = -z if u and z.dot(u) < 0 else z; u = Q[f] = z
         clave(q, 'location', Lc, LIN); clave(q, 'rotation_quaternion', Q, LIN); clave(q, 'scale', {f: (esc * .98,) * 3 for f in (fs[0], fs[-1])}, LIN); clave(q, '["op"]', {f: 1.5 * v for f, v in K.items()}, LIN); E.ver(q, fs[0], min(fs[-1], E.fin))

@@ -4,6 +4,7 @@ Cada lugar cambia cielo, piso, decorado y luces propias. Todo es geometría simp
   mar [parte cuadro]                    espejo de agua con sol rojo gigante, portal, sierras y nubes; en ese cuadro el mar, el cielo y la montaña se parten hacia +X
   azotea                                helipuerto arriba de un rascacielos, de día: la ciudad y las nubes quedan abajo
   playa [rompe cuadro]                  isla de arena de noche: ronda de antorchas, palmeras, orilla que brilla y Vía Láctea; en ese cuadro sale un anillo de agua gigante y chorros hacia +X
+  templo [rompe cuadro]                 sala de columnas con guardián gigante de piedra y rayos de sol; en ese cuadro vuela el techo y se caen columnas (y se ve la selva desde afuera)
   estadio [rompe cuadro]                ring con sogas, tribunas llenas, focos y flashes; el techo salta en ese cuadro (y se ve la ciudad desde afuera)"""
 from base import *
 LIN = 'LINEAR'
@@ -279,6 +280,47 @@ def playa(L, op):
         g = f + 3 + int(k * 2.6); r = 2.2 + x * .022; h = 23 + x * .15
         for r1, h1, m in ((1., 1., agua), (1.9, .42, agua)):
             V = [(r * r1 * w * math.cos(q) * (1 + .16 * math.sin(q * 5 + i)), r * r1 * w * math.sin(q) * (1 + .16 * math.sin(q * 5 + i)), z) for i, (z, w) in enumerate(((0, 1.2), (.2, .62), (.55, .52), (.82, .8), (1., 1.1))) for q in np.arange(18) * 6.2832 / 18]; me = bpy.data.meshes.new('Chorro'); me.from_pydata(V, [], [(i * 18 + q, i * 18 + (q + 1) % 18, i * 18 + 18 + (q + 1) % 18, i * 18 + 18 + q) for i in range(4) for q in range(18)]); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = L.pon('Chorro', me, m, False); o['propio'] = 1.; o.location = (x, 0, -.5); clave(o, 'hide_render', {0: True, g: False, min(L.fin, g + 26): True}); clave(o, 'scale', {g: (.5, .5, h * h1 * .2), g + 2: (.9, .9, h * h1), g + 8: (1.15, 1.15, h * h1 * 1.15), g + 25: (1.9, 1.9, .3)}, LIN)
+
+
+def templo(L, op):
+    G = L.G; f = int(op[op.index('rompe') + 1]) if 'rompe' in op else None; L.sin_piso = True; GR, OR, PI, PO = (150, 40, 46), (240, 184, 72), (112, 74, 78), (92, 72, 74)
+    for q in ('NOCHE', 'VIOLETA'): L.cielo([(214, 128, 70), (120, 70, 84), (44, 34, 66)], q)
+    L.cielo([(255, 204, 120), (250, 146, 88), (150, 92, 120), (58, 62, 116)], 'OCASO')
+    LO = {0: [], 1: []}
+    for i in range(-7, 8):
+        for j in range(-8, 13): LO[(i + j) % 2].append((i * 4, j * 4, -.25 + G.uniform(-.015, .015), 1.96, 1.96, .25))
+    [L.cajas('Losas', LO[k], c) for k, c in enumerate(((136, 108, 94), (118, 92, 84)))]; L.cajas('Base', [(0, 8, -1.2, 32, 44, .92)], PO)
+    L.cil('Emblema', [(0, 0, -.1, .012, 9.4, 9.4)], OR, 48); L.cil('Emblema_a', [(0, 0, -.1, .02, 8.9, 8.9)], (122, 40, 44), 48); L.cil('Emblema_b', [(0, 0, -.1, .028, 5.2, 5.2)], OR, 8); L.cil('Emblema_c', [(0, 0, -.1, .036, 4.8, 4.8)], (142, 54, 50), 8)
+    col = [(x, y) for x in (-14, 14) for y in range(-24, 40, 9)] + [(x, y) for x in (-23, 23) for y in range(-24, 40, 9)]; suelta = [(x, y) for x, y in col if abs(x) == 14 and -7 < y < 32] if f is not None else []
+    P = lambda x, y: ([(x, y, 0, 25, 1.35, 1.15)], [(x, y, .0, 1.2, 1.9, 1.6), (x, y, 23.6, 25, 1.4, 2.1), (x, y, 7.6, 8.3, 1.42, 1.42), (x, y, 17.6, 18.3, 1.34, 1.34)]); q = [P(x, y) for x, y in col if (x, y) not in suelta]
+    L.cil('Columnas', [c for a, _ in q for c in a], GR, 16); L.cil('Columnas_oro', [c for _, b in q for c in b], OR, 16)
+    for x, y in suelta:                                              # las de adentro se caen para afuera
+        g = f + 1 + int(math.hypot(x, y) * .16); s_ = 1 if x > 0 else -1
+        for L_, c in zip(P(0, 0), (GR, OR)): o = L.cil('Columna_suelta', L_, c, 16); o.location = (x, y, 0); a = G.uniform(.25, .5) * (1 if y > 8 else -1); clave(o, 'rotation_euler', {q_: v for q_, v in {0: (0, 0, 0), g: (0, 0, 0), g + 5: (0, s_ * .16, 0), g + 12: (-a * .3, s_ * .62, 0), g + 19: (-a, s_ * 1.42, 0), g + 21: (-a, s_ * 1.34, 0), g + 24: (-a, s_ * 1.42, 0)}.items() if q_ <= L.fin}, 'BEZIER')
+        L.E.polvo(min(L.fin, g + 19), (x + s_ * 12, y, .5), 3.2, 3, 26, .8)
+    L.cajas('Muros', [(-29, 8, 12.5, 1, 44, 13.5), (29, 8, 12.5, 1, 44, 13.5), (0, 52, 12.5, 30, 1, 13.5), (0, -36, 12.5, 30, 1, 13.5)], PI); L.cajas('Muros_banda', [(s_ * 27.9, 8, z, .15, 44, .5) for s_ in (-1, 1) for z in (3, 21)] + [(0, 50.9, z, 30, .15, .5) for z in (3, 21)], OR)
+    L.cajas('Ventanas_sol', [(-27.95, y, 12.5, .1, 1.5, 6.5) for y in range(-19, 40, 9)], (255, 214, 140), True); L.cajas('Ventanas_reja', [(-27.8, y + d, 12.5, .1, .12, 6.5) for y in range(-19, 40, 9) for d in (-.7, 0, .7)], (70, 34, 34))
+    r = L.cajas('Rayos_sol', [(-13.5, y, 7.6, 17.5, 1.4, 2.2, 0, 0) for y in range(-19, 40, 9)], (255, 214, 140), True); me = r.data; ca, sa = math.cos(-.46), math.sin(-.46)
+    for v in me.vertices: x, z = v.co.x + 27.9, v.co.z - 13.; v.co.x, v.co.z = -27.9 + x * ca - z * sa * .2, 13. + x * sa + z
+    me.materials.clear(); me.materials.append(mat_color('Rayo_sol', (255, 206, 128), .11))
+    L.cajas('Estandartes', [(x, y, 15.5, .06, 1.5, 5.6) for x in (-14, 14) for y in np.arange(-19.5, 34, 9)], (170, 30, 40)); L.cajas('Estandartes_oro', [(x + s_ * .08, y, 15.5, .04, .4, 5.2) for x in (-14, 14) for y in np.arange(-19.5, 34, 9) for s_ in (-1, 1)] + [(x, y, 10.0, .1, 1.6, .25) for x in (-14, 14) for y in np.arange(-19.5, 34, 9)], OR)
+    y = 42; ST = (190, 160, 140); disco(L, 'Halo_guardian', (0, 50.4, 19), 9.5, mat_color('Halo_guardian', (255, 196, 88))); disco(L, 'Halo_guardian_b', (0, 50.2, 19), 8.0, mat_color('Halo_guardian_b', (150, 44, 44))); L.foco((0, 14, 24), (0, 42, 12), 9000, (255, 206, 140), 60, .8); L.cajas('Guardian', [(0, y, 2.5, 9, 6, 2.5), (0, y + 1, 11.6, 4.2, 2.6, 4.6), (-2.6, y - 2.2, 6.6, 1.8, 4.2, 1.7), (2.6, y - 2.2, 6.6, 1.8, 4.2, 1.7), (0, y + .6, 18.4, 2.0, 2.0, 2.2), (-6.0, y - .2, 11.8, 1.7, 1.9, 4.4, 0, 14), (6.0, y - .2, 11.8, 1.7, 1.9, 4.4, 0, 14)], ST); L.cajas('Guardian_oro', [(0, y + .6, 20.9, 2.5, 2.4, .5), (0, y + .6, 21.9, 1.7, 1.7, .6), (0, y + .6, 23.2, .8, .8, 1.0), (0, y - 1.7, 12.6, 4.4, .2, .5), (0, y - 1.7, 9.2, 4.4, .2, .4), (-6, y - .2, 15.6, 2.1, 2.3, .5), (6, y - .2, 15.6, 2.1, 2.3, .5), (0, y - 6.1, 2.5, 9.2, .2, .5)], OR); L.cajas('Guardian_espada', [(0, y - 6.4, 8.4, .5, .25, 7.6)], (190, 176, 160)); L.cajas('Guardian_puño', [(0, y - 6.4, 14.4, 2.0, .5, .4), (0, y - 6.4, 16.2, .35, .35, 1.6)], OR)
+    oj = L.cajas('Guardian_ojos', [(s_ * .85, y - 1.45, 18.6, .45, .1, .18) for s_ in (-1, 1)], (255, 224, 120), True)
+    if f is not None: oj['propio'] = 1.; clave(oj, 'hide_render', {0: True, f - 28: False})
+    for x, y_ in ((-9.5, 9), (9.5, 9), (-9.5, 26), (9.5, 26)):
+        L.cil('Brasero', [(x, y_, 0, 2.0, .35, .5), (x, y_, 2.0, 2.8, .7, 1.25)], (64, 46, 48), 10); L.punto((x, y_, 4.4), 520, (255, 160, 70), .6)
+        for w, h, c in ((1.0, 2.6, (255, 128, 30)), (.6, 1.7, (255, 230, 130))):
+            V = [(w * k * math.cos(t), w * k * math.sin(t), h * z) for z, k in ((0, .6), (.22, 1.), (.55, .6), (.8, .24)) for t in np.arange(7) * 6.283 / 7] + [(0, 0, h)]; me = bpy.data.meshes.new('Fuego'); me.from_pydata(V, [], [(i * 7 + t, i * 7 + (t + 1) % 7, i * 7 + 7 + (t + 1) % 7, i * 7 + 7 + t) for i in range(3) for t in range(7)] + [(21 + t, 21 + (t + 1) % 7, 28) for t in range(7)]); o = L.pon('Fuego', me, mat_color('Fuego_%d' % c[1], c), False); o.location = (x, y_, 2.7); clave(o, 'scale', {t: (G.uniform(.85, 1.15), G.uniform(.85, 1.15), G.uniform(.7, 1.3)) for t in range(0, L.fin + 1, 3)}, 'CONSTANT')
+    L.foco((-3, -3, 25), (1.5, 0, 0), 5200, (255, 214, 150), 52, .8); L.cil('Haz', [(1.4, 0, 0, 26, 7.0, 3.6)], (255, 220, 150), 32, True, .02); L.foco((-24, -12, 17), (2, 0, 3), 3600, (255, 196, 120), 50, .7)
+    TE = [(x, y_, 26, 2.9, 2.9, .5) for x in np.arange(-27, 28, 6) for y_ in np.arange(-33, 52, 6) if math.hypot(x, y_) > 6]; VI = [(x, 8, 25.2, .5, 44, .5) for x in (-14, 14, -23, 23)] + [(s_ * 7, 0, 25.2, .4, 7, .4) for s_ in (-1, 1)] + [(0, s_ * 7, 25.2, 7, .4, .4) for s_ in (-1, 1)]
+    te = [L.cajas('Techo', TE, (84, 42, 44)), L.cajas('Vigas', VI, OR)] + [L.cajas('Techo_escalon', [(0, 8 + s_ * (44 - k * 8), 28 + k * 3.4, 30 - k * 5, 4.6, 1.9) for s_ in (-1, 1)] + [(s_ * (28 - k * 5), 8, 28 + k * 3.4, 4.6, 44 - k * 8, 1.9) for s_ in (-1, 1)], (156, 70, 58) if k % 2 else (182, 88, 62)) for k in range(4)]
+    if f is not None:
+        for o in te: o['propio'] = 1.; clave(o, 'hide_render', {0: False, f + 1: True})
+        for k in range(70):
+            a, b, c = G.uniform(-26, 26), G.uniform(-30, 44), G.uniform(27, 38); h = (G.uniform(1.2, 3.4), G.uniform(1.2, 3.2), G.uniform(.4, 1.0)); o = L.cajas('Escombro', [(0, 0, 0, *h)], [(84, 42, 44), (182, 88, 62), OR][int(G.integers(3))]); L.vuela(o, f + 1, (a, b, c), (a * G.uniform(.8, 2.), (b - 4) * G.uniform(.8, 1.8), G.uniform(20, 58)), G.normal(size=3) * .14, 24, h[2] if abs(a) > 9 or b > 9 else -9, 74); o['propio'] = 1.; clave(o, 'hide_render', {0: True, f + 1: False})
+    ve = mat_degrade('Selva', [(0, (14, 36, 44)), (.45, (28, 72, 58)), (.78, (84, 128, 62)), (1, (206, 176, 92))], 'n', -1, 1); PS = [(r_ * math.cos(t), r_ * math.sin(t) + 8, G.uniform(-3, 9), G.uniform(9, 15)) for r_, t in zip(np.sqrt(G.uniform(62 ** 2, 330 ** 2, 620)), G.uniform(0, 6.283, 620))]; nubes(L, PS, ve, 1)
+    L.pon('Selva_piso', plano('Selva_piso', -900, 900, -900, 900, -2.2), mat_color('Selva_piso', (26, 52, 50)), False); [L.cil('Torreones', [(a * 33, b, -2, 14, 6.5, 6.0), (a * 33, b, 14, 26, 5.2, 4.8), (a * 33, b, 26, 36, 4.0, 3.2), (a * 33, b, 36, 48, 2.6, .5)], (178, 92, 70), 8) and L.cil('Torreones_oro', [(a * 33, b, z, z + 1.4, r_, r_) for z, r_ in ((13, 7.0), (25, 5.7), (35, 4.5))] + [(a * 33, b, 48, 54, .5, .1)], OR, 8) for a in (-1, 1) for b in (-40, 56)]; L.cajas('Almenas', [(s_ * 30, y_, 26.6, 1.6, 1.4, 1.2) for s_ in (-1, 1) for y_ in range(-30, 50, 5)] + [(x, s_, 26.6, 1.4, 1.6, 1.2) for s_ in (-37, 53) for x in range(-25, 28, 5)], OR); L.cajas('Escalinata', [(0, -44 - k * 1.6, -.3 - k * .3, 9, .8, .3) for k in range(6)] + [(0, 8, -1.6, 40, 52, .5)], PI)
+    sierra(L, 'Cerros', -900, 900, 420, 52, mat_color('Cerros_1', (120, 82, 104)), 41); sierra(L, 'Cerros_b', -900, 900, 360, 30, mat_color('Cerros_2', (74, 78, 96)), 43); disco(L, 'Sol_templo', (-170, 470, 62), 34, mat_color('Sol_templo', (255, 236, 176))); disco(L, 'Sol_templo_halo', (-170, 476, 62), 60, mat_color('Sol_templo_halo', (255, 210, 130), .16))
 
 
 def arma_fondo(nombre, op, E, cie, piso_, fin):
