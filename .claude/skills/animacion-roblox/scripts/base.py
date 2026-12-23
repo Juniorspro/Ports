@@ -19,6 +19,7 @@ def curvas(o):
     d = o.animation_data; a = d.action if d else None
     if not a: return []
     return a.fcurves if hasattr(a, 'fcurves') else [c for l in a.layers for s in l.strips for b in s.channelbags for c in b.fcurves]
+CORTES = set()                                                       # cortes de cámara: ninguna curva mezcla el cuadro de antes con el de después (se nota al rendir medios cuadros)
 def clave(o, ruta, valores, interp='CONSTANT'):                     # valores: {cuadro: valor o tupla}; escribe las curvas de una sola vez
     fs = sorted(valores); v0 = valores[fs[0]]; vec = isinstance(v0, (tuple, list, np.ndarray, Vector, Quaternion, Euler)); n = len(v0) if vec else 1
     if ruta.startswith('['): o[ruta[2:-2]] = float(v0)
@@ -27,7 +28,7 @@ def clave(o, ruta, valores, interp='CONSTANT'):                     # valores: {
     for c in C:
         while len(c.keyframe_points): c.keyframe_points.remove(c.keyframe_points[0], fast=True)
         c.keyframe_points.add(len(fs)); d = np.empty(2 * len(fs)); d[::2] = fs; d[1::2] = [valores[f][c.array_index] if vec else float(valores[f]) for f in fs]; c.keyframe_points.foreach_set('co', d); I = {'CONSTANT': 0, 'LINEAR': 1, 'BEZIER': 2}
-        for k, f in zip(c.keyframe_points, fs): k.interpolation = interp if isinstance(interp, str) else interp.get(f, 'BEZIER'); k.handle_left_type = k.handle_right_type = 'AUTO_CLAMPED'
+        for k, f in zip(c.keyframe_points, fs): k.interpolation = ('CONSTANT' if interp == 'LINEAR' and f + 1 in CORTES and f + 1 in valores else interp) if isinstance(interp, str) else interp.get(f, 'BEZIER'); k.handle_left_type = k.handle_right_type = 'AUTO_CLAMPED'
         c.update()
     return C
 # ---------- materiales ----------

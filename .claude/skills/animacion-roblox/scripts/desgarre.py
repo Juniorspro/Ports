@@ -53,11 +53,11 @@ def desgarra(E, W, l, O, guante, FR, cortes=(), x=1.4, umbral=1.0, sin=(), paso=
 def pares2(ps): return {int(a): tuple(map(float, b.split(','))) for a, b in (p.split(':') for p in ps if ':' in p)}
 
 
-def deforma(o, W, l, i, K, fin, paso=None):                                    # multiplica la escala que ya trae la pieza y corre el objeto para que la punta no se mueva
+def deforma(o, W, l, i, K, fin, paso=None, fluido=False):                                    # multiplica la escala que ya trae la pieza y corre el objeto para que la punta no se mueva
     fs = sorted(K); val = lambda f, j: float(np.interp(f, fs, [K[k][j] for k in fs])); cu = {c.array_index: c for c in curvas(o) if c.data_path == 'scale'}; p = np.array(C1[i]) + np.array([0, 0, -.9 if i > 1 else 0.]); S, D = {}, {}; B = {f: [cu[k].evaluate(f) if k in cu else 1. for k in range(3)] for f in range(fin + 1)}
     for f in range(fin + 1):
         z = paso[f] if paso else f; g, a = (val(z, 0), val(z, 1)) if fs[0] <= z <= fs[-1] else (1., 1.); q = np.array([g, g, g * a]); S[f] = tuple(np.array(B[f]) * q); R = W[l, 0, f][0].T @ W[l, i, f][0] if i else W[l, 0, f][0]; D[f] = tuple(-R @ ((np.array(S[f]) - np.array(B[f])) * p))
-    clave(o, 'scale', S, 'LINEAR'); clave(o, 'delta_location', D, 'LINEAR')
+    q = 'LINEAR' if fluido else 'CONSTANT'; clave(o, 'scale', S, q); clave(o, 'delta_location', D, q)
 
 
 def exagera(T, l, x):                                               # claves de deformación de cada golpe que toca («!» con «>»): se estira al salir, llega grande, vuelve

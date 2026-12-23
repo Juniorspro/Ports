@@ -16,7 +16,7 @@ El guion tiene dos tipos de línea:
     @ bufanda A                       cadena de tela con inercia en el cuello
     @ arma A martillo                 martillo | hacha | espada, colgada del antebrazo derecho
     @ cara A 0:0 20:1                 cuadro:cara (0 serio 1 esfuerzo 2 pícaro 3 duda 4 furia 5 dolor 6 susto 7 nocaut 8 serio de pelea 9 mirada fija 10 dientes apretados 11 concentrado)
-    @ chop 2 3                        las poses se clavan 2 cuadros en la acción y 3 en lo quieto (viene así de fábrica; «@ chop 1» = fluido). La cámara y los efectos no saltan
+    @ chop 1                          los muñecos estrenan pose cada tantos cuadros del guion y en el medio no hay nada: 1 = 30 dibujos por segundo (viene así de fábrica), «2 3» = 15 en la acción y 10 en lo quieto (muy bajo), 0 = fluido. El video va a 60: la cámara y los efectos no saltan, por eso el salto se nota
     @ smear A R sin 38 39             gota de movimiento donde una pieza va muy rápido (menos esos cuadros)
     @ fx golpe 38 A2 4 9              cuadro, lugar, tamaño en studs, paleta
     @ fx toque 38 A2 3 9              golpe chico de ráfaga
@@ -84,15 +84,15 @@ def arma(m, tipo):
 def main(guion, salida, tex):
     AJ, poses = separa(open(guion, encoding='utf8').read()); uno = lambda k, d: next((a[1:] for a in AJ if a[0] == k), d)
     T = lee(poses); fin = int(uno('fin', [max(f for K in T.values() for f in K)])[0]); w, h = map(int, uno('tamano', [1280, 720])); cortes = tuple(int(x) for a in AJ if a[0] == 'cortes' for x in a[1:]); cortes = tuple(sorted({*cortes, *(c for a in AJ if a[0] == 'toma' for c in (int(a[1]), int(a[2]) + 1) if 0 < c <= fin)}))
-    [ulti_fx.color(a[1]) for a in AJ if a[0] == 'color']; esc = limpia(); esc.frame_start, esc.frame_end = 0, fin; esc.render.resolution_x, esc.render.resolution_y = w, h; FR = range(fin + 1)
-    M, GUA = {}, {}; ch = [int(x) for x in uno('chop', [2, 3])]; PASO = saltos(T, fin, cortes, ch[0], ch[-1])      # «a saltos» de fábrica; «@ chop 1» lo apaga
+    CORTES.clear(); CORTES.update(cortes); [ulti_fx.color(a[1]) for a in AJ if a[0] == 'color']; esc = limpia(); esc.frame_start, esc.frame_end = 0, fin; esc.render.resolution_x, esc.render.resolution_y = w, h; FR = range(fin + 1)
+    M, GUA = {}, {}; ch = [int(x) for x in uno('chop', [1])]; PASO = saltos(T, fin, cortes, ch[0], ch[-1]); RITMO = saltos(T, fin, cortes, max(2, ch[0]), max(3, ch[-1])); flu = ch[0] == 0      # RITMO: cada cuánto se desgarra una pieza (uno sí, uno no: si fuera en todos los cuadros sería una mancha)
     for l in sorted({q for q, _ in T if q != 'C'}):                 # muñecos
         nom, li, to = COLORES.get(l, COLORES['B']); so = 1.
         for a in AJ:
             if a[0] == 'muneco' and a[1] == l:
                 nom = a[2]; v = lambda k, d: tuple(map(float, a[a.index(k) + 1:a.index(k) + 4])) if k in a else d
                 li, to = v('limbo', li), v('torso', to); so = float(a[a.index('soltura') + 1]) if 'soltura' in a else 1.
-        M[l] = Muneco(l, nom, T, tex, li, to, fin, cortes, so, paso=PASO)
+        M[l] = Muneco(l, nom, T, tex, li, to, fin, cortes, so, paso=PASO, fluido=flu)
         for a in AJ:
             if a[0] == 'muneco' and a[1] == l:
                 co = lambda k: tuple(map(float, a[a.index(k) + 1:a.index(k) + 4]))
@@ -126,7 +126,7 @@ def main(guion, salida, tex):
     for a in AJ:
         if a[0] == 'desgarre':
             k = lambda n, d: float(a[a.index(n) + 1]) if n in a else d; sin = tuple(int(x) for x in a[a.index('sin') + 1:]) if 'sin' in a else ()
-            for l in [x for x in a[1:] if x in M]: TODO += desgarre.desgarra(E, MUN, l, M[l].O, GUA.get(l), FR, cortes, k('fuerza', 1.4), k('desde', 1.), sin, PASO)
+            for l in [x for x in a[1:] if x in M]: TODO += desgarre.desgarra(E, MUN, l, M[l].O, GUA.get(l), FR, cortes, k('fuerza', 1.4), k('desde', 1.), sin, RITMO)
         if a[0] == 'smear':
             sin = tuple(int(x) for x in a[a.index('sin') + 1:]) if 'sin' in a else ()
             for l in (a[1:a.index('sin')] if 'sin' in a else a[1:]): TODO += E.barrido(MUN, l, M[l].O, FR, cortes, sin=sin)[0]
@@ -152,7 +152,7 @@ def main(guion, salida, tex):
     for a in AJ:
         if a[0] == 'deforma':
             K = desgarre.pares2(a[2:]); q = DF.setdefault((a[1][0], int(a[1][1])), {}); [q.pop(f) for f in list(q) if min(K) <= f <= max(K)]; q.update(K)
-    for (l, i), K in DF.items(): desgarre.deforma(M[l].O[i], MUN, l, i, K, fin, PASO)
+    for (l, i), K in DF.items(): desgarre.deforma(M[l].O[i], MUN, l, i, K, fin, PASO, flu)
     for a in AJ:
         if a[0] == 'ambiente': ulti_fx.ambiente(a[1:], E, su, cie, TODO + ROCAS + LUG, pi_)
     if getattr(main, 'imp', None):

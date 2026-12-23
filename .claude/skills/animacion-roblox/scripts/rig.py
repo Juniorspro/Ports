@@ -75,7 +75,7 @@ def saltos(T, fin, cortes=(), rapido=2, lento=3):
     return P
 class Muneco:
     """Primero manda el torso; los demás cuelgan en FK, cada uno con su demora y su resorte (masa que llega tarde, se pasa y vuelve). El antebrazo gira sobre su eje según la velocidad y se estira en los cuadros más rápidos."""
-    def __init__(s, letra, nombre, T, tex, limbo, torso, fin, cortes=(), soltura=1., demora=DEM, paso=None):
+    def __init__(s, letra, nombre, T, tex, limbo, torso, fin, cortes=(), soltura=1., demora=DEM, paso=None, fluido=False):
         s.l, s.fin = letra, fin; s.O, s.cara = muneco(nombre, tex); K = {k: v for (q, k), v in T.items() if q == letra}; sem = ord(letra) * .37; ini = {0, *cortes}; ORD = sorted(ini)
         for i, o in enumerate(s.O): o.data.materials[0] = mat_plastico(f'{nombre}_{"torso" if i == 0 else "claro"}', torso if i == 0 else limbo); o.rotation_mode = 'QUATERNION'
         def lista(c):                                               # resuelve los «+» y corre las claves según la demora (los contactos y los arranques de toma no se corren)
@@ -136,6 +136,7 @@ class Muneco:
             P, Qn, Sc, u = {}, {}, {}, None
             for f in range(fin + 1):
                 R, C = s.M[i][f]; Wm = Matrix.Translation(C - R @ Vector(C1[i])) @ R.to_4x4(); X = (Matrix.Translation(s.pos[f]) @ s.rot[f].to_4x4()).inverted() @ Wm if i else Wm; q = X.to_quaternion(); q = -q if u and q.dot(u) < 0 else q; u = q; P[f] = tuple(X.to_translation()); Qn[f] = tuple(q); s.W[letra, i, f] = (np.array(R), np.array(C)); e = s.est[i].get(f, 1.); Sc[f] = (e ** -.5, e ** -.5, e)
+            if not fluido: clave(o, 'location', P); clave(o, 'rotation_quaternion', Qn); (clave(o, 'scale', Sc) if i > 1 else None); continue      # a saltos: cada pose queda clavada hasta la próxima, sin nada en el medio
             clave(o, 'location', s.por_tomas(P, .012, ini), 'LINEAR'); clave(o, 'rotation_quaternion', s.por_tomas(Qn, .006, ini), 'LINEAR')
             if i > 1: clave(o, 'scale', s.por_tomas(Sc, .01, ini), 'LINEAR')
     def por_tomas(s, P, tol, ini):                                  # aliviana sin mezclar tomas

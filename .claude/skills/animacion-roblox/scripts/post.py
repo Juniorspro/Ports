@@ -27,7 +27,7 @@ def val(A, n, f):
 
 
 def uno(t):
-    ruta, sal, A = t; f = int(os.path.basename(ruta)[:4]); im = cv2.imread(ruta)[..., :3].astype(np.float32) / 255; h, w = im.shape[:2]; k = w / 960
+    ruta, sal, A = t; f = float(os.path.basename(ruta)[:-4].replace('_', '.')); im = cv2.imread(ruta)[..., :3].astype(np.float32) / 255; h, w = im.shape[:2]; k = w / 960
     le, es = val(A, 'lente', f), val(A, 'estiron', f)
     if abs(le) > .01 or abs(es) > .005:
         Y, X = np.mgrid[0:h, 0:w].astype(np.float32); x, y = (X / w - .5) * 2, (Y / h - .5) * 2; r2 = (x * x + y * y) / 2; m = (1 + le * r2) / (1 + le); x, y = x * m / (1 + max(es, 0)), y * m / (1 + max(-es, 0)); im = cv2.remap(im, (x / 2 + .5) * w, (y / 2 + .5) * h, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
@@ -49,7 +49,7 @@ def uno(t):
     if d > 0: c = A['destello']; c = np.array([float(x) for x in c[c.index('color') + 1:][:3]][::-1], np.float32) / 255 if 'color' in c else np.ones(3, np.float32); im = 1 - (1 - np.clip(im, 0, 1)) * (1 - c * min(1, d))
     im = im * (1 - val(A, 'negro', f)); z = int(val(A, 'barras', f) * h)
     if z > 0: im[:z] = 0; im[h - z:] = 0
-    cv2.imwrite(f'{sal}/{f:04d}.png', (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 1])
+    cv2.imwrite(f'{sal}/{os.path.basename(ruta)}', (np.clip(im, 0, 1) * 255 + .5).astype(np.uint8), [cv2.IMWRITE_PNG_COMPRESSION, 1])
 
 
 if __name__ == '__main__':
