@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Skill animacion-roblox</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#7db8e8;color:#14202c;font:17px/1.5 system-ui,sans-serif;padding:24px 16px}
+main{width:100%;max-width:560px}h1{font-size:clamp(34px,8vw,52px);line-height:1.05;margin:0 0 12px;font-weight:800}p{margin:0 0 14px}
+button{font:700 20px/1.2 inherit;font-family:inherit;width:100%;min-height:64px;border:0;border-radius:8px;background:#c4161c;color:#fff;cursor:pointer;margin:10px 0 14px}button:disabled{background:#1f3a78;cursor:default}button:focus-visible{outline:4px solid #14202c;outline-offset:3px}
+progress{width:100%;height:14px;accent-color:#1f3a78}small{font-size:14px;display:block;margin-top:22px}
+</style></head><body><main>
+<h1>animacion-roblox</h1>
+<p>La skill entera para animar R6 en Blender: lecciones, fichas, ejercicios, scripts, ejemplos en .blend y los 15 videos.</p>
+<button id="b" type="button">Descargar el zip (136 MB)</button>
+<progress id="p" max="142373931" value="0" hidden></progress>
+<p id="e" role="status">Descomprimí y poné la carpeta en .claude/skills/.</p>
+<small>Los 15 videos y sus capturas son de sus autores en TikTok, solo como material de estudio: selsegisvfx, mjjbadev, cesscret, hovark_, tuuurex, gfxcomet, kraftyy1232, ershariumus, balamakesgames, weenocks, drawlikeasir y likinema.</small>
+</main><script>
+// El zip está en 3 partes porque GitHub no acepta archivos de más de 100 MB. Acá se bajan, se unen y se verifica el SHA-256.
+const BASE='https://raw.githubusercontent.com/Juniorspro/Ports/855b355ed6780f6faff67470240447036da5bcc1/animacion-roblox/animacion-roblox.zip.parte';
+const SHA='7d7e9fc861e94dd3f732654aac0434ce8f15e71ece6b03fd09d39d37690caa37',TOTAL=142373931;
+const b=document.getElementById('b'),p=document.getElementById('p'),e=document.getElementById('e');let url=null;
+const guardar=()=>{const a=document.createElement('a');a.href=url;a.download='animacion-roblox.zip';document.body.append(a);a.click();a.remove()};
+b.onclick=async()=>{
+  if(url)return guardar();
+  b.disabled=true;p.hidden=false;let n=0;const trozos=[];
+  try{
+    for(let i=0;i<3;i++){
+      const r=await fetch(BASE+i+'.bin');if(!r.ok)throw Error('GitHub respondió '+r.status);
+      const l=r.body.getReader();
+      for(;;){const {done,value}=await l.read();if(done)break;trozos.push(value);n+=value.length;p.value=n;b.textContent='Bajando '+Math.round(n/TOTAL*100)+'%'}
+    }
+    const z=new Blob(trozos,{type:'application/zip'});if(z.size!==TOTAL)throw Error('llegó incompleto');
+    if(self.crypto&&crypto.subtle){const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await z.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h!==SHA)throw Error('el archivo llegó dañado')}
+    url=URL.createObjectURL(z);guardar();b.textContent='Guardar otra vez';e.textContent='Listo. Descomprimí y poné la carpeta en .claude/skills/.';
+  }catch(x){b.textContent='Reintentar';p.value=0;e.textContent='No se pudo bajar: '+x.message+'.'}
+  b.disabled=false;
+};
+</script></body></html>
