@@ -1,0 +1,54 @@
+# 27 · Errores que ya se cometieron, y cómo se arreglaron
+
+## De movimiento
+
+| Error | Causa | Arreglo |
+|---|---|---|
+| Robótico | todo llega junto, IK | FK + desfase + resortes |
+| Puño al piso con el torso volcado | el ángulo es relativo al torso | apuntar al mundo (`>`) |
+| Brazo que tapa la pantalla | abierto hacia la cámara | moverlo en el plano de la vista, o correr la cámara |
+| Mano levantada como un poste | mismo ángulo 12 cuadros | tres poses distintas + rolido |
+| Martillo flotando durante la palanca | el cuerpo subía y el arma con él | cuenta `p − inclina`; comprobar la altura cuadro por cuadro |
+| Rival caído encima del atacante | aterrizaba a 0,6 studs | alejar la caída a 4 o más |
+| Rival fuera de encuadre al final | la cámara no lo siguió | segunda clave 25 cuadros después |
+| Espantapájaros al terminar | los dos brazos colgando iguales | torso a 3/4, un brazo adelante y otro atrás |
+| Tela que se da vuelta sobre la cabeza | poca amortiguación | más freno, más gravedad, y no dejarla plegarse |
+
+## De efectos
+
+| Error | Arreglo |
+|---|---|
+| Destellos que tapan a los personajes | 3–5 studs como mucho, 3 a 5 cuadros |
+| El halo muestra un rectángulo | la transparencia llega a cero 26 píxeles antes del borde |
+| Estallido colocado en la mano cuando ya se había ido | en los golpes con cuadros de impacto, dar el lugar en coordenadas del mundo |
+| Fuego que cubre medio brazo | elegir la carta (costado o frente) según el valor **absoluto** del ángulo con la cámara |
+| Fuego lavado de día | bajar la intensidad a la mitad |
+| Anillo que se ve como una línea | inclinar el eje hacia la cámara |
+| Smears en los cuadros de impacto | excluirlos (`sin`) |
+| Rayo del color equivocado | un color de poder por personaje, definido una sola vez |
+| Texto tapado por el protagonista | revisar el texto con la pose de ese cuadro |
+
+## De herramientas
+
+| Error | Arreglo |
+|---|---|
+| `sonido.py` falla con la primera línea `#` | sacar el comentario o usar `video.py --audio` |
+| Un valor inválido deja mudo todo el audio | una potencia de un número negativo diminuto da NaN: `max(0, …)` y comprobar que todo sea finito |
+| Cambié el guion y el video sale igual | borrar la carpeta `cuadros` |
+| Reemplazo de texto que no encuentra la línea | los espacios varían: buscar por cuadro y personaje |
+| Búsqueda de loop que tarda minutos | comparar miniaturas de 20×16, no el cuadro entero |
+| Optimizador que se pierde | darle una pose de partida marcada a mano |
+| Un proceso con 4 hilos rinde menos que 4 procesos con 1 | uno por núcleo |
+
+## De estudio
+
+| Error | Arreglo |
+|---|---|
+| Decir que algo cae «cada 9 cuadros» mirando de 2 en 2 | los golpes se miran de 1 en 1 |
+| No anotar al autor | ver la tarjeta final |
+| Confundir cuadros repetidos con cámara lenta | medir con `analiza.py` |
+
+## Límite conocido
+
+Todo se juzgó con **cuadros quietos en hojas** y con mediciones, nunca viendo el video correr. El ritmo se deduce contando. Por eso la opinión de una persona mirando el
+avance es parte del proceso, no un trámite.

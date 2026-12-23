@@ -15,7 +15,7 @@ parece hecho por una máquina. Antes de nada, leé `references/ahorro-tokens.md`
 | `references/GUIA_ANIMACION.md` | La guía completa: tiempo y espaciado, los 12 principios con números, curvas, resortes, locomoción, actuación, golpes, cámara, interfaz, recetario y detector de slop. **Unos 70 KB**: `grep -n '^##'` y leer la sección. |
 | `references/createmotion.md` | Lo aprendido de más de 5.300 animaciones de createmotion.io: rutas a MP4, reglas, valores concretos, estructuras y costos. |
 | `references/tipografia-y-color.md` | Las fuentes y paletas prohibidas, las fuentes por rol, 12 paletas con hex y el repertorio de vanguardia. |
-| `references/combate-r6.md` | Peleas R6 (Roblox) en Blender: FK con demoras, números medidos, poses, smears, cámara y las correcciones del dueño. **Obligatoria** si el pedido es una pelea o un muñeco de bloques. |
+| `references/combate-r6.md` | Peleas R6 (Roblox) en Blender: FK con demoras, números medidos, poses, smears, cámara y las correcciones del dueño. Es el resumen: si el pedido es una pelea o un muñeco de bloques, usar la skill **`animacion-roblox`**, que está completa. |
 | `references/ahorro-tokens.md` | Las reglas del dueño (`TRASPASO.md` §2) y cómo aplicarlas al animar. |
 | `plantillas/titulo_cinetico.html` | Una plantilla determinista: curvas, resorte cerrado, curva de morph, máscara, fuente variable, `seek(t)` y vista previa. |
 | `scripts/render.mjs` | HTML → MP4 (Playwright + ffmpeg), una hoja de control de 8 cuadros y pruebas a media resolución. |

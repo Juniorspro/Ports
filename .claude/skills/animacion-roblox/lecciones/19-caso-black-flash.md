@@ -34,7 +34,7 @@ Un video es una imagen plana. Hay que recuperar, por cada cuadro: posición, gir
 - La cámara del combo largo se corre **0,38 studs por cuadro**: no se percibe mirando, se descubre midiendo.
 - Muchas poses «imposibles» eran **antebrazos separados** 0,5 a 1 stud del hombro.
 - La llama no aparece hecha: prende en 2 + 4 cuadros.
-- El 80 % del parecido lo dan la cámara y los torsos. Los efectos vienen después.
+- La mayor parte del parecido la dan la cámara y los torsos. Los efectos vienen después.
 - Recrear uno enseña más que mirar diez.
 
 ## Para repetirlo con otro video

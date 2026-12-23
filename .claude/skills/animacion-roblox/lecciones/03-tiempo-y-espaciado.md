@@ -63,7 +63,7 @@ Las marcas de 221648 (viñeta 3) son exactamente esto: 1234 · 5 · 678.
 
 Los golpes parejos suenan a máquina. Dos soluciones que se vieron:
 
-1. **Desparejos**: 2, 3, 2, 2, 3, 2 cuadros, después una pausa de 12 y el golpe grande (221540, 330–331 y «Eclipse»).
+1. **Desparejos**: 2, 3, 2, 2, 3, 2 cuadros, después una pausa de 12 y el golpe grande («Eclipse», cuadros 49 a 73).
 2. **Parejos pero con acento**: un golpe cada 8 cuadros exactos (221531, 240–264) con un estallido enorme en cada uno. Funciona porque son sólo cuatro y
    están pensados como tambores.
 
