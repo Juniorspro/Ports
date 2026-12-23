@@ -15,6 +15,7 @@
   @ fx grulla 6 60 112:0,0,2 151:-30,0,80      grulla gigante que pasa por esos lugares: paleta, largo de cada ala, cuadro:x,y,z…
   @ fx meteoro A0 97 107 6 3.4 [0,0,-1]        bola de caída: proa de choque y lenguas que se tuercen para atrás; quién, desde, hasta, paleta, radio, hacia dónde va
   @ fx dragon 6 3.6 34 108:0,2,3 150:30,-28,48  dragón largo escama por escama (dragon.py): paleta, grosor, largo en grosores, cuadro:x,y,z por donde pasa la cabeza
+  @ fx lobo 6 3 84:0,14,0,0:quieto 108:0,2,3,180:salta  lobo gigante mechón por mechón (lobo.py): paleta, tamaño, cuadro:x,y,z,rumbo:pose (quieto grune aulla salta muerde galope)
   @ fx plumas 54 3,0,3 24 6 .5                 plumas que saltan y bajan flotando: cuadro, lugar, cuántas, paleta, tamaño
   @ fx fantasma A 40 60 2 255 60 60            copias que quedan atrás: desde, hasta, cada cuántos, color
   @ fx rafaga A R 43 67 3 1.5                 lluvia de puños: quién, a quién, desde, hasta, cuántos por cuadro, qué tan abierta
@@ -28,10 +29,12 @@
   @ fx brasas 90 180 2,0,0 9 60 2              brasas flotando: desde, hasta, centro, radio, cuántas, paleta
   @ fx llamarada 88 2,0,0 14 9 30              columna de fuego enorme: cuadro, centro, alto, paleta, cuánto dura
   @ fx gigante A 40:0 50:1 80:1 86:0 5 6 0 4   guerrero de energía que copia al muñeco: cuadro:fuerza…, escala, paleta, y cuánto se corre (x y)"""
+import sys
 from eclipse_fx import *
 from rig import C1
 from alas import alas, grulla, plumas
 from dragon import dragon
+from lobo import lobo
 TINTA = {0: (90, 170, 255), 1: (190, 110, 255), 2: (255, 150, 50), 3: (110, 240, 255), 4: (255, 250, 240), 5: (255, 40, 40), 6: (255, 50, 50), 7: (255, 150, 90), 8: (255, 236, 200), 9: (255, 200, 80)}
 LIN = 'LINEAR'; CLIMA = dict(dia=(0, 0, 0, 1., 2.3, 0.), ocaso=(0, .7, 0, .9, 2.0, 0.), noche=(.94, 0, .3, .30, .16, .85), focos=(.94, 0, .3, .62, 1.25, .22), sombra=(.62, 0, .5, .5, .7, .55))      # NOCHE OCASO VIOLETA AMBIENTE sol noche-de-los-objetos
 
@@ -262,6 +265,7 @@ def extra(t, r, E, M, pose, punta, lugar, pares, R):
     elif t == 'tornado': tornado(E, P(r[2]), I(r[0]), I(r[1]), F(r[3]), F(r[4]), F(r[5]), I(r[6]))
     elif t == 'garra': garra(E, I(r[0]), P(r[1]), F(r[2]), F(r[3]), F(r[4]), I(r[5]))
     elif t == 'dragon': n = [F(x) for x in r if ':' not in x]; dragon(E, n[0], n[1], n[2], {int(k): tuple(map(float, v.split(','))) for k, v in (x.split(':') for x in r if ':' in x)})
+    elif t == 'lobo': n = [F(x) for x in r if ':' not in x]; lobo(E, n[0], n[1], {int(k): (tuple(map(float, v.split(','))), p) for k, v, p in (x.split(':') for x in r if ':' in x)}, *([(int(n[2]), int(n[3]))] if len(n) > 3 else []))
     elif t == 'meteoro': meteoro(E, P(r[0]), I(r[1]), I(r[2]), I(r[3]), F(r[4]), tuple(map(float, r[5].split(','))) if len(r) > 5 else (0, 0, -1))
     elif t == 'grulla': n = [F(x) for x in r if ':' not in x]; grulla(E, n[0], n[1], {int(k): tuple(map(float, v.split(','))) for k, v in (x.split(':') for x in r if ':' in x)}, *n[2:3])
     elif t == 'plumas': n = [F(x) for x in r[2:]]; plumas(E, int(r[0]), lugar(r[1], int(r[0])), *n[:3])

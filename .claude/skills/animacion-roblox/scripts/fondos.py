@@ -8,6 +8,7 @@ Cada lugar cambia cielo, piso, decorado y luces propias. Todo es geometría simp
   estanque [abre cuadro]                lago con bruma al amanecer: plataforma de piedra, cerezos, puente rojo, grullas y pétalos; en ese cuadro se abre una flor de agua gigante y la bruma se corre
   canon [salta f] [rompe f] [altura a-b-c]   cañón al atardecer con un ring de piedra; en «rompe» el suelo sube en anillos, las mesetas se acuestan, se abren las nubes y salen dos manos de roca; «altura» = cuadros en el espacio (planeta, estrellas) y desde c la caída con nubes que suben
   faroles [suelta f]                    calle de pueblo de noche: casas de papel y madera, faroles colgados, charcos, portal y luna enorme; en «suelta» se van los faroles al cielo desde todo el pueblo y vuelan tejas
+  bosque [corta f]                      bosque viejo de noche con luna carmesí; en «corta» tres surcos cruzan el suelo, los árboles se cortan y caen en abanico y la luna queda rajada
   estadio [rompe cuadro]                ring con sogas, tribunas llenas, focos y flashes; el techo salta en ese cuadro (y se ve la ciudad desde afuera)"""
 from base import *
 LIN = 'LINEAR'
@@ -519,6 +520,83 @@ def faroles(L, op):
     for x, y in ((-7.6, 3.4), (7.6, 3.4), (-7.6, 27), (7.6, 27), (-7.6, -19), (7.6, -19)):
         L.cil('Poste', [(x, y, 0, 5.4, .16, .14), (x, y, 0, .5, .42, .34)], MO, 8); L.cajas('Poste_techo', [(x, y, 7.3, .95, .95, .14), (x, y, 7.55, .55, .55, .14)], TE); L.cajas('Poste_luz', [(x, y, 6.35, .55, .55, .85)], (255, 206, 130), True); L.punto((x * .93, y, 6.4), 620 if y == 3.4 else 420, (255, 178, 96), .5)
     L.foco((-6, -12, 17), (0, 0, 2.6), 2600, (170, 255, 214), 58, .8); L.foco((9, -9, 12), (0, 0, 3), 1500, (255, 196, 130), 62, .8); L.foco((0, 34, 24), (0, 0, 3), 5200, (150, 255, 206), 40, .7)
+
+
+def rama(P, r, n=7):                                                 # tronco o rama torcida por una línea de puntos (la sección siempre queda perpendicular)
+    P = np.array(P, float); T = np.gradient(P, axis=0); V, F = [], []
+    for p, t, q in zip(P, T, r):
+        t = t / (np.linalg.norm(t) + 1e-9); u = np.cross(t, (.31, .17, .02) if abs(t[2]) > .8 else (0, 0, 1.)); u /= np.linalg.norm(u); w = np.cross(t, u); V += [tuple(p + (u * math.cos(a) + w * math.sin(a)) * q) for a in np.arange(n) * 6.2832 / n]
+    return V, [(i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k) for i in range(len(P) - 1) for k in range(n)] + [tuple(range(n))[::-1], tuple((len(P) - 1) * n + k for k in range(n))]
+
+
+def arbol(G, h, r, corte):
+    """Árbol viejo y torcido de alto h: devuelve (pie hasta el corte con raíces, copa con ramas desde el corte, hojas, centro del corte)."""
+    fa, fb = G.uniform(0, 6.28, 2); eje = lambda z: np.array((math.sin(z / h * 4.2 + fa) * h * .045 - math.sin(fa) * h * .045, math.sin(z / h * 3.4 + fb) * h * .045 - math.sin(fb) * h * .045, z)); rad = lambda z: r * (1.0 - .72 * z / h) * (1 + .55 * math.exp(-z / (r * 1.4))); A, B, H = [], [], []; Z = np.linspace(-.4, corte, 6); A.append(rama([eje(z) for z in Z], [rad(max(z, 0)) for z in Z], 9)); Z = np.linspace(corte, h, 8); B.append(rama([eje(z) for z in Z], [rad(z) for z in Z], 9))
+    for k in range(6): a = k * 1.047 + G.uniform(-.3, .3); L_ = r * G.uniform(2.2, 3.6); d = np.array((math.cos(a), math.sin(a), 0)); s = np.array((-d[1], d[0], 0)) * G.uniform(-.5, .5); A.append(rama([d * r * .5 + (0, 0, r * 1.25), d * r * 1.2 + (0, 0, r * .62), d * L_ * .65 + s * r + (0, 0, r * .20), d * L_ + s * r * 2 + (0, 0, -.25)], (r * .50, r * .40, r * .24, r * .05), 6))
+    for k in range(8):
+        z = h * (.40 + .56 * (k + G.uniform(0, .6)) / 8); a = k * 2.4 + G.uniform(-.4, .4); d = np.array((math.cos(a), math.sin(a), 0)); s = np.array((-d[1], d[0], 0)); L_ = h * G.uniform(.20, .34) * (1.15 - .5 * z / h); q = [eje(z), eje(z) + d * L_ * .35 + (0, 0, L_ * .10), eje(z) + d * L_ * .7 + s * L_ * .16 + (0, 0, L_ * .34), eje(z) + d * L_ + s * L_ * .05 + (0, 0, L_ * .66)]; e = rad(z) * .62; B.append(rama(q, (e, e * .72, e * .45, e * .10), 6))
+        for j in (1, 2): b = q[j]; dd = d * G.uniform(.1, .6) + s * G.choice((-1, 1)) * G.uniform(.5, 1) + (0, 0, G.uniform(.2, .9)); B.append(rama([b, b + dd * L_ * .22, b + dd * L_ * .42 + (0, 0, L_ * .10)], (e * .40, e * .25, e * .04), 5))
+        for c in (q[2], q[3]):
+            for _ in range(34): p = c + G.normal(size=3) * L_ * (.26, .26, .15); u = G.normal(size=3); u /= np.linalg.norm(u); w = np.cross(u, G.normal(size=3)); w /= np.linalg.norm(w); g = h * G.uniform(.016, .030); H.append(([tuple(p - u * g), tuple(p + w * g * .55), tuple(p + u * g), tuple(p - w * g * .55)], [(0, 1, 2, 3)]))
+    return A, B, H, eje(corte)
+
+
+def bosque(L, op):
+    """Bosque viejo de noche con luna carmesí gigante. corta f: el zarpazo cruza el bosque (tres surcos en el suelo), los árboles se cortan y caen en abanico, y la luna queda rajada."""
+    import ulti_fx; ulti_fx.ROCA[0] = lin((88, 44, 54)); ulti_fx.BRASA[0] = 6; G = L.G; f = int(op[op.index('corta') + 1]) if 'corta' in op else None; L.sin_piso = True
+    for q in ('NOCHE', 'VIOLETA', 'OCASO'): L.cielo([(226, 66, 62), (138, 22, 42), (58, 10, 32), (16, 4, 18)], q)
+    estrellas(L, 380, 900, False, (255, 190, 180)); disco(L, 'Luna_roja', (0, 640, 150), 118, mat_color('Luna_roja', (255, 150, 126))); disco(L, 'Luna_roja_halo', (0, 648, 150), 168, mat_color('Luna_roja_halo', (255, 90, 80), .20)); [disco(L, 'Luna_mancha', (x, 636, z), r, mat_color('Luna_mancha', (240, 116, 100))) for x, z, r in ((-46, 186, 25), (34, 122, 36), (-14, 92, 17), (54, 196, 14), (-68, 128, 12), (10, 214, 10))]
+    for k, (y, h, c) in enumerate(((600, 70, (150, 30, 44)), (500, 44, (112, 20, 38)))): m = mat_color(f'Loma_roja_{k}', c); sierra(L, f'Loma_{k}', -1300, 1300, y, h, m, 90 + k); sierra(L, f'Loma_t{k}', -1300, 1300, -y, h, m, 92 + k); sierra(L, f'Loma_d{k}', -1300, 1300, y + 160, h, m, 94 + k, eje='y'); sierra(L, f'Loma_i{k}', -1300, 1300, -y - 160, h, m, 96 + k, eje='y')
+    L.pon('Tierra', plano('Tierra', -1400, 1400, -1400, 1400, .0), L.mat((74, 34, 44)), False)
+    une = lambda LL: (lambda V, F: ([V.extend(v) or F.extend(tuple(len(V) - len(v) + i for i in c) for c in f_) for v, f_ in LL], (V, F))[1])([], [])
+    def me_(n, LL): V, F = une(LL); me = bpy.data.meshes.new(n); me.from_pydata([tuple(p) for p in V], [], F); return me
+    def otra(n, me, sombra=True): o = obj(L.E.nombre(n), me, 'Escenario'); props(o, res=0., rr=1., rg=0., rb=0., noche=0., op=1.); o.visible_shadow = sombra; L.O.append(o); return o
+    VA = [(h, r, c, arbol(G, h, r, c)) for h, r, c in ((34, 1.35, 6.5), (40, 1.7, 8.), (30, 1.1, 5.6), (46, 2.0, 9.), (37, 1.5, 7.2))]; BA = dict(cerca=(L.mat((58, 34, 42)), L.mat((176, 30, 42))), medio=(mat_color('Bosque_medio', (52, 8, 24)), mat_color('Bosque_medio_h', (96, 14, 32))), lejos=(mat_color('Bosque_lejos', (92, 16, 34)), mat_color('Bosque_lejos_h', (128, 24, 40))), fondo=(mat_color('Bosque_fondo', (134, 28, 44)), mat_color('Bosque_fondo_h', (160, 36, 48)))); ME = {}
+    for b, (mt, mh) in BA.items():
+        for i, (h, r, c, (A, B, H, C)) in enumerate(VA):
+            for n, LL, m in (('pie', A, mt), ('copa', [([tuple(np.array(p) - C) for p in v], fa) for v, fa in B], mt), ('hojas', [([tuple(np.array(p) - C) for p in v], fa) for v, fa in H], mh)): me = me_(f'Arbol_{n}', LL); me.materials.append(m); ME[b, i, n] = me
+    lib = lambda x, y, d: d > 15 and not (y > 0 and abs(x) < 9 + y * .20) and not (y < 0 and abs(x) < 12 + min(9, -y * .22) and y > -70); PT = []
+    for d0, d1, n, b, sep in ((17, 62, 46, 'cerca', 6.5), (62, 125, 95, 'medio', 7.), (125, 230, 190, 'lejos', 7.5), (230, 420, 260, 'fondo', 9.)):
+        for _ in range(n * 6):
+            if sum(1 for p in PT if p[3] == b) >= n: break
+            d, t = G.uniform(d0, d1), G.uniform(0, 6.2832); x, y = d * math.cos(t), d * math.sin(t)
+            if lib(x, y, d) and all((x - p[0]) ** 2 + (y - p[1]) ** 2 > sep ** 2 for p in PT[-160:]): PT.append((x, y, d, b))
+    br = ulti_fx.PAL[6][3][1]; bri = mat_color('Corte_arbol', tuple(int(255 - (255 - c) * .45) for c in br))
+    for x, y, d, b in PT:
+        i = int(G.integers(5)); h, r, c, (_, _, _, C) = VA[i]; e = G.uniform(.8, 1.2); g = G.uniform(0, 6.28); som = b == 'cerca'; o = otra('Arbol', ME[b, i, 'pie'], som); o.location = (x, y, 0); o.scale = (e,) * 3; o.rotation_euler = (0, 0, g); R = Matrix.Rotation(g, 3, 'Z'); p0 = Vector((x, y, 0)) + R @ Vector(C) * e; CO = [otra('Arbol_copa', ME[b, i, 'copa'], som), otra('Arbol_hojas', ME[b, i, 'hojas'], False)]; q0 = Quaternion((0, 0, 1), g)
+        for o in CO: o.scale = (e,) * 3; o.rotation_mode = 'QUATERNION'; o.location = p0; o.rotation_quaternion = q0
+        if f is None or y < -14 or b == 'fondo' or abs(math.atan2(x, y)) > (1.35 if b == 'cerca' else .85): continue
+        t0 = f + 1 + int(d / 9); s_ = 1 if x > 0 else -1; di = Vector((s_ * G.uniform(.55, 1.), G.uniform(.2, .8), 0)).normalized(); ej = Vector((0, 0, 1)).cross(di); T = int(G.uniform(16, 26)); K, Q = {0: tuple(p0), t0: tuple(p0)}, {0: tuple(q0), t0: tuple(q0)}; sp = di * G.uniform(2, 6) * e
+        for k in range(1, 9): u = k / 8; an = math.radians(94) * u ** 2.2; z = p0.z * (1 - u ** 3) + (r * e * .8) * u ** 3 + math.sin(u * 3.14) * 1.4; q = Vector((p0.x, p0.y, 0)) + sp * u; K[t0 + int(T * u)] = (q.x, q.y, z); Q[t0 + int(T * u)] = tuple(Quaternion(ej, an) @ q0)
+        for o in CO: clave(o, 'location', {k: v for k, v in K.items() if k <= L.fin}, 'BEZIER'); clave(o, 'rotation_quaternion', {k: v for k, v in Q.items() if k <= L.fin}, 'BEZIER')
+        co = L.pon('Corte', (lambda m_: (m_.from_pydata([(r * .92 * (1 - .72 * c / h) * math.cos(a), r * .92 * (1 - .72 * c / h) * math.sin(a), 0) for a in np.arange(10) * .6283], [], [tuple(range(10))]), m_)[1])(bpy.data.meshes.new('Corte')), bri, False); co.location = p0 + Vector((0, 0, .06)); co.scale = (e,) * 3; co['propio'] = 1.; clave(co, 'hide_render', {0: True, t0: False})
+        if d < 125 and t0 + T <= L.fin: L.E.polvo(t0 + T, (x + sp.x + di.x * h * .5, y + sp.y + di.y * h * .5, 1), 6 * e, 2, 34, .8)
+    # pasto, hojas caídas, piedras y neblina
+    for k, (n, c) in enumerate(((1500, (112, 22, 36)), (900, (170, 38, 46)))):
+        V, F = [], []
+        for _ in range(n): d, t = 6 + 62 * G.random() ** .7, G.uniform(0, 6.283); x, y = d * math.cos(t), d * math.sin(t); a = G.uniform(0, 6.28); h = G.uniform(.35, 1.15) * (.6 if d < 13 else 1); i = len(V); u = np.array((math.cos(a), math.sin(a), 0)) * .07; b = np.array((G.uniform(-.4, .4), G.uniform(-.4, .4), 0)) * h; p = np.array((x, y, 0)); V += [tuple(p - u), tuple(p + u), tuple(p + b * .4 + (0, 0, h * .6) + u * .6), tuple(p + b + (0, 0, h)), tuple(p + b * .4 + (0, 0, h * .6) - u * .6)]; F.append(tuple(i + j for j in range(5)))
+        me = bpy.data.meshes.new('Pasto'); me.from_pydata(V, [], F); L.pon('Pasto_rojo', me, L.mat(c), False)
+    V, F = [], []
+    for _ in range(1300): d, t = 60 * G.random() ** .55, G.uniform(0, 6.283); a = G.uniform(0, 6.28); g = G.uniform(.14, .28); u, w = np.array((math.cos(a), math.sin(a), G.uniform(-.1, .1))) * g, np.array((-math.sin(a), math.cos(a), G.uniform(-.1, .1))) * g * .5; p = np.array((d * math.cos(t), d * math.sin(t), .05)); i = len(V); V += [tuple(p - u), tuple(p + w), tuple(p + u), tuple(p - w)]; F.append((i, i + 1, i + 2, i + 3))
+    me = bpy.data.meshes.new('Hojas_piso'); me.from_pydata(V, [], F); L.pon('Hojas_piso', me, L.mat((186, 44, 50)), False)
+    PI = []; [PI.append(roca(tuple(G.uniform(.3, 1.5, 3)), G, .18, 1) + ((d * math.cos(t), d * math.sin(t), .05),)) for d, t in zip(G.uniform(16, 60, 40), G.uniform(0, 6.283, 40)) if not (d * math.sin(t) < 0 and abs(d * math.cos(t)) < 11)]; L.pon('Piedras_bosque', me_('Piedras_bosque', [([tuple(np.array(v) + p) for v in V_], F_) for V_, F_, p in PI]), L.mat((84, 46, 56)))
+    m = bpy.data.materials.new('Neblina_roja'); n = N(m); z = n('SeparateXYZ', n('TexCoord').outputs[3]).outputs[2]; a = n('Clamp', n.m('SUBTRACT', 1., n.m('DIVIDE', z, 26.))).outputs[0]; n.sale(n('MixShader', n.m('MULTIPLY', n.m('POWER', a, 1.7), .52), n('BsdfTransparent').outputs[0], n('Emission', (*lin((214, 58, 62)), 1), 1.).outputs[0]).outputs[0]); m.cycles.emission_sampling = 'NONE'
+    for r in (64, 126, 232): A = np.arange(48) * 6.2832 / 48; me = bpy.data.meshes.new('Neblina'); me.from_pydata([(r * math.cos(t), r * math.sin(t), zz) for zz in (-1, 26) for t in A], [], [(i, (i + 1) % 48, 48 + (i + 1) % 48, 48 + i) for i in range(48)]); L.pon('Neblina', me, m, False)
+    L.foco((0, 60, 46), (0, 0, 3), 72000, (255, 120, 104), 40, .8); L.foco((-14, -16, 16), (0, 0, 3), 2300, (255, 176, 160), 54, .9); L.foco((22, 6, 14), (0, 0, 3), 2600, (255, 64, 70), 60, .9)
+    if f is None: return
+    # la luna rajada y los tres surcos
+    ti = np.linspace(-1, 1, 25); lente = lambda l, w, cu=0.: ([(l * t, w * (1 - t * t) + cu * (1 - t * t)) for t in ti], [(l * t, -w * (1 - t * t) + cu * (1 - t * t)) for t in ti])
+    for k, dx in enumerate((-46, 0, 46)):
+        for w, y, c, nm in ((8.6, 615, (255, 232, 214), 'filo'), (6.2, 612, (52, 8, 26), 'hueco')):
+            a, b = lente(158 - 14 * abs(k - 1), w, 9); me = bpy.data.meshes.new('Raja'); me.from_pydata([(x, 0, z) for x, z in a + b], [], [(i, i + 1, 26 + i, 25 + i) for i in range(24)]); o = L.pon('Raja_luna', me, mat_color('Raja_' + nm, c), False); o.location = (dx, y, 150 - dx * .10); g = f + 15 + 3 * k; o.rotation_euler = (0, math.radians(-57 - 4 * (k - 1)), 0); o['propio'] = 1.; clave(o, 'hide_render', {0: True, g: False}); clave(o, 'scale', {g: (.15, 1, 1.9), g + 2: (.9, 1, 1.5), g + 5: (1, 1, 1)}, 'BEZIER')
+    lz = mat_cascara_(6)
+    for k, a0 in enumerate((-.20, 0, .20)):
+        l = 104 - 14 * abs(k - 1); a, b = lente(l, 1.7, 5 * (k - 1)); me = bpy.data.meshes.new('Surco'); me.from_pydata([(x + l, y, 0) for x, y in a + b], [], [(25 + i, 26 + i, i + 1, i) for i in range(24)]); o = L.pon('Surco', me, lz, False); o.location = (3.2 * (k - 1), 4, .05 + .01 * k); o.rotation_euler = (0, 0, math.pi / 2 - a0); o['propio'] = 1.; clave(o, 'hide_render', {0: True, f: False}); clave(o, 'scale', {f: (.05, 1.6, 1), f + 5: (.7, 1.3, 1), f + 9: (1, 1, 1)}, 'BEZIER'); RO = []
+        for u in np.linspace(.03, .92, 34):
+            for s_ in (-1, 1): e = 2.4 * (1 - (2 * u - 1) ** 2) ** .5 + .3; p = np.array((2 * l * u, s_ * (e + .3) + 5 * (k - 1) * (1 - (2 * u - 1) ** 2), .1)); V_, F_ = roca((e * G.uniform(.4, .8), e * G.uniform(.3, .5), e * G.uniform(.4, .9)), G, .16, 1); q = giro_(G.uniform(-30, 30), s_ * G.uniform(-40, -10)); RO.append(([tuple(p + q @ np.array(v)) for v in V_], F_, u))
+        for j in range(4):
+            PZ = [(v, f_) for v, f_, u in RO if j / 4 <= u < (j + 1) / 4]
+            if PZ: o = L.pon('Surco_borde', me_('Surco_borde', PZ), L.mat(((92, 46, 56), (106, 54, 62))[j % 2])); o.location = (3.2 * (k - 1), 4, 0); o.rotation_euler = (0, 0, math.pi / 2 - a0); o['propio'] = 1.; g = f + 1 + 2 * j; clave(o, 'hide_render', {0: True, g: False}); clave(o, 'location', {g: (3.2 * (k - 1), 4, -2.5), g + 2: (3.2 * (k - 1), 4, 1.0), g + 5: (3.2 * (k - 1), 4, 0)}, 'BEZIER')
 
 
 def arma_fondo(nombre, op, E, cie, piso_, fin):
