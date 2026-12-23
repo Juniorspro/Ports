@@ -32,10 +32,10 @@ def dedo(P, n):
 def palma(P):
     d = capsula(P, V(.010, .004, .001), V(.082, .024, .001), .0165, .0150); d = smin(d, capsula(P, V(.012, -.006, .001), V(.082, -.002, .002), .0165, .0155), .012)
     d = smin(d, capsula(P, V(.014, -.012, .0), V(.074, -.025, -.001), .0155, .0135), .012); d = smin(d, capsula(P, V(.018, .014, -.004), V(.045, .034, -.007), .0150, .0130), .012)   # eminencia del pulgar
-    return smin(d, capsula(P, V(-.045, 0, .001), V(.012, 0, .001), .0215, .0200), .014)            # muñeca
+    E = P * V(1, .80, 1); return smin(d, capsula(E, V(-.045, 0, .001), V(.008, 0, .001), .0250, .0195), .014)      # muñeca
 def malla(paso=.0021):
     """-> verts, caras, pesos {hueso: array}, uña (máscara por vértice)"""
-    lo, hi = V(-.050, -.075, -.040), V(.205, .135, .040); n = np.ceil((hi - lo) / paso).astype(int); g = np.stack(np.meshgrid(*[lo[i] + paso * np.arange(n[i]) for i in range(3)], indexing='ij'), -1).reshape(-1, 3)
+    lo, hi = V(-.078, -.075, -.040), V(.205, .135, .040); n = np.ceil((hi - lo) / paso).astype(int); g = np.stack(np.meshgrid(*[lo[i] + paso * np.arange(n[i]) for i in range(3)], indexing='ij'), -1).reshape(-1, 3)
     ds = [dedo(g, k) for k in DEDOS]; p = palma(g); d = p
     todos = np.minimum.reduce(ds[:4]); d = smin(d, todos, .009); d = smin(d, ds[4], .012)
     v, c, _, _ = marching_cubes(d.reshape(n), 0., spacing=(paso,) * 3); v = v + lo; c = c[:, ::-1]

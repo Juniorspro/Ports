@@ -1,6 +1,11 @@
-// Planos 2D de «Tirazo papi» (S13 a S18) para Voice Room de Rezona. 1080×1920, 30 cps.
+// Planos 2D de «Tirazo papi» para Voice Room de Rezona. 1080×1920, 30 cps.
+// Script clásico (anda en file:// con <script src>): deja todo en window.PLANOS = { S1, S2, S13…S18, C3, C5…C12 }.
+// Las capas C tienen fondo transparente y van encima del video 3D.
 // Cada plano: { id, dur, monta(raiz, rutas) → Promise, dibuja(t) }. dibuja es determinista: sólo depende de t.
-// rutas = { fuentes: carpeta con los Poppins, amigos: grilla 3×2, stickers: grilla 3×2 con transparencia }
+// rutas = { fuentes: carpeta con los Poppins, amigos: grilla 3×2, stickers: grilla 3×2 con transparencia,
+//           avatar2d, avatar3d: PNG 1080×1920 transparentes (y, opcionales, avatar2dRespaldo y avatar3dRespaldo) }
+(() => {
+'use strict';
 
 const PULSO = 60 / 172.27;
 const CUADRO = 1 / 30;
@@ -58,17 +63,32 @@ function cargaImagen(url) {
 const RESPALDO_AMIGOS = [['#FBBF24', 'G'], ['#14B8A6', 'P'], ['#F472B6', 'C'], ['#3B82F6', 'Z'], ['#8B5CF6', 'P'], ['#EF4444', 'R']];
 const RESPALDO_STICKERS = [['#F97316', '?'], ['#FB923C', 'J'], ['#22C55E', 'R'], ['#EA580C', 'L'], ['#A8A29E', 'P'], ['#64748B', 'G']];
 
-// recorte de una celda 3×2 dentro de un div de tamaño w×h (contain)
-function celda(img, i, lado, respaldo) {
-  if (!img) {
-    const [c, l] = respaldo[i];
-    return `<svg width="${lado}" height="${lado}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="${c}"/>
-      <text x="50" y="68" text-anchor="middle" font-family="PopVR" font-weight="900" font-size="52" fill="#fff">${l}</text></svg>`;
-  }
-  const cw = img.naturalWidth / 3, ch = img.naturalHeight / 2, k = lado / Math.max(cw, ch);
-  const w = cw * k, h = ch * k;
-  return `<div style="width:${lado}px;height:${lado}px;display:flex;align-items:center;justify-content:center">
-    <div style="width:${w}px;height:${h}px;background:url('${img.src}') ${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%/300% 200% no-repeat"></div></div>`;
+// recortes medidos sobre las imágenes de 2048×2048
+const CARAS = [[343, 510, 650], [1023, 480, 660], [1706, 520, 670], [345, 1470, 650], [1025, 1470, 660], [1706, 1480, 650]];   // centro x, y, lado
+const RECORTES = [[12, 48, 604, 1024], [644, 192, 1332, 1032], [1320, 232, 2044, 1008], [28, 1108, 584, 1996], [664, 1144, 1304, 1916], [1364, 1152, 2012, 1940]];
+function circuloRespaldo(i, lado, respaldo) {
+  const [c, l] = respaldo[i];
+  return `<svg width="${lado}" height="${lado}" viewBox="0 0 100 100" style="display:block"><circle cx="50" cy="50" r="48" fill="${c}"/>
+    <text x="50" y="68" text-anchor="middle" font-family="PopVR" font-weight="900" font-size="52" fill="#fff">${l}</text></svg>`;
+}
+// ventana [x0,y0,x1,y1] de una grilla, a escala k
+function ventana(img, [x0, y0, x1, y1], k, corte = 'none') {
+  const f = img.naturalWidth / 2048;
+  return `<div style="width:${(x1 - x0) * k}px;height:${(y1 - y0) * k}px;clip-path:${corte};background:url('${img.src}') ${-x0 * k}px ${-y0 * k}px/${2048 * k}px ${img.naturalHeight / f * k}px no-repeat"></div>`;
+}
+// cara de un amigo: cuadrado centrado en la cara
+function cara(img, i, lado) {
+  if (!img) return circuloRespaldo(i, lado, RESPALDO_AMIGOS);
+  const [cx, cy, l] = CARAS[i];
+  return ventana(img, [cx - l / 2, cy - l / 2, cx + l / 2, cy + l / 2], lado / l);
+}
+// los recortes 1 y 2 se pisan unos píxeles: se saca la punta del vecino
+const CORTES = { 1: 'polygon(0 0,97.6% 0,97.6% 60%,100% 60%,100% 100%,0 100%)', 2: 'polygon(0 0,100% 0,100% 100%,2% 100%,2% 60%,0 60%)' };
+// sticker entero dentro de un cuadrado de «lado»
+function pegatina(img, i, lado) {
+  const R = RECORTES[i];
+  const k = lado / Math.max(R[2] - R[0], R[3] - R[1]);
+  return `<div style="width:${lado}px;height:${lado}px;display:flex;align-items:center;justify-content:center">${img ? ventana(img, R, k, CORTES[i]) : circuloRespaldo(i, lado, RESPALDO_STICKERS)}</div>`;
 }
 
 /* ───────── DOM ───────── */
@@ -136,8 +156,8 @@ function avatarJXS(c, x, y, r) {
 function avatarGato(c, x, y, r, img) {
   c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip();
   if (img) {
-    const cw = img.naturalWidth / 3, ch = img.naturalHeight / 2, l = Math.min(cw, ch);
-    c.drawImage(img, (cw - l) / 2, (ch - l) / 2, l, l, x - r, y - r, 2 * r, 2 * r);
+    const f = img.naturalWidth / 2048, [cx, cy, l] = CARAS[0];
+    c.drawImage(img, (cx - l / 2) * f, (cy - l / 2) * f, l * f, l * f, x - r, y - r, 2 * r, 2 * r);
   } else {
     circ(c, x, y, r, '#b98d7d');
     c.fillStyle = '#efe0d2';
@@ -385,32 +405,32 @@ const S14 = {
     c.setTransform(1.3846, 0, 0, 1.3846, 0, -30);
     interfaz(c, amigos);
     this.velo = crea(this.todo, 'left:-40px;top:-40px;width:1160px;height:2000px;background:#000');
-    this.risa = ancla(this.todo, 760, 330, celda(stick, 1, 420, RESPALDO_STICKERS));
-    this.risa.hijo.style.filter = 'drop-shadow(14px 18px 0 rgba(0,0,0,.55))';
-    this.panel = crea(this.todo, 'left:0;top:450px;width:1080px;height:1560px;background:#161616;border-radius:44px 44px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.6)');
+    this.panel = crea(this.todo, 'left:0;top:230px;width:1080px;height:1800px;background:#161616;border-radius:44px 44px 0 0;box-shadow:0 -20px 60px rgba(0,0,0,.6)');
     const P = this.panel;
-    const trozo = x => `<div style="width:80px;height:80px;border-radius:50%;background:url(${x}) center/cover"></div>`;
+    const trozo = x => `<div style="width:92px;height:92px;border-radius:50%;background:url(${x}) center/cover"></div>`;
     const solo = dx => { const k = document.createElement('canvas'); k.width = k.height = 88; const q = k.getContext('2d'); if (dx) avatarJXS(q, 44, 44, 44); else avatarGato(q, 44, 44, 44, null); return k.toDataURL(); };   // lienzo sin imágenes: no se «mancha»
     const fotoGato = amigos
-      ? `<div style="width:80px;height:80px;border-radius:50%;overflow:hidden">${celda(amigos, 0, 80, RESPALDO_AMIGOS)}</div>` : trozo(solo(0));
+      ? `<div style="width:92px;height:92px;border-radius:50%;overflow:hidden">${cara(amigos, 0, 92)}</div>` : trozo(solo(0));
     crea(P, 'left:494px;top:30px;width:92px;height:9px;border-radius:5px;background:#777');
-    crea(P, 'left:60px;top:105px;width:960px;text-align:center;font:800 56px/1.32 PopVR;color:#fff', 'QUEDASTE EN SEGUNDO PUESTO<br>LUGAR');
+    crea(P, 'left:60px;top:100px;width:960px;text-align:center;font:800 57px/1.38 PopVR;color:#fff', 'QUEDASTE EN SEGUNDO PUESTO<br>LUGAR');
     const fila = (y, n, foto, nombre, mia) => crea(P,
-      `left:60px;top:${y}px;width:920px;height:136px;border-radius:30px;display:flex;align-items:center;gap:30px;padding:0 36px;font:700 44px PopVR;color:#fff;` +
+      `left:60px;top:${y}px;width:920px;height:162px;border-radius:34px;display:flex;align-items:center;gap:30px;padding:0 36px;font:700 52px PopVR;color:#fff;` +
       (mia ? `background:#2f1d11;border:4px solid ${NAR}` : ''),
-      `<span style="width:30px">${n}</span>${foto}<span style="flex:1">${nombre}</span><span style="font-weight:600;color:#cfcfcf;font-size:40px">0 pts</span>`);
-    this.f1 = fila(320, 1, fotoGato, 'playwithme', false);
-    this.f2 = fila(478, 2, trozo(solo(1)), 'Tú', true);
+      `<span style="width:30px">${n}</span>${foto}<span style="flex:1">${nombre}</span><span style="font-weight:600;color:#cfcfcf;font-size:46px">0 pts</span>`);
+    this.f1 = fila(330, 1, fotoGato, 'playwithme', false);
+    this.f2 = fila(510, 2, trozo(solo(1)), 'Tú', true);
     const boton = (y, texto, bg, borde) => crea(P,
-      `left:60px;top:${y}px;width:920px;height:122px;border-radius:61px;background:${bg};border:3px solid ${borde};text-align:center;font:700 46px/114px PopVR;color:#fff`, texto);
-    this.b1 = boton(690, 'Jugar de nuevo', NAR, '#ffa766');
-    this.b2 = boton(842, 'Salir de la sala', '#262626', '#555');
-    this.rayos = ancla(this.todo, 510, 1292, `<svg width="1300" height="900" viewBox="-650 -450 1300 900">${Array.from({ length: 16 }, (_, i) => {
+      `left:60px;top:${y}px;width:920px;height:136px;border-radius:68px;background:${bg};border:3px solid ${borde};text-align:center;font:700 54px/128px PopVR;color:#fff`, texto);
+    this.b1 = boton(730, 'Jugar de nuevo', NAR, '#ffa766');
+    this.b2 = boton(892, 'Salir de la sala', '#262626', '#555');
+    this.rayos = ancla(this.todo, 510, 1075, `<svg width="1300" height="900" viewBox="-650 -450 1300 900">${Array.from({ length: 16 }, (_, i) => {
       const a2 = i / 16 * Math.PI * 2 + .2, x = Math.cos(a2), y = Math.sin(a2);
       return `<line x1="${x * 470}" y1="${y * 300}" x2="${x * 590}" y2="${y * 385}" stroke="${i % 2 ? AMA : '#fff'}" stroke-width="18" stroke-linecap="round"/>`;
     }).join('')}</svg>`);
-    this.sello = ancla(this.todo, 510, 1292, `<div style="background:${NAR};padding:18px;box-shadow:20px 26px 0 rgba(0,0,0,.65)">
+    this.sello = ancla(this.todo, 510, 1075, `<div style="background:${NAR};padding:18px;box-shadow:20px 26px 0 rgba(0,0,0,.65)">
       <div style="border:10px solid ${CREMA};padding:14px 46px 20px;text-align:center;font:900 156px/1.02 PopVR;color:${TINTA};letter-spacing:-.02em;white-space:nowrap">SEGUNDO<br><span style="color:#fff">DE DOS</span></div></div>`);
+    this.risa = ancla(this.todo, 530, 1640, pegatina(stick, 1, 720));
+    this.risa.hijo.style.filter = 'drop-shadow(0 -6px 30px rgba(0,0,0,.6)) drop-shadow(16px 20px 0 rgba(0,0,0,.55))';
   },
   dibuja(t) {
     const sube = tramo(t, 0, .26);
@@ -433,7 +453,7 @@ const S14 = {
     pon(this.todo, { x: vx, y: vy, s: 1 + (t >= H ? .02 : 0) });
     const asoma = tramo(t, 4 * PULSO, .24);
     const carcajada = t > 4 * PULSO + .2 ? Math.abs(Math.sin((t - 4 * PULSO) * Math.PI / PULSO * 2)) : 0;
-    pon(this.risa, t < 4 * PULSO ? { o: 0 } : { y: lerp(420, 0, outBack(asoma, 1.7)) - 22 * carcajada, r: 9 - 14 * (1 - asoma) + 3 * Math.sin(t * 18), s: 1 });
+    pon(this.risa, t < 4 * PULSO ? { o: 0 } : { y: lerp(620, 0, outBack(asoma, 1.6)) - 26 * carcajada, r: -5 - 12 * (1 - asoma) + 3 * Math.sin(t * 18), s: 1 });
   },
 };
 
@@ -452,24 +472,26 @@ const S15 = {
     const [, amigos] = await Promise.all([cargaFuentes(rutas), cargaImagen(rutas.amigos)]);
     this.fr = franjas(esc, [[-40, 190, MARRON], [170, 60, NAR], [800, 90, NAR], [910, 300, MARRON]]);
     this.fr.style.opacity = .55;
-    this.titulo = ancla(esc, 510, 290, etiqueta('Hasta 6 en la sala', { tam: 82 }));
-    this.halo = ancla(esc, 510, 636, `<div style="width:500px;height:500px;border-radius:50%;background:${NAR};box-shadow:18px 22px 0 rgba(0,0,0,.5)"></div>`);
-    this.num = ancla(esc, 510, 636, `<div style="font:900 440px/1 PopVR;color:#fff;text-shadow:14px 18px 0 ${TINTA};width:600px;text-align:center">1</div>`);
+    this.titulo = ancla(esc, 510, 272, etiqueta('Hasta 6 en la sala', { tam: 82 }));
+    this.halo = ancla(esc, 510, 606, `<div style="width:500px;height:500px;border-radius:50%;background:${NAR};box-shadow:18px 22px 0 rgba(0,0,0,.5)"></div>`);
+    this.num = ancla(esc, 510, 606, `<div style="font:900 440px/1 PopVR;color:#fff;text-shadow:14px 18px 0 ${TINTA};width:600px;text-align:center">1</div>`);
     this.asientos = NOMBRES.map((n, i) => {
-      const x = 210 + (i % 3) * 300, y = 1050 + Math.floor(i / 3) * 302;
-      const vacio = ancla(esc, x, y, `<svg width="250" height="250" viewBox="0 0 250 250"><circle cx="125" cy="125" r="112" fill="rgba(11,11,18,.85)" stroke="#8a8399" stroke-width="8" stroke-dasharray="26 22"/>
+      const x = 210 + (i % 3) * 300, y = 1018 + Math.floor(i / 3) * 325;
+      const vacio = ancla(esc, x, y, `<svg width="286" height="286" viewBox="0 0 250 250"><circle cx="125" cy="125" r="112" fill="rgba(11,11,18,.85)" stroke="#8a8399" stroke-width="8" stroke-dasharray="26 22"/>
         <path d="M125 90V160M90 125H160" stroke="#8a8399" stroke-width="14" stroke-linecap="round"/></svg>`);
-      const aro = ancla(esc, x, y, `<div style="width:262px;height:262px;border-radius:50%;border:12px solid ${VERDE}"></div>`);
-      const cara = ancla(esc, x, y, `<div style="width:248px;height:248px;border-radius:50%;overflow:hidden;background:${RESPALDO_AMIGOS[i][0]};border:9px solid ${VERDE};box-shadow:12px 15px 0 rgba(0,0,0,.55)">
-        <div style="margin:-9px">${celda(amigos, i, 248, RESPALDO_AMIGOS)}</div></div>`);
-      const nombre = ancla(esc, x, y + 132, etiqueta(n, { tam: 40, peso: 800, pad: '0 .5em' }));
-      const globo = ancla(esc, x + 70, y - 122, `<div style="background:#fff;border-radius:30px;padding:8px 22px;box-shadow:7px 9px 0 rgba(0,0,0,.45);position:relative">${onda('#16A34A')}
+      const aro = ancla(esc, x, y, `<div style="width:298px;height:298px;border-radius:50%;border:12px solid ${VERDE}"></div>`);
+      const foto = ancla(esc, x, y, `<div style="width:284px;height:284px;border-radius:50%;overflow:hidden;background:${RESPALDO_AMIGOS[i][0]};border:9px solid ${VERDE};box-shadow:12px 15px 0 rgba(0,0,0,.55)">
+        <div style="margin:-9px">${cara(amigos, i, 284)}</div></div>`);
+      const nombre = ancla(esc, x, y + 150, etiqueta(n, { tam: 46, peso: 800, pad: '0 .5em' }));
+      const globo = ancla(esc, x + 96, y - 100, `<div style="background:#fff;border-radius:30px;padding:8px 22px;box-shadow:7px 9px 0 rgba(0,0,0,.45);position:relative">${onda('#16A34A')}
         <div style="position:absolute;left:24px;bottom:-13px;width:28px;height:28px;background:#fff;transform:rotate(45deg)"></div></div>`);
-      return { vacio, aro, cara, nombre, globo };
+      return { vacio, aro, foto, nombre, globo };
     });
+    // franja de voces que llena el pie de la pantalla
+    this.pie = ancla(esc, 540, 1730, `<div style="display:flex;gap:17px;align-items:center;height:300px">${Array.from({ length: 30 }, (_, i) => `<i style="display:block;width:20px;height:30px;border-radius:10px;background:${[VERDE, VERDE, NAR, AMA][i % 4]}"></i>`).join('')}</div>`);
     const r = azar(65);
     this.papel = Array.from({ length: 40 }, () => {
-      const el = ancla(esc, 510, 636, `<div style="width:${18 + r() * 18}px;height:${34 + r() * 20}px;background:${[AMA, '#fff', VERDE, NAR, '#38BDF8'][Math.floor(r() * 5)]}"></div>`);
+      const el = ancla(esc, 510, 606, `<div style="width:${18 + r() * 18}px;height:${34 + r() * 20}px;background:${[AMA, '#fff', VERDE, NAR, '#38BDF8'][Math.floor(r() * 5)]}"></div>`);
       return { el, a: r() * Math.PI * 2, v: 500 + r() * 800, g: r() * 900 - 450 };
     });
     esc.appendChild(this.titulo);
@@ -491,15 +513,19 @@ const S15 = {
     this.asientos.forEach((a, i) => {
       const t0 = i * PULSO, u = t - t0;
       pon(a.vacio, u < .07 ? {} : { o: 0 });
-      if (u < 0) { [a.aro, a.cara, a.nombre, a.globo].forEach(e => pon(e, { o: 0 })); return; }
+      if (u < 0) { [a.aro, a.foto, a.nombre, a.globo].forEach(e => pon(e, { o: 0 })); return; }
       const q = tramo(u, 0, .2), aplasta = resorte(u - .1, 5, 10) * .2;
-      pon(a.cara, { s: lerp(.15, 1, outBack(q, 2.3)), sx: 1 + aplasta, sy: 1 - aplasta, y: lerp(90, 0, outCubic(q)) });
+      pon(a.foto, { s: lerp(.15, 1, outBack(q, 2.3)), sx: 1 + aplasta, sy: 1 - aplasta, y: lerp(90, 0, outCubic(q)) });
       const an = (u % (PULSO * 2)) / (PULSO * 2);
       pon(a.aro, u < .15 ? { o: 0 } : { s: 1 + .2 * outCubic(an), o: .8 * (1 - an) });
       pon(a.nombre, { s: outBack(tramo(u, .07, .17)), r: -3 });
       const g = tramo(u, .08, .18);
       pon(a.globo, u < .08 ? { o: 0 } : { s: outBack(g, 2.6), r: 6 - 20 * (1 - g) });
       mueveOnda(a.globo, t, i, 40);
+    });
+    const nivel = (i6 + 1) / 6;
+    this.pie.querySelectorAll('i').forEach((b, i) => {
+      b.style.height = 24 + 240 * nivel * Math.pow(Math.abs(Math.sin(t * 11 + i * .8) * Math.sin(t * 4.3 + i * .37)), .7) * (.45 + .55 * Math.sin(Math.PI * (i + .5) / 30)) + 'px';
     });
     const u = t - 5 * PULSO;
     this.papel.forEach(p => {
@@ -695,9 +721,9 @@ const S16 = {
 /* ═════════ S17 · stickers con audio ═════════ */
 // [celda, grito, x, y, giro, pulso de golpe, color de la etiqueta]
 const PEGADAS = [
-  [3, 'FAHH', 285, 605, -8, .3, NAR], [4, 'BRUH', 735, 620, 7, .42, '#fff'],
-  [2, '¡QUÉ!', 280, 935, 6, 1, AMA], [5, 'NOOO', 740, 950, -7, 1.12, NAR],
-  [1, 'JAJA', 285, 1265, -5, 2, '#fff'], [0, '¿EH?', 735, 1280, 8, 2.12, AMA],
+  [0, '¿EH?', 290, 630, -6, 0, AMA], [4, 'BRUH', 765, 650, 7, .34, '#fff'],
+  [2, '¡QUÉ!', 300, 1015, 6, 1, AMA], [5, 'NOOO', 765, 1035, -7, 1.34, NAR],
+  [1, 'JAJA', 300, 1400, -5, 2, '#fff'], [3, 'FAHH', 770, 1425, 8, 2.34, NAR],
 ];
 const S17 = {
   id: 'S17', dur: 4 * PULSO,
@@ -706,44 +732,44 @@ const S17 = {
     const [, stick] = await Promise.all([cargaFuentes(rutas), cargaImagen(rutas.stickers)]);
     this.fr = franjas(esc, [[-60, 200, AMA], [200, 70, MARRON], [760, 70, MARRON], [890, 260, AMA]]);
     this.todo = crea(esc, 'left:0;top:0;width:1080px;height:1920px');
+    const capaS = crea(this.todo, 'left:0;top:0'), capaE = crea(this.todo, 'left:0;top:0');   // las etiquetas siempre arriba
     this.items = PEGADAS.map(([c, grito, x, y, giro, p, col]) => {
       const der = x > 500;
-      const estrella = ancla(this.todo, x, y, `<svg width="480" height="480" viewBox="-240 -240 480 480">${Array.from({ length: 10 }, (_, i) => {
-        const a = i / 10 * Math.PI * 2;
-        return `<line x1="${Math.cos(a) * 170}" y1="${Math.sin(a) * 170}" x2="${Math.cos(a) * 220}" y2="${Math.sin(a) * 220}" stroke="#fff" stroke-width="17" stroke-linecap="round"/>`;
+      const estrella = ancla(capaS, x, y, `<svg width="640" height="640" viewBox="-320 -320 640 640">${Array.from({ length: 12 }, (_, i) => {
+        const a = i / 12 * Math.PI * 2;
+        return `<line x1="${Math.cos(a) * 235}" y1="${Math.sin(a) * 235}" x2="${Math.cos(a) * 300}" y2="${Math.sin(a) * 300}" stroke="#fff" stroke-width="22" stroke-linecap="round"/>`;
       }).join('')}</svg>`);
-      const s = ancla(this.todo, x, y, celda(stick, c, 286, RESPALDO_STICKERS));
-      s.hijo.style.filter = 'drop-shadow(0 0 3px #fff) drop-shadow(12px 16px 0 rgba(60,15,0,.45))';
+      const s = ancla(capaS, x, y, pegatina(stick, c, 450));
+      s.hijo.style.filter = 'drop-shadow(14px 18px 0 rgba(60,15,0,.45))';
       // ondas de sonido hacia afuera
-      const arcos = ancla(this.todo, x + (der ? 172 : -172), y - 40, `<svg width="110" height="170" viewBox="-55 -85 110 170">${[0, 1, 2].map(i =>
+      const arcos = ancla(capaE, der ? 920 : 100, y - 70, `<svg width="110" height="170" viewBox="-55 -85 110 170">${[0, 1, 2].map(i =>
         `<path class="a" d="M ${-30 + i * 24} ${-24 - i * 19} Q ${-4 + i * 30} 0 ${-30 + i * 24} ${24 + i * 19}" fill="none" stroke="${TINTA}" stroke-width="13" stroke-linecap="round" transform="scale(${der ? 1 : -1} 1)"/>`).join('')}</svg>`);
-      const et = ancla(this.todo, x + (der ? -20 : 20), y + 134,
-        `<div style="display:flex;align-items:center;gap:16px;background:${TINTA};padding:2px 30px;box-shadow:9px 11px 0 ${col}">
-          <span style="font:900 60px/1.3 PopVR;color:#fff;white-space:nowrap">${grito}</span>${onda(col, 4)}</div>`);
+      const et = ancla(capaE, x + (der ? 70 : -80), Math.min(y + 172, 1466),
+        `<div style="display:flex;align-items:center;gap:14px;background:${TINTA};padding:0 24px;box-shadow:10px 12px 0 ${col}">
+          <span style="font:900 56px/1.26 PopVR;color:#fff;white-space:nowrap">${grito}</span>${onda(col, 4)}</div>`);
       return { estrella, s, arcos, et, golpe: p * PULSO, giro };
     });
-    this.titulo = ancla(esc, 510, 262, etiqueta('Stickers con audio', { tam: 80 }));
-    this.sub = ancla(esc, 510, 388, etiqueta('de memes', { tam: 80, fondo: TINTA, color: '#fff', sombra: AMA }));
+    this.titulo = ancla(esc, 510, 250, etiqueta('Stickers con audio', { tam: 80 }));
+    this.sub = ancla(esc, 510, 372, etiqueta('de memes', { tam: 80, fondo: TINTA, color: '#fff', sombra: AMA }));
   },
   dibuja(t) {
     this.fr.style.transform = `translateX(${t * 60}px)`;
-    pon(this.titulo, { s: lerp(.5, 1, outBack(tramo(t, 0, .18), 2.2)), r: -3 });
-    pon(this.sub, { s: lerp(.5, 1, outBack(tramo(t, .06, .18), 2.2)), r: 2 });
+    pon(this.titulo, { s: lerp(.85, 1, outBack(tramo(t, 0, .18), 2.2)), r: -3 });
+    pon(this.sub, { s: lerp(.85, 1, outBack(tramo(t, 0, .18), 2.2)), r: 2 });
     let sac = 0, semilla = 0;
     this.items.forEach((it, i) => {
-      const g = Math.max(it.golpe, 2 * CUADRO), u = t - g, baja = .16;
-      const k = tramo(t, g - baja, baja);
+      const u = t - it.golpe, baja = .14;
       if (u < -baja) return [it.estrella, it.s, it.arcos, it.et].forEach(e => pon(e, { o: 0 }));
-      if (u >= 0) { const a = 16 * Math.exp(-u * 18); if (a > sac) { sac = a; semilla = i; } }
-      const tiempo = u < 0 ? 0 : u;
-      const sq = u < 0 ? -.14 * k : .3 * Math.exp(-tiempo * 15) * Math.cos(tiempo * 34);
-      const latido = t > 3 * PULSO ? .09 * Math.exp(-(t - 3 * PULSO) * 12) : 0;
+      const k = tramo(t, it.golpe - baja, baja);
+      if (u >= 0) { const a = 18 * Math.exp(-u * 18); if (a > sac) { sac = a; semilla = i; } }
+      const sq = u < 0 ? -.12 * k : .24 * Math.exp(-u * 15) * Math.cos(u * 34);
+      const latido = t > 3 * PULSO ? .08 * Math.exp(-(t - 3 * PULSO) * 12) : 0;
       pon(it.s, {
         y: u < 0 ? lerp(-900, 0, k * k) : 0, sx: 1 + sq, sy: 1 - sq, s: 1 + latido,
         r: it.giro + (u < 0 ? (1 - k) * it.giro * 3 : 2 * Math.sin(u * 9) * Math.exp(-u * 3)),
       });
-      pon(it.estrella, u < 0 || u > .16 ? { o: 0 } : { s: lerp(.75, 1.15, outQuint(u / .16)), o: 1 - tramo(u, .07, .09) });
-      pon(it.et, u < .03 ? { o: 0 } : { s: outBack(tramo(u, .03, .16), 2.8), r: -it.giro * .5 });
+      pon(it.estrella, u < 0 || u > .16 ? { o: 0 } : { s: lerp(.8, 1.12, outQuint(u / .16)), o: 1 - tramo(u, .07, .09) });
+      pon(it.et, u < 0 ? { o: 0 } : { s: lerp(.8, 1, outBack(tramo(u, 0, .16), 2.8)), r: -it.giro * .5 });
       mueveOnda(it.et, t, i, 36);
       pon(it.arcos, u < .03 ? { o: 0 } : { s: outBack(tramo(u, .03, .15), 2) });
       it.arcos.querySelectorAll('.a').forEach((a, j) => { a.style.opacity = ((t * 9 + i) % 3) >= j ? 1 : .18; });
@@ -806,6 +832,336 @@ const S18 = {
   },
 };
 
-export const planos = [S13, S14, S15, S16, S17, S18];
-export { S13, S14, S15, S16, S17, S18 };
-export default planos;
+/* ═════════ piezas compartidas de S1, S2 y las capas ═════════ */
+async function cargaConRespaldo(a, b) { return (await cargaImagen(a)) || (await cargaImagen(b)); }
+// recorte pegado a pantalla completa
+function laminaAvatar(padre, img, filtro = '') {
+  const d = crea(padre, 'left:0;top:0;width:1080px;height:1920px');
+  if (img) {
+    const e = document.createElement('img');
+    e.src = img.src;
+    e.style.cssText = `position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:contain;filter:${filtro}`;
+    d.appendChild(e);
+  }
+  return d;
+}
+const PEGADO = 'drop-shadow(6px 0 0 #fff) drop-shadow(-6px 0 0 #fff) drop-shadow(0 6px 0 #fff) drop-shadow(0 -6px 0 #fff) drop-shadow(22px 26px 0 rgba(90,30,0,.5))';
+const AMIGOS_S1 = [[190, 615], [890, 615], [180, 1035], [900, 1035], [220, 1370], [860, 1370]];
+function burbujaAmigo(padre, img, i, x, y, lado = 236) {
+  const g = ancla(padre, x, y, `<div style="width:${lado}px;height:${lado}px;border-radius:50%;overflow:hidden;background:${RESPALDO_AMIGOS[i][0]};border:10px solid ${VERDE};box-shadow:12px 15px 0 rgba(60,15,0,.5)">
+    <div style="margin:-10px">${cara(img, i, lado)}</div></div>`);
+  const globo = ancla(padre, x + (x < 540 ? 62 : -62), y - lado * .52, `<div style="background:#fff;border-radius:30px;padding:6px 20px;box-shadow:7px 9px 0 rgba(60,15,0,.45);position:relative">${onda('#16A34A')}
+    <div style="position:absolute;${x < 540 ? 'left' : 'right'}:24px;bottom:-12px;width:26px;height:26px;background:#fff;transform:rotate(45deg)"></div></div>`);
+  return { g, globo, x, y };
+}
+// texto de subtítulo o de grito: relleno + borde grueso redondeado + sombra dura (en SVG, para que las puntas no salgan en pico)
+const medidor = document.createElement('canvas').getContext('2d');
+function grito(s, { tam = 120, color = '#fff', borde = TINTA, grosor = .16, sombra = 'rgba(0,0,0,.55)' } = {}) {
+  medidor.font = `900 ${tam}px PopVR`;
+  medidor.letterSpacing = `${-tam * .02}px`;
+  const g = tam * grosor, w = medidor.measureText(s).width + g + tam * .1, h = tam * 1.34;
+  const t = (dx, dy, relleno, trazo) => `<text x="${w / 2 + dx}" y="${tam * 1.02 + dy}" text-anchor="middle" font-family="PopVR" font-weight="900" font-size="${tam}" letter-spacing="${-tam * .02}"
+    fill="${relleno}" stroke="${trazo}" stroke-width="${g}" stroke-linejoin="round" paint-order="stroke">${s}</text>`;
+  return `<div style="width:${w}px;height:${h}px;color:${color}"><svg width="${w}" height="${h}" style="display:block;overflow:visible">${t(tam * .06, tam * .08, sombra, sombra)}${t(0, 0, 'currentColor', borde)}</svg></div>`;
+}
+// achica un renglón si no entra en el ancho dado
+function ajusta(el, ancho) {
+  const d = el.hijo.firstElementChild, w = d.scrollWidth;
+  if (w > ancho) d.style.zoom = ancho / w;
+}
+// golpe de entrada: de grande a 1 en pocos cuadros, con un rebote corto
+const golpea = (u, desde = 2.2) => lerp(desde, 1, outQuint(clamp(u / .13))) * (1 + .09 * resorte(u - .07, 5, 12));
+function rayos(padre, x, y, r0, r1, n, color, ancho, semilla) {
+  const r = azar(semilla);
+  return ancla(padre, x, y, `<svg width="2400" height="2400" viewBox="-1200 -1200 2400 2400">${Array.from({ length: n }, (_, i) => {
+    const a = (i + r() * .6) / n * Math.PI * 2, d = r0 * (1 + r() * .25), w = ancho * (.5 + r()) / r1;
+    return `<path d="M${Math.cos(a) * d} ${Math.sin(a) * d}L${Math.cos(a - w) * r1} ${Math.sin(a - w) * r1}L${Math.cos(a + w) * r1} ${Math.sin(a + w) * r1}Z" fill="${color}"/>`;
+  }).join('')}</svg>`);
+}
+
+/* ═════════ S1 · el gancho ═════════ */
+// [inicio del grupo, [palabra, momento, destacada]]
+const SUBS_S1 = [
+  [0, [['En', 0], ['este', 0]]],
+  [.36, [['Voice', .36, 1], ['Room', .60, 1]]],
+  [.99, [['todos', .99], ['saben', 1.17]]],
+  [1.40, [['jugar', 1.40], ['al', 1.57]]],
+  [1.70, [['pool…', 1.70, 1]]],
+];
+const S1 = {
+  id: 'S1', dur: 6 * PULSO,
+  async monta(raiz, rutas) {
+    const esc = prepara(raiz, NAR);
+    const [, amigos, av] = await Promise.all([cargaFuentes(rutas), cargaImagen(rutas.amigos), cargaConRespaldo(rutas.avatar2d, rutas.avatar2dRespaldo)]);
+    this.fr = franjas(esc, [[-80, 210, MARRON], [170, 90, AMA], [800, 90, AMA], [930, 260, MARRON]]);
+    this.estallido = rayos(esc, 540, 930, 420, 1150, 22, 'rgba(255,244,230,.28)', 55, 11);
+    this.av = laminaAvatar(esc, av, PEGADO);
+    this.av.style.transformOrigin = '540px 1000px';
+    this.amigos = AMIGOS_S1.map(([x, y], i) => burbujaAmigo(esc, amigos, i, x, y));
+    this.grupos = SUBS_S1.map(([ini, palabras]) => {
+      const voz = palabras[0][2] && palabras.length > 1;
+      const g = ancla(esc, 510, 290, `<div style="display:flex;gap:${voz ? 30 : 48}px;align-items:center;white-space:nowrap">${palabras.map(([p, , d]) =>
+        `<span style="display:inline-block">${voz ? etiqueta(p, { tam: 164, fondo: TINTA, color: p === 'Room' ? AMA : '#fff', sombra: '#fff', pad: '0 .14em' })
+          : grito(p, { tam: d ? 205 : 156, color: d ? AMA : '#fff' })}</span>`).join('')}</div>`);
+      ajusta(g, 880);
+      return { g, ini, palabras, spans: [...g.hijo.firstElementChild.children] };
+    });
+  },
+  dibuja(t) {
+    const n = Math.floor(t / PULSO + 1e-6), fase = t - n * PULSO;
+    this.fr.style.transform = `translateX(${t * 45}px)`;
+    const golpecito = n === 0 ? 0 : .055 * Math.exp(-fase * 13);
+    const inicio = .2 * (1 - outQuint(tramo(t, 0, .2)));
+    const sq = .05 * resorte(t - .02, 5, 9);
+    this.av.style.transform = `rotate(${n % 2 ? .8 : -.8}deg) scale(${(1 + inicio + golpecito + .025 * t) * (1 + sq)},${(1 + inicio + golpecito + .025 * t) * (1 - sq)})`;
+    const [sx, sy] = temblor(t, 22 * Math.exp(-t * 14), 3);
+    this.av.style.left = sx + 'px'; this.av.style.top = sy + 'px';
+    pon(this.estallido, { r: t * 14 + n * 8, s: 1 + .25 * Math.exp(-fase * 9) });
+    this.amigos.forEach((a, i) => {
+      const t0 = 2 * PULSO + i * PULSO / 2, u = t - t0;
+      if (u < 0) { pon(a.g, { o: 0 }); pon(a.globo, { o: 0 }); return; }
+      const k = tramo(u, 0, .17), q = outCubic(k);
+      const desdeX = a.x < 540 ? -300 : 300, sqa = .2 * resorte(u - .15, 5, 11);
+      const bote = k < 1 ? 0 : -14 * Math.abs(Math.sin((u - .17) * Math.PI / PULSO));
+      pon(a.g, { x: lerp(desdeX, 0, q), y: lerp(230, 0, q) - 190 * Math.sin(Math.PI * k) + bote, r: (a.x < 540 ? -1 : 1) * 40 * (1 - q), sx: 1 + sqa, sy: 1 - sqa });
+      pon(a.globo, u < .15 ? { o: 0 } : { s: lerp(.3, 1, outBack(tramo(u, .15, .16), 2.6)), y: bote });
+      mueveOnda(a.globo, t, i, 40);
+    });
+    this.grupos.forEach((g, i) => {
+      const fin = i + 1 < this.grupos.length ? this.grupos[i + 1].ini : 99;
+      if (t < g.ini || t >= fin) return pon(g.g, { o: 0 });
+      pon(g.g, { r: i % 2 ? 2.5 : -3 });
+      g.spans.forEach((sp, j) => {
+        const u = t - g.palabras[j][1];
+        sp.style.visibility = u < 0 ? 'hidden' : '';
+        sp.style.transform = `scale(${u < 0 ? 1 : lerp(g.ini === 0 ? 1.16 : 1.4, 1, outQuint(clamp(u / .12))) * (1 + .08 * resorte(u - .06, 5, 13))})`;
+      });
+    });
+  },
+};
+
+/* ═════════ S2 · excepto él ═════════ */
+const S2 = {
+  id: 'S2', dur: 3 * PULSO,
+  async monta(raiz, rutas) {
+    const esc = prepara(raiz, TINTA);
+    const [, amigos, a2, a3] = await Promise.all([cargaFuentes(rutas), cargaImagen(rutas.amigos),
+      cargaConRespaldo(rutas.avatar2d, rutas.avatar2dRespaldo), cargaConRespaldo(rutas.avatar3d, rutas.avatar3dRespaldo)]);
+    const idf = 'latigazo-' + Math.round(PULSO * 1e6);
+    crea(esc, '', `<svg width="0" height="0"><filter id="${idf}" x="-40%" y="0" width="180%" height="100%"><feGaussianBlur stdDeviation="0 0"/></filter></svg>`);
+    this.desenfoque = esc.querySelector('feGaussianBlur');
+    this.idf = idf;
+    this.todo = crea(esc, 'left:0;top:0;width:1080px;height:1920px');
+    this.fr = franjas(this.todo, [[-60, 90, NAR], [60, 26, MARRON], [960, 26, MARRON], [1020, 190, NAR]]);
+    // detrás del personaje, pero legible: «EXCEPTO» sobre la cabeza y «É · L» a los dos lados de ella
+    this.excepto = ancla(this.todo, 510, 255, grito('EXCEPTO', { tam: 188, color: '#fff', borde: NAR, grosor: .1, sombra: MARRON }));
+    this.el = [['É', 255], ['L', 790]].map(([l, x]) => ancla(this.todo, x, 545, grito(l, { tam: 310, color: AMA, borde: NAR, grosor: .07, sombra: MARRON })));
+    ajusta(this.excepto, 880);
+    this.cuerpo = crea(this.todo, 'left:0;top:0;width:1080px;height:1920px');
+    this.cuerpo.style.transformOrigin = '540px 760px';
+    this.plano = laminaAvatar(this.cuerpo, a2, 'drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff)');
+    this.real = laminaAvatar(this.cuerpo, a3, 'drop-shadow(0 0 26px rgba(249,115,22,.75)) drop-shadow(20px 24px 0 rgba(0,0,0,.6))');
+    this.luz = crea(this.cuerpo, 'left:-260px;top:0;width:1600px;height:0', `
+      <div style="position:absolute;left:0;top:-110px;width:1600px;height:220px;background:linear-gradient(180deg,rgba(249,115,22,0),rgba(249,115,22,.35) 35%,rgba(251,191,36,.95) 47%,#fff 50%,rgba(251,191,36,.95) 53%,rgba(249,115,22,.35) 65%,rgba(249,115,22,0))"></div>`);
+    this.amigos = AMIGOS_S1.map(([x, y], i) => burbujaAmigo(this.todo, amigos, i, x, y));
+    this.destello = crea(esc, 'left:0;top:0;width:1080px;height:1920px;background:#fff');
+  },
+  dibuja(t) {
+    this.destello.style.opacity = t < CUADRO ? .7 : 0;
+    this.fr.style.transform = `translateX(${-t * 90}px)`;
+    const z = 1 + .2 * outQuint(tramo(t, 0, .28)) + .05 * t;
+    this.cuerpo.style.transform = `scale(${z})`;
+    // barrido diagonal de arriba abajo: sobre la línea se ve el 3D, debajo sigue el dibujo
+    const k = inOut(tramo(t, .16, .56)), yc = lerp(150, 1650, k), inc = 190;
+    const yi = yc + inc / 2, yd = yc - inc / 2;
+    this.real.style.clipPath = k >= 1 ? 'none' : `polygon(-200px -200px, 1280px -200px, 1280px ${yd - 25}px, -200px ${yi + 25}px)`;
+    this.plano.style.clipPath = `polygon(-200px ${yi + 25}px, 1280px ${yd - 25}px, 1280px 2200px, -200px 2200px)`;
+    this.plano.style.visibility = k >= 1 ? 'hidden' : '';
+    this.luz.style.transform = `translateY(${yc}px) rotate(${-Math.atan(inc / 1080) * 180 / Math.PI}deg)`;
+    this.luz.style.opacity = tramo(t, .13, .05) * (1 - tramo(t, .70, .08));
+    this.amigos.forEach((a, i) => {
+      const u = tramo(t, i * .012, .22);
+      const dx = a.x - 540, dy = a.y - 960, m = Math.hypot(dx, dy);
+      const d = 1300 * inCubic(u);
+      pon(a.g, u >= 1 ? { o: 0 } : { x: dx / m * d, y: dy / m * d, r: (dx < 0 ? -1 : 1) * 300 * u, s: 1 + .2 * u });
+      pon(a.globo, u >= 1 ? { o: 0 } : { x: dx / m * d * 1.25, y: dy / m * d * 1.25, r: (dx < 0 ? 1 : -1) * 200 * u });
+      mueveOnda(a.globo, t, i, 40);
+    });
+    const palabra = (el, t0, giro) => pon(el, t < t0 ? { o: 0 } : { s: golpea(t - t0, 2), r: giro });
+    palabra(this.excepto, .06, -4);
+    this.el.forEach(l => palabra(l, .30, -4));
+    // latigazo en los últimos 3 cuadros
+    const w = tramo(t, this.dur - 4 * CUADRO, 3 * CUADRO), q = inCubic(w) * .6 + w * .4;
+    this.desenfoque.setAttribute('stdDeviation', `${90 * q} 0`);
+    this.todo.style.filter = w > 0 ? `url(#${this.idf})` : 'none';
+    this.todo.style.transform = `translateX(${-640 * q}px) scaleX(${1 + .25 * q})`;
+  },
+};
+
+/* ═════════ capas sobre el 3D (fondo transparente) ═════════ */
+function preparaCapa(raiz) {
+  const esc = prepara(raiz, 'transparent');
+  return esc;
+}
+const capa = (id, pulsos, arma, dibuja) => ({
+  id, dur: pulsos * PULSO,
+  async monta(raiz, rutas) {
+    const esc = preparaCapa(raiz);
+    await cargaFuentes(rutas);
+    arma.call(this, esc);
+  },
+  dibuja,
+});
+
+const C3 = capa('C3', 2, function (esc) {
+  this.rayos = rayos(esc, 510, 345, 430, 620, 14, '#fff', 14, 3);
+  this.et = ancla(esc, 510, 345, etiqueta('8-Ball Pool', { tam: 128, pad: '.02em .3em' }));
+  ajusta(this.et, 850);
+}, function (t) {
+  const u = t - .03;
+  pon(this.et, u < 0 ? { o: 0 } : { s: golpea(u, 1.45), r: -4 + 3 * resorte(u - .1, 4, 9) });
+  pon(this.rayos, u < .1 || u > .28 ? { o: 0 } : { s: lerp(.75, 1.05, outQuint(tramo(u, .1, .18))), sy: .42, o: 1 - tramo(u, .18, .1) });
+});
+
+const C5 = capa('C5', 2, function (esc) {
+  this.cruz = ancla(esc, 800, 420, `<svg width="520" height="520" viewBox="-260 -260 520 520">
+    <circle r="62" fill="#fff" opacity=".45"/><path d="M0-250Q10-10 250 0Q10 10 0 250Q-10 10-250 0Q-10-10 0-250Z" fill="#fff"/>
+    <path d="M0-90Q6-6 90 0Q6 6 0 90Q-6 6-90 0Q-6-6 0-90Z" transform="rotate(45)" fill="${AMA}"/></svg>`);
+  this.et = ancla(esc, 510, 1370, etiqueta('concentrado', { tam: 98, fondo: TINTA, color: '#fff' }));
+}, function (t) {
+  const f = Math.floor((t - .12) / CUADRO + 1e-6);
+  pon(this.cruz, f < 0 || f > 2 ? { o: 0 } : { s: [.6, 1.15, .75][f], r: f * 12 });
+  const u = t - .18;
+  pon(this.et, u < 0 ? { o: 0 } : { s: golpea(u, 1.5), r: -3 });
+  this.et.hijo.style.clipPath = `inset(-30px ${100 - 115 * outCubic(clamp(u / .18))}% -30px -30px)`;
+});
+
+// subtítulos palabra por palabra: [inicio, fin, [[palabra, momento]…]]
+function subtitulos(esc, grupos, y, tam) {
+  return grupos.map(([ini, fin, palabras]) => {
+    const g = ancla(esc, 510, y, `<div style="display:flex;gap:${tam * .22}px;white-space:nowrap">${palabras.map(([p]) => `<span style="display:inline-block">${grito(p, { tam })}</span>`).join('')}</div>`);
+    ajusta(g, 890);
+    return { g, ini, fin, palabras, spans: [...g.hijo.firstElementChild.children] };
+  });
+}
+function mueveSubtitulos(lista, t) {
+  lista.forEach((g, i) => {
+    if (t < g.ini || t >= g.fin) return pon(g.g, { o: 0 });
+    pon(g.g, { r: i % 2 ? 2 : -2.5 });
+    let actual = 0;
+    g.palabras.forEach((p, j) => { if (t >= p[1]) actual = j; });
+    g.spans.forEach((sp, j) => {
+      const u = t - g.palabras[j][1];
+      sp.style.visibility = u < 0 ? 'hidden' : '';
+      sp.style.transform = `translateY(${u < 0 ? 0 : 40 * (1 - outBack(clamp(u / .15), 2.4))}px) scale(${u < 0 ? 1 : lerp(1.35, 1, outQuint(clamp(u / .12)))})`;
+      sp.firstElementChild.style.color = j === actual ? AMA : '#fff';
+    });
+  });
+}
+const C6 = capa('C6', 7, function (esc) {
+  this.subs = subtitulos(esc, [
+    [.05, 1.05, [['ahí…', .05], ['perfecto', .45]]],
+    [1.12, 1.52, [['creo', 1.12], ['que', 1.3]]],
+    [1.52, 1.9, [['ahí', 1.52], ['es', 1.72]]],
+    [1.9, 2.35, [['el', 1.9], ['tiro', 2.05]]],
+  ], 1370, 180);
+}, function (t) { mueveSubtitulos(this.subs, t); });
+
+const C7 = capa('C7', 2, function (esc) {
+  this.lineas = [0, 1, 2].map(i => rayos(esc, 540, 960, 600, 1190, 46, i === 1 ? AMA : '#fff', 17, 20 + i));
+  this.tac = ancla(esc, 510, 400, grito('¡TAC!', { tam: 290, color: AMA, grosor: .14 }));
+  ajusta(this.tac, 720);
+  this.blanco = crea(esc, 'left:0;top:0;width:1080px;height:1920px;background:#fff');
+}, function (t) {
+  const u = t - .10, f = Math.floor(u / CUADRO + 1e-6);
+  this.blanco.style.opacity = f === 0 ? .92 : 0;
+  this.lineas.forEach((l, i) => pon(l, f < 0 || f > 9 || f % 3 !== i ? { o: 0 } : { sx: .9, sy: 1.25, s: 1 + f * .012, o: 1 - clamp((f - 5) / 5) }));
+  const [x, y] = temblor(t, f >= 1 ? 14 : 0, 6);
+  pon(this.tac, f < 1 || f > 5 ? { o: 0 } : { s: [1.22, 1.02, 1, 1.02, 1.05][f - 1], r: -8, x, y });
+});
+
+const C8 = capa('C8', 7, function (esc) {
+  this.veces = [[.05, 128, -3, '#fff'], [.75, 156, 6, '#fff'], [1.53, 188, -9, AMA]].map(([t0, tam, giro, color], i) => {
+    const el = ancla(esc, 510, 1365, grito('a ver si va' + (i === 2 ? '…' : ''), { tam, color }));
+    ajusta(el, [700, 790, 850][i]);
+    return { el, t0, giro };
+  });
+}, function (t) {
+  this.veces.forEach((v, i) => {
+    const u = t - v.t0, fin = i < 2 ? this.veces[i + 1].t0 : 99;
+    const [x, y] = temblor(t, i * 2.5 + (i === 2 ? 5 * tramo(u, 0, .8) : 0), i);
+    pon(v.el, u < 0 || t >= fin ? { o: 0 } : { s: golpea(u, 1.7) * (1 + (i === 2 ? .06 * u : 0)), r: v.giro, x, y });
+  });
+});
+
+const C9 = capa('C9', 3, function (esc) {
+  this.estallido = rayos(esc, 540, 900, 620, 1200, 30, AMA, 34, 9);
+  const r = azar(91);
+  this.papel = Array.from({ length: 70 }, () => {
+    const el = ancla(esc, 540, 900, `<div style="width:${20 + r() * 22}px;height:${38 + r() * 26}px;background:${[NAR, AMA, '#fff', VERDE, '#38BDF8', '#E11D48'][Math.floor(r() * 6)]}"></div>`);
+    return { el, a: r() * Math.PI * 2, v: 850 + r() * 800, g: r() * 900 - 450 };
+  });
+  this.palabras = [['¡QUÉ', .03, 510, 300, 236, '#fff', -7], ['TIRAZO', .28, 510, 515, 250, AMA, 4], ['PAPI!', .75, 510, 1355, 300, '#fff', -5]].map(([s, t0, x, y, tam, color, giro]) => {
+    const el = ancla(esc, x, y, grito(s, { tam, color, grosor: .15, sombra: NAR }));
+    ajusta(el, 850);
+    return { el, t0, giro };
+  });
+}, function (t) {
+  let sac = 0, ult = -1;
+  this.palabras.forEach((p, i) => {
+    const u = t - p.t0;
+    if (u >= 0) { ult = p.t0; sac = Math.max(sac, 26 * Math.exp(-u * 11)); }
+  });
+  const [x, y] = temblor(t, sac, 4);
+  this.palabras.forEach(p => {
+    const u = t - p.t0;
+    pon(p.el, u < 0 ? { o: 0 } : { s: golpea(u, 2.5), r: p.giro, x, y });
+  });
+  const u = ult < 0 ? 9 : t - ult;
+  pon(this.estallido, u > .24 ? { o: 0 } : { s: lerp(.85, 1.1, outQuint(u / .24)), sy: 1.3, r: ult * 90, o: 1 - tramo(u, .12, .12) });
+  const v = t - .28;
+  this.papel.forEach(p => {
+    if (v < 0) return pon(p.el, { o: 0 });
+    const d = p.v * (1 - Math.exp(-v * 5)) / 1.5;
+    pon(p.el, { x: Math.cos(p.a) * d * .9, y: Math.sin(p.a) * d * 1.3 + 420 * v * v, r: p.g * v * 2, sy: Math.cos(v * 12 + p.a * 3), o: 1 });
+  });
+});
+
+// [momento, x, y, giro]
+function hussar(lista, tam, ancho) {
+  return function (esc) {
+    this.huss = lista.map(([t0, x, y, giro]) => {
+      const el = ancla(esc, x, y, grito('¡HUSS!', { tam, color: '#E3202B', borde: '#fff', grosor: .2 }));
+      ajusta(el, ancho);
+      return { el, t0, giro };
+    });
+  };
+}
+function mueveHuss(t) {
+  this.huss.forEach((h, i) => {
+    const f = Math.floor((t - h.t0) / CUADRO + 1e-6);
+    const [x, y] = temblor(t, 9, i * 2);
+    pon(h.el, f < 0 || f > 5 ? { o: 0 } : { s: [1.2, .95, 1, 1.02, 1.04, 1.06][f], r: h.giro + (f % 2 ? 2 : -2), x, y });
+  });
+}
+const C10 = capa('C10', 5, hussar([[.04, 415, 350, -12], [.24, 605, 1330, 10], [.42, 610, 480, 9], [1.00, 415, 1390, -9], [1.20, 420, 500, 13], [1.40, 600, 1300, -14]], 190, 650), mueveHuss);
+const C12 = capa('C12', 2, hussar([[.04, 510, 370, -9], [.24, 510, 1345, 8], [.42, 510, 400, -4]], 270, 820), mueveHuss);
+
+const C11 = capa('C11', 4, function (esc) {
+  this.q = [[220, 500, 270, -18, '#fff'], [510, 330, 340, 4, AMA], [800, 500, 290, 20, '#fff']].map(([x, y, tam, giro, color]) => ({
+    el: ancla(esc, x, y, grito('?', { tam, color, grosor: .15 })), giro,
+  }));
+  this.et = ancla(esc, 510, 1370, etiqueta('Rezo: ¿qué hace?', { tam: 100 }));
+  ajusta(this.et, 870);
+}, function (t) {
+  this.q.forEach((q, i) => {
+    const u = t - .35 - i * .09;
+    const bote = u < 0 ? 0 : -46 * Math.abs(Math.sin(u * Math.PI / PULSO)) * (u > .15 ? 1 : 0);
+    pon(q.el, u < 0 ? { o: 0 } : { s: lerp(.2, 1, outBack(tramo(u, 0, .17), 3)), y: bote, r: q.giro + 7 * Math.sin(u * 11) });
+  });
+  const u = t - .75;
+  pon(this.et, u < 0 ? { o: 0 } : { s: golpea(u, 1.7), r: -3 });
+});
+
+window.PLANOS = { S1, S2, S13, S14, S15, S16, S17, S18, C3, C5, C6, C7, C8, C9, C10, C11, C12 };
+})();
