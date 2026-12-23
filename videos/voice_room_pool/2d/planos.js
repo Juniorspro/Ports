@@ -1077,7 +1077,7 @@ const C7 = capa('C7', 2, function (esc) {
 
 const C8 = capa('C8', 7, function (esc) {
   this.veces = [[.05, 128, -3, '#fff'], [.75, 156, 6, '#fff'], [1.53, 188, -9, AMA]].map(([t0, tam, giro, color], i) => {
-    const el = ancla(esc, 510, 1365, grito("let's see" + (i === 2 ? '…' : ''), { tam, color }));
+    const el = ancla(esc, 510, 270, grito("let's see" + (i === 2 ? '…' : ''), { tam, color }));
     ajusta(el, [700, 790, 850][i]);
     return { el, t0, giro };
   });
@@ -1143,7 +1143,7 @@ const C10 = capa('C10', 5, hussar([[.04, 415, 350, -12], [.24, 605, 1330, 10], [
 const C12 = capa('C12', 2, hussar([[.04, 510, 370, -9], [.24, 510, 1345, 8], [.42, 510, 400, -4]], 270, 820), mueveHuss);
 
 const C11 = capa('C11', 4, function (esc) {
-  this.q = [[220, 500, 270, -18, '#fff'], [510, 330, 340, 4, AMA], [800, 500, 290, 20, '#fff']].map(([x, y, tam, giro, color]) => ({
+  this.q = [[220, 500, 270, -18, '#fff'], [510, 330, 340, 4, AMA], [945, 350, 230, 20, '#fff']].map(([x, y, tam, giro, color]) => ({
     el: ancla(esc, x, y, grito('?', { tam, color, grosor: .15 })), giro,
   }));
   this.et = ancla(esc, 510, 1370, etiqueta('what is he doing?', { tam: 100 }));

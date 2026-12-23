@@ -38,3 +38,8 @@ negra (8): quieta en (.442,.139) hasta .275 · .330 (.464,.355) · .377 (.486,.5
 ## Marca
 
 Naranja #F97316, amarillo #FBBF24, tinta #0B0B12, crema #FFF4E6. Poppins 800/700 (en `$S/pool/fuentes`). Etiquetas blancas o negras inclinadas −3° con borde/sombra naranja; franjas diagonales naranja, amarilla y marrón #7C2D12. Sin emojis: los dibujos son SVG o imágenes.
+
+## Versión final (inglés)
+- Todo el texto y la voz están en inglés; el audio de «qué tirazo papi» queda en español (es el meme) con subtítulos en inglés.
+- Los stickers son sólo un chiste («Your friends after that shot:»): no se anuncian como función.
+- Cómo se arma: `3d/planos3d.py` (cuadros 3D) → `3d/avatar.py` (avatar 2D/3D) → `audio/narracion.sh` + `audio/mezcla.py` → `2d/render.mjs CARPETA salida.mp4 mezcla.wav`.
