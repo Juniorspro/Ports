@@ -1,0 +1,149 @@
+"""escena.py guion.txt salida.blend [carpeta_texturas] : arma una escena R6 completa a partir de un solo archivo de texto.
+
+El guion tiene dos tipos de línea:
+  poses     → «cuadro quién curva | canal números | …» (ver el encabezado de rig.py)
+  ajustes   → empiezan con «@»:
+    @ fin 90                          último cuadro (30 por segundo)
+    @ tamano 1280 720                 resolución al 100 %
+    @ cortes 30 52                    cuadros donde arranca una toma nueva (la cámara salta y los resortes se reinician)
+    @ muneco A Azul limbo .66 .62 .57 torso .05 .05 .06 soltura 1
+    @ cielo dia|ocaso|noche           clima fijo
+    @ sol x y z fuerza                de dónde viene la luz
+    @ sacudon 38:1.1 49:.5            temblor de cámara al golpe (cuadro:fuerza)
+    @ pulso .5                        cuánto tiembla la cámara en mano (0 = trípode)
+    @ bufanda A                       cadena de tela con inercia en el cuello
+    @ arma A martillo                 martillo | hacha | espada, colgada del antebrazo derecho
+    @ cara A 0:0 20:1                 cuadro:cara (0 serio 1 esfuerzo 2 pícaro 3 duda 4 furia 5 dolor 6 susto 7 nocaut)
+    @ smear A R sin 38 39             gota de movimiento donde una pieza va muy rápido (menos esos cuadros)
+    @ fx golpe 38 A2 4 9              cuadro, lugar, tamaño en studs, paleta
+    @ fx toque 38 A2 3 9              golpe chico de ráfaga
+    @ fx onda 38 A2 3                 anillo de aire que se abre
+    @ fx polvo 44 R4 1.6              nubes bajas en el piso
+    @ fx chispas 38 A2 12             pedacitos con tiro parabólico
+    @ fx estela A2 34 40 .5 9         cinta que deja la punta: pieza, desde, hasta, ancho, paleta
+    @ fx destello R 38:1 40:0 255 255 255       el cuerpo entero se tiñe (Highlight)
+    @ fx impacto 38 255 255 255 0 0 0           cuadro de impacto: color de fondo y color de los muñecos
+    @ fx aura A2 60:0 64:1 90:0 0     fuego en un antebrazo: pieza, cuadro:fuerza…, paleta
+Lugar = letra y número de pieza (0 torso 1 cabeza 2 antebrazo D 3 antebrazo I 4 pierna D 5 pierna I; toma la punta) o «x,y,z».
+Paletas: 0 azul 1 violeta 2 rojo-amarillo 3 cian 4 blanco 5 sangre 6 rojo puro 7 ocaso 8 crema 9 dorado."""
+import sys
+from rig import *
+from eclipse_fx import FX, aura
+
+COLORES = dict(A=('Azul', (.66, .62, .57), (.045, .06, .16)), R=('Rojo', (.115, .125, .165), (.33, .035, .045)), B=('Verde', (.60, .60, .60), (.05, .20, .10)))
+CLIMAS = dict(dia={}, ocaso=dict(OCASO=.7, AMBIENTE=.9), noche=dict(NOCHE=.94, VIOLETA=.3, AMBIENTE=.35))
+
+
+def separa(texto):
+    """Devuelve (lista de ajustes ya partidos en palabras, texto que queda para rig.lee)."""
+    ajustes, poses = [], []
+    for l in texto.split('\n'):
+        l = l.split('#')[0].strip()
+        (ajustes if l.startswith('@') else poses).append(l)
+    return [l[1:].split() for l in ajustes], '\n'.join(poses)
+
+
+def pares(palabras):
+    """«38:1.1 49:.5» → {38: 1.1, 49: .5}"""
+    return {int(a): float(b) for a, b in (p.split(':') for p in palabras if ':' in p)}
+
+
+def temblor(golpes):
+    """Sacudón: arranca fuerte en el cuadro del golpe y se apaga solo en unos 12 cuadros."""
+    def fn(fin):
+        S = {}
+        for f in range(fin + 1):
+            x = y = g = 0.
+            for k, a in golpes.items():
+                s = f - k
+                if 0 <= s < 16:
+                    e = a * .10 * math.exp(-s / 4.2)
+                    x += e * math.cos(s * 2.6 + k); y += e * math.sin(s * 3.1 + k * 2) * (1 if s else -1.4); g += e * .12 * math.sin(s * 2.2 + k)
+            S[f] = (x, y, g)
+        return S
+    return fn
+
+
+def arma(m, tipo):
+    """Arma pesada pegada al antebrazo derecho: el mango sale por la mano y la cabeza queda lejos, así pesa."""
+    acero, madera = mat_plastico('Arma_acero', (.30, .31, .34)), mat_plastico('Arma_mango', (.16, .08, .04)); P = []
+    def pieza(n, h, c, mat, b=.06):
+        o = obj(f'Arma_{n}', bloque(f'Arma_{n}', h, c, b), 'Arma'); o.data.materials.append(mat); props(o, res=0., rr=1., rg=0., rb=0., noche=0.); o.parent = m.O[2]; o.location = (-.5, 0, -1.45); P.append(o)
+    # en reposo el arma sale hacia el frente del muñeco (−Y), perpendicular al antebrazo
+    if tipo == 'martillo': pieza('mango', (.13, 2.6, .13), (0, -1.6, 0), madera); pieza('cabeza', (.62, .62, 1.15), (0, -4.3, 0), acero, .12)
+    elif tipo == 'hacha': pieza('mango', (.12, 2.3, .12), (0, -1.3, 0), madera); pieza('filo', (.10, .75, .95), (0, -3.2, -.65), acero, .04)
+    else: pieza('mango', (.11, .45, .11), (0, -.1, 0), madera); pieza('guarda', (.13, .10, .50), (0, -.6, 0), acero); pieza('hoja', (.06, 2.3, .22), (0, -2.95, 0), acero, .03)
+    return P
+
+
+def main(guion, salida, tex):
+    AJ, poses = separa(open(guion, encoding='utf8').read()); uno = lambda k, d: next((a[1:] for a in AJ if a[0] == k), d)
+    T = lee(poses); fin = int(uno('fin', [max(f for K in T.values() for f in K)])[0]); w, h = map(int, uno('tamano', [1280, 720])); cortes = tuple(int(x) for a in AJ if a[0] == 'cortes' for x in a[1:])
+    esc = limpia(); esc.frame_start, esc.frame_end = 0, fin; esc.render.resolution_x, esc.render.resolution_y = w, h; FR = range(fin + 1)
+    M = {}
+    for l in sorted({q for q, _ in T if q != 'C'}):                 # muñecos
+        nom, li, to = COLORES.get(l, COLORES['B']); so = 1.
+        for a in AJ:
+            if a[0] == 'muneco' and a[1] == l:
+                nom = a[2]; v = lambda k, d: tuple(map(float, a[a.index(k) + 1:a.index(k) + 4])) if k in a else d
+                li, to = v('limbo', li), v('torso', to); so = float(a[a.index('soltura') + 1]) if 'soltura' in a else 1.
+        M[l] = Muneco(l, nom, T, tex, li, to, fin, cortes, so)
+    for c, d in (('r', [0.]), ('f', [40.])): T.setdefault(('C', c), {0: ('', d, 's')})
+    cam, CAM = camara(T, fin, temblor(pares(uno('sacudon', []))), vertical=h, pulso=float(uno('pulso', [1])[0]))
+    pi_ = piso(); s_ = [float(x) for x in uno('sol', [-.45, -.55, .70, 2.3])]; su = sol(s_[:3], s_[3]); cie = cielo(); cl = uno('cielo', ['dia'])[0]
+    for k, v in CLIMAS[cl].items(): cie[k].outputs[0].default_value = v
+    TODO = [o for m in M.values() for o in m.O]
+    for a in AJ:
+        if a[0] == 'bufanda': TODO += bufanda(M[a[1]], fin, cortes=cortes)
+        if a[0] == 'arma': TODO += arma(M[a[1]], a[2])
+        if a[0] == 'cara':
+            mc = mat_carta('Caras', tex + '/caras.png', 4, 2); m = M[a[1]]; m.cara.data.materials[0] = mc; clave(m.cara, '["cel"]', pares(a[2:]))
+    if cl == 'noche':
+        su.data.energy *= .15
+        for o in TODO + [pi_]: o['noche'] = .85
+        pi_['hori'] = .3
+    MUN = {k: v for m in M.values() for k, v in m.W.items()}
+    def pose(l, i, f): return MUN[l, i, min(max(int(f), 0), fin)]
+    def punta(l, i, f): R, C = pose(l, i, f); return tuple(C + R @ np.array([0, 0, -1. if i > 1 else 0.]))
+    def lugar(t, f): return tuple(map(float, t.split(','))) if ',' in t else punta(t[0], int(t[1]), f)
+    def rumbo(t, f):                                                # hacia dónde iba la pieza al pegar: para ahí salen la onda y las chispas
+        if ',' in t: return (0, 0, 1)
+        v = np.array(punta(t[0], int(t[1]), f)) - np.array(punta(t[0], int(t[1]), f - 2)); n = np.linalg.norm(v); return tuple(v / n) if n > .05 else (0, 0, 1)
+    E = FX(CAM, cam, tex, w, h, fin, pose); oculta = {}
+    g = dict(CAM=CAM, cam=cam, TEX=tex, MUN=MUN, FR=FR)
+    for a in AJ:
+        if a[0] == 'smear':
+            sin = tuple(int(x) for x in a[a.index('sin') + 1:]) if 'sin' in a else ()
+            for l in (a[1:a.index('sin')] if 'sin' in a else a[1:]): TODO += E.barrido(MUN, l, M[l].O, FR, cortes, sin=sin)[0]
+        if a[0] != 'fx': continue
+        t, r = a[1], a[2:]; n = [float(x) for x in r[2:] if ':' not in x] if t in ('golpe', 'toque', 'onda', 'polvo', 'chispas') else []
+        if t == 'golpe': f = int(r[0]); E.golpe(f, lugar(r[1], f), *(n[:1] or [4.]), pal=(n + [4, 9])[1] if len(n) > 1 else 9., eje=rumbo(r[1], f))
+        elif t == 'toque': f = int(r[0]); E.toque(f, lugar(r[1], f), *(n[:1] or [3.]), k=f, pal=n[1] if len(n) > 1 else 9.)
+        elif t == 'onda': f = int(r[0]); E.onda(f, lugar(r[1], f), rumbo(r[1], f), *(n[:1] or [3.]))
+        elif t == 'polvo': f = int(r[0]); p = lugar(r[1], f); E.polvo(f, (p[0], p[1], 0), *(n[:1] or [1.6]))
+        elif t == 'chispas': f = int(r[0]); E.cubitos(int((n or [12])[0]), f, min(f + 16, fin), lugar(r[1], f), tuple(np.array(rumbo(r[1], f)) * 9), (255, 190, 50), .07, 22., f, (1, 0), 1.5)
+        elif t == 'estela': l, i = r[0][0], int(r[0][1]); E.estela(lambda f, l=l, i=i: punta(l, i, f), int(r[1]), int(r[2]), *(map(float, r[3:4])), pal=float(r[4]) if len(r) > 4 else 4.)
+        elif t == 'destello': c = [float(x) for x in r[1:] if ':' not in x] or [255, 255, 255]; E.resalta(M[r[0]].O, {f: (v, *c) for f, v in pares(r[1:]).items()})
+        elif t == 'impacto':
+            f = int(r[0]); c = [int(x) for x in r[1:]]; E.fondo(f, f, tuple(c[:3])); oculta[f] = 1.; oculta.setdefault(f + 1, 0.)
+            for o in TODO:                                          # los muñecos quedan en un solo color plano
+                for i, k in enumerate(('res', 'rr', 'rg', 'rb')): o[k] = float(o.get(k, 0.))
+            IMP = getattr(main, 'imp', {}); IMP[f] = c[3:6]; main.imp = IMP
+        elif t == 'aura': l, i = r[0][0], int(r[0][1]); K = pares(r[1:]); aura(g, M[l], i, 'D' if i == 2 else 'I', K, pal=float(([x for x in r[1:] if ':' not in x] or [9])[0]))
+    if getattr(main, 'imp', None):
+        clave(pi_, 'hide_render', {0: 0., **{k: v for k, v in oculta.items()}}); fs = sorted(main.imp); K = {0: (0., 0, 0, 0)}
+        for f in fs:
+            K[f] = (1., *main.imp[f])
+            if f + 1 not in main.imp: K[f + 1] = (0., 0, 0, 0)
+        for o in TODO:
+            if not (o.animation_data and o.animation_data.action and any(c.data_path == '["res"]' for c in curvas(o))): E.resalta([o], K)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(salida), compress=True); print('listo', salida, 'objetos', len(bpy.data.objects), 'cuadros', fin + 1)
+    return M
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 3: sys.exit(__doc__)
+    aqui = os.path.dirname(os.path.abspath(__file__)); tex = os.path.abspath(sys.argv[3] if len(sys.argv) > 3 else os.path.join(aqui, 'tex'))
+    if not os.path.exists(tex + '/caras.png'):
+        import subprocess; os.makedirs(tex, exist_ok=True); print('generando texturas en', tex); subprocess.run([sys.executable, os.path.join(aqui, 'texturas.py'), tex], check=True)
+    main(sys.argv[1], sys.argv[2], tex)

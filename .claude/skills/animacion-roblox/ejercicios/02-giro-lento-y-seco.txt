@@ -1,0 +1,24 @@
+# EJERCICIO 2 — la misma acción contada dos veces (lección de weenocks, video 221649)
+# Azul (izquierda): 70 cuadros entre poses → curioso, con cuidado.  Rojo (derecha): el giro pasa en 7 cuadros → «escuchó un ruido».
+# En una MIRADA manda la cabeza: gira 2 cuadros antes que el torso. En el medio del giro el cuerpo se hunde y se inclina; los brazos se pasan y vuelven.
+@ fin 96
+@ tamano 960 540
+@ pulso .2
+0 C   | p 0 -13 3.4 | q 0 0 2.5 | f 36
+# ---- lento ----
+0 A s  | t -3.2 0 2.92 180 2 0 | h -20 0 0 | d -4 10 0 | i 6 10 0 | D .55 .1 0 | I .6 -.2 0
+8 A s  | h -34 2 0
+30 A e | h -70 -4 4
+40 A s | t -3.2 0 2.84 130 5 -4 | d 14 16 10 | i -10 14 -10
+62 A s | h -20 0 0 | I .6 -.2 0
+78 A s | t -3.2 0 2.92 20 2 0 | d 4 10 0 | i 2 10 0 | I .6 .3 0 | D .6 -.1 0
+90 A s | h 10 0 0
+# ---- seco ----
+0 R s  | t 3.2 0 2.92 180 2 0 | h -20 0 0 | d -4 10 0 | i 6 10 0 | D .55 .1 0 | I .6 -.2 0
+38 R i | t 3.2 0 2.92 180 2 0 | h -20 0 0 | d -4 10 0 | i 6 10 0 | I .6 -.2 0 | D .55 .1 0
+40 R O | h -72 -6 6
+42 R l | t 3.2 0 2.46 110 24 -14 | d 34 34 30 .2 .1 0 | i -34 30 -20 .2 0 0 | I .9 .2 0
+46 R s | t 3.2 0 2.58 12 8 8 | h 10 6 -6 | d -26 44 40 .2 0 .1 | i 40 30 -40 .1 .2 0 | I .85 .6 0 | D .85 -.3 0
+52 R s | t 3.2 0 2.70 22 4 3 | d 20 20 10 | i 8 22 -10
+62 R s | t 3.2 0 2.68 18 6 4 | h 4 0 0 | d 8 18 14 | i 16 18 -14
+96 R s | t 3.2 0 2.70 19 5 4 | d 9 17 12 | i 14 18 -12

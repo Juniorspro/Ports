@@ -1,0 +1,15 @@
+# EJERCICIO 1 — quedarse parado sin estar muerto (guardia de boxeo que respira)
+# Qué practica: «moving hold». Nada se mueve más de una décima de stud, pero nada está quieto.
+# Orden de llegada: torso → antebrazo derecho → izquierdo → cabeza. Por eso las claves NO están todas en el mismo cuadro.
+@ fin 72
+@ tamano 960 540
+@ pulso .25
+0 C   | p 0 -10.5 3.0 | q 0 0 2.55 | f 34
+0 A s | t 0 0 2.62 24 9 4 | h -14 -5 -3 | d 148 -8 25 .05 .70 -.35 | i 138 -14 -35 .0 1.05 -.30 | D .80 -.55 0 25 | I .72 .75 0 -5
+18 A s | t .02 -.04 2.50 20 12 2 | d 154 -10 32 .05 .74 -.42
+22 A s | i 144 -16 -28 .0 1.10 -.38 | h -12 -9 -1
+36 A s | t 0 0 2.64 25 8 5 | d 144 -7 20 .05 .66 -.32
+40 A s | i 135 -13 -40 .0 1.02 -.26 | h -15 -4 -4
+54 A s | t -.02 -.03 2.51 22 12 3 | d 153 -10 31 .05 .74 -.42
+58 A s | i 143 -16 -29 .0 1.10 -.38 | h -12 -8 -2
+72 A s | t 0 0 2.62 24 9 4 | h -14 -5 -3 | d 148 -8 25 .05 .70 -.35 | i 138 -14 -35 .0 1.05 -.30

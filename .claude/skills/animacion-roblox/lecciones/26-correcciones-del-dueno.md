@@ -1,0 +1,27 @@
+# 26 · Lo que corrigió el dueño (manda sobre todo lo demás)
+
+Cada corrección, qué significaba y dónde quedó aplicada. Si algo de esta skill la contradice, gana la corrección.
+
+| Lo que dijo | Qué cambió |
+|---|---|
+| «Estudialas cuadro por cuadro si o si, tenés que verificar cada movimiento, cada vfx» | Nada de mirar por encima: hojas de 1 en 1 en los golpes y una ficha por video |
+| «Los brazos en r6 se los trata más como codo a mano que brazo entero; muchas veces son sueltos y se giran sobre su eje; también atraviesan el cuerpo o se separan de él» | Lección 05. Es la base del motor |
+| «Se siente robótico y muy armado; necesito que sean sueltos, dinamismo» | Lección 04: desfase, resortes, pasadas |
+| «No veo eso en tus capturas; recordá lo estudiado, mejorá con cada paso» | Comparar siempre contra las referencias, no contra la versión anterior |
+| «En Blender hacé esto para que se sienta más suelto, más anime» (con consejos de FK, torso primero, desfase de 2–3 cuadros, exagerar, curvas) | FK por defecto; orden torso → derecho → izquierdo → cabeza |
+| «Estudiá los videos totalmente completos» | Hasta la tarjeta final, con el autor anotado |
+| «Va re bien» | La dirección de la versión 2 es la buena: no volver a la 1 |
+
+## El pedido detrás de los pedidos
+
+- **Anime, no simulación.** Prefiere una pose imposible y viva antes que una correcta y dura.
+- **Movimiento antes que efectos.** Si está duro, no lo salva un destello.
+- **Ver avances.** Mostrar cuadros seguidos (no poses sueltas) mientras se trabaja.
+- **Esfuerzo máximo en la calidad, mínimo en lo que no se ve.**
+
+## Cómo usar una corrección nueva
+
+1. Escribila textual en esta tabla.
+2. Buscá la causa en general, no el cuadro puntual: «ese brazo está duro» casi siempre es «falta desfase en toda la pieza».
+3. Arreglala **en todos lados**.
+4. Mostrá antes y después del mismo tramo.
