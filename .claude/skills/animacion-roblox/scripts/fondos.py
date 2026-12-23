@@ -6,6 +6,7 @@ Cada lugar cambia cielo, piso, decorado y luces propias. Todo es geometría simp
   playa [rompe cuadro]                  isla de arena de noche: ronda de antorchas, palmeras, orilla que brilla y Vía Láctea; en ese cuadro sale un anillo de agua gigante y chorros hacia +X
   templo [rompe cuadro]                 sala de columnas con guardián gigante de piedra y rayos de sol; en ese cuadro vuela el techo y se caen columnas (y se ve la selva desde afuera)
   estanque [abre cuadro]                lago con bruma al amanecer: plataforma de piedra, cerezos, puente rojo, grullas y pétalos; en ese cuadro se abre una flor de agua gigante y la bruma se corre
+  canon [salta f] [rompe f] [altura a-b-c]   cañón al atardecer con un ring de piedra; en «rompe» el suelo sube en anillos, las mesetas se acuestan, se abren las nubes y salen dos manos de roca; «altura» = cuadros en el espacio (planeta, estrellas) y desde c la caída con nubes que suben
   estadio [rompe cuadro]                ring con sogas, tribunas llenas, focos y flashes; el techo salta en ese cuadro (y se ve la ciudad desde afuera)"""
 from base import *
 LIN = 'LINEAR'
@@ -365,6 +366,103 @@ def estanque(L, op):
         for k in range(m):
             me = bpy.data.meshes.new('Petalo_gigante'); me.from_pydata(V, [], F); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = L.pon('Petalo_gigante', me, lo, False); o['propio'] = 1.; t = k * 6.2832 / m + capa * .22; o.rotation_mode = 'XYZ'; g = f + d0 + (k % 3); fi = min(L.fin, f + 60); e = lambda deg: (0, -math.radians(deg), t); rr = 11 - capa * .4; o.location = (rr * math.cos(t), rr * math.sin(t), -1.2)
             clave(o, 'hide_render', {0: True, g: False, fi: True}); clave(o, 'rotation_euler', {g: e(88), g + 4: e(z1 + 30), g + 10: e(z1 - 5), g + 22: e(z1), fi: e(z1 - 8)}, 'BEZIER'); clave(o, 'scale', {g: (.08, .08, .08), g + 4: (.85, .8, 1.1), g + 9: (1.08, 1.08, 1.), g + 20: (1, 1, 1), fi - 10: (1.02, 1.02, 1), fi: (1.1, .05, 1)}, 'BEZIER')
+
+
+def roca(medidas, G, irr=.10, corte=2):                                # bloque de piedra tallada: caja con las caras partidas y los vértices corridos (devuelve V, F)
+    b = bmesh.new(); bmesh.ops.create_cube(b, size=2.); bmesh.ops.subdivide_edges(b, edges=b.edges[:], cuts=corte, use_grid_fill=True); m = np.array(medidas, float); V = []
+    for v in b.verts: q = np.array(v.co); r = np.abs(q).max() / max(1e-6, np.linalg.norm(q)); q = q * (.80 + .20 * r) * (1 + G.normal(0, irr * .5, 3)); V.append(tuple(q * m))
+    b.verts.ensure_lookup_table(); F = [tuple(v.index for v in f.verts) for f in b.faces]; b.free(); return V, F
+
+
+def mesa(L, x, y, r, h, G, cols):                                    # meseta de cañón: capas de roca con el borde comido, cada una de un color
+    n = 22; an = np.arange(n) * 2 * math.pi / n; q = 1 + .16 * np.sin(an * 2 + G.uniform(0, 6)) + .09 * np.sin(an * 5 + G.uniform(0, 6)) + G.normal(0, .035, n); V, F, M = [], [], []; z = -3.; k = 0; an_ = r * 1.35
+    while z < h:
+        d = min(h - z, h * G.uniform(.07, .16)) + 1e-3; sale = G.uniform(.93, 1.05); t = max(0., z / h); an_ = r * (1.30 - .30 * min(1., t * 2.2)) * sale; w = q * (1 + G.normal(0, .02, n)); j = len(V)
+        V += [(an_ * a * math.cos(u), an_ * a * math.sin(u), z) for a, u in zip(w, an)] + [(an_ * .97 * a * math.cos(u), an_ * .97 * a * math.sin(u), z + d) for a, u in zip(w, an)]; F += [(j + i, j + (i + 1) % n, j + n + (i + 1) % n, j + n + i) for i in range(n)] + [tuple(j + n + i for i in range(n)), tuple(j + n - 1 - i for i in range(n))]; M += [k % len(cols)] * (n + 2); z += d; k += 1
+    me = bpy.data.meshes.new('Mesa'); me.from_pydata(V, [], F); o = L.pon('Mesa', me, L.mat(cols[0])); [me.materials.append(L.mat(c)) for c in cols[1:]]; me.polygons.foreach_set('material_index', M); o.location = (x, y, 0); return o
+
+
+def mano_piedra(L, c, s, lado, f, rot):
+    """Mano colosal de roca que sale del suelo en f y se abre como si fuera a agarrar. c = muñeca en el piso; s = tamaño (la palma mide 2 s); lado −1 izquierda, 1 derecha; rot = hacia dónde mira la palma (grados)."""
+    G = np.random.default_rng(90 + lado); a = math.radians(rot); N_ = np.array((math.cos(a), math.sin(a), 0)); Z = np.array((0, 0, 1.)); W = np.cross(Z, N_) * lado; base = np.stack([W, N_, Z], 1); luz = mat_cascara_(6); pi = [L.mat(q) for q in ((206, 116, 82), (184, 94, 74), (226, 142, 96))]
+    DE = [(-.80, (1.02, .74, .58), .205, -13), (-.27, (1.18, .84, .62), .22, -4), (.27, (1.10, .80, .60), .215, 5), (.80, (.84, .60, .48), .185, 15)]
+    def pose(g, f_):                                                # g = apertura 0 (puño) … 1 (abierta): matriz de cada piedra en el mundo
+        O = [(np.eye(3), np.array((0, 0, 1.16)), (1.04, .46, 1.16)), (np.eye(3), np.array((0, -.02, -1.9)), (.80, .56, 2.1))]
+        for k, (x, la, w, ab) in enumerate(DE):
+            c1 = math.radians(78 * (1 - g) + (7 + 2 * k) * g + 3 * math.sin(f_ * .09 + k)); y_ = math.radians(ab * g); R = np.array([[math.cos(y_), 0, math.sin(y_)], [0, 1, 0], [-math.sin(y_), 0, math.cos(y_)]]); q = np.array((x, 0, 2.30))
+            for j, l in enumerate(la): t = c1 * (1., 1.12, .9)[j]; R = R @ np.array([[1, 0, 0], [0, math.cos(t), math.sin(t)], [0, -math.sin(t), math.cos(t)]]); O.append((R, q + R @ np.array((0, 0, l / 2)), (w * (1 - .08 * j), w * (1.05 - .08 * j), l / 2 * .94))); q = q + R @ np.array((0, 0, l))
+        t0 = math.radians(20 * (1 - g) + 52 * g); R = np.array([[math.cos(t0), 0, -math.sin(t0)], [0, 1, 0], [math.sin(t0), 0, math.cos(t0)]]); q = np.array((-1.0, .10, .75))
+        for j, l in enumerate((.95, .75)): t = math.radians((62, 48)[j] * (1 - g) + (20, 16)[j] * g); R = R @ np.array([[1, 0, 0], [0, math.cos(t), math.sin(t)], [0, -math.sin(t), math.cos(t)]]); O.append((R, q + R @ np.array((0, 0, l / 2)), (.27 - .03 * j, .29 - .03 * j, l / 2 * .95))); q = q + R @ np.array((0, 0, l))
+        return O
+    FR = [0, f] + list(range(f + 1, L.fin + 1)); ap = {0: 0., f: 0., f + 12: .12, f + 20: 1.12, f + 26: .96, f + 34: 1., L.fin: .86}; su = {0: -7.6, f: -7.6, f + 10: -.6, f + 14: .5, f + 20: .10, L.fin: 0.}; g = lambda K, q: float(np.interp(q, sorted(K), [K[z] for z in sorted(K)])); n = len(pose(0, 0)); B = Matrix(base.tolist())
+    for i in range(n):
+        md = pose(0, 0)[i][2]; V, F = roca(md, G, .13 if i < 2 else .11, 3 if i < 2 else 2); me = bpy.data.meshes.new('Mano'); me.from_pydata(V, [], F); o = L.pon('Mano_piedra', me, pi[int(G.integers(3))]); u = None; me.materials.append(luz); PG = [o]
+        if i > 1: V2, F2 = roca((md[0] * .74, md[1] * .74, md[2] * 1.16), G, .02, 1); m2 = bpy.data.meshes.new('Mano_luz'); m2.from_pydata(V2, [], F2); PG.append(L.pon('Mano_luz', m2, luz, False))
+        Lc, Q, S = {}, {}, {}
+        for q_ in FR: R, C, _ = pose(g(ap, q_), q_)[i]; T = base @ R; T = T if np.linalg.det(T) > 0 else T @ np.diag((-1., 1, 1)); z = Matrix(T.tolist()).to_quaternion(); z = -z if u and z.dot(u) < 0 else z; u = z; Q[q_] = tuple(z); Lc[q_] = tuple(np.array(c, float) + base @ (C + np.array((0, 0, g(su, q_)))) * s)
+        for o in PG: o['propio'] = 1.; o.rotation_mode = 'QUATERNION'; o.scale = (s,) * 3; clave(o, 'location', Lc, LIN); clave(o, 'rotation_quaternion', Q, LIN); clave(o, 'hide_render', {0: True, f: False})
+
+
+def mat_cascara_(pal):                                               # luz pareja del color del aura (grietas y junturas encendidas)
+    nm = f'Brasa_{pal}'; m = bpy.data.materials.get(nm)
+    if m: return m
+    m = bpy.data.materials.new(nm); n = N(m); r = n('TexNoise', n('TexCoord').outputs[3], None, 3., 2., .5).outputs[0]; n.sale(n('Emission', n.rampa(n.m('ADD', .30, n.m('MULTIPLY', r, .75)), PAL[pal]), 1.3).outputs[0]); m.cycles.emission_sampling = 'NONE'; return m
+
+
+def canon(L, op):
+    """Cañón al atardecer con un cuadrilátero de piedra. salta f: se parte la losa; rompe f: la onda levanta el suelo en anillos, las mesetas se acuestan para afuera, las nubes se abren y salen dos manos de roca."""
+    import ulti_fx; ulti_fx.ROCA[0] = lin((206, 122, 88)); ulti_fx.BRASA[0] = 6; G = L.G; f = int(op[op.index('rompe') + 1]) if 'rompe' in op else None; fs = int(op[op.index('salta') + 1]) if 'salta' in op else None; al = [int(v) for v in op[op.index('altura') + 1].split('-')] if 'altura' in op else (0, 0); L.sin_piso = True
+    for q in ('OCASO', 'DIA'): L.cielo([(255, 190, 112), (244, 122, 108), (142, 74, 142), (54, 40, 108)], q)      # el violeta del aura también está en el cielo
+    L.cielo([(196, 110, 190), (74, 42, 128), (22, 14, 58), (6, 5, 22)], 'NOCHE'); CO = [(206, 112, 76), (178, 84, 72), (232, 150, 98), (150, 66, 74), (216, 126, 84)]; LU = [(232, 152, 104), (214, 128, 90), (196, 110, 84)]
+    L.pon('Arena', plano('Arena', -1400, 1400, -1400, 1400, -.62), L.mat((222, 138, 96)), False); disco(L, 'Sol_canon', (-46, 620, 62), 66, mat_color('Sol_canon', (255, 236, 184))); disco(L, 'Sol_canon_halo', (-46, 628, 62), 104, mat_color('Sol_canon_halo', (255, 190, 120), .28))
+    for k, (y, h, c) in enumerate(((590, 104, (214, 116, 124)), (520, 66, (176, 86, 116)), (460, 38, (128, 60, 98)))): m = mat_color(f'Cerro_canon_{k}', c); sierra(L, f'Cerro_{k}', -1300, 1300, y, h, m, 20 + k); sierra(L, f'Cerro_t{k}', -1300, 1300, -y, h, m, 30 + k); sierra(L, f'Cerro_d{k}', -1300, 1300, y + 160, h, m, 40 + k, eje='y'); sierra(L, f'Cerro_i{k}', -1300, 1300, -y - 160, h, m, 44 + k, eje='y')
+    # el cuadrilátero
+    los = [(i * 3.05, j * 3.05, -.31 + G.uniform(-.02, .02), 1.49, 1.49, .30) for i in range(-3, 4) for j in range(-3, 4)]; O = [L.cajas('Losa_ring', los[k::3], c) for k, c in enumerate(((214, 176, 150), (202, 160, 138), (190, 148, 132)))]
+    O += [L.cajas('Base_ring', [(0, 0, -.62, 11.2, 11.2, .30)], (150, 84, 80)), L.cajas('Guarda_ring', [(0, s_ * 10.95, -.18, 11.2, .26, .20) for s_ in (-1, 1)] + [(s_ * 10.95, 0, -.18, .26, 11.2, .20) for s_ in (-1, 1)], (104, 58, 116))]
+    PO = [(a * 10.4, b * 10.4) for a in (-1, 1) for b in (-1, 1)]; O += [L.cil('Poste', [q for x, y in PO for q in ((x, y, -.1, 5.4, .62, .52),)], (150, 72, 74), 8), L.cil('Poste_aro', [q for x, y in PO for z in (1.4, 2.8, 4.2) for q in ((x, y, z - .22, z + .22, .74, .74),)] + [(x, y, 5.4, 5.9, .74, .5) for x, y in PO], (232, 176, 96), 8)]
+    so = [(0, 10.4, z, 10.2, .09, .09, 0, 0) for z in (1.4, 2.8, 4.2)] + [(s_ * 10.4, 0, z, .09, 10.2, .09, 0, 0) for z in (1.4, 2.8, 4.2) for s_ in (-1, 1)]; O.append(L.cajas('Sogas', so, (168, 96, 214)))
+    if f is not None:
+        for o in O: o['propio'] = 1.; clave(o, 'hide_render', {0: False, f + 1: True})
+        for x, y, z, a, b, h in los:
+            r = math.hypot(x, y); t = math.atan2(y - 2, x + 1e-3); o = L.cajas('Losa_suelta', [(0, 0, 0, a * G.uniform(.6, .98), b * G.uniform(.6, .98), .34)], ((214, 176, 150), (202, 160, 138), (190, 148, 132))[int(G.integers(3))]); o['propio'] = 1.; clave(o, 'hide_render', {0: True, f: False, **({f + 2: True} if -2.75 < t < -.4 else {})}); v = G.uniform(8, 26); v = v * (.25 if -2.5 < t < -.6 else 1); L.vuela(o, f, (x, y, .2), (v * math.cos(t), v * math.sin(t), G.uniform(22, 54) * (.3 if -2.5 < t < -.6 else 1)), G.normal(size=3) * .16, 34, .1, 80)
+    # mesetas, arco, cactus y piedras
+    lib = lambda x, y, r: math.hypot(x, y) > 62 + r and not (abs(x + 46 * y / 620) < 34 + r * .5 and y > 0); ME = []
+    for _ in range(400):
+        if len(ME) >= 30: break
+        d, t = G.uniform(80, 390), G.uniform(0, 6.283); x, y, r = d * math.cos(t), d * math.sin(t), G.uniform(12, 30)
+        if lib(x, y, r) and all(math.hypot(x - a, y - b) > r + c + 8 for a, b, c, _ in ME): ME.append((x, y, r, G.uniform(26, 78) * (1.25 if d > 200 else .85)))
+    for x, y, r, h in ME:
+        o = mesa(L, x, y, r, h, G, CO); d = math.hypot(x, y)
+        if f is not None: g = f + 1 + int(d / 15); a = math.atan2(y, x); k = G.uniform(.14, .34) * (1 - d / 700); ej = Vector((-math.sin(a), math.cos(a), 0)); o.rotation_mode = 'QUATERNION'; q = lambda v: tuple(Quaternion(ej, v)); clave(o, 'rotation_quaternion', {z: v for z, v in {0: q(0), g: q(0), g + 3: q(-.04), g + 14: q(k * .9), g + 22: q(k * 1.08), g + 30: q(k)}.items() if z <= L.fin}, 'BEZIER'); clave(o, 'location', {z: v for z, v in {0: (x, y, 0), g: (x, y, 0), g + 5: (x * 1.01, y * 1.01, 9 * (1 - d / 480)), g + 14: (x * 1.03, y * 1.03, -r * k * .3), min(L.fin, g + 40): (x * 1.03, y * 1.03, -r * k * .3)}.items() if z <= L.fin}, 'BEZIER')
+        if f is not None and d < 260: L.E.polvo(min(L.fin, f + 2 + int(d / 15)), (x * .86, y * .86, 1), r * .55, 2, 40, .7)
+    ar = []; [ar.append((150 + 34 * math.cos(t), 190, 34 * math.sin(t) * 1.35 + 3, 7.5 + 3 * abs(math.cos(t)), 8, 5.2, 0, 0)) for t in np.linspace(0, math.pi, 13)]; L.cajas('Arco', ar[::2], CO[0]); L.cajas('Arco_b', ar[1::2], CO[1])
+    CA = [(d * math.cos(t), d * math.sin(t), G.uniform(5, 9)) for d, t in zip(G.uniform(26, 110, 34), G.uniform(0, 6.283, 34))]; CA = [q for q in CA if not (q[1] < 0 and abs(q[0]) < 20)]; ve, hu = (92, 116, 92), []
+    L.cil('Cactus', [q for x, y, h in CA for q in ((x, y, -.7, h, .62, .55), (x, y, h, h + .5, .55, .18), (x - 1.7, y, h * .52, h * .82, .40, .36), (x + 1.7, y, h * .38, h * .70, .40, .36))], ve, 9); L.cajas('Cactus_brazo', [q for x, y, h in CA for q in ((x - .95, y, h * .52, .95, .34, .34), (x + .95, y, h * .38, .95, .34, .34))], ve)
+    PI = [(d * math.cos(t), d * math.sin(t), -.4, *G.uniform(.4, 2.2, 3), G.uniform(0, 90), G.uniform(-20, 20)) for d, t in zip(G.uniform(17, 130, 120), G.uniform(0, 6.283, 120))]; [L.cajas('Piedras', PI[k::3], CO[k]) for k in range(3)]
+    # nubes a z 235 con un claro en el medio, y otras que pasan volando cuando se cae
+    nu = mat_degrade('Nube_canon', [(0, (120, 62, 136)), (.4, (226, 116, 134)), (.72, (255, 184, 140)), (1, (255, 226, 190))], 'n', -1, 1); NU = [(r * math.cos(t), r * math.sin(t), 235 + G.uniform(-12, 14), G.uniform(20, 44)) for r, t in zip(np.sqrt(G.uniform(46 ** 2, 620 ** 2, 120)), G.uniform(0, 6.283, 120))]
+    if fs is not None:                                               # el claro lo abren ellos al pasar
+        CE = [(G.uniform(8, 40) * math.cos(t), G.uniform(8, 40) * math.sin(t), 235 + G.uniform(-5, 6), G.uniform(13, 21)) for t in np.arange(14) * 6.283 / 14]; g = fs + 9
+        for o, (x, y, z, r) in zip(nubes(L, CE, nu, 2), CE): d = math.hypot(x, y); u = 1 + 62 / d; o['propio'] = 1.; clave(o, 'location', {0: (x, y, z), g - 1: (x, y, z), g + 2: (x * (1 + (u - 1) * .6), y * (1 + (u - 1) * .6), z + 15), g + 8: (x * u, y * u, z + 8), g + 30: (x * u * 1.05, y * u * 1.05, z)}, 'BEZIER'); clave(o, 'scale', {g - 1: (1, 1, 1), g + 3: (1.25, 1.25, 1.5), g + 12: (1, 1, 1)}, 'BEZIER'); clave(o, 'hide_render', {0: False, (f or L.fin) + 6: True})
+    for o, (x, y, z, r) in zip(nubes(L, NU, nu, 2), NU):
+        if f is None: continue
+        d = math.hypot(x, y); g = f + 1 + int(d / 22); u = 1 + 210 / d; clave(o, 'location', {q: v for q, v in {0: (x, y, z), g: (x, y, z), g + 8: (x * (1 + (u - 1) * .7), y * (1 + (u - 1) * .7), z + 6), g + 30: (x * u, y * u, z + 9)}.items() if q <= L.fin}, 'BEZIER')
+    if al[1]:
+        a, c, z0 = al[0], al[1], 560
+        n0 = len(L.O); estrellas(L, 900, 1500, True, (224, 208, 255)); pl = mat_degrade('Planeta', [(0, (70, 34, 120)), (.5, (150, 88, 196)), (.8, (240, 170, 214)), (1, (255, 236, 226))], 'n', -1, 1, .3, .012); me = bpy.data.meshes.new('Planeta'); b = bmesh.new(); bmesh.ops.create_icosphere(b, subdivisions=5, radius=150); b.to_mesh(me); b.free(); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = L.pon('Planeta', me, pl, False); o.location = (170, 900, 690); o.rotation_euler = (.9, .5, 0)
+        an = L.cil('Planeta_anillo', [(0, 0, -.4, .4, 270, 270)], (255, 206, 222), 80, True, .30); an.location = (170, 900, 690); an.rotation_euler = (1.25, .32, 0); V = [(r * math.cos(t), r * math.sin(t), 0) for r in (196, 276) for t in np.arange(90) * 6.2832 / 90]; an.data.clear_geometry(); an.data.from_pydata(V, [], [(i, (i + 1) % 90, 90 + (i + 1) % 90, 90 + i) for i in range(90)])
+        for o in L.O[n0:]: o['propio'] = 1.; clave(o, 'hide_render', {0: True, a: False, c + 1: True})
+        for k in range(46):                                         # caída trucada: ellos giran en el lugar y las nubes suben
+            t, d = G.uniform(0, 6.283), G.uniform(26, 130); o = nubes(L, [(0, 0, 0, G.uniform(8, 20))], nu, 1)[0]; g = al[2] + G.uniform(-1, c - al[2]); o['propio'] = 1.; P = (d * math.cos(t), abs(d * math.sin(t)) * .9 + 14, z0); clave(o, 'location', {int(g) - 3: (P[0], P[1], z0 - 190), int(g) + 4: (P[0], P[1], z0 + 210)}, LIN); clave(o, 'hide_render', {0: True, al[2]: False, c + 1: True}); clave(o, 'scale', {0: (.8, .8, 3.4)})
+    if f is None: return
+    for k, r in enumerate((13, 18, 25, 34, 45, 60, 79, 103)):   # el suelo se levanta en anillos, como una ola de piedra
+        n = 15 + k; g = f + 1 + int(r / 10); e = r * .20
+        for j in range(n):
+            t = (j + .5 * (k % 2)) / n * 6.283 + G.uniform(-.05, .05); fre = -2.7 < math.atan2(math.sin(t), math.cos(t)) < -.45
+            if fre and r < 60: G.uniform(0, 1, 4); continue          # el lado de la cámara queda libre
+            V, F = roca((e * G.uniform(.6, .9), e * G.uniform(.9, 1.15), e * .26), G, .10, 1); me = bpy.data.meshes.new('Ola'); me.from_pydata(V, [], F); o = L.pon('Ola_piedra', me, L.mat(LU[int(G.integers(3))])); o['propio'] = 1.; o.rotation_mode = 'QUATERNION'; az = Quaternion((0, 0, 1), t); q = lambda v: tuple(az @ Quaternion((0, 1, 0), -math.radians(v))); T = G.uniform(34, 58) * (.4 if fre else 1.); x, y = r * math.cos(t), r * math.sin(t); h = e * math.sin(math.radians(T)) * .62
+            K = {g: (x, y, -e * .5), g + 3: (x * 1.03, y * 1.03, h + e * .75), g + 7: (x * 1.06, y * 1.06, h * .8), g + 10: (x * 1.06, y * 1.06, h)}; Q = {g: q(4), g + 3: q(T * .8), g + 7: q(T * 1.12), g + 10: q(T)}; clave(o, 'hide_render', {0: True, g: False}); clave(o, 'location', {z: v for z, v in K.items() if z <= L.fin}, 'BEZIER'); clave(o, 'rotation_quaternion', {z: v for z, v in Q.items() if z <= L.fin}, 'BEZIER')
+    L.E.suelo('grieta', {f: (24, 1.), f + 5: (110, 1.), f + 14: (250, 1.), L.fin: (256, .9)}, (0, 0), -.55, 6, 1.2); [mano_piedra(L, (s_ * 46, 70, -4), 16., s_, f + 9 + (4 if s_ > 0 else 0), -90 - s_ * 38) for s_ in (-1, 1)]
 
 
 def arma_fondo(nombre, op, E, cie, piso_, fin):

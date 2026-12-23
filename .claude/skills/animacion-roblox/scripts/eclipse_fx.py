@@ -24,7 +24,7 @@ class FX(VFX):
         if not isinstance(eje, str): v = (s.CAM[f][0] - Vector(p)).normalized(); e = Vector(eje).normalized(); e = -e if e.dot(v) < 0 else e; e = (e + v * max(0., 1.15 - e.dot(v))).normalized(); eje = tuple(e)
         al = .035 if eje == 'Z' else .10; s.aro({f: (*p, r * .25, r * al, op), f + 2: (*p, r * .95, r * al * 1.2, op * .8), f + n: (*p, r * 1.55, r * .02, 0.)}, eje, rgb)
     def polvo(s, f, p, t=1.6, n=4, dur=16, op=.62, bri=-.18, dire=(0, 0, 0), az=None):   # nubes bajas que se abren y se aplastan
-        bri -= getattr(s, 'oscuro', 0.); G = np.random.default_rng(f * 7 + int(p[0] * 13) + n if az is None else az)
+        bri -= getattr(s, 'oscuro', 0.); G = np.random.default_rng(abs(f * 7 + int(p[0] * 13) + n) if az is None else az)
         for i in range(n):
             a = G.uniform(0, 2 * math.pi); v = np.array([math.cos(a), math.sin(a) * .7, 0]) * t * G.uniform(.5, 1.1) + np.array(dire, float); e = t * G.uniform(.7, 1.2); g = G.uniform(0, 360); d = int(dur * G.uniform(.7, 1.1)); q = np.array(p, float)
             fn = lambda x, v=v, e=e, d=d: tuple(q + v * (1 - math.exp(-(x - f) / (d * .28))) + np.array([0, 0, e * .30 + .02 * (x - f) * t]))

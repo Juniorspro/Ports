@@ -13,6 +13,7 @@
   @ fx garra 60 A0 40 6 6 3                    zarpazo: cuadro, lugar, ángulo en pantalla, largo, paleta, cuántas uñas
   @ fx alas A 60:0 66:1 90:1 94:0 6 5          alas dibujadas pluma por pluma (alas.py): cuadro:apertura…, paleta, largo de cada ala
   @ fx grulla 6 60 112:0,0,2 151:-30,0,80      grulla gigante que pasa por esos lugares: paleta, largo de cada ala, cuadro:x,y,z…
+  @ fx meteoro A0 97 107 6 3.4 [0,0,-1]        bola de caída: proa de choque y lenguas que se tuercen para atrás; quién, desde, hasta, paleta, radio, hacia dónde va
   @ fx plumas 54 3,0,3 24 6 .5                 plumas que saltan y bajan flotando: cuadro, lugar, cuántas, paleta, tamaño
   @ fx fantasma A 40 60 2 255 60 60            copias que quedan atrás: desde, hasta, cada cuántos, color
   @ fx rafaga A R 43 67 3 1.5                 lluvia de puños: quién, a quién, desde, hasta, cuántos por cuadro, qué tan abierta
@@ -83,7 +84,9 @@ def espiral(E, p, f0, f1, r, pal, n):
         a0, i0 = k * 6.283 / n, f0 + k % 3; E.estela(lambda f, a0=a0, i0=i0: np.array(p(f)) + np.array((math.cos(a0 + f * .38), .3 * math.sin(a0 + f * .5), math.sin(a0 + f * .38))) * max(.12, r * (1 - (f - i0) / max(1, f1 - i0))), i0, f1, .05 + .035 * (k % 2), 6, pal, 1., 2., .5, nombre='espiral')
 
 
-def roca_(): return mat_plastico('Roca', (.21, .20, .20))
+ROCA = [(.21, .20, .20)]                                             # color de la tierra que salta: cada lugar puede poner el suyo
+BRASA = [BL]                                                         # paleta de las rajaduras cuando ya se enfriaron
+def roca_(): return mat_plastico('Roca', ROCA[0])
 def piedra(E, n, h, R): o = obj(E.nombre(n), bloque(n, h, (0, 0, 0), min(h) * .35), 'Escombros'); o.data.materials.append(roca_()); props(o, res=0., rr=1., rg=0., rb=0., noche=0.); R.append(o); return o
 
 
@@ -96,7 +99,7 @@ def piedras(E, f0, f1, c, radio, n, R):
 
 def crater(E, f, c, r, pal, R):
     G = np.random.default_rng(f + 9); x0, y0 = c[0], c[1]; e = r / 4.
-    E.suelo('grieta', {f: (r * 1.1, 1.), f + 2: (r * 3.6, 1.), f + 16: (r * 3.8, 1.)}, (x0, y0), .02, pal, 1.1); E.suelo('grieta', {f + 17: (r * 3.8, 1.), min(E.fin, f + 60) if E.fin > f + 18 else f + 18: (r * 3.8, .85)}, (x0, y0), .02, BL, 1.1)
+    E.suelo('grieta', {f: (r * 1.1, 1.), f + 2: (r * 3.6, 1.), f + 16: (r * 3.8, 1.)}, (x0, y0), .02, pal, 1.1); E.suelo('grieta', {f + 17: (r * 3.8, 1.), min(E.fin, f + 60) if E.fin > f + 18 else f + 18: (r * 3.8, .85)}, (x0, y0), .02, BRASA[0], 1.1)
     for k, (q, d, op) in enumerate(((1.3, 0, .9), (2.2, 1, .7), (3.2, 3, .45))): E.onda(min(f + d, E.fin), (x0, y0, .15), 'Z', r * q, 14, (255, 236, 200), op)
     for k in range(int(13 + r)):
         a = k / int(13 + r) * 6.283 + G.uniform(-.12, .12)
@@ -225,6 +228,24 @@ def gigante(E, m, pose, l, K, esc, pal, dx, dy):
         clave(q, 'location', Lc, LIN); clave(q, 'rotation_quaternion', Q, LIN); clave(q, 'scale', {f: (esc * .98,) * 3 for f in (fs[0], fs[-1])}, LIN); clave(q, '["op"]', {f: 1.5 * v for f, v in K.items()}, LIN); E.ver(q, fs[0], min(fs[-1], E.fin))
 
 
+def meteoro(E, p, f0, f1, pal, r, dire=(0, 0, -1)):
+    """Bola de caída dibujada: proa de choque fina adelante y lenguas de fuego sueltas que se tuercen, se abren y se afinan para atrás, distintas en cada cuadro. Se ve a los de adentro: del lado de la cámara van pocas y finas."""
+    d = np.array(dire, float); d /= np.linalg.norm(d); a = np.cross(d, (0, 1., 0)); a = a if np.linalg.norm(a) > .1 else np.cross(d, (1., 0, 0)); a /= np.linalg.norm(a); b = np.cross(d, a); B = np.stack([a, b, -d], 1); tn = PAL[int(pal)]; col = [(255, 250, 255), tn[4][1], tn[3][1], tn[2][1]]
+    for f in range(f0, min(f1, E.fin) + 1):
+        G = np.random.default_rng(f * 7 + 1); c = np.array(p(f)); cre = min(1., (f - f0 + 1.5) / 3.); ca = B.T @ (np.array(E.CAM[f][0]) - c); ca = ca / np.linalg.norm(ca); lado = math.atan2(ca[1], ca[0]); pun = abs(ca[2]) > .85
+        for k, (n, R0, La, an, ab, op) in enumerate(((7, .92, 2.2, .10, .0, 1.), (9, 1.0, 3.6, .17, .22, .95), (11, 1.08, 5.4, .22, .50, .9), (10, 1.16, 7.4, .24, .85, .75))):
+            V, F, U = [], [], []
+            for j in range(n):
+                t = (j + G.uniform(-.3, .3)) / n * 6.283; fre = math.cos(t - lado) > .25 and not pun; L = La * G.uniform(.5, 1.25); tw = G.uniform(.3, .9); w = an * G.uniform(.7, 1.25) * (.38 if fre else 1.); i0 = len(V); s0 = G.uniform(0, .16)
+                if fre and k in (0, 3): continue
+                for i in range(13):                                  # nace en la proa, sube pegada y se despega en punta
+                    s = i / 12; e = min(1., (s0 + s) * 2.6); q = R0 * math.sin(e * 1.571) * (1 + ab * max(0, s - .35) ** 1.3) * (1 - .30 * (1 - ab) * max(0, s - .4)); z = -R0 * math.cos(e * 1.571) + max(0., s - .33) * L; u = t + tw * s * s + .13 * math.sin(s * 8 + j * 2.1); h = w * (math.sin(min(1., s * 2.2) * 1.571) * (1 - max(0, s - .4) / .6) ** .9 + .02) / max(.45, q)
+                    V += [(q * math.cos(u - h), q * math.sin(u - h), z), (q * 1.07 * math.cos(u), q * 1.07 * math.sin(u), z), (q * math.cos(u + h), q * math.sin(u + h), z)]; U += [(0, s), (.5, s), (1, s)]
+                F += [q_ for i in range(12) for q_ in ((i0 + 3 * i, i0 + 3 * i + 1, i0 + 3 * i + 4, i0 + 3 * i + 3), (i0 + 3 * i + 1, i0 + 3 * i + 2, i0 + 3 * i + 5, i0 + 3 * i + 4))]
+            if V: o = sin_sombra(props(obj(E.nombre('meteoro'), malla('Meteoro', [tuple(c + B @ np.array(v) * r * cre) for v in V], F, U, mat_color(f'Meteoro_{pal}_{k}', col[k], op)), 'Efectos'))); E.ver(o, f, f)
+        o = sin_sombra(props(obj(E.nombre('proa'), bpy.data.meshes.new('Proa'), 'Efectos'))); q = bmesh.new(); bmesh.ops.create_icosphere(q, subdivisions=4, radius=1.); bmesh.ops.delete(q, geom=[v for v in q.verts if v.co.z > .30], context='VERTS'); [setattr(v, 'co', Vector((v.co.x * 1.24, v.co.y * 1.24, v.co.z * 1.12))) for v in q.verts]; q.to_mesh(o.data); q.free(); [setattr(x, 'use_smooth', True) for x in o.data.polygons]; o.data.materials.append(mat_cascara(pal)); o.matrix_world = Matrix.Translation(c) @ Matrix((B * r * cre).tolist()).to_4x4(); o['op'] = 1.1; E.ver(o, f, f)
+
+
 def extra(t, r, E, M, pose, punta, lugar, pares, R):
     """Una línea «@ fx …» que no conoce escena.py. R junta las piedras, para que la noche también les llegue."""
     fijo = lambda w: ',' in w; P = lambda w: (lambda f, w=w: lugar(w, f)); I = int; F = float
@@ -238,6 +259,7 @@ def extra(t, r, E, M, pose, punta, lugar, pares, R):
     elif t == 'viento': viento(E, P(r[2]), I(r[0]), I(r[1]), tuple(map(F, r[3:6])), I(r[6]), F(r[7]) if len(r) > 7 else 4.)
     elif t == 'tornado': tornado(E, P(r[2]), I(r[0]), I(r[1]), F(r[3]), F(r[4]), F(r[5]), I(r[6]))
     elif t == 'garra': garra(E, I(r[0]), P(r[1]), F(r[2]), F(r[3]), F(r[4]), I(r[5]))
+    elif t == 'meteoro': meteoro(E, P(r[0]), I(r[1]), I(r[2]), I(r[3]), F(r[4]), tuple(map(float, r[5].split(','))) if len(r) > 5 else (0, 0, -1))
     elif t == 'grulla': n = [F(x) for x in r if ':' not in x]; grulla(E, n[0], n[1], {int(k): tuple(map(float, v.split(','))) for k, v in (x.split(':') for x in r if ':' in x)}, *n[2:3])
     elif t == 'plumas': n = [F(x) for x in r[2:]]; plumas(E, int(r[0]), lugar(r[1], int(r[0])), *n[:3])
     elif t == 'alas': n = [F(x) for x in r[1:] if ':' not in x]; alas(E, pose, r[0], pares(r[1:]), n[0], n[1])

@@ -100,11 +100,11 @@
 @ deforma A4 45:1,1 47:1.15,1.9 48:1.55,1.6 50:1.25,1.2 54:1,1
 @ deforma A2 92:1,1 98:1.35,1.1 100:1.5,1.6 102:1.8,2.1 104:1.7,1.5 110:1.2,1 114:1,1
 # ---------- tomas pegadas al cuerpo ----------
-@ toma 5 14 en .9,-3.4,.35 mira R0 -1.3 0 .7 fov 70 98 giro 14 5
+@ toma 5 14 en -3.5,-2.7,.4 mira 1.8,0,2.5 fov 74 92 giro 10 3
 @ toma 15 22 en R2 1.6 -2.6 1.3 mira A1 .3 0 -.3 fov 76 92 giro -14 -22 sigue .35
 @ toma 23 33 en .5,-4.0,.3 mira 1.5,0,2.7 fov 82 96 giro 17 -10
 @ toma 34 43 en 1.3,-2.9,5.7 mira 1.65,0,3.9 fov 72 90 giro -16 9
-@ toma 44 57 en -1.4,-4.2,.35 mira 2.0,0,2.6 fov 78 96 giro -15 10
+@ toma 44 57 en -1.6,-4.9,.35 mira 1.9,0,3.0 fov 78 94 giro -12 8
 @ toma 58 71 en A2 .5 -2.7 .35 mira A2 .1 0 .35 fov 50 62 giro -8 6
 @ toma 99 103 en A2 -2.3 -2.3 1.1 mira R1 -.5 0 -.7 fov 96 116 giro 18 -10 sigue .75
 @ toma 139 151 en 8.2,-4.6,.5 mira 3.0,0,2.3 fov 66 58 giro -10 -4
