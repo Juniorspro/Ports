@@ -187,3 +187,26 @@ Square icon of a Roblox pet game, it must be recognisable at 50 pixels.
 Constraints:
 No text, no letters, no logos, no watermark, no border. One creature only. Original design.
 ```
+
+## J · Primerísimo plano repintado, neón (ficha 1, la versión que más se acerca)
+**Resultado:** es la pieza con más parecido a la referencia. Un solo personaje, un puño, sin lugar de fondo.
+**Falló antes:** el puño pedido casi blanco parecía un cubo de hielo, y agregó sangre sola. Las dos cosas ya están corregidas abajo.
+**Cambiar:** la descripción entre corchetes y los colores que se nombran.
+
+```text
+Scene:
+No real scenery: swirling painted energy in electric cyan, blue and violet fills the background, with loose brush hints of city towers.
+
+Subject:
+Extreme close-up of one character. Roblox avatar: short cylindrical head, rectangular block arms, hand is one flat square block without fingers.
+[YOUR HERO: hair, eyes, one odd detail on the face, clothes, what is on the fists]. His head fills the right half of the frame, cropped at the top. One gigantic square fist pushes into the lens on the left, as big as the head, its flat front face is warm peach skin in creamy brush strokes, bandage strips crossing its lower half, pure white only along the top edge. Chin down, one eye hidden in shadow, the other eye a white-hot cyan flare that leaves a streak, clenched teeth.
+
+Important details:
+Extreme hand-made overpaint of a Roblox render. Thick visible airbrush and smudge strokes on skin, hair, cloth and background. Colours pushed to maximum neon saturation. Highlights burn out to pure white and bleed over the neighbouring shapes. Shadows are saturated deep colour, never grey, never plain black. Coloured uneven contour lines, some edges melt into the light. Heavy bloom, slight red and cyan fringing on edges, white scratch strokes and small sparks flying across. Mature manga face painted over the blocky head: sculpted nose, cheekbones, lips, strong half-shadow. The black hair is painted in deep blue and violet strands with a blown-out white glow on top. Dominant colour electric cyan and blue, violet in the shadows, small yellow-orange accents only on the skin and the jacket buttons.
+
+Use case:
+16:9 Roblox fighting game thumbnail, readable at 168 pixels wide.
+
+Constraints:
+No text, no letters, no logos, no watermark, no signature. Bare-handed, no weapons, no blood, no wounds. Fingerless square block hand. Original character designs.
+```
