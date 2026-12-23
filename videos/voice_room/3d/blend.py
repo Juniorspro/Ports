@@ -74,7 +74,7 @@ for a in bpy.data.actions:
         for k in cu.keyframe_points: k.interpolation = 'CONSTANT' if cu.data_path.startswith('hide') else 'LINEAR'
 # ── orden: colecciones, cámara, luces, render y textos ──
 def col(nom): c = bpy.data.collections.new(nom); s.collection.children.link(c); return c
-MAX, REZ, SET, LUZ, UTI = col('MAX (rig)'), col('REZO (rig)'), col('SCENE'), col('LIGHTS'), col('PROPS'); C = {'esqueleto': MAX}
+MAX, REZ, SET, LUZ, UTI = (col(f'{plano} {k}') for k in ('MAX rig', 'REZO rig', 'SCENE', 'LIGHTS', 'PROPS')); C = {'esqueleto': MAX}
 def raiz(o):
     while o.parent: o = o.parent
     return o
@@ -85,13 +85,15 @@ for o in list(s.collection.all_objects):
     [k.objects.unlink(o) for k in list(o.users_collection) if k.name not in ('heroe',)]; c.objects.link(o)
 for c in (MAX, REZ, UTI):
     if not c.objects: bpy.data.collections.remove(c)
-s.frame_start, s.frame_end = 1, n; s.frame_set(1); r = s.render; r.fps = 30; r.resolution_x, r.resolution_y, r.resolution_percentage = 1080, 1920, 100; r.engine = 'CYCLES'; y = s.cycles; y.samples = 64; y.use_denoising = True; r.filepath = '//render/'; r.film_transparent = bool(getattr(e, 'alfa', 0) or plano == 'S18'); s.camera = e.c; e.c.name = 'CAMERA'; r.use_border = False
-t = bpy.data.texts.new('READ ME'); t.write(f'''Rezona Voice Room - shot {plano} ({archivo})
+s.name = plano
+if archivo == 'bar' and s.world: s.world.light_settings.distance = 1.
+s.frame_start, s.frame_end = 1, n; s.frame_set(1); r = s.render; r.fps = 30; r.resolution_x, r.resolution_y, r.resolution_percentage = 1080, 1920, 100; r.engine = 'CYCLES'; y = s.cycles; y.samples = 64; y.use_denoising = True; y.max_bounces = 2; y.use_fast_gi = True; y.fast_gi_method = 'REPLACE'; y.ao_bounces_render = 1; y.caustics_reflective = y.caustics_refractive = False; r.use_motion_blur = archivo == 'bar' and plano in ('S3', 'S7', 'S10', 'S12'); r.motion_blur_shutter = .45; r.filepath = '//render/'; r.film_transparent = bool(getattr(e, 'alfa', 0) or plano == 'S18'); s.camera = e.c; e.c.name = f'{plano} CAMERA'; r.use_border = False
+t = bpy.data.texts.new(f'READ ME {plano}'); t.write(f'''Rezona Voice Room - shot {plano} ({archivo})
 {n} frames at 30 fps, 1080 x 1920. Press Space to play, F12 to render a frame, Ctrl+F12 to render all.
 
 Collections
-  MAX (rig)   character with skeleton "esqueleto" (pose mode to edit)
-  REZO (rig)  dino with skeleton, face shape keys and eye shape keys (gesto_XX)
+  MAX rig     character with skeleton "esqueleto" (pose mode to edit)
+  REZO rig    dino with skeleton, face shape keys and eye shape keys (gesto_XX)
   PROPS       everything animated that is not a character
   SCENE       set and camera
   LIGHTS      lights

@@ -8,6 +8,10 @@
       balls=[cue,...(e.bolas||[]).map(([n,x,y])=>ball(x,y,n,C[n]||'#3887fd'))];turn=e.turno||0;aim=e.angulo??-1;power=e.fuerza||900;move=!!e.rodando;drag=null`,
     cards: `const e=window.__e;turn=e.turno;dir=e.sentido||1;pile=e.pila.map(p=>[...p]);hands=e.manos.map(h=>h.map(p=>[...p]));chosen=-1;fly=null;
       if(e.vuela&&T-e.vuela.t<.55){const v=e.vuela,[x,y]=v.de===me?[269,768]:loc(v.de);fly={p:v.carta,t:v.t,x,y,owner:v.de}}`,
+    darts: `const e=window.__e;D=!e.real;points=seats().map(i=>e.puntos[i]||0);turn=e.turno||0;angle=e.angulo||0;hits=(e.clavos||[]).map(([j,bien])=>({a:pi/2-(pi/2-j*step),j,good:bien!==false}));flying=e.vuela!=null?T+e.vuela*.18:0;zoom=e.zumba!=null?T+e.zumba:0;last=e.ultimo||0;round=e.ronda||3`,
+    tiles: `const e=window.__e;D=!e.real;turn=e.turno||0;chain=e.cadena.map(q=>[...q]);hands=e.manos.map(h=>h.map(q=>[...q]));deck=Array(e.pila??9).fill([0,1]);pending=-1;fly=null;
+      if(e.va){const v=e.va,[x,y]=v.de===me?[270,780]:coord(v.de);fly={p:v.ficha,start:!!v.inicio,t:T-v.u*.5,x,y}}`,
+    marbles: `const e=window.__e;D=!e.real;turn=e.turno||0;hands=e.manos.map(h=>h.map(q=>q&&[...q]));e.tablero.forEach((r,i)=>board[i]=r.slice());last=e.ultima||null;chosen=e.elegida??-1;go=null;if(e.va){const v=e.va;go={i:v.i,j:v.j,p:v.p,t:v.t,when:T-v.u*.8,duration:.8}}`,
     draw: `const e=window.__e;if(e.dibujo){prompts[0]=[e.palabra,['','',''],e.dibujo]}num=0;T=(e.avance-.03)*10.4;start=T-(60-e.reloj_s);answered=e.acierta??-1;miss=e.dice?e.dice[0]:-1;guessLine=e.dice?e.dice[1]:'';talkUntil=e.dice?T+1:0`,
   };
   window.sala = {
@@ -20,7 +24,7 @@
     pinta(e) {
       __reloj(100 + e.t); __semilla(9); window.__e = e; window.__esc = e.libre ? '' : ESC[file] || '';
       if (rosterN !== e.n) rosterN = e.n; me = e.yo || 0; artist = e.artista ?? 2; winner = e.gana ?? 0; loser = seats().find(i => i !== winner);
-      D = true; auto = false; paused = true; overlay = false; panel = ''; startAt = 0; muted = !!e.mudo; T = e.T ?? e.t; until = 0; fx = []; done = ''; matchOrder = []; scroll = e.corre || 0; lastVoice = -9;
+      D = true; auto = false; paused = true; overlay = false; panel = ''; startAt = 0; muted = !!e.mudo; T = e.T ?? e.t; until = 0; message = ''; if (e.cartel) { message = e.cartel; until = T + .7; } fx = []; done = ''; matchOrder = []; scroll = e.corre || 0; lastVoice = -9;
       giftLog = []; giftTimer = 0; if (e.regalo) { giftLog = [{ from: e.regalo[0], to: e.regalo[1], g: e.regalo[2], n: e.regalo[3] || 1, t: clock() }]; giftTimer = clock() + 1; }
       roomWait = !!e.lobby; ready = e.lobby ? e.lobby.slice() : [];
       if (!roomWait && e.hueco == null) game.scene();

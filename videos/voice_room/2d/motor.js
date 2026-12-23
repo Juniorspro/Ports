@@ -6,7 +6,7 @@
   const rutas = { fuentes: u('fuentes'), amigos: u('2d/amigos.png'), stickers: u('2d/stickers.png'), avatar2d: u('2d/avatar2d.png'), avatar3d: u('2d/avatar3d.png'), ...V.rutas };
   window.B = B; const G = V.escenas; G.forEach(g => { g.f0 = q(g.a); g.f1 = q(g.b); g.dur = (g.f1 - g.f0) / FPS; }); const FIN = G.at(-1).f1; window.DUR = FIN / FPS; window.FPS = FPS;
   const capa = (t, css) => { const d = document.createElement(t); d.style.cssText = 'position:absolute;left:0;top:0;width:1080px;height:1920px;' + (css || ''); E.appendChild(d); return d; };
-  const img = capa('img', 'transform-origin:50% 50%'), vin = capa('div', 'background:radial-gradient(120% 90% at 50% 48%,transparent 58%,rgba(6,3,16,.45))'), cv = capa('canvas', 'transform-origin:50% 50%'); cv.width = 1080; cv.height = 1920; const cx = cv.getContext('2d');
+  const img = capa('img', 'transform-origin:50% 50%'), vin = capa('div', 'background:radial-gradient(120% 90% at 50% 48%,transparent 58%,rgba(6,3,16,.45))'), cv = capa('canvas', 'transform-origin:50% 50%'); cv.width = 1080; cv.height = 1920; const cx = cv.getContext('2d'); const df = capa('canvas', 'visibility:hidden'); df.width = 1080; df.height = 1920; const dx = df.getContext('2d', { willReadFrequently: true });
   const pone = async (im, src) => { if (im.dataset.s !== src) { im.dataset.s = src; im.src = src; await im.decode(); } };
   const S = window.SALAS = {};
   async function sala(k) {
@@ -30,6 +30,9 @@
       else { await pone(img, src); const k = d3.quieto ? 0 : Math.exp(-x0 * 20), s = i % 2 ? 1 : -1, h = UTIL.lerp(500 / 540, 1, hu); img.style.transform = `translateY(${42 * (1 - hu)}px) scale(${(1.004 + .055 * k) * h * (d3.z || 1)}) translate(${s * 7 * k}px,${-s * 5 * k}px)`; img.style.filter = d3.filtro || 'contrast(1.05) saturate(1.04) brightness(1.05)'; }
     }
     if (e) { const s = await sala(e.juego); s.pinta(e); cx.clearRect(0, 0, 1080, 1920); cx.drawImage(s.lienzo, 0, 0); cv.style.transform = e.css || ''; cv.style.filter = e.filtro || ''; cv.style.opacity = e.op ?? 1; }
+    const L = g.deforma ? g.deforma(x, p, i).filter(d => d && d.k) : [], fil = g.filtro ? g.filtro(x, p, i) : '';          // deformar o quemar la imagen entera (3D + sala)
+    if (L.length) { dx.globalCompositeOperation = 'source-over'; dx.fillStyle = '#0B0B12'; dx.fillRect(0, 0, 1080, 1920); if (img.style.visibility === 'visible') { dx.filter = img.style.filter || 'none'; dx.drawImage(img, 0, 0, 1080, 1920); dx.filter = 'none'; } if (e) dx.drawImage(cv, 0, 0); CAOS.deforma(dx, L); df.style.visibility = 'visible'; df.style.filter = fil; img.style.visibility = cv.style.visibility = 'hidden'; }
+    else { df.style.visibility = 'hidden'; if (fil) { cv.style.filter = fil; img.style.filter = fil; } }
     if (g.pl) g.pl.dibuja(g.tiempo ? g.tiempo(x) : x); if (g.dibuja) await g.dibuja(x, p, i);
     fl.style.opacity = g.flash && i0 < g.flash.length ? g.flash[i0] : 0;
   };
