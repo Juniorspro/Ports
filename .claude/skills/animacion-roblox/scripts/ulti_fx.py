@@ -1,4 +1,5 @@
 """ulti_fx.py : efectos de ulti que se escriben en el guion (los usa escena.py). Todo queda como objetos con claves editables.
+  @ color rosa                                 el color del aura de esta ulti: es la paleta 6 en todos los efectos (naranja azul plata turquesa lima dorado rosa violeta esmeralda carmesi)
   @ ambiente 0:dia 40:dia 46:noche 90:noche 96:ocaso color .4 .7 1     el cielo y la luz cambian solos; color = contraluz de cuando está oscuro
   @ fx poder A 40:0 46:1 80:1 84:0 9 11        fuego alrededor de todo el cuerpo: cuadro:fuerza…, paleta, alto en studs
   @ fx rayos A0 40 80 2.6 9 3                  rayitos quebrados: lugar, desde, hasta, radio, paleta, cuántos
@@ -14,6 +15,7 @@
   @ fx fantasma A 40 60 2 255 60 60            copias que quedan atrás: desde, hasta, cada cuántos, color
   @ fx rafaga A R 43 67 3 1.5                 lluvia de puños: quién, a quién, desde, hasta, cuántos por cuadro, qué tan abierta
   @ fx aros 113 3,0,2.6 1 0 0 14 7 9           anillos de aire que se abren por el camino del golpe: cuadro, desde, dirección, radio, cuántos, paleta
+  @ fx torbellino 114 150 0,0,0 16 90 6 26     tornado gigante de cintas y escombros: desde, hasta, centro, radio, alto, paleta, cuántas cintas
   @ fx lluvia 150 190 2,0,0 16 150 3           gotas que caen: desde, hasta, centro, radio, cuántas, paleta
   @ fx contorno A 40 60 2 255 200 90           borde de luz del cuerpo
   @ fx luz 88 2,0,2 400 255 200 90 8           fogonazo que ilumina la escena: cuadro, lugar, fuerza, color, cuánto dura
@@ -26,6 +28,12 @@ from eclipse_fx import *
 from rig import C1
 TINTA = {0: (90, 170, 255), 1: (190, 110, 255), 2: (255, 150, 50), 3: (110, 240, 255), 4: (255, 250, 240), 5: (255, 40, 40), 6: (255, 50, 50), 7: (255, 150, 90), 8: (255, 236, 200), 9: (255, 200, 80)}
 LIN = 'LINEAR'; CLIMA = dict(dia=(0, 0, 0, 1., 2.3, 0.), ocaso=(0, .7, 0, .9, 2.0, 0.), noche=(.94, 0, .3, .30, .16, .85), focos=(.94, 0, .3, .62, 1.25, .22), sombra=(.62, 0, .5, .5, .7, .55))      # NOCHE OCASO VIOLETA AMBIENTE sol noche-de-los-objetos
+
+TONOS = {k: [(0, (0, 0, 0)), *zip((.15, .42, .7, 1), v)] for k, v in dict(naranja=((62, 14, 0), (226, 84, 6), (255, 140, 24), (255, 214, 130)), azul=((2, 14, 70), (12, 92, 240), (40, 160, 255), (170, 232, 255)), plata=((34, 38, 60), (150, 164, 204), (226, 236, 255), (255, 255, 255)), turquesa=((0, 40, 44), (0, 170, 168), (44, 238, 214), (200, 255, 244)), lima=((20, 44, 0), (116, 196, 8), (190, 250, 40), (246, 255, 180)), dorado=((58, 34, 0), (214, 142, 10), (255, 200, 50), (255, 244, 190)), rosa=((62, 4, 40), (232, 60, 150), (255, 130, 196), (255, 226, 242)), violeta=((26, 4, 62), (116, 40, 230), (170, 96, 255), (232, 206, 255)), esmeralda=((0, 40, 20), (6, 168, 84), (40, 236, 130), (196, 255, 220)), carmesi=((46, 0, 6), (168, 6, 22), (250, 26, 40), (255, 150, 130))).items()}
+
+
+def color(nombre):                                                  # «@ color rosa»: la paleta 6 pasa a ser el aura de esta ulti (antes de armar los materiales)
+    PAL[6][:] = TONOS[nombre]; TINTA[6] = TONOS[nombre][3][1]
 
 
 def ambiente(a, E, su, cie, objs, piso_):
@@ -102,7 +110,7 @@ def crater(E, f, c, r, pal, R):
 
 
 def pilar(E, f, c, r, h, pal, d):
-    rgb = (255, 214, 110) if pal in (2, 5, 6, 7, 8, 9) else (150, 215, 255); E.aro({f: (c[0], c[1], 0, r * .35, h, .9), f + 2: (c[0], c[1], 0, r, h * 1.5, .95), f + int(d * .5): (c[0], c[1], 0, r * 1.25, h * 1.7, .4), f + int(d): (c[0], c[1], 0, r * 1.4, h * 1.7, 0.)}, 'Z', rgb, 26., base=True)
+    rgb = TINTA[6] if pal == 6 else (255, 214, 110) if pal in (2, 5, 7, 8, 9) else (150, 215, 255); E.aro({f: (c[0], c[1], 0, r * .35, h, .9), f + 2: (c[0], c[1], 0, r, h * 1.5, .95), f + int(d * .5): (c[0], c[1], 0, r * 1.25, h * 1.7, .4), f + int(d): (c[0], c[1], 0, r * 1.4, h * 1.7, 0.)}, 'Z', rgb, 26., base=True)
 
 
 def viento(E, p, f0, f1, dire, n, pal):
@@ -151,7 +159,7 @@ def rafaga(E, M, pose, a, b, f0, f1, n, ab):                          # puños q
     for f in range(f0, f1 + 1):
         P, Q = np.array(pose(a, 0, f)[1]), np.array(pose(b, 0, f)[1])
         for j in range(n):
-            i = 2 + (j + f) % 2; u = (Q - P) / np.linalg.norm(Q - P); s = np.cross(u, (0, 0, 1)); s /= np.linalg.norm(s); an, r = G.uniform(0, 6.283), ab * math.sqrt(G.uniform(.12, 1)); de = s * r * math.cos(an) + np.array((0, 0, 1)) * (r * math.sin(an) + .35); v = u * np.linalg.norm(Q - P) * .62 - de * .45; v /= np.linalg.norm(v); q0 = Vector(v).to_track_quat('-Z', 'X') @ Matrix.Rotation(G.uniform(-1, 1), 3, 'Z').to_quaternion(); L = G.uniform(1.3, 2.05); ro = mat_color('Fantasma_ff3c2c', (255, 60, 44))
+            i = 2 + (j + f) % 2; u = (Q - P) / np.linalg.norm(Q - P); s = np.cross(u, (0, 0, 1)); s /= np.linalg.norm(s); an, r = G.uniform(0, 6.283), ab * math.sqrt(G.uniform(.12, 1)); de = s * r * math.cos(an) + np.array((0, 0, 1)) * (r * math.sin(an) + .35); v = u * np.linalg.norm(Q - P) * .62 - de * .45; v /= np.linalg.norm(v); q0 = Vector(v).to_track_quat('-Z', 'X') @ Matrix.Rotation(G.uniform(-1, 1), 3, 'Z').to_quaternion(); L = G.uniform(1.3, 2.05); ro = mat_color('Fantasma_aura', TINTA[6])
             for k in range(3):
                 d = m.O[i].data if not k else m.O[i].data.copy(); (d.materials.clear(), d.materials.append(ro)) if k else 0; q = sin_sombra(props(obj(E.nombre('puno'), d, 'Efectos'), op=(1., .34, .16)[k])); q.rotation_mode = 'QUATERNION'; q.rotation_quaternion = q0; c = P + de + v * (L - k * .55) - np.array(q0.to_matrix() @ Vector(C1[i])) * np.array((1., 1., 1.)); q.scale = (1.02 - k * .16, 1.02 - k * .16, .92 + k * .3); clave(q, 'location', {f: tuple(c - v * .5), f + 1: tuple(c + v * .25), min(f + 3, E.fin): tuple(c + v * .4)}, LIN); clave(q, '["op"]', {f + 1: (1., .34, .16)[k], min(f + 3, E.fin): 0.}, LIN); E.ver(q, f, min(f + 3, E.fin))
 
@@ -161,6 +169,20 @@ def aros(E, f, p, d, r, n, pal):
     for k in range(int(n)):
         q = f + int(k * .8); x = 1.5 * 1.9 ** k; R_ = r * (.35 + .22 * k); a = .045 + .02 * (k % 2); V = [(z * math.cos(t), z * math.sin(t), h) for z, h in ((1, 0), (1 - a, .10), (1 - a * .4, .05)) for t in A]; N_ = len(A); F = [(j * N_ + i, j * N_ + (i + 1) % N_, ((j + 1) % 3) * N_ + (i + 1) % N_, ((j + 1) % 3) * N_ + i) for j in range(3) for i in range(N_)]
         o = sin_sombra(props(obj(E.nombre('aro_aire'), malla('aro', V, F, None, m), 'Efectos'))); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = R; o.location = tuple(np.array(p) + d * x); fi = min(q + 13, E.fin); clave(o, 'scale', {q: (R_ * .12,) * 3, q + 2: (R_ * .8,) * 3, q + 6: (R_ * 1.1,) * 3, fi: (R_ * 1.3,) * 3}, LIN); clave(o, '["op"]', {q: .8, q + 4: .45, fi: 0.}, LIN); E.ver(o, q, fi)
+
+
+def torbellino(E, f0, f1, c, r, h, pal, n):
+    G = np.random.default_rng(f0 + 5); T = TINTA[int(pal)]; tonos = (T, tuple(int(x * .34) for x in T), tuple(int(x * .62) for x in T), tuple(int(x * .16) for x in T)); rad = lambda z: r * (.20 + .95 * (max(z, 0.) / h) ** 1.25); f1 = min(f1, E.fin)
+    def gira(o, v, op): clave(o, 'rotation_euler', {f0: (0, 0, 0), f1: (0, 0, v * (f1 - f0))}, LIN); clave(o, 'scale', {f0: (.12, .12, .03), f0 + 5: (1.18, 1.18, .9), f0 + 10: (1, 1, 1), f1 - 9: (1.05, 1.05, 1.02), f1: (1.7, 1.7, 1.1)}, LIN); clave(o, '["op"]', {f0: 0., f0 + 2: op, f1 - 9: op, f1: 0.}, LIN); o.location = c; E.ver(o, f0, f1)
+    for k in range(int(n)):
+        z0, dz, a0, vu, W = h * G.uniform(0, .72), h * G.uniform(.12, .34), G.uniform(0, 6.283), G.uniform(.45, 1.25), h * G.uniform(.010, .042); U = np.linspace(0, 1, 44); V, F = [], []
+        for i, q in enumerate(U): z = z0 + dz * q; R_ = rad(z) * (1 + .05 * math.sin(q * 9 + k)); a = a0 + vu * 6.283 * q; w = W * math.sin(math.pi * q) ** .7 * (.6 + .8 * z / h); V += [(R_ * math.cos(a), R_ * math.sin(a), z - w), (R_ * 1.03 * math.cos(a), R_ * 1.03 * math.sin(a), z + w)]
+        F = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(43)]; t = (255, 255, 255) if k % 6 == 5 else tonos[k % 4]; gira(sin_sombra(props(obj(E.nombre('torbellino'), malla('torbellino', V, F, None, mat_color('Torb_%02x%02x%02x' % t, t)), 'Efectos'), op=0.)), G.uniform(.30, .62), G.uniform(.45, .85))
+    for k in range(3):                                              # escombros que giran con él
+        V, F = [], []
+        for _ in range(16):
+            z = h * G.uniform(.04, .8); a = G.uniform(0, 6.283); R_ = rad(z) * G.uniform(.9, 1.25); q = r * G.uniform(.015, .05); M_ = np.array(Quaternion(tuple(G.normal(size=3)), G.uniform(0, 3)).to_matrix()) * q; j = len(V); V += [tuple(np.array((R_ * math.cos(a), R_ * math.sin(a), z)) + M_ @ np.array((x, y, w))) for x in (-1, 1) for y in (-1, 1) for w in (-1, 1)]; F += [tuple(j + i for i in f) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3))]
+        gira(sin_sombra(props(obj(E.nombre('escombros'), malla('escombros', V, F, None, mat_color('Escombro', (58, 66, 84))), 'Efectos'), op=0.)), .28 + .1 * k, 1.)
 
 
 def lluvia(E, f0, f1, c, r, n, pal):
@@ -229,6 +251,7 @@ def extra(t, r, E, M, pose, punta, lugar, pares, R):
     elif t == 'fantasma': fantasma(E, M[r[0]], pose, r[0], I(r[1]), I(r[2]), I(r[3]), tuple(map(I, r[4:7])))
     elif t == 'rafaga': rafaga(E, M, pose, r[0], r[1], I(r[2]), I(r[3]), I(r[4]), F(r[5]))
     elif t == 'aros': aros(E, I(r[0]), lugar(r[1], I(r[0])), tuple(map(F, r[2:5])), F(r[5]), I(r[6]), I(r[7]))
+    elif t == 'torbellino': torbellino(E, I(r[0]), I(r[1]), lugar(r[2], I(r[0])), F(r[3]), F(r[4]), I(r[5]), I(r[6]))
     elif t == 'lluvia': lluvia(E, I(r[0]), I(r[1]), lugar(r[2], I(r[0])), F(r[3]), I(r[4]), I(r[5]))
     elif t == 'contorno': E.contorno(r[0], range(I(r[1]), I(r[2]) + 1), F(r[3]), tuple(map(I, r[4:7])))
     elif t == 'luz': luz(E, I(r[0]), lugar(r[1], I(r[0])), F(r[2]), tuple(map(I, r[3:6])), I(r[6]))

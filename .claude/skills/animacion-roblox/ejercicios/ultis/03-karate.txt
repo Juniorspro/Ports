@@ -5,7 +5,8 @@
 @ fin 216
 @ tamano 960 540
 @ fondo mar parte 113
-@ ambiente 0:ocaso 84:ocaso 96:sombra 103:sombra 106:ocaso color 1 .42 .36
+@ ambiente 0:ocaso 84:ocaso 96:sombra 103:sombra 106:ocaso color .92 .94 1
+@ color plata
 @ pulso .08
 @ cortes 34 76 88 105 113 150 176
 @ muneco A Karate limbo .72 .70 .68 torso .84 .84 .90 piernas .78 .78 .84 guantes .70 .06 .07 soltura .5
@@ -139,13 +140,13 @@
 # la piña
 @ fx estela A2 100 103 1.3 6
 @ fx impacto 102 250 247 242 18 10 14
-@ fx impacto 103 206 16 26 252 248 242
-@ fx impacto 104 10 6 14 236 34 40
+@ fx impacto 103 12 12 24 252 250 246
+@ fx impacto 104 250 247 242 18 10 14
 @ fx onda 105 .9,0,.1 5
 @ fx golpe 113 3.6,-.4,3.0 9 6
 @ fx aros 113 3.2,0,2.8 1 0 0 15 8 4
 @ fx esfera 113 3.4,0,.5 30 6 16
-@ fx luz 113 3.2,-3,3.4 1400 255 170 150 12
+@ fx luz 113 3.2,-3,3.4 1400 230 238 255 12
 @ fx viento 113 146 A0 1 0 .05 60 4
 @ fx estrella 555,0,70 121 190 4
 @ fx esfera 122 555,0,0 170 9 24

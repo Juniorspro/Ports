@@ -84,7 +84,7 @@ def arma(m, tipo):
 def main(guion, salida, tex):
     AJ, poses = separa(open(guion, encoding='utf8').read()); uno = lambda k, d: next((a[1:] for a in AJ if a[0] == k), d)
     T = lee(poses); fin = int(uno('fin', [max(f for K in T.values() for f in K)])[0]); w, h = map(int, uno('tamano', [1280, 720])); cortes = tuple(int(x) for a in AJ if a[0] == 'cortes' for x in a[1:]); cortes = tuple(sorted({*cortes, *(c for a in AJ if a[0] == 'toma' for c in (int(a[1]), int(a[2]) + 1) if 0 < c <= fin)}))
-    esc = limpia(); esc.frame_start, esc.frame_end = 0, fin; esc.render.resolution_x, esc.render.resolution_y = w, h; FR = range(fin + 1)
+    [ulti_fx.color(a[1]) for a in AJ if a[0] == 'color']; esc = limpia(); esc.frame_start, esc.frame_end = 0, fin; esc.render.resolution_x, esc.render.resolution_y = w, h; FR = range(fin + 1)
     M, GUA = {}, {}; ch = [int(x) for x in uno('chop', [2, 3])]; PASO = saltos(T, fin, cortes, ch[0], ch[-1])      # «a saltos» de fábrica; «@ chop 1» lo apaga
     for l in sorted({q for q, _ in T if q != 'C'}):                 # muñecos
         nom, li, to = COLORES.get(l, COLORES['B']); so = 1.

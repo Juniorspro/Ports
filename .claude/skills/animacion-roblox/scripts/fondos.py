@@ -2,6 +2,8 @@
 Cada lugar cambia cielo, piso, decorado y luces propias. Todo es geometría simple unida por material (rinde rápido y se puede pasar a Roblox).
   callejon [rompe cuadro x z radio]     callejón de ladrillo de noche, farol, charcos y ciudad encendida atrás; la pared se rompe en ese cuadro
   mar [parte cuadro]                    espejo de agua con sol rojo gigante, portal, sierras y nubes; en ese cuadro el mar, el cielo y la montaña se parten hacia +X
+  azotea                                helipuerto arriba de un rascacielos, de día: la ciudad y las nubes quedan abajo
+  playa [rompe cuadro]                  isla de arena de noche: ronda de antorchas, palmeras, orilla que brilla y Vía Láctea; en ese cuadro sale un anillo de agua gigante y chorros hacia +X
   estadio [rompe cuadro]                ring con sogas, tribunas llenas, focos y flashes; el techo salta en ese cuadro (y se ve la ciudad desde afuera)"""
 from base import *
 LIN = 'LINEAR'
@@ -190,6 +192,93 @@ def mar(L, op):
             k = len(PF); me = bpy.data.meshes.new('Pared_agua'); me.from_pydata(V, [], [(i * k + j, i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j) for i in range(6) for j in range(k - 1)]); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = L.pon('Pared_agua', me, pared, False); h = H0(a); o['propio'] = 1.; clave(o, 'hide_render', {0: True, q: False, cae: True}); clave(o, 'scale', {q: (1, 1, h * .25), q + 2: (1, 1, h * 1.3), q + 6: (1, 1, h * 1.0), q + 22: (1, 1, h * .92), cae - 2: (1, 1.0, h * .02)}, 'BEZIER')
         me = bpy.data.meshes.new('Lecho'); me.from_pydata([(a, -W0(a), .02), (b, -W0(b), .02), (b, W0(b), .02), (a, W0(a), .02)], [], [(0, 1, 2, 3)]); o = L.pon('Lecho', me, fondo_, False); o['propio'] = 1.; clave(o, 'hide_render', {0: True, q: False, cae - 8: True})
         if len(X) and (X.index(a) % 2 == 0): [L.E.polvo(q + 1, (a, s_ * W0(a) * 1.3, H0(a) * .4), 1.2 + .034 * a, 2, 16, .8) for s_ in (-1, 1)]
+
+
+def torres(L, zona, paso, lib, cima, base, tonos, ven, cada=7., alto_ven=90):   # torres de día con bandas de vidrio; cima = (mín, máx) del techo
+    G = L.G; B = {i: [] for i in range(len(tonos))}; W, T = [], []; x0, x1, y0, y1 = zona
+    for x in np.arange(x0, x1, paso):
+        for y in np.arange(y0, y1, paso):
+            if not lib(x, y): continue
+            a, b = paso * G.uniform(.24, .40), paso * G.uniform(.24, .40); z = G.uniform(*cima) + (G.uniform(20, 60) if G.random() < .12 and math.hypot(x, y) > 130 else 0); B[int(G.integers(len(tonos)))].append((x, y, (z + base) / 2, a, b, (z - base) / 2)); T += [(x + a * .3, y, z + 1.4, a * .3, b * .3, 1.4)]; W += [(x, y, q, a * 1.012, b * 1.012, cada * .26) for q in np.arange(z - 4, max(base, z - alto_ven), -cada)]
+    [L.cajas('Torres', B[i], t) for i, t in enumerate(tonos) if B[i]]; L.cajas('Torres_vidrio', W, ven); L.cajas('Torres_techo', T, tonos[0])
+
+
+def azotea(L, op):
+    G = L.G; L.sin_piso = True; L.cielo([(206, 240, 250), (120, 206, 240), (52, 140, 222), (26, 84, 184)], 'DIA')
+    L.cajas('Edificio', [(0, 0, -100.5, 17, 17, 100)], (186, 198, 220)); L.cajas('Edificio_vidrio', [(0, 0, z, 17.15, 17.15, 1.9) for z in np.arange(-5, -190, -6.5)], (58, 108, 168)); L.cajas('Losa', [(0, 0, -.25, 17.5, 17.5, .25)], (150, 158, 178))
+    L.cil('Heli_azul', [(0, 0, -.1, .012, 10.5, 10.5)], (44, 78, 136), 56); L.cil('Heli_aro', [(0, 0, -.1, .02, 9.6, 9.6)], (236, 240, 248), 56); L.cil('Heli_adentro', [(0, 0, -.1, .028, 8.7, 8.7)], (52, 92, 156), 56); L.cajas('Heli_H', [(-2.4, 0, .03, .7, 4.2, .008), (2.4, 0, .03, .7, 4.2, .008), (0, 0, .03, 2.0, .7, .008)], (240, 244, 250))
+    L.cajas('Baranda', [(0, s * 17, .9, 17.5, .5, .9) for s in (-1, 1)] + [(s * 17, 0, .9, .5, 17.5, .9) for s in (-1, 1)], (206, 214, 230)); L.cajas('Balizas', [(a * 17, b * 17, 2.1, .3, .3, .3) for a in (-1, 1) for b in (-1, 1)], (255, 70, 60), True)
+    L.cajas('Aires', [(x, 13, 1.5, 1.6, 1.4, 1.5) for x in (-12, -8, 6)] + [(-13.5, y, 1.2, 1.2, 1.8, 1.2) for y in (-8, 0)], (214, 220, 230)); L.cil('Aires_rueda', [(x, 13, 3.0, 3.12, 1.1, 1.1) for x in (-12, -8, 6)], (72, 80, 100)); L.cajas('Conducto', [(-1, 14.4, .9, 8, .6, .6)], (170, 180, 200))
+    L.cil('Tanque', [(12.5, 12, 3.4, 8.2, 2.9, 2.9), (12.5, 12, 8.2, 10.0, 3.1, .3)], (196, 122, 84), 18); L.cajas('Tanque_patas', [(12.5 + a * 1.9, 12 + b * 1.9, 1.7, .18, .18, 1.7) for a in (-1, 1) for b in (-1, 1)], (96, 66, 60)); L.cajas('Antena', [(-14, 14, 8, .16, .16, 8), (-14, 14, 11, 1.4, .08, .08), (-14, 14, 13, .9, .08, .08)], (230, 90, 80))
+    torres(L, (-520, 521, -520, 521), 52, lambda x, y: math.hypot(x, y) > 46, (-120, -26), -230, ((214, 224, 238), (188, 204, 230), (232, 216, 206)), (104, 150, 198)); L.pon('Suelo_lejos', plano('Suelo_lejos', -900, 900, -900, 900, -230), mat_color('Bruma', (168, 208, 236)), False)
+    nu = mat_degrade('Nube_dia', [(0, (142, 184, 226)), (.45, (206, 230, 248)), (.75, (250, 252, 255)), (1, (255, 255, 255))], 'n', -1, 1); P = [(r * math.cos(a), r * math.sin(a), G.uniform(-78, -48), G.uniform(16, 34)) for r, a in zip(G.uniform(70, 460, 44), G.uniform(0, 6.283, 44))] + [(r * math.cos(a), r * math.sin(a), G.uniform(30, 120), G.uniform(18, 40)) for r, a in zip(G.uniform(260, 480, 26), G.uniform(0, 6.283, 26))]
+    nubes(L, P, nu); disco(L, 'Sol', (150, 640, 230), 36, mat_color('Sol_dia', (255, 252, 236))); disco(L, 'Sol_halo', (150, 646, 230), 62, mat_color('Halo_dia', (255, 246, 214), .16))
+
+
+def estrellas(L, n, r=640, via=True, rgb=(214, 236, 255)):            # cielo estrellado: cubitos que brillan en media esfera, y una franja más tupida
+    G = L.G; P = {0: [], 1: []}
+    for k in range(n):
+        a, z = G.uniform(0, 6.283), G.uniform(.02, 1.) ** 1.2 * 1.4; q = np.array((math.cos(a) * math.cos(z), math.sin(a) * math.cos(z), math.sin(z)))
+        if via and k % 3: t = G.uniform(-1.5, 1.5); w = G.normal() * .10; q = np.array((math.sin(t), .62 * math.cos(t) + w, .78 * math.cos(t) - w * .8)); q /= np.linalg.norm(q)
+        if q[2] < .02: continue
+        e = G.uniform(.5, 1.5) * (1.9 if G.random() < .05 else 1); P[int(G.random() < .3)].append((*(q * r), e, e, e, 45, 45))
+    [L.cajas('Estrellas', P[i], c, True) for i, c in enumerate((rgb, (255, 226, 196))) if P[i]]
+
+
+def palmera(L, x, y, h, g, f=None):                                  # tronco curvo de tramos y hojas que caen; con f, el viento la dobla para afuera
+    G = L.G; V, F, V2, F2 = [], [], [], []; dx, dy = math.cos(g), math.sin(g); P = [(dx * h * .34 * q ** 2, dy * h * .34 * q ** 2, h * q) for q in np.linspace(0, 1, 8)]; seg = 7
+    for i, p in enumerate(P):
+        r = .42 - .22 * i / 7 + (.07 if i % 2 else 0); V += [(p[0] + r * math.cos(a), p[1] + r * math.sin(a), p[2]) for a in np.arange(seg) * 6.283 / seg]
+        if i: F += [((i - 1) * seg + k, (i - 1) * seg + (k + 1) % seg, i * seg + (k + 1) % seg, i * seg + k) for k in range(seg)]
+    c = np.array(P[-1])
+    for k in range(11):
+        a = k * 6.283 / 11 + G.uniform(-.2, .2); l = h * G.uniform(.42, .56); u = np.array((math.cos(a), math.sin(a), 0)); v = np.array((-u[1], u[0], 0)); ca = G.uniform(.55, .95); j = len(V2)
+        for q in np.linspace(0, 1, 7): m = c + u * l * q + np.array((0, 0, l * (.42 * q - ca * q ** 2))); w = l * .13 * math.sin(math.pi * min(1, q * .9 + .1)) ** .7 + .02; V2 += [tuple(m - v * w - (0, 0, w * .55)), tuple(m), tuple(m + v * w - (0, 0, w * .55))]
+        F2 += [t for i in range(6) for t in ((j + 3 * i, j + 3 * i + 1, j + 3 * i + 4, j + 3 * i + 3), (j + 3 * i + 1, j + 3 * i + 2, j + 3 * i + 5, j + 3 * i + 4))]
+    for n, v_, f_, col in (('Palmera_tronco', V, F, (122, 88, 66)), ('Palmera_hojas', V2, F2, (40, 118, 84) if G.random() < .5 else (62, 142, 78))):
+        me = bpy.data.meshes.new(n); me.from_pydata(v_, [], f_); o = L.pon(n, me, L.mat(col)); o.location = (x, y, -.1); ph = G.uniform(0, 6)
+        K = {q: (.03 * math.sin(q * .13 + ph), .03 * math.cos(q * .11 + ph), 0) for q in range(0, L.fin + 1, 6)}
+        if f is not None:
+            d = math.hypot(x, y); e = np.array((-y, x, 0)) / d
+            for q in list(K):
+                if f - 2 < q < f + 60: del K[q]
+            K.update({f: tuple(e * -.08), f + 3: tuple(e * .62), f + 9: tuple(e * .46), f + 14: tuple(e * .60), f + 22: tuple(e * .38), f + 40: tuple(e * -.10), f + 50: (0, 0, 0)}); K = {q: v for q, v in sorted(K.items()) if q <= L.fin}
+        clave(o, 'rotation_euler', K, 'BEZIER')
+
+
+def playa(L, op):
+    G = L.G; f = int(op[op.index('rompe') + 1]) if 'rompe' in op else None; L.sin_piso = True
+    L.cielo([(46, 112, 132), (18, 48, 104), (8, 16, 52)]); L.pon('Agua', plano('Agua', -900, 900, -900, 900, -.45), mat_agua('Agua_noche', (6, 18, 52), (44, 128, 140), .30, .2), False); estrellas(L, 1500)
+    L.cil('Arena', [(0, 0, -1.4, -.02, 40, 27)], (214, 182, 138), 48); L.cil('Arena_mojada', [(0, 0, -1.5, -.30, 42, 31.5)], (120, 104, 96), 48)
+    for k, (r, w, c) in enumerate(((31.8, .55, (190, 255, 210)), (33.6, .30, (90, 240, 190)), (36.4, .22, (50, 180, 170)))):    # espuma que brilla en la orilla
+        A = np.linspace(0, 6.2832, 97); R_ = [r + .7 * math.sin(a * 7 + k * 2) + .4 * math.sin(a * 17 + k) for a in A]; V = [((q + s_ * w) * math.cos(a), (q + s_ * w) * math.sin(a), -.36 + .01 * k) for a, q in zip(A, R_) for s_ in (-1, 1)]; me = bpy.data.meshes.new('Orilla'); me.from_pydata(V, [], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(96)]); o = L.pon('Orilla', me, mat_color('Orilla_%d' % k, c), False); clave(o, 'scale', {q: (1 + .02 * math.sin(q * .09 + k), 1 + .02 * math.sin(q * .09 + k), 1) for q in range(0, L.fin + 1, 5)}, 'BEZIER')
+    L.cil('Ronda', [(0, 0, -.02, .006, 10.4, 10.4)], (178, 146, 108), 48); L.cil('Ronda_adentro', [(0, 0, -.02, .012, 9.7, 9.7)], (222, 192, 148), 48)
+    AN = [k * 6.283 / 10 + .314 for k in range(10)]; L.cil('Antorchas', [(12 * math.cos(a), 12 * math.sin(a), 0, 3.3, .11, .15) for a in AN] + [(12 * math.cos(a), 12 * math.sin(a), 3.1, 3.6, .16, .34) for a in AN], (96, 62, 44), 9)
+    for j, a in enumerate(AN):
+        x, y = 12 * math.cos(a), 12 * math.sin(a)
+        for r, h, c in ((.46, 1.9, (255, 120, 30)), (.27, 1.2, (255, 226, 120))):
+            V = [(r * w * math.cos(q), r * w * math.sin(q), h * z) for z, w in ((0, .55), (.22, 1.), (.55, .6), (.8, .24)) for q in np.arange(7) * 6.283 / 7] + [(0, 0, h)]; F = [(i * 7 + q, i * 7 + (q + 1) % 7, i * 7 + 7 + (q + 1) % 7, i * 7 + 7 + q) for i in range(3) for q in range(7)] + [(21 + q, 21 + (q + 1) % 7, 28) for q in range(7)]
+            me = bpy.data.meshes.new('Llama'); me.from_pydata(V, [], F); o = L.pon('Llama', me, mat_color('Llama_%d' % c[1], c), False); o.location = (x, y, 3.5); K = {q: (G.uniform(.85, 1.15), G.uniform(.85, 1.15), G.uniform(.75, 1.3)) for q in range(0, L.fin + 1, 3)}
+            if f is not None: K = {q: v if q < f - 3 or q > f + 44 else (.3, .3, .12) if q > f + 2 else (1.3, 1.3, 2.2) for q, v in K.items()}
+            clave(o, 'scale', K, 'CONSTANT'); clave(o, 'rotation_euler', {q: (G.uniform(-.14, .14), G.uniform(-.14, .14), G.uniform(0, 6)) for q in range(0, L.fin + 1, 3)}, 'CONSTANT')
+        if j % 2 == 0: L.punto((x * .97, y * .97, 4.6), 420, (255, 150, 70), .5)
+    for k in range(13):
+        a = k * 6.283 / 13 + G.uniform(-.14, .14); r = G.uniform(18, 25); palmera(L, r * math.cos(a), r * math.sin(a), G.uniform(9, 14), a + G.uniform(-.5, .5), f)
+    L.cajas('Rocas', [(r * math.cos(a), r * math.sin(a), .1, G.uniform(.6, 1.8), G.uniform(.6, 1.6), G.uniform(.4, 1.3), G.uniform(0, 90), G.uniform(-20, 20)) for r, a in zip(G.uniform(27, 33, 22), G.uniform(0, 6.283, 22))], (70, 78, 96)); sierra(L, 'Islas', -900, 900, 560, 16, mat_color('Islas_1', (16, 44, 74)), 31); sierra(L, 'Islas_b', -900, 900, -560, 16, mat_color('Islas_1', (16, 44, 74)), 33); sierra(L, 'Islas_c', -900, 900, -600, 18, mat_color('Islas_1', (16, 44, 74)), 35, eje='y')
+    L.cil('Tambores', [(-2.6, 13.6, 0, 2.3, .5, .62), (0, 14.0, 0, 2.7, .55, .7), (2.7, 13.7, 0, 1.9, .5, .6)], (150, 78, 44), 16); L.cil('Tambores_cuero', [(-2.6, 13.6, 2.3, 2.36, .64, .64), (0, 14.0, 2.7, 2.76, .72, .72), (2.7, 13.7, 1.9, 1.96, .62, .62)], (236, 220, 190), 16)
+    disco(L, 'Luna', (-150, 600, 150), 26, mat_color('Luna_playa', (240, 250, 236))); disco(L, 'Luna_halo', (-150, 606, 150), 46, mat_color('Halo_playa', (170, 230, 220), .10))
+    if f is None: return
+    agua = mat_degrade('Agua_anillo', [(0, (8, 40, 74)), (.28, (18, 124, 130)), (.52, (120, 214, 110)), (.74, (226, 255, 170)), (1, (255, 255, 255))], 'z', 0, 1, .7, 9.); PF = [(1.10, .0), (1.03, .5), (1.05, .84), (.985, 1.), (.94, .84), (.90, .4), (.82, .0)]; N_ = 120
+    for q0, h0, v0 in ((0, 1., 1.), (7, .55, .78)):                   # dos anillos de agua que se abren hasta el horizonte
+        V = []
+        for i in range(N_):
+            a = i * 6.2832 / N_; j = 1 + .16 * math.sin(a * 13 + q0) + .12 * math.sin(a * 29) + .07 * math.sin(a * 53); V += [(r * math.cos(a), r * math.sin(a), z * j) for r, z in PF]
+        k = len(PF); me = bpy.data.meshes.new('Anillo_agua'); me.from_pydata(V, [], [(i * k + j, i * k + j + 1, (i + 1) % N_ * k + j + 1, (i + 1) % N_ * k + j) for i in range(N_) for j in range(k - 1)]); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = L.pon('Anillo_agua', me, agua, False); o['propio'] = 1.; o.location = (0, 0, -.6); g = f + 2 + q0
+        clave(o, 'hide_render', {0: True, g: False, min(L.fin, g + 52): True}); clave(o, 'scale', {g: (26, 26, 2), g + 3: (40 * v0 + 6, 40 * v0 + 6, 26 * h0), g + 12: (120 * v0, 120 * v0, 34 * h0), g + 28: (250 * v0, 250 * v0, 24 * h0), g + 50: (400 * v0, 400 * v0, 3)}, LIN)
+    for k, x in enumerate((38, 64, 98, 142, 200, 276, 370)):          # el rival rebota en el mar: un chorro por rebote
+        g = f + 3 + int(k * 2.6); r = 2.2 + x * .022; h = 23 + x * .15
+        for r1, h1, m in ((1., 1., agua), (1.9, .42, agua)):
+            V = [(r * r1 * w * math.cos(q) * (1 + .16 * math.sin(q * 5 + i)), r * r1 * w * math.sin(q) * (1 + .16 * math.sin(q * 5 + i)), z) for i, (z, w) in enumerate(((0, 1.2), (.2, .62), (.55, .52), (.82, .8), (1., 1.1))) for q in np.arange(18) * 6.2832 / 18]; me = bpy.data.meshes.new('Chorro'); me.from_pydata(V, [], [(i * 18 + q, i * 18 + (q + 1) % 18, i * 18 + 18 + (q + 1) % 18, i * 18 + 18 + q) for i in range(4) for q in range(18)]); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = L.pon('Chorro', me, m, False); o['propio'] = 1.; o.location = (x, 0, -.5); clave(o, 'hide_render', {0: True, g: False, min(L.fin, g + 26): True}); clave(o, 'scale', {g: (.5, .5, h * h1 * .2), g + 2: (.9, .9, h * h1), g + 8: (1.15, 1.15, h * h1 * 1.15), g + 25: (1.9, 1.9, .3)}, LIN)
 
 
 def arma_fondo(nombre, op, E, cie, piso_, fin):
