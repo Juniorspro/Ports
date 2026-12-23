@@ -892,7 +892,8 @@ const S1 = {
     this.av = laminaAvatar(esc, av, PEGADO);
     this.av.style.transformOrigin = '540px 1000px';
     this.amigos = AMIGOS_S1.map(([x, y], i) => burbujaAmigo(esc, amigos, i, x, y));
-    this.grupos = SUBS_S1.map(([ini, palabras]) => {
+    this.subs = rutas.subsS1 || SUBS_S1; this.desde = rutas.amigosS1 ?? 2;
+    this.grupos = this.subs.map(([ini, palabras]) => {
       const voz = palabras[0][2] && palabras.length > 1;
       const g = ancla(esc, 510, 290, `<div style="display:flex;gap:${voz ? 30 : 48}px;align-items:center;white-space:nowrap">${palabras.map(([p, , d]) =>
         `<span style="display:inline-block">${voz ? etiqueta(p, { tam: 164, fondo: TINTA, color: p === 'Room' ? AMA : '#fff', sombra: '#fff', pad: '0 .14em' })
@@ -912,7 +913,7 @@ const S1 = {
     this.av.style.left = sx + 'px'; this.av.style.top = sy + 'px';
     pon(this.estallido, { r: t * 14 + n * 8, s: 1 + .25 * Math.exp(-fase * 9) });
     this.amigos.forEach((a, i) => {
-      const t0 = 2 * PULSO + i * PULSO / 2, u = t - t0;
+      const t0 = this.desde * PULSO + i * PULSO / 2, u = t - t0;
       if (u < 0) { pon(a.g, { o: 0 }); pon(a.globo, { o: 0 }); return; }
       const k = tramo(u, 0, .17), q = outCubic(k);
       const desdeX = a.x < 540 ? -300 : 300, sqa = .2 * resorte(u - .15, 5, 11);
@@ -1159,4 +1160,5 @@ const C11 = capa('C11', 4, function (esc) {
 });
 
 window.PLANOS = { S1, S2, S13, S14, S15, S16, S17, S18, C3, C5, C6, C7, C8, C9, C10, C11, C12 };
+window.UTIL = { PULSO, CUADRO, NAR, AMA, TINTA, CREMA, MARRON, VERDE, clamp, lerp, tramo, outQuint, outCubic, inCubic, inOut, outBack, resorte, temblor, azar, cargaFuentes, cargaImagen, cargaConRespaldo, cara, pegatina, crea, ancla, pon, etiqueta, prepara, franjas, onda, mueveOnda, grito, ajusta, golpea, rayos, laminaAvatar, burbujaAmigo, subtitulos, mueveSubtitulos };
 })();
