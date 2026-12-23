@@ -156,11 +156,11 @@ function M.cuadroN() return e and e.f or 0, e and e.d.fin or 0 end
 -- estira de verdad los brazos y piernas: `ps` son las seis partes; se guarda el tamaño de siempre y vuelve solo
 local GUA = {}
 -- reflejo en el agua: los dos cuerpos dados vuelta debajo del espejo (el fondo pintado no los trae). { desde, hasta, altura del agua, transparencia, tinte }
-local REF, ESP = {}, { u_gr = { 62, 97, -.8, .22, C3(206, 184, 232) }, u_ka = { 0, 112, 0, .46, C3(150, 74, 104) } }
+local REF, ESP = {}, { u_gr = { 62, 97, -.8, .42, C3(206, 184, 232) }, u_ka = { 0, 112, 0, .66, C3(150, 74, 104) } }
 local function refleja(l, ps)
 	local q = ESP[e.k]; local R = REF[l]; local si = q and e.f >= q[1] and e.f <= q[2] and not e.imp; if not si then if R and R.on then R.on = nil; for _, o in R do if type(o) ~= "boolean" then o.CFrame = LEJ end end end; return end
-	if not R then R = {}; REF[l] = R; for i = 1, 6 do R[i] = pieza({ Name = "Reflejo", Size = V(1, 2, 1), Material = Enum.Material.SmoothPlastic }) end end; R.on = true; local y0 = 2 * (e.B.Position.Y + q[3] * e.E)
-	for i = 1, 6 do local p, o = ps[i], R[i]; if p then local x, y, z, a, b, c, d, f, g, h, j, k = e.P[l][i]:GetComponents(); o.CFrame = CF(x, y0 - y, z, a, -b, c, -d, f, -g, h, -j, k); local t = i == 2 and V(1.2, 1.2, 1.2) * e.E or p.Size; if o.Size ~= t then o.Size = t end; o.Color = p.Color:Lerp(q[5], .38); o.Transparency = q[4] end end
+	if not R then R = {}; REF[l] = R; for i = 1, 6 do R[i] = pieza({ Name = "Reflejo", Size = V(1, 2, 1), Material = Enum.Material.SmoothPlastic }) end; n("SpecialMesh", { MeshType = Enum.MeshType.Head, Scale = V(1.25, 1.25, 1.25) }, R[2]) end; R.on = true; local y0 = 2 * (e.B.Position.Y + q[3] * e.E)
+	for i = 1, 6 do local p, o = ps[i], R[i]; if p then local x, y, z, a, b, c, d, f, g, h, j, k = e.P[l][i]:GetComponents(); o.CFrame = CF(x, y0 - y, z, a, -b, c, -d, f, -g, h, -j, k); local t = i == 2 and V(2, 1, 1) * e.E or p.Size; if o.Size ~= t then o.Size = t end; o.Color = p.Color:Lerp(q[5], q[4]) end end -- macizos y teñidos de agua: los semitransparentes quedan tapados por la pintura del fondo
 end
 function M.estira(l, ps) if not e then return end; refleja(l, ps); local T = e.tam[l]; for i = 1, 6 do local p = ps[i]; if p then local t = T[i]; local g = GUA[p]; if t then if not g then g = { p.Size }; GUA[p] = g end; p.Size = g[1] * t; g[2] = true elseif g and g[2] then p.Size = g[1]; g[2] = nil end end end end
 -- la cámara del guion: lugar, giro y apertura (vertical, igual en cualquier pantalla)
