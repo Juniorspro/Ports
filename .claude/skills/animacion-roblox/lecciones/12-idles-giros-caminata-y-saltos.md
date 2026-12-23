@@ -9,17 +9,36 @@ Ver ficha 221533 y `ejercicios/01-respirar.txt`.
 
 Para que no canse: cada 3 o 4 ciclos, un gesto (mirar al costado, acomodar el hombro). En el juego se hace con una segunda animación que se dispara al azar.
 
-### Diez esperas de estilos de pelea (hechas con `scripts/poses_estilos.py`)
+### Diez esperas de estilos de pelea (`scripts/poses_estilos.py`)
 
-`python3 scripts/poses_estilos.py carpeta [estilo …]` escribe los guiones; `python3 scripts/mide_espera.py [estilo …]` los revisa con números sin rendir nada (5 segundos para las diez).
+`python3 scripts/poses_estilos.py carpeta [estilo …]` escribe los guiones; `python3 scripts/mide_espera.py [estilo …]` los revisa con números sin rendir nada (unos segundos).
 
-1. **Bien parado no es quieto.** Relajado: torso en 2,8 a 3,0. Agazapado sólo si el personaje lo pide (bestia, lucha).
-2. **Si el torso baja, los pies se abren.** La pierna mide 2 y no se dobla: con la cadera a 1,5 del piso, el pie va a 1,2 de distancia. Si no, la pierna se mete en el torso. La función `abre` lo hace sola para todo el tramo en que el pie está apoyado.
-3. **Un brazo que apunta derecho a la cámara se lee como un cubo.** De frente o de espaldas (lo normal en un juego), alejarse de p 70 a 110 o abrirlo más de 25°.
-4. **Un gesto por ciclo**, con su anticipación: el callejero llama con la mano, el boxeador amaga un jab, el karateca cruza y se clava, la grulla se cae y se salva.
-5. **Ciclos de distinto largo** (56 a 144 cuadros): si varios personajes esperan juntos, no se mueven a coro.
+**Una espera profesional se arma por capas**, no con una pose que respira:
+
+| Capa | Qué | Números |
+|---|---|---|
+| 1. Coreografía | torso y brazos con 10 a 14 claves por ciclo | ciclos de 112 a 160 cuadros, dos o tres ideas por ciclo |
+| 2. Onda | bote (boxeo, taekwondo) o respiración, sumada al torso | bote 0,17 a 0,22 cada 14 a 16 cuadros; respiración 0,02 a 0,055 |
+| 3. Mirada | la cabeza compensa el giro del torso (94 %) y queda clavada en el rival | sólo se escribe la diferencia |
+| 4. Pasos | el pie viaja en arco en 6 o 7 cuadros; el resto del tiempo no se mueve | medio paso: 0,4 studs |
+| 5. Amague | anticipación que carga (`i`), 4 a 5 cuadros, frena (`o`) | la onda se apaga mientras dura |
+
+**Piernas: nunca abiertas de costado.** La pierna R6 mide 2 y no dobla la rodilla, así que al bajar el cuerpo sobra pierna. Es el mismo truco que los brazos:
+
+- **La de adelante hace de canilla:** pie a 0,7 o más adelante, casi parada, con la punta de arriba delante del cuerpo.
+- **La de atrás mete la rodilla debajo de la panza** y el pie queda atrás. La punta de arriba no cruza la línea del medio.
+- En el guion: `D@ x y z giro s f u`; los tres últimos corren la punta de arriba respecto de la cadera.
+- Límite medido: menos de 20° de costado, visto de frente.
+
+**Además:**
+
+1. **Todos serios.** Caras 8 a 11.
+2. **Bien parado no es quieto.** Relajado: torso en 2,8 a 3,0. Agazapado, hasta 2,5 y con las piernas en fila.
+3. **Un brazo que apunta a la cámara se lee como un cubo.** De frente o de espaldas, alejarse de p 70 a 110 o abrirlo más de 25°.
+4. **Los dos brazos nunca iguales**, tampoco en reposo.
+5. **Ciclos de distinto largo:** si varios esperan juntos, no se mueven a coro.
 6. **Para que el bucle cierre con resortes**, escribir tres ciclos y usar el segundo, sin soltura al azar.
-7. **El pie que cruza rodea por afuera** (ginga): si pasa por debajo de la cadera, se mete en el torso.
+7. **Guantes y pantalón** de otro color: se entiende qué punta es la mano. `@ muneco A Nombre … piernas r g b guantes r g b`.
 
 ## Girar para mirar
 

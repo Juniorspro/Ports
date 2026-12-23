@@ -6,14 +6,14 @@ El guion tiene dos tipos de línea:
     @ fin 90                          último cuadro (30 por segundo)
     @ tamano 1280 720                 resolución al 100 %
     @ cortes 30 52                    cuadros donde arranca una toma nueva (la cámara salta y los resortes se reinician)
-    @ muneco A Azul limbo .66 .62 .57 torso .05 .05 .06 soltura 1
+    @ muneco A Azul limbo .66 .62 .57 torso .05 .05 .06 soltura 1        (y si hace falta: piernas r g b, guantes r g b)
     @ cielo dia|ocaso|noche           clima fijo
     @ sol x y z fuerza                de dónde viene la luz
     @ sacudon 38:1.1 49:.5            temblor de cámara al golpe (cuadro:fuerza)
     @ pulso .5                        cuánto tiembla la cámara en mano (0 = trípode)
     @ bufanda A                       cadena de tela con inercia en el cuello
     @ arma A martillo                 martillo | hacha | espada, colgada del antebrazo derecho
-    @ cara A 0:0 20:1                 cuadro:cara (0 serio 1 esfuerzo 2 pícaro 3 duda 4 furia 5 dolor 6 susto 7 nocaut)
+    @ cara A 0:0 20:1                 cuadro:cara (0 serio 1 esfuerzo 2 pícaro 3 duda 4 furia 5 dolor 6 susto 7 nocaut 8 serio de pelea 9 mirada fija 10 dientes apretados 11 concentrado)
     @ smear A R sin 38 39             gota de movimiento donde una pieza va muy rápido (menos esos cuadros)
     @ fx golpe 38 A2 4 9              cuadro, lugar, tamaño en studs, paleta
     @ fx toque 38 A2 3 9              golpe chico de ráfaga
@@ -88,6 +88,11 @@ def main(guion, salida, tex):
                 nom = a[2]; v = lambda k, d: tuple(map(float, a[a.index(k) + 1:a.index(k) + 4])) if k in a else d
                 li, to = v('limbo', li), v('torso', to); so = float(a[a.index('soltura') + 1]) if 'soltura' in a else 1.
         M[l] = Muneco(l, nom, T, tex, li, to, fin, cortes, so)
+        for a in AJ:
+            if a[0] == 'muneco' and a[1] == l:
+                co = lambda k: tuple(map(float, a[a.index(k) + 1:a.index(k) + 4]))
+                if 'piernas' in a: [o.data.materials.__setitem__(0, mat_plastico(nom + '_piernas', co('piernas'))) for o in M[l].O[4:6]]
+                if 'guantes' in a: [o.data.materials.__setitem__(0, mat_plastico(nom + '_brazos', li, punta=(co('guantes'), min(v.co.z for v in o.data.vertices) + .62))) for o in M[l].O[2:4]]
     for c, d in (('r', [0.]), ('f', [40.])): T.setdefault(('C', c), {0: ('', d, 's')})
     cam, CAM = camara(T, fin, temblor(pares(uno('sacudon', []))), vertical=h, pulso=float(uno('pulso', [1])[0]))
     pi_ = piso(); s_ = [float(x) for x in uno('sol', [-.45, -.55, .70, 2.3])]; su = sol(s_[:3], s_[3]); cie = cielo(); cl = uno('cielo', ['dia'])[0]
@@ -97,7 +102,7 @@ def main(guion, salida, tex):
         if a[0] == 'bufanda': TODO += bufanda(M[a[1]], fin, cortes=cortes)
         if a[0] == 'arma': TODO += arma(M[a[1]], a[2])
         if a[0] == 'cara':
-            mc = mat_carta('Caras', tex + '/caras.png', 4, 2); m = M[a[1]]; m.cara.data.materials[0] = mc; clave(m.cara, '["cel"]', pares(a[2:]))
+            mc = mat_carta('Caras', tex + '/caras.png', 4, 3); m = M[a[1]]; m.cara.data.materials[0] = mc; clave(m.cara, '["cel"]', pares(a[2:]))
     if cl == 'noche':
         su.data.energy *= .15
         for o in TODO + [pi_]: o['noche'] = .85

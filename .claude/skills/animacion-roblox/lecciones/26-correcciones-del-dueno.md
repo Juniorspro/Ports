@@ -11,6 +11,8 @@ Cada corrección, qué significaba y dónde quedó aplicada. Si algo de esta ski
 | «En Blender hacé esto para que se sienta más suelto, más anime» (con consejos de FK, torso primero, desfase de 2–3 cuadros, exagerar, curvas) | FK por defecto; orden torso → derecho → izquierdo → cabeza |
 | «Estudiá los videos totalmente completos» | Hasta la tarjeta final, con el autor anotado |
 | «Va re bien» | La dirección de la versión 2 es la buena: no volver a la 1 |
+| «Falta mejorar esos estilos a algo más profesional con más movimientos y encima callejero todos se deben ver serios» | Las esperas pasaron de un gesto por ciclo a una coreografía por capas: pasos, amagues, cambios de guardia y mirada clavada en el rival (lección 12). Caras 8 a 11, serias; nadie sonríe |
+| «el de 4 patas o patas abiertas no da busca una solución a eso para que no se vea tan así» | **Nunca bajar el cuerpo abriendo las piernas de costado.** La de adelante hace de canilla, la de atrás se va para atrás. La bestia va de pie y encorvada |
 
 ## El pedido detrás de los pedidos
 

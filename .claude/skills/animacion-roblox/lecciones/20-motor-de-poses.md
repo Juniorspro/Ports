@@ -100,14 +100,14 @@ Se pegan a la letra: `t!`, `d>!`, `D^`.
 | `@ fin 90` | **obligatoria**: último cuadro |
 | `@ tamano 1280 720` | resolución al 100 % |
 | `@ cortes 30 52` | cuadros donde empieza otra toma: los resortes se reinician |
-| `@ muneco A Prota limbo .66 .62 .57 torso .05 .05 .06 soltura 1` | nombre, colores (0–1) y soltura |
+| `@ muneco A Prota limbo .66 .62 .57 torso .05 .05 .06 soltura 1` | nombre, colores (0–1) y soltura; opcionales: `piernas r g b` (pantalón) y `guantes r g b` (la punta de la mano) |
 | `@ cielo dia` | `dia`, `ocaso`, `noche` |
 | `@ sol -.45 -.55 .70 2.3` | de dónde viene y con cuánta fuerza |
 | `@ sacudon 38:1.1 49:.5` | temblor en esos cuadros |
 | `@ pulso .4` | cámara en mano |
 | `@ bufanda A` | tela con inercia |
 | `@ arma A martillo` | `martillo`, `hacha`, `espada` |
-| `@ cara A 0:0 20:1` | 0 serio, 1 esfuerzo, 2 pícaro, 3 duda, 4 furia, 5 dolor, 6 susto, 7 nocaut |
+| `@ cara A 0:0 20:1` | 0 serio, 1 esfuerzo, 2 pícaro, 3 duda, 4 furia, 5 dolor, 6 susto, 7 nocaut; serios: 8 de pelea, 9 mirada fija, 10 dientes apretados, 11 concentrado |
 | `@ smear A R sin 38 58` | smears, salvo en esos cuadros |
 
 En un corte (`@ cortes`), poné claves de **todos** los canales en el primer cuadro de la toma, y la cámara de la toma anterior con curva `c`.

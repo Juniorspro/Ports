@@ -174,12 +174,12 @@ def llama_frente(d, N=12, n=256):                                   # el aura vi
         q = k / N; a = corre(n1, n * q, 0); b = corre(n2, 0, -n * q); dd = r - .60 + (a - .5) * .12 + (b - .5) * .07; t = np.zeros((n, n)); al = np.zeros((n, n)); t, al = encima(t, al, np.full_like(t, .46), np.exp(-np.maximum(dd, 0) / .14) * .36 * np.where(dd > 0, 1, .35)); den = 1 - sm(-.02, 0, dd); t, al = encima(t, al, .36 + .22 * a, den * (.10 + .36 * np.exp(dd / .10)))
         ce = linea(a, .5, .055) * den * sm(-.05, -.15, dd); t, al = encima(t, al, np.full_like(t, .04), ce * .7); br = .55 + .45 * b; ra = banda(dd, -.13 * br, -.02, .04); t, al = encima(t, al, .6 + .2 * b, ra * .9); r2 = banda(dd, -.06 * br, -.02, .018); t, al = encima(t, al, np.full_like(t, .84), r2 * .9); ng = banda(dd, -.012, .055, .014) * (.5 + .5 * sm(.3, .5, a)); t, al = encima(t, al, np.full_like(t, .02), ng * .95); T.append(t); A.append(al * (1 - sm(.9, 1, r)))
     png(d + '/llama_frente.png', tira(T, 4), tira(A, 4))
-def caras(d, n=512):                                                # 0 serio 1 esfuerzo 2 sonrisa pícara 3 «¿y mi brazo?» (protagonista, tinta negra) · 4 furia 5 dolor 6 susto 7 nocaut (rival, trazo blanco)
+def caras(d, n=512):                                                # 0 serio 1 esfuerzo 2 sonrisa pícara 3 «¿y mi brazo?» (protagonista, tinta negra) · 4 furia 5 dolor 6 susto 7 nocaut (rival, trazo blanco) · 8 serio de pelea 9 mirada fija 10 dientes apretados 11 concentrado (tinta negra)
     m = n * 2; L = []; q = lambda P: (np.array(P) * m).astype(np.int32)
     def lin_(M, P, g): cv2.polylines(M, [q(P)], False, 255, int(g * m), cv2.LINE_AA); [cv2.circle(M, tuple(q(p)), int(g * m / 2), 255, -1, cv2.LINE_AA) for p in (P[0], P[-1])]
     def ojo(M, x, y, a, b, c=255): cv2.ellipse(M, tuple(q((x, y))), (int(a * m), int(b * m)), 0, 0, 360, c, -1, cv2.LINE_AA)
     def arco(x, y, a, b, t0, t1): t = np.linspace(t0, t1, 30); return np.stack([x + a * np.cos(t), y + b * np.sin(t)], 1)
-    for k in range(8):
+    for k in range(12):
         M = np.zeros((m, m), np.uint8)
         if k == 0: [ojo(M, .5 + s * .11, .45, .030, .075) for s in (-1, 1)]; [cv2.fillPoly(M, [q([(.5 + s * .04, .36), (.5 + s * .18, .36), (.5 + s * .18, .405), (.5 + s * .04, .425)])], 0) for s in (-1, 1)]; lin_(M, [(.42, .73), (.50, .735), (.585, .715)], .024)
         if k == 1: [(ojo(M, .5 + s * .12, .47, .034, .060), cv2.fillPoly(M, [q([(.5 + s * .02, .38), (.5 + s * .20, .34), (.5 + s * .20, .415), (.5 + s * .06, .465)])], 0), lin_(M, [(.5 + s * .055, .425), (.5 + s * .185, .355)], .026)) for s in (-1, 1)]; cv2.rectangle(M, tuple(q((.36, .67))), tuple(q((.64, .79))), 255, int(.020 * m), cv2.LINE_AA); lin_(M, [(.37, .73), (.63, .73)], .012); [lin_(M, [(x, .68), (x, .78)], .010) for x in (.43, .5, .57)]
@@ -189,7 +189,12 @@ def caras(d, n=512):                                                # 0 serio 1 
         if k == 5: [lin_(M, [(.5 + s * .19, .38), (.5 + s * .07, .45), (.5 + s * .19, .52)], .028) for s in (-1, 1)]; ojo(M, .5, .74, .085, .070); ojo(M, .5, .745, .055, .042, 0)
         if k == 6: [(ojo(M, .5 + s * .125, .45, .078, .098), ojo(M, .5 + s * .125, .45, .056, .076, 0), ojo(M, .5 + s * .115, .455, .018, .024)) for s in (-1, 1)]; ojo(M, .5, .76, .050, .068); ojo(M, .5, .765, .028, .044, 0); lin_(M, [(.79, .30), (.775, .36)], .022)
         if k == 7: [(lin_(M, [(.5 + s * .12 - .055, .395), (.5 + s * .12 + .055, .505)], .028), lin_(M, [(.5 + s * .12 + .055, .395), (.5 + s * .12 - .055, .505)], .028)) for s in (-1, 1)]; lin_(M, [(.40, .71), (.60, .71)], .024); cv2.ellipse(M, tuple(q((.545, .72))), (int(.040 * m), int(.075 * m)), 0, 0, 180, 255, -1, cv2.LINE_AA)
-        a = cv2.resize(M, (n, n), interpolation=cv2.INTER_AREA) / 255.; L.append((np.full((n, n), 0. if k < 4 else 1.), a))
+        if k >= 8:                                                  # serios: ojo recortado por una ceja recta que baja hacia la nariz
+            alto, baja, bo = {8: (.062, .060, [(.42, .735), (.50, .728), (.58, .738)]), 9: (.040, .040, [(.44, .73), (.56, .73)]), 10: (.055, .085, None), 11: (.050, .025, [(.43, .74), (.50, .725), (.57, .74)])}[k]
+            for s in (-1, 1): ojo(M, .5 + s * .12, .475, .036, alto); cv2.fillPoly(M, [q([(.5 + s * .02, .34), (.5 + s * .22, .34), (.5 + s * .22, .43 - baja * .3), (.5 + s * .02, .43 + baja * .62)])], 0); lin_(M, [(.5 + s * .045, .425 + baja * .45), (.5 + s * .205, .425 - baja * .55)], .030)
+            if bo: lin_(M, bo, .024)
+            else: cv2.rectangle(M, tuple(q((.40, .70))), tuple(q((.60, .765))), 255, int(.018 * m), cv2.LINE_AA); [lin_(M, [(x, .705), (x, .76)], .009) for x in (.45, .5, .55)]
+        a = cv2.resize(M, (n, n), interpolation=cv2.INTER_AREA) / 255.; L.append((np.full((n, n), 0. if k < 4 or k > 7 else 1.), a))
     png(d + '/caras.png', tira([t for t, _ in L], 4), tira([a for _, a in L], 4))
 def eclipse(d, n=1024):                                             # disco negro con corona: rayos finos, borde encendido y el «anillo de diamante»
     r, th = polar(n); r0 = .36; u = (th / (2 * math.pi) % 1) * n; R = ruido(8, n, 1, 610, 1) * 0; G = np.random.default_rng(9)

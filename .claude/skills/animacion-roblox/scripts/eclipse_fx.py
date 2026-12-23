@@ -44,7 +44,7 @@ def monta(g):
     CAM, cam, TEX, MUN, FIN, FR, A, R, esc, pi_, su, cie, BUF = (g[k] for k in ('CAM', 'cam', 'TEX', 'MUN', 'FIN', 'FR', 'A', 'R', 'esc', 'pi_', 'su', 'cie', 'BUF')); m = lambda l, i, f: MUN[l, i, min(max(int(f), 0), FIN)]
     E = FX(CAM, cam, TEX, W_, H_, FIN, m); pt = lambda l, i, f, d=-1.: tuple(m(l, i, f)[1] + m(l, i, f)[0] @ np.array([0, 0, d])); LIN = 'LINEAR'; FU = os.path.join(os.path.dirname(TEX.rstrip('/')), 'Anton.ttf'); TODOS = A.O + R.O + BUF
     # ---------- caras ----------
-    mc = mat_carta('Caras', TEX + '/caras.png', 4, 2)
+    mc = mat_carta('Caras', TEX + '/caras.png', 4, 3)
     for q, K, pal in ((A, {0: 2, 23: 1, 41: 2, 47: 1, 62: 2, 71: 1, 104: 0, 126: 2, 144: 1, 178: 2, 190: 1, 212: 0, 219: 2, 234: 3, 243: 0, 260: 1, 265: 0, 274: 2}, 4.), (R, {0: 4, 38: 5, 103: 4, 136: 6, 163: 4, 168: 5, 194: 7}, 4.)): q.cara.data.materials[0] = mc; q.cara['pal'] = pal; clave(q.cara, '["cel"]', K)
     # ---------- cielo, sol y contraluz ----------
     val = lambda n_, d: clave(cie[n_].outputs[0], 'default_value', d, LIN); val('NOCHE', {0: 0., 113: 0., 128: .94, 193: .94, 194: .94, 199: 0.}); val('VIOLETA', {0: 0., 113: 0., 130: .30, 193: .30, 197: 0.}); val('OCASO', {0: 0., 193: 0., 199: .62, 295: .72}); val('AMBIENTE', {0: 1., 113: 1., 128: .30, 193: .30, 199: .95, 295: .9})
