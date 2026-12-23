@@ -1,0 +1,39 @@
+0 viento .16 0 6.8 1.4
+4 brillo .2 -.2 1.2 1.6
+16 paso .3 .2
+24 aire .8 .2 .16 .9
+26 aire .9 0 .3 1.6
+26 tela .7 0
+27 brillo .3 .1 .6 1.7
+34 aire .8 .1 .16 1.
+36 aire .9 0 .3 1.8
+36 tela .7 0
+43 paso .5 0
+45 aire 1. 0 .3 1.4
+46 brillo .35 0 .7 1.5
+52 aire 1.1 0 .16 1.2
+54 golpe 1.3 0 0 .9
+54 retumbe .5 0 .7 1.2
+60 paso .4 .2
+64 silencio .6 0 .15
+66 zumbido .14 0 1. .9
+68 brillo .4 0 1.2 1.2
+74 brillo .4 0 1.1 1.4
+76 subida .8 0 .72 1.3
+84 paso .5 .4
+88 paso .6 .3
+92 paso .7 .2
+97 aire 1.2 0 .16 1.3
+100 golpe 1.1 0 0 1.2
+103 aire 1.4 0 .12 1.
+105 golpe 1.5 0 0 .6
+105 trueno .7 0 1.2 1.3
+107 viento 1.2 .2 1.4 1.5
+110 retumbe 1.1 0 2.4 .7
+112 brillo .9 0 2.4 1.
+118 brillo .7 -.3 2. 1.3
+124 brillo .6 .3 2. 1.5
+152 viento .35 0 1.8 2.
+161 paso .7 0
+162 tela .6 0
+168 brillo .3 0 1.6 1.6

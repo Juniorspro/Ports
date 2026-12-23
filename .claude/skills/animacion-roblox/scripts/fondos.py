@@ -5,6 +5,7 @@ Cada lugar cambia cielo, piso, decorado y luces propias. Todo es geometría simp
   azotea                                helipuerto arriba de un rascacielos, de día: la ciudad y las nubes quedan abajo
   playa [rompe cuadro]                  isla de arena de noche: ronda de antorchas, palmeras, orilla que brilla y Vía Láctea; en ese cuadro sale un anillo de agua gigante y chorros hacia +X
   templo [rompe cuadro]                 sala de columnas con guardián gigante de piedra y rayos de sol; en ese cuadro vuela el techo y se caen columnas (y se ve la selva desde afuera)
+  estanque [abre cuadro]                lago con bruma al amanecer: plataforma de piedra, cerezos, puente rojo, grullas y pétalos; en ese cuadro se abre una flor de agua gigante y la bruma se corre
   estadio [rompe cuadro]                ring con sogas, tribunas llenas, focos y flashes; el techo salta en ese cuadro (y se ve la ciudad desde afuera)"""
 from base import *
 LIN = 'LINEAR'
@@ -130,10 +131,10 @@ def estadio(L, op):
     ciudad(L, [(-230, 231, -120, 300, 20)], lambda x, y: math.hypot(x, y) > 80, (14, 44)); L.cil('Suelo_afuera', [(0, 0, -3.6, -3.5, 500, 500)], (38, 40, 52), 40)
 
 
-def mat_agua(nombre, hondo, claro, k=.32, ola=.16):                  # agua: color propio + reflejo que crece hacia el horizonte, con olitas que caminan
+def mat_agua(nombre, hondo, claro, k=.32, ola=.16, borde=.5):                  # agua: color propio + reflejo que crece hacia el horizonte, con olitas que caminan
     m = bpy.data.materials.new(nombre); n = N(m); mp = n('Mapping', n('TexCoord').outputs[3]); mp.inputs[3].default_value = (.55, .20, 1); [(setattr(mp.inputs[1], 'default_value', (f * .01, f * .02, 0)), mp.inputs[1].keyframe_insert('default_value', frame=f)) for f in (0, 400)]
     r = n('TexNoise', mp.outputs[0], None, 1.3, 3., .55).outputs[0]; b = n('Bump'); b.inputs['Strength'].default_value = ola; b.inputs['Distance'].default_value = .4; m.node_tree.links.new(r, b.inputs['Height']); g = n('BsdfAnisotropic', (1., 1., 1., 1), .03); m.node_tree.links.new(b.outputs[0], g.inputs['Normal'])
-    w = n('LayerWeight', .5).outputs[1]; e = n('Emission', n.rampa(n.m('ADD', n.m('MULTIPLY', w, .75), n.m('MULTIPLY', r, .25)), [(0, hondo), (1, claro)]), 1.); n.sale(n('MixShader', n('Clamp', n.m('ADD', k, n.m('MULTIPLY', w, .5))).outputs[0], e.outputs[0], g.outputs[0]).outputs[0]); m.cycles.emission_sampling = 'NONE'; return m
+    w = n('LayerWeight', .5).outputs[1]; e = n('Emission', n.rampa(n.m('ADD', n.m('MULTIPLY', w, .75), n.m('MULTIPLY', r, .25)), [(0, hondo), (1, claro)]), 1.); n.sale(n('MixShader', n('Clamp', n.m('ADD', k, n.m('MULTIPLY', w, borde))).outputs[0], e.outputs[0], g.outputs[0]).outputs[0]); m.cycles.emission_sampling = 'NONE'; return m
 
 
 def mat_degrade(nombre, puntos, eje='z', z0=0., z1=1., ruido=0., esc=.3, op=False):   # emisión plana con degradé por altura (z) o por hacia dónde mira la cara (n)
@@ -321,6 +322,50 @@ def templo(L, op):
     ve = mat_degrade('Selva', [(0, (14, 36, 44)), (.45, (28, 72, 58)), (.78, (84, 128, 62)), (1, (206, 176, 92))], 'n', -1, 1); PS = [(r_ * math.cos(t), r_ * math.sin(t) + 8, G.uniform(-3, 9), G.uniform(9, 15)) for r_, t in zip(np.sqrt(G.uniform(62 ** 2, 330 ** 2, 620)), G.uniform(0, 6.283, 620))]; nubes(L, PS, ve, 1)
     L.pon('Selva_piso', plano('Selva_piso', -900, 900, -900, 900, -2.2), mat_color('Selva_piso', (26, 52, 50)), False); [L.cil('Torreones', [(a * 33, b, -2, 14, 6.5, 6.0), (a * 33, b, 14, 26, 5.2, 4.8), (a * 33, b, 26, 36, 4.0, 3.2), (a * 33, b, 36, 48, 2.6, .5)], (178, 92, 70), 8) and L.cil('Torreones_oro', [(a * 33, b, z, z + 1.4, r_, r_) for z, r_ in ((13, 7.0), (25, 5.7), (35, 4.5))] + [(a * 33, b, 48, 54, .5, .1)], OR, 8) for a in (-1, 1) for b in (-40, 56)]; L.cajas('Almenas', [(s_ * 30, y_, 26.6, 1.6, 1.4, 1.2) for s_ in (-1, 1) for y_ in range(-30, 50, 5)] + [(x, s_, 26.6, 1.4, 1.6, 1.2) for s_ in (-37, 53) for x in range(-25, 28, 5)], OR); L.cajas('Escalinata', [(0, -44 - k * 1.6, -.3 - k * .3, 9, .8, .3) for k in range(6)] + [(0, 8, -1.6, 40, 52, .5)], PI)
     sierra(L, 'Cerros', -900, 900, 420, 52, mat_color('Cerros_1', (120, 82, 104)), 41); sierra(L, 'Cerros_b', -900, 900, 360, 30, mat_color('Cerros_2', (74, 78, 96)), 43); disco(L, 'Sol_templo', (-170, 470, 62), 34, mat_color('Sol_templo', (255, 236, 176))); disco(L, 'Sol_templo_halo', (-170, 476, 62), 60, mat_color('Sol_templo_halo', (255, 210, 130), .16))
+
+
+def hoja_curva(largo, ancho, curva, n=8):                            # pétalo: malla que sale del origen para +X, combada; devuelve V, F
+    V = []
+    for q in np.linspace(0, 1, n): w = ancho * math.sin(math.pi * min(1., .06 + q * .94)) ** .75 * (1 - .25 * q); x, z = largo * q * (1 - .12 * curva * q), largo * curva * q ** 2 * .55; V += [(x, -w, z + w * .38), (x, 0, z), (x, w, z + w * .38)]
+    return V, [t for i in range(n - 1) for t in ((3 * i, 3 * i + 1, 3 * i + 4, 3 * i + 3), (3 * i + 1, 3 * i + 2, 3 * i + 5, 3 * i + 4))]
+
+
+def estanque(L, op):
+    G = L.G; f = int(op[op.index('abre') + 1]) if 'abre' in op else None; L.sin_piso = True
+    L.cielo([(255, 232, 226), (252, 200, 206), (204, 176, 222), (138, 146, 212)], 'DIA'); L.pon('Agua', plano('Agua', -900, 900, -900, 900, -.8), mat_agua('Agua_alba', (128, 160, 240), (255, 200, 218), .16, .07, .42), False)
+    disco(L, 'Sol_alba', (30, 560, 96), 96, mat_color('Sol_alba', (255, 250, 238))); disco(L, 'Sol_alba_halo', (30, 566, 96), 130, mat_color('Sol_alba_halo', (255, 226, 214), .25))
+    for k, (y, h, c) in enumerate(((520, 86, (232, 190, 212)), (450, 62, (206, 164, 204)), (380, 40, (166, 138, 190)), (300, 22, (120, 112, 172)))):
+        m = mat_color(f'Cerro_alba_{k}', c); sierra(L, f'Cerro_{k}', -900, 900, y, h, m, 50 + k)
+        if k in (1, 3): sierra(L, f'Cerro_t{k}', -900, 900, -y, h, m, 60 + k); sierra(L, f'Cerro_d{k}', -900, 900, y + 140, h, m, 70 + k, eje='y'); sierra(L, f'Cerro_i{k}', -900, 900, -y - 140, h, m, 80 + k, eje='y')
+    for n, z0, z1, r0, r1, c in (('', -1.6, -.05, 10.6, 10.2, (164, 156, 176)), ('a', -.06, .0, 9.8, 9.8, (196, 188, 204)), ('b', -.06, .008, 7.2, 7.2, (170, 160, 186)), ('c', -.06, .016, 6.7, 6.7, (208, 200, 214)), ('d', -.06, .024, 2.6, 2.6, (196, 130, 160)), ('e', -.06, .032, 2.2, 2.2, (214, 206, 220))): L.cil('Plataforma' + n, [(0, 0, z0, z1, r0, r1)], c, 40)
+    L.cil('Postes', [(r * math.cos(t), r * math.sin(t), -3, h, .42, .40) for r, t, h in zip(G.uniform(12.5, 19, 26), np.arange(26) * 6.283 / 26 + G.uniform(-.1, .1, 26), G.uniform(.2, 3.6, 26)) if not -2.5 < math.atan2(math.sin(t), math.cos(t)) < -.6], (126, 92, 92), 10)
+    FA = [(-7.4, 6.2), (7.4, 6.2)]; L.cajas('Farol_piedra', [q for x, y in FA for q in ((x, y, .25, .75, .75, .25), (x, y, 1.3, .28, .28, .9), (x, y, 2.35, .8, .8, .15), (x, y, 3.5, .95, .95, .16), (x, y, 3.8, .6, .6, .2))], (150, 144, 166)); L.cajas('Farol_piedra_luz', [(x, y, 2.9, .5, .5, .42) for x, y in FA], (255, 214, 170), True)
+    pi = [mat_degrade(f'Cerezo_{k}', [(0, a_), (.4, b_), (.75, c_), (1, (255, 246, 244))], 'n', -1, 1) for k, (a_, b_, c_) in enumerate((((178, 74, 130), (236, 126, 168), (255, 188, 208)), ((160, 70, 140), (222, 118, 176), (250, 180, 214))))]; AR = [(-21, 17, 9), (22, 20, 10), (-37, 34, 13), (39, 40, 14), (-15, 46, 11), (-52, 12, 13), (56, 14, 12), (30, -34, 11), (-34, -30, 12), (8, 62, 14)]
+    for j, (x, y, h) in enumerate(AR):
+        L.cil('Islote', [(x, y, -2, -.35, h * .62, h * .46)], (120, 128, 132), 16); L.cil('Islote_pasto', [(x, y, -.4, -.25, h * .47, h * .40)], (142, 168, 130), 16); d = 1 if j % 2 else -1
+        L.cajas('Cerezo_tronco', [(x + d * h * .11 * math.sin(k * .42), y, h * (.04 + .075 * k), .62 - .05 * k, .62 - .05 * k, h * .05, 9 * k, d * 9 * math.cos(k * .42)) for k in range(10)] + [(x - d * h * .16, y, h * .62, .24, .24, h * .18, 0, 0), (x + d * h * .26, y - .5, h * .66, .22, .22, h * .16, 0, 0)], (92, 62, 84)); nubes(L, [(x, y, h * .86, h * .27), (x - d * h * .30, y - .6, h * .74, h * .20), (x + d * h * .34, y - .4, h * .78, h * .19)], pi[j % 2], 2)
+    PX = np.linspace(-30, 30, 26); AZ = lambda x: 4.6 * (1 - (x / 30) ** 2) - .2; L.cajas('Puente', [(x + 16, 58, AZ(x), 1.25, 2.2, .18, 0, 0) for x in PX], (176, 60, 74)); L.cajas('Puente_baranda', [(x + 16, 58 + s_ * 2.1, AZ(x) + 1.0, .14, .14, 1.0) for x in PX[::2] for s_ in (-1, 1)] + [(x + 16, 58 + s_ * 2.1, AZ(x) + 2.0, 1.3, .14, .12) for x in PX for s_ in (-1, 1)] + [(x + 16, 58, AZ(x) / 2 - 1, .3, 1.8, AZ(x) / 2 + 1) for x in PX[4::6]], (150, 40, 60))
+    br = mat_degrade('Bruma_alba', [(0, (214, 190, 220)), (.5, (248, 224, 232)), (1, (255, 250, 248))], 'n', -1, 1); BR = [(r * math.cos(t), r * math.sin(t), -2.6, G.uniform(9, 19)) for r, t in zip(G.uniform(74, 270, 90), G.uniform(0, 6.283, 90))]; OB = nubes(L, BR, br, 1)
+    for o, (x, y, z, r) in zip(OB, BR):
+        d = math.hypot(x, y); K = {0: (x, y, z), L.fin: (x + 5, y, z)}
+        if f is not None: q = f + int(d / 16); u = 1 + 130 / d; K = {0: (x, y, z), q: (x + 2.5, y, z), min(L.fin, q + 8): (x * (1 + (u - 1) * .7), y * (1 + (u - 1) * .7), z), min(L.fin, q + 34): (x * u, y * u, z - 1)}
+        clave(o, 'location', K, 'BEZIER')
+    for k in range(4):                                               # pétalos que caen: cuatro mallas de muchos papelitos que bajan juntas
+        V, F = [], []
+        for _ in range(130):
+            c = np.array((G.uniform(-26, 26), G.uniform(-16, 34), G.uniform(0, 40))); R_ = np.array(Quaternion(tuple(G.normal(size=3)), G.uniform(0, 6)).to_matrix()) * G.uniform(.10, .20); j = len(V); V += [tuple(c + R_ @ np.array(p)) for p in ((-1, -.55, 0), (0, -.8, .3), (1, 0, 0), (0, .8, .3), (-1, .55, 0))]; F.append(tuple(range(j, j + 5)))
+        me = bpy.data.meshes.new('Petalos'); me.from_pydata(V, [], F); o = L.pon('Petalos', me, mat_color('Petalo_%d' % k, ((255, 176, 204), (255, 214, 226), (240, 140, 184), (255, 236, 240))[k]), False); v = np.array((-.05 - .02 * k, .0, -.075 - .012 * k)); K = {q: tuple(v * q + np.array((.7 * math.sin(q * .07 + k), .5 * math.sin(q * .05 + k), 0))) for q in range(0, L.fin + 1, 8)}
+        if f is not None: K = {q: p for q, p in K.items() if q <= f}; b = np.array(K[max(K)]); K.update({q: tuple(b + np.array((0, 0, 26 * (1 - math.exp(-(q - f) / 5)))) + v * 1.4 * max(0, q - f - 14)) for q in range(f + 2, L.fin + 1, 3)}); clave(o, 'scale', {0: (1, 1, 1), f: (1, 1, 1), f + 12: (2.0, 2.0, 1.1), min(L.fin, f + 50): (1.5, 1.5, 1.2)}, 'BEZIER')
+        clave(o, 'location', K, 'BEZIER')
+    for k in range(9):                                               # grullas que cruzan el sol batiendo las alas
+        e = G.uniform(2.2, 3.4); x, y, z = -110 + 24 * abs(k - 4) + G.uniform(-4, 4), 300 + k * 6, 84 + 9 * (k - 4) + G.uniform(-3, 3); me = bpy.data.meshes.new('Grulla_v'); me.from_pydata([(0, 0, -.12), (0, 0, .18), (1.1, 0, .66), (1.1, 0, .42), (2.6, 0, .20), (-1.1, 0, .66), (-1.1, 0, .42), (-2.6, 0, .20)], [], [(0, 3, 2, 1), (3, 4, 2), (0, 1, 5, 6), (6, 5, 7)]); o = L.pon('Grulla_v', me, mat_color('Grulla_v', (96, 84, 132)), False); clave(o, 'location', {0: (x, y, z), L.fin: (x + 190, y, z + 18)}, LIN); clave(o, 'scale', {q: (e * 1.6, e * 1.6, e * 2 * (1. if (q // 5 + k) % 2 else -.7)) for q in range(0, L.fin + 1, 5)}, 'BEZIER')
+    if f is None: return
+    lo = mat_degrade('Loto', [(0, (150, 40, 130)), (.18, (232, 76, 160)), (.45, (255, 140, 196)), (.72, (255, 214, 232)), (1, (255, 255, 255))], 'z', 0, 26, .25, .12)
+    for capa, (m, la, an, z1, d0) in enumerate(((14, 62, 11., 14, 0), (12, 48, 9.5, 34, 3), (9, 34, 8., 56, 6))):    # flor gigante: tres vueltas de pétalos que nacen parados y se abren
+        V, F = hoja_curva(la, an, .55)
+        for k in range(m):
+            me = bpy.data.meshes.new('Petalo_gigante'); me.from_pydata(V, [], F); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = L.pon('Petalo_gigante', me, lo, False); o['propio'] = 1.; t = k * 6.2832 / m + capa * .22; o.rotation_mode = 'XYZ'; g = f + d0 + (k % 3); fi = min(L.fin, f + 60); e = lambda deg: (0, -math.radians(deg), t); rr = 11 - capa * .4; o.location = (rr * math.cos(t), rr * math.sin(t), -1.2)
+            clave(o, 'hide_render', {0: True, g: False, fi: True}); clave(o, 'rotation_euler', {g: e(88), g + 4: e(z1 + 30), g + 10: e(z1 - 5), g + 22: e(z1), fi: e(z1 - 8)}, 'BEZIER'); clave(o, 'scale', {g: (.08, .08, .08), g + 4: (.85, .8, 1.1), g + 9: (1.08, 1.08, 1.), g + 20: (1, 1, 1), fi - 10: (1.02, 1.02, 1), fi: (1.1, .05, 1)}, 'BEZIER')
 
 
 def arma_fondo(nombre, op, E, cie, piso_, fin):
