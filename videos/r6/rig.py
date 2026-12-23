@@ -166,7 +166,7 @@ def bufanda(m, fin, col=(.80, .27, .02), tiras=((.32, 9, .40), (-.18, 7, .36)), 
             for u in range(ss):
                 dt = 1 / 30 / ss; P[0] = a0 + (a1 - a0) * (u + 1) / ss
                 for j in range(1, n + 1):
-                    on = math.sin(fa * .30 + j * .9 + k * 2) * 6.; V[j] = V[j] * .985 + dt * (np.array([0, 0, -30.]) + 9. * np.array(viento(fa), float) + np.array([0, on, on * .5])); P[j] = P[j] + V[j] * dt
+                    on = math.sin(fa * .30 + j * .9 + k * 2) * 6.; V[j] = V[j] * .965 + dt * (np.array([0, 0, -38.]) + 9. * np.array(viento(fa), float) + np.array([0, on, on * .5])); P[j] = P[j] + V[j] * dt
                 Pv = [p.copy() for p in P]
                 for _ in range(6):
                     for j in range(1, n + 1):
@@ -174,6 +174,9 @@ def bufanda(m, fin, col=(.80, .27, .02), tiras=((.32, 9, .40), (-.18, 7, .36)), 
                         if j == 1: P[j] -= c
                         else: P[j] -= c / 2; P[j - 1] += c / 2
                         P[j][2] = max(P[j][2], .06)
+                    for j in range(1, n):                           # la tela no se pliega sobre sí misma
+                        d = P[j + 1] - P[j - 1]; L = np.linalg.norm(d) + 1e-9
+                        if L < 1.62 * lar: c = d * (1.62 * lar / L - 1) * .5; P[j + 1] += c; P[j - 1] -= c if j > 1 else 0
                     P[0] = a0 + (a1 - a0) * (u + 1) / ss
                 po, ro = np.array(m.pos[fa]), np.array(m.rot[fa])
                 for j in range(1, n + 1):                               # no atraviesa el torso ni las piernas
