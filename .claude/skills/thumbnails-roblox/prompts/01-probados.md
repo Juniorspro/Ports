@@ -210,3 +210,26 @@ Use case:
 Constraints:
 No text, no letters, no logos, no watermark, no signature. Bare-handed, no weapons, no blood, no wounds. Fingerless square block hand. Original character designs.
 ```
+
+## K · Roblox de verdad, captura del juego (ficha 6)
+**Resultado:** el que menos parece hecho por IA. Los muñecos salen rígidos y con cara plana en casi todas.
+**Falló antes:** con una ciudad genérica parecía un juego de juguete; con el mapa descrito pieza por pieza quedó como el juego.
+**El aura:** `flat jagged sprites` la deja como cartón recortado; `layered see-through flame sprites` con `white-hot core and soft fading edges` la arregló.
+
+```text
+Scene:
+[THE MAP OF THE GAME, ten concrete things: wall material, windows, shopfronts, towers, road, cars, trees, sky, weather]. In the middle [WHAT IS BROKEN AND HOW IT LOOKS IN THE GAME].
+
+Subject:
+Characters are Roblox R6 avatars: box torso, cylinder head, each arm and leg ONE straight rigid block with a flat square end, never bent. Flat sticker face: simple black cartoon eyes, brows, thin mouth, no nose. One-piece chunky mesh hair. Clothes are flat printed textures.
+HERO: [skin, hair, printed clothes]. Centre, two thirds of the frame height, low tilted camera, legs wide, straight arms down and outward, angry face.
+
+Important details:
+Raw unedited screenshot of a real Roblox game, real-time engine: hard-edged meshes, tiled brick and concrete textures, matte plastic, jagged edges, everything in focus. [AURA COLOUR] aura of layered see-through flame sprites up to the top edge, long streaks toward the camera, floating debris, grey smoke puffs.
+
+Use case:
+16:9 thumbnail of a real Roblox fighting game.
+
+Constraints:
+No text, no logos, no watermark, no weapons, no blood. No bent limbs, no realistic skin, no painting, no cinematic lighting, no blurred background.
+```
