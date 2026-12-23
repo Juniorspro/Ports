@@ -12,13 +12,16 @@ class FX(VFX):
         for n_, V in (('op', O_), ('bri', R_)): clave(o, f'["{n_}"]', V, 'LINEAR') if len(set(V.values())) > 1 else o.__setitem__(n_, V[fs[0]])
         clave(o, '["cel"]', C_); return s.ver(o, fs[0], fs[-1])
     def golpe(s, f, p, t=4., pal=ORO, eje=None, ch=14, delante=1.7, fin=6, polvo=0., rgb=(255, 190, 50)):   # núcleo con agujas → aro → aro fino, en 5 cuadros; más onda, brillo, chispas y polvo
-        a = (f * 47) % 360; s.sello('golpe', p, {f: (t * .85, None, a, 1, 0), f + 1: (t * 1.2, None, a + 12, 1, 1), f + 2: (t * 1.45, None, a + 20, 1, 2), f + 3: (t * 1.65, None, a + 26, .85, 3), f + 5: (t * 1.9, None, a + 32, 0, 3)}, pal, delante)
-        s.sello('punto', p, {f: (t * 1.7, None, 0, .9), f + 2: (t * 2.3, None, 0, .5), f + 6: (t * 2.6, None, 0, 0)}, pal, delante + .1); s.sello('soplo', p, {f + 1: (t * 1.1, None, 40, .55, 1), f + 3: (t * 1.9, None, 55, .4, 2), f + 7: (t * 2.7, None, 70, 0, 3)}, BL, delante * .5)
+        a = (f * 47) % 360; s.sello('golpe', p, {f: (t * .95, None, a, 1, 0), f + 1: (t * 1.05, None, a + 12, 1, 1), f + 2: (t * 1.15, None, a + 20, .8, 2), f + 3: (t * 1.25, None, a + 26, .45, 3), f + 5: (t * 1.4, None, a + 32, 0, 3)}, pal, delante)
+        s.sello('punto', p, {f: (t * 1.5, None, 0, .8), f + 2: (t * 1.8, None, 0, .35), f + 5: (t * 2., None, 0, 0)}, pal, delante + .1); s.sello('soplo', p, {f + 1: (t * .9, None, 40, .4, 1), f + 3: (t * 1.4, None, 55, .3, 2), f + 7: (t * 2., None, 70, 0, 3)}, BL, delante * .5)
         if ch: s.cubitos(ch, f, f + 11, p, tuple(np.array(eje if eje is not None else (0, 0, 1), float) * 9), rgb, .045 * t ** .5, 22., f, (1, 0), 1.5)
         if eje is not None: s.onda(f, p, eje, t * .62)
         if polvo: s.polvo(f, (p[0], p[1], 0), polvo)
+    def toque(s, f, p, t, k=0, pal=ORO):                             # golpe rápido de ráfaga: cada uno distinto y se va en 3 cuadros, para no tapar el siguiente
+        a = (f * 67) % 360; s.sello('golpe', p, {f: (t, None, a, 1, 0), f + 1: (t * .7, None, a + 30, 0, 0)}, pal, 1.7); s.sello('chispazo', p, {f: (t * 1.1, None, a, .9, k % 3), f + 1: (t * 1.5, None, a + 14, .9, (k + 1) % 3), f + 2: (t * 1.8, None, a + 20, .4, (k + 2) % 3), f + 3: (t * 1.9, None, a + 24, 0, 3)}, pal, 1.6)
+        s.sello('soplo', p, {f + 1: (t * 1., t * .8, a, .5, 1), f + 3: (t * 1.5, t, a + 14, .3, 2), f + 5: (t * 1.8, t * 1.2, a + 20, 0, 3)}, BL, .6); s.cubitos(8, f, f + 9, p, (7, -5, 2 - 6 * (k % 2)), (255, 190, 50), .055, 22., f, (1, 0), 1.6)
     def onda(s, f, p, eje, r, n=8, rgb=(255, 246, 225), op=.8): s.aro({f: (*p, r * .25, r * .10, op), f + 2: (*p, r * .95, r * .14, op * .8), f + n: (*p, r * 1.55, r * .03, 0.)}, eje, rgb)
-    def polvo(s, f, p, t=1.6, n=4, dur=16, op=.5, bri=-.25, dire=(0, 0, 0), az=None):   # nubes bajas que se abren y se aplastan
+    def polvo(s, f, p, t=1.6, n=4, dur=16, op=.62, bri=-.18, dire=(0, 0, 0), az=None):   # nubes bajas que se abren y se aplastan
         G = np.random.default_rng(f * 7 + int(p[0] * 13) + n if az is None else az)
         for i in range(n):
             a = G.uniform(0, 2 * math.pi); v = np.array([math.cos(a), math.sin(a) * .7, 0]) * t * G.uniform(.5, 1.1) + np.array(dire, float); e = t * G.uniform(.7, 1.2); g = G.uniform(0, 360); d = int(dur * G.uniform(.7, 1.1)); q = np.array(p, float)
@@ -40,28 +43,40 @@ def monta(g):
     E = FX(CAM, cam, TEX, W_, H_, FIN, m); pt = lambda l, i, f, d=-1.: tuple(m(l, i, f)[1] + m(l, i, f)[0] @ np.array([0, 0, d])); LIN = 'LINEAR'; FU = os.path.join(os.path.dirname(TEX.rstrip('/')), 'Anton.ttf'); TODOS = A.O + R.O + BUF
     # ---------- caras ----------
     mc = mat_carta('Caras', TEX + '/caras.png', 4, 2)
-    for q, K, pal in ((A, {0: 0, 26: 1, 79: 0, 128: 2, 144: 1, 212: 0, 231: 3, 249: 0, 275: 2}, 4.), (R, {0: 4, 38: 5, 103: 4, 136: 6, 163: 4, 168: 5, 194: 7}, 4.)): q.cara.data.materials[0] = mc; q.cara['pal'] = pal; clave(q.cara, '["cel"]', K)
+    for q, K, pal in ((A, {0: 2, 23: 1, 41: 2, 47: 1, 62: 2, 71: 1, 104: 0, 126: 2, 144: 1, 178: 2, 190: 1, 212: 0, 219: 2, 234: 3, 243: 0, 260: 1, 265: 0, 274: 2}, 4.), (R, {0: 4, 38: 5, 103: 4, 136: 6, 163: 4, 168: 5, 194: 7}, 4.)): q.cara.data.materials[0] = mc; q.cara['pal'] = pal; clave(q.cara, '["cel"]', K)
     # ---------- cielo, sol y contraluz ----------
     val = lambda n_, d: clave(cie[n_].outputs[0], 'default_value', d, LIN); val('NOCHE', {0: 0., 113: 0., 128: .94, 193: .94, 194: .94, 199: 0.}); val('VIOLETA', {0: 0., 113: 0., 130: .30, 193: .30, 197: 0.}); val('OCASO', {0: 0., 193: 0., 199: .62, 295: .72}); val('AMBIENTE', {0: 1., 113: 1., 128: .30, 193: .30, 199: .95, 295: .9})
-    SOLES = {0: (-.45, -.55, .70), 104: (.50, -.75, .45), 136: (-.75, -.45, .45), 144: (-.40, -.60, .70), 169: (-.3, -.7, .6), 192: (-.45, -.55, .70), 212: (.72, -.42, .42)}; su.rotation_mode = 'QUATERNION'; clave(su, 'rotation_quaternion', {f: Vector(v).to_track_quat('Z', 'Y') for f, v in SOLES.items()}); clave(su.data, 'energy', {0: 2.4, 113: 2.4, 128: .16, 193: .16, 199: 2.3, 295: 2.2}, LIN); clave(su.data, 'color', {0: (1, .97, 1), 193: (1, .97, 1), 199: (1, .72, .46), 295: (1, .66, .38)}, LIN)
-    co = sol((-.79, .61, .32), 0.); co.name = 'Contraluz'; co.data.color = (1., .56, .12); co.rotation_mode = 'QUATERNION'; clave(co, 'rotation_quaternion', {f: Vector(v).to_track_quat('Z', 'Y') for f, v in {0: (-.7, .7, .35), 136: (-.80, -.25, .35), 144: (-.35, .85, .45), 169: (-.1, .9, .38), 192: (-.3, .85, .4)}.items()}); clave(co.data, 'energy', {0: 0., 114: 0., 130: 3.4, 193: 3.4, 196: 0.}, LIN)
+    SOLES = {0: (-.45, -.55, .70), 104: (.50, -.75, .45), 136: (-.75, -.45, .45), 144: (-.40, -.60, .70), 169: (-.3, -.7, .6), 192: (.62, -.60, .50), 212: (.72, -.42, .42)}; su.rotation_mode = 'QUATERNION'; clave(su, 'rotation_quaternion', {f: Vector(v).to_track_quat('Z', 'Y') for f, v in SOLES.items()}); clave(su.data, 'energy', {0: 2.4, 113: 2.4, 128: .16, 193: .16, 199: 2.3, 295: 2.2}, LIN); clave(su.data, 'color', {0: (1, .97, 1), 193: (1, .97, 1), 199: (1, .72, .46), 295: (1, .66, .38)}, LIN)
+    co = sol((-.79, .61, .32), 0.); co.name = 'Contraluz'; co.data.color = (1., .56, .12); co.rotation_mode = 'QUATERNION'; clave(co, 'rotation_quaternion', {f: Vector(v).to_track_quat('Z', 'Y') for f, v in {0: (-.7, .7, .35), 136: (-.80, -.25, .35), 144: (-.35, .85, .45), 169: (-.1, .9, .38), 192: (-.80, .50, .35)}.items()}); clave(co.data, 'energy', {0: 0., 114: 0., 130: 3.4, 193: 3.4, 196: 0.}, LIN)
     no = {0: 0., 113: 0., 128: .85, 193: .85, 199: 0.}
     for o in [pi_] + TODOS: clave(o, '["noche"]', no, LIN)
     clave(pi_, '["hori"]', {0: 0., 113: 0., 128: .30, 193: .30, 199: .22, 295: .25}, LIN); clave(pi_, '["ocaso"]', {0: 1.}, LIN)
+    # ---------- barridos (smears) ----------
+    IMPACTOS = (73, 74, 168, 169, 194, 195); BA, ha = E.barrido(MUN, 'A', A.O, FR, g['CORTES'], sin=IMPACTOS); BR, hr = E.barrido(MUN, 'R', R.O, FR, g['CORTES'], sin=IMPACTOS); TODOS = TODOS + BA + BR; print('barridos', len(BA), len(BR))
+    for o in BA + BR: clave(o, '["noche"]', no, LIN)
+    raya = lambda l, i, f0, f1, an=.55, pal=ORO, d=-1., vida=6., op=1.: E.estela(lambda f: pt(l, i, f, d), f0, f1, an, vida, pal, op, 6., .45, nombre='estela_' + ('prota' if l == 'A' else 'rival'))
     # ---------- toma 1: la corrida ----------
-    for f, i in ((0, 4), (5, 5), (10, 4), (16, 5)): p = pt('R', i, f); E.polvo(f, (p[0], p[1], 0), 1.0 + f * .03, 4, 15, .55, dire=(1.2, 0, 0))
-    for dy, z, w in ((.7, 3.4, .10), (-.5, 2.6, .14), (.1, 4.1, .08), (-.9, 3.7, .06)): E.estela(lambda f, dy=dy, z=z: Vector(m('R', 0, f)[1]) + Vector((.9, dy, z - 3)), 0, 23, w, 7, BL, .5, 2., .3)
-    E.sello('estrella', lambda f: pt('R', 2, f), {18: (.3, None, 0, 0), 20: (2.6, None, 20, 1), 22: (1.6, None, 45, .8), 24: (.4, None, 60, 0)}, ROJO, 1.4); E.polvo(24, (4.7, .1, 0), 1.2, 4, 10, .5)
-    # ---------- toma 2: gancho al aire ----------
-    E.estela(lambda f: pt('R', 2, f), 25, 31, .62, 7, ROJO, .95, 7., .42, nombre='estela_rival'); E.estela(lambda f: pt('R', 2, f, -.6), 26, 31, .9, 9, BL, .5, 11., .1); q = pt('R', 2, 29); E.sello('soplo', q, {29: (2.2, 1.4, 20, .8, 0), 31: (4.4, 2.6, 24, .6, 1), 34: (6.4, 3.4, 28, .3, 2), 37: (7.6, 3.8, 30, 0, 3)}, BL, .4); E.polvo(28, (3.4, 0, 0), 1.1, 3, 14, .45)
-    E.sello('estrella', lambda f: Vector(m('A', 1, f)[1]) + Vector((.55, -.6, .1)), {30: (.2, None, 0, 0), 32: (2.0, None, 15, 1), 34: (1.0, None, 40, .7), 36: (.2, None, 60, 0)}, BL, 1.)
-    E.estela(lambda f: pt('A', 2, f), 33, 41, .60, 7, ORO, 1., 6., .5, nombre='estela_prota'); E.estela(lambda f: pt('A', 2, f, .2), 34, 40, .8, 8, BL, .45, 12., .05)
-    c = (2.75, -.35, 3.0); E.golpe(38, c, 4.6, eje=(.45, 0, .9), ch=18, polvo=1.1); E.contorno('A', (38, 39), 2.2, (255, 214, 90), piezas=(2,)); E.resalta([A.O[2]], {38: (1., 255, 190, 40), 39: (.75, 255, 170, 30), 40: (.3, 255, 170, 30), 42: (0, 0, 0, 0)}); E.sello('viento', (3.4, .6, 5.2), {39: (5.5, 1.6, 0, .8), 42: (7.5, 1.9, 0, .5), 46: (8.5, 2.1, 0, 0)}, BL, 0., (.35, 0, 1))
-    # ---------- combo ----------
-    E.estela(lambda f: pt('A', 3, f), 50, 56, .62, 7, ORO, 1., 6., .5, nombre='estela_prota'); E.estela(lambda f: pt('A', 3, f, .1), 51, 56, .85, 9, BL, .45, 12., .05); E.golpe(53, (3.85, -.75, 4.15), 3.9, eje=(.5, -.8, 0), ch=14); E.resalta([A.O[3]], {53: (.9, 255, 190, 40), 54: (.5, 255, 170, 30), 55: (0, 0, 0, 0)}); E.polvo(53, (2.6, 0, 0), .9, 3, 12, .4)
-    for i, y in ((2, -.1), (3, .1)): E.estela(lambda f, i=i: pt('A', i, f), 59, 64, .55, 6, ORO, .95, 6., .45, nombre='estela_prota')
-    E.golpe(62, (4.5, -.55, 2.95), 4.6, eje=(0, 0, 1), ch=18, polvo=1.6); E.onda(62, (4.7, 0, .12), 'Z', 3.6, 11, (232, 226, 214), .6); E.polvo(59, (2.6, 0, 0), .8, 3, 10, .4)
-    E.estela(lambda f: pt('A', 4, f, -.8), 68, 75, .62, 8, ORO, 1., 7., .45, nombre='estela_prota'); E.estela(lambda f: pt('A', 2, f), 67, 74, .4, 8, BL, .5, 9., .1); E.aro({68: (2.9, 0, .1, .9, .5, .5), 72: (2.9, 0, .15, 2.2, .7, .6), 79: (2.9, 0, .2, 3.4, .3, 0.)}, 'Z', (232, 226, 214), sube=.6); E.polvo(69, (2.9, 0, 0), 1.3, 5, 16, .5)
+    for f, i in ((0, 4), (4, 5), (8, 4), (12, 5), (15, 5), (18, 4)): p = pt('R', i, f); f < 12 and E.polvo(f, (p[0], p[1], 0), 1.1, 4, 9, .7, dire=(1.6, 0, .2)); f > 12 and E.polvo(f, (p[0], p[1], 0), 1.3, 5, 14, .6, dire=(1.2, 0, .3))
+    for dy, z, w in ((.9, 3.4, .10), (-.7, 2.6, .12), (.3, 4.0, .07), (-1.1, 3.7, .05), (1.4, 1.6, .06), (-1.3, 1.2, .07)): E.estela(lambda f, dy=dy, z=z: Vector(m('R', 0, f)[1]) + Vector((1.1, dy, z - 3)), 0, 12, w, 6, BL, .55, 2., .3)
+    G0 = np.random.default_rng(11)
+    for k in range(16): a = G0.uniform(0, 1, 5); f0 = int(a[0] * 9); E.sello('viento', lambda f, a=a, f0=f0: (m('R', 0, f)[1][0] - 9 + (f - f0) * 3.6, 3.5 + 7 * a[1], .3 + 6.5 * a[2]), {f0: (4 + 5 * a[3], .08 + .14 * a[4], 0, 0), f0 + 1: (5 + 5 * a[3], .08 + .14 * a[4], 0, .5), min(f0 + 5, 12): (5 + 5 * a[3], .06, 0, .3)}, BL, 0., nombre='fondo_viento')
+    raya('R', 2, 13, 21, .22, ROJO, vida=7.); raya('R', 3, 13, 20, .16, ROJO, vida=6.); E.polvo(18, (9.2, .3, 0), 2.0, 6, 14, .7, dire=(1., 0, .3)); E.onda(18, (9.2, .3, .15), 'Z', 1.8, 8, (232, 226, 214), .6)
+    E.sello('estrella', lambda f: pt('R', 2, f), {20: (.3, None, 0, 0), 22: (2.8, None, 20, 1), 24: (1.8, None, 45, .8)}, ROJO, 1.4)
+    # ---------- toma 2: gancho al aire y salida de cohete ----------
+    raya('R', 2, 25, 33, .62, ROJO, vida=7.); E.estela(lambda f: pt('R', 2, f, -.4), 26, 32, .95, 9, BL, .5, 11., .1); raya('R', 3, 27, 35, .2, ROJO, vida=6.); q = pt('R', 2, 29); E.sello('soplo', q, {29: (2.2, 1.4, 20, .7, 0), 31: (4., 2.4, 24, .5, 1), 34: (5.6, 3., 28, .2, 2), 36: (6.4, 3.4, 30, 0, 3)}, BL, .4)
+    p = pt('A', 4, 27); E.polvo(26, (p[0], p[1], 0), 1.2, 4, 13, .6, dire=(-.8, 0, .1)); E.polvo(29, (2.9, .3, 0), 1.2, 4, 14, .5, dire=(-1., -.4, .1))
+    E.sello('estrella', lambda f: Vector(m('A', 1, f)[1]) + Vector((.45, -.62, .1)), {31: (.2, None, 0, 0), 33: (2.0, None, 15, 1), 35: (1.0, None, 40, .7), 37: (.2, None, 60, 0)}, BL, 1.)
+    raya('A', 2, 34, 43, .62, vida=7.); E.estela(lambda f: pt('A', 2, f, .2), 35, 41, .85, 9, BL, .45, 12., .05); c = pt('A', 2, 38); E.golpe(38, c, 4.0, eje=(.45, -.35, .9), ch=20, polvo=1.5); E.contorno('A', (38, 39), 2.2, (255, 214, 90), piezas=(2,)); E.sello('viento', (5.4, .8, 6.), {39: (6., 1.4, 0, .8), 42: (8., 1.8, 0, .45), 46: (9., 2., 0, 0)}, BL, 0., (.25, 0, 1))
+    E.estela(lambda f: m('A', 0, f)[1] + np.array([0, .3, -1.]), 37, 45, .7, 9, BL, .45, 12., .08)
+    # ---------- toma 3: ráfaga ----------
+    HIT = [(38, 2, 0), (49, 3, 2.3), (52, 2, 2.5), (54, 3, 2.3), (56, 2, 2.7), (59, 3, 3.0), (61, 2, 3.6), (61, 3, 0), (73, 4, 0)]
+    for n, (f, i, t) in enumerate(HIT[1:-1]):
+        raya('A', i, f - 2, f + 2, .55, vida=5.); E.estela(lambda x, i=i: pt('A', i, x, .3), f - 2, f + 1, .7, 7, BL, .4, 12., .05)
+        if t: c = Vector(pt('A', i, f)) - Vector((.35, .25, 0)); E.toque(f, tuple(c), t, n)
+    for i in (2, 3): raya('A', i, 62, 71, .16, vida=8.); raya('R', i, 74, 83, .2, ROJO, vida=8.)
+    raya('A', 4, 62, 72, .2, vida=9.); raya('A', 4, 71, 76, .75, vida=7.); E.estela(lambda f: pt('A', 4, f, .1), 71, 75, .9, 8, BL, .5, 12., .05)
+    E.sello('estrella', lambda f: pt('A', 4, f), {66: (.3, None, 0, 0), 69: (3.4, None, 12, 1), 71: (1.6, None, 40, .9), 72: (.4, None, 60, 0)}, ORO, 1.4)
+    for k in range(5): E.estela(lambda f, k=k: Vector(pt('A', 4, f)) + Vector((math.cos(k * 1.26 + f * .4), .1, math.sin(k * 1.26 + f * .4))) * max(.1, 3.2 - .42 * (f - 63)), 63, 70, .05, 5, ORO, 1., 2., .5, nombre='espiral')
     # cuadros de impacto: silueta negra sobre blanco → silueta blanca sobre negro
     def impacto(f, fondo, pj, dur=1, extra=()): E.fondo(f, f + dur - 1, fondo); [E.resalta([o], {f: (1., *pj), f + dur: (0, 0, 0, 0)}) for o in extra]
     NEG, BLA, OR2 = (6, 5, 9), (250, 248, 242), (255, 186, 36)
@@ -69,16 +84,21 @@ def monta(g):
     IMP = {73: NEG, 74: BLA, 168: BLA, 169: NEG, 194: NEG, 195: OR2}; sinpiso = {0: 0., **{f: 1. for f in IMP}, **{f + 1: 0. for f in IMP if f + 1 not in IMP}}; clave(pi_, 'hide_render', sinpiso)
     base = {0: (0., 255, 0, 0)}
     for f, c_ in IMP.items(): base[f] = (1., *c_); base.setdefault(f + 1, (0., *c_))
-    sil = dict(base); sil.update({178: (0., 4, 3, 8), 179: (.55, 4, 3, 8), 180: (.9, 4, 3, 8), 188: (.9, 4, 3, 8), 189: (.5, 4, 3, 8), 190: (0., 4, 3, 8)}); arm = {38: (1., 255, 190, 40), 39: (.75, 255, 170, 30), 40: (.3, 255, 170, 30), 42: (0., 0, 0, 0)}
+    sil = dict(base); sil.update({178: (0., 4, 3, 8), 179: (.55, 4, 3, 8), 180: (.9, 4, 3, 8), 188: (.9, 4, 3, 8), 189: (.5, 4, 3, 8), 190: (0., 4, 3, 8)}); 
     for o in TODOS:
-        d = dict(sil); d.update(arm) if o is A.O[2] else None; d.update({53: (.9, 255, 190, 40), 54: (.5, 255, 170, 30), 55: (0., 0, 0, 0)}) if o is A.O[3] else None; E.resalta([o], d)
-    c = (4.75, -.5, 3.35); E.golpe(73, c, 6.2, eje=(1, 0, .15), ch=26, fin=8, polvo=1.3); E.sello('chispazo', c, {73: (6., None, 10, 1, 1), 74: (8., None, 16, 1, 2), 76: (9.5, None, 20, 0, 3)}, ORO, 2.); E.sello('viento', (7.6, .3, 3.5), {75: (7, 2.4, 0, .85), 79: (10, 2.8, 0, .5), 83: (12, 3., 0, 0)}, BL, 0., (1, 0, .1))
+        d = dict(sil)
+        for f, i, _ in HIT[:-1]: o is A.O[i] and d.update({f - 1: (0., 255, 190, 40), f: (.9, 255, 190, 40), f + 1: (.35, 255, 170, 30), f + 2: (0., 255, 170, 30)})
+        E.resalta([o], d)
+    c = tuple(Vector(m('R', 0, 73)[1]) + Vector((-.3, -.7, .5))); E.golpe(73, c, 4.2, eje=(.35, -.35, -1), ch=26, fin=8); E.sello('chispazo', c, {73: (6., None, 10, 1, 1), 74: (8., None, 16, 1, 2), 76: (9.5, None, 20, 0, 3)}, ORO, 2.); E.sello('viento', (6.4, .6, 4.6), {75: (6, 1.8, 0, .7), 77: (8, 2.2, 0, .5)}, BL, 0., (.5, 0, -1))
     # ---------- vuelo, rebote y frenada ----------
-    E.estela(lambda f: m('R', 0, f)[1], 77, 95, .8, 8, BL, .55, 12., .1); E.onda(78, (6.9, 0, 3.7), (1, 0, .3), 2.6, 10); E.onda(80, (8.6, 0, 4.4), (1, 0, 0), 2., 9, op=.6); E.golpe(87, (12.8, -.3, .5), 3.2, BL, (0, 0, 1), 10, polvo=1.9, rgb=(120, 116, 112)); E.onda(87, (12.7, 0, .1), 'Z', 3.4, 12, (232, 226, 214), .6); E.suelo('grieta', {87: (1.5, 1.), 89: (6., 1.), 103: (6.4, .9)}, (12.7, 0), .02, BL, .6)
-    for f in range(91, 103, 2): x = pt('R', 5, f); E.polvo(f, (x[0] - .3, x[1], 0), .95 - (f - 91) * .03, 3, 14, .5, dire=(-.8, 0, .2)); h = pt('R', 2, f); f >= 95 and E.polvo(f, (h[0], h[1], 0), .6, 2, 12, .45, dire=(-.6, 0, .1))
+    E.estela(lambda f: m('R', 0, f)[1], 78, 94, .75, 8, BL, .5, 12., .1); c = tuple(m('R', 0, 84)[1]); E.onda(81, m('R', 0, 81)[1], (1, -.3, -.7), 1.8, 8); E.golpe(84, (c[0], c[1] - .6, .5), 3.4, BL, (.2, -.3, 1), 22, polvo=2.2, rgb=(150, 146, 140)); E.onda(84, (c[0], c[1], .1), 'Z', 3.6, 12, (232, 226, 214), .7); E.suelo('grieta', {84: (2., 1.), 86: (7., 1.), 103: (7.4, .9)}, (c[0], c[1]), .02, BL, .6)
+    E.golpe(94, (m('R', 0, 94)[1][0], -.8, .3), 1.9, BL, (0, -.3, 1), 10, polvo=1.4, rgb=(150, 146, 140))
+    for f in range(94, 103, 2): x = pt('R', 5, f); E.polvo(f, (x[0] - .3, x[1], 0), 1.15 - (f - 94) * .04, 3, 14, .6, dire=(-1., 0, .2)); h = pt('R', 3, f); E.polvo(f, (h[0], h[1], 0), .8, 2, 12, .55, dire=(-.8, 0, .15)); E.cubitos(5, f, f + 8, (h[0], h[1], .1), (-7, -1, 5), (255, 200, 90), .045, 24., f, (1, .2), 1.1)
+    # ---------- toma 4: cae blandito ----------
+    E.polvo(107, (2.7, 0, 0), 1.5, 7, 18, .6); E.onda(107, (2.7, 0, .1), 'Z', 2.0, 9, (232, 226, 214), .6)
     # ---------- toma 4: se suelta y tapa el sol ----------
     ec = [];
-    for f0, f1, foco, lejos, tam, K in ((113, 135, (2.7, -.3, 4.9), 190., 150., {113: (.05, .0), 117: (.55, 1.), 121: (1.08, 1.), 124: (.97, 1.), 135: (1.06, 1.)}), (144, 152, (-3.5, 9, 5.2), 150., 105., {144: (1., 1.), 152: (1.03, 1.)}), (169, 191, (17.4, 0, 9.3), 190., 190., {169: (.97, 1.), 191: (1.06, 1.)}), (192, 197, (18.9, 0, 9.5), 170., 150., {192: (1., 1.), 194: (1.05, 1.), 195: (1.5, .9), 197: (2.4, 0.)})):
+    for f0, f1, foco, lejos, tam, K in ((113, 135, tuple(Vector(m('A', 1, 132)[1]).lerp(Vector(m('A', 2, 132)[1]), .55)), 190., 140., {113: (.05, .0), 117: (.55, 1.), 121: (1.08, 1.), 124: (.97, 1.), 135: (1.06, 1.)}), (144, 151, tuple(Vector(m('A', 1, 149)[1]) + Vector((1.6, 0, .4))), 150., 105., {144: (1., 1.), 151: (1.03, 1.)}), (169, 191, (17.0, 0, 9.6), 190., 190., {169: (.97, 1.), 191: (1.06, 1.)}), (192, 197, (18.6, 0, 4.4), 170., 150., {192: (1., 1.), 194: (1.05, 1.), 195: (1.5, .9), 197: (2.4, 0.)})):
         cf = f1 if f0 != 169 else 183; c, _, _ = CAM[cf]; P = c + (Vector(foco) - c).normalized() * lejos; ec.append(E.sello('eclipse', P, {f: (v[0] * tam, None, (f - f0) * .35, v[1], 0, .1) for f, v in K.items()}, ORO, 0.)); E.sello('punto', P, {f: (v[0] * tam * 1.9, None, 0, v[1] * .40, 0, -.35) for f, v in K.items()}, ORO, -3.)
     aura(g, A, 2, 'D', {113: .0, 115: .5, 120: .8, 135: 1., 151: 1., 168: 1., 193: 1., 195: 0.}); aura(g, A, 3, 'I', {178: 0., 181: .9, 193: 1., 195: 0.}); ce = lambda f: tuple(m('A', 2, f)[1])
     E.onda(113, pt('A', 2, 113, 1.), (.4, -.3, 1), 1.6, 8, (255, 200, 80)); E.golpe(113, pt('A', 2, 113, 1.), 2.2, ch=8, eje=(0, 0, 1))
@@ -92,18 +112,18 @@ def monta(g):
     # ---------- toma 5: la cara ----------
     for k in range(16): a = G.uniform(0, 1, 6); E.sello('punto', lambda f, a=a: (15.4 + 2.6 * a[0], -1.2 + 2. * a[1], 1.6 + 2.6 * a[2] + (f - 136) * .06 * (1 + a[3])), {136: (.05 + .10 * a[4], None, 0, .9), 143: (.04 + .08 * a[4], None, 0, .5)}, ORO, 0.)
     # ---------- toma 6: el puñetazo a su propio antebrazo ----------
-    E.sello('estrella', (6.2, -.7, 3.25), {146: (.4, None, 0, 0), 148: (4.4, None, 20, 1), 150: (1.2, None, 45, 0)}, ORO, 1.); c = (3.9, -.55, 3.2); E.golpe(151, c, 5.4, eje=(1, 0, 0), ch=22, polvo=1.8); E.estela(lambda f: pt('A', 3, f), 149, 153, .6, 6, BL, .8, 8., .4); E.onda(151, (4.1, 0, 3.2), (1, 0, 0), 3.6, 9, (255, 214, 120))
-    for f in range(153, 163): x = pt('A', 2, f, .9); E.onda(f, x, (1, 0, 0), 1.15 + .08 * (f % 3), 7, (255, 206, 96) if f % 2 else (255, 246, 225), .75)
+    E.sello('estrella', pt('A', 2, 149, 1.), {146: (.4, None, 0, 0), 148: (4.4, None, 20, 1), 150: (1.2, None, 45, 0)}, ORO, 1.); c = tuple(Vector(pt('A', 3, 151)) + Vector((0, -.5, 0))); E.golpe(151, c, 4.6, eje=(1, -.4, 0), ch=22, polvo=1.8); E.estela(lambda f: pt('A', 3, f), 149, 153, .6, 6, BL, .8, 8., .4); E.onda(151, c, (1, -.45, .1), 2.8, 9, (255, 214, 120))
+    for f in range(153, 163): x = pt('A', 2, f, .9); E.onda(f, x, (1, -.4, .12), 1.0 + .08 * (f % 3), 6, (255, 206, 96) if f % 2 else (255, 246, 225), .75)
     for k in range(3): E.estela(lambda f, k=k: Vector(pt('A', 2, f, .3)) + Vector((0, math.cos(f * 1.25 + k * 2.09), math.sin(f * 1.25 + k * 2.09))) * .95, 152, 166, .10, 8, ORO if k else BL, 1., 2., .6, nombre='espiral')
     E.estela(lambda f: pt('A', 2, f, .8), 152, 163, .75, 7, ORO, .95, 9., .25, nombre='estela_prota'); E.sello('viento', lambda f: Vector(ce(f)) + Vector((-3.2, .4, 0)), {154: (6, 2.2, 180, .4), 157: (8, 3., 180, .85), 162: (9, 3.2, 180, .85), 164: (7, 2.6, 180, 0)}, ORO, 0.)
     for k in range(18): a = G.uniform(0, 1, 5); f0 = 153 + int(a[0] * 7); z = .5 + 6.5 * a[1]; y = 2 + 7 * a[2]; E.sello('viento', lambda f, y=y, z=z, a=a: (m('A', 2, f)[1][0] + 9 - (f - f0) * 3.4 * (1 + .4 * a[3]), y, z), {f0: (5 + 4 * a[4], .10 + .2 * a[3], 0, .0), f0 + 1: (6 + 4 * a[4], .10 + .2 * a[3], 0, .55), f0 + 5: (6 + 4 * a[4], .10, 0, .3), f0 + 6: (6, .1, 0, 0)}, BL, 0., nombre='fondo_viento')
-    c = (15.75, -.65, 3.35); E.golpe(163, c, 4.6, eje=(-1, 0, .1), ch=16, polvo=1.4)
+    c = tuple(Vector(pt('A', 2, 163)) + Vector((.1, -.5, .1))); E.golpe(163, c, 3.8, eje=(-1, -.5, .2), ch=16, polvo=1.4)
     for f in range(164, 168): E.cubitos(9, f, f + 8, c, (-9, -2, 5), (255, 200, 70), .055, 24., f, (1, .2), 1.3); E.sello('chispazo', c, {f: (2.6 + .5 * (f % 2), None, f * 70, 1, (f % 2) + 1), f + 1: (2.8, None, f * 70 + 9, .7, 2)}, ORO, 1.8); E.polvo(f, (18.3, 0, 0), .8, 2, 12, .3, -.75, (.9, 0, 0))
     # ---------- 168–169: se rompe la guardia ----------
-    c = (16.7, -.4, 3.4); E.golpe(168, c, 7.4, eje=(.4, 0, 1), ch=30, polvo=2.4); E.sello('pinches', c, {168: (8, None, 0, 1, 0), 169: (10.5, None, 8, 1, 1), 170: (12, None, 14, .8, 2), 173: (14, None, 20, 0, 3)}, ORO, 2.2); E.sello('garabato', (16.7, 6, 3.4), {168: (20, 11, 0, .9)}, BL, 0.); E.onda(169, (17.4, 0, .15), 'Z', 5.2, 12, (255, 206, 120), .7)
+    c = tuple(Vector(pt('A', 2, 168)) + Vector((.6, -.5, .2))); E.golpe(168, c, 6.4, eje=(.4, 0, 1), ch=30, polvo=2.4); E.sello('pinches', c, {168: (8, None, 0, 1, 0), 169: (10.5, None, 8, 1, 1), 170: (12, None, 14, .8, 2), 173: (14, None, 20, 0, 3)}, ORO, 2.2); E.sello('garabato', (c[0], 6, 3.4), {168: (20, 11, 0, .9)}, BL, 0.); E.onda(169, (17.4, 0, .15), 'Z', 5.2, 12, (255, 206, 120), .7)
     E.estela(lambda f: m('R', 0, f)[1], 168, 179, .7, 9, ORO, .7, 12., .1)
     # ---------- toma 7: silueta contra el eclipse ----------
-    x = m('A', 0, 178)[1]; E.sello('estrella', x, {175: (.4, None, 0, 0), 177: (9., None, 12, 1), 180: (3., None, 40, 0)}, BL, 1.6); E.onda(177, x, (.3, -.8, .3), 3.6, 8, (255, 220, 140)); E.estela(lambda f: (3.3 + (16.6 - 3.3) * (f - 170) / 7, 0, 2.7 + 7.1 * ((f - 170) / 7) ** 1.6), 170, 177, .5, 7, ORO, .95, 8., .4, nombre='estela_prota')
+    x = m('A', 0, 178)[1]; E.sello('estrella', x, {175: (.4, None, 0, 0), 177: (9., None, 12, 1), 180: (3., None, 40, 0)}, BL, 1.6); E.onda(177, x, (.3, -.8, .3), 3.6, 8, (255, 220, 140)); E.estela(lambda f: m('A', 0, f)[1], 170, 178, .5, 7, ORO, .95, 8., .4, nombre='estela_prota')
     E.contorno('A', range(180, 189), 2.0, (255, 196, 70)); E.contorno('R', range(180, 189), 1.6, (255, 150, 40))
     ma = lambda f: (Vector(pt('A', 2, f)) + Vector(pt('A', 3, f))) / 2
     for k in range(7): a0 = k * .9; E.estela(lambda f, a0=a0: ma(f) + Vector((math.cos(a0 + f * .34), .2, math.sin(a0 + f * .34))) * max(.15, 4.4 - .50 * (f - 179 - k % 3)), 179 + k % 3, 188, .06 + .03 * (k % 2), 6, ORO, 1., 2., .5, nombre='espiral')
@@ -125,7 +145,7 @@ def monta(g):
     # ---------- toma 9: vuelve y se encastra ----------
     for k in range(8): a = G.uniform(0, 1, 5); x0, y0 = 19.3 + 3 * (a[0] - .5), 2.4 * (a[1] - .5); E.sello('nube', lambda f, a=a, x0=x0, y0=y0: (x0 + math.sin(f * .05 + a[2] * 6) * .4 + (f - 212) * .012, y0, .8 + (f - 212) * .045 * (1 + a[3])), {212: (1.4, 1.8, a[4] * 360, .42, 0, -.45), 250: (2.6, 3.2, a[4] * 360 + 25, .24, 0, -.45), 295: (4., 4.6, a[4] * 360 + 50, .06, 0, -.45)}, BL, 0., nombre='humito')
     for k in range(26): a = G.uniform(0, 1, 6); f0 = 212 + int(a[0] * 40); E.sello('punto', lambda f, a=a, f0=f0: (15 + 8 * a[1] + math.sin(f * .12 + a[2] * 9) * .25, -2.5 + 5 * a[3], .3 + (f - f0) * .05 * (1 + a[4])), {f0: (.02, None, 0, 0), f0 + 6: (.10 + .10 * a[5], None, 0, 1), min(f0 + 45, FIN): (.03, None, 0, 0)}, ORO, 0., nombre='brasa')
-    E.polvo(215, (14.8, -2.6, 0), 1.2, 6, 18, .5); E.golpe(247, (19.3, -.5, .9), 2.6, eje=(-.2, 0, 1), ch=16, polvo=1.3, rgb=(120, 112, 104)); aura(g, A, 2, 'D', {246: 0., 248: .55, 258: .5, 260: .9, 263: 0.}, en_mano=.8, luz=40.); E.estela(lambda f: ce(f), 247, 260, .34, 9, ORO, .95, 5., .45, nombre='estela_prota')
+    E.polvo(215, (15.6, -1.6, 0), 1.2, 6, 18, .5); E.golpe(247, (19.3, -.5, .9), 2.6, eje=(-.2, 0, 1), ch=16, polvo=1.3, rgb=(120, 112, 104)); aura(g, A, 2, 'D', {246: 0., 248: .55, 258: .5, 260: .9, 263: 0.}, en_mano=.8, luz=40.); E.estela(lambda f: ce(f), 248, 260, .34, 9, ORO, .95, 5., .45, nombre='estela_prota')
     E.sello('soplo', lambda f: pt('A', 3, f), {243: (.6, None, 0, .9, 0), 245: (1.5, None, 10, .7, 1), 248: (2.4, None, 20, 0, 2)}, BL, .8); E.sello('estrella', lambda f: pt('A', 3, f), {242: (.3, None, 0, 0), 243: (1.8, None, 0, 1), 246: (.3, None, 40, 0)}, BL, 1.)
     c = pt('A', 2, 260, .9); E.golpe(260, c, 2.8, eje=(-.6, -.2, .5), ch=14); E.polvo(260, (14.2, -2.6, 0), 1., 4, 16, .45); E.onda(268, ce(268), (.2, -1, .2), 1.3, 7, (255, 220, 140)); E.sello('estrella', lambda f: Vector(m('A', 1, f)[1]) + Vector((.18, -.72, .16)), {278: (.1, None, 0, 0), 281: (1.9, None, 20, 1), 284: (.9, None, 45, .8), 288: (.1, None, 70, 0)}, BL, .5)
     for o in ROC: clave(o, '["noche"]', no, LIN)

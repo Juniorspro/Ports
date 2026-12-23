@@ -21,7 +21,7 @@ def mat_aro(nombre, rgb, haces=0.):                                 # banda cil�
     m = bpy.data.materials.get(nombre)
     if m: return m
     m = bpy.data.materials.new(nombre); n = N(m); s = n('SeparateXYZ', n('UVMap').outputs[0]); u, v = s.outputs[0], s.outputs[1]
-    if haces: r = n('TexNoise', n('CombineXYZ', n.m('MULTIPLY', u, haces), n.m('MULTIPLY', v, .35), 0.).outputs[0], None, 1., 3., .6).outputs[0]; k = n('Clamp', n.m('MULTIPLY', n.m('SUBTRACT', r, .40), 5.)).outputs[0]; o = n.rampa(k, [(0, (60, 110, 235)), (.45, (110, 205, 255)), (.8, (235, 250, 255)), (1, (255, 255, 255))]); a = n.m('MULTIPLY', n.m('ADD', .25, n.m('MULTIPLY', k, .75)), n.m('POWER', n('Clamp', n.m('SUBTRACT', 1.05, v)).outputs[0], .5))
+    if haces: r = n('TexNoise', n('CombineXYZ', n.m('MULTIPLY', u, haces), n.m('MULTIPLY', v, .35), 0.).outputs[0], None, 1., 3., .6).outputs[0]; k = n('Clamp', n.m('MULTIPLY', n.m('SUBTRACT', r, .40), 5.)).outputs[0]; o = n.rampa(k, [(0, (225, 96, 12)), (.45, (255, 176, 40)), (.8, (255, 240, 190)), (1, (255, 255, 255))] if rgb[0] > rgb[2] + 40 else [(0, (60, 110, 235)), (.45, (110, 205, 255)), (.8, (235, 250, 255)), (1, (255, 255, 255))]); a = n.m('MULTIPLY', n.m('ADD', .25, n.m('MULTIPLY', k, .75)), n.m('POWER', n('Clamp', n.m('SUBTRACT', 1.05, v)).outputs[0], .5))
     else: r = n('TexNoise', n('CombineXYZ', n.m('MULTIPLY', u, 9.), n.m('MULTIPLY', v, 2.), 0.).outputs[0], None, 1., 2., .6).outputs[0]; a = n.m('ADD', .55, n.m('MULTIPLY', r, .6)); a = n.m('MULTIPLY', a, n.m('MAXIMUM', n.m('SUBTRACT', 1., n.prop('sube')), n.m('POWER', n('Clamp', n.m('SUBTRACT', 1., v)).outputs[0], 2.))); o = (*lin(rgb), 1)
     e = n('Emission', o, 1.); n.sale(n('MixShader', n('Clamp', n.m('MULTIPLY', a, n.prop('op'))).outputs[0], n('BsdfTransparent').outputs[0], e.outputs[0]).outputs[0]); m.cycles.emission_sampling = 'NONE'; return m
 class VFX:
@@ -64,6 +64,23 @@ class VFX:
     def estela(s, fn, f0, f1, ancho=.45, vida=6., pal=4., op=1., lineas=6., nucleo=.3, hasta=None, nombre='estela', vel=0.):   # fn(cuadro) → punto del mundo; vel: studs por cuadro a los que llega al ancho entero
         fs = np.arange(f0, f1 + 1); P = suaviza([fn(int(f)) for f in fs]); u = np.linspace(f0, f1, len(P)); C = np.stack([np.array(s.CAM[int(round(x))][0]) for x in u]); an = ancho * np.clip((u - f0) / 1.5 + .15, 0, 1); an = an * np.clip(np.convolve(np.linalg.norm(np.gradient(P, axis=0), axis=1) * 6, np.ones(5) / 5, 'same') / vel - .12, 0, 1) if vel else an; A, F, U = s.cinta(P, an, u, C); nm = s.nombre(nombre)
         o = sin_sombra(props(obj(nm, malla(nm, A, F, U, mat_estela(f'Estela_{lineas:g}_{nucleo:g}', lineas, 0., nucleo)), 'Efectos'), pal=pal, op=op, vida=vida, t=0.)); fin = min(hasta or int(f1 + vida), s.fin); clave(o, '["t"]', {f0: f0 + .001, fin: float(fin)}, 'LINEAR'); return s.ver(o, f0, fin)
+    def barrido(s, W, l, O, FR, cortes=(), piezas=range(6), umbral=1.45, cuerpo=2.1, largo=.92, tope=3.6, sin=()):   # smear de anime: entre un cuadro y el anterior (visto desde la cámara) la pieza deja una gota sólida de su propio color, con jirones. Sólo donde va rápido de verdad
+        from scipy.spatial import ConvexHull; esq = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float); G = np.random.default_rng(3); o_ = []; hechos = {}
+        def antes(i, f, g):                                         # pieza del cuadro g vista en el encuadre del cuadro f
+            R, C = W[l, i, g]; c0, r0, _ = s.CAM[g]; c1, r1, _ = s.CAM[f]; X = np.array(r1) @ np.array(r0).T; return X @ R, np.array(c1) + X @ (C - np.array(c0))
+        for i in piezas:
+            med = np.array(MED[i]) * .985
+            for f in FR:
+                if f < 2 or f in cortes or f in sin or f - 1 in cortes and False: continue
+                (Ra, Ca), (Rb, Cb) = antes(i, f, f - 1), W[l, i, f]; ps = np.array([0, 0, -1.]) if i > 1 else np.zeros(3); ta, tb = Ca + Ra @ ps, Cb + Rb @ ps; d = np.linalg.norm(tb - ta)
+                if d < (umbral if i > 1 else cuerpo): continue
+                Cz = antes(i, f, f - 2)[1] if f - 1 not in cortes else 2 * Ca - Cb; k = min(1., tope / d) * largo; qa, qb = Matrix(Ra).to_quaternion(), Matrix(Rb).to_quaternion(); V, F = [], []
+                def caja(t, e, dx=(0, 0), an=(1, 1)): R = np.array(qa.slerp(qb, max(t, 0.)).to_matrix()); u = t; C = Ca + (Cb - Ca) * u + (Cb - 2 * Ca + Cz) * (u * u - u) * .5; m_ = med * np.array([e * an[0], e * an[1], .35 + .65 * e]); return C + (esq * m_ + np.array([dx[0] * med[0], dx[1] * med[1], 0])) @ R.T
+                def casco(A, B): P = np.vstack([A, B]); h = ConvexHull(P); n = len(V); V.extend(P); cen = P.mean(0); F.extend([tuple(int(n + x) for x in (t if np.dot(np.cross(P[t[1]] - P[t[0]], P[t[2]] - P[t[0]]), P[t[0]] - cen) > 0 else t[::-1])) for t in h.simplices])
+                T = np.linspace(1 - k, 1., 6); E = [max(.06, ((t - T[0]) / k) ** .6 * .97) for t in T]; B = [caja(t, e) for t, e in zip(T, E)]; [casco(a, b) for a, b in zip(B, B[1:])]
+                for j in range(4): dx = G.uniform(-.8, .8, 2); t0 = 1 - k * G.uniform(1.05, 1.45); casco(caja(t0, .05, dx, (.4, .4)), caja(1 - k * .35, .30, dx, (.45, .45)))      # jirones
+                o = obj(s.nombre(f'barrido_{l}{i}_{f}'), malla(f'barrido_{l}{i}_{f}', V, F, None, O[i].data.materials[0]), 'Barridos'); props(o, res=0., rr=1., rg=0., rb=0., noche=0.); sin_sombra(o); s.ver(o, f, f); o_.append(o); hechos.setdefault(f, []).append(i)
+        return o_, hechos
     def trazo(s, K, rgb=(255, 255, 255), d=.5, op=None, cierra=False, nombre='trazo'):  # {cuadro: [(x,y,ancho)…]} polilíneas en píxeles; cada una dura hasta la clave siguiente (None corta)
         fs = sorted(K)
         for a, b in zip(fs, fs[1:] + [fs[-1] + 1]):

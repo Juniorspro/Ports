@@ -2,8 +2,8 @@
 import sys; from rig import *
 TEX, SAL = sys.argv[1:3]; SIMPLE = '--simple' in sys.argv; FIN = 295; esc = limpia(); esc.frame_start, esc.frame_end = 0, FIN; esc.render.resolution_x, esc.render.resolution_y = 1920, 1080; FR = range(FIN + 1)
 AQUI = os.path.dirname(os.path.abspath(__file__)); T = lee(open(AQUI + '/eclipse_poses.txt', encoding='utf8').read())
-A = Muneco('A', 'Prota', T, TEX, (.66, .62, .57), (.045, .045, .060), FIN); R = Muneco('R', 'Rival', T, TEX, (.115, .125, .165), (.33, .035, .045), FIN)
-GOLPES = {38: 1., 53: .7, 62: .9, 73: 1.1, 87: .6, 151: .8, 163: .9, 168: 1.2, 194: 1.8, 260: .35}      # cuadro: fuerza del sacudón
+CORTES = (13, 25, 47, 78, 104, 136, 144, 169, 192, 212); A = Muneco('A', 'Prota', T, TEX, (.66, .62, .57), (.045, .045, .060), FIN, CORTES, 1.); R = Muneco('R', 'Rival', T, TEX, (.115, .125, .165), (.33, .035, .045), FIN, CORTES, 1.)
+GOLPES = {38: 1.1, 49: .5, 52: .5, 54: .5, 56: .6, 59: .7, 61: .8, 73: 1.3, 84: 1.1, 94: .6, 107: .35, 151: 1., 163: .9, 168: 1.3, 194: 1.9, 215: .25, 260: .5}      # cuadro: fuerza del sacudón
 def sacudon(fin):
     S = {}
     for f in range(fin + 1):
@@ -13,7 +13,8 @@ def sacudon(fin):
         if 113 <= f <= 135: z = (f - 113) / 22; x += .012 * z * math.sin(f * 2.4); y += .012 * z * math.cos(f * 2.9)
         S[f] = (x, y, g)
     return S
-cam, CAM = camara(T, FIN, sacudon); BUF = bufanda(A, FIN, viento=lambda f: (-1.5, .5, 0) if f < 104 else (-1.2, 1.0, .2) if f < 144 else (-1.8, .3, 0) if f < 212 else (1.3, .9, 0), cortes=(104, 144, 177, 212)); pi_ = piso(); su = sol((-.45, -.55, .70), 2.3); cie = cielo()
-MUN = mundo([A, R], FIN) if not SIMPLE else {}
+cam, CAM = camara(T, FIN, sacudon); BUF = bufanda(A, FIN, viento=lambda f: (-1.5, .5, 0) if f < 104 else (-1.2, 1.0, .2) if f < 144 else (-1.8, .3, 0) if f < 212 else (1.3, .9, 0), cortes=(13, 25, 47, 104, 144, 169, 192, 212)); pi_ = piso(); su = sol((-.45, -.55, .70), 2.3); cie = cielo()
+MUN = {**A.W, **R.W}
+for v in os.environ.get('VER', '').split(): l, i, f = v[0], int(v[1]), int(v[2:]); r_, c_ = MUN[l, i, f]; print(v, 'centro', np.round(c_, 2), 'punta', np.round(c_ - r_[:, 2], 2))
 if not SIMPLE: import eclipse_fx; eclipse_fx.monta(globals())
 bpy.ops.wm.save_as_mainfile(filepath=SAL, compress=True); print('listo', len(bpy.data.objects))

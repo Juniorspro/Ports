@@ -1,12 +1,13 @@
-"""Poses R6 escritas en texto → claves editables de Blender. Los brazos se tratan como antebrazos: se dice dónde está la mano y hacia dónde cae el codo.
+"""Poses R6 escritas en texto (FK, como en Moon o Roblox) → claves editables de Blender, con soltura: nada llega junto, todo se pasa y vuelve.
 Una línea por pose:  cuadro quién [curva] | canal números | canal números …
-quién: A, R (muñecos) o C (cámara). curva (de esta clave a la próxima): s suave, l recta, c escalón, o sale rápido y frena, O igual pero más seco, i arranca lento, e lento-rápido-lento, b pasada y vuelve
+quién: A, R (muñecos) o C (cámara). curva (de esta clave a la próxima): s suave (pasa sin frenar), l recta, c escalón, o sale rápido y frena, O igual pero más seco, i arranca lento, e lento-rápido-lento, b pasada y vuelve
 canales del muñeco (lo que no se nombra no se clava: así cada parte llega a su tiempo):
-  t x y z giro inclina ladea   torso: centro en el mundo; giro 0 mira a −Y, 90 a +X; inclina + = hacia adelante; ladea + = hacia su derecha
+  t x y z giro inclina ladea   torso (manda: todo cuelga de él); giro 0 mira a −Y, 90 a +X y crece hacia su izquierda; inclina + = hacia adelante; ladea + = hacia su derecha
   h giro inclina ladea         cabeza, relativa al torso
-  d / i  ms mf mu  cs cf cu  rolido    antebrazo derecho / izquierdo: mano y codo (lado, frente, arriba) desde el centro del torso; lado + = afuera del cuerpo por ese lado
-  D / I  s f z [giro]          pierna: pie apoyado (lado, frente, altura desde el piso)
-sufijos: * = en los ejes del torso; @ = coordenadas del mundo; ^ = pierna colgada de la cadera hacia ese punto (patadas y vuelo; altura desde el centro del torso); + = suma a la clave anterior
+  d / i  p a r [s f u]         antebrazo derecho / izquierdo en FK, relativo al torso: p balanceo (0 cuelga, 90 adelante, 180 arriba, −60 atrás), a abre (+ afuera, − cruza el cuerpo), r giro sobre su eje, s f u cuánto se despega del hombro (afuera, adelante, arriba)
+  D / I  s f z [giro]          pierna con el pie clavado en el piso (lado, frente, altura)
+sufijos: ! = contacto: esa pose se cumple exacta y sin demora; ^ = pierna suelta en FK (p a [r s f u], como los brazos); > = apuntado: rumbo (0 = −Y, 90 = +X) y elevación en el mundo en vez de p a; @ = antebrazo suelto en el mundo (mano xyz, codo xyz, giro); + = suma a la clave anterior
+demoras: torso 0, antebrazo derecho 1, izquierdo 2, cabeza 2 cuadros, más lo que arrastra cada resorte
 cámara:  p x y z | q x y z (a dónde mira) | f ángulo | r giro"""
 import re; from base import *
 CUR = dict(s=('BEZIER', 'AUTO'), l=('LINEAR', 'AUTO'), c=('CONSTANT', 'AUTO'), o=('QUART', 'EASE_OUT'), O=('EXPO', 'EASE_OUT'), i=('CUBIC', 'EASE_IN'), e=('CUBIC', 'EASE_IN_OUT'), b=('BACK', 'EASE_OUT'))
@@ -25,59 +26,127 @@ def lee(texto):
         l = l.split('#')[0].strip()
         if not l: continue
         P = [x.split() for x in l.split('|')]; f, q = int(P[0][0]), P[0][1]; cu = P[0][2] if len(P[0]) > 2 else 's'
-        for x in P[1:]: T.setdefault((q, x[0][0]), {})[f] = (x[0][1:], [float(v) for v in x[1:]], cu)
+        for x in P[1:]: T.setdefault((q, x[0][0]), {})[f] = (x[0][1:] + ('!' if '!' in x[0] else ''), [float(v) for v in x[1:]], cu)
     return T
+def curva(K, f):                                                    # K [(cuadro, función(cuadro)→vector, letra)]: «s» pasa por las claves sin frenar (como AUTO_CLAMPED); las demás letras son su curva
+    n = len(K); i = max([j for j in range(n) if K[j][0] <= f], default=0)
+    if i == n - 1 or f <= K[0][0]: return np.asarray(K[i][1](f), float)
+    fa, A, c = K[i]; fb, B, _ = K[i + 1]; pa, pb = np.asarray(A(f), float), np.asarray(B(f), float); t = (f - fa) / (fb - fa)
+    if c != 's': return pa + (pb - pa) * SUAVE[c](t)
+    def tan(p0, f0, p1, f1, p2, f2): m = (p2 - p0) / (f2 - f0) * (fb - fa); d0, d1 = (p1 - p0) / (f1 - f0) * (fb - fa), (p2 - p1) / (f2 - f1) * (fb - fa); m = np.where(d0 * d1 <= 0, 0, m); l = 3 * np.minimum(np.abs(d0), np.abs(d1)); return np.clip(m, -l, l)
+    ma = tan(np.asarray(K[i - 1][1](f), float), K[i - 1][0], pa, fa, pb, fb) if i > 0 and K[i - 1][2] != 'c' else np.zeros_like(pa); mb = tan(pa, fa, pb, fb, np.asarray(K[i + 2][1](f), float), K[i + 2][0]) if i + 2 < n and K[i + 1][2] != 'c' else np.zeros_like(pa)
+    return (2 * t ** 3 - 3 * t * t + 1) * pa + (t ** 3 - 2 * t * t + t) * ma + (3 * t * t - 2 * t ** 3) * pb + (t ** 3 - t * t) * mb
+def vaiven(f, s, amp): return np.array([a * (math.sin(f * .173 + s * 1.7 + k * 2.1) * .6 + math.sin(f * .071 + s * 3.1 + k) * .5 + math.sin(f * .31 + s * .9 + k * 4.) * .18) for k, a in enumerate(amp)])      # nada queda nunca quieto del todo
+class Resorte:                                                      # masa con resorte: llega tarde, se pasa y vuelve. En los contactos («!») se clava exacto
+    def __init__(s, w, z, tope=None): s.w, s.z, s.tope, s.x, s.v = w, z, tope, None, None
+    def reset(s, u, v=0.): s.x, s.v, s.u = np.array(u, float), np.zeros_like(np.asarray(u, float)) + v, np.array(u, float)
+    def paso(s, u, fijo=0., n=8):
+        u = np.asarray(u, float); dt = 1 / 30 / n; u0 = s.u
+        for k in range(n): q = u0 + (u - u0) * (k + 1) / n; s.v = s.v + ((q - s.x) * s.w ** 2 - 2 * s.z * s.w * s.v) * dt; s.x = s.x + s.v * dt
+        if s.tope: d = s.x - u; L = np.linalg.norm(d); s.x = u + d * (s.tope / L) if L > s.tope else s.x
+        if fijo > 0: s.x = s.x + (u - s.x) * fijo; s.v = s.v + ((u - u0) * 30 * .55 - s.v) * fijo
+        s.u = u; return s.x.copy()
+def pesos(k, fin, antes=(1., .72, .35), despues=(1., .45, .12)):    # cuánto manda la pose escrita en cada cuadro: 1 en el contacto, sube 2 cuadros antes y se suelta después
+    w = np.zeros(fin + 1)
+    for f, v in k.items():
+        if '!' in v[0]:
+            for j, p in enumerate(antes): w[max(f - j, 0)] = max(w[max(f - j, 0)], p)
+            for j, p in enumerate(despues): w[min(f + j, fin)] = max(w[min(f + j, fin)], p)
+    return w
+def aliviana(P, tol):                                               # saca las claves que sobran (error menor que tol): las curvas quedan livianas para retocar a mano
+    fs = sorted(P); A = np.array([P[f] for f in fs]); q = {0, len(fs) - 1}; pila = [(0, len(fs) - 1)]
+    while pila:
+        a, b = pila.pop()
+        if b - a < 2: continue
+        t = np.linspace(0, 1, b - a + 1)[:, None]; e = np.abs(A[a:b + 1] - (A[a] * (1 - t) + A[b] * t)).max(1); i = int(e.argmax())
+        if e[i] > tol: q.add(a + i); pila += [(a, a + i), (a + i, b)]
+    return {fs[i]: tuple(A[i]) for i in sorted(q)}
+DEM = dict(t=0, h=2, d=1, i=2, D=0, I=0)
 class Muneco:
-    def __init__(s, letra, nombre, T, tex, limbo, torso, fin):
-        s.l, s.fin = letra, fin; s.O, s.cara = muneco(nombre, tex); K = {k: v for (q, k), v in T.items() if q == letra}
-        for i, o in enumerate(s.O): o.data.materials[0] = mat_plastico(f'{nombre}_{"torso" if i == 0 else "claro"}', torso if i == 0 else limbo); o.rotation_mode = 'YXZ' if i < 2 else 'QUATERNION'
-        def abs_(c):                                                # resuelve los «+»
-            u, S = None, {}
-            for f in sorted(K.get(c, {})): m, v, cu = K[c][f]; v = [a + b for a, b in zip(u, v + [0] * (len(u) - len(v)))] if '+' in m else v; m = S[max(S)][0] if '+' in m else m; u = v; S[f] = (m, v, cu)
-            return S
-        t = abs_('t'); s.kt = t; pon_claves(s.O[0], 'location', {f: v[1][:3] for f, v in t.items()}, {f: v[2] for f, v in t.items()}); pon_claves(s.O[0], 'rotation_euler', {f: tuple(math.radians(x) for x in (v[1][4], v[1][5], v[1][3])) for f, v in t.items()}, {f: v[2] for f, v in t.items()})
-        cs = {(c.data_path, c.array_index): c for c in curvas(s.O[0])}; s.pos = {}; s.rot = {}; s.yaw = {}
-        for f in range(fin + 1): s.pos[f] = Vector([cs['location', i].evaluate(f) for i in range(3)]); e = [cs['rotation_euler', i].evaluate(f) for i in range(3)]; s.rot[f] = Euler(e, 'YXZ').to_matrix(); s.yaw[f] = e[2]
-        h = abs_('h'); pon_claves(s.O[1], 'rotation_euler', {f: tuple(math.radians(x) for x in (v[1][1], v[1][2], v[1][0])) for f, v in h.items()}, {f: v[2] for f, v in h.items()})
-        s.M = {}
+    """Primero manda el torso; los demás cuelgan en FK, cada uno con su demora y su resorte (masa que llega tarde, se pasa y vuelve). El antebrazo gira sobre su eje según la velocidad y se estira en los cuadros más rápidos."""
+    def __init__(s, letra, nombre, T, tex, limbo, torso, fin, cortes=(), soltura=1., demora=DEM):
+        s.l, s.fin = letra, fin; s.O, s.cara = muneco(nombre, tex); K = {k: v for (q, k), v in T.items() if q == letra}; sem = ord(letra) * .37; ini = {0, *cortes}; ORD = sorted(ini)
+        for i, o in enumerate(s.O): o.data.materials[0] = mat_plastico(f'{nombre}_{"torso" if i == 0 else "claro"}', torso if i == 0 else limbo); o.rotation_mode = 'QUATERNION'
+        def lista(c):                                               # resuelve los «+» y corre las claves según la demora (los contactos y los arranques de toma no se corren)
+            u, L, S = None, [], K.get(c, {}); fs = sorted(S)
+            for n, f in enumerate(fs):
+                m, v, cu = S[f]; v = [a + b for a, b in zip(u, v + [0] * (len(u) - len(v)))] if '+' in m else v; m = L[-1][1] if '+' in m else m; u = v; g = f
+                if '!' not in m and f not in ini and cu != 'c': sig = fs[n + 1] if n + 1 < len(fs) else 10 ** 6; tope = min([x for x in ini if x > f], default=10 ** 6); g = max(f, min(f + demora[c], sig - 1 if '!' in S.get(sig, ('',))[0] or sig in ini else sig + demora[c] - 1, tope - 1))
+                L.append((g, m, np.array(v, float), cu))
+            return L
+        def pesos(L, antes=(1., .72, .35), despues=(1., .45, .12)):
+            w = np.zeros(fin + 1)
+            for f, m, _, _ in L:
+                if '!' in m:
+                    for j, p in enumerate(antes): w[max(f - j, 0)] = max(w[max(f - j, 0)], p)
+                    for j, p in enumerate(despues): w[min(f + j, fin)] = max(w[min(f + j, fin)], p)
+            return w
+        def corre(r, u, f, sig, w):                                 # un paso de resorte; al empezar una toma arranca ya con la velocidad que trae
+            if f in ini: r.reset(u, (np.asarray(sig) - np.asarray(u)) * 30 if sig is not None else 0.); return np.array(u, float)
+            return r.paso(u, w)
+        cte = lambda L, a, b: [(f, (lambda x, v=v: v[a:b]), c) for f, m, v, c in L]; tray = lambda fn: [fn(f) for f in range(fin + 1)]; sg = lambda U, f: U[f + 1] if f < fin and f + 1 not in ini else None
+        L = lista('t'); wt = pesos(L); Kp, Ka = cte(L, 0, 3), cte(L, 3, 6); r = Resorte(31., .50); Ut = tray(lambda f: curva(Ka, f) + vaiven(f, sem, (1.6, 1.3, 1.9)) * soltura); s.pos, s.rot, s.yaw, s.W = {}, {}, {}, {}
+        for f in range(fin + 1): a = corre(r, Ut[f], f, sg(Ut, f), wt[f]); s.pos[f] = Vector(curva(Kp, f) + vaiven(f, sem + 9, (.03, .03, .035)) * soltura * (1 - wt[f])); s.yaw[f] = math.radians(a[0]); s.rot[f] = giro3(*a)
+        Kh = cte(lista('h'), 0, 3); q = w = None; s.cab = {}
+        for f in range(fin + 1):                                    # cabeza: última en llegar, con latigazo
+            u = s.rot[f].to_quaternion() @ giro3(*(curva(Kh, f) + vaiven(f, sem + 4, (2.2, 1.6, 2.2)) * soltura)).to_quaternion()
+            if f in ini: q, w = u, Vector((0, 0, 0))
+            for _ in range(8):
+                e = u @ q.inverted(); e = -e if e.w < 0 else e; ax = Vector(e.axis) * e.angle if e.angle > 1e-6 else Vector((0, 0, 0)); w = w + (ax * 21. ** 2 - w * (2 * .42 * 21.)) / 240; q = (Quaternion(w.normalized(), w.length / 240) @ q if w.length > 1e-6 else q).normalized()
+            e = u @ q.inverted(); e = -e if e.w < 0 else e; q = Quaternion(e.axis, -max(0., e.angle - .8)).inverted() @ q if e.angle > .8 else q; s.cab[f] = q.copy()
+        s.M = {i: {} for i in range(6)}; s.est = {i: {} for i in range(6)}
+        for f in range(fin + 1): s.M[0][f] = (s.rot[f], s.pos[f]); s.M[1][f] = (s.cab[f].to_matrix(), s.pos[f] + s.rot[f] @ Vector(C0[1]) + s.cab[f].to_matrix() @ Vector(C1[1]))
         for c, i in IDX.items():
-            k = abs_(c); fs = sorted(k); L = {}; cu = {}; ant = None; s.M[c] = {}
-            if c in 'di':
-                def pts(f): return s.puntos(c, f, *k[f][:2])
-                for a, b in zip(fs, fs[1:] + [None]):
-                    p = pts(a); L[a] = s.local(i, a, s.barra(p[0], p[1], p[2], f=a)); cu[a] = k[a][2]
-                    if b and '@' in k[a][0] and '@' in k[b][0] and k[a][2] != 'c':       # los dos en el mundo: se hornea cuadro a cuadro para que no resbale
-                        q = pts(b); cu[a] = 'l'
-                        for f in range(a + 1, b): z = SUAVE[k[a][2]]((f - a) / (b - a)); L[f] = s.local(i, f, s.barra(p[0].lerp(q[0], z), p[1].lerp(q[1], z), p[2] + (q[2] - p[2]) * z, f=f)); cu[f] = 'l'
-            else:                                                   # piernas: siempre horneadas (el pie no patina aunque se mueva el torso)
-                for f in range(fs[0], fin + 1):
-                    a = max(x for x in fs if x <= f); b = min([x for x in fs if x > a], default=None); z = SUAVE[k[a][2]]((f - a) / (b - a)) if b else 0.; A = s.pierna(c, f, a, k[a]); B = s.pierna(c, f, b, k[b]) if b else A; L[f] = s.local(i, f, s.une(A, B, z)); cu[f] = 'l'
-            P, Q = {}, {}; ant = None
-            for f in sorted(L): q = L[f].to_quaternion(); q = -q if ant and q.dot(ant) < 0 else q; Q[f] = ant = q; P[f] = L[f].to_translation()
-            pon_claves(s.O[i], 'location', P, cu); pon_claves(s.O[i], 'rotation_quaternion', Q, cu)
+            L = s.apunta(i, lista(c)); w_ = pesos(L); brazo = c in 'di'; fk = [('@' not in m) if brazo else ('^' in m) for _, m, _, _ in L]; com = lambda v: np.array([*v, *([0.] * (6 - len(v)))], float); Lf = [(f, (lambda x, v=com(v): v), cu) for (f, m, v, cu), k in zip(L, fk) if k]
+            def pose(k, f):                                         # clave k evaluada en el cuadro f → (rotación sin rolido, centro)
+                _, m, v, _ = L[k]
+                if fk[k]: return s.cuelga(i, com(v), f)
+                if brazo: return s.barra(Vector(v[:3]), Vector(v[3:6]), f)
+                fa = K_f[k]; r_, a_ = s.ejes(fa); p = s.pos[fa] + r_ * ((1 if c == 'D' else -1) * v[0]) + a_ * v[1]; p.z = v[2]; return s.apoya(c, f, p, math.radians(v[3]) if len(v) > 3 else 0.)
+            K_f = [x[0] for x in L]; Kr = [(f, (lambda x, z=(v[2] if k and len(v) > 2 else v[6] if brazo and not k and len(v) > 6 else 0.): np.array([z])), cu) for (f, m, v, cu), k in zip(L, fk)]
+            BAS, PLA = [], []
+            for f in range(fin + 1):
+                k = max([j for j in range(len(L)) if K_f[j] <= f], default=0); k2 = min(k + 1, len(L) - 1) if f > K_f[0] else k; z = 0. if k2 == k else SUAVE[L[k][3]]((f - K_f[k]) / (K_f[k2] - K_f[k])); PLA.append((0. if fk[k] else 1.) * (1 - z) + (0. if fk[k2] else 1.) * z if not brazo else 0.)
+                if fk[k] and fk[k2]: BAS.append(s.cuelga(i, curva(Lf, f), f))
+                else:
+                    (Ra, Ca), (Rb, Cb) = pose(k, f), pose(k2, f); C = Ca.lerp(Cb, z)
+                    if not brazo and not fk[k] and not fk[k2]:      # paso: el pie se levanta en arco, no se arrastra
+                        d = (Ca - Cb).length; C = C + Vector((0, 0, min(.8, d * .36) * math.sin(math.pi * z))) if d > .3 else C
+                    BAS.append((Ra.to_quaternion().slerp(Rb.to_quaternion(), z).to_matrix(), C))
+            rm, rc, rr = (Resorte(18., .40, 1.5), Resorte(25., .46, 1.1), Resorte(16., .45)) if brazo else (Resorte(34., .50, 1.3), Resorte(44., .60, .5), Resorte(18., .5)); gi, ant = 0., None; va = (.07, .07, .08) if brazo else (.08, .08, .08)
+            pt = lambda f, sig_: np.array(BAS[f][1] + BAS[f][0] @ Vector((0, 0, sig_))) - .8 * np.array(s.pos[f]); Um = [pt(f, -1.) + vaiven(f, sem + i, va) * soltura * (1 - w_[f]) * (1 - PLA[f]) for f in range(fin + 1)]; Uc = [pt(f, 1.) + vaiven(f, sem + i + 5, va) * .6 * soltura * (1 - w_[f]) * (1 - PLA[f]) for f in range(fin + 1)]; Ur = [curva(Kr, f) for f in range(fin + 1)]
+            for f in range(fin + 1):
+                fj = max(w_[f], 1. if PLA[f] > .98 else PLA[f] ** 3); mm = corre(rm, Um[f], f, sg(Um, f), fj) + .8 * np.array(s.pos[f]); cc = corre(rc, Uc[f], f, sg(Uc, f), fj * .9) + .8 * np.array(s.pos[f]); ro = corre(rr, Ur[f], f, sg(Ur, f), 0.); ve = mm - ant if ant is not None and f not in ini else np.zeros(3); ant = mm
+                gi = 0. if f in ini else max(-100., min(100., gi * .8 + float(ve @ np.array(s.ejes(f)[0])) * 18 + float(ve[2]) * 10)) if brazo else 0.
+                Rb, _ = BAS[f]; z = Vector(cc - mm).normalized(); Rn = (Rb @ Vector((0, 0, 1))).rotation_difference(z).to_matrix() @ Rb @ Matrix.Rotation(math.radians(float(ro[0]) + gi * soltura), 3, 'Z'); s.M[i][f] = (Rn, Vector(mm) + z)
+                rel = ve - np.array(s.pos[f] - s.pos[f - 1]) * .5 if f and f not in ini else ve; s.est[i][f] = 1 + min(.42, max(0., abs(float(rel @ np.array(z))) - .7) * .26)
+        for i, o in enumerate(s.O):
+            P, Qn, Sc, u = {}, {}, {}, None
+            for f in range(fin + 1):
+                R, C = s.M[i][f]; Wm = Matrix.Translation(C - R @ Vector(C1[i])) @ R.to_4x4(); X = (Matrix.Translation(s.pos[f]) @ s.rot[f].to_4x4()).inverted() @ Wm if i else Wm; q = X.to_quaternion(); q = -q if u and q.dot(u) < 0 else q; u = q; P[f] = tuple(X.to_translation()); Qn[f] = tuple(q); s.W[letra, i, f] = (np.array(R), np.array(C)); e = s.est[i].get(f, 1.); Sc[f] = (e ** -.5, e ** -.5, e)
+            clave(o, 'location', s.por_tomas(P, .012, ini), 'LINEAR'); clave(o, 'rotation_quaternion', s.por_tomas(Qn, .006, ini), 'LINEAR')
+            if i > 1: clave(o, 'scale', s.por_tomas(Sc, .01, ini), 'LINEAR')
+    def por_tomas(s, P, tol, ini):                                  # aliviana sin mezclar tomas
+        B = sorted(ini) + [s.fin + 1]; o = {}
+        for a, b in zip(B, B[1:]): o.update(aliviana({f: P[f] for f in range(a, b)}, tol))
+        return o
     def ejes(s, f): y = Matrix.Rotation(s.yaw[f], 3, 'Z'); return y @ Vector((-1, 0, 0)), y @ Vector((0, -1, 0))              # su derecha, su frente
-    def punto(s, c, f, m, v):
-        g = 1 if c in 'dD' else -1
-        if '@' in m: return Vector(v)
-        if '*' in m: return s.pos[f] + s.rot[f] @ Vector((-g * v[0], -v[1], v[2]))
-        r, a = s.ejes(f); return s.pos[f] + r * (g * v[0]) + a * v[1] + Vector((0, 0, v[2]))
-    def puntos(s, c, f, m, v): return s.punto(c, f, m, v[:3]), s.punto(c, f, m, v[3:6]), v[6] if len(v) > 6 else 0.
-    def barra(s, mano, codo, rol, f, ancla=0):                       # (rotación, centro) de un bloque de 2 studs con la mano exacta
-        z = (codo - mano).normalized(); x = -s.ejes(f)[0]; x = x - z * x.dot(z); x = x if x.length > .15 else s.ejes(f)[1] - z * s.ejes(f)[1].dot(z); x.normalize(); y = z.cross(x); R = Matrix((x, y, z)).transposed() @ Matrix.Rotation(math.radians(rol), 3, 'Z'); return R, mano + z
-    def cadera(s, c, f): return s.pos[f] + s.rot[f] @ Vector((-.5 if c == 'D' else .5, 0, -1))
-    def pierna(s, c, f, fk, k):
-        m, v, _ = k; h = s.cadera(c, f); g = 1 if c == 'D' else -1; yw = math.radians(v[3]) if len(v) > 3 else 0.
-        if '^' in m: p = s.punto(c, f, '@' if '@' in m else '*' if '*' in m else '', v[:3]); z = (h - p).normalized(); ce = h - z
-        else:
-            if '@' in m: p = Vector(v[:3])
-            else: r, a = s.ejes(fk); p = s.pos[fk] + r * (g * v[0]) + a * v[1]; p.z = v[2]
-            z = (h - p).normalized(); ce = p + z
-        x = -(Matrix.Rotation(yw, 3, 'Z') @ s.ejes(f)[0]); x = (x - z * x.dot(z)).normalized(); return Matrix((x, z.cross(x), z)).transposed(), ce
-    def une(s, A, B, z): q = A[0].to_quaternion().slerp(B[0].to_quaternion(), min(1, max(0, z))); return q.to_matrix(), A[1].lerp(B[1], z)
-    def local(s, i, f, RC): R, C = RC; W = Matrix.Translation(C - R @ Vector(C1[i])) @ R.to_4x4(); return (Matrix.Translation(s.pos[f]) @ s.rot[f].to_4x4()).inverted() @ W
-def camara(T, fin, sacudon=None, vertical=720.):                    # cámara con pocas claves + sacudón aparte (en el hijo): devuelve objeto y CAM por cuadro
+    def apunta(s, i, L):                                             # «>»: rumbo y elevación en el mundo → p y a relativos al torso de ese cuadro (después sigue siendo FK)
+        o, ant = [], 0.
+        for f, m, v, cu in L:
+            if '>' in m: h, e = math.radians(v[0]), math.radians(v[1]); d = s.rot[f].transposed() @ Vector((math.sin(h) * math.cos(e), -math.cos(h) * math.cos(e), math.sin(e))); a = math.degrees(math.asin(max(-1., min(1., d.x * (-1 if i in (2, 4) else 1))))); p = math.degrees(math.atan2(-d.y, -d.z)); p += 360 * round((ant - p) / 360); v = np.array([p, a, *v[2:]])
+            if '@' not in m: ant = v[0]
+            o.append((f, m, v, cu))
+        return o
+    def cuelga(s, i, v, f):                                          # FK: p a r s f u → (rotación sin rolido, centro) en el mundo
+        g = 1 if i in (2, 4) else -1; R = s.rot[f] @ Matrix.Rotation(math.radians(-v[0]), 3, 'X') @ Matrix.Rotation(math.radians(g * v[1]), 3, 'Y'); return R, s.pos[f] + s.rot[f] @ (Vector(C0[i]) + Vector((-g * v[3], -v[4], v[5]))) + R @ Vector(C1[i])
+    def barra(s, mano, codo, f):                                     # antebrazo suelto en el mundo
+        z = (codo - mano).normalized(); x = -s.ejes(f)[0]; x = x - z * x.dot(z); x = x if x.length > .15 else s.ejes(f)[1] - z * s.ejes(f)[1].dot(z); x.normalize(); return Matrix((x, z.cross(x), z)).transposed(), mano + z
+    def apoya(s, c, f, p, yw):                                       # pie clavado: la pierna apunta a la cadera (y se separa de ella si hace falta)
+        i = IDX[c]; h = s.pos[f] + s.rot[f] @ Vector((-.5 if c == 'D' else .5, 0, -1)); z = (h - p).normalized(); x = -(Matrix.Rotation(yw, 3, 'Z') @ s.ejes(f)[0]); x = x - z * x.dot(z); x = x if x.length > .15 else s.ejes(f)[1]; x = (x - z * x.dot(z)).normalized(); return Matrix((x, z.cross(x), z)).transposed(), p + z
+def camara(T, fin, sacudon=None, vertical=720., pulso=1.):                    # cámara con pocas claves + sacudón aparte (en el hijo): devuelve objeto y CAM por cuadro
     K = {c: T[('C', c)] for c in 'pqfr'}; e = obj('Camara_ruta', None, 'Escenario'); e.empty_display_size = .5; e.rotation_mode = 'QUATERNION'; cd = bpy.data.cameras.new('Camara'); cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 24; cd.clip_start = .05; cd.clip_end = 20000; cam = obj('Camara', cd, 'Escenario'); cam.parent = e; bpy.context.scene.camera = cam
-    def en(c, f): fs = sorted(K[c]); a = max(x for x in fs if x <= f); b = min([x for x in fs if x > a], default=None); z = SUAVE[K[c][a][2]]((f - a) / (b - a)) if b else 0.; return [x + (y - x) * z for x, y in zip(K[c][a][1], K[c][b][1] if b else K[c][a][1])]
+    Kc = {c: [(f, (lambda x, v=np.array(v[1], float): v), v[2]) for f, v in sorted(K[c].items())] for c in K}; en = lambda c, f: curva(Kc[c], f) + vaiven(f, 'pqfr'.index(c) * 3.3, dict(p=(.07, .07, .05), q=(.05, .05, .05), f=(.25,), r=(.7,))[c]) * pulso
     P, Q, F = {}, {}, {}; u = None
     for f in range(fin + 1):
         p, q = Vector(en('p', f)), Vector(en('q', f)); d = (p - q).normalized(); R = d.to_track_quat('Z', 'Y') @ Quaternion((0, 0, 1), math.radians(en('r', f)[0])); R = -R if u and R.dot(u) < 0 else R; P[f], Q[f] = tuple(p), R; u = R; F[f] = en('f', f)[0]
@@ -118,10 +187,3 @@ def bufanda(m, fin, col=(.80, .27, .02), tiras=((.32, 9, .40), (-.18, 7, .36)), 
                 a, b = Vector(G[f][j]), Vector(G[f][j + 1]); z = (a - b).normalized(); x = m.rot[f] @ Vector((1, 0, 0)); x = x - z * x.dot(z); x = x.normalized() if x.length > .1 else z.orthogonal().normalized(); q = Matrix((x, z.cross(x), z)).transposed().to_quaternion(); q = -q if u and q.dot(u) < 0 else q; u = q; L[f], Q[f] = a, q
             clave(o, 'location', L, 'LINEAR'); clave(o, 'rotation_quaternion', Q, 'LINEAR'); TODO.append(o)
     return TODO
-def mundo(ms, fin):                                                 # matrices de cada pieza por cuadro, ya evaluadas por Blender: {(letra, pieza, cuadro): (R 3×3, centro)}
-    s = bpy.context.scene; W = {}
-    for f in range(fin + 1):
-        s.frame_set(f); d = bpy.context.evaluated_depsgraph_get()
-        for m in ms:
-            for i, o in enumerate(m.O): w = o.evaluated_get(d).matrix_world; W[m.l, i, f] = (np.array(w.to_3x3()), np.array(w @ Vector(C1[i])))
-    return W
