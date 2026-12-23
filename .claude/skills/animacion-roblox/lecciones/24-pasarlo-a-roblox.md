@@ -3,6 +3,11 @@
 **Qué está probado y qué no.** La conversión de poses se comprobó con números: la pose de reposo exporta en cero y al rearmar las piezas desde el archivo la diferencia es menor a 0,001 studs. **No se abrió en Roblox
 Studio** (acá no hay). Los pasos de menú y el código de abajo son conocimiento general y de la documentación: probalos en un lugar de prueba.
 
+## Chop
+
+El archivo sale igual que el video: una clave por dibujo (30 por segundo) con `EasingStyle` **Constant**, así Roblox no inventa cuadros en el medio aunque el juego vaya a 60. Si el guion
+dice `@ chop 2 3`, salen menos claves. `--fluido` las une en línea recta. Nadie lo abrió todavía en Studio.
+
 ## Exportar
 
 ```

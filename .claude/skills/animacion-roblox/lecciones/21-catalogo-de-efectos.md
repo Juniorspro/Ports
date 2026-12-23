@@ -44,6 +44,23 @@ E = FX(CAM, cam, 'tex', 1280, 720, fin, pose)     # CAM y cam salen de camara();
 | `fondo(f0, f1, color)` | fondo plano de cuadro de impacto (hay que esconder el piso) |
 | `aura(g, muñeco, pieza, lado, {cuadro: fuerza}, pal, color)` | fuego del antebrazo |
 
+## De ulti (`ulti_fx.py`, se escriben con `@ fx`)
+
+La sintaxis exacta de cada uno está al principio de `ulti_fx.py`. Para elegir:
+
+| Para | Usar |
+|---|---|
+| Que el cuerpo tenga poder | `poder` (fuego entero), `rayos`, `contorno`, `gigante` (guerrero de energía atrás) |
+| Cargar | `espiral`, `piedras`, `estrella`, `brasas`, `ambiente` (se apaga el cielo) |
+| Ir rápido | `viento`, `fantasma`, `estela`, `meteoro` |
+| Pegar | `golpe`, `garra`, `rafaga`, `aros`, `impacto`, `luz` |
+| Romper | `crater`, `onda`, `polvo`, `pilar`, `llamarada`, `esfera`, `torbellino`, `tornado` |
+| Un animal | `alas`, `grulla`, `plumas`, `dragon`, `lobo` |
+| Después | `lluvia`, `plumas`, `brasas` |
+
+**Animales:** se arman pieza por pieza (plumas en capas, escamas, mechones), en el color del aura, y se los ve primero solos en una hoja, de frente, de costado y de tres cuartos. Si no se
+reconoce la silueta en negro, todavía no está. El camino de la cabeza nunca pasa por delante de una cara.
+
 ## Texturas (`texturas.py`)
 
 `python texturas.py carpeta [nombre…]` las dibuja de nuevo.

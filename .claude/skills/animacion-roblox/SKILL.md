@@ -1,6 +1,6 @@
 ---
 name: animacion-roblox
-description: Animación de personajes R6 de Roblox estilo anime, de principio a fin. Peleas, combos, golpes con impacto, lanzamientos, armas pesadas, idles, giros, caminatas, cámara, efectos (VFX), cuadros de impacto, smears, sonido e interfaz animada. Trae 28 lecciones paso a paso, 15 fichas de videos estudiados cuadro por cuadro, siete ejercicios hechos y scripts que convierten un guion de texto en escena de Blender, video y KeyframeSequence para Studio. Usar siempre que se pida animar, corregir o estudiar algo de Roblox, R6, Moon Animator o Blender con muñecos de bloques; cuando digan que una animación se siente robótica, dura, armada, lenta o sin impacto; o cuando pasen un video de una pelea para aprender o recrear, aunque no nombren esta skill.
+description: Animación de personajes R6 de Roblox estilo anime, de principio a fin. Peleas, combos, golpes con impacto, lanzamientos, armas pesadas, idles, giros, caminatas, cámara, efectos (VFX), cuadros de impacto, smears, sonido e interfaz animada. Trae 29 lecciones paso a paso, 15 fichas de videos estudiados cuadro por cuadro, siete ejercicios hechos y scripts que convierten un guion de texto en escena de Blender, video y KeyframeSequence para Studio. Usar siempre que se pida animar, corregir o estudiar algo de Roblox, R6, Moon Animator o Blender con muñecos de bloques; cuando digan que una animación se siente robótica, dura, armada, lenta o sin impacto; o cuando pasen un video de una pelea para aprender o recrear, aunque no nombren esta skill.
 ---
 
 # Animación de Roblox (R6, estilo anime)
@@ -27,6 +27,7 @@ No leas todo: abrí la lección que corresponde.
 | «El golpe no pega» | `lecciones/08` (tabla de diagnóstico) y `03` |
 | Poses flojas, no se entiende | `lecciones/06`, `07` |
 | Lanzamiento, caída, rebote | `lecciones/10` |
+| Una ulti cinemática | `lecciones/29` y `ejercicios/ultis/` |
 | Martillo, hacha, espada | `lecciones/11` |
 | Idle, giro, caminata, carrera, salto | `lecciones/12` |
 | Cámara | `lecciones/13` |
@@ -68,6 +69,8 @@ Bases: `01` (el cuerpo R6 y las coordenadas), `02` (los 12 principios en R6), `0
 - ¿Los pies apoyados quedan clavados?
 - ¿Algún destello o brazo tapa la acción más de 2 cuadros?
 - ¿Los aguantes derivan?
+- ¿Se nota el **chop**? 30 dibujos por segundo, siempre; más bajo se ve trabado.
+- ¿Están serios y con las piernas cerradas?
 
 ## Scripts
 
@@ -84,13 +87,17 @@ Requisitos e instalación: `lecciones/20`. Todos muestran su uso si se los llama
 | `analiza.py` | mide un video: golpes, aguantes, cortes, repetidos, loop |
 | `a_roblox.py` | guion → `KeyframeSequence` (.rbxmx) |
 | `texturas.py` | dibuja las texturas de efectos desde cero |
+| `fondos.py` | diez lugares para ultis, con su destrucción |
+| `alas.py`, `dragon.py`, `lobo.py` | animales y alas dibujados pieza por pieza |
+| `desgarre.py`, `ulti_fx.py`, `post.py` | smears rotos, efectos a gran escala y pase final (lente, estirón, radial, croma, barras, negro) |
+| `poses_estilos.py` | las diez esperas, una por estilo |
 | `rig.py`, `base.py`, `vfx.py`, `eclipse_fx.py` | motor de poses, escena y efectos |
 | `eclipse*.py/txt` | el caso «Eclipse» completo |
 | `ajusta`, `claves`, `mezcla`, `piso`, `afina`, `brazos`, `retoca`, `unir`, `de_cerca`, `black_flash`, `efectos` | la recreación de la lección 19 |
 
 ## Ejercicios
 
-`ejercicios/01` a `07`: respirar, giro, piña, lanzamiento, caminata, martillo y combo. Están terminados, sirven de plantilla y cada uno explica adentro qué cambiar.
+`ejercicios/ultis/`: diez ultis completas con su sonido (lección 29). `ejercicios/01` a `07`: respirar, giro, piña, lanzamiento, caminata, martillo y combo. Están terminados, sirven de plantilla y cada uno explica adentro qué cambiar.
 
 ## Material (sólo en el zip, no en el repositorio)
 

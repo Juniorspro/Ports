@@ -109,13 +109,24 @@ Se pegan a la letra: `t!`, `d>!`, `D^`.
 | `@ arma A martillo` | `martillo`, `hacha`, `espada` |
 | `@ cara A 0:0 20:1` | 0 serio, 1 esfuerzo, 2 pícaro, 3 duda, 4 furia, 5 dolor, 6 susto, 7 nocaut; serios: 8 de pelea, 9 mirada fija, 10 dientes apretados, 11 concentrado |
 | `@ smear A R sin 38 58` | smears, salvo en esos cuadros |
+| `@ chop 1` | pose nueva cada tantos cuadros y clavada en el medio. 1 = 30 dibujos por segundo (de fábrica); `2 3` = 15 y 10 (se ve trabado); `0` = fluido |
+| `@ desgarre A R fuerza 1.6 desde .9 sin 64` | smear roto en jirones (lección 07) |
+| `@ exagera A 1.4` | todas las poses de A se pasan un 40 % |
+| `@ deforma A2 96:1,1 98:1.9,2.3` | largo y ancho de una pieza, cuadro por cuadro |
+| `@ toma 58 66 en A4 .3 -.6 .2 mira R1 fov 70 95 giro 0 12 sigue .8` | cámara atada a una pieza del cuerpo: desde la pierna, el puño, la nuca. Entre los dos cuadros abre o cierra el fov |
+| `@ color rosa` | color de la ulti: naranja, azul, plata, turquesa, lima, dorado, rosa, violeta, esmeralda, carmesi. Es la paleta 6 en todo |
+| `@ fondo bosque corta 110` | lugar armado: callejon, estadio, mar, azotea, playa, templo, estanque, canon, faroles, bosque (cada uno con su destrucción, ver `fondos.py`) |
+
+**Pase final** (`post.py`, después de rendir): `@ lente`, `@ estiron`, `@ radial` (hasta .4), `@ croma`, `@ destello`, `@ barras`, `@ negro`, `@ vineta`, `@ tono`, `@ brillo`. La sintaxis está al principio del archivo.
+
+**Video de 60 con chop de 30:** se rinden medios cuadros (`rinde.py … 0-208:.5`). Los muñecos cambian 30 veces por segundo; la cámara y los efectos, 60. Si la cámara vuela pegada a los muñecos, tiemblan: que una de las dos cosas se calme.
 
 En un corte (`@ cortes`), poné claves de **todos** los canales en el primer cuadro de la toma, y la cámara de la toma anterior con curva `c`.
 
 ## Efectos (`@ fx`)
 
 Lugar = `A2` (punta de la pieza 2 de A) o `x,y,z` sin espacios. Piezas: 0 torso, 1 cabeza, 2 antebrazo derecho, 3 izquierdo, 4 pierna derecha, 5 izquierda.
-Paletas: 0 azul, 1 violeta, 2 rojo-amarillo, 3 cian, 4 blanco, 5 sangre, 6 rojo puro, 7 ocaso, 8 crema, 9 dorado.
+Paletas: 0 azul, 1 violeta, 2 rojo-amarillo, 3 cian, 4 blanco, 5 sangre, 6 rojo puro (o el de `@ color`), 7 ocaso, 8 crema, 9 dorado.
 
 | Línea | Qué |
 |---|---|
@@ -128,6 +139,8 @@ Paletas: 0 azul, 1 violeta, 2 rojo-amarillo, 3 cian, 4 blanco, 5 sangre, 6 rojo 
 | `@ fx destello R 43:1 47:0 255 255 255` | cuerpo teñido: cuadro:cuánto y color |
 | `@ fx impacto 58 255 255 255 12 10 14` | cuadro de impacto: fondo y personajes |
 | `@ fx aura A2 34:0 40:.7 58:0 9` | fuego en un antebrazo (sólo piezas 2 y 3) |
+
+Los de ulti (fuego de cuerpo entero, cráter, tornado, zarpazo, alas, dragón, lobo, cúpula, meteoro…) están en la lección 21.
 
 ## Qué agrega solo
 

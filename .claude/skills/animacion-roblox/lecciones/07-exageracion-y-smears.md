@@ -48,6 +48,14 @@ del mismo color que la pieza.
 ### En el motor
 `@ smear A R sin 43 58` arma los de A y R en toda la animación, salvo en esos cuadros. Por dentro es `VFX.barrido` (umbral 1,45; 2,5 para torso y cabeza).
 
+### Desgarre (lo que pidió el dueño: «el desgarre, el smear, eso te falta»)
+`@ desgarre A R fuerza 1.6 desde .9 sin 64 65` reemplaza al smear liso: la pieza se rompe en jirones de su mismo color a lo largo del arco. `desde` = cuánto tiene que avanzar en un
+cuadro. En `sin` van los cuadros donde se mueven los dos juntos muchísimo (caídas, revoleos, cortes): ahí ensucia. Se dibuja un dibujo sí y uno no; en todos sería una mancha.
+
+### Piezas gigantes y poses pasadas
+- `@ exagera A 1.4`: todas las poses de A se pasan un 40 %. Entre 1.2 (rival) y 1.5.
+- `@ deforma A2 96:1,1 98:1.9,2.3 101:1,1`: largo y ancho de una pieza. Sólo 2 a 4 cuadros y en la mano que pega. **Más de 1.5 en un cuadro de impacto tapa todo.**
+
 ### En Studio (conocimiento general, sin probar acá)
 - La versión barata: durante 1 cuadro, poné una `Part` del mismo color, estirada entre las dos posiciones y con una cuña en la cola.
 - O una malla de gota importada, orientada con `CFrame.lookAt(posVieja, posNueva)`, visible 1 cuadro (`Heartbeat`).
