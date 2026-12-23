@@ -112,9 +112,16 @@ function DU.rafaga(v) return v[5], function(f) local a, r = e.P[v[3]], e.P[v[4]]
 local SON = { golpe = { { "puno", 1 }, { "cuerpo", .8 }, { "hueso", .5 } }, aire = { { "silbo", .9 }, { "corto", .5 } }, paso = { { "corto", .5, .8 }, { "tela", .35 } }, viento = { { "viento", .8 } }, retumbe = { { "grave", .8 }, { "bum", .5 } }, tela = { { "tela", .7 } }, trueno = { { "trueno", .9 }, { "bum", .8 }, { "sub", .6 } }, fuego = { { "fuegazo", .6 }, { "flam", .6 } }, brillo = { { "brilla", .8 } }, subida = { { "carga", .9 }, { "energia", .4 } }, zumbido = { { "energia", .5 } }, tajo = { { "hoja", .8 }, { "silbo", .5 } } }
 -- ───── un cuadro nuevo
 local function grupo(f) local T = e.d.tel; if not T or not e.telon then return end; local i = e.gi or 1; while i < #T and f > T[i][2] do i += 1 end; if i == e.gi then return end; e.gi = i; local g = T[i]; local c = e.g and 3 - e.g.c or 1; local viejo = e.g and TE[e.g.c]; e.g = { t = g, c = c, k = 0 }; local x = TE[c]; local w, h, d = 2 * g[4] * g[5] * e.E, 2 * g[4] * g[6] * e.E, g[4] * e.E; local q = g[3]; local cg = e.B * CF(q[1] * e.E, q[2] * e.E, q[3] * e.E, q[4], q[5], q[6], q[7]); x.a.Size = V(min(w, 2048), min(h, 2048), .05); x.a.CFrame = cg * CF(0, 0, -d); x.b.Enabled = true; x.co.Visible = false; borde.a.Size = V(min(w * 4, 2048), min(h * 4, 2048), .05); borde.a.CFrame = cg * CF(0, 0, -d * 1.03 - .6); borde.b.Enabled = true; local z = g[10] or { 20, 20, 30 }; borde.co.BackgroundColor3 = C3(z[1], z[2], z[3]); if viejo then viejo.a.CFrame = LEJ end end
+-- los próximos ocho fondos ya están en la placa de video: se muestran en puntitos de 2 píxeles casi transparentes. Sin esto, cada corte se ve liso dos cuadros
+local TIB = { l = {} }
+function M.tibia(k, m)
+	local d = datos(k); if not d.tel then return end; if not d.ord then d.ord = {}; d.of = {}; for i, g in d.tel do d.of[i] = #d.ord; for _, x in g[8] do if d.ord[#d.ord] ~= x then d.ord[#d.ord + 1] = x end end end end
+	if not TIB.g then TIB.g = n("ScreenGui", { Name = "Tibio", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = -5 }, D.gui); for i = 1, 11 do TIB.l[i] = { o = n("ImageLabel", { Size = U2(0, 2, 0, 2), Position = U2(0, i * 2, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ImageTransparency = .92 }, TIB.g) } end end
+	TIB.g.Enabled = true; for j = max(m, 1), min(m + 8, #d.ord) do local l = TIB.l[j % 11 + 1]; if l.j ~= j or l.k ~= k then local c = FO[d.ord[j]]; if c then l.j = j; l.k = k; l.o.ImageContent = c end end end
+end
 local function foto(f) -- qué pintura va en este cuadro; la que sigue ya queda cargada abajo
 	local g = e.g; if not g then return end; local cl, im = g.t[7], g.t[8]; local k = g.k; while k < #cl and f >= cl[k + 1] do k += 1 end; if k == 0 then k = 1 end; local x = TE[g.c]
-	if k ~= g.k then g.k = k; local c = FO[im[k]]; local a, b = x.im[1], x.im[2]; if x.sig == im[k] and x.sig then a, b = b, a; x.im[1] = a; x.im[2] = b; a.ZIndex = 2; b.ZIndex = 1 elseif c then a.ImageContent = c end; a.Visible = c ~= nil; x.co.Visible = c == nil; if not c then x.co.BackgroundColor3 = borde.co.BackgroundColor3 end; local s = im[k + 1]; if s and FO[s] then b.ImageContent = FO[s]; b.Visible = true; x.sig = s else b.Visible = false; x.sig = nil end
+	if k ~= g.k then g.k = k; M.tibia(e.k, (e.d.of and e.d.of[e.gi] or 0) + k); local c = FO[im[k]]; local a, b = x.im[1], x.im[2]; if x.sig == im[k] and x.sig then a, b = b, a; x.im[1] = a; x.im[2] = b; a.ZIndex = 2; b.ZIndex = 1 elseif c then a.ImageContent = c end; a.Visible = c ~= nil; x.co.Visible = c == nil; if not c then x.co.BackgroundColor3 = borde.co.BackgroundColor3 end; local s = im[k + 1]; if s and FO[s] then b.ImageContent = FO[s]; b.Visible = true; x.sig = s else b.Visible = false; x.sig = nil end
 		local T = e.d.tel[e.gi + 1]; if k == #cl and T then local y = TE[3 - g.c]; local c2 = FO[T[8][1]]; if c2 then y.im[2].ImageContent = c2; y.im[2].Visible = true; y.sig = T[8][1]; y.im[1].Visible = false; y.b.Enabled = true end end end
 end
 local function cuadro(f, nuevo)
@@ -148,7 +155,14 @@ function M.cuerpo(l) return e and e.P[l] end
 function M.cuadroN() return e and e.f or 0, e and e.d.fin or 0 end
 -- estira de verdad los brazos y piernas: `ps` son las seis partes; se guarda el tamaño de siempre y vuelve solo
 local GUA = {}
-function M.estira(l, ps) if not e then return end; local T = e.tam[l]; for i = 1, 6 do local p = ps[i]; if p then local t = T[i]; local g = GUA[p]; if t then if not g then g = { p.Size }; GUA[p] = g end; p.Size = g[1] * t; g[2] = true elseif g and g[2] then p.Size = g[1]; g[2] = nil end end end end
+-- reflejo en el agua: los dos cuerpos dados vuelta debajo del espejo (el fondo pintado no los trae). { desde, hasta, altura del agua, transparencia, tinte }
+local REF, ESP = {}, { u_gr = { 62, 97, -.8, .22, C3(206, 184, 232) }, u_ka = { 0, 112, 0, .46, C3(150, 74, 104) } }
+local function refleja(l, ps)
+	local q = ESP[e.k]; local R = REF[l]; local si = q and e.f >= q[1] and e.f <= q[2] and not e.imp; if not si then if R and R.on then R.on = nil; for _, o in R do if type(o) ~= "boolean" then o.CFrame = LEJ end end end; return end
+	if not R then R = {}; REF[l] = R; for i = 1, 6 do R[i] = pieza({ Name = "Reflejo", Size = V(1, 2, 1), Material = Enum.Material.SmoothPlastic }) end end; R.on = true; local y0 = 2 * (e.B.Position.Y + q[3] * e.E)
+	for i = 1, 6 do local p, o = ps[i], R[i]; if p then local x, y, z, a, b, c, d, f, g, h, j, k = e.P[l][i]:GetComponents(); o.CFrame = CF(x, y0 - y, z, a, -b, c, -d, f, -g, h, -j, k); local t = i == 2 and V(1.2, 1.2, 1.2) * e.E or p.Size; if o.Size ~= t then o.Size = t end; o.Color = p.Color:Lerp(q[5], .38); o.Transparency = q[4] end end
+end
+function M.estira(l, ps) if not e then return end; refleja(l, ps); local T = e.tam[l]; for i = 1, 6 do local p = ps[i]; if p then local t = T[i]; local g = GUA[p]; if t then if not g then g = { p.Size }; GUA[p] = g end; p.Size = g[1] * t; g[2] = true elseif g and g[2] then p.Size = g[1]; g[2] = nil end end end end
 -- la cámara del guion: lugar, giro y apertura (vertical, igual en cualquier pantalla)
 function M.camara() if not e then return nil end; return e.cf, clamp(e.fov, 8, 119) end
 function M.pantalla(k) -- destello, negro y barras; k: cuánto se nota (0 a 1)
@@ -162,8 +176,8 @@ function M.luz()
 end
 function M.cierra()
 	if not e then return end; for p, g in GUA do pcall(function() p.Size = g[1] end) end; table.clear(GUA); for _, x in TE do x.b.Enabled = false; x.a.CFrame = LEJ; x.sig = nil; x.co.Visible = false end; borde.b.Enabled = false; borde.a.CFrame = LEJ; hA.Enabled = false; hR.Enabled = false; hA.Adornee = nil; hR.Adornee = nil; if Vf.hl then Vf.hl.Enabled = true end; UI.g.Enabled = false
-	for _, q in CI do q.a = nil; for _, r in q.l do for h = 1, 2 do r[h][3].Enabled = false end end end; for _, x in LU do x.t = 9; x.T = 1; x.l.Brightness = 0; x.p.CFrame = LEJ end; for _, s in SO_ do s.CFrame = LEJ end; for _, x in TRO do x.t = 9; x.T = 1; x.o.CFrame = LEJ end; for _, x in FAN do x.t = 9; x.T = 1; for _, o in x.o do o.CFrame = LEJ end end; for _, o in BRA do o.CFrame = LEJ end
+	for _, q in CI do q.a = nil; for _, r in q.l do for h = 1, 2 do r[h][3].Enabled = false end end end; for _, x in LU do x.t = 9; x.T = 1; x.l.Brightness = 0; x.p.CFrame = LEJ end; for _, s in SO_ do s.CFrame = LEJ end; for _, x in TRO do x.t = 9; x.T = 1; x.o.CFrame = LEJ end; for _, x in FAN do x.t = 9; x.T = 1; for _, o in x.o do o.CFrame = LEJ end end; for _, o in BRA do o.CFrame = LEJ end; for _, R in REF do R.on = nil; for i = 1, 6 do R[i].CFrame = LEJ end end
 	if An then An.oye = e.oye; An.forz = nil; if not e.calle then An.limpia() end end; local a = M.antes; if a then M.antes = nil; Li.Ambient = a[1]; Li.OutdoorAmbient = a[2]; Li.Brightness = a[3]; Li.ClockTime = a[4]; Li.ColorShift_Top = a[5]; Li.ExposureCompensation = a[6]; Li.FogEnd = a[7]; if a[8] then a[8].Density = a[9] end; local Ce = D.X and D.X.JuegoCielo; if Ce and Ce.listo_ and Ce.refresca then pcall(Ce.refresca) end end
-	for i = 1, 6 do M.FAC[i] = 1 end; M.on = false; M.aura = 0; M.clase = nil; e = nil
+	if TIB.g then TIB.g.Enabled = false; for _, l in TIB.l do l.j = nil end end; for i = 1, 6 do M.FAC[i] = 1 end; M.on = false; M.aura = 0; M.clase = nil; e = nil
 end
 return M

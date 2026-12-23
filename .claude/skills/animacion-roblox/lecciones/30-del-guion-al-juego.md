@@ -32,7 +32,12 @@ mismos cuadros de impacto. No se vuelve a animar: se exporta. Todo está en `scr
    salven un brazo tapando todo. En el último golpe se mete.
 10. **Nadie a contraluz**: el sol de Roblox no se puede apuntar por escena, así que va una luz puntual del lado de la cámara
     y el ambiente nunca baja de 95. Sin eso, en los planos de noche los muñecos quedan negros.
-11. **Probar sin abrir el juego**: una simulación que corra las 20 escenas y mida saltos de lugar entre cuadros, distancia
+11. **Los fondos se calientan**: una imagen que nunca se mostró tarda uno o dos cuadros en subir a la placa de video y en
+    cada corte se ve un color liso. Los próximos ocho se muestran antes en puntitos de 2 píxeles casi transparentes.
+12. **El fondo pintado no trae reflejos de los muñecos**: si el piso es agua, se ponen los dos cuerpos dados vuelta abajo
+    del espejo (posición y giro reflejados). Una toma que mira sólo el reflejo, sin esto queda vacía.
+13. **El clima de la ciudad no entra** en la escena: ni lluvia ni rayos.
+14. **Probar sin abrir el juego**: una simulación que corra las 20 escenas y mida saltos de lugar entre cuadros, distancia
     de la cámara, qué queda estirado y cuánta vida pierde el rival. Los números engañan si los cuerpos de mentira
     arrancan en el origen: hay que ponerlos donde van.
 
