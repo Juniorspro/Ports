@@ -22,6 +22,7 @@ qué pedirle, cómo mirar lo que devuelve y cómo corregirlo.
 ## Qué leer según lo que pidan
 | Piden | Leer |
 |---|---|
+| Algo para un juego propio (lo más común) | `lecciones/08`, después `lecciones/01` |
 | Una thumbnail cualquiera | `lecciones/01` y la ficha del estilo más parecido |
 | «Que se parezca a esta referencia» | `lecciones/05` y `lecciones/02` |
 | Corregir una imagen que ya existe | `lecciones/02` |
@@ -29,7 +30,7 @@ qué pedirle, cómo mirar lo que devuelve y cómo corregirlo.
 | Un ícono | `lecciones/06` |
 | Título o texto adentro | `lecciones/07` |
 | Cuánto cuesta, por qué no sale, qué modelo | `lecciones/04` |
-| Prompts listos | `prompts/` |
+| Prompts listos | `prompts/00-plantilla.md`, `prompts/01-probados.md`, `prompts/02-listos-para-probar.md` |
 
 | Estilo | Ficha |
 |---|---|
@@ -40,7 +41,7 @@ qué pedirle, cómo mirar lo que devuelve y cómo corregirlo.
 | Pelea anime, escorzo extremo, dos poderes | `fichas/05` |
 
 ## Pasos
-1. **Una frase**: qué pasa y qué se siente. «Un chico escapa de un coloso y casi nos pega con el puño.» Si no entra en una frase,
+1. **Una frase**, sacada del juego (la ficha de la lección 8): qué pasa y qué se siente. «Un chico escapa de un coloso y casi nos pega con el puño.» Si no entra en una frase,
    son dos thumbnails.
 2. **Elegir una ficha** y copiar de ahí las frases de encuadre y de técnica.
 3. **Escribir el prompt** por secciones (`Scene / Subject / Important details / Use case / Constraints`), en inglés, sin elogios.

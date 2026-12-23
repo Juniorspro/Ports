@@ -8,23 +8,23 @@ de varios minutos. No cobraron nada, pero ocuparon la fila. Un nombre mal escrit
 
 La lista de modelos con su precio está en `https://rezona.ai/tln/biz/models`.
 
-## Calidad y tamaño
-Van dentro de `extra`:
+## Tamaño y costo
+La medida va en `size`, **siempre**:
 
 ```json
-{"salida": "assets/pelea.png", "model": "gpt-image-2",
- "extra": {"quality": "high", "resolution": "2K", "aspect_ratio": "16:9"},
- "prompt": "Scene:\n…"}
+{"salida": "assets/pelea.png", "model": "gpt-image-2", "size": "1536x864", "prompt": "Scene:\n…"}
 ```
 
-| Calidad | 1K | 2K | 4K | Para qué |
-|---|---|---|---|---|
-| `low` | 8 | 15 | 26 | probar encuadres, muchas ideas baratas |
-| `medium` | 68 | 139 | 231 | elegir entre dos o tres prompts |
-| `high` | 274 | 556 | 924 | la pieza final |
+| Pieza | `size` | Lo que devolvió |
+|---|---|---|
+| Thumbnail 16:9 | `1536x864` | 1672×941 |
 
-Son créditos por imagen, calculados con la fórmula publicada (`tokens × 30 / 1.000.000 × 1298,7`). Diez créditos son un centavo de
-dólar según esa misma página. Antes de un lote: contar piezas × precio y decirlo.
+Si en lugar de `size` se manda `extra: {"aspect_ratio": "16:9"}`, la forma **no está asegurada**: del mismo lote, una pieza salió
+1672×941 y otra casi cuadrada, 1323×1189.
+
+**Costo medido:** las tres primeras imágenes descontaron 17 créditos en total, entre 4 y 9 cada una, aunque dos se pidieron con
+`quality: high` y `resolution: 2K`. La lista de precios publicada da mucho más para esa calidad (hasta 556), así que conviene mirar el
+saldo antes y después en vez de confiar en la cuenta.
 
 ## La fila
 - Acepta **12 pedidos sin terminar** a la vez. El número 13 contesta `GENERATION_TOO_MANY_IN_FLIGHT`.

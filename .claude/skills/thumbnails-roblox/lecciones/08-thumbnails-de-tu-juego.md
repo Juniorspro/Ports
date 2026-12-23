@@ -1,0 +1,49 @@
+# 8 · Thumbnails e íconos de tu propio juego
+
+Una thumbnail linda que muestra otra cosa trae gente que se va al minuto. Primero el juego, después el dibujo.
+
+## La ficha del juego (llenarla antes del prompt)
+```
+Nombre y género:
+Qué hace el jugador, en un verbo:            (escapa, junta, pelea, construye…)
+El momento más divertido:                    (la escena de la thumbnail sale de acá)
+Lugar reconocible del juego:                 (colores, piso, cielo, un objeto único)
+Personaje o mascota principal:               (pelo, ropa, colores, arma)
+Rival o peligro:
+Dos colores del juego:
+```
+Si hay capturas del juego, se miran primero y la ficha se llena con lo que se ve, no con lo que uno imagina.
+
+## Del juego al prompt
+| Dato | Sección |
+|---|---|
+| Lugar y colores | `Scene` |
+| Verbo y momento | la acción del personaje en `Subject` |
+| Personaje | pelo, ropa y colores en `Subject`, siempre con **las mismas palabras** en todas las piezas |
+| Rival | segundo personaje, con su tamaño en relación al primero |
+
+## Qué mostrar según el género
+| Género | Escena que funciona | Emoción |
+|---|---|---|
+| Pelea anime | dos poderes que chocan, uno enorme adelante y otro chico | confianza contra furia |
+| Obby, parkour | salto hacia la cámara, el vacío abajo, algo que persigue | susto divertido |
+| Simulador, mascotas | el jugador diminuto al lado de una mascota gigante y brillante | asombro |
+| Tycoon | antes chico y gris a la izquierda, después enorme y dorado a la derecha | orgullo |
+| Terror | cara iluminada desde abajo, algo mal enfocado detrás | miedo |
+| Carreras | auto en el aire en tres cuartos, estela, rival pegado atrás | adrenalina |
+| Defensa de torres | un héroe de espaldas frente a una ola de enemigos | valentía |
+
+Son ideas de arranque: se cambia todo lo que el juego tenga de propio.
+
+## El juego completo de piezas
+1. **Ícono**: la cara del personaje o la mascota (lección 6).
+2. **Thumbnail 1**: la acción principal.
+3. **Thumbnail 2**: el lugar o el premio más deseado.
+4. **Thumbnail 3**: algo gracioso o la última actualización.
+
+Para que sea el **mismo personaje** en todas: generar primero su imagen de frente, entero, sobre fondo liso, y mandarla como referencia
+en las demás con `Image 1: the character to preserve. Keep the same face, hair, outfit and colours. Do not redesign the character.`
+
+## Lo que no se promete
+No mostrar cosas que el juego no tiene. No usar personajes ni logos de series, películas u otros juegos: Roblox lo modera y puede bajar
+la imagen.
