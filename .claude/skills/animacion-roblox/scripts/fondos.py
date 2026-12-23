@@ -7,6 +7,7 @@ Cada lugar cambia cielo, piso, decorado y luces propias. Todo es geometría simp
   templo [rompe cuadro]                 sala de columnas con guardián gigante de piedra y rayos de sol; en ese cuadro vuela el techo y se caen columnas (y se ve la selva desde afuera)
   estanque [abre cuadro]                lago con bruma al amanecer: plataforma de piedra, cerezos, puente rojo, grullas y pétalos; en ese cuadro se abre una flor de agua gigante y la bruma se corre
   canon [salta f] [rompe f] [altura a-b-c]   cañón al atardecer con un ring de piedra; en «rompe» el suelo sube en anillos, las mesetas se acuestan, se abren las nubes y salen dos manos de roca; «altura» = cuadros en el espacio (planeta, estrellas) y desde c la caída con nubes que suben
+  faroles [suelta f]                    calle de pueblo de noche: casas de papel y madera, faroles colgados, charcos, portal y luna enorme; en «suelta» se van los faroles al cielo desde todo el pueblo y vuelan tejas
   estadio [rompe cuadro]                ring con sogas, tribunas llenas, focos y flashes; el techo salta en ese cuadro (y se ve la ciudad desde afuera)"""
 from base import *
 LIN = 'LINEAR'
@@ -463,6 +464,61 @@ def canon(L, op):
             V, F = roca((e * G.uniform(.6, .9), e * G.uniform(.9, 1.15), e * .26), G, .10, 1); me = bpy.data.meshes.new('Ola'); me.from_pydata(V, [], F); o = L.pon('Ola_piedra', me, L.mat(LU[int(G.integers(3))])); o['propio'] = 1.; o.rotation_mode = 'QUATERNION'; az = Quaternion((0, 0, 1), t); q = lambda v: tuple(az @ Quaternion((0, 1, 0), -math.radians(v))); T = G.uniform(34, 58) * (.4 if fre else 1.); x, y = r * math.cos(t), r * math.sin(t); h = e * math.sin(math.radians(T)) * .62
             K = {g: (x, y, -e * .5), g + 3: (x * 1.03, y * 1.03, h + e * .75), g + 7: (x * 1.06, y * 1.06, h * .8), g + 10: (x * 1.06, y * 1.06, h)}; Q = {g: q(4), g + 3: q(T * .8), g + 7: q(T * 1.12), g + 10: q(T)}; clave(o, 'hide_render', {0: True, g: False}); clave(o, 'location', {z: v for z, v in K.items() if z <= L.fin}, 'BEZIER'); clave(o, 'rotation_quaternion', {z: v for z, v in Q.items() if z <= L.fin}, 'BEZIER')
     L.E.suelo('grieta', {f: (24, 1.), f + 5: (110, 1.), f + 14: (250, 1.), L.fin: (256, .9)}, (0, 0), -.55, 6, 1.2); [mano_piedra(L, (s_ * 46, 70, -4), 16., s_, f + 9 + (4 if s_ > 0 else 0), -90 - s_ * 38) for s_ in (-1, 1)]
+
+
+def farol(V, F, M, x, y, z, r, g=0):                                 # farol de papel: panza de ocho gajos, tapas y borla (agrega a las listas; materiales 0 papel, 1 tapa)
+    n = 10
+    for m, L_ in ((0, [(-.95, .55), (-.6, .92), (0, 1.06), (.6, .92), (.95, .55)]), (1, [(.93, .58), (1.12, .58)]), (1, [(-1.12, .58), (-.93, .58)]), (1, [(-1.95, .10), (-1.12, .06)])):
+        k = len(V); V += [(x + r * q * math.cos(a), y + r * q * math.sin(a), z + r * h) for h, q in L_ for a in np.arange(n) * 6.2832 / n]; c = len(L_); f = [(k + i * n + j, k + i * n + (j + 1) % n, k + (i + 1) * n + (j + 1) % n, k + (i + 1) * n + j) for i in range(c - 1) for j in range(n)] + [tuple(k + j for j in range(n))[::-1], tuple(k + (c - 1) * n + j for j in range(n))]; F += f; M += [m] * len(f)
+
+
+def faroles(L, op):
+    """Calle de pueblo de noche con faroles de papel y luna enorme al fondo. suelta f: los faroles se cortan y suben al cielo, desde toda la calle y desde los techos; vuelan tejas y losas por donde pasa el golpe."""
+    import ulti_fx; ulti_fx.ROCA[0] = lin((92, 112, 122)); ulti_fx.BRASA[0] = 6
+    G = L.G; f = int(op[op.index('suelta') + 1]) if 'suelta' in op else None; L.sin_piso = True; MA, MO, TE, PA = (92, 58, 52), (62, 40, 44), (34, 62, 74), (206, 190, 164)
+    for q in ('NOCHE', 'VIOLETA', 'OCASO'): L.cielo([(58, 150, 128), (24, 84, 98), (12, 40, 70), (6, 16, 38)], q)
+    estrellas(L, 700, 900, True, (206, 255, 232)); disco(L, 'Luna_jade', (0, 640, 128), 92, mat_color('Luna_jade', (232, 255, 240))); disco(L, 'Luna_jade_halo', (0, 648, 128), 134, mat_color('Luna_jade_halo', (110, 230, 184), .22)); [disco(L, 'Luna_mar', (x, 636, z), r, mat_color('Luna_mar', (196, 236, 214))) for x, z, r in ((-34, 150, 20), (26, 112, 28), (-8, 92, 13), (40, 164, 11), (-52, 104, 9))]
+    for k, (y, h, c) in enumerate(((600, 96, (36, 98, 100)), (520, 64, (24, 70, 82)), (450, 40, (16, 48, 64)))): m = mat_color(f'Cerro_jade_{k}', c); sierra(L, f'Cerro_{k}', -1300, 1300, y, h, m, 60 + k); sierra(L, f'Cerro_t{k}', -1300, 1300, -y, h, m, 70 + k); sierra(L, f'Cerro_d{k}', -1300, 1300, y + 160, h, m, 80 + k, eje='y'); sierra(L, f'Cerro_i{k}', -1300, 1300, -y - 160, h, m, 84 + k, eje='y')
+    L.pon('Valle', plano('Valle', -1400, 1400, -1400, 1400, -.8), L.mat((44, 72, 78)), False)
+    # calle de losas con charcos
+    LO = {0: [], 1: [], 2: []}
+    for j in range(-34, 74):
+        for i in range(-4, 5): LO[int(G.integers(3))].append((i * 2.5 + (j % 2) * 1.25, j * 1.55, -.20 + G.uniform(-.02, .02), 1.21, .74, .20))
+    [L.cajas('Losa_calle', LO[k], c) for k, c in enumerate(((112, 128, 138), (98, 114, 126), (124, 138, 144)))]; L.espejo('Charcos', [(-4.6, 2.2, 1.9, .9), (4.4, -1.6, 1.6, .8), (2.0, 7.5, 2.2, 1.0), (-2.4, 15, 2.6, 1.2), (3.6, 24, 2.4, 1.1), (-5.4, -5.6, 1.5, .8), (0, 38, 3, 1.4)], (16, 40, 46), .42)
+    # casas a los dos lados: planta baja con puertas de papel, piso de arriba más angosto, techo con aleros levantados
+    PO, VE, TJ, OS, BA = [], [], [], [], []; Y = [-44, -32, -20, -8, 4, 16, 28, 40, 52, 64, 76]
+    for s_ in (-1, 1):
+        for y in Y:
+            w = G.uniform(4.9, 5.6); h1, h2 = G.uniform(4.6, 5.4), G.uniform(3.8, 5.0); x0 = 12.2 + G.uniform(-.3, .5); X = lambda d: s_ * (x0 + d)
+            PO += [(X(4), y, h1 / 2, 4, w, h1 / 2), (X(4.8), y, h1 + .6 + h2 / 2, 3.6, w * .88, h2 / 2)]; OS += [(X(-.10), y + a * w, h1 / 2, .22, .24, h1 / 2) for a in (-1, -.34, .34, 1)] + [(X(-.10), y, h1 - .3, .22, w, .26), (X(-.10), y, .35, .22, w, .35)] + [(X(1.1), y + a * w * .86, h1 + .6 + h2 / 2, .16, .20, h2 / 2) for a in (-1, 0, 1)]
+            for a in (-.67, 0, .67): VE.append((X(-.04), y + a * w, h1 * .50, .06, w * .27, h1 * .34)); OS += [(X(-.12), y + a * w + b * w * .13, h1 * .50, .05, .05, h1 * .34) for b in (-1, 0, 1)] + [(X(-.12), y + a * w, h1 * .50 + b * h1 * .16, .05, w * .27, .05) for b in (-1, 0, 1)]
+            if G.random() < .8: VE += [(X(1.16), y + a * w * .43, h1 + .6 + h2 * .52, .06, w * .30, h2 * .30) for a in (-1, 1)]; OS += [(X(1.08), y + a * w * .43 + b * w * .15, h1 + .6 + h2 * .52, .05, .05, h2 * .30) for a in (-1, 1) for b in (-1, 0, 1)]
+            z2 = h1 + .6 + h2
+            for zz, d0, an, W_ in ((h1 + .35, .2, 2.0, w + .8), (z2 + .55, 2.6, 3.3, w + .6), (z2 + 2.0, 4.8, 1.7, w)): TJ += [(X(d0 + k * an * .62 - an * .9), y, zz + k * .46 - .30 + (.24 if k == 0 else 0), an * .40, W_ - k * .10, .16) for k in range(4)] + [(X(d0 - an * .9 + .1), y + a * W_, zz + .16, an * .42, .34, .16) for a in (-1, 1)]
+            if G.random() < .6: BA.append((X(-1.0), y + G.uniform(-2, 2), h1 * .62, .06, .72, 1.7))
+    L.cajas('Casas', PO, MA); L.cajas('Casas_madera', OS, MO); L.cajas('Casas_papel', VE, (255, 196, 116), True); L.cajas('Tejados', TJ, TE); L.cajas('Estandarte', BA, (30, 132, 96)); L.cajas('Estandarte_franja', [(x, y, z + 1.2, .08, .74, .16) for x, y, z, *_ in BA] + [(x, y, z - 1.2, .08, .74, .16) for x, y, z, *_ in BA], (226, 214, 150)); L.cil('Barriles', [(s_ * (10.7 + a), y, 0, 1.5, .62, .62) for s_, y in ((-1, -3), (1, 9.5), (-1, 21), (1, -14)) for a in (0, -.2)][::2] + [(s_ * 10.9, y + 1.35, 0, 1.3, .55, .55) for s_, y in ((-1, -3), (1, 9.5), (1, -14))], (128, 82, 60), 12)
+    portal(L, 0, 96, 13, 34, (30, 128, 98)); L.cajas('Escalones', [(0, 90 + 2.4 * k, .25 + .5 * k, 15, 9 - 1.2 * k, .25) for k in range(5)], (106, 122, 132))
+    for x, y, e in ((-46, 190, 1.), (58, 240, 1.25)):                # pagodas
+        L.cajas('Pagoda', [(x, y, 6 * e + 11 * e * k, (9 - 1.3 * k) * e, (9 - 1.3 * k) * e, 5.5 * e) for k in range(5)], (92, 48, 50)); L.cajas('Pagoda_techo', [(x, y, 12.2 * e + 11 * e * k, (13 - 1.5 * k) * e, (13 - 1.5 * k) * e, .7 * e) for k in range(5)] + [(x, y, 13.4 * e + 11 * e * k, (10.6 - 1.5 * k) * e, (10.6 - 1.5 * k) * e, .6 * e) for k in range(5)] + [(x, y, 62 * e, .5 * e, .5 * e, 7 * e)], TE); L.cajas('Pagoda_luz', [(x + a * (7 - 1.0 * k) * e * .5, y - (9.06 - 1.3 * k) * e, 6 * e + 11 * e * k, 1.4 * e, .1, 2.4 * e) for k in range(5) for a in (-1, 1)], (255, 206, 130), True)
+    PU = [(x + G.uniform(-3, 3), y + G.uniform(-3, 3), G.uniform(4, 8)) for x in range(-300, 301, 19) for y in range(-150, 400, 21) if abs(x) > 27 and math.hypot(x + 46, y - 190) > 26 and math.hypot(x - 58, y - 240) > 32 and G.random() < .72]
+    L.cajas('Pueblo', [(x, y, h / 2, 6.4, 5.6, h / 2 + .6) for x, y, h in PU], (74, 52, 56)); L.cajas('Pueblo_techo', [(x, y, h + .5 + k * .9, 8.2 - k * 2.0, 7.2 - k * 1.3, .5) for x, y, h in PU for k in range(4)], TE); L.cajas('Pueblo_luz', [(x + a * 3, y - 5.7, h * .5, 1.5, .1, h * .24) for x, y, h in PU for a in (-1, 1) if G.random() < .7] + [(x - math.copysign(6.5, x), y + a * 2.6, h * .5, .1, 1.3, h * .24) for x, y, h in PU for a in (-1, 1) if G.random() < .6], (255, 190, 108), True)
+    # faroles colgados: cinco por soga, y postes con luz de verdad
+    pap = [mat_degrade(f'Papel_{k}', [(0, c0), (.5, c1), (1, c0)], 'z', -1.1, 1.1) for k, (c0, c1) in enumerate((((255, 120, 50), (255, 214, 140)), ((60, 196, 140), (206, 255, 224))))]; tap = L.mat((52, 40, 44)); SO, FA = [], []
+    for j, y in enumerate((-26, -14, -5.5, 5.5, 13, 21, 30, 40, 51, 63, 76)):
+        z0 = 12.6 + .5 * (j % 2); X_ = np.linspace(-13, 13, 27); zc = lambda x: z0 - 3.0 * (1 - (x / 13) ** 2); SO += [(x, y, zc(x), .05, .54, .05, 90, -math.degrees(math.atan(6. * x / 169))) for x in X_]; FA += [(x, y, zc(x) - 1.35, G.uniform(.62, .80), int((j + k) % 4 == 1)) for k, x in enumerate((-10.4, -5.4, 0, 5.4, 10.4))]
+    L.cajas('Sogas', SO, (40, 34, 40)); fl = []
+    for x, y, z, r, c in FA: V, F, M = [], [], []; farol(V, F, M, 0, 0, 0, 1.); me = bpy.data.meshes.new('Farol'); me.from_pydata(V, [], F); o = L.pon('Farol', me, pap[c], False); me.materials.append(tap); me.polygons.foreach_set('material_index', M); o.location = (x, y, z); o.scale = (r,) * 3; fl.append((o, x, y, z, r))
+    for o, x, y, z, r in fl:
+        w, p = G.uniform(.10, .16), G.uniform(0, 6.28); gf = (f + 1 + int(abs(y) * .16)) if f is not None else L.fin; clave(o, 'rotation_euler', {q: (.10 * math.sin(q * w + p), .07 * math.sin(q * w * .8 + p), 0) for q in range(0, gf, 5)} | {gf: (.5, .1, 0), min(L.fin, gf + 8): (-.3, .2, .4), L.fin: (.1, -.1, 1.)} if f is not None else {q: (.10 * math.sin(q * w + p), 0, 0) for q in range(0, L.fin, 5)}, 'BEZIER')
+        if f is not None: v = G.uniform(.10, .22); clave(o, 'location', {0: (x, y, z), gf: (x, y, z), **{q: (x + G.uniform(-.5, .5) + (q - gf) * .02 * math.copysign(1, x), y + G.uniform(-.5, .5) + .04 * (q - gf), z + 5 * (1 - math.exp(-(q - gf) / 6)) + v * (q - gf)) for q in range(gf + 6, L.fin + 12, 12)}}, 'BEZIER')
+    if f is not None:                                                # y cientos más que suben desde todo el pueblo, en mallas de a muchos
+        for k in range(14):
+            V, F, M = [], [], []; [farol(V, F, M, G.uniform(-230, 230), G.uniform(-60, 330), G.uniform(-46, 10), G.uniform(.9, 1.7)) for _ in range(34)]; me = bpy.data.meshes.new('Faroles_cielo'); me.from_pydata(V, [], F); o = L.pon('Faroles_cielo', me, mat_color(f'Papel_lejos_{int(k % 4 == 3)}', ((255, 168, 84), (150, 255, 200))[int(k % 4 == 3)]), False); me.materials.append(tap); me.polygons.foreach_set('material_index', M); o['propio'] = 1.; g = f + 3 + k; v = G.uniform(.55, .95); p = G.uniform(0, 6.28); clave(o, 'hide_render', {0: True, g: False}); clave(o, 'location', {q: (3 * math.sin(q * .03 + p), 2 * math.sin(q * .025 + p), 34 * (1 - math.exp(-(q - g) / 14)) + v * (q - g)) for q in range(g, L.fin + 8, 8)}, 'BEZIER')
+        for k in range(60):                                          # tejas y losas que levanta el golpe calle abajo
+            y = G.uniform(3, 84); s_ = G.choice((-1, 1)); te = G.random() < .5; o = L.cajas('Teja', [(0, 0, 0, *((.7, .5, .12) if te else (1.0, .7, .2)))], TE if te else (112, 128, 138)); L.vuela(o, f + 1 + int(y / 9), (s_ * 12 if te else G.uniform(-4, 4), y, 7 if te else .1), (s_ * G.uniform(-6, 12), G.uniform(4, 26), G.uniform(14, 40)), G.normal(size=3) * .2, 34, .12, 70)
+    for x, y in ((-7.6, 3.4), (7.6, 3.4), (-7.6, 27), (7.6, 27), (-7.6, -19), (7.6, -19)):
+        L.cil('Poste', [(x, y, 0, 5.4, .16, .14), (x, y, 0, .5, .42, .34)], MO, 8); L.cajas('Poste_techo', [(x, y, 7.3, .95, .95, .14), (x, y, 7.55, .55, .55, .14)], TE); L.cajas('Poste_luz', [(x, y, 6.35, .55, .55, .85)], (255, 206, 130), True); L.punto((x * .93, y, 6.4), 620 if y == 3.4 else 420, (255, 178, 96), .5)
+    L.foco((-6, -12, 17), (0, 0, 2.6), 2600, (170, 255, 214), 58, .8); L.foco((9, -9, 12), (0, 0, 3), 1500, (255, 196, 130), 62, .8); L.foco((0, 34, 24), (0, 0, 3), 5200, (150, 255, 206), 40, .7)
 
 
 def arma_fondo(nombre, op, E, cie, piso_, fin):
