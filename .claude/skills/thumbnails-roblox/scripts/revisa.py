@@ -6,10 +6,10 @@ No dice si una imagen es linda: dice dónde mirar. Un número raro puede ser una
 import sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-def abre(f):  # algunas imágenes vuelven con esquinas transparentes: se rellenan con el color de fondo más cercano, no con la basura que queda debajo
+def abre(f):  # algunas imágenes vuelven con esquinas transparentes: se rellenan con el color de fondo más cercano. Una transparencia leve en todo el dibujo (208 a 250) no es un hueco: se ignora
     im = Image.open(f)
-    if im.mode != 'RGBA' or im.getchannel('A').getextrema()[0] > 250: return im.convert('RGB')
-    a = im.getchannel('A'); base = Image.new('RGB', im.size); base.paste(im.convert('RGB'), mask=a.point(lambda v: 255 if v > 245 else 0)); m = a.point(lambda v: 255 if v > 245 else 0); R, M = base, m
+    if im.mode != 'RGBA' or im.getchannel('A').getextrema()[0] >= 128: return im.convert('RGB')
+    a = im.getchannel('A'); base = Image.new('RGB', im.size); base.paste(im.convert('RGB'), mask=a.point(lambda v: 255 if v >= 128 else 0)); m = a.point(lambda v: 255 if v >= 128 else 0); R, M = base, m
     for r in (4, 12, 32, 80, 200):
         b, w = (np.asarray(base.filter(ImageFilter.GaussianBlur(r)), 'f4'), np.asarray(m.filter(ImageFilter.GaussianBlur(r)), 'f4')[..., None] / 255); ll = Image.fromarray(np.clip(b / np.maximum(w, 1e-3), 0, 255).astype('u1')); nuevo = Image.fromarray(((w[..., 0] > .02) * 255).astype('u1')); hueco = Image.composite(Image.new('L', im.size), nuevo, M); R = Image.composite(ll, R, hueco); M = Image.fromarray(np.maximum(np.asarray(M), np.asarray(nuevo)))
     return R
