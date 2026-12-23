@@ -3,7 +3,7 @@
 > **La versión completa es la skill `animacion-roblox`** (28 lecciones, 15 fichas, ejercicios y scripts). Esto es el resumen.
 
 Sale de estudiar cuadro por cuadro 15 videos (10 peleas R6 y 5 lecciones de animación), de recrear uno entero y de las
-correcciones del dueño sobre la animación propia. Herramientas: `../animacion-roblox/scripts/`. Referencias de estudio: kraftyy1232, hovark_, selsegisvfx, mjjbadev,
+correcciones del dueño sobre la animación propia. Herramientas: `.claude/skills/animacion-roblox/scripts/`. Referencias de estudio: kraftyy1232, hovark_, selsegisvfx, mjjbadev,
 tuuurex, cesscret, gfxcomet (peleas e interfaz); weenocks (timing en R6), ershariumus y balamakesgames (12 principios),
 drawlikeasir (exageración), likinema (smears). Se estudian; no se copian sus coreografías ni se suben sus videos.
 
@@ -67,7 +67,7 @@ extremos lentos, la pieza normal. No van en los cuadros de impacto. (`VFX.barrid
 - Cartas con halo: el halo tiene que morir antes del borde o se ve el rectángulo.
 - Personaje blanco delante de algo negro lee; silueta negra sobre disco negro no.
 
-## Cómo se trabaja (`../animacion-roblox/scripts/`)
+## Cómo se trabaja (`.claude/skills/animacion-roblox/scripts/`)
 
 1. `*_poses.txt`: la coreografía en texto, una línea por pose, en FK (sintaxis arriba de `rig.py`). `!` marca el contacto exacto,
    `>` apunta un antebrazo a un rumbo del mundo (lo convierte a FK en esa clave) y `@` lo suelta en el mundo.
