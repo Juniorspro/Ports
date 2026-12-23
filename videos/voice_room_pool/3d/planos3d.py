@@ -122,7 +122,7 @@ def tira(e, t, d, **k): persona.posa(e.p, A.apuntando(d, **k)); e.taco(A.PUNTA0 
 def S3(e):
     e.persona()
     def f(t, i):
-        k = rebote(t / .55, 1.1); tira(e, t, practica(t), resp=.6 * math.sin(t * 5)); bar.mueve_bolas(e.d, -1); de = V(1.70, -3.40, 1.00).lerp(V(1.02, -2.95, 1.12), k); e.cam(de, V(-.66, -1.40, .98), 27, math.radians(7 * (1 - k) - 1.5))
+        k = rebote(t / .55, 1.1); tira(e, t, practica(t), resp=.6 * math.sin(t * 5)); bar.mueve_bolas(e.d, -1); de = V(1.70, -3.40, 1.00).lerp(V(1.02, -2.95, 1.12), k); e.cam(de, V(-.62, -1.40, 1.0), 30, math.radians(7 * (1 - k) - 1.5))
     return f
 def S4(e):
     e.persona()
@@ -181,18 +181,27 @@ def S12(e):
 def S11(e):
     import rezo
     e.r = rezo.crea(e.S + '/rz/assets/rezo-g1.glb'); bar.mueve_bolas(e.d, 9); e.d['blanca'].hide_render = True; e.sin_claves = True
-    def f(t, i): e.rz = rezo.confundido(e.r, t, 4 * B)
+    for o in [e.d['taco'], *e.d['taco'].children_recursive]: o.hide_render = True
+    e.r['raiz'].location = rezo.LUGAR_S11; rezo.luces(e.r); de, a = (V(*q) for q in rezo.camara_s11())
+    def f(t, i):                                                 # acercamiento lento y, en la mirada a cámara, un golpe de zoom
+        rezo.confundido(e.r, t, 4 * B); k = rebote((t - 3 * B) / .16); e.cam(de + V(0, .10, 0) * t + V(-.10, .26, .06) * k, a + V(-.13, 0, .12) * k, 45 * (1 + .08 * k), math.radians(-3 + 7 * k))
     return f
 def S18(e):
     import rezo
     e.persona(); e.r = rezo.crea(e.S + '/rz/assets/rezo-g1.glb'); e.s.render.film_transparent = True; e.sin_claves = True
-    bar._luz('clave', (1.6, -3.2, 3.), (0, 0, 1), '#FFF0DE', 170, 1.2); bar._luz('contra2', (-2., 1.8, 2.4), (0, 0, 1.2), '#FF8A2A', 150, .8); bar._luz('rel', (-2.4, -2.6, 1.6), (0, 0, 1), '#A9A6FF', 60, 1.5)
-    return None
+    for o in [e.d['taco'], *e.d['taco'].children_recursive]: o.hide_render = True
+    e.r['raiz'].location = (.66, 0, 0); rezo.luces(e.r); r = e.s.render; r.use_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0, 1, 0, .43
+    bar._luz('clave', (-2.4, -3.2, 2.9), (-.6, 0, 1), '#FFF0DE', 120, 1.); bar._luz('contra2', (-2.2, 1.8, 2.4), (-.6, 0, 1.2), '#FF8A2A', 130, .8); bar._luz('contra3', (.6, 2.0, 2.6), (-.6, 0, 1.3), '#7FA8FF', 80, .6)
+    P = (FLEX, DISCO, espejo(DISCO), PIUM, FLEX, espejo(DISCO), DISCO, PIUM); alto = 5.45
+    def f(t, i):                                                 # una pose por pulso, con la cámara derecha y el encuadre corrido hacia abajo
+        n = min(int(t / B + 1e-4), 7); x = t - n * B; s = A.mezcla(P[n - 1] if n else ARRIBA, P[n], rebote(x / .16)); persona.posa(e.p, coloca(s, V(-.70, 0, 0), math.radians(10), .07 * math.sin(math.pi * min(x / .2, 1)))); rezo.risa(e.r, t)
+        e.cam((0, -8, 1.1), (0, 0, 1.1), 36 * 8 / alto); e.c.data.shift_y = (2.60 - 1.1) / alto
+    return f
 PL = dict(S3=S3, S4=S4, S5=S5, S6=S6, S7=S7, S8=S8, S9=S9, S10=S10, S11=S11, S12=S12, S18=S18)
 
 def main():
     a = ap.parse_args(); e = Esc(a.S, a.plano); n = CUAD[a.plano][1] - CUAD[a.plano][0]; f = PL[a.plano](e); s = e.s; r = s.render; y = s.cycles
-    r.engine = 'CYCLES'; y.device = 'CPU'; y.samples = 8; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_quality = 'FAST'; y.denoising_prefilter = 'FAST'; y.max_bounces = 2; y.use_fast_gi = True; y.fast_gi_method = 'REPLACE'; y.ao_bounces_render = 1; y.caustics_reflective = y.caustics_refractive = False; s.world.light_settings.distance = 1.
+    r.engine = 'CYCLES'; y.device = 'CPU'; y.samples = 6; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.denoising_quality = 'FAST'; y.denoising_prefilter = 'FAST'; y.max_bounces = 2; y.use_fast_gi = True; y.fast_gi_method = 'REPLACE'; y.ao_bounces_render = 1; y.caustics_reflective = y.caustics_refractive = False; s.world.light_settings.distance = 1.
     r.threads_mode = 'FIXED'; r.threads = a.hilos; r.use_persistent_data = True; r.resolution_x, r.resolution_y = round(540 * a.esc), round(960 * a.esc); r.use_motion_blur = not a.hoja and a.plano in ('S3', 'S7', 'S10', 'S12'); r.motion_blur_shutter = .45; r.image_settings.file_format = 'PNG' if a.plano == 'S18' else 'JPEG'; r.image_settings.quality = 95
     if a.plano == 'S18': r.image_settings.color_mode = 'RGBA'
     if not getattr(e, 'sin_claves', 0): e.hornea(f, n)

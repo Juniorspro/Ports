@@ -126,7 +126,7 @@ def boca(d, a, ancho=1.):                                        # a: 0 cerrada 
     for o in d['boca']:
         o.hide_render = a < .04; c = V(*o['c']); o.scale = (.75 * ancho + .25 * a, .5 + .5 * a, max(a, .01)); o.location = BOCA + V(c.x, c.y, c.z * a - .006 * a)
 
-LZ, LY = 1.552, -.1685                                            # centro de los lentes
+LZ, LY = 1.553, -.1765                                            # centro de los lentes
 def _lentes(ao, mp):
     """Marco fino dorado rectangular con doble puente, como en la imagen."""
     oro = _mat('oro', (.83, .52, .16), .22, Metallic=1.); ps = []
@@ -136,9 +136,9 @@ def _lentes(ao, mp):
             for k in range(6): t = math.radians(a0 + 18 * k); x = cx + sx * (a - r) + r * math.cos(t); q.append((x, LY + 1.44 * x * x - .10 * (z0 - LZ), z0 + sz * (b - r) + r * math.sin(t)))
         return q
     for g in (1, -1):
-        ps.append(_tubo('aro', redondo(g * .0385, .0315, .0225, .010, LZ), .00135, oro, True))
+        ps.append(_tubo('aro', redondo(g * .0405, .0305, .0215, .009, LZ), .00135, oro, True))
         x = .070; y = LY + 1.44 * x * x; ps.append(_tubo('patilla', [(g * x, y, LZ + .013), (g * .080, y + .012, LZ + .013), (g * .097, y + .06, LZ + .012), (g * .1085, .012, LZ + .008), (g * .1085, .035, LZ - .010)], .0014, oro))
-    for z in (.0195, .010): ps.append(_tubo('puente', [(x, LY - .002 * math.cos(x * 200), LZ + z) for x in np.linspace(-.0095 if z < .015 else -.022, .0095 if z < .015 else .022, 9)], .0012, oro))
+    for z in (.0195, .010): ps.append(_tubo('puente', [(x, LY - .002 * math.cos(x * 200), LZ + z) for x in np.linspace(-.0105 if z < .015 else -.022, .0105 if z < .015 else .022, 9)], .0012, oro))
     for o in ps: _al_hueso(o, ao)
     return ps
 
