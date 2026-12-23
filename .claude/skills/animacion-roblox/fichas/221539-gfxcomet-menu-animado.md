@@ -1,7 +1,7 @@
 # 221539 · @gfxcomet · un menú principal animado
 
 576×1024, 24 fps, 1281 cuadros. No es una pelea: es **interfaz de Roblox animada**. De 0 a 159 se ve el menú; de 159 a 583, el menú de cerca; en 589
-muestra la publicación original (la firma `t3c.c`, animación de un menú que otra persona diseñó) y de 861 en adelante, la página de recursos de gfxcomet.
+muestra la publicación de quien lo diseñó y lo animó (firma `t3c.c`) y de 861 en adelante, la página de recursos de gfxcomet.
 
 ## La entrada del menú, cuadro por cuadro (24 fps)
 
