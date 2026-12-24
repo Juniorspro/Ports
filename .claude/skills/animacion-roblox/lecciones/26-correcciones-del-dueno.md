@@ -35,6 +35,7 @@ Cada corrección, qué significaba y dónde quedó aplicada. Si algo de esta ski
 | «Pero está como agachado cansado el personaje» → «bien parado pero con los brazos que se balancean cuidadosamente» | La guardia va erguida: el peso se nota en las rodillas y en los brazos que respiran, no en la espalda doblada. |
 | «Las piernas llegan a atravesar su cuerpo también los brazos porque lo usan como codo» | Brazos y piernas pueden cruzar el cuerpo en el **viaje** (1 o 2 cuadros); en una pose que se sostiene, no. Se mide (lección 40). |
 | «también ahorra tokens» / «Y como vas y por qué tan lento» | Pocas pasadas y avances cortos y seguidos. Nada de una hora de pruebas antes de mostrar algo (lección 42). |
+| «El anterior render estaba bien para que lo cambiaste a esa basofia de IA» · «Podrías dejar el render original y agrégale el nuevo estilo nomás no volver al estilo anterior tampoco» | Al pasar todo al estilo del logo se cambió un render de Blender ya aprobado por una ilustración generada. El arte aprobado no se reemplaza: el estilo nuevo se aplica **encima del mismo render**, con sus capas (normales, profundidad, objeto): degradé de noche, tonos planos de corte duro, contraluz de color, tinta azul fina y los adornos del logo detrás de los personajes. Revisar todos los lugares donde entró la ilustración (carga, tapa, fondo del menú) |
 
 ## El pedido detrás de los pedidos
 
