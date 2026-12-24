@@ -1,7 +1,7 @@
-"""golpes.py estilo|todos [--hoja] : guiones cortos de golpes (golpes/<estilo>.txt) → poses R6 por cuadro (sal/<estilo>.pkl), con control de alcance y hoja de revisión rápida (sin Blender render).
+"""golpes.py estilo|todos [--hoja] : guiones cortos de golpes (ejercicios/golpes/<estilo>.txt) → poses R6 por cuadro (sal/<estilo>.pkl), con control de alcance y hoja de revisión rápida (sin Blender render).
 Formato:  = nombre fin contacto[,contacto…] [alcance alto]     y debajo líneas  cuadro [curva] | canal números | …
 Coordenadas del personaje: t derecha frente alto giro inclina ladea · D/I derecha frente alto giro [s f u] (pie plantado en el piso) · D^ I^ d i como en el motor. El cuadro 0 es la guardia del estilo (se pone solo) y al final vuelve a ella (salvo «sinvuelta»)."""
-import sys,os,pickle,re; K='/home/user/Ports/.claude/skills/animacion-roblox/scripts'; sys.path.insert(0,K); AQ=os.path.dirname(os.path.abspath(__file__))
+import sys,os,pickle,re; AQ=os.path.dirname(os.path.abspath(__file__)); K=os.path.dirname(AQ); EJ=os.path.join(os.path.dirname(K),'ejercicios'); sys.path.insert(0,K)
 import numpy as np, cv2, warnings; warnings.filterwarnings('ignore')
 from rig import *
 import poses_estilos as PE
@@ -17,13 +17,14 @@ def neg(l):                                                         # derecha/fr
         a=next(x for x in P[1:] if x.split()[0][0]=='t').split(); en=lambda v:(v+180)%360-180; g=max(-85,min(85,-en(float(a[4])))); o.append(f' h {g:.0f} {max(-60,min(60,6-.75*en(float(a[5])))):.0f} {-.6*en(float(a[6])):.0f} ')
     return '|'.join(o)
 def guardia(k):
+    k='calle' if k=='nv' else k
     l=PE.linea('A',0,0,0,PE.E[k],1)[0]; return l.split(' | ',1)[1]
 def texto(k):                                                      # «> nuevo = estilo.golpe» copia el guion de otro estilo (se cocina con la guardia de éste)
     o=[]
-    for l in open(f'{AQ}/golpes/{k}.txt',encoding='utf8'):
+    for l in open(f'{EJ}/golpes/{k}.txt',encoding='utf8'):
         if l[0]!='>': o.append(l); continue
         nu,vi=[x.strip() for x in l[1:].split('#')[0].split('=')]; e,vi=vi.split('.'); en=False
-        for x in open(f'{AQ}/golpes/{e}.txt',encoding='utf8'):
+        for x in open(f'{EJ}/golpes/{e}.txt',encoding='utf8'):
             if x[0]=='=': en=x.split()[1]==vi; x=x.replace(vi,nu,1) if en else x
             if en: o.append(x)
     return o

@@ -1,6 +1,6 @@
 """telones.py : qué fondos hay que pintar en Blender para cada ulti (plan), los pinta (rinde) y los empaqueta
   python3 telones.py plan [ulti…]          lista de telones por plano
-  python3 telones.py rinde ulti [f…]       los pinta (sin los muñecos) en r6k/tel/ulti/0000.png"""
+  python3 telones.py rinde ulti [f…]       los pinta (sin los muñecos) en tel/<ulti>/0000.png"""
 import sys, os, json, math
 D = os.path.dirname(os.path.abspath(__file__)); BL = os.environ.get('ULTIS_BLEND', os.path.join(D, 'ulti'))  # carpeta con los .blend de las ultis
 MAR = 1.16; ASP = 2.05                                               # cuánto más ancho que la pantalla se pinta, y proporción
@@ -64,6 +64,23 @@ def rinde(k, sel=None, parte=0, de=1):
         o = f'{D}/tel/{k}/{f:04d}.png'
         if os.path.exists(o) and not sel: continue
         c, r = p['cam']; cam.matrix_world = mathutils.Matrix.LocRotScale(mathutils.Vector(c), mathutils.Matrix(r), None); cd.lens = 12 / p['tx']; s.render.resolution_x, s.render.resolution_y = p['w'], p['h']; s.render.pixel_aspect_x = 1; s.render.pixel_aspect_y = 1; s.frame_set(f); s.render.filepath = o; bpy.ops.render.render(write_still=True)
+def rinde2(k, sel=None, parte=0, de=1):
+    import bpy, glob, mathutils; import guion as GU; n = os.path.basename(GU.ruta(k))[:-4]; bpy.ops.wm.open_mainfile(filepath=f'{BL}/{n}/e.blend'); s = bpy.context.scene; P = json.load(open(f'{D}/tel2/{k}.json')); os.makedirs(f'{D}/tel2/{k}', exist_ok=True)
+    mun = [c for c in bpy.data.collections if any(o.name.endswith('_torso') for o in c.objects)] + [c for c in bpy.data.collections if c.name in ('Barridos', 'Bufanda')]
+    for c in mun:
+        for o in list(c.objects): bpy.data.objects.remove(o)
+    fuera = ('golpe', 'punto', 'estela', 'cubito', 'estrella', 'rayito', 'poder', 'fondo_viento', 'soplo', 'fantasma', 'uña', 'garra', 'espiral', 'puño', 'puno', 'Fogonazo', 'fondo'); cam0 = s.camera
+    import re
+    for o in list(bpy.data.objects):
+        b = re.sub(r'[_.0-9]+$', '', o.name)
+        if o.parent == cam0 or b in fuera or b == 'fondo': bpy.data.objects.remove(o)
+    cd = bpy.data.cameras.new('Telon'); cd.sensor_fit = 'HORIZONTAL'; cd.sensor_width = 24; cd.clip_start = .05; cd.clip_end = 20000; cam = bpy.data.objects.new('Telon', cd); s.collection.objects.link(cam); s.camera = cam; cam.rotation_mode = 'QUATERNION'
+    s.cycles.samples = int(os.environ.get('MU', 4)); s.cycles.denoising_quality = 'FAST'; s.cycles.denoising_prefilter = 'FAST'; s.render.use_persistent_data = True; s.render.threads_mode = 'FIXED'; s.render.threads = int(os.environ.get('HILOS', 2)); s.render.resolution_percentage = 100; s.cycles.seed = 3; s.cycles.use_animated_seed = False
+    L = [(p, f, wh) for p in P for f, wh in zip(p['claves'], p['wh']) if not sel or f in sel][parte::de]
+    for p, f, wh in L:
+        o = f'{D}/tel2/{k}/{f:04d}.png'
+        if os.path.exists(o) and not sel: continue
+        c, r = p['cam']; cam.matrix_world = mathutils.Matrix.LocRotScale(mathutils.Vector(c), mathutils.Matrix(r), None); cd.lens = 12 / p['tx']; s.render.resolution_x, s.render.resolution_y = wh[0], wh[1]; s.render.pixel_aspect_x = 1; s.render.pixel_aspect_y = 1; s.frame_set(f); s.render.filepath = o; bpy.ops.render.render(write_still=True)
 if __name__ == '__main__':
     os.makedirs(D + '/tel', exist_ok=True)
     if sys.argv[1] == 'plan':
@@ -72,3 +89,4 @@ if __name__ == '__main__':
             P, g = plan(k); json.dump(P, open(f'{D}/tel/{k}.json', 'w')); kb = sum(p['w'] * p['h'] // 2 * len(p['claves']) for p in P) // 1024; tot += kb; print(k, len(P), 'grupos', sum(len(p['claves']) for p in P), 'telones', kb, 'KB sin comprimir'); print('  ', ' '.join(f"{p['f0']}-{p['f1']}({len(p['claves'])}·{p['w']}x{p['h']} d{p['d']:.0f})" for p in P))
         print('total', tot, 'KB')
     if sys.argv[1] == 'rinde': a = sys.argv[3:]; p, d = map(int, os.environ.get('PARTE', '0/1').split('/')); rinde(sys.argv[2], {int(x) for x in a} or None, p, d)
+    if sys.argv[1] == 'rinde2': a = sys.argv[3:]; p, d = map(int, os.environ.get('PARTE', '0/1').split('/')); rinde2(sys.argv[2], {int(x) for x in a} or None, p, d)

@@ -63,14 +63,14 @@ def escena(nom, p):
          'esc = {' + ', '.join(f'{{"{l}{i}", {f}, {", ".join(s)}}}' for l, i, f, s in E) + '}', 'ev = {\n' + ''.join('\t\t{' + ', '.join([str(L[0]), f'"{L[1]}"', *(num_(x) for x in L[2:])]) + '},\n' for L in ev) + '\t}', 'son = {' + ', '.join(f'{{{f}, "{k}", {num(v)}, {num(t)}}}' for f, k, v, t in son) + '}']
     return dict(clips=clips, T=T, fin=fin)
 def telones(k):                                                      # telones ya pintados → un solo paquete de JPEG con tablas compartidas (ver jota.py) y su índice
-    import cv2, jota; P = json.load(open(f'{AQ}/tel/{k}.json')); import guion as GU; tx = open(GU.ruta(k), encoding='utf8').read(); m = re.search(r'^@ tono (.+)$', tx, re.M); z = (list(map(float, m[1].split())) + [1] * 5)[:5] if m else [1] * 5
+    import cv2, jota; G = 'tel2' if os.path.exists(f'{AQ}/tel2/{k}.json') and all(os.path.exists(f'{AQ}/tel2/{k}/{f:04d}.png') for p in json.load(open(f'{AQ}/tel2/{k}.json')) for f in p['claves']) else 'tel'; P = json.load(open(f'{AQ}/{G}/{k}.json')); print(k, G); import guion as GU; tx = open(GU.ruta(k), encoding='utf8').read(); m = re.search(r'^@ tono (.+)$', tx, re.M); z = (list(map(float, m[1].split())) + [1] * 5)[:5] if m else [1] * 5
     B, im, L = b'', [], []
     for p in P:
         q = []
-        for f in p['claves']:
-            I = cv2.imread(f'{AQ}/tel/{k}/{f:04d}.png')
+        for f, wh in zip(p['claves'], p.get('wh') or [(p['w'], p['h'])] * len(p['claves'])):
+            I = cv2.imread(f'{AQ}/{G}/{k}/{f:04d}.png')
             if I is None: raise SystemExit(f'falta {k} {f}')
-            I = I.astype(np.float32) / 255 * np.array([z[2], z[1], z[0]], np.float32); I = (I - .5) * z[3] + .5; l = I @ np.array([.114, .587, .299], np.float32); I = np.clip(l[..., None] + (I - l[..., None]) * z[4], 0, 1); w, h = max(16, round(p['w'] / 16) * 16), max(16, round(p['h'] / 16) * 16); I = cv2.resize((I * 255 + .5).astype(np.uint8), (w, h), interpolation=cv2.INTER_AREA); b = jota.cierra(I); bg = np.concatenate([I[:6].reshape(-1, 3), I[-6:].reshape(-1, 3), I[:, :6].reshape(-1, 3), I[:, -6:].reshape(-1, 3)]).mean(0) if not q else bg; im.append((len(B), w, h)); B += b; q.append(len(im))
+            I = I.astype(np.float32) / 255 * np.array([z[2], z[1], z[0]], np.float32); I = (I - .5) * z[3] + .5; l = I @ np.array([.114, .587, .299], np.float32); I = np.clip(l[..., None] + (I - l[..., None]) * z[4], 0, 1); w, h = min(2016, max(32, round(wh[0] / 32) * 32)), max(32, round(wh[1] / 32) * 32); I = cv2.resize((I * 255 + .5).astype(np.uint8), (w, h), interpolation=cv2.INTER_AREA); b = jota.cierra(I); bg = np.concatenate([I[:6].reshape(-1, 3), I[-6:].reshape(-1, 3), I[:, :6].reshape(-1, 3), I[:, -6:].reshape(-1, 3)]).mean(0) if not q else bg; im.append((len(B), w, h)); B += b; q.append(len(im))
         c, r = np.array(p['cam'][0]), np.array(p['cam'][1]); L.append(f"{{{p['f0']}, {p['f1']}, {V([*(A @ c), *X.cuat((A @ r)[None])[0]], 4)}, {num(p['d'])}, {num(p['tx'])}, {num(p['ty'])}, {{{','.join(map(str, p['claves']))}}}, {{{','.join(map(str, q))}}}, {'true' if p['lejos'] else 'false'}, {{{int(bg[2])},{int(bg[1])},{int(bg[0])}}}}}")
     os.makedirs(AQ + '/tel', exist_ok=True); open(f'{AQ}/tel/{k}.bin', 'wb').write(B); return ['tel = {\n' + ''.join('\t\t' + x + ',\n' for x in L) + '\t}', 'im = {' + ', '.join(f'{{{o}, {w}, {h}}}' for o, w, h in im) + '}'], len(B), len(im)
 if __name__ == '__main__':

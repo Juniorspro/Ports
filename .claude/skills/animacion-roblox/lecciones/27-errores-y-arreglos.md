@@ -13,7 +13,6 @@
 | Rival fuera de encuadre al final | la cámara no lo siguió | segunda clave 25 cuadros después |
 | Espantapájaros al terminar | los dos brazos colgando iguales | torso a 3/4, un brazo adelante y otro atrás |
 | Tela que se da vuelta sobre la cabeza | poca amortiguación | más freno, más gravedad, y no dejarla plegarse |
-
 | Un brazo que cuelga aparece levantado al lado de la cabeza | el torso ladeado para el otro lado: `ladea +` cae hacia su **izquierda** y sube el hombro derecho | para bajar el hombro derecho, `ladea` negativo |
 | El rival sube derecho como un cohete | recorre más en alto que en largo en los 2 primeros cuadros y ya no está doblado | la clave de +2 cuadros sigue doblada (`inclina` 34) y avanza más en x que en z |
 | No se ve dónde pegó | la guardia del rival, del lado de la cámara, tapa el contacto | en el susto, que ese brazo quede abajo; cubrirse con el otro |
@@ -45,6 +44,22 @@
 | Búsqueda de loop que tarda minutos | comparar miniaturas de 20×16, no el cuadro entero |
 | Optimizador que se pierde | darle una pose de partida marcada a mano |
 | Un proceso con 4 hilos rinde menos que 4 procesos con 1 | uno por núcleo |
+| **El cocinador de golpes sólo andaba en una computadora** | tenía una carpeta fija escrita adentro. Todo camino sale de donde está el archivo, y antes de entregar se prueba desde una copia en otra carpeta |
+| El guion dice una cosa y el juego toca otra | había dos copias del dato. Una sola fuente y el resto se genera |
+
+## Del juego
+
+| Error | Arreglo |
+|---|---|
+| Caminar hasta el borde del techo te tira o te teletransporta | mirar el piso del lugar nuevo antes de mover (lección 34) |
+| Una rendija de un metro frena al jugador | si hay piso un paso más adelante, se pasa |
+| El auto te deja mirando la luneta | la animación termina con el giro del asiento |
+| El aterrizaje se repite al saltar corriendo | cada animación de una pasada avisa que terminó |
+| De noche los muñecos quedan negros | luz puntual del lado de la cámara y ambiente mínimo 95 |
+| Suelo o grietas flotando en la punta de un edificio | recortar el dibujo contra el borde real de la superficie |
+| Se atraviesan techos en punta y colectivos | la caja de choque sale de la malla, no de una caja a ojo |
+| Los pasos suenan a pasto en la vereda | el mapa de suelos se genera del mismo plano que la ciudad |
+| Un efecto nuevo nunca aparece y no hay error | el módulo cargó pero nadie lo llama: anotar cuando arranca |
 
 ## De estudio
 

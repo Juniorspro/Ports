@@ -2,7 +2,7 @@
 Cada cuadro son 6 piezas (torso, cabeza, brazo izq., brazo der., pierna izq., pierna der.) × (posición + cuaternión) en enteros de 16 bits, en base64."""
 import sys,os,pickle,base64,re; AQ=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,AQ)
 import numpy as np, golpes as G, poses_estilos as PE
-SRC=os.environ.get('JUEGO_SRC',AQ+'/src')+'/'; A=np.array([[-1,0,0],[0,0,1],[0,1,0]],float); ORD=[0,1,3,2,5,4]
+SRC=os.environ.get('JUEGO_SRC',AQ+'/src')+'/'; os.makedirs(SRC,exist_ok=True); A=np.array([[-1,0,0],[0,0,1],[0,1,0]],float); ORD=[0,1,3,2,5,4]
 def cuat(R):                                                       # (…,3,3) → x y z w con w ≥ 0
     m=R; K=np.empty(m.shape[:-2]+(4,4)); t=m[...,0,0]+m[...,1,1]+m[...,2,2]
     K[...,0,0]=m[...,0,0]-m[...,1,1]-m[...,2,2]; K[...,1,1]=m[...,1,1]-m[...,0,0]-m[...,2,2]; K[...,2,2]=m[...,2,2]-m[...,0,0]-m[...,1,1]; K[...,3,3]=t
@@ -19,7 +19,7 @@ def escribe(D,pref,tope=185000):                                   # reparte en 
     for k,v in D.items():
         if n+len(v)>tope and G_[-1]: G_.append([]); n=0
         G_[-1].append((k,v)); n+=len(v)+20
-    for i,L in enumerate(G_): open(f'{SRC}{pref}{i+1}.luau','w').write('-- poses R6 por cuadro (las escribe r6k/exporta.py)\nreturn {\n'+''.join(f'\t{k} = "{v}",\n' for k,v in L)+'}\n')
+    for i,L in enumerate(G_): open(f'{SRC}{pref}{i+1}.luau','w').write('-- poses R6 por cuadro (las escribe exporta.py)\nreturn {\n'+''.join(f'\t{k} = "{v}",\n' for k,v in L)+'}\n')
     I={m[0]:m[1] for m in re.findall(r'(\w+) = (\d+)',open(SRC+'R6I.luau').read())} if os.path.exists(SRC+'R6I.luau') else {}; I[pref]=len(G_)
     open(SRC+'R6I.luau','w').write('-- cuántos módulos de poses hay de cada clase\nreturn { '+', '.join(f'{k} = {v}' for k,v in I.items())+' }\n'); return len(G_)
 if __name__=='__main__':

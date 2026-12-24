@@ -1,6 +1,6 @@
 # 16 · Animación de interfaz
 
-De la ficha 221539 (menú animado) más las reglas de motion de este repo. Los pasos de Studio son conocimiento general, sin probar acá.
+De la ficha 221539 (menú animado) más las reglas de motion de este repo. Cómo se ven los paneles, los íconos y el minimapa: lección 37.
 
 ## Lo que hace bien ese menú
 

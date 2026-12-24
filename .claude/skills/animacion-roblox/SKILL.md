@@ -1,6 +1,6 @@
 ---
 name: animacion-roblox
-description: Animación de personajes R6 de Roblox estilo anime, de principio a fin. Peleas, combos, golpes con impacto, lanzamientos, armas pesadas, idles, giros, caminatas, cámara, efectos (VFX), cuadros de impacto, smears, sonido e interfaz animada. Trae 31 lecciones paso a paso, 15 fichas de videos estudiados cuadro por cuadro, siete ejercicios hechos y scripts que convierten un guion de texto en escena de Blender, video y KeyframeSequence para Studio. Usar siempre que se pida animar, corregir o estudiar algo de Roblox, R6, Moon Animator o Blender con muñecos de bloques; cuando digan que una animación se siente robótica, dura, armada, lenta o sin impacto; o cuando pasen un video de una pelea para aprender o recrear, aunque no nombren esta skill.
+description: Animación de personajes R6 de Roblox estilo anime, de principio a fin. Peleas, combos, golpes con impacto, lanzamientos, armas pesadas, idles, giros, caminatas, cámara, efectos (VFX), cuadros de impacto, smears, sonido real, interfaz animada, control del jugador, objetos y escenarios en Blender y trampas de Roblox. Trae 42 lecciones paso a paso, 15 fichas de videos estudiados cuadro por cuadro, más de 130 animaciones hechas (golpes, semiultis, diez ultis, esperas y todo el cuerpo de un juego) y scripts que convierten un guion de texto en escena de Blender, video y KeyframeSequence para Studio. Usar siempre que se pida animar, corregir o estudiar algo de Roblox, R6, Moon Animator o Blender con muñecos de bloques; cuando digan que una animación se siente robótica, dura, armada, lenta o sin impacto; o cuando pasen un video de una pelea para aprender o recrear, aunque no nombren esta skill.
 ---
 
 # Animación de Roblox (R6, estilo anime)
@@ -14,7 +14,9 @@ Salen de las correcciones del dueño y de medir 15 videos cuadro por cuadro. Si 
 3. **FK y torso primero.** Si la escena no se entiende sólo con los torsos, los brazos no la salvan. IK sólo para pies apoyados.
 4. **Contraste de tiempo.** Hasta 37 cuadros de espera, 1 a 5 de golpe, 4 o 5 congelados, 20 de aguante (a 30 por segundo).
 5. **Exagerar dos veces**, y después mirarlo en movimiento.
-6. **Los efectos explican el golpe, no lo reemplazan.** Se agregan al final.
+6. **Los efectos explican el golpe, no lo reemplazan.** Se agregan al final: chicos en un golpe común, gigantes en una ulti.
+
+Y si es para **jugar** y no para un video: nada de cámara lenta, y el congelado del golpe dura menos de 3 cuadros (`lecciones/34`).
 
 ## Qué leer según lo que pidan
 
@@ -44,6 +46,17 @@ No leas todo: abrí la lección que corresponde.
 | Palabra desconocida | `lecciones/28` |
 | Pasar golpes, semiultis y ultis a un juego | `lecciones/30` |
 | Rehacer todo el cuerpo del juego: marchas, saltos, autos, gente | `lecciones/31`, `ejercicios/juego/` |
+| Golpes de principiante, niveles, que se note el progreso | `lecciones/32`, `ejercicios/golpes/nv.txt` |
+| Menú, vitrina de ropa, historieta 3D, escena de nacer | `lecciones/33`, `scripts/al_juego/actuar/` |
+| Cómo se siente en la mano: bordes, correr, cámara, autos | `lecciones/34`, `scripts/juego/Borde.luau` |
+| Efectos en Roblox a toda calidad, aura, clima, destrucción | `lecciones/35`, `companeras/vfx-roblox/` |
+| Sonidos reales, motores, música, ambientes | `lecciones/36`, `scripts/sonido_real/` |
+| Íconos, menús, minimapa | `lecciones/37` |
+| Objetos y escenarios que no parezcan hechos por una IA | `lecciones/38`, `scripts/modelado/` |
+| «No se ve», «anda en Studio y publicado no», errores de Luau | `lecciones/39` |
+| Probar y medir sin abrir Studio | `lecciones/40` |
+| Usar o estudiar un archivo de otro | `lecciones/41`, `scripts/revisa_rbx.py` |
+| Un proyecto largo | `lecciones/42` |
 
 Bases: `01` (el cuerpo R6 y las coordenadas), `02` (los 12 principios en R6), `03` (tiempo y espaciado). Caso completo: `25`. **Antes de decidir algo de gusto, leer `26`**: es lo que ya corrigió el dueño.
 
@@ -73,6 +86,8 @@ Bases: `01` (el cuerpo R6 y las coordenadas), `02` (los 12 principios en R6), `0
 - ¿Los aguantes derivan?
 - ¿Se nota el **chop**? 30 dibujos por segundo, siempre; más bajo se ve trabado.
 - ¿Están serios y con las piernas cerradas?
+- ¿El efecto es del tamaño que toca (3 a 5 studs en un golpe, enorme en la ulti) y del color del personaje?
+- Si es para jugar: ¿el jugador perdió el control en algún momento? ¿Algo quedó en cámara lenta?
 
 ## Scripts
 
@@ -85,7 +100,7 @@ Requisitos e instalación: `lecciones/20`. Todos muestran su uso si se los llama
 | `rinde.py` | .blend → cuadros (saltea los hechos) |
 | `hoja.py`, `hoja_video.py` | hojas de control de cuadros o de un video |
 | `video.py` | cuadros → MP4 con sonido y hit-stop |
-| `sonido.py` | guion de sonido → .wav, sintetizado |
+| `sonido.py` | guion de sonido → .wav sintetizado: sirve para maquetar, no para el juego final (lección 36) |
 | `analiza.py` | mide un video: golpes, aguantes, cortes, repetidos, loop |
 | `a_roblox.py` | guion → `KeyframeSequence` (.rbxmx) |
 | `texturas.py` | dibuja las texturas de efectos desde cero |
@@ -93,22 +108,31 @@ Requisitos e instalación: `lecciones/20`. Todos muestran su uso si se los llama
 | `alas.py`, `dragon.py`, `lobo.py` | animales y alas dibujados pieza por pieza |
 | `desgarre.py`, `ulti_fx.py`, `post.py` | smears rotos, efectos a gran escala y pase final (lente, estirón, radial, croma, barras, negro) |
 | `poses_estilos.py` | las diez esperas, una por estilo |
+| `mide_espera.py` | mide si las piernas o los brazos se meten en el cuerpo |
+| `revisa_rbx.py` | lista los scripts de un .rbxl/.rbxm sin ejecutarlos y marca lo sospechoso |
+| `al_juego/` | del guion al juego: `golpes.py`, `novato.py`, `semis.py`, `movidas.py`, `exporta*.py`, `telones.py`, `ve.py` y los reproductores en Luau |
+| `al_juego/actuar/` | reacciones a la ropa, menú, historieta, nacimiento |
+| `juego/Borde.luau` | caminando nadie se cae del techo; con su prueba |
+| `sonido_real/` | mide motores y busca el bucle sin costura |
+| `modelado/` | taller de objetos finos en Blender y los asientos de ejemplo |
 | `rig.py`, `base.py`, `vfx.py`, `eclipse_fx.py` | motor de poses, escena y efectos |
 | `eclipse*.py/txt` | el caso «Eclipse» completo |
 | `ajusta`, `claves`, `mezcla`, `piso`, `afina`, `brazos`, `retoca`, `unir`, `de_cerca`, `black_flash`, `efectos` | la recreación de la lección 19 |
 
 ## Ejercicios
 
-`ejercicios/ultis/`: diez ultis completas con su sonido (lección 29). `ejercicios/01` a `07`: respirar, giro, piña, lanzamiento, caminata, martillo y combo. Están terminados, sirven de plantilla y cada uno explica adentro qué cambiar.
+`ejercicios/ultis/`: diez ultis completas con su sonido (lección 29). `ejercicios/01` a `07`: respirar, giro, piña, lanzamiento, caminata, martillo y combo. Están terminados, sirven de plantilla y cada uno explica adentro qué cambiar. `08` es un esquive con patada de mula hecho desde cero. `ejercicios/golpes/` (diez estilos y el novato), `ejercicios/semis/` (diez semiultis) y `ejercicios/juego/` (85 movimientos del cuerpo entero).
 
 ## Material (sólo en el zip, no en el repositorio)
 
-- `videos/`: los 15 clips estudiados. El número coincide con el de la ficha.
-- `hojas/`: esos clips en cuadros numerados (`221534-b.jpg` va con la ficha 221534) y, en `hojas/mediciones/`, lo que midió `analiza.py`.
-- `ejemplos/`: lo ya animado en Blender, en video y .blend: «Black Flash», «Eclipse» y los ejercicios.
+- `hojas/`: los 15 clips estudiados en cuadros numerados (`221534-b.jpg` va con la ficha 221534) y, en `hojas/mediciones/`, lo que midió `analiza.py`.
+- `ejemplos/`: lo ya animado, en video, .blend y .rbxmx: «Black Flash», «Eclipse», los ejercicios, las **diez ultis**, las **diez esperas** y la prueba de la patada de mula.
+- `companeras/`: otras skills que se usan junto con esta (`vfx-roblox`, `super-animations`, `animador`, `perfeccionista`).
+- Los 15 clips originales son de sus autores y no vienen en este paquete público: ver `LEEME.md`.
 
 ## Honestidad
 
 - Las hojas son cuadros quietos: el ritmo se **deduce**. Decir que falta el ojo de una persona viendo el video.
-- El `.rbxmx` está comprobado con números, no abierto en Studio.
+- El camino al juego por módulos (`al_juego/`) ya corrió en Roblox de verdad, jugado por el dueño. El `.rbxmx` suelto está comprobado con números y nadie confirmó todavía haberlo abierto en el Animation Editor.
+- Lo que suena se eligió por nombre y medición: falta un oído.
 - Los videos estudiados son de sus autores. Dar crédito, no publicar una recreación como propia y no subir los clips a un repositorio público.

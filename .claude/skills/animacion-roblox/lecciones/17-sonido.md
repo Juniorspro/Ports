@@ -1,5 +1,7 @@
 # 17 · Sonido
 
+> **Corregido por el dueño:** esto sirve para maquetar un video. En el juego terminado van **grabaciones reales** (lección 36). Las reglas de abajo valen igual para las dos cosas.
+
 `scripts/sonido.py` fabrica todos los efectos desde cero (ruido filtrado y ondas): nada grabado ni bajado, así que se puede usar sin pedir permiso.
 
 ```

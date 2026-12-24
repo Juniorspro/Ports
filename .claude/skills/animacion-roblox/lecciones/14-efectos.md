@@ -58,7 +58,7 @@ como mucho, y distintos entre rivales.
 - **Anclado en 3D**, no en la pantalla: a la mano, al punto de contacto, al piso.
 - **1,5 studs hacia la cámara** desde el contacto, para que el cuerpo no lo corte.
 - **Un anillo nunca se ve de canto**: inclinale el eje hacia la cámara.
-- Tamaño del estallido: 3 a 5 studs. Más de 5 tapa a los personajes (pasó en la primera versión de «Eclipse»).
+- Tamaño del estallido en un golpe común: 3 a 5 studs. Más de 5 tapa a los personajes (pasó en la primera versión de «Eclipse»). **En una ulti la regla se da vuelta**: efectos gigantes, con la cámara más lejos (lecciones 29 y 35).
 - El puño y la cara tienen que verse aunque sea en 1 de cada 2 cuadros.
 
 ## Aura en un antebrazo
@@ -68,7 +68,7 @@ como mucho, y distintos entre rivales.
 3. Una luz puntual chiquita del mismo color, que ilumina el cuerpo.
 4. De día se baja a la mitad: el fuego contra cielo claro se lava.
 
-## En Roblox Studio (conocimiento general, no probado en esta sesión)
+## En Roblox Studio (los objetos de siempre; lo que se probó de verdad está en la lección 35 y en `companeras/vfx-roblox/`)
 
 | Efecto | Objeto |
 |---|---|

@@ -27,6 +27,14 @@ Cada corrección, qué significaba y dónde quedó aplicada. Si algo de esta ski
 | «hay efectos mallas especialmente que se ven de mala calidad no se ven en su full resolución» | Los dibujos se hacen al tamaño máximo en que se van a ver (lo que no entra se parte en dos) y las mallas curvas llevan más lados. |
 | «Siguen viéndose muy Ai we mejor hacerlos especialmente aquellos asientos y la estatua» | Un objeto se modela entero, con curvas, espesores y uniones de verdad; nunca cajas y cilindros pegados. |
 | «No era necesario tanto detalle pero está bien» | Primero la buena forma; el detalle, sólo donde se mira de cerca. |
+| «la estatua que hiciste bien modelada esa si podías usarla XD no te dije que no, solo me sorprendió» | Un asombro no es una queja. Si algo quedó bien, se usa; ante la duda, se pregunta en una línea en vez de sacarlo. |
+| «quita la camara lenta del juego» | En el juego, nunca. El congelado del golpe queda en 0,045 s como mucho y el peso lo dan la pose, el desgarro, el temblor y el sonido (lección 34). En una ulti o en un video, sí se puede. |
+| «al llegar a un borde del edificio no me telestransporte abajo si es que simplemente camino al borde tampoco que me tire sino que deba saltar para eso» | Caminando se frena o se resbala a lo largo del borde; para bajar hay que saltar (lección 34, `scripts/juego/Borde.luau`). |
+| «nada de sintentizados bocinas reales sonidos de autos reales» | Grabaciones de verdad para todo lo que suena en el juego: motores por clase de auto, bocinas, ambientes y música por momento (lección 36). |
+| «los autos no deben tener turbo deben andar normal» / «cambia el manurio por las flechas si o si porque es incómodo» | Derrapar es por gusto, no da velocidad. En el celular se dobla con flechas (lección 34). |
+| «Pero está como agachado cansado el personaje» → «bien parado pero con los brazos que se balancean cuidadosamente» | La guardia va erguida: el peso se nota en las rodillas y en los brazos que respiran, no en la espalda doblada. |
+| «Las piernas llegan a atravesar su cuerpo también los brazos porque lo usan como codo» | Brazos y piernas pueden cruzar el cuerpo en el **viaje** (1 o 2 cuadros); en una pose que se sostiene, no. Se mide (lección 40). |
+| «también ahorra tokens» / «Y como vas y por qué tan lento» | Pocas pasadas y avances cortos y seguidos. Nada de una hora de pruebas antes de mostrar algo (lección 42). |
 
 ## El pedido detrás de los pedidos
 

@@ -1,4 +1,4 @@
-"""semis.py [estilos] : semis_f/<estilo>.txt (guion corto, en coordenadas del personaje: derecha frente alto) → semis/<estilo>.txt (guion entero, el mismo formato que las ultis)
+"""semis.py [estilos] : ejercicios/semis/<estilo>.txt (guion corto, en coordenadas del personaje: derecha frente alto) → semis/<estilo>.txt (guion entero, el mismo formato que las ultis)
   fin 70 · color naranja · @ … (pasa igual, con lugares r,f,u o pieza dr df du)
   A usa bx.bx3 3-9 en 14 av .5 [alto .3] [espejo] [giro 360]     copia un golpe ya hecho: cuadros a-b, desde cuándo, cuánto más adelante
   A 30 i | t … | d …                                             pose escrita a mano (torso derecha frente alto giro inclina ladea; D/I pies en el piso)
@@ -7,7 +7,7 @@
   G 5 A2 3 cab_d * [der] [alto]                                   golpe que toca: cuadro, miembro, fuerza 1 a 5, reacción, distancia (* = justo donde llega el miembro)
   C 0 s | r f u | r f u | fov giro                                cámara
   S 12 trueno 1 [tono]                                            sonido aparte de los que se ponen solos"""
-import sys, os, re; AQ = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQ)
+import sys, os, re; AQ = os.path.dirname(os.path.abspath(__file__)); EJ = os.path.join(AQ, '..', '..', 'ejercicios'); os.makedirs(AQ + '/semis', exist_ok=True); sys.path.insert(0, AQ)
 import numpy as np, golpes as GO
 g = lambda x: f'{x:.3f}'.rstrip('0').rstrip('.') or '0'
 # reacción: giro inclina ladea alto | cabeza | brazo d | brazo i | pierna D | pierna I
@@ -69,7 +69,7 @@ def lug(w):                                                         # lugares: r
     return o
 def arma(k):
     A, R, G, C, S, X = [], [], [], [], [], []; le = 1.; fin = 60; col = 'azul'; tit = ''
-    for l in open(f'{AQ}/semis_f/{k}.txt', encoding='utf8'):
+    for l in open(f'{EJ}/semis/{k}.txt', encoding='utf8'):
         if l.startswith('# SEMI'): tit = l.strip()
         l = l.split('#')[0].strip(); w = l.split()
         if not w: continue
