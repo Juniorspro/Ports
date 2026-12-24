@@ -19,6 +19,7 @@ def curvas(o):
     d = o.animation_data; a = d.action if d else None
     if not a: return []
     return a.fcurves if hasattr(a, 'fcurves') else [c for l in a.layers for s in l.strips for b in s.channelbags for c in b.fcurves]
+CORTES = set()                                                       # cortes de cámara: ninguna curva mezcla el cuadro de antes con el de después (se nota al rendir medios cuadros)
 def clave(o, ruta, valores, interp='CONSTANT'):                     # valores: {cuadro: valor o tupla}; escribe las curvas de una sola vez
     fs = sorted(valores); v0 = valores[fs[0]]; vec = isinstance(v0, (tuple, list, np.ndarray, Vector, Quaternion, Euler)); n = len(v0) if vec else 1
     if ruta.startswith('['): o[ruta[2:-2]] = float(v0)
@@ -27,7 +28,7 @@ def clave(o, ruta, valores, interp='CONSTANT'):                     # valores: {
     for c in C:
         while len(c.keyframe_points): c.keyframe_points.remove(c.keyframe_points[0], fast=True)
         c.keyframe_points.add(len(fs)); d = np.empty(2 * len(fs)); d[::2] = fs; d[1::2] = [valores[f][c.array_index] if vec else float(valores[f]) for f in fs]; c.keyframe_points.foreach_set('co', d); I = {'CONSTANT': 0, 'LINEAR': 1, 'BEZIER': 2}
-        for k, f in zip(c.keyframe_points, fs): k.interpolation = interp if isinstance(interp, str) else interp.get(f, 'BEZIER'); k.handle_left_type = k.handle_right_type = 'AUTO_CLAMPED'
+        for k, f in zip(c.keyframe_points, fs): k.interpolation = ('CONSTANT' if interp == 'LINEAR' and f + 1 in CORTES and f + 1 in valores else interp) if isinstance(interp, str) else interp.get(f, 'BEZIER'); k.handle_left_type = k.handle_right_type = 'AUTO_CLAMPED'
         c.update()
     return C
 # ---------- materiales ----------
@@ -50,10 +51,11 @@ class N:                                                            # atajo para
     def mezcla(s, f, a, b): n = s('Mix', data_type='RGBA'); [s.t.links.new(v, n.inputs[i]) if hasattr(v, 'is_output') else setattr(n.inputs[i], 'default_value', v if not isinstance(v, tuple) or len(v) == 4 else (*v, 1)) for i, v in ((0, f), (6, a), (7, b))]; return n.outputs[2]
     def prop(s, nombre): return s('Attribute', attribute_type='OBJECT', attribute_name=nombre).outputs[2]
     def sale(s, sh): s.t.links.new(sh, s('OutputMaterial').inputs[0])
-def mat_plastico(nombre, alb, amb=(.178, .265, .465), prop=True):   # plástico mate de Roblox + resaltado (Highlight): props res (cuánto) y rr rg rb (color)
+def mat_plastico(nombre, alb, amb=(.178, .265, .465), prop=True, punta=None):   # plástico mate de Roblox + resaltado (Highlight): props res (cuánto) y rr rg rb (color)
     m = bpy.data.materials.get(nombre)
     if m: return m
-    m = bpy.data.materials.new(nombre); n = N(m); d = n('BsdfDiffuse', (*alb, 1)); no = n.mezcla(n.prop('noche'), (*[a * b * .62 for a, b in zip(alb, amb)], 1), (0, 0, 0, 1)); e = n('Emission', no, 1.); s1 = n('AddShader', d.outputs[0], e.outputs[0])
+    m = bpy.data.materials.new(nombre); n = N(m); som = lambda c: (*[a * b * .62 for a, b in zip(c, amb)], 1); es = n.m('LESS_THAN', n('SeparateXYZ', n('TexCoord').outputs[3]).outputs[2], punta[1]) if punta else None; dos = lambda q: n.mezcla(es, q(alb), q(punta[0])) if punta else q(alb)      # punta (color, altura): guante
+    d = n('BsdfDiffuse', dos(lambda c: (*c, 1))); no = n.mezcla(n.prop('noche'), dos(som), (0, 0, 0, 1)); e = n('Emission', no, 1.); s1 = n('AddShader', d.outputs[0], e.outputs[0])
     c = n('CombineColor', n.prop('rr'), n.prop('rg'), n.prop('rb')); h = n('Emission', c.outputs[0], 1.); n.sale(n('MixShader', n.prop('res'), s1.outputs[0], h.outputs[0]).outputs[0]); m.cycles.emission_sampling = 'NONE'; return m
 def imagen(ruta, pack=True):
     im = bpy.data.images.load(ruta, check_existing=True); im.colorspace_settings.name = 'Non-Color'; im.pack() if pack and not im.packed_file else None; return im

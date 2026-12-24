@@ -1,0 +1,57 @@
+0 viento .12 0 6.6 .6
+0 fuego .22 0 3.4 .8
+4 golpe .45 -.2 0 .5
+9 golpe .3 -.2 0 .7
+12 golpe .45 -.2 0 .5
+16 golpe .3 -.2 0 .7
+20 golpe .45 -.2 0 .5
+24 golpe .3 -.2 0 .7
+28 paso .5 .2
+31 aire 1. .1 .2 .7
+36 aire 1.1 0 .2 1.
+38 golpe 1.2 0 0 1.
+43 tela .7 0
+44 aire 1. 0 .16 .8
+45 golpe 1. .1 0 .8
+50 aire 1. 0 .16 1.2
+52 golpe 1.2 0 0 1.1
+56 viento .9 0 .9 1.5
+58 aire .9 -.2 .14 1.1
+59 golpe .9 0 0 1.1
+62 aire .9 .2 .14 1.2
+63 golpe .95 0 0 1.2
+66 aire .9 -.2 .14 1.3
+67 golpe 1. 0 0 1.3
+70 aire .9 .2 .14 1.4
+71 golpe 1.05 0 0 1.4
+74 aire 1. 0 .14 1.5
+75 golpe 1.1 0 0 1.5
+78 golpe 1.5 0 0 .65
+78 retumbe .9 0 1. .9
+80 aire 1.2 0 .5 1.4
+84 silencio .5 0 .15
+86 zumbido .22 0 .6 1.1
+86 subida .9 0 .58 1.2
+88 viento .7 0 .55 1.7
+102 aire 1.4 0 .14 .7
+104 golpe 1.5 0 0 .5
+104 trueno .9 0 1.4 1.1
+106 viento 1.2 .2 1.4 1.2
+107 retumbe 1.3 0 2.6 .6
+109 golpe .8 .2 0 .5
+112 golpe .75 .25 0 .5
+115 golpe .7 .3 0 .45
+118 golpe .6 .35 0 .45
+121 golpe .5 .4 0 .4
+124 golpe .4 .4 0 .4
+120 viento .9 0 1.6 .6
+144 viento .35 0 1.8 2.4
+161 golpe .5 0 0 .6
+161 paso 1. 0
+168 golpe .4 -.2 0 .5
+173 golpe .28 -.2 0 .7
+176 golpe .4 -.2 0 .5
+180 golpe .28 -.2 0 .7
+184 golpe .4 -.2 0 .5
+188 golpe .28 -.2 0 .7
+192 golpe .4 -.2 0 .5
