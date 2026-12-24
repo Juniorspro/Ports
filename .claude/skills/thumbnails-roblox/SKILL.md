@@ -31,6 +31,7 @@ qué pedirle, cómo mirar lo que devuelve y cómo corregirlo.
 | Título o texto adentro | `lecciones/07` |
 | Cuánto cuesta, por qué no sale, qué modelo | `lecciones/04` |
 | **Que parezca Roblox de verdad, no IA** | `fichas/06-roblox-de-verdad.md` |
+| Pelea oscura pintada, tela gastada, manos de cubo | `fichas/07-pintado-nocturno.md` |
 | Prompts listos | `prompts/00-plantilla.md`, `prompts/01-probados.md` (para «como los artistas de TikTok», empezar por **J**) |
 
 | Estilo | Ficha |

@@ -233,3 +233,23 @@ Use case:
 Constraints:
 No text, no logos, no watermark, no weapons, no blood. No bent limbs, no realistic skin, no painting, no cinematic lighting, no blurred background.
 ```
+
+## L · Pintado nocturno con manos de cubo (ficha 7)
+**Resultado:** tela con trama e hilos, borde azul y rojo, energía con tinta negra y puños sin dedos en las tres primeras pruebas.
+**Falló:** pedir la espada «barriendo el primer plano» la dobló en V. Se pide `one single straight line from guard to tip`.
+
+```text
+Scene:
+[NIGHT PLACE FROM THE GAME'S MAP], [WEATHER], a thin orange band at the horizon, [WARM LIGHTS BELOW].
+
+Subject:
+[NAME], [skin, hair, eyes], [ONE UNIQUE OBJECT ON THE HEAD], [torn clothes with one pattern], [one armour piece]. [ACTION CAUGHT HALFWAY], body twisted. [ONE WEAPON] is one single straight line from guard to tip, crossing the frame from lower left to upper right, tip close to the lens. [COLOUR] lightning with white core and ink-black tendrils crawls along it.
+
+Finish:
+Hand-painted anime key art over real Roblox R6 block anatomy. Head is a rounded box with small nose, thin tense mouth, narrow glowing irises. Each arm and leg is one thick block. Hands are solid bevelled cubes with rounded edges: no fingers, no thumbs, no knuckles. Thin dark ink outline of varying weight. Hair in dozens of sharp clumps with painted strands, lighter at the tips. Heavy cloth with visible weave, deep folds, frayed hems with loose threads. Scuffed metal, dusty wraps. Cool blue rim light on the left edges, hot red rim light on the right edges, dark core shadows. Background softer, muted and less contrasted. Tiny orange embers, floating stone chips.
+
+Title:
+EXACT TEXT "[TITLE]", rendered once, lower right corner, a quarter of the frame wide: bladed serif letters, chrome upper half, crimson lower half, dark bevel, thin electric arcs.
+
+16:9 game thumbnail, face readable at 168 pixels wide. No other text, no watermark, no blood. Two arms, two legs, one weapon. Original character, not from any existing series.
+```
