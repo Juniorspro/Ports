@@ -52,3 +52,22 @@
 
 Todo se juzgó con **cuadros quietos en hojas** y con mediciones, nunca viendo el video correr. El ritmo se deduce contando. Por eso la opinión de una persona mirando el
 avance es parte del proceso, no un trámite.
+
+## Prueba «Tiza contra Teja» (hecha con un modelo más chico y menos esfuerzo)
+
+| Falló | Por qué | Arreglo |
+|---|---|---|
+| El puño parecía no llegar nunca | llegaba (medía bien), pero quedaba enterrado dentro del cuerpo del rival, del lado de atrás | después del contacto la punta tiene que salir del lado de la cámara; `mide_golpe.py` avisa «TAPADO». A ojo se diagnosticó mal («llega tarde»): medir antes de arreglar |
+| La pasada de «solo torsos» se cortaba con `IndexError` | un muñeco sin ninguna clave de `h d i D I` | arreglado en `rig.py`: lo no escrito queda colgando |
+| El desgarre deshacía los dos cuerpos y tapaba el esquive | `@ desgarre A R` parte todo lo que se mueve rápido, piernas incluidas | ponerlo sólo en quien pega y sólo 2 o 3 cuadros (todos los demás van en `sin`) |
+| En la espera el rival tapaba la cabeza del que carga | los brazos del rival colgaban hacia adelante | en la espera, los brazos del que está encima van hacia atrás; mirar que se vean las DOS cabezas |
+| El brazo «cargado» parecía señalar para el costado | estaba echado atrás pero horizontal | cargar un gancho desde abajo: el codo baja (`u` entre -1.0 y -1.2) |
+
+## Poses para copiar (brazos `p a r [afuera adelante arriba]`; `p` 0 = colgando, 90 = al frente, 180 = arriba, negativo = atrás)
+
+| Pose | Derecho `d` | Izquierdo `i` |
+|---|---|---|
+| Guardia | `100 -4 20 .1 .3 .1` | `96 -4 -30 .1 .5 .15` |
+| Cargar gancho desde abajo | `124 -36 70 .2 .4 .2` (cubre la cara) | `-40 34 70 .35 -.3 -1.2` |
+| Gancho al mentón (contacto) | `-38 40 -30 .35 -.2 .1` (se va atrás) | `>! -112 46 0 -.2 1.3 -.1` |
+| Molinete del que perdió el equilibrio | `226 46 180 .2 .1 .3` | `148 56 -80 .3 .2 .2` |

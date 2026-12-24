@@ -27,6 +27,9 @@ def lee(texto):
         if not l: continue
         P = [x.split() for x in l.split('|')]; f, q = int(P[0][0]), P[0][1]; cu = P[0][2] if len(P[0]) > 2 else 's'
         for x in P[1:]: T.setdefault((q, x[0][0]), {})[f] = (x[0][1:] + ('!' if '!' in x[0] else ''), [float(v) for v in x[1:]], cu)
+    for q in {q for q, c in T if c == 't' and q != 'C'}:             # pasada de «solo torsos»: lo que no está escrito queda colgando
+        for c, v in (('h', ('', [0., 0., 0.])), ('d', ('', [4., 9., 0.])), ('i', ('', [4., 9., 0.])), ('D', ('^', [0., 5.])), ('I', ('^', [0., 5.]))):
+            if (q, c) not in T: T[q, c] = {0: (*v, 's')}
     return T
 def curva(K, f):                                                    # K [(cuadro, función(cuadro)→vector, letra)]: «s» pasa por las claves sin frenar (como AUTO_CLAMPED); las demás letras son su curva
     n = len(K); i = max([j for j in range(n) if K[j][0] <= f], default=0)
