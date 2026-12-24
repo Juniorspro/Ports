@@ -22,6 +22,11 @@ Cada corrección, qué significaba y dónde quedó aplicada. Si algo de esta ski
 | «Si vas a hacer vfx dibujarlas bien acá unas referencias de alas y animales también y de paso que sean rosa para que no queden mal» (con foto de unas alas de cigüeña y una cigüeña volando) | Un efecto que representa **algo** (alas, un animal) se dibuja con su anatomía, no con rayitas de luz: `scripts/alas.py`. El ala tiene hueso (hombro, codo, muñeca) y cinco capas de plumas, claras arriba y largas y oscuras abajo, con las de la mano abiertas como dedos; se abre desde plegada, la punta llega tarde. El ave tiene cuello, pico, corona, patas y cola. Todo sale del **color del aura**. Vale para cualquier animal que venga (garras, dragón, tigre): primero mirar cómo es de verdad |
 | «coso la Cinemática el tipo se sube al revés» / «una vez en todo el juego te haga la Cinemática de subirte al auto después ya es normal y rápido te subís normalon en 3ra persona» | Toda animación con asiento **termina mirando a donde mira el asiento**, comprobado desde arriba. La versión larga se ve una vez y queda guardada; después, la corta con la cámara del jugador (lección 31) |
 | «quiero que todas las animaciones que quedaron viejas las mejores con nuestra nueva skill y nuevo tipo de animación bien suelto etc esto aplica para todas las animaciones» | Cuando se sube el nivel de una animación se suben **todas**: héroe, gente, ladrones, autos y gimnasio. 85 guiones en `ejercicios/juego/` (lección 31) |
+| «Por cierto están horribles los íconos sus contornos negros o gruesos les quedan faltal we hazlo más suave sin contorno» | El contorno grueso tapaba la forma y ensuciaba todo a tamaño chico |
+| «Pero mejores we eso es muy aislop» | Volumen de arcilla, brillos y marcos: el truco repetido en todos |
+| «hay efectos mallas especialmente que se ven de mala calidad no se ven en su full resolución» | Dibujos chicos estirados en pantalla y mallas con pocos lados |
+| «Siguen viéndose muy Ai we mejor hacerlos especialmente aquellos asientos y la estatua» | Objetos armados con cajas y cilindros pegados |
+| «No era necesario tanto detalle pero está bien» | Se fue de la raya para el otro lado |
 
 ## El pedido detrás de los pedidos
 
