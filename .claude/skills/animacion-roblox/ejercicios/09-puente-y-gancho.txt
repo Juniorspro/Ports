@@ -4,16 +4,6 @@
 # contactos: 12 R derecha (ERRA, pasa por encima) · 40 A izquierda de abajo al mentón (congelado 4) · 70 R piso · 79 rebote    huecos 28, 30, 9
 @ fin 96
 @ golpe 40 A3>R1
-@ golpe 40 A3>R1
-@ golpe 40 A3>R1
-@ golpe 40 A3>R1
-@ golpe 40 A3>R1
-@ golpe 40 A3>R1
-@ golpe 40 A3>R1
-@ golpe 40 A3>R1
-@ golpe 40 A3>R1
-@ golpe 40 A3>R1
-@ golpe 40 A3>R1
 @ tamano 1280 720
 @ pulso .35
 @ cielo ocaso
