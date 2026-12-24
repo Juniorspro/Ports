@@ -83,3 +83,22 @@ avance es parte del proceso, no un trámite.
 
 Flujo corto: copiar `ejercicios/00-plantilla.txt` → `python scripts/revisa.py guion.txt` hasta TODO BIEN → `python scripts/haz.py guion.txt salida -e 20 -s 1 -c 0-96:4` para mirar → `python scripts/final.py guion.txt salida --audio son.txt --congela 46:4`.
 `@ desgarre A fuerza .8 en 45-45` lo limita a esos cuadros (ya no hace falta `sin …`).
+
+## Cada principio, con qué se mide (agregado en la prueba «Ancla contra Brasa»)
+
+| Principio (lección 02) | Qué lo mide | Señal de que falta |
+|---|---|---|
+| 1 Aplastar y estirar | `escena.py` + mirar hoja | el salto tiene la misma silueta que la pose de pie |
+| 2 Anticipación | pausar en el cuadro antes del contacto | no se adivina el golpe |
+| 3 Puesta en escena | `revisa.py`: «TAPADO» y «FUERA de cámara» | el brazo o la cabeza se esconden 2 o más cuadros |
+| 4 Directo o pose a pose | la tabla de contactos (lección 23) | el golpe cae en un cuadro que nadie eligió |
+| 5 Continuidad (desfase) | hoja de 1 en 1 en el golpe | todo se mueve en un cuadro y en el siguiente nada |
+| 6 Entrada y salida lentas | curvas en el guion (`O`, `i`, `l`) | parece una puerta automática |
+| 7 Arcos | estela en la punta (`@ fx estela`) | la mano va en recta de una pose a otra |
+| 8 Acción secundaria | un brazo libre o una cabeza que se mueve en el golpe | el que no pega espera quieto |
+| 9 Timing | cuadros de la espera contra los del golpe (`revisa.py` no lo mide: mirar la tabla) | todas las transiciones duran igual |
+| 10 Exageración | `@ exagera` y mirar en movimiento | la pose del golpe parece la guardia |
+| 11 Dibujo sólido | cara visible en el último cuadro (`revisa.py`) | un brazo que viene a cámara es un cuadrado liso |
+| 12 Atractivo | dos siluetas distintas en la hoja | los dos peleadores son intercambiables |
+
+Lo que `revisa.py` **no** mide (es juicio de ojo): el ritmo (9), la atracción (12) y si el golpe *se siente*. Para esos, mirar la hoja y comparar con una ficha de `fichas/`.
