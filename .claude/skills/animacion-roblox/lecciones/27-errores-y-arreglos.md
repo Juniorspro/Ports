@@ -57,7 +57,7 @@ avance es parte del proceso, no un trámite.
 
 | Falló | Por qué | Arreglo |
 |---|---|---|
-| El puño parecía no llegar nunca | llegaba (medía bien), pero quedaba enterrado dentro del cuerpo del rival, del lado de atrás | después del contacto la punta tiene que salir del lado de la cámara; `mide_golpe.py` avisa «TAPADO». A ojo se diagnosticó mal («llega tarde»): medir antes de arreglar |
+| El puño parecía no llegar nunca | llegaba (medía bien), pero quedaba enterrado dentro del cuerpo del rival, del lado de atrás | después del contacto la punta tiene que salir del lado de la cámara; `revisa.py` avisa «TAPADO». A ojo se diagnosticó mal («llega tarde»): medir antes de arreglar |
 | La pasada de «solo torsos» se cortaba con `IndexError` | un muñeco sin ninguna clave de `h d i D I` | arreglado en `rig.py`: lo no escrito queda colgando |
 | El desgarre deshacía los dos cuerpos y tapaba el esquive | `@ desgarre A R` parte todo lo que se mueve rápido, piernas incluidas | ponerlo sólo en quien pega y sólo 2 o 3 cuadros (todos los demás van en `sin`) |
 | En la espera el rival tapaba la cabeza del que carga | los brazos del rival colgaban hacia adelante | en la espera, los brazos del que está encima van hacia atrás; mirar que se vean las DOS cabezas |
@@ -71,3 +71,15 @@ avance es parte del proceso, no un trámite.
 | Cargar gancho desde abajo | `124 -36 70 .2 .4 .2` (cubre la cara) | `-40 34 70 .35 -.3 -1.2` |
 | Gancho al mentón (contacto) | `-38 40 -30 .35 -.2 .1` (se va atrás) | `>! -112 46 0 -.2 1.3 -.1` |
 | Molinete del que perdió el equilibrio | `226 46 180 .2 .1 .3` | `148 56 -80 .3 .2 .2` |
+
+## Segunda prueba «Miel contra Ceniza»
+
+| Falló | Arreglo |
+|---|---|
+| La patada quedaba a 1.6 studs de la cabeza | `revisa.py` dice la distancia; se corrige moviendo el torso esa diferencia (no los ángulos al azar) |
+| Llegaba, pero la pierna no se leía | despegar la pierna hacia adelante (`D^>! rumbo elevación .1 1.0 0`), inclinar el torso al otro lado y `@ exagera A 1.7` |
+| En la carga no se notaba la vuelta | dar la espalda (giro ~130-165) antes de girar; la cabeza mira por el hombro |
+| Al final, la cara tapada por el propio antebrazo | `revisa.py` lo avisa («no se ve ninguna cara») |
+
+Flujo corto: copiar `ejercicios/00-plantilla.txt` → `python scripts/revisa.py guion.txt` hasta TODO BIEN → `python scripts/haz.py guion.txt salida -e 20 -s 1 -c 0-96:4` para mirar → `python scripts/final.py guion.txt salida --audio son.txt --congela 46:4`.
+`@ desgarre A fuerza .8 en 45-45` lo limita a esos cuadros (ya no hace falta `sin …`).

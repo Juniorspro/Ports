@@ -58,7 +58,7 @@ Bases: `01` (el cuerpo R6 y las coordenadas), `02` (los 12 principios en R6), `0
 
 ## Lista de control (mirar la hoja y contestar)
 
-- **Cada golpe** (no a ojo): `python scripts/mide_golpe.py guion.txt 40:A3>R1` tiene que decir PASA y «se ve».
+- **Antes de renderizar** (no a ojo): `python scripts/revisa.py guion.txt` tiene que decir TODO BIEN (cada golpe con su línea `@ golpe 40 A3>R1`). Para arrancar, copiar `ejercicios/00-plantilla.txt`; para entregar, `scripts/final.py`.
 - ¿Cambia la silueta cada 2 cuadros en la acción?
 - ¿Hay dos partes que frenan en el mismo cuadro? Desfasar.
 - ¿El hombro se mueve? ¿El antebrazo gira?

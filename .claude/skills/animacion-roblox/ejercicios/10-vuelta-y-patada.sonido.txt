@@ -1,0 +1,17 @@
+0 viento .10 0 3.4
+2 aire .8 .5 .3
+12 aire 1.0 .4 .26 .7
+18 paso .9 -.4
+20 golpe 1.1 .2 0 .7
+20 retumbe .5 .2 .8
+34 subida .35 -.3 .4 .9
+41 aire 1.0 -.2 .2 1.1
+43 tajo .7 0 .2 .8
+46 golpe 1.45 .1 0 .9
+46 retumbe .8 .1 1.2
+48 aire .8 .4 .5 .9
+58 golpe 1.0 .6 0 .65
+58 retumbe .4 .6 .8
+60 paso .7 -.4
+68 golpe .5 .7 0 .55
+90 tela .2 -.3

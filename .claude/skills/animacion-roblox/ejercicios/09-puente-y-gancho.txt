@@ -1,8 +1,19 @@
 # TIZA contra TEJA — «Se hace el puente y lo manda al cielo» (original)
 # Se rinde con --congela 40:4. Practicá: esquivar arqueándose (torso a -74) y un gancho desde abajo. Cambiá: la espera (23 a 38) a 23-52 y corré lo de después +14.
-# Antes de mirar la hoja: python scripts/mide_golpe.py ejercicios/09-puente-y-gancho.txt '40:A3>R1'  → tiene que decir PASA y «se ve».
+# Antes de mirar la hoja: python scripts/revisa.py (este archivo) → TODO BIEN.
 # contactos: 12 R derecha (ERRA, pasa por encima) · 40 A izquierda de abajo al mentón (congelado 4) · 70 R piso · 79 rebote    huecos 28, 30, 9
 @ fin 96
+@ golpe 40 A3>R1
+@ golpe 40 A3>R1
+@ golpe 40 A3>R1
+@ golpe 40 A3>R1
+@ golpe 40 A3>R1
+@ golpe 40 A3>R1
+@ golpe 40 A3>R1
+@ golpe 40 A3>R1
+@ golpe 40 A3>R1
+@ golpe 40 A3>R1
+@ golpe 40 A3>R1
 @ tamano 1280 720
 @ pulso .35
 @ cielo ocaso

@@ -1,0 +1,23 @@
+# PLANTILLA: copiala y cambiá SOLO los números. Un golpe: A le pega a R en el cuadro 20.
+# Pegá con el brazo del lado de la cámara: si A mira a la derecha (giro 90) es el DERECHO (d, pieza 2); si mira a la izquierda, el izquierdo (i, pieza 3).
+# Correr:  python scripts/revisa.py guion.txt   (hasta que diga TODO BIEN)   y después   python scripts/final.py guion.txt salida
+# Orden de cada línea: cuadro quién curva | canal números   (curva: s suave, i acelera al golpe, O frena seco, l recta)
+# t x y z giro inclina ladea · h giro inclina ladea · d/i = antebrazos p a r [afuera adelante arriba] · D/I = pie al piso: costado adelante altura
+# Cámara C: p (dónde está) q (dónde mira) f (ángulo) r (inclinación)
+@ fin 48
+@ tamano 1280 720
+@ golpe 20 A2>R1
+@ muneco A Uno limbo .72 .70 .66 torso .10 .30 .55 soltura 1
+@ muneco R Dos limbo .34 .30 .30 torso .45 .08 .05 soltura 1
+0 C s  | p 1.2 -10 1.2 | q 1.2 0 2.6 | f 40 | r -3
+48 C s | p 1.6 -9.5 1.1 | q 1.8 0 2.6 | f 40 | r 2
+0 A s  | t 0 0 2.62 70 8 0 | h 0 -4 0 | d 100 -4 20 .1 .3 .1 | i 96 -4 -30 .1 .5 .15 | D .8 .6 0 | I .7 -.8 0
+12 A i | t -.3 0 2.3 40 -8 14 | d -70 46 60 .35 -.2 .35
+20 A O | t! .7 0 2.55 108 14 -14 | d>! 102 48 0 0 .8 0 | i -38 40 -30 .35 -.2 .1
+34 A s | t .8 0 2.55 104 12 -12 | d 100 10 0 .1 .4 0 | i 20 20 0 | D .8 .8 0 | I .7 -.8 0
+48 A s | t .8 0 2.58 34 8 -10 | h 0 -4 0 | d 20 10 0 .1 .1 0 | i 6 12 0
+0 R s  | t 2.9 0 2.66 -78 6 -4 | h 0 0 0 | d 84 -4 10 .1 .3 0 | i -30 30 -10 .1 .2 0 | D .8 -.4 0 | I .7 .6 0
+20 R O | t! 2.55 .35 2.8 -96 -24 10 | h! 0 -40 0
+26 R l | t 5.0 .2 3.6 -96 -50 24 | d 140 40 60 .4 0 .2 | D^ 60 14 | I^ 30 20
+34 R o | t! 6.6 .2 .6 -94 -92 10 | D^ 30 16 | I^ 14 22
+48 R s | t 7.0 .2 .55 -94 -92 8
