@@ -89,3 +89,17 @@ Devolución de Determinación v5, textual: «Mejoralo, porque es muy pum pum pum
 - Cargas de 20 a 40 cuadros de 60 y descargas de 4 a 9. Los smears van sólo en la descarga.
 - Sin chop, cuerpo, cámara, efectos y video van a 60.
 
+
+### Lo que se invoca se gana: vacío, caída real y silencio
+
+Devolución de Determinación v6, textual: «Lo amé, esta vez si que salió hermoso, el tema es que cuando llama al tridente el hueco se debe abrir más arriba bien srriba y gigante y de ahí aparecer el tridente no verse ya el tridente y debe haber una vista de cámara bien épica para el tridente apareciendo y cayendo y cuando cae en la mano hace un corte en negro y aparece la cara del player mira hacia un costado y con ángulo limpio ve el tridente en su brazo y ahí si sigue todo lo demás». Y enseguida: «Y que caiga realista bien rápido y god, porque si te das cuenta cae re lento ya estando a un metro Masomenos del brazo».
+
+**Causa general.** El arma bajaba con claves escritas a mano desde 17 studs y frenaba antes de la mano. Lo grande estaba cerca y ya se veía lo que tenía que aparecer.
+
+- Un objeto que cae no lleva claves: lleva gravedad. `y = mano + ½·g·(T² − t²)` con g = 196,2 studs/s². Desde 117 studs tarda 1,09 s y llega a unos 210 studs/s. El último metro dura un cuadro.
+- Lo gigante se construye a su distancia real (acá, un disco acostado a 124 studs) y con el personaje chiquito en el mismo cuadro. El arma atraviesa el disco de verdad: lo tapa la profundidad, no una transparencia.
+- Orden: hueco vacío, algo empuja, asoma pesado, se traba, se suelta. El objeto no existe hasta que asoma.
+- La cámara está quieta cuando el arma le pasa al lado y recién ahí se tira atrás. La sensación de velocidad la dan aros, jirones de nube y marcas de piso que quedan quietos.
+- Después del golpe más fuerte va silencio: negro de medio segundo, cara, mirada, objeto. Es una escena aparte con su propio reloj, y la música espera en el mismo punto para no perder los golpes siguientes.
+- La escena agregada termina en la pose y la cámara exactas de la toma que sigue. Se mide: acá, 0,000 studs en el cuerpo y 0,02 en la cámara.
+- Un telón pegado a la cámara tapa lo que está más lejos que él. Si algo va a 100 studs, el telón y la niebla se alejan durante esa toma.
