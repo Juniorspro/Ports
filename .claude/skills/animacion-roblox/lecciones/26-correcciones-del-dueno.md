@@ -63,12 +63,14 @@ Devolución de Determinación v4, textual: «Por qué tiene tanto ritmo y no es 
 - **No repitas la misma pose como comodín.** Había vuelto al mismo arrodillado cuatro veces. Después de levantarse, no vuelve al piso sin una causa.
 - **El brazo de descanso no va en la cara.** El antebrazo cuelga cruzado sobre la rodilla, con el codo cerca del hombro. Con dos manos en un arma, el pecho gira hacia el arma y el antebrazo que cruza pasa por delante.
 - **Rodilla plana = cadera baja.** Si la canilla está acostada, la base del torso va entre 1,0 y 1,3 studs; más arriba queda flotando. Para subir, la canilla se inclina y apunta a la cadera.
+- **El final también es una acción.** Tres segundos en la misma guardia se leen como que se colgó. Afloja, levanta el arma, la apoya al lado y queda de frente: una causa y un cierre.
+- **El telón de cielo pegado a la cámara corta el piso** cuando la cámara mira para abajo. En esa toma va lejos, a la altura del horizonte, y se acerca de a poco; prenderlo o apagarlo de golpe se ve como un salto.
 - **Medí antes de filmar** todos los dibujos: altura de cadera, corrimiento del pie apoyado, brazo estirado, mano contra la cara, volumen del brazo adentro del pecho y tramos quietos.
 
 | Medida (dibujos visibles) | v4 | v5 |
 |---|---|---|
 | Tomas | 27 | 7 |
-| Cadera baja con pie en el piso | 69 % | 50 % |
+| Cadera baja con pie en el piso | 69 % | 45 % |
 | Mano a menos de 1,6 studs de la cara | 25 % | 4 % |
 | Pierna estirada más de 0,25 studs | 11 % | 0 % |
 | Mayor corrimiento de un pie apoyado, por dibujo | 1,00 stud | 0,00 |
