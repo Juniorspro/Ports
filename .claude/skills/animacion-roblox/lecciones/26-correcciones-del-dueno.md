@@ -50,3 +50,27 @@ Cada corrección, qué significaba y dónde quedó aplicada. Si algo de esta ski
 2. Buscá la causa en general, no el cuadro puntual: «ese brazo está duro» casi siempre es «falta desfase en toda la pieza».
 3. Arreglala **en todos lados**.
 4. Mostrá antes y después del mismo tramo.
+
+### Cinemática normal, no montaje al ritmo
+
+Devolución de Determinación v4, textual: «Por qué tiene tanto ritmo y no es una Cinemática normal? Además está muy mal animado hay muchas inconsistencias con lo que habíamos aprendido».
+
+**Causa general.** Se conservó el esqueleto de la versión anterior (27 cortes en 25,6 s, todos clavados a los acentos) y se agregaron efectos encima. Ninguna toma duraba lo suficiente para que el cuerpo terminara una acción, y nadie había medido la actuación contra las lecciones.
+
+- **Escribí primero la acción continua** y después la cámara. Una toma cuenta una acción entera (se cae, intenta pararse, resbala, levanta la cara). Se corta cuando la acción termina o sobre un movimiento que sigue en la toma nueva. En la v5 quedaron 7 tomas y dos negros.
+- **El acento musical no pide un corte.** Lo recibe el cuerpo, un efecto o un cambio de luz. Los contactos se escriben sobre la grilla de 24 dibujos por segundo, sin correr dibujos para alcanzarlos: con cámara larga, un reloj desparejo se ve como tirones.
+- **Un aguante largo tiene que progresar.** El brazo levantado duraba 3 s quieto. Ahora pide, afloja, carga el pie y se va parando para alcanzar el arma.
+- **No repitas la misma pose como comodín.** Había vuelto al mismo arrodillado cuatro veces. Después de levantarse, no vuelve al piso sin una causa.
+- **El brazo de descanso no va en la cara.** El antebrazo cuelga cruzado sobre la rodilla, con el codo cerca del hombro. Con dos manos en un arma, el pecho gira hacia el arma y el antebrazo que cruza pasa por delante.
+- **Rodilla plana = cadera baja.** Si la canilla está acostada, la base del torso va entre 1,0 y 1,3 studs; más arriba queda flotando. Para subir, la canilla se inclina y apunta a la cadera.
+- **Medí antes de filmar** todos los dibujos: altura de cadera, corrimiento del pie apoyado, brazo estirado, mano contra la cara, volumen del brazo adentro del pecho y tramos quietos.
+
+| Medida (dibujos visibles) | v4 | v5 |
+|---|---|---|
+| Tomas | 27 | 7 |
+| Cadera baja con pie en el piso | 69 % | 50 % |
+| Mano a menos de 1,6 studs de la cara | 25 % | 4 % |
+| Pierna estirada más de 0,25 studs | 11 % | 0 % |
+| Mayor corrimiento de un pie apoyado, por dibujo | 1,00 stud | 0,00 |
+
+Son medidas de esta pieza hechas sobre las cajas calculadas, no una regla de porcentajes.
