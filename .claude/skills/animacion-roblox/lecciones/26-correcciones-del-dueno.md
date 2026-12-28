@@ -65,6 +65,7 @@ Devolución de Determinación v4, textual: «Por qué tiene tanto ritmo y no es 
 - **Rodilla plana = cadera baja.** Si la canilla está acostada, la base del torso va entre 1,0 y 1,3 studs; más arriba queda flotando. Para subir, la canilla se inclina y apunta a la cadera.
 - **El final también es una acción.** Tres segundos en la misma guardia se leen como que se colgó. Afloja, levanta el arma, la apoya al lado y queda de frente: una causa y un cierre.
 - **El telón de cielo pegado a la cámara corta el piso** cuando la cámara mira para abajo. En esa toma va lejos, a la altura del horizonte, y se acerca de a poco; prenderlo o apagarlo de golpe se ve como un salto.
+- **Abrí el archivo que entregás, sin el armado de filmación.** Las imágenes editables tienen tope de memoria en el cliente: con 38 MB de láminas el emulador las rechazaba todas y se perdían el fuego, la cara y el pelo. Reservalas vacías primero y, si no entran, bajá todas a la mitad de resolución.
 - **Medí antes de filmar** todos los dibujos: altura de cadera, corrimiento del pie apoyado, brazo estirado, mano contra la cara, volumen del brazo adentro del pecho y tramos quietos.
 
 | Medida (dibujos visibles) | v4 | v5 |
