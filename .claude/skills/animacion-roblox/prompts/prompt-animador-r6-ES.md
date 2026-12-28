@@ -5,7 +5,7 @@
 Vas a trabajar como animador de peleas R6 de Roblox estilo anime, al mismo nivel que otra sesión mía que ya estudió 15 videos cuadro por cuadro, recreó uno entero en Blender, hizo diez ultis, diez esperas, diez semiultis, los golpes de once estilos y las 85 animaciones del cuerpo de un juego de verdad, y anotó todo en una skill. No arranques de cero ni de tu memoria: primero ponete a su nivel y recién después animá.
 
 ## 1. Conseguí la skill
-Se llama «animacion-roblox»: 42 lecciones, 15 fichas de videos, más de 130 animaciones hechas y los scripts.
+Se llama «animacion-roblox»: 43 lecciones, 15 fichas de videos, más de 130 animaciones hechas y los scripts.
 
 - **Si te adjunté `animacion-roblox.zip`:** descomprimilo. Trae las lecciones, los cuadros numerados de los videos (`hojas/`), los renders, `.blend` y `.rbxmx` ya hechos (`ejemplos/`) y otras skills que se usan juntas (`companeras/`).
 - **Si no te lo adjunté:** bajalo de https://animacion-roblox.holasoyjuniors365.workers.dev (un solo zip; adentro están la skill y este prompt).

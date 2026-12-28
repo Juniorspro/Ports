@@ -1,6 +1,6 @@
 ---
 name: animacion-roblox
-description: Animación de personajes R6 de Roblox estilo anime, de principio a fin. Peleas, combos, golpes con impacto, lanzamientos, armas pesadas, idles, giros, caminatas, cámara, efectos (VFX), cuadros de impacto, smears, sonido real, interfaz animada, control del jugador, objetos y escenarios en Blender y trampas de Roblox. Trae 42 lecciones paso a paso, 15 fichas de videos estudiados cuadro por cuadro, más de 130 animaciones hechas (golpes, semiultis, diez ultis, esperas y todo el cuerpo de un juego) y scripts que convierten un guion de texto en escena de Blender, video y KeyframeSequence para Studio. Usar siempre que se pida animar, corregir o estudiar algo de Roblox, R6, Moon Animator o Blender con muñecos de bloques; cuando digan que una animación se siente robótica, dura, armada, lenta o sin impacto; o cuando pasen un video de una pelea para aprender o recrear, aunque no nombren esta skill.
+description: Animación de personajes R6 de Roblox estilo anime, de principio a fin. Peleas, combos, golpes con impacto, lanzamientos, armas pesadas, idles, giros, caminatas, cámara, efectos (VFX), cuadros de impacto, smears, sonido real, interfaz animada, control del jugador, objetos y escenarios en Blender y trampas de Roblox. Trae 43 lecciones paso a paso, 15 fichas de videos estudiados cuadro por cuadro, más de 130 animaciones hechas (golpes, semiultis, diez ultis, esperas y todo el cuerpo de un juego) y scripts que convierten un guion de texto en escena de Blender, video y KeyframeSequence para Studio. Usar siempre que se pida animar, corregir o estudiar algo de Roblox, R6, Moon Animator o Blender con muñecos de bloques; cuando digan que una animación se siente robótica, dura, armada, lenta o sin impacto; o cuando pasen un video de una pelea para aprender o recrear, aunque no nombren esta skill.
 ---
 
 # Animación de Roblox (R6, estilo anime)
@@ -57,6 +57,7 @@ No leas todo: abrí la lección que corresponde.
 | Probar y medir sin abrir Studio | `lecciones/40` |
 | Usar o estudiar un archivo de otro | `lecciones/41`, `scripts/revisa_rbx.py` |
 | Un proyecto largo | `lecciones/42` |
+| «Muy pum pum pum», robótico, sin peso, movimiento continuo sin chop | `lecciones/43`, `scripts/juego/Peso.luau`, `scripts/juego/fluidez.py` |
 
 Bases: `01` (el cuerpo R6 y las coordenadas), `02` (los 12 principios en R6), `03` (tiempo y espaciado). Caso completo: `25`. **Antes de decidir algo de gusto, leer `26`**: es lo que ya corrigió el dueño.
 

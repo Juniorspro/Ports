@@ -77,3 +77,15 @@ Devolución de Determinación v4, textual: «Por qué tiene tanto ritmo y no es 
 | Mayor corrimiento de un pie apoyado, por dibujo | 1,00 stud | 0,00 |
 
 Son medidas de esta pieza hechas sobre las cajas calculadas, no una regla de porcentajes.
+
+### Peso continuo, no «pum pum pum»
+
+Devolución de Determinación v5, textual: «Mejoralo, porque es muy pum pum pum no es nada realista en movimientos no hagas chop ahora tipo no sé algo tiene que no me convence con lo que veníamos haciendo Lee la skill que teníamos nosotros y mejora y agrega esas mejoras a la skill actual». Y enseguida: «También que no sea tan lento robótico que se sigan usando smears entre otros es pesado pero hay rápidos».
+
+**Causa general.** La v5 sacó los cortes al ritmo, pero cada clave seguía siendo una pose completa: torso, cabeza, manos y arma con el mismo cuadro y el rebote escrito a mano. En 22 de las 37 llegadas del torso, dos o más piezas frenaban en el mismo cuadro. Y yo dejaba el chop por costumbre: es una decisión de cada pieza.
+
+- Se escriben intenciones y la masa pone el atraso, el rebote y el asentamiento. Receta completa: `lecciones/43`, motor en `scripts/juego/Peso.luau`.
+- Las acciones se encadenan por causa: el envión de arrancar el arma la mete en la vuelta y el final del tajo carga el salto.
+- Cargas de 20 a 40 cuadros de 60 y descargas de 4 a 9. Los smears van sólo en la descarga.
+- Sin chop, cuerpo, cámara, efectos y video van a 60.
+

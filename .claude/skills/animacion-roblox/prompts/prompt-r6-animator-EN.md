@@ -5,7 +5,7 @@
 You are going to work as an anime-style Roblox R6 fight animator, at the same level as another session of mine that already studied 15 videos frame by frame, recreated one in its entirety in Blender, made ten ultimates, ten idles, ten half-ultimates, the strikes of eleven styles and the 85 body animations of a real game, and documented everything in a skill. Do not start from scratch or from memory: first get to its level, and only then animate.
 
 ## 1. Get the skill
-It is called “animacion-roblox”: 42 lessons, 15 video analysis sheets, more than 130 finished animations and the scripts. It is written in Spanish: read it as it is, no need to translate it.
+It is called “animacion-roblox”: 43 lessons, 15 video analysis sheets, more than 130 finished animations and the scripts. It is written in Spanish: read it as it is, no need to translate it.
 
 - **If I attached `animacion-roblox.zip`:** unzip it. It includes the lessons, the numbered frames of the videos (`hojas/`), the finished renders, `.blend` and `.rbxmx` files (`ejemplos/`) and other skills that work alongside it (`companeras/`).
 - **If I did not attach it:** download it from https://animacion-roblox.holasoyjuniors365.workers.dev (a single zip; the skill and this prompt are inside).

@@ -20,3 +20,8 @@ La primera tenía 28 lecciones y siete ejercicios. No se borró ninguna lección
 | El cocinador de golpes tenía una carpeta fija adentro | anda desde cualquier lado | sólo funcionaba en una computadora |
 | Una tabla partida en la lección 27 | entera | se leía cortada |
 | «No probado en Roblox» en varias lecciones | dice qué se probó de verdad y qué no | ya corrió en un juego |
+
+## Peso continuo
+- **Lección 43**: qué hace que una cinemática se sienta «pum pum pum» y cómo se le da masa al cuerpo sin volverla lenta: intenciones en vez de paradas, resortes por pieza, contactos exactos, ráfagas con smears y cuándo no usar chop.
+- **`scripts/juego/Peso.luau`**, con su prueba: los resortes de `rig.py` en Luau, grabados al cargar.
+- **`scripts/juego/fluidez.py`**: mide si todo el cuerpo frena junto.
