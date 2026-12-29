@@ -30,7 +30,7 @@ malla("crater",{TextureID=tex("laja"),CastShadow=true},M):SetAttribute("centro",
 -- los golpes del tridente: el mismo motor de capas con sus dibujos y sus colores
 do
 	local Go=nue("Folder",{Name="Golpe"},busca("ReplicatedStorage__Movimiento__PoderOculto"))
-	local J=sd.decode("json",fs.readFile("o11/dibb/ids.json")) local t="-- dibujos de los golpes del tridente (los pintó JXStudios)\nreturn {\n" local K={} for k in J do K[#K+1]=k end table.sort(K) for _,k in K do t..="\t"..k.." = "..J[k][1]..",\n" end
+	local J=sd.decode("json",fs.readFile("o11/dibb/ids.json")) local t="-- dibujos de los golpes del tridente (los pintó JXStudios)\nreturn {\n\tcintal = "..ids.cintal[1]..",\n" local K={} for k in J do K[#K+1]=k end table.sort(K) for _,k in K do t..="\t"..k.." = "..J[k][1]..",\n" end
 	nue("ModuleScript",{Name="Ids",Source=t.."}\n"},Go)
 	nue("ModuleScript",{Name="Fx",Source=cam(cam(lee("Fx"),'game:GetService("ReplicatedStorage"):WaitForChild("Mallas")',rm),'raiz.Name = "Efectos"','raiz.Name = "EfectosTridente"')},Go)
 	nue("ModuleScript",{Name="Impacto",Source=cam(cam(lee("Impacto"),'{ "i_" ..','{ "b_" ..'),"P(255, 255, 255), P(222, 240, 255), P(150, 206, 255), P(80, 136, 255), P(126, 96, 246), P(10, 11, 32)","P(255, 252, 244), P(255, 228, 190), P(255, 160, 92), P(255, 62, 44), P(196, 20, 52), P(20, 4, 14)")},Go)

@@ -178,9 +178,9 @@ t.c('x.L = L; x.t = 0; x.T = T; x.h.Adornee','x.inst = nil; x.L = L; x.t = 0; x.
 t.c('local hc = an and an.col or C3(255, 24, 44);','local hc = x.inst and C3(96, 152, 255) or an and an.col or C3(255, 24, 44);')
 t.c('or an and hc:Lerp(C3(255, 255, 255), .45) or C3(120, 0, 24);','or (an or x.inst) and hc:Lerp(C3(255, 255, 255), .45) or C3(120, 0, 24);'); t.g()
 
-# cámara al hombro: en Instinto va más lejos y más abierta, para ver a los dos y el golpe entero
+# cámara al hombro: con los poderes va más lejos y más abierta, para ver a los dos y el golpe entero
 t=T('StarterPlayer__StarterPlayerScripts__Cliente.client.luau','o11/juego/')
-t.c('local p = c0 + V(0, hf and .9 or 1.25, 0) - hd * (hf and 3.5 or 4.5) + r * (hf and 1.9 or 2.25);','local lj = X.JuegoOculto and X.JuegoOculto.luz and 1 or 0; local p = c0 + V(0, (hf and .9 or 1.25) + 1.3 * lj, 0) - hd * ((hf and 3.5 or 4.5) + 4.6 * lj) + r * ((hf and 1.9 or 2.25) + 6.2 * lj);'); t.g()
+t.c('local p = c0 + V(0, hf and .9 or 1.25, 0) - hd * (hf and 3.5 or 4.5) + r * (hf and 1.9 or 2.25);','local lj = 1; local p = c0 + V(0, (hf and .9 or 1.25) + 1.3 * lj, 0) - hd * ((hf and 3.5 or 4.5) + 4.6 * lj) + r * ((hf and 1.9 or 2.25) + 6.2 * lj);'); t.g()
 
 # ───────────────────────── el tridente también golpea con capas (mismo motor, dibujos propios de brasa: PoderOculto/Golpe)
 t=T('ReplicatedStorage__Movimiento__PoderOculto__Pelea.luau','o10/base/')
@@ -212,6 +212,7 @@ t.c('        F.choque(x,gg,c,q[1]+q.d,q,U)\n        q.d+=df\n    end\n','''     
     Fx.fin()
 ''')
 t.c('local hay=#cortes+#chispas+#golpes+#lluvia>0','local hay=#cortes+#chispas+#golpes+#lluvia+#tajos+#impactos>0')
+t.c('function M.paso(c,s,e,dt,cerca)\n','function M.paso(c,s,e,dt,cerca)\n    if not x or not C then return nil end -- el motor recién llegó y todavía no lo armaron\n')
 t.c('function M.limpia() table.clear(cortes)','function M.limpia() table.clear(tajos) table.clear(impactos) if Fx.raiz then Fx.ini() Fx.fin() end table.clear(cortes)')
 t.c('    M.L=D.Ladrones M.blanco=D.X.Combos.blanco\n','''    M.L=D.Ladrones M.blanco=D.X.Combos.blanco
     if not Fx.raiz then
