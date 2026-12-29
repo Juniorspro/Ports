@@ -95,7 +95,7 @@ local function piedras(t, n, r0, r1, vel, color, mat, semilla, alto) -- suben de
 		F.malla(tipos[i % 3 + 1], S.raiz * CF(cos(ang) * r, u * alto - 1.5, sin(ang) * r) * A(g + i, g * .7, i), V(s * 2, s * (1 + h(q, 7)), s * 1.7) * min(1, u * 8, (1 - u) * 8), color, 0, mat)
 	end
 end
-local function onda(pos, w, alto, color, transp) F.malla("onda", CF(pos) * A(0, w * .1, 0), V(w * 2, alto, w * 2), color, transp, NEON) end
+local function onda(pos, w, alto, color, transp) F.malla("onda", CF(pos) * A(0, w * .1, 0), V(w * 2, min(alto, w * .13), w * 2), color, transp, NEON) end
 local function humo(pos, w, k, transp, rot, color) F.cartel("humo", pos, w, w, { k % 2 * 512, k % 4 // 2 * 512, 512, 512 }, color, transp, rot) end
 local function nubarron(pos, t, tam, n, semilla, color, sube) -- explota, crece y se va abriendo
 	for i = 1, n do
@@ -330,8 +330,8 @@ function M.despertar(t)
 	else -- el aura enciende y ya no se apaga
 		ambiente("canon")
 		local k = ss(39.5, 39.85, t)
-		luz(1, p[1].Position + V(0, .5, 0) + (cam.Position - p[1].Position).Unit * 2.4, P(255, 226, 204), 18, .4 * k)
-		luz(2, p[1].Position - (cam.Position - p[1].Position).Unit * 3, P(96, 150, 255), 24, 2.4 * k)
+		luz(1, p[1].Position + V(0, .5, 0) + (cam.Position - p[1].Position).Unit * 6.5 + V(0, 1.5, 0), P(255, 226, 204), 16, .3 * k)
+		luz(2, p[1].Position - (cam.Position - p[1].Position).Unit * 5, P(96, 150, 255), 22, .8 * k)
 		aura(p[1], cam, t, { k = k, piso = R.Y })
 		if t < 41.62 then
 			local u = t - 39.5
@@ -363,8 +363,8 @@ function M.ulti(t)
 	C.ojos(o, 4, F.id("ojos"), if t < 2.65 then 1.8 else 1.4)
 	C.silueta(o, false)
 	local pos = p and p[1].Position or R
-	luz(1, pos + (cam.Position - pos).Unit * 2.6 + V(0, .6, 0), P(255, 226, 204), 18, .4)
-	luz(2, pos - (cam.Position - pos).Unit * 3, P(110, 150, 255), 24, 2.4)
+	luz(1, pos + (cam.Position - pos).Unit * 6.5 + V(0, 2, 0), P(255, 226, 204), 16, .3)
+	luz(2, pos - (cam.Position - pos).Unit * 5, P(110, 150, 255), 22, .8)
 	-- las copias que deja al moverse
 	local kf, desde, paso = 0, 0, .05
 	if tr(t, 11.12, 11.95) then kf = 1 - ss(11.5, 11.95, t) desde = 11.12 elseif tr(t, 12.31, 12.8) then kf = 1 - ss(12.5, 12.8, t) desde = 12.31 elseif tr(t, 15.64, 18.3) then kf = 1 - ss(17.7, 18.3, t) desde = 15.64 paso = if t > 16.4 then .085 else .05 elseif tr(t, 20.28, 20.7) then kf = 1 - ss(20.5, 20.7, t) desde = 20.16 paso = .035 elseif tr(t, 22.35, 23.1) then kf = .9 desde = 22.35 paso = .035 end
@@ -378,7 +378,7 @@ function M.ulti(t)
 	elseif t < 2.65 then
 		ambiente("poder")
 		detras(cam, p[2].Position, 6, t, P(130, 130, 220), .05)
-		luz(1, cam.Position + V(0, .6, 0), P(214, 228, 255), 12, .8)
+		luz(1, cam.Position + V(0, 1.5, 0), P(255, 236, 224), 12, .35)
 		for i = 1, 16 do local u = (t * (.30 + .2 * h(i, 1)) + h(i, 2)) % 1 local b = p[2].Position + (cam.Position - p[2].Position).Unit * 1.1 + V((h(i, 3) - .5) * 2.2, mez(-1.1, 1.2, u), 0) for j = 0, 2 do brillo(b + V(0, j * .06, 0), .055 - .012 * j, BL, 1 - sin(pi * u) * (1 - .25 * j), 3) end end
 	elseif t < 5.42 then
 		ambiente("noche")

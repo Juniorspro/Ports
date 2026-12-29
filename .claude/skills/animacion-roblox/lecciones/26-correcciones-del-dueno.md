@@ -224,3 +224,6 @@ Lo que pidió el dueño, tal cual:
 - La explosión se mide contra el personaje: hongo de más de diez cuerpos de alto, aro, estrella, cascotes y polvo bajo en redondo.
 - Después del golpe final, silencio: humo que se abre, el rival tirado, y el héroe se mira las manos.
 - Botones propios en el celular: más arriba que el de saltar de Roblox.
+- Una luz puntual a menos de cinco studs del cuerpo quema la piel. Se comprueba apagando de a una: brillo general, resplandor, corrección de color y luces. La que cambia la cara es la culpable.
+- Para pasar una escena de Roblox a video: reloj fijo por cuadro, marca de número en una esquina y la cámara de afuera guarda sólo cuando cambia la marca. En cada corte de plano se dibuja dos veces, porque lo que aparece de golpe tarda un cuadro.
+- El audio que se le da al dueño sale del video original en estéreo, nunca de la copia chica que se usó para analizar.

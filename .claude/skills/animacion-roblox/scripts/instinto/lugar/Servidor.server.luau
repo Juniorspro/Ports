@@ -6,7 +6,7 @@ local PARTES = { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "Le
 local function tinte(q) -- sin avatar los colores vienen en negro
 	if q.HeadColor == NG and q.TorsoColor == NG and q.LeftLegColor == NG then
 		local pi = Color3.fromRGB(234, 184, 146)
-		q.HeadColor = pi q.LeftArmColor = pi q.RightArmColor = pi q.TorsoColor = Color3.fromRGB(240, 118, 36) q.LeftLegColor = Color3.fromRGB(34, 60, 140) q.RightLegColor = q.LeftLegColor
+		q.HeadColor = pi q.LeftArmColor = pi q.RightArmColor = pi q.TorsoColor = Color3.fromRGB(240, 118, 36) q.LeftLegColor = Color3.fromRGB(34, 36, 58) q.RightLegColor = q.LeftLegColor
 	end
 	return q
 end
