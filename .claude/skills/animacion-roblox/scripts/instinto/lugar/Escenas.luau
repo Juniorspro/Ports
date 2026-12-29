@@ -1,0 +1,520 @@
+--!optimize 2
+-- Las dos escenas: despertar (55 s) y ulti (37,6 s). Todo sale del instante t: se puede ir a cualquier momento.
+local M = {}
+local C = require(script.Parent:WaitForChild("Cuerpos"))
+local F = require(script.Parent:WaitForChild("Fx"))
+local V, V2, CF, A, P = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles, Color3.fromRGB
+local sin, cos, pi, min, max, abs, floor, clamp, exp, rad = math.sin, math.cos, math.pi, math.min, math.max, math.abs, math.floor, math.clamp, math.exp, math.rad
+local Li = game:GetService("Lighting")
+local NEON, LISO, ROCA = Enum.Material.Neon, Enum.Material.SmoothPlastic, Enum.Material.Slate
+local BL, NE = P(255, 255, 255), P(0, 0, 0)
+local AZ, CE, VI = P(84, 140, 255), P(150, 226, 255), P(150, 96, 255)
+local S = { act = {}, fant = {} }
+M.S = S
+M.FIN = { despertar = 55, ulti = 37.6 }
+
+local function h(i, k) local x = sin(i * 127.1 + (k or 0) * 311.7) * 43758.5453 return x - floor(x) end
+local function ss(a, b, x) local u = clamp((x - a) / (b - a), 0, 1) return u * u * (3 - 2 * u) end
+local function tr(t, a, b) return t >= a and t < b end
+local function mez(a, b, u) return a + (b - a) * u end
+local function fuera(u) return 1 - (1 - clamp(u, 0, 1)) ^ 3 end
+
+----------------------------------------------------------------- ambiente
+local AMB = {
+	canon = { amb = P(96, 82, 122), ext = P(118, 98, 146), bri = 1.25, tinte = P(255, 246, 255), con = .10, sat = .08, fog = P(74, 46, 92), fin = 2600, bloom = .55, um = 1.15, cielo = P(255, 255, 255), pared = P(255, 255, 255) },
+	poder = { amb = P(112, 124, 190), ext = P(120, 126, 196), bri = 1, tinte = P(236, 242, 255), con = .16, sat = .14, fog = P(96, 88, 190), fin = 2200, bloom = .9, um = 1.05, cielo = P(214, 206, 255), pared = P(226, 224, 255) },
+	vacio = { amb = P(190, 196, 214), ext = P(190, 196, 214), bri = .6, tinte = P(255, 255, 255), con = .06, sat = 0, fog = P(255, 255, 255), fin = 900, bloom = .35, um = 1.6, vacio = true },
+	niebla = { amb = P(176, 176, 196), ext = P(176, 176, 196), bri = 1, tinte = P(255, 255, 255), con = -.04, sat = -.12, fog = P(255, 255, 255), fin = 105, bloom = .5, um = 1.3, vacio = true },
+	noche = { amb = P(98, 92, 116), ext = P(94, 90, 116), bri = .5, tinte = P(232, 238, 255), con = .2, sat = .12, fog = P(12, 11, 30), fin = 420, bloom = 1, um = 1.0, cielo = P(96, 90, 140), pared = P(120, 116, 150) },
+}
+local ult
+local function ambiente(n, extra)
+	local a = AMB[n]
+	if ult ~= n then
+		ult = n
+		Li.Ambient = a.amb Li.OutdoorAmbient = a.ext Li.Brightness = a.bri Li.FogColor = a.fog Li.FogEnd = a.fin Li.FogStart = if a.vacio then 8 else 40
+		S.cc.TintColor = a.tinte S.cc.Contrast = a.con S.cc.Saturation = a.sat S.bloom.Intensity = a.bloom S.bloom.Threshold = a.um
+		for _, p in S.cielo do p.LocalTransparencyModifier = if a.vacio then 1 else 0 p.Color = a.cielo or BL end
+		for _, p in S.canon do p.LocalTransparencyModifier = if a.vacio then 1 else 0 p.Color = a.pared or BL end
+		S.burbuja.CFrame = if a.vacio then CF(S.raiz.Position) else CF(0, -5000, 0)
+	end
+	S.cc.Brightness = extra or 0
+end
+M.ambiente = ambiente
+local function luz(k, pos, color, alcance, fuerza)
+	local l = S.luces[k]
+	l[1].CFrame = CF(pos) l[2].Color = color l[2].Range = alcance l[2].Brightness = fuerza
+end
+
+----------------------------------------------------------------- aura: siempre el mismo ritmo, 30 dibujos por segundo
+local function llama(pos, w, a, f, transp, color, rot, brillo)
+	f = floor(f) % 16
+	F.cartel("fuego" .. (f // 4 + 1), pos, w, a, { f % 2 * 512, f % 4 // 2 * 512, 512, 512 }, color, transp, rot, brillo)
+end
+local function brillo(pos, w, color, transp, br) F.cartel("estallido", pos, w, w, { 512, 512, 512, 512 }, color, transp, 0, br) end
+local function estrella(pos, w, rot, color, transp) F.cartel("estallido", pos, w, w, { 0, 512, 512, 512 }, color or BL, transp or 0, rot, 2) end
+M.brillo = brillo
+function M.aura(torso, cam, t, o)
+	o = o or {}
+	local e, k = o.e or 1, o.k or 1 -- tamaño y presencia
+	local pos = torso.Position
+	local mira = pos - cam.Position
+	local ade = mira.Magnitude
+	mira = mira.Unit
+	local piso = o.piso or (pos.Y - 3)
+	local f = t * 30
+	local w, a = (o.w or 9.6) * e, (o.a or 11.4) * 1.14 * e
+	local base = V(pos.X, piso - .35, pos.Z)
+	if o.tr then base = pos - V(0, a * .40, 0) end
+	brillo(pos + mira * 1.6, 15 * e, AZ, 1 - .46 * k, 1)
+	llama(base + V(0, a * .56, 0) + mira * 1.5, w * 1.24, a * 1.12, f + 7, 1 - .62 * k, P(176, 132, 255), 0, 1)
+	llama(base + V(0, a * .5, 0) + mira * 1.05, w, a, f, 1 - .96 * k, BL, 0, 1.25)
+	if ade > 7.5 and not o.sinfrente then llama(base + V(0, a * .34, 0) - mira * 1.3, w * .86, a * .68, f + 11, 1 - .24 * k, P(196, 232, 255), 0, 1.3) end
+	-- hileras de puntos de luz que suben derechito
+	for i = 1, o.puntos or 9 do
+		local v = .32 + .22 * h(i, 3)
+		local u = (t * v + h(i, 1)) % 1
+		local ang, r = h(i, 5) * 6.283, 1.1 + 1.9 * h(i, 2)
+		local b = V(pos.X + cos(ang) * r, piso + u * 8.4 * e, pos.Z + sin(ang) * r)
+		local op = sin(pi * u)
+		for j = 0, 2 do brillo(b + V(0, j * .34, 0), .20 - .04 * j, CE, 1 - op * k * (.95 - .22 * j), 2.4) end
+	end
+end
+local aura = M.aura
+
+----------------------------------------------------------------- piezas de efecto
+local function piedras(t, n, r0, r1, vel, color, mat, semilla, alto) -- suben despacio, cada una a lo suyo
+	local tipos = { "roca1", "roca2", "roca3" }
+	alto = alto or 34
+	for i = 1, n do
+		local q = i + (semilla or 0)
+		local u = ((t * vel * (.6 + .8 * h(q, 1))) / alto + h(q, 2)) % 1
+		local ang, r = h(q, 3) * 6.283, mez(r0, r1, h(q, 4) ^ .7)
+		local s = .35 + 1.5 * h(q, 5) ^ 2.2
+		local g = t * (.3 + .7 * h(q, 6))
+		F.malla(tipos[i % 3 + 1], S.raiz * CF(cos(ang) * r, u * alto - 1.5, sin(ang) * r) * A(g + i, g * .7, i), V(s * 2, s * (1 + h(q, 7)), s * 1.7) * min(1, u * 8, (1 - u) * 8), color, 0, mat)
+	end
+end
+local function onda(pos, w, alto, color, transp) F.malla("onda", CF(pos) * A(0, w * .1, 0), V(w * 2, alto, w * 2), color, transp, NEON) end
+local function humo(pos, w, k, transp, rot, color) F.cartel("humo", pos, w, w, { k % 2 * 512, k % 4 // 2 * 512, 512, 512 }, color, transp, rot) end
+local function nubarron(pos, t, tam, n, semilla, color, sube) -- explota, crece y se va abriendo
+	for i = 1, n do
+		local d, q = h(i, semilla) * .22, h(i, semilla + 1)
+		local u = t - d
+		if u > 0 then
+			local ab = fuera(u / .9)
+			local ang, al = h(i, semilla + 2) * 6.283, h(i, semilla + 3)
+			local r = tam * (.18 + .62 * h(i, semilla + 4)) * ab
+			local w = tam * (.42 + .5 * q) * (.35 + .65 * ab) * (1 + .05 * u)
+			humo(pos + V(cos(ang) * r, al * tam * .62 * ab + (sube or .35) * u, sin(ang) * r * .6), w, i, clamp((u - 3 - 2.4 * q) / 1.8, 0, 1), (h(i, semilla + 5) - .5) * 60 + u * 4 * (q - .5), color)
+		end
+	end
+end
+local function cascotes(pos, t, n, vel, semilla, color)
+	for i = 1, n do
+		local ang, el = h(i, semilla) * 6.283, .5 + .9 * h(i, semilla + 1)
+		local v = vel * (.5 + .8 * h(i, semilla + 2))
+		local y = v * sin(el) * t - 48 * t * t
+		if y > -1 or t < .1 then
+			local r, s = v * cos(el) * t, .25 + .9 * h(i, semilla + 3) ^ 2
+			F.malla("roca" .. (i % 3 + 1), CF(pos + V(cos(ang) * r, y, sin(ang) * r)) * A(t * 9 * h(i, 9), t * 7, i), V(2, 1.5, 1.7) * s, color or P(120, 90, 70), 0, ROCA)
+		end
+	end
+end
+-- tajos de viento que cruzan la pantalla
+local function viento(t, t0, n, cada, semilla, op, color, pos, tam) -- con pos: giran alrededor de ese punto
+	for i = 0, n - 1 do
+		local u = (t - t0 - i * cada) / .30
+		if u > 0 and u < 1 then
+			local k = floor(h(i, semilla) * 4)
+			local e = fuera(u)
+			if pos then F.cartel("arcos", pos + V(0, (h(i, semilla + 3) - .5) * tam * .3, 0), tam * (.7 + .5 * e), tam * (.7 + .5 * e) * (.45 + .55 * h(i, semilla + 5)), { k % 2 * 512, k // 2 * 512, 512, 512 }, color, 1 - min(1, op * 1.35) * (1 - u) ^ .7, h(i, semilla + 4) * 360 + e * 70, 1.6)
+			else F.pantalla("arcos", 6, color, 1 - op * (1 - u) ^ .7, { r = { k % 2 * 512, k // 2 * 512, 512, 512 }, w = .62 + .5 * h(i, semilla + 1), h = 1.1 + .7 * h(i, semilla + 1), x = h(i, semilla + 2) + (e - .5) * .5, y = .5 + (h(i, semilla + 3) - .5) * .8, rot = h(i, semilla + 4) * 360 + e * 26 }) end
+		end
+	end
+end
+local function rachas(t, n, semilla, op, dir) -- líneas de viento horizontales
+	for i = 1, n do
+		local u = (t * (2.2 + 1.6 * h(i, semilla)) + h(i, semilla + 1)) % 1
+		F.pantalla("", 5, BL, 1 - op * sin(pi * u) * h(i, semilla + 2), { w = .16 + .3 * h(i, semilla + 3), h = .0022 + .004 * h(i, semilla + 4), x = if dir < 0 then 1.2 - 1.4 * u else -.2 + 1.4 * u, y = h(i, semilla + 5 + floor(t * (2.2 + 1.6 * h(i, semilla)) + h(i, semilla + 1))), rot = -4 * dir })
+	end
+end
+local function telonP(t, transp, z, color, vel) F.pantalla("telon", z or 3, color, transp, { tx = 1.15, ty = 1.9, sube = t * (vel or 1.5) }) end
+local function telonP2(t, transp, z, color) F.pantalla("telon2", z or 4, color, transp, { tx = .8, ty = 1.35, sube = t * 2.5 }) end
+local function lineas(t, z, transp, color, w) local k = floor(t * 24) % 3 + 1 F.pantalla("lin" .. k, z or 8, color, transp or 0, { w = w or 1.06, h = w or 1.06 }) end
+local function flash(z, op, color) if op > .003 then F.pantalla("", z or 20, color or BL, 1 - min(op, 1)) end end
+-- telón oscuro detrás de alguien (tapa el cañón en los primeros planos)
+local function detras(cam, pos, d, t, color, transp, negro)
+	local dir = (pos - cam.Position)
+	local p = cam.Position + dir.Unit * (dir.Magnitude + d)
+	local w = (dir.Magnitude + d) * 2.4
+	if negro then F.cartel("", p + dir.Unit * 2, 1, 1) end
+	F.telon("telon", p, w, w * .62, .55, .95, t * 1.1, color or BL, transp or 0, .8)
+end
+-- columna de luz
+local function columna(cam, t, r, alto, op, base)
+	local o = base or S.raiz.Position
+	local lado = ((o - cam.Position) * V(1, 0, 1)).Unit
+	local w = r * 3.1
+	local n = alto / (w * 1.7)
+	F.telon("columna", o + V(0, alto / 2 - 1.5, 0) + lado * r * .8, w * 1.75, alto, 1, n * .7, t * .9, P(150, 128, 255), 1 - op * .62, 1.2)
+	F.telon("columna", o + V(0, alto / 2 - 1.5, 0), w, alto, 1, n, t * 1.7, BL, 1 - op, 1.7)
+end
+-- polvo bajo que se abre en redondo
+local function polvo(o, u, n, r0, r1, w, semilla, color, op)
+	local ab = fuera(u)
+	for i = 1, n do
+		local a, q = (i + .6 * h(i, semilla)) / n * 6.283, h(i, semilla + 1)
+		local r = mez(r0, r1, ab) * (.8 + .4 * q)
+		humo(o + V(cos(a) * r, w * (.16 + .22 * q) * (.5 + .5 * ab) + u * q, sin(a) * r), w * (.55 + .45 * ab) * (.75 + .5 * q), i, 1 - (op or .9) * clamp((1.6 - u) / .9, 0, 1) * min(1, u * 9), (q - .5) * 40 + u * 6, color)
+	end
+end
+
+----------------------------------------------------------------- actores
+local function sale(n, q) C.mover(S.act[n], q) end
+local TMP = {}
+local function pon(esc, n, t, si)
+	local o = S.act[n]
+	if not o then return nil end
+	local v = si ~= false and C.pose(esc, if n == "N0" and esc == "despertar" then "N0" else n, t, TMP)
+	if not v or v[2] < -30 then C.mover(o, nil) return nil end
+	C.fk(v, S.raiz, o.cf)
+	C.mover(o, o.cf)
+	return o.cf
+end
+local function miembro(o, k, s) -- agranda una pieza un instante (escorzo)
+	if not o.tam then o.tam = {} for i = 1, 6 do o.tam[i] = o.p[i].Size end o.esc = {} end
+	if o.esc[k] ~= s then o.esc[k] = s o.p[k].Size = o.tam[k] * s end
+end
+local function fantasmas(esc, t, desde, k, paso)
+	for i, g in S.fant do
+		if k > .02 then
+			local tt = max(desde, t - paso * i)
+			local v = C.pose(esc, "P", tt)
+			C.fk(v, S.raiz, g.cf) C.mover(g, g.cf)
+			C.transp(g, 1 - k * (.62 - .14 * i))
+		else C.mover(g, nil) end
+	end
+end
+local function sacude(t, t0, a, d) local u = t - t0 if u < 0 or u > d then return 0 end return a * (1 - u / d) ^ 2 end
+
+local function encuadre(esc, t, q)
+	local o, m, fov, rol = C.camara(esc, t)
+	local c = S.raiz * CFrame.lookAt(o, m) * A(0, 0, rad(-rol))
+	if q > 0 then c = c * CF((h(floor(t * 60), 1) - .5) * q, (h(floor(t * 60), 2) - .5) * q, 0) * A(0, 0, (h(floor(t * 60), 3) - .5) * q * .02) end
+	-- pantalla angosta (celular parado): se abre lo justo para que entre lo mismo de ancho
+	local z = S.cam.ViewportSize
+	local ra = z.X / max(z.Y, 1)
+	if ra < 1.5 then fov = math.deg(2 * math.atan(math.tan(rad(fov / 2)) * 1.6 / max(ra, .6))) end
+	S.cam.CameraType = Enum.CameraType.Scriptable S.cam.FieldOfView = clamp(fov, 5, 100) S.cam.CFrame = c S.cam.Focus = CF(S.raiz * m)
+	return c
+end
+
+----------------------------------------------------------------- 1 · EL DESPERTAR
+local function civiles(t, si) for i = 1, 6 do pon("despertar", "N" .. i, t, si) end end
+function M.despertar(t)
+	F.ini()
+	local R = S.raiz.Position
+	local vac = tr(t, 8.93, 14) or tr(t, 16.38, 19.45) or tr(t, 21.66, 34.88)
+	local q = 0
+	if tr(t, 2.93, 6.6) then q = .5 * (1 - (t - 2.93) / 5) + sacude(t, 2.93, 1.6, .7) elseif tr(t, 6.6, 8.93) then q = .10 elseif tr(t, 14, 16.38) then q = .13 elseif tr(t, 16.38, 19.45) then q = .035 elseif tr(t, 34.88, 37.9) then q = .5 * (1 - (t - 34.88) / 3) end
+	q += sacude(t, 39.5, .8, .6)
+	local cam = encuadre("despertar", t, q)
+	local p = pon("despertar", "P", t)
+	pon("despertar", "N0", t, t < 1.77)
+	local e = pon("despertar", "E", t, tr(t, 32.04, 38))
+	civiles(t, not vac and t > 1.77 and t < 41.62)
+	local o = S.act.P
+	C.silueta(o, tr(t, 8.93, 14) or tr(t, 16.38, 19.45) or tr(t, 21.66, 32.04))
+	C.ojos(o, if t >= 39.5 then 4 elseif o.sil then nil else 1, F.id("ojos"), if t > 50 then 1.7 else 1)
+	luz(1, R + V(0, 4, 0), AZ, 1, 0) luz(2, R, BL, 1, 0)
+
+	if t < 1.77 then -- un ojo que se abre: la luz le llega de frente
+		ambiente("canon")
+		local k = ss(1.35, 1.77, t)
+		C.ojos(S.act.N0, if t < .77 then 1 elseif t < .86 then 2 elseif t < 1.5 then 3 else (if t < 1.56 then 2 else 3), F.id("ojos"))
+		luz(2, (S.raiz * CF(0, 6, -30)).Position, P(214, 226, 255), 40, 2 + 6 * k)
+		flash(15, k * .35, P(220, 232, 255))
+	elseif t < 6.6 then
+		local u = t - 2.93
+		ambiente(if u < 0 then "canon" else "poder", if u >= 0 then .06 * (1 - ss(0, .6, u)) else 0)
+		if u < 0 then
+			luz(1, R + V(0, 5, 0), VI, 30, 1.2)
+			piedras(t, 10, 3, 20, 5, P(110, 84, 70), ROCA, 40)
+			brillo(R + V(0, 2.4, 0), 9 + 3 * sin(t * 3), CE, .72, 1)
+		else
+			local r = 3 + 15 * fuera(u / .55) + 1.6 * sin(t * 2.1) + u * 1.2
+			columna(cam, t, r, 300, min(1, u / .10))
+			luz(1, R + V(0, 16, 0), P(170, 200, 255), 60, 2.6) luz(2, R + V(0, 40, 0), CE, 60, 1.6)
+			brillo(R + V(0, 6, 0), 90, P(200, 220, 255), .35, 1.4)
+			-- rayos que barren el cañón
+			for i = 1, 9 do
+				local a = i / 9 * 6.283 + t * (.35 + .25 * h(i, 1)) * (if i % 2 == 0 then 1 else -1)
+				local el = .25 + .75 * h(i, 2) + .18 * sin(t * 1.3 + i)
+				F.haz(R + V(0, 4, 0), R + V(cos(a) * cos(el), sin(el), sin(a) * cos(el)) * 210, .5 + 1.5 * h(i, 3), P(236, 244, 255), .58 + .2 * h(i, 4))
+			end
+			for i = 0, 3 do local w = (u - i * .55) if w > 0 and w < 1.1 then onda(R + V(0, .5, 0), 8 + 62 * fuera(w / 1.1), 5 * (1 - w), P(206, 228, 255), .5 + .5 * w / 1.1) end end
+			piedras(t, 34, 8, 44, 26, P(92, 78, 92), ROCA, 0, 70)
+			if u < 1 then cascotes(R, u, 22, 62, 61) end
+			polvo(R, u / 1.6, 16, 6, 40, 15, 21, P(206, 206, 244))
+			for i = 1, 9 do local a = i / 9 * 6.283 local w = (t * .5 + h(i, 8)) % 1 humo(R + V(cos(a) * (r * 1.1 + 5 * w), 1 + 5 * w, sin(a) * (r * 1.1 + 5 * w)), 7 + 6 * w, i, 1 - .75 * min(1, u) * sin(pi * w), a * 40, P(214, 222, 255)) end
+			viento(t, 3.0, 14, .24, 77, .5, BL, R + V(0, 11, 0), 58)
+			flash(18, (1 - ss(0, .45, u)) * .95)
+		end
+	elseif t < 8.93 then -- dos se cubren; pasa una piedra
+		ambiente("poder", .02)
+		luz(2, (S.raiz * CF(18, 8, -10)).Position, P(190, 212, 255), 34, 1.9 + .4 * sin(t * 23))
+		rachas(t, 16, 300, .55, 1)
+		piedras(t, 16, 18, 36, 20, P(96, 82, 92), ROCA, 90)
+		local u = (t - 7.25) / .75
+		if u > 0 and u < 1 then local a = S.raiz * CF(mez(13, 40, u), mez(2.4, 7, u), mez(-17, -11, u)) F.malla("roca1", a * A(u * 7, u * 5, 0), V(3.4, 2.8, 3), P(74, 60, 66), 0, ROCA) end
+		flash(12, .10 + .05 * sin(t * 31), P(206, 224, 255))
+	elseif t < 14 then -- blanco: piedras negras que suben y la figura que se incorpora
+		ambiente("vacio")
+		piedras(t, 40, 6, 46, 5.2, P(10, 11, 20), NEON, 7, 40)
+		brillo(p[1].Position + V(0, 0, 0) + (p[1].Position - cam.Position).Unit * 3, 17, P(150, 190, 255), .45, 1)
+		for i = 1, 7 do humo(R + V(mez(-26, 26, h(i, 4)), -1 + 3 * h(i, 5), -14 - 10 * h(i, 6)), 17, i, .72, t * 3 * (h(i, 7) - .5), P(214, 224, 244)) end
+		flash(14, (1 - ss(8.93, 9.3, t)))
+	elseif t < 16.38 then
+		ambiente("poder", .03)
+		luz(2, (S.raiz * CF(-15, 7, -7)).Position, P(190, 212, 255), 30, 2.1 + .5 * sin(t * 27))
+		rachas(t, 26, 400, .8, -1)
+		piedras(t, 14, 20, 34, 24, P(96, 82, 92), ROCA, 130)
+		flash(12, .14 + .06 * sin(t * 37), P(214, 228, 255))
+	elseif t < 19.45 then -- de espaldas, filo azul
+		ambiente("vacio")
+		piedras(t, 30, 5, 34, 8, P(8, 9, 18), NEON, 200, 30)
+		local mi = (p[1].Position - cam.Position).Unit
+		brillo(p[1].Position + mi * 1.2 + V(0, .6, 0), 11, P(70, 130, 255), .30, 1.2)
+		llama(p[1].Position + mi * 1.6 + V(0, 1.6, 0), 9.4, 10.6, t * 30, .42, P(120, 170, 255), 0, 1.2)
+		luz(1, p[1].Position + mi * 3, P(80, 150, 255), 16, 4)
+		rachas(t, 10, 500, .5, 1)
+	elseif t < 21.66 then
+		ambiente("poder", .02)
+		luz(2, (S.raiz * CF(if t < 20.5 then -16 else 18, 8, -14)).Position, P(190, 212, 255), 34, 1.9 + .4 * sin(t * 25))
+		rachas(t, 14, 600, .5, if t < 20.5 then -1 else 1)
+		flash(12, .08 + .04 * sin(t * 33), P(214, 228, 255))
+	elseif t < 32.04 then -- de costado, levanta la cara
+		ambiente("vacio")
+		local mi = (p[2].Position - cam.Position).Unit
+		brillo(p[2].Position + mi * 2 + V(0, -.3, 0), 6.5, P(96, 150, 255), .42, 1)
+		for i = 1, 5 do local u = (t * .10 + h(i, 1)) % 1 humo(p[2].Position + mi * 5 + V(0, mez(-4, 5, u), mez(-5, 5, h(i, 2))), 6, i, 1 - .42 * sin(pi * u), t * 5, P(198, 214, 246)) end
+		piedras(t, 12, 3, 14, 3.4, P(10, 11, 20), NEON, 260, 16)
+		for i = 1, 8 do local u = (t * (.18 + .1 * h(i, 3)) + h(i, 4)) % 1 brillo(p[2].Position + V(.8 - 2 * h(i, 5), mez(-2.4, 3, u), mez(-2.2, 1.6, h(i, 6))), .10, P(80, 140, 255), 1 - .9 * sin(pi * u), 2) end
+		for _, g in { 24.45, 31.0 } do local u = (t - g) / .55 if u > 0 and u < 1 then local k = sin(pi * u) estrella((p[2] * CF(.34, .1, -.72)).Position, 1.9 * k, 20 + 40 * u, P(200, 226, 255), 1 - k) brillo((p[2] * CF(.34, .1, -.70)).Position, 1.0 * k, BL, .1, 3) end end
+	elseif t < 34.88 then -- el rival avanza entre la niebla
+		ambiente("niebla")
+		for i = 1, 12 do local z = -38 - 24 * h(i, 2) humo((S.raiz * CF(mez(-16, 16, h(i, 1)) + t * 1.2 * (h(i, 3) - .5), .4 + 1.6 * h(i, 4), z)).Position, 9 + 6 * h(i, 5), i, .55, t * 4 * (h(i, 6) - .5), P(240, 243, 250)) end
+		rachas(t, 8, 700, .5, 1)
+		luz(2, (S.raiz * CF(0, 6, -36)).Position, P(220, 232, 255), 40, 3)
+	elseif t < 38 then -- la columna se afina hasta ser un hilo
+		local u = (t - 34.88) / 3
+		ambiente("poder")
+		local r = mez(18, .3, fuera(u * .9))
+		columna(cam, t, r, 300, 1)
+		brillo(R + V(0, 2, 0), 10 + r * 2.4, P(190, 214, 255), .25, 1.4)
+		polvo(R, .35 + u, 14, 4 + r, 8 + r * 1.2, 5 + r * .4, 27, P(206, 206, 240), .8)
+		luz(1, R + V(0, 16, 0), P(170, 200, 255), 60, 2.4 * (1 - u) + .6)
+		for i = 0, 6 do -- anillos de nube a distintas alturas
+			local w = ((u * 1.3 + i / 7) % 1)
+			local y = 16 + i * 17
+			for k = 1, 9 do local a = k / 9 * 6.283 + t * .5 + i local rr = (10 + i * 3.4) * (1.15 - .35 * u) + 4 * w humo(R + V(cos(a) * rr, y + sin(a * 3 + i) * 1.2, sin(a) * rr), 8.5 + i * .7, k + i, .30 + .4 * w, a * 40, P(196, 178, 226)) end
+		end
+		piedras(t, 26, 8, 40, 9 * (1 - u), P(92, 78, 92), ROCA, 0, 60)
+		viento(t, 35, 7, .36, 177, .45, BL, R + V(0, 10, 0), 40)
+	elseif t < 39.5 then
+		ambiente("canon")
+		local k = ss(39.1, 39.5, t)
+		luz(2, (S.raiz * CF(-14, 7, -14)).Position, CE, 30, 1 + 5 * k)
+		rachas(t, 6, 800, .3, -1)
+	else -- el aura enciende y ya no se apaga
+		ambiente("canon")
+		local k = ss(39.5, 39.85, t)
+		luz(1, p[1].Position + V(0, .5, 0) + (cam.Position - p[1].Position).Unit * 2.4, P(255, 226, 204), 18, .4 * k)
+		luz(2, p[1].Position - (cam.Position - p[1].Position).Unit * 3, P(96, 150, 255), 24, 2.4 * k)
+		aura(p[1], cam, t, { k = k, piso = R.Y })
+		if t < 41.62 then
+			local u = t - 39.5
+			onda(R + V(0, .3, 0), 3 + 44 * fuera(u / 1.1), 3 * max(.05, 1 - u), CE, min(1, .45 + .6 * u / 1.1))
+			for i = 1, 14 do local a = i / 14 * 6.283 humo(R + V(cos(a) * (15 + 7 * h(i, 1) + u * 2), 1.5 + 2 * h(i, 2), sin(a) * (15 + 7 * h(i, 1) + u * 2)), 9 + 5 * h(i, 3), i, .25 + .22 * u, a * 30 + u * 6, P(150, 140, 176)) end
+			flash(18, (1 - ss(0, .3, u)) * .8, P(214, 232, 255))
+		end
+		if t > 52.15 then
+			detras(cam, p[2].Position, 7, t, P(120, 120, 190), .12)
+			local u = (t - 52.35) / .5
+			if u > 0 and u < 1 then local w = sin(pi * u) for _, x in { -.26, .26 } do estrella((p[2] * CF(x, .12, -.72)).Position, .62 * w, 30 * u + 12, P(220, 236, 255), 1 - w) end end
+		end
+	end
+	F.fin()
+end
+
+----------------------------------------------------------------- 2 · LA ULTI
+local CORTES = { 0, .48, 2.65, 5.42, 7, 7.5, 8.38, 8.51, 9.64, 12.3, 13.77, 14.88, 15.63, 20.86, 22.34, 24.58, 25.5, 26.38, 27.38, 99 }
+function M.ulti(t)
+	F.ini()
+	local R = S.raiz.Position
+	local W = function(x, y, z) return (S.raiz * CF(x, y, z)).Position end
+	local q = .02 + sacude(t, 7.5, .3, .4) + sacude(t, 11.12, .5, .4) + sacude(t, 12.6, .35, .4) + sacude(t, 14.55, .5, .35) + sacude(t, 16.4, .5, .4) + sacude(t, 20.4, .8, .5) + sacude(t, 21.45, 2.2, 1) + sacude(t, 23.05, .5, .4) + sacude(t, 26.38, 1, .4) + sacude(t, 27, 2, .9) + sacude(t, 28.02, .3, .35)
+	local cam = encuadre("ulti", t, q)
+	local p = pon("ulti", "P", t)
+	local e = pon("ulti", "E", t)
+	pon("ulti", "N1", t, tr(t, 9.63, 12.3)) pon("ulti", "N2", t, tr(t, 9.63, 12.3))
+	local o = S.act.P
+	C.ojos(o, 4, F.id("ojos"), if t < 2.65 then 1.8 else 1.4)
+	C.silueta(o, false)
+	local pos = p and p[1].Position or R
+	luz(1, pos + (cam.Position - pos).Unit * 2.6 + V(0, .6, 0), P(255, 226, 204), 18, .4)
+	luz(2, pos - (cam.Position - pos).Unit * 3, P(110, 150, 255), 24, 2.4)
+	-- las copias que deja al moverse
+	local kf, desde, paso = 0, 0, .05
+	if tr(t, 11.12, 11.95) then kf = 1 - ss(11.5, 11.95, t) desde = 11.12 elseif tr(t, 12.31, 12.8) then kf = 1 - ss(12.5, 12.8, t) desde = 12.31 elseif tr(t, 15.64, 18.3) then kf = 1 - ss(17.7, 18.3, t) desde = 15.64 paso = if t > 16.4 then .085 else .05 elseif tr(t, 20.28, 20.7) then kf = 1 - ss(20.5, 20.7, t) desde = 20.16 paso = .035 elseif tr(t, 22.35, 23.1) then kf = .9 desde = 22.35 paso = .035 end
+	fantasmas("ulti", t, desde, kf, paso)
+	local gr = if tr(t, 20.3, 20.86) then 1 + .55 * ss(20.3, 20.45, t) else 1
+	miembro(o, 3, V(gr, 1 + (gr - 1) * .6, gr))
+	local piso = R.Y
+
+	if t < .48 then
+		ambiente("poder") telonP(t, .05 + .2 * t, 4) telonP2(t, .3, 5)
+	elseif t < 2.65 then
+		ambiente("poder")
+		detras(cam, p[2].Position, 6, t, P(130, 130, 220), .05)
+		luz(1, cam.Position + V(0, .6, 0), P(214, 228, 255), 12, .8)
+		for i = 1, 16 do local u = (t * (.30 + .2 * h(i, 1)) + h(i, 2)) % 1 local b = p[2].Position + (cam.Position - p[2].Position).Unit * 1.1 + V((h(i, 3) - .5) * 2.2, mez(-1.1, 1.2, u), 0) for j = 0, 2 do brillo(b + V(0, j * .06, 0), .055 - .012 * j, BL, 1 - sin(pi * u) * (1 - .25 * j), 3) end end
+	elseif t < 5.42 then
+		ambiente("noche")
+		aura(p[1], cam, t, { piso = piso, puntos = 14 })
+		for _, g in { 3.72, 5.1 } do local u = t - g if u > 0 and u < 1 then local k = if g < 4 then 5 else 6 local b = V(p[k].Position.X, piso + .12, p[k].Position.Z) onda(b, .6 + 3.6 * fuera(u), .5 * (1 - u), CE, .2 + .8 * u) for i = 1, 5 do humo(b + V((h(i, k) - .5) * 3 * fuera(u), .3 + u * .5, (h(i, k + 9) - .5) * 3 * fuera(u)), 1.2 + u, i, .4 + .6 * u, i * 40, P(150, 150, 190)) end end end
+	elseif t < 7.0 then
+		ambiente("poder", .04 * ss(6.4, 7, t))
+		aura(p[1], cam, t, { piso = piso, e = 1.15, puntos = 14 })
+		telonP(t, mez(.42, .06, ss(5.42, 5.9, t)), 4) telonP2(t, .35, 5)
+		flash(16, ss(6.75, 7.0, t))
+	elseif t < 7.5 then
+		ambiente("vacio") flash(3, 1) lineas(t, 8, if t < 7.12 then .5 else 0)
+	elseif t < 8.38 then -- ya está a su lado
+		ambiente("vacio")
+		brillo(p[1].Position + (p[1].Position - cam.Position).Unit * 1.5, 9, P(150, 186, 255), .35, 1)
+		llama(p[1].Position + (p[1].Position - cam.Position).Unit * 1.5 + V(0, 1, 0), 7.6, 8.6, t * 30, .25, BL, 0, 1.2)
+		rachas(t, 12, 900, .8, 1)
+		flash(16, 1 - ss(7.5, 7.68, t))
+	elseif t < 8.51 then
+		ambiente("poder") detras(cam, p[2].Position, 4, t, P(150, 150, 230), 0) lineas(t, 8, .72, P(210, 226, 255), 1.2)
+	elseif t < 9.64 then -- vuela bajito, retorcido
+		ambiente("noche")
+		detras(cam, pos, 9, t, P(120, 130, 210), .1)
+		aura(p[1], cam, t, { tr = true, w = 12, a = 10.5 })
+		telonP2(t, .72, 5)
+		viento(t, 8.5, 6, .14, 31, .7, P(214, 230, 255), pos, 13)
+	elseif t < 12.3 then
+		ambiente("canon")
+		aura(p[1], cam, t, { tr = true, w = if t < 11.12 then 10.5 else 9, a = 9, puntos = 6 })
+		if t > 11.12 then viento(t, 11.12, 12, .095, 57, .8, BL, pos, 15) end
+		local u = t - 11.12
+		if u > 0 and u < .7 then onda(e[1].Position - V(0, .6, 0), 2 + 14 * fuera(u / .7), 1.2 * (1 - u), P(226, 236, 255), .62 + .38 * u / .7) end
+	elseif t < 13.77 then
+		ambiente("noche")
+		detras(cam, pos, 8, t, P(92, 84, 190), .12)
+		aura(p[1], cam, t, { piso = piso, w = 11, a = 10, puntos = 12 })
+		viento(t, 12.3, 6, .1, 83, .7, P(226, 236, 255), pos, 13)
+		local u = t - 12.6 if u > 0 and u < .8 then local b = V(pos.X, piso + .15, pos.Z) onda(b, 1.5 + 9 * fuera(u / .8), 1.2 * (1 - u), CE, .2 + .8 * u) for i = 1, 6 do humo(b + V((h(i, 1) - .5) * 9 * fuera(u), .4 + u, (h(i, 2) - .5) * 5), 2.4 + 1.4 * u, i, .35 + .65 * u / .8, i * 50, P(140, 136, 180)) end end
+	elseif t < 14.88 then -- el rival levanta la cabeza y se le va encima
+		ambiente("canon")
+		local k = ss(13.9, 14.7, t)
+		luz(1, cam.Position + V(0, 1, 0), P(120, 176, 255), 26, .8 + 1.8 * k) luz(2, W(0, 8, -20), P(255, 120, 120), 20, 1)
+		local u = t - 14.52 if u > 0 then lineas(t, 8, .78 - .4 * u, P(190, 214, 255), 1.15) onda(W(0, .2, -24), 1 + 13 * fuera(u / .4), 2 * (1 - u * 2), P(255, 210, 200), clamp(.2 + u * 2, 0, 1)) for i = 1, 6 do humo(W((h(i, 1) - .5) * 9 * fuera(u / .4), .6 + u * 2, -24 + 3 * h(i, 2)), 3.4, i, .2, i * 60, P(160, 130, 120)) end end
+	elseif t < 15.27 then
+		ambiente("poder")
+		local u = (t - 14.88) / .39
+		F.pantalla("rosa", 14, nil, 0, { w = 1.16 + .14 * u, h = 1.16 + .14 * u, x = .5 + .012 * sin(t * 90), y = .5 + .03 * u })
+	elseif t < 15.63 then
+		ambiente("vacio") local k = floor((t - 15.27) * 24)
+		flash(3, 1) lineas(t, 8, 0, if k == 2 or k == 5 then P(34, 30, 60) else BL, 1.1 + .05 * k)
+	elseif t < 20.86 then -- el puño le pasa por al lado, gira y contesta
+		ambiente("noche")
+		detras(cam, pos, 11, t, if t < 16.35 then P(80, 90, 170) else P(96, 64, 170), .16)
+		aura(p[1], cam, t, { piso = piso, w = 11, a = 11, puntos = 12, sinfrente = t > 17.9 })
+		if t < 16.35 then lineas(t, 8, .80, P(160, 200, 255), 1.2) viento(t, 15.63, 5, .1, 13, .7, P(214, 230, 255), pos, 11) end
+		local u = t - 16.40
+		if u > 0 and u < .5 then flash(15, (1 - ss(0, .10, u)) * .9) viento(t, 16.40, 6, .05, 203, .9, BL, pos + V(0, 1, 0), 13) end
+		if t > 16.4 and e then local b = (e[4] * CF(0, -1, 0)).Position brillo(b, 5.2, P(255, 70, 190), .45, 1.3) luz(2, b + V(0, 1, 1.5), P(255, 110, 190), 12, 1.6) end
+		if t > 19.0 and t < 20.3 then local k = ss(19, 20.2, t) local b = (p[3] * CF(0, -1, 0)).Position brillo(b, 2 + 3 * k, CE, .2, 2) estrella(b, 2.4 * k, t * 70, BL, .35) for i = 1, 8 do local w = (t * 2.4 + h(i, 1)) % 1 local d = V(h(i, 2) - .5, h(i, 3) - .5, h(i, 4) - .5).Unit * 4 * (1 - w) brillo(b + d, .22 * w, BL, 1 - w, 3) end end
+		if t > 20.3 then
+			local w = t - 20.3 local b = (p[3] * CF(0, -1, 0)).Position
+			lineas(t, 8, .55, P(206, 226, 255), 1.1) brillo(b, 3 + 14 * w, BL, .1, 3) estrella(b, 5 + 16 * w, t * 200, BL, .1)
+			flash(16, ss(20.62, 20.84, t))
+		end
+	elseif t < 27.38 and not tr(t, 24.58, 26.38) then
+		ambiente("canon")
+		local I = W(-3, 7.4, -37.5) -- donde chocan
+		if t < 21.45 then
+			C.mover(o, nil) if S.act.E then C.mover(S.act.E, nil) end
+			local k = 1 + .10 * sin(t * 40)
+			F.cartel("estallido", I, 11 * k, 11 * k, { 0, 0, 512, 512 }, BL, 0, 0, 2)
+			brillo(I, 26, P(240, 236, 120), .55, 1.2) luz(2, I + V(0, 0, 4), P(255, 240, 160), 50, 2.6)
+			viento(t, 21.0, 4, .11, 311, .8, P(255, 252, 214), I, 22) flash(16, 1 - ss(20.86, 21.0, t))
+		elseif t < 26.38 then
+			local u = t - 21.45
+			if u < .7 then
+				local k = fuera(u / .22)
+				F.cartel("estallido", I + V(0, 17, 0), 38 * (.6 + .4 * k), 62 * k, { 512, 0, 512, 512 }, BL, ss(.32, .7, u), 0, 2.4)
+				F.cartel("estallido", I, 46 * k, 46 * k, { 0, 512, 512, 512 }, P(255, 252, 214), ss(.1, .45, u), 24 + 20 * u, 2)
+				brillo(I + V(0, 6, 0), 90 * k, P(255, 240, 170), .25 + .75 * u / .7, 1.4)
+				onda(I - V(0, 5, 0), 4 + 66 * fuera(u / .7), 9 * (1 - u), P(255, 250, 214), .5 + .5 * u / .7)
+			end
+			luz(2, I + V(0, 2, 6), P(255, 236, 170), 60, 5 * max(0, 1 - u * 1.2) + .3)
+			for i = 1, 30 do -- hongo de humo: sube, se abre y queda girando
+				local w = u - .018 * i
+				if w > 0 then
+					local cp = i > 17
+					local y = (if cp then 34 + 7 * h(i, 6) else i * 1.9) * fuera(w / .9) + w * 1.1
+					local r = (if cp then 15 * h(i, 7) ^ .5 else 4.5 * h(i, 7)) * fuera(w / .8)
+					local a = h(i, 5) * 6.283 + w * .12
+					humo(I + V(cos(a) * r, y - 5, sin(a) * r * .6), (if cp then 23 else 15) * (.35 + .65 * fuera(w / .6)) * (.8 + .4 * h(i, 8)), i, clamp((w - 4) / 2, 0, 1), a * 40 + w * 5, if u < .5 then P(255, 244, 214):Lerp(BL, u * 2) else BL)
+				end
+			end
+			polvo(I - V(0, 5, 0), u / 1.5, 20, 5, 30, 15, 95, P(238, 226, 214), .95)
+			cascotes(I, u, 34, 96, 91)
+			viento(t, 21.45, 12, .11, 331, .8, BL, I + V(0, 8, 0), 58) if t > 22.34 then viento(t, 22.34, 7, .09, 341, .8, BL, pos, 14) end
+			if t > 22.34 then
+				aura(p[1], cam, t, { tr = t < 23, piso = piso, w = 10, a = 11.4 })
+				local w = t - 23.04 if w > 0 and w < .8 then local b = V(pos.X, piso + .15, pos.Z) onda(b, 1.5 + 11 * fuera(w / .8), 1.6 * (1 - w), CE, .2 + w) for i = 1, 8 do humo(b + V((h(i, 1) - .5) * 12 * fuera(w), .5 + w, (h(i, 2) - .5) * 8), 3 + 1.6 * w, i, .3 + .7 * w / .8, i * 50, P(196, 186, 170)) end end
+			end
+			flash(16, (1 - ss(21.45, 21.62, t)) * .9, P(255, 252, 220))
+		else -- lo baja de una patada
+			aura(p[1], cam, t, { tr = true, w = 9, a = 9 })
+			local u = t - 26.38
+			local K = W(-2.8, 11.6, -9.6)
+			if u < .3 then estrella(K, 15 * (1 - u), 30 + u * 60, BL, u / .3) onda(K, 2 + 24 * fuera(u / .3), .4, P(230, 240, 255), .2 + 2.6 * u) flash(16, (1 - ss(0, .12, u)) * .95) end
+			if t < 27 then lineas(t, 8, .74, P(255, 226, 226), 1.15) for i = 1, 5 do local w = max(26.38, t - .035 * i) local v = C.pose("ulti", "E", w) humo((S.raiz * CF(v[1], v[2], v[3])).Position, 3.4 - .3 * i, i, .25 + .12 * i, i * 70, P(206, 190, 180)) end end
+			local w = t - 27.0
+			if w > 0 then local b = W(3.6, .3, 18) onda(b, 2 + 30 * fuera(w / .6), 4 * max(.1, 1 - w * 1.6), P(255, 240, 220), clamp(.15 + w * 1.6, 0, 1)) cascotes(b, w, 24, 58, 71) nubarron(b + V(0, 1, 0), w, 17, 18, 141, BL, .5) flash(16, (1 - ss(0, .14, w)) * .8, P(255, 246, 230)) viento(t, 27, 7, .07, 351, .85, P(255, 246, 236), b + V(0, 3, 0), 30) end if t < 27 then viento(t, 26.38, 5, .06, 361, .9, BL, K, 24) end
+		end
+	elseif t < 26.38 then
+		if t < 25.5 then ambiente("canon") aura(p[1], cam, t, { piso = piso }) for i = 1, 6 do local w = t - 23.04 humo(V(pos.X, piso, pos.Z) + V((h(i, 1) - .5) * 22, 1, -8 - 5 * h(i, 2)), 7, i, clamp(.3 + .3 * (w - 1.5), 0, 1), i * 40 + w * 4, P(190, 178, 166)) end
+		else ambiente("noche") aura(p[1], cam, t, { piso = piso + max(0, pos.Y - 3) * .6, puntos = 16, w = 7, a = 9 })
+			local w = t - 25.75 if w > 0 then for i = 0, 1 do local z = w - i * .3 if z > 0 and z < .6 then onda(V(pos.X, piso + .1, pos.Z), .5 + 5 * fuera(z / .6), .4, CE, .15 + 1.4 * z) end end end
+			flash(16, ss(26.3, 26.38, t) * .7) end
+	else -- después: humo, silencio, las manos
+		ambiente("canon")
+		local w = t - 27.0
+		local b = W(4.2, .3, 15.5)
+		nubarron(b + V(0, 1, 0), w, 19, 20, 141, BL, .35)
+		for i = 1, 5 do local u = (t * .07 + h(i, 8)) % 1 humo(W(3.6 + (h(i, 2) - .5) * 3, .6 + 7 * u, 18.4), 1.4 + 2.6 * u, i, 1 - .38 * sin(pi * u) * ss(31, 33, t), t * 6, P(186, 178, 172)) end
+		aura(p[1], cam, t, { tr = t < 28.0, piso = piso })
+		local u = t - 28.02 if u > 0 and u < .8 then local c = V(pos.X, piso + .15, pos.Z) onda(c, 1 + 7 * fuera(u / .8), .9 * (1 - u), CE, .25 + .9 * u) end
+		S.crater.CFrame = CF(W(3.8, .06, 19))
+		if t > 33.2 and t < 36.4 then local k = ss(33.2, 33.8, t) * (1 - ss(35.8, 36.4, t)) for _, i in { 3, 4 } do brillo((p[i] * CF(0, -1.1, 0)).Position, 1.7, CE, 1 - .5 * k, 1.6) end end
+	end
+	if t < 27 then S.crater.CFrame = CF(0, -300, 0) end
+	F.fin()
+end
+
+function M.termina() -- todo vuelve al juego
+	F.nada() ult = nil
+	for _, o in S.act do C.mover(o, nil) end
+	for _, g in S.fant do C.mover(g, nil) end
+	if S.act.P then C.silueta(S.act.P, false) miembro(S.act.P, 3, V(1, 1, 1)) end
+	luz(1, V(0, -200, 0), BL, 1, 0) luz(2, V(0, -200, 0), BL, 1, 0)
+	ambiente("canon")
+end
+return M
