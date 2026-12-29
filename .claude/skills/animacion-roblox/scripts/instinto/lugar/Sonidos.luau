@@ -181,6 +181,67 @@ M.ulti={
  {36.4,"filo2",0.35,1.2,1,1},
  {36.6,"hondo",0.5,0.5,0.5,1.2},
 }
+M.ulti2={ -- acompaña a la pista (encima = más bajo mientras suena)
+ {0.92,"aire1",1.2,1.2,0.9,0.5},
+ {0.95,"tierra",1,1,1,0},
+ {1.16,"aire2",1.5,1.2,1,0.4},
+ {1.66,"aire3",1.5,1.1,1,0.4},
+ {1.9,"rafaga",1,0.7,1.3,0.6},
+ {2.34,"filo1",1.2,1.1,1.1,0},
+ {2.68,"filo2",1.2,1.2,1.2,0},
+ {3.04,"filo1",1.2,1.3,1.3,0},
+ {3.42,"aire1",1.5,1.1,0.9,0.5},
+ {4.15,"hondo",0.6,0.5,0.5,1.6},
+ {6.62,"pecho",1.2,0.7,0.7,0},
+ {7.42,"pecho",1.2,0.7,0.7,0},
+ {8.22,"pecho",1.3,0.7,0.7,0},
+ {9.02,"pecho",1.4,0.7,0.7,0},
+ {9.7,"cano",1.6,0.7,0.6,1.8},
+ {9.72,"rugido",1.1,0.8,0.7,2},
+ {11.08,"bolsa",1.1,0.7,0.7,0},
+ {12.35,"tierra",1,1.1,1.1,0},
+ {13.04,"cuerpo1",1.3,1,1,0},
+ {13.48,"cuerpo3",1.5,0.95,0.95,0},
+ {13.84,"cuerpo2",1.6,0.9,0.9,0},
+ {14.08,"cuerpo1",1.5,0.8,0.8,0},
+ {14.44,"cuerpo3",1.6,1.05,1.05,0},
+ {14.84,"aire2",1.4,0.9,0.8,0.5},
+ {14.86,"cuerpo1",1.2,0.9,0.9,0},
+ {15.15,"golpetazo",1.3,1.1,1,0.8},
+ {15.15,"cuerpo3",1.6,0.8,0.8,0},
+ {15.58,"cano",1.6,0.8,0.7,1.5},
+ {15.58,"cuerpo2",1.8,0.75,0.75,0},
+ {16.45,"roca",1,0.7,0.7,1.2},
+ {16.9,"aire1",1.6,1.5,1.2,0.4},
+ {17.42,"latido",1,0.8,0.8,0.5},
+ {17.84,"latido",1.1,0.8,0.8,0.5},
+ {18.2,"cano",2,0.55,0.45,2},
+ {18.2,"golpetazo",1.8,0.7,0.6,1.6},
+ {18.24,"cuerpo3",1.8,0.7,0.7,0},
+ {18.7,"aire2",1.4,1.3,1.1,0.3},
+ {18.76,"cuerpo2",1.7,0.85,0.85,0},
+ {18.77,"roca2",1,0.8,0.7,1.2},
+ {19.1,"aire1",1.3,1.5,1.3,0.3},
+ {19.26,"cuerpo1",1.6,1,1,0},
+ {19.36,"aire2",1.3,1.5,1.3,0.3},
+ {19.52,"cuerpo3",1.6,1,1,0},
+ {19.62,"aire3",1.3,1.5,1.3,0.3},
+ {19.78,"cuerpo2",1.7,0.95,0.95,0},
+ {20.12,"golpetazo",1.6,1,0.9,1},
+ {20.12,"cuerpo3",1.7,0.75,0.75,0},
+ {20.2,"silbato",0.6,1.6,1.1,0.3},
+ {20.46,"cano",2,0.5,0.4,2.4},
+ {20.46,"golpetazo",2,0.55,0.45,2.4},
+ {20.48,"roca2",1.6,0.6,0.5,2.6},
+ {21.4,"caida",1.4,0.8,0.8,0},
+ {21.42,"fuego2",1,0.7,0.7,1.1},
+ {23.35,"rafaga",0.35,0.45,0.4,2.4},
+ {24.05,"bolsa",0.5,0.8,0.8,0},
+ {25.75,"bolsa",1,0.7,0.7,0},
+ {26,"pecho",0.8,0.7,0.7,0},
+ {26.6,"hondo",0.4,0.5,0.5,1},
+}
+M.encima={ulti2=.55}
 local g,base,voces,vivos=nil,nil,{},{}
 local pista,lista,i,hoy
 local function hace(id,v) local s=Instance.new("Sound") s.SoundId="rbxassetid://"..id s.Volume=v s.Parent=g return s end
@@ -189,7 +250,8 @@ function M.iniciar(b)
 	local L={}
 	for n,k in M.s do voces[n]={i=0,hace(k[1],k[3]),hace(k[1],k[3])} L[#L+1]=voces[n][1] end
 	M.pistas={}
-	for n,a in {despertar="AudioDespertar",ulti="AudioUlti"} do local id=tostring(b:GetAttribute(a) or ""):match("%d+") if id and tonumber(id)>0 then M.pistas[n]=hace(id,1) L[#L+1]=M.pistas[n] end end
+	for n,a in {despertar="AudioDespertar",ulti="AudioUlti",ulti2="AudioUltiB"} do local id=tostring(b:GetAttribute(a) or ""):match("%d+") if id and tonumber(id)>0 then M.pistas[n]=hace(id,1) L[#L+1]=M.pistas[n] end end
+	local ia=tostring(b:GetAttribute("AudioAura") or ""):match("%d+") if ia and tonumber(ia)>0 then M.lazo=hace(ia,0) M.lazo.Looped=true L[#L+1]=M.lazo end
 	task.spawn(function() pcall(function() game:GetService("ContentProvider"):PreloadAsync(L) end) end)
 end
 function M.calla() if pista then pista:Stop() pista=nil end for _,q in vivos do q[1]:Stop() end vivos={} lista=nil end
@@ -200,16 +262,24 @@ function M.paso(t)
 	local muda=pista~=nil and (pista.TimeLength<=0 or t<pista.TimeLength-.2)
 	while lista and lista[i] and lista[i][1]<=t do
 		local q=lista[i] i+=1
-		if t-q[1]<.3 and not muda then
+		local baja=if muda then M.encima[hoy] or 0 else 1
+		if t-q[1]<.3 and baja>0 then
 			local v=voces[q[2]] v.i=v.i%2+1
 			local s=v[v.i]
-			s:Stop() s.Volume=math.min(3,M.s[q[2]][3]*q[3]) s.PlaybackSpeed=q[4] s.TimePosition=M.s[q[2]][2] s:Play()
-			vivos[s]={s,t,q}
+			s:Stop() s.Volume=math.min(3,M.s[q[2]][3]*q[3])*baja s.PlaybackSpeed=q[4] s.TimePosition=M.s[q[2]][2] s:Play()
+			vivos[s]={s,t,q,baja}
 		end
 	end
 	for s,w in vivos do
 		local q=w[3] local d=q[6]
-		if d>0 then local u=(t-w[2])/d if u>=1 then s:Stop() vivos[s]=nil else s.PlaybackSpeed=q[4]+(q[5]-q[4])*u s.Volume=math.min(3,M.s[q[2]][3]*q[3])*math.clamp((1-u)/.25,0,1) end end
+		if d>0 then local u=(t-w[2])/d if u>=1 then s:Stop() vivos[s]=nil else s.PlaybackSpeed=q[4]+(q[5]-q[4])*u s.Volume=math.min(3,M.s[q[2]][3]*q[3])*w[4]*math.clamp((1-u)/.25,0,1) end end
 	end
+end
+-- el aura suena sin cortes mientras está prendida: sube y baja despacio
+function M.aura(si,dt)
+	local s=M.lazo if not s then return end
+	local v=s.Volume+((if si then .42 else 0)-s.Volume)*math.min(1,dt*3)
+	s.Volume=v
+	if si and not s.IsPlaying then s:Play() elseif not si and v<.01 and s.IsPlaying then s:Stop() end
 end
 return M

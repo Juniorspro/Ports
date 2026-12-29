@@ -1,15 +1,16 @@
 --!optimize 2
 --[[ INSTINTO · R6 · v1
   G o el botón DESPERTAR: la cinemática entera (55 s). Después el aura queda prendida siempre.
-  T o el botón ULTI: la pelea final (37 s). Mata al rival y el héroe se mira las manos.
+  T o el botón ULTI: una de las dos peleas finales, al azar (37 s o 27 s). Mata al rival y el héroe se mira las manos.
   K o SALTAR: corta la escena.
-  Audio: pegá los ID de tus audios en los atributos «AudioDespertar» y «AudioUlti» de este script. Sin ID suena con la biblioteca de Roblox.
+  Audio: pegá los ID de tus audios en los atributos «AudioDespertar», «AudioUlti», «AudioUltiB» y «AudioAura» de este script. Sin ID suena con la biblioteca de Roblox.
 ]]
 local RS, UIS, Pl = game:GetService("RunService"), game:GetService("UserInputService"), game:GetService("Players")
 local yo = Pl.LocalPlayer
 local pg = yo:WaitForChild("PlayerGui")
 local C, F, E, Son = require(script:WaitForChild("Cuerpos")), require(script:WaitForChild("Fx")), require(script:WaitForChild("Escenas")), require(script:WaitForChild("Sonidos"))
 local S = E.S
+local Au = require(script:WaitForChild("Aura"))
 local V, V2, CF, U2, P = Vector3.new, Vector2.new, CFrame.new, UDim2.fromScale, Color3.fromRGB
 local Li = game:GetService("Lighting")
 local function nuevo(c, q, padre) local o = Instance.new(c) for k, v in q do o[k] = v end o.Parent = padre return o end
@@ -100,7 +101,7 @@ local function preparar()
 end
 
 ------------------------------------------------------------ escena
-local esc, t0, despierto, vivo, vuelve = nil, 0, false, true, 0
+local esc, t0, despierto, vivo, vuelve, muerte = nil, 0, false, true, 0, "ulti"
 local cargado = false
 local function verMio(si)
 	local ch = yo.Character
@@ -109,9 +110,17 @@ local function verMio(si)
 	local h = ch:FindFirstChild("HumanoidRootPart") if h then h.Anchored = not si end
 end
 local function ahora() return if script:GetAttribute("Ensayo") then script:GetAttribute("Ensayo") else os.clock() - t0 end
+-- dos ultis: sale una u otra al azar, sin repetir hasta que salieron las dos
+local bolsa, ultima = {}, nil
+local function sorteo()
+	if #bolsa == 0 then bolsa = if math.random() < .5 then { "ulti", "ulti2" } else { "ulti2", "ulti" } if bolsa[2] == ultima then bolsa[1], bolsa[2] = bolsa[2], bolsa[1] end end
+	ultima = table.remove(bolsa)
+	return ultima
+end
 function lanza(n)
-	if esc or not cargado or (n == "ulti" and not (despierto and vivo)) or not preparar() then return end
-	if n == "ulti" then
+	if esc or not cargado or (n ~= "despertar" and not (despierto and vivo)) or not preparar() then return end
+	if n == "ulti" then n = script:GetAttribute("Fija") or sorteo() end
+	if n ~= "despertar" then
 		local ch = yo.Character local r = ch and ch:FindFirstChild("HumanoidRootPart")
 		if not r or (r.Position - rival.cf.Position).Magnitude > 60 then return end
 	end
@@ -130,8 +139,8 @@ function corta()
 	local ch = yo.Character local r = ch and ch:FindFirstChild("HumanoidRootPart")
 	if n == "despertar" then despierto = true if r then r.CFrame = CF(0, 3.05, 0) end
 	else
-		vivo = false vuelve = os.clock() + 7
-		if r then r.CFrame = CF(-4.65, 3.05, 27) * CFrame.Angles(0, math.rad(174), 0) end
+		vivo = false vuelve = os.clock() + 7 muerte = n
+		if r then r.CFrame = if n == "ulti2" then CF(0, 3.05, -9) * CFrame.Angles(0, math.pi, 0) else CF(-4.65, 3.05, 27) * CFrame.Angles(0, math.rad(174), 0) end
 	end
 	S.cam.CameraType = Enum.CameraType.Custom S.cam.FieldOfView = 70
 	if ch then S.cam.CameraSubject = ch:FindFirstChildOfClass("Humanoid") end
@@ -166,7 +175,9 @@ local function mirada(ch) -- despierto: ojos plateados también fuera de la esce
 	if not cab then return end
 	if not mis or mis.p[2] ~= cab then
 		if mis and mis.placa then mis.placa:Destroy() end
+		if mis and mis.cont then for _, c in ipairs(mis.cont) do c.q:Destroy() end end
 		mis = { m = dobles, p = { [2] = cab }, acc = {}, cara = cab:FindFirstChildOfClass("Decal") }
+		for _, a in ch:GetChildren() do local h = a:IsA("Accoutrement") and a:FindFirstChild("Handle") if h then mis.acc[#mis.acc + 1] = { h, 2 } end end
 	end
 	if mis.placa then mis.placa.CFrame = if esc then CF(0, -900, 0) else cab.CFrame * CF(0, 0, -.626) end
 end
@@ -178,7 +189,9 @@ RS.RenderStepped:Connect(function(dt)
 	local fr = if esc then .055 else 0
 	for _, f in franja do local a = f.Size.Y.Scale f.Size = U2(1, a + (fr - a) * math.min(1, dt * 5)) end
 	mirada(yo.Character)
+	Son.aura(despierto and not esc, dt)
 	if esc then
+		if mis and mis.p[1] then Au.contorno(mis, nil, nil) end
 		local q = ahora()
 		if q >= E.FIN[esc] and not script:GetAttribute("Ensayo") then corta() return end
 		E[esc](math.min(q, E.FIN[esc] - .001))
@@ -188,8 +201,8 @@ RS.RenderStepped:Connect(function(dt)
 	if not cargado then return end
 	local ch = yo.Character
 	F.ini()
-	if mis and not despierto then G.borde(mis, nil, nil) end
-	E.ambiente(if despierto then "canon" else "canon")
+	if mis and not despierto then Au.contorno(mis, nil, nil) end
+	E.ambiente(if despierto then "modo" else "canon")
 	local tor = ch and ch:FindFirstChild("Torso")
 	if despierto and tor then
 		local pz = {} for i, n in C.NOM do pz[i] = ch:FindFirstChild(n) and ch[n].CFrame or tor.CFrame end
@@ -206,10 +219,10 @@ RS.RenderStepped:Connect(function(dt)
 			if tor then local d = (tor.Position - rival.cf.Position) * V(1, 0, 1) if d.Magnitude > 3 then rival.cf = CFrame.lookAt(rival.cf.Position, rival.cf.Position + d) end end
 			C.transp(o, 0) C.mover(o, pose(o, t)) G.telas(o, o.cf, t, V(1.2, 0, .5), V(0, 0, 0))
 		else
-			C.fk(C.pose("ulti", "E", 37), S.raiz, o.cf) C.transp(o, math.clamp((t - vuelve + 1.2) / 1.2, 0, 1)) C.mover(o, o.cf)
+			C.fk(C.pose(muerte, "E", if muerte == "ulti2" then 27 else 37), S.raiz, o.cf) C.transp(o, math.clamp((t - vuelve + 1.2) / 1.2, 0, 1)) C.mover(o, o.cf)
 		end
 	end
-	S.crater.CFrame = if vivo then CF(0, -300, 0) else CF(3.8, .06, 19)
+	S.crater.CFrame = if vivo then CF(0, -300, 0) elseif muerte == "ulti2" then CF(.1, .06, -16.2) else CF(3.8, .06, 19)
 	F.fin()
 	bD.b.Visible = true bD.t.Text = if despierto then "REPETIR" else "DESPERTAR"
 	if TOCA then ABAJO = if math.min(S.cam.ViewportSize.X, S.cam.ViewportSize.Y) <= 500 then -112 else -236 end

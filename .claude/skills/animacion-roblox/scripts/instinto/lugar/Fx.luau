@@ -45,6 +45,7 @@ function M.cartel(img, pos, w, h, r, color, transp, rot, brillo)
 	end)
 	if not o.vivo then o.vivo = true o.g.Enabled = true end
 	o.p.CFrame = CF(pos)
+	if w < 0 then w = -w r = { r[1] + r[3], r[2], -r[3], r[4] } end -- espejado
 	o.g.Size = U2(w, h)
 	if o.img ~= img then o.img = img o.i.Image = id(img) end
 	if r then o.i.ImageRectOffset = V2(r[1], r[2]) o.i.ImageRectSize = V2(r[3], r[4]) else o.i.ImageRectSize = V2(0, 0) end
@@ -163,11 +164,12 @@ function M.cinta(a, da, b, db, w0, w1, color, transp, luz)
 end
 -- Velo: luz que abraza una pieza del cuerpo, con hebras que suben siempre al mismo ritmo.
 local VELO = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(.30, .25), NumberSequenceKeypoint.new(.46, 0), NumberSequenceKeypoint.new(.70, 0), NumberSequenceKeypoint.new(1, 1) })
-function M.velo(pos, w, h, sube, color, transp, brillo)
-	local o = pide("v", function()
+function M.velo(pos, w, h, sube, color, transp, brillo, img)
+	img = img or "velo"
+	local o = pide("v" .. img, function()
 		local p = ancla()
 		local g = Instance.new("BillboardGui") g.LightInfluence = 0 g.ClipsDescendants = false g.Adornee = p g.Parent = p
-		local i = Instance.new("ImageLabel") i.BackgroundTransparency = 1 i.Size = U2(1, 1) i.Image = id("velo") i.ImageRectSize = V2(512, 512) i.Parent = g
+		local i = Instance.new("ImageLabel") i.BackgroundTransparency = 1 i.Size = U2(1, 1) i.Image = id(img) i.ImageRectSize = V2(512, 512) i.Parent = g
 		local d = Instance.new("UIGradient") d.Rotation = 90 d.Transparency = VELO d.Parent = i
 		return { p = p, g = g, i = i, apaga = function(q) q.g.Enabled = false end }
 	end)

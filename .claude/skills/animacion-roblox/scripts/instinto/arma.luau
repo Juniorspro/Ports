@@ -29,7 +29,7 @@ for _,q in {"roca1","roca2","roca3"} do M[q]:Clone().Parent=M M[q].Name=q.."n" M
 local lee=function(f) return fs.readFile("ui3/lugar/"..f) end
 local SS=g:GetService("ServerScriptService") local sv=n("Script",{Name="Servidor",Source=lee("Servidor.server.luau")},SS) n("ModuleScript",{Name="Vestidos",Source=lee("Vestidos.luau")},sv)
 local SP=g:GetService("StarterPlayer") pcall(function() SP.GameSettingsAvatar=E.GameAvatarType.R6 end) SP.CameraMaxZoomDistance=40 local sps=n("StarterPlayerScripts",{Name="StarterPlayerScripts"},SP)
-local cl=n("LocalScript",{Name="Instinto",Source=lee("Cliente.client.luau")},sps) cl:SetAttribute("AudioDespertar","") cl:SetAttribute("AudioUlti","")
+local cl=n("LocalScript",{Name="Instinto",Source=lee("Cliente.client.luau")},sps) for k,v in sd.decode("json",fs.readFile("ui4/audios.json")) do if k~="AudioAuraAsgore" then cl:SetAttribute(k,tostring(v):gsub("%.0$","")) end end
 for _,f in fs.readDir("ui3/lugar") do local k=f:match("^(%w+)%.luau$") if k and k~="Vestidos" and not (k=="Combos" or k=="Pose" or k=="Curva" or k=="Claves") then n("ModuleScript",{Name=k,Source=lee(f)},cl) end end
 g:GetService("Players").CharacterAutoLoads=false
 fs.writeFile(pr.args[1],rb.serializePlace(g)) print("ok",#fs.readFile(pr.args[1]))

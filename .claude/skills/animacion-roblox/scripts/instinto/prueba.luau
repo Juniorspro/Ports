@@ -15,8 +15,8 @@ cam('script:SetAttribute("Listo", true)','script:SetAttribute("Listo", true) war
 		end
 		if "]]..esc..[[" == "vivo" then -- de corrido: mide cuadros y revisa los sonidos
 			local ZT = { 0, 0, 0, 0 }
-			for _, n in { "despertar", "ulti" } do local v = E[n] E[n] = function(t) local a = os.clock() v(t) a = os.clock() - a ZT[1] += a ZT[2] += 1 if a > ZT[3] then ZT[3] = a ZT[4] = t end end end
-			for _, n in { "despertar", "ulti" } do
+			for _, n in { "despertar", "ulti", "ulti2" } do local v = E[n] E[n] = function(t) local a = os.clock() v(t) a = os.clock() - a ZT[1] += a ZT[2] += 1 if a > ZT[3] then ZT[3] = a ZT[4] = t end end end
+			for _, n in { "despertar", "ulti", "ulti2" } do script:SetAttribute("Fija", n)
 				local cu, t0, peor, ul = 0, os.clock(), 0, os.clock()
 				local cx = RS.RenderStepped:Connect(function() local a = os.clock() cu += 1 peor = math.max(peor, a - ul) ul = a end)
 				lanza(n) warn("UI arranca " .. n .. " " .. tostring(esc))
@@ -27,7 +27,7 @@ cam('script:SetAttribute("Listo", true)','script:SetAttribute("Listo", true) war
 			end
 			return
 		end
-		if "]]..esc..[[" == "ulti" then despierto = true end
+		if "]]..esc..[[" ~= "despertar" then despierto = true end script:SetAttribute("Fija", if "]]..esc..[[" == "despertar" then nil else "]]..esc..[[")
 		script:SetAttribute("Ensayo", TS[1])
 		lanza("]]..esc..[[")
 		warn("UI esc", esc)

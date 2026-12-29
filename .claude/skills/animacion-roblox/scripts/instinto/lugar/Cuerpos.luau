@@ -46,13 +46,14 @@ local function muestra(h, nc, f, t, cortes)
 end
 -- los tramos actuados pieza por pieza mandan sobre la pista de fondo
 local function tramo(h, t)
-	if h.mas then for _, g in h.mas do if t >= g.t0 - 1e-4 and t < g.t1 - 1e-4 then return g end end if t >= M.D.e.despertar.fin - 1e-3 then return h.mas[#h.mas] end end
+	if h.mas then for _, g in h.mas do if t >= g.t0 - 1e-4 and t < g.t1 - 1e-4 then return g end end if t >= M.D.e.despertar.fin - 1e-3 or (h.solo and t >= h.t1 - 1e-3) then return h.mas[#h.mas] end if h.solo then return nil end end
 	return h
 end
 function M.pose(esc, quien, t, sal)
 	local h = D.e[esc].act[quien]
 	if not h or t < h.t0 - 1e-4 or t > h.t1 + 1e-4 then return nil end
 	h = tramo(h, t)
+	if not h then return nil end
 	local cc = h.cc
 	if not cc then cc = {} for i, c in h.c do cc[i] = c - h.t0 end h.cc = cc end
 	if h.q then return M.piezas(h, t, sal, cc) end
@@ -87,6 +88,7 @@ end
 -- último corte antes de t: nada que mire para atrás lo cruza
 function M.corte(esc, quien, t)
 	local h = tramo(D.e[esc].act[quien], t)
+	if not h then return t end
 	local z = h.t0
 	for _, c in h.c do if c <= t then z = c else break end end
 	return z
@@ -179,6 +181,7 @@ function M.mover(o, cfs)
 		for _, p in o.partes do p.CFrame = LEJOS end
 		for _, a in o.acc do a[1].CFrame = LEJOS end
 		if o.casc and o.casc.on then o.casc.on = false for k = 1, 6 do o.casc[k].CFrame = LEJOS end end
+		if o.cont and o.cont.on then o.cont.on = false for _, q in ipairs(o.cont) do q.q.CFrame = LEJOS end end
 		if o.raiz then o.raiz.CFrame = LEJOS end
 		return
 	end
@@ -193,7 +196,7 @@ function M.mover(o, cfs)
 end
 -- Silueta: todo negro puro, ropa y caras afuera. Vuelve igual que antes.
 local NEGRO = Color3.fromRGB(6, 7, 14)
-function M.silueta(o, si)
+function M.silueta(o, si) -- si = un color: todo de ese color (blanco: queda sólo el contorno de tinta)
 	if o.sil == si then return end
 	o.sil = si
 	if not o.telas then
@@ -211,7 +214,7 @@ function M.silueta(o, si)
 		elseif t[1]:IsA("SpecialMesh") then t[1].TextureId = if si then "" else t[3] t[1].VertexColor = if si then V(0, 0, 0) else t[4]
 		else pcall(function() t[1].TextureID = if si then "" else t[3] end) end
 	end
-	for i, p in o.partes do local b = o.base[i] p.Color = if si then NEGRO else b[1] p.Material = if si then Enum.Material.Neon else b[2] end
+	for i, p in o.partes do local b = o.base[i] p.Color = if si == true then NEGRO elseif si then si else b[1] p.Material = if si then Enum.Material.Neon else b[2] end
 end
 function M.transp(o, t)
 	if o.tr == t then return end

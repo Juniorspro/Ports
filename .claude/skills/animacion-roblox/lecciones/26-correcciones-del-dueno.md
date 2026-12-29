@@ -293,3 +293,16 @@ Lo que pidió el dueño, tal cual:
 
 - **Causa general.** Mejoré la actuación sólo en la parte que se había criticado y dejé el resto de la misma pieza con el sistema viejo.
 - **Arreglo.** El despertar entero (protagonista, rival y los seis que miran) pasó al motor de puntos: lección 62, última parte. Cuando una herramienta nueva gusta, se pasa toda la pieza, no una escena.
+
+## 29/12 · Una ulti adentro del juego pasa en el lugar de la pelea
+
+> «Acordate que al agregarlo en bloxhaven la últis deben ser con el entorno del juego donde se esté peleando ahí se hace la ulti no se cambia el fondo capaz se hace más oscuro para todos etc según el despertar que hayan en el mundo etc»
+
+- **Causa general.** Una escena probada en un escenario propio arrastra su cielo, su piso, su niebla y sus telones. Al llevarla al juego, todo eso tapa el mundo del jugador.
+- **Arreglo (`Escenas.luau`, `S.ciudad = true`).** Los ambientes dejan de tocar la iluminación y sólo dicen cuánta noche piden (`S.noche`, de 0 a 2) y qué corrección de color. El cielo del juego la aplica, igual para todos. Telones al 30 %, sin rocas de primer plano, cráter más chico.
+- **El blanco y negro no necesita fondo blanco.** Saturación −1, contraste .8 y brillo .4 dejan el lugar real casi en papel, y las siluetas negras siguen negras.
+- **Una sola corrección de color.** Con dos `ColorCorrectionEffect` el emulador usa uno solo. La escena entrega sus valores y los suma el que ya maneja el cielo.
+- **Elegir dónde y hacia dónde.** Antes de empezar se prueban rumbos y lugares cercanos con rayos a los puntos por donde pasan los cuerpos y la cámara. El piso inclinado se resuelve apoyando la escena entera en el plano que mejor calza.
+- **La cámara no entra en las paredes.** Rayo desde el actor hasta la cámara en cada décima de segundo; si algo corta, se acerca por la misma línea y abre un poco el lente. Se promedia sólo dentro de la misma toma.
+- **Los demás también la ven.** Mismos cuerpos y efectos con la cámara de quien mira, sin nada pegado a la pantalla.
+- **Al probar:** si faltan mallas o dibujos, mirar primero si el banco de pruebas cortó la descarga. Pasó: había un tope de recursos y parecía un error del juego.
