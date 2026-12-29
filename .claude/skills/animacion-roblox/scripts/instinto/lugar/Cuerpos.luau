@@ -49,17 +49,47 @@ function M.pose(esc, quien, t, sal)
 	if not h or t < h.t0 - 1e-4 or t > h.t1 + 1e-4 then return nil end
 	local cc = h.cc
 	if not cc then cc = {} for i, c in h.c do cc[i] = c - h.t0 end h.cc = cc end
+	if h.q then return M.piezas(h, t, sal, cc) end
 	local a, b, u = muestra(h, 25, h.fps, t - h.t0, cc)
 	sal = sal or table.create(25)
+	sal.c = nil sal.s = nil
 	for k = 0, 24 do local p = ri(B, a + k * 2) sal[k + 1] = p + (ri(B, b + k * 2) - p) * u end
 	for k = 1, 3 do sal[k] /= 512 end
 	for k = 4, 25 do sal[k] = if k >= 13 and (k - 13) % 4 == 0 then sal[k] / 4096 else sal[k] / 64 end
 	return sal
 end
+-- cuerpos de seis piezas sueltas: cada una con su lugar, su giro propio y su largo (el bloque es antebrazo y mano, canilla y pie)
+local function pieza(p) return CF(ri(B, p) / 512, ri(B, p + 2) / 512, ri(B, p + 4) / 512, ri(B, p + 6) / 32767, ri(B, p + 8) / 32767, ri(B, p + 10) / 32767, ri(B, p + 12) / 32767) end
+function M.piezas(h, t, sal, cc)
+	local a, b, u = muestra(h, 48, h.fps, t - h.t0, cc)
+	sal = sal or table.create(25)
+	local c, s = sal.cg or {}, sal.sg or {}
+	sal.cg = c sal.sg = s sal.c = c sal.s = s
+	for k = 1, 6 do
+		local o = (k - 1) * 16
+		local q, l = pieza(a + o), ri(B, a + o + 14)
+		if u > 0 then q = q:Lerp(pieza(b + o), u) l += (ri(B, b + o + 14) - l) * u end
+		c[k] = q s[k] = l / 8192
+	end
+	local p = c[1].Position
+	local x, y = c[1]:ToObjectSpace(c[2]):ToEulerAnglesYXZ()
+	sal[1] = p.X sal[2] = p.Y sal[3] = p.Z
+	for k = 4, 25 do sal[k] = 0 end
+	sal[7] = math.deg(y) sal[8] = -math.deg(x)
+	return sal
+end
+-- último corte antes de t: nada que mire para atrás lo cruza
+function M.corte(esc, quien, t)
+	local h = D.e[esc].act[quien]
+	local z = h.t0
+	for _, c in h.c do if c <= t then z = c else break end end
+	return z
+end
 -- canales -> los seis CFrame (torso, cabeza, brazo derecho, brazo izquierdo, pierna derecha, pierna izquierda)
 local J = { { V(1, .5, 0), V(.5, -.5, 0), 1 }, { V(-1, .5, 0), V(-.5, -.5, 0), -1 }, { V(.5, -1, 0), V(0, -1, 0), 1 }, { V(-.5, -1, 0), V(0, -1, 0), -1 } }
 function M.fk(v, raiz, sal)
 	sal = sal or {}
+	if v.c then for k = 1, 6 do sal[k] = raiz * v.c[k] end return sal end
 	local T = raiz * CF(v[1], v[2], v[3]) * YXZ(rad(-v[5]), rad(v[4]), rad(-v[6]))
 	sal[1] = T
 	sal[2] = T * CF(0, 1, 0) * YXZ(rad(-v[8]), rad(v[7]), rad(-v[9])) * CF(0, .5, 0)
@@ -148,7 +178,11 @@ function M.mover(o, cfs)
 	end
 	o.fuera = false
 	for k = 1, 6 do o.p[k].CFrame = cfs[k] end
-	for _, a in o.acc do a[1].CFrame = if a[4] then cfs[a[2]] * o.mec * a[3] else cfs[a[2]] * a[3] end
+	local L = o.largo
+	for _, a in o.acc do
+		local l = if L then L[a[2]] or 1 else 1
+		a[1].CFrame = if a[4] then cfs[a[2]] * o.mec * a[3] elseif l ~= 1 then cfs[a[2]] * CF(0, a[3].Y * (l - 1), 0) * a[3] else cfs[a[2]] * a[3]
+	end
 	if o.raiz then o.raiz.CFrame = cfs[1] end
 end
 -- Silueta: todo negro puro, ropa y caras afuera. Vuelve igual que antes.

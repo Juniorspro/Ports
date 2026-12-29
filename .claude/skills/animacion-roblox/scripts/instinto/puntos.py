@@ -40,11 +40,11 @@ PESO=dict(lug=(36,.62,.55),gir=(30,.52,34),cab=(20,.44,55),mD=(19,.42,1.5),cD=(2
 LAD=dict(d=1,i=-1,D=1,I=-1)
 class Toma:
     """t0..t1 = lo que se ve; las claves pueden empezar antes (cuadros negativos) para entrar ya en movimiento"""
-    def __init__(s,t0,t1,piso=True,vivo=1.,libre=False): s.t0=t0; s.t1=t1; s.K={}; s.G=[]; s.piso=piso; s.vivo=vivo; s.toques=[]; s.libre=libre; s.dur=[]
+    def __init__(s,t0,t1,piso=True,vivo=1.,libre=False): s.t0=t0; s.t1=t1; s.K={}; s.G=[]; s.piso=piso; s.vivo=vivo; s.toques=[]; s.libre=libre; s.alc=[]
     def k(s,f,**q):
         for c,v in q.items():
             if isinstance(v,str): v=(BR if c in'di' else PI)[v]
-            if isinstance(v,tuple) and v and isinstance(v[0],str) and v[0]!='w': b=(BR if c in'di' else PI)[v[0]]; v=tuple(a+(v[1+j] if j+1<len(v) else 0) for j,a in enumerate(b)) # ('guarda', +dx, ...)
+            if isinstance(v,tuple) and v and isinstance(v[0],str) and v[0] not in('w','a','m'): b=(BR if c in'di' else PI)[v[0]]; v=tuple(a+(v[1+j] if j+1<len(v) else 0) for j,a in enumerate(b)) # ('guarda', +dx, ...)
             s.K.setdefault(c,[]).append((f,v))
         return s
     def golpe(s,f,w=1.): s.G.append((f,w)); return s # la pose escrita se cumple exacta
@@ -57,10 +57,13 @@ def curva(L,F,n):
     y=np.array(y,float).reshape(len(x),n)
     if len(x)==1: return np.repeat(y,len(F),0)
     return PC(np.array(x,float),y,axis=0)(np.clip(F,x[0],x[-1]))
-def resuelve(T,otros=None):
+def resuelve(T,corr=()):
     """-> (t, piezas) a 60 por segundo: R[n,6,3,3], p[n,6,3], largo[n,6]"""
     f0=min([0]+[q[0][0] if False else min(a for a,_ in q) for q in T.K.values()]); f1=(T.t1-T.t0)*60; N=int(round((f1-f0)*4))+1; F=f0+np.arange(N)*.25
-    P=curva(T.K['p'],F,3); G=curva(T.K['r'],F,3); C=curva(T.K.get('h',[(0,(0,0,0))]),F,3); Z=curva(T.K.get('a',[(0,(1,))]),F,1)[:,0]
+    P=curva(T.K['p'],F,3)
+    for f,d,du in corr: # el cuerpo entero se arrima al contacto
+        u=np.where(F<f,(f-F)/18,np.maximum(0,F-f-du)/22); P=P+np.array(d)[None]*(.5+.5*np.cos(np.pi*np.clip(u,0,1)))[:,None]
+    G=curva(T.K['r'],F,3); C=curva(T.K.get('h',[(0,(0,0,0))]),F,3); Z=curva(T.K.get('a',[(0,(1,))]),F,1)[:,0]
     wc=np.zeros(N)
     for g,w in T.G:
         d=F-g; e=np.where(d<=0,np.interp(d,[-6,-4,-2,0],[0,.35,.72,1]),np.interp(d,[0,2,4,6],[1,.45,.12,0])); wc=np.maximum(wc,e*w)
@@ -71,7 +74,12 @@ def resuelve(T,otros=None):
             j=int(np.clip(round((f-f0)*4),0,N-1)); M=TR(*G[j]); o=P[j]
             if v[0]=='w': # apoyado en el mundo
                 x,z,g=v[1:4]; k=loc(v[4:7],s); e=np.array([x,v[7] if len(v)>7 else 0,z]); q=M@k+o; ax=U(e-q); fr=Ry(rad(g)); qm=lleva(AB,ax)@fr; l=M.T@(e-o); A.append((f,l,k,e,1.,rq(M.T@qm),rq(qm)))
-            else: k,l=loc(v[:3],s),loc(v[3:6],s); q=orienta(l-k,s,v[6]); A.append((f,l,k,M@l+o,0.,rq(q),rq(M@q)))
+            else:
+                if v[0]=='a': # la punta va a un punto del mundo; el codo o la rodilla caen sobre esa línea, corridos (afuera, arriba)
+                    br=c in'di'; ob=np.array(v[1:4],float); sh=o+M@np.array([s*(1. if br else .5),.55 if br else -1.,0]); d=ob-sh; L_=np.linalg.norm(d); T.alc.append((f,c,L_)); L_,ob=(3.3,sh+d/L_*3.3) if L_>3.3 else (L_,ob); k=sh+(ob-sh)*max(0,(L_-2)/L_)+(M[:,0]*s*v[4]+np.array([0,v[5],0]))*(.3+max(0,3.2-L_)); l=M.T@(ob-o); k=M.T@(k-o); ro=v[6]
+                elif v[0]=='m': Q=Ry(rad(v[1])); k=M.T@(Q@loc(v[2:5],s)); l=M.T@(Q@loc(v[5:8],s)); ro=v[8] # puntos dichos mirando al rival, gire como gire el pecho
+                else: k,l,ro=loc(v[:3],s),loc(v[3:6],s),v[6]
+                q=orienta(l-k,s,ro); A.append((f,l,k,M@l+o,0.,rq(q),rq(M@q)))
         fs=[a[0] for a in A]; mi[c]=dict(l=curva([(a[0],a[1]) for a in A],F,3),k=curva([(a[0],a[2]) for a in A],F,3),w=curva([(a[0],a[3]) for a in A],F,3),s=curva([(a[0],a[4]) for a in A],F,1)[:,0],fs=fs,A=A)
         mi[c]['u']=curva([(a[0],float(j)) for j,a in enumerate(A)],F,1)[:,0]
     S={}
@@ -116,3 +124,6 @@ def resuelve(T,otros=None):
         out.append((np.array(R),np.array(O),np.array(LA)))
     i0=int(round(-f0*4)); n=int(round(f1))+1; X=[out[min(N-1,i0+j*4)] for j in range(n)]
     return [np.array([x[q] for x in X]) for q in range(3)]
+
+def pto(p,r,l): # punto del mundo pegado a un cuerpo: l=(derecha, arriba, adelante)
+    return tuple(np.array(p,float)+TR(*r)@np.array([l[0],l[1],-l[2]],float))

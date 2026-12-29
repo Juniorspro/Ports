@@ -141,3 +141,16 @@ La parte de arriba (hombro→codo, cadera→rodilla) **no se dibuja: se imagina*
 - Tapar con efectos y destellos una pose muerta.
 - Calcar la idea de la escena y no el movimiento.
 - Figuras chiquitas en el centro de un escenario enorme.
+
+## Lo que dejó rehacer la ulti de INSTINTO (29/12, v3)
+
+- **El golpe apunta a un punto del rival, no a un ángulo del pecho.** La punta (mano, pie, codo o rodilla) se escribe en el mundo sobre el cuerpo del otro y el codo cae sobre esa línea. Si el puño se escribe en el marco del pecho y el pecho gira 40°, pega al costado: ése era el error de 0,5 a 3,6 studs.
+- **El cuerpo se arrima, la mano remata.** Primero se corre el torso entero hacia el contacto (entrada y salida de 18–22 cuadros) y sólo el resto lo pone la mano. Al revés queda el brazo estirado y el cuerpo afuera de la pelea.
+- **Poses de brazo dichas mirando al rival** (`m`, giro, codo…, mano…): valen aunque el pecho esté girado, y se leen igual en todas las claves.
+- **Si el codo y la mano se cruzan entre dos claves, el bloque se da vuelta en un cuadro** (saltos de 90 a 150°). Se mide giro por cuadro: más de 52° sin ser un trompo es un error; se reparte en 8–9 cuadros por el camino corto. El giro sobre el propio eje se suaviza aparte.
+- **Seis piezas sueltas a 60 por segundo** (lugar, cuaternión y largo): con ángulos de hombro y cadera es imposible que el bloque sea antebrazo o canilla.
+- **Franjas del cuadro rápido:** piezas sólidas del color del cuerpo sobre el recorrido real de los últimos 0,05 s, sólo si la punta viajó más de 1,45 studs. Con haces de luz las oscuras no se ven.
+- **Cuadro de impacto:** 2 cuadros, los dos cuerpos negros sobre blanco, sin copias ni aura; las líneas de velocidad con 88 % de transparencia (traen fondo blanco y dejan gris la silueta).
+- **El telón va centrado en la cámara**, no en el cuerpo: si el héroe está a un costado del cuadro se le ve el borde.
+- **Luz de color cerca del rival**: que no le tiña la piel al héroe (alcance 8, fuerza 0,5).
+- **Revisar cada toma con la cámara del juego** además del costado: cabezas cortadas, capa que tapa, héroe fuera de cuadro en la entrada.

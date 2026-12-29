@@ -201,7 +201,8 @@ local function flash(z, op, color) if op > .003 then F.pantalla("", z or 20, col
 local function detras(cam, pos, d, t, color, transp, negro)
 	local dir = (pos - cam.Position)
 	local p = cam.Position + dir.Unit * (dir.Magnitude + d)
-	local w = (dir.Magnitude + d) * 2.4
+	local z = S.cam.ViewportSize
+	local w = (dir.Magnitude + d) * max(2.4, 2.4 * math.tan(rad(S.cam.FieldOfView / 2)) * z.X / max(z.Y, 1)) -- tapa el cuadro entero en cualquier pantalla
 	if negro then F.cartel("", p + dir.Unit * 2, 1, 1) end
 	F.telon("telon", p, w, w * .62, .55, .95, t * 1.1, color or BL, transp or 0, .8)
 end
@@ -315,12 +316,33 @@ end
 ----------------------------------------------------------------- actores
 local function sale(n, q) C.mover(S.act[n], q) end
 local TMP, TM2 = {}, {}
+-- tamaño de cada pieza: se estira con la velocidad (y se afina lo mismo) y se agranda un instante si pega hacia la cámara
+local function mide(o, k)
+	if not o.tam then o.tam = {} for i = 1, 6 do o.tam[i] = o.p[i].Size end end
+	local l = o.largo and o.largo[k] or 1
+	local g = 1 / l ^ .36
+	local e = o.esc and o.esc[k] or V(1, 1, 1)
+	local z = o.tam[k] * V(g, l, g) * e
+	local y = o.p[k].Size
+	if (z - y).Magnitude > .012 then o.p[k].Size = z end
+end
+local function largos(o, s)
+	if not s and not o.largo then return end
+	o.largo = o.largo or {}
+	for k = 3, 6 do o.largo[k] = if s then s[k] else 1 mide(o, k) end
+	if not s then o.largo = nil end
+end
+local function miembro(o, k, s) -- agranda una pieza un instante (escorzo)
+	o.esc = o.esc or {}
+	if o.esc[k] ~= s then o.esc[k] = s mide(o, k) end
+end
 local function pon(esc, n, t, si)
 	local o = S.act[n]
 	if not o then return nil end
 	local v = si ~= false and C.pose(esc, if n == "N0" and esc == "despertar" then "N0" else n, t, TMP)
 	if not v or v[2] < -30 then C.mover(o, nil) return nil end
 	C.fk(v, S.raiz, o.cf)
+	largos(o, v.s)
 	local y, z = v[2], v[3]
 	local u = C.pose(esc, n, t - .07, TM2)
 	local vel = if u and (V(u[1], u[2], u[3]) - V(v[1], y, z)).Magnitude < 5 then S.raiz:VectorToWorldSpace(V(v[1] - u[1], y - u[2], z - u[3])) / .07 else V(0, 0, 0)
@@ -335,20 +357,82 @@ local function pon(esc, n, t, si)
 	else C.mover(o, o.cf) end
 	return o.cf
 end
-local function miembro(o, k, s) -- agranda una pieza un instante (escorzo)
-	if not o.tam then o.tam = {} for i = 1, 6 do o.tam[i] = o.p[i].Size end o.esc = {} end
-	if o.esc[k] ~= s then o.esc[k] = s o.p[k].Size = o.tam[k] * s end
-end
 local o_vel
 local function fantasmas(esc, t, desde, k, paso)
 	for i, g in S.fant do
 		if k > .02 then
 			local tt = max(desde, t - paso * i)
 			local v = C.pose(esc, "P", tt)
-			C.fk(v, S.raiz, g.cf) C.mover(g, g.cf) if g.hd then G.telas(g, g.cf, tt, V(.5, 0, .2), o_vel or V(0, 0, 0)) end
+			C.fk(v, S.raiz, g.cf) C.mover(g, g.cf) largos(g, v.s) if g.hd then G.telas(g, g.cf, tt, V(.5, 0, .2), o_vel or V(0, 0, 0)) end
 			C.transp(g, 1 - k * (.62 - .14 * i))
 		else C.mover(g, nil) end
 	end
+end
+-- El cuadro rápido: cada bloque se abre en franjas de sus colores que siguen el camino real de ese punto del cuerpo.
+local LARGO = { .62, 1, .74, .92, .5, .97, .68, .85, .56, .9, .7 }
+local DEL = { P(206, 232, 255), P(112, 200, 255), P(240, 249, 255), P(150, 190, 255) }
+local RIV = { P(40, 30, 48), P(84, 22, 36), P(24, 18, 32), P(196, 34, 48) }
+local MU = { {}, {}, {}, {} }
+local gasto = 0
+local function franja(a, d, normal, grueso, fondo, color)
+	local q = d - a
+	local l = q.Magnitude
+	if l < .04 then return end
+	local x = q / l
+	local z = normal - x * normal:Dot(x)
+	if z.Magnitude < .02 then return end
+	z = z.Unit
+	gasto += 1
+	F.malla("bloque", CFrame.fromMatrix((a + d) * .5, x, z:Cross(x), z), V(l + .06, grueso, fondo), color, 0)
+end
+local function barrido(n, t)
+	local o = S.act[n]
+	if not o or o.fuera then return end
+	local T = min(.05, t - C.corte("ulti", n, t) - .001)
+	if T < .024 then return end
+	for i = 1, 4 do local v = C.pose("ulti", n, t - T * (i - 1) / 3, MU[i]) if not v or v[2] < -30 then return end end
+	local a, b = MU[1], MU[4]
+	local giro = floor(t * 24)
+	local ro = S.raiz
+	for k = 1, 6 do
+		if k == 2 then continue end
+		local c, d = a.c[k], b.c[k]
+		local viaje = max((c * V(0, -a.s[k], 0) - d * V(0, -b.s[k], 0)).Magnitude, .85 * (c.Position - d.Position).Magnitude)
+		local corta = if k == 1 then 1.7 else 1.45
+		if viaje < corta or gasto > 170 then continue end
+		local fu = clamp((viaje - corta) * .45 + .45, .3, 1)
+		local m = if k == 1 then 6 else 8
+		local piel = o.p[k].Color
+		for lado = if k == 1 then -1 else 0, if k == 1 then 1 else 0, 2 do
+			for j = 1, m do
+				local s = 1 - (j - .5) / m * 2 -- de arriba (codo) a abajo (mano)
+				local L = LARGO[(j * 7 + giro * 5 + k * 3 + lado) % 11 + 1] * fu
+				local col = if n == "P" then (if k ~= 1 and s < -.35 then (if j % 3 == 0 then DEL[1] else piel) else (if j % 2 == 0 then DEL[j % 4 + 1] else piel:Lerp(DEL[j % 4 + 1], .4))) else (if (k == 3 or k == 4) and s < -.6 then piel else RIV[(j + giro) % 4 + 1])
+				local antes = ro * (c * V(lado * .5, s * a.s[k], 0))
+				for i = 1, 3 do
+					local u = clamp(L * 3 - (i - 1), 0, 1)
+					if u < .03 then break end
+					local z = MU[i + 1]
+					local q = ro * (z.c[k] * V(lado * .5, s * z.s[k], 0))
+					local e = q - antes
+					franja(antes, antes + e * u, e:Cross(ro:VectorToWorldSpace(MU[i].c[k].UpVector)), 2 * a.s[k] / m * (1.08 - .3 * (i - 1) / 3), (if k == 1 then .8 else .72) * (1 - .32 * (i - 1)), col)
+					antes = q
+				end
+			end
+		end
+	end
+end
+-- contacto: dos cuadros de blanco y negro, el destello en el punto justo y el aire que se abre
+local function choque(t, t0, k, b, fz)
+	local u = t - t0
+	if u < 0 or u > .34 then return end
+	local cam = S.cam.CFrame
+	local z = b + (cam.Position - b).Unit * 1.3
+	estrella(z, (5.5 + 5 * fuera(u / .12)) * fz, 24 + k * 40 + u * 120, BL, ss(.05, .2, u))
+	brillo(z, 6.5 * fz * (1 - u), CE, .25 + .75 * ss(.03, .3, u), 1.6)
+	F.cartel("tajo" .. (k % 2 + 1), z, 8 * fz * (.6 + .7 * fuera(u / .2)), 8 * fz * (.6 + .7 * fuera(u / .2)), nil, BL, ss(.06, .26, u), k * 70 + u * 300, 1.6)
+	for i = 1, 9 do local d = V(h(i, k + 40) - .5, h(i, k + 41) - .35, h(i, k + 42) - .5).Unit local x = z + d * (1 + 7 * fuera(u / .3)) * fz F.haz(x, x + d * (1.3 * (1 - u / .34)) * fz, .09, BL, ss(.1, .34, u)) end
+	if u < .10 then lineas(t, 8, .88, BL, 1.15) end
 end
 local function sacude(t, t0, a, d) local u = t - t0 if u < 0 or u > d then return 0 end return a * (1 - u / d) ^ 2 end
 
@@ -539,28 +623,31 @@ function M.despertar(t)
 end
 
 ----------------------------------------------------------------- 2 · LA ULTI
-local CORTES = { 0, .48, 2.65, 5.42, 7, 7.5, 8.38, 8.51, 9.64, 12.3, 13.77, 14.88, 15.63, 20.86, 22.34, 24.58, 25.5, 26.38, 27.38, 99 }
+local CORTES = { 0, .48, 2.65, 5.42, 7, 7.5, 8.13, 8.93, 9.64, 12.3, 13.77, 14.88, 15.63, 18.2, 20.27, 20.86, 22.34, 24.58, 25.5, 26.2, 26.5, 27.38, 99 }
 function M.ulti(t)
 	F.ini()
 	local R = S.raiz.Position
 	local W = function(x, y, z) return (S.raiz * CF(x, y, z)).Position end
-	local q = .02 + sacude(t, 7.5, .3, .4) + sacude(t, 11.12, .5, .4) + sacude(t, 12.6, .35, .4) + sacude(t, 14.55, .5, .35) + sacude(t, 16.4, .5, .4) + sacude(t, 20.4, .8, .5) + sacude(t, 21.45, 2.2, 1) + sacude(t, 23.05, .5, .4) + sacude(t, 26.38, 1, .4) + sacude(t, 27, 2, .9) + sacude(t, 28.02, .3, .35)
+	local q = .02 + sacude(t, 7.5, .3, .4) + sacude(t, 8.13, .55, .3) + sacude(t, 8.58, .4, .3) + sacude(t, 8.88, .6, .35) + sacude(t, 17.38, .2, .25) + sacude(t, 17.9, .25, .25) + sacude(t, 18.35, .45, .3) + sacude(t, 11.12, .5, .4) + sacude(t, 12.6, .35, .4) + sacude(t, 14.55, .5, .35) + sacude(t, 16.4, .5, .4) + sacude(t, 20.4, .8, .5) + sacude(t, 21.45, 2.2, 1) + sacude(t, 23.05, .5, .4) + sacude(t, 26.38, 1, .4) + sacude(t, 27, 2, .9) + sacude(t, 28.02, .3, .35)
 	local cam = encuadre("ulti", t, q)
-	S.viento = V(.4, 2.2, .3) S.act.E.sincapa = tr(t, 15.62, 20.85) -- en ese plano la capa taparía todo
-	G.cara(S.act.N1, "choque") G.cara(S.act.N2, "choque") G.cara(S.act.E, if t < 9.6 then "choque" elseif t < 17.1 then "fuerza" elseif t < 20.44 then "choque" elseif t < 21.5 then "cerrado" elseif t < 27.1 then "choque" else "cerrado")
+	S.viento = if tr(t, 9.6, 12.3) then V(-.9, .2, -1.3) else V(.4, 2.2, .3) S.act.E.sincapa = tr(t, 8.93, 9.63) or tr(t, 18.2, 20.27) -- en esos planos la capa taparía todo
+	G.cara(S.act.N1, "choque") G.cara(S.act.N2, "choque") G.cara(S.act.E, if t < 8.12 then "fuerza" elseif t < 9.05 then "choque" elseif t < 9.45 then "fuerza" elseif t < 13.7 then "choque" elseif t < 18.3 then "fuerza" elseif t < 18.8 then "choque" elseif t < 17.1 then "fuerza" elseif t < 20.44 then "choque" elseif t < 21.5 then "cerrado" elseif t < 27.1 then "choque" else "cerrado")
 	local p = pon("ulti", "P", t)
-	local e = pon("ulti", "E", t, not (t >= 8.505 and t < 9.63) and not tr(t, 12.3, 13.77) and not tr(t, 22.2, 23.3))
+	local e = pon("ulti", "E", t, not tr(t, 12.3, 13.77) and not tr(t, 22.2, 23.3))
 	pon("ulti", "N1", t, tr(t, 9.63, 12.3)) pon("ulti", "N2", t, tr(t, 9.63, 12.3))
 	local o = S.act.P
-	C.silueta(o, false)
+	local bn = tr(t, 8.125, 8.16) or tr(t, 8.875, 8.91) or tr(t, 20.435, 20.475) or tr(t, 26.38, 26.415) -- cuadros de impacto
+	C.silueta(o, bn) C.silueta(S.act.E, bn)
+	gasto = 0 if t > 5.4 and t < 28.2 and not bn then barrido("P", t) barrido("E", t) end
 	local pos = p and p[1].Position or R
 	local vel = o.vel or V(0, 0, 0) o_vel = vel
+	local medio = cam.Position + cam.LookVector * max(4, (pos - cam.Position):Dot(cam.LookVector)) -- el telón va centrado en el cuadro, no en el cuerpo
 	luz(1, pos + (cam.Position - pos).Unit * 6.5 + V(0, 2, 0), P(255, 226, 204), 16, .3)
 	luz(2, pos - (cam.Position - pos).Unit * 5, P(110, 150, 255), 22, .8)
 	-- las copias que deja al moverse
 	local kf, desde, paso = 0, 0, .05
-	if tr(t, 11.12, 11.95) then kf = 1 - ss(11.5, 11.95, t) desde = 11.12 elseif tr(t, 12.31, 12.8) then kf = 1 - ss(12.5, 12.8, t) desde = 12.31 elseif tr(t, 15.64, 18.3) then kf = 1 - ss(17.7, 18.3, t) desde = 15.64 paso = if t > 16.4 then .085 else .05 elseif tr(t, 20.28, 20.7) then kf = 1 - ss(20.5, 20.7, t) desde = 20.16 paso = .035 elseif tr(t, 22.35, 23.1) then kf = .9 desde = 22.35 paso = .035 end
-	fantasmas("ulti", t, desde, kf, paso)
+	if tr(t, 7.5, 7.72) then kf = 1 - ss(7.6, 7.72, t) desde = 7.5 paso = .03 elseif tr(t, 9.05, 9.45) then kf = 1 - ss(9.3, 9.45, t) desde = 8.94 paso = .04 elseif tr(t, 11.12, 11.95) then kf = 1 - ss(11.5, 11.95, t) desde = 11.12 elseif tr(t, 12.31, 12.8) then kf = 1 - ss(12.5, 12.8, t) desde = 12.31 elseif tr(t, 15.64, 18.3) then kf = 1 - ss(17.7, 18.3, t) desde = 15.64 paso = if t > 16.4 then .085 else .05 elseif tr(t, 20.28, 20.7) then kf = 1 - ss(20.5, 20.7, t) desde = 20.16 paso = .035 elseif tr(t, 22.35, 23.1) then kf = .9 desde = 22.35 paso = .035 end
+	fantasmas("ulti", t, desde, if bn then 0 else kf, paso)
 	local gr = if tr(t, 20.3, 20.86) then 1 + .55 * ss(20.3, 20.45, t) else 1
 	miembro(o, 3, V(gr, 1 + (gr - 1) * .6, gr))
 	local piso = R.Y
@@ -583,20 +670,26 @@ function M.ulti(t)
 		flash(16, ss(6.75, 7.0, t))
 	elseif t < 7.5 then
 		ambiente("vacio") local k = floor((t - 7.12) * 20) local neg = k == 1 or k == 4 flash(3, 1, if neg then P(16, 12, 34) else BL) lineas(t, 8, if t < 7.12 then .5 else 0, if neg then P(34, 30, 60) else BL) if t > 7.12 then tinta(t, 9, if neg then BL else P(14, 10, 28), .5, .5, .5 + .9 * (t - 7.12) / .38) end
-	elseif t < 8.38 then -- ya está a su lado
+	elseif t < 8.125 then -- ya está a su lado: patina, le pasa por abajo del gancho
 		ambiente("vacio")
-		brillo(p[1].Position + (p[1].Position - cam.Position).Unit * 1.5, 9, P(150, 186, 255), .35, 1)
-		llama(p[1].Position + (p[1].Position - cam.Position).Unit * 1.5 + V(0, 1, 0), 7.6, 8.6, t * 30, .25, BL, 0, 1.2)
-		rachas(t, 12, 900, .8, 1)
+		local z = p[1].Position + (p[1].Position - cam.Position).Unit * 1.8
+		brillo(z, 9, P(150, 186, 255), .4, 1)
+		llama(z + V(0, 1, 0), 7.2, 8.2, t * 30, .35, BL, 0, 1.2)
+		if t < 7.72 then rachas(t, 10, 900, .7, 1) end
+		tajo((t - 7.80) / .22, 1, e and e[1].Position + V(0, .6, 0) or pos, 9, 150, -30, P(255, 170, 180), .7)
 		flash(16, 1 - ss(7.5, 7.68, t))
-	elseif t < 8.51 then
-		ambiente("poder") detras(cam, p[2].Position, 4, t, P(150, 150, 230), 0) lineas(t, 8, .72, P(210, 226, 255), 1.2)
-	elseif t < 9.64 then -- vuela bajito, retorcido
+	elseif t < 8.93 then -- palma, codo, rodilla
+		if bn then ambiente("vacio") Li.FogStart = 900 Li.FogEnd = 4000 else ambiente("poder") detras(cam, medio, 9, t, P(120, 126, 214), .12) end
+		if not bn then aura(o, cam, t, { piso = piso, vel = vel, puntos = 10, sinfrente = true }) end
+		local M_ = function(k, a) return (p[k] * CF(0, a, 0)).Position end
+		choque(t, 8.13, 1, M_(3, -1), 1) choque(t, 8.58, 2, M_(4, .9), .85) choque(t, 8.88, 3, M_(5, .9), 1.1)
+		viento(t, 8.13, 5, .04, 611, .8, P(226, 238, 255), pos, 12) viento(t, 8.58, 4, .04, 621, .7, P(226, 238, 255), pos, 12)
+	elseif t < 9.64 then -- el otro tira al aire y él ya le dio la vuelta
 		ambiente("noche")
-		detras(cam, pos, 9, t, P(120, 130, 210), .1)
-		aura(o, cam, t, { tr = true, vel = vel })
-		telonP2(t, .72, 5)
-		viento(t, 8.5, 6, .14, 31, .7, P(214, 230, 255), pos, 13)
+		detras(cam, medio, 11, t, P(110, 116, 200), .14)
+		aura(o, cam, t, { piso = piso, vel = vel, puntos = 10 })
+		tajo((t - 9.20) / .30, 2, e and e[1].Position + V(0, .4, 0) or pos, 9, -160, 60, P(255, 160, 176), .7)
+		viento(t, 8.98, 6, .06, 31, .8, P(214, 230, 255), pos, 13)
 	elseif t < 12.3 then
 		ambiente("canon")
 		aura(o, cam, t, { tr = true, puntos = 6, vel = vel })
@@ -605,7 +698,7 @@ function M.ulti(t)
 		if u > 0 and u < .7 then onda(e[1].Position - V(0, .6, 0), 2 + 14 * fuera(u / .7), 1.2 * (1 - u), P(226, 236, 255), .62 + .38 * u / .7) end
 	elseif t < 13.77 then
 		ambiente("noche")
-		detras(cam, pos, 8, t, P(92, 84, 190), .12)
+		detras(cam, medio, 8, t, P(92, 84, 190), .12)
 		aura(o, cam, t, { piso = piso, vel = vel, puntos = 12 })
 		viento(t, 12.3, 6, .1, 83, .7, P(226, 236, 255), pos, 13)
 		local u = t - 12.6 if u > 0 and u < .8 then local b = V(pos.X, piso + .15, pos.Z) onda(b, 1.5 + 9 * fuera(u / .8), 1.2 * (1 - u), CE, .2 + .8 * u) for i = 1, 6 do humo(b + V((h(i, 1) - .5) * 9 * fuera(u), .4 + u, (h(i, 2) - .5) * 5), 2.4 + 1.4 * u, i, .35 + .65 * u / .8, i * 50, P(140, 136, 180)) end end
@@ -622,22 +715,24 @@ function M.ulti(t)
 		ambiente("vacio") local k = floor((t - 15.27) * 24)
 		flash(3, 1, if k == 2 or k == 5 then P(16, 12, 34) else BL) lineas(t, 8, 0, if k == 2 or k == 5 then P(34, 30, 60) else BL, 1.1 + .05 * k) tinta(t, 9, if k == 2 or k == 5 then BL else P(14, 10, 28), .5, .52, .9)
 	elseif t < 20.86 then -- el puño le pasa por al lado, gira y contesta
-		ambiente("noche")
-		detras(cam, pos, 11, t, if t < 16.35 then P(80, 90, 170) else P(96, 64, 170), .16)
-		aura(o, cam, t, { piso = piso, vel = vel, puntos = 12, sinfrente = t > 17.9 })
+		if bn then ambiente("vacio") Li.FogStart = 900 Li.FogEnd = 4000 else ambiente("noche") end
+		if not bn then detras(cam, medio, 11, t, if t < 16.35 then P(80, 90, 170) else P(96, 64, 170), .16) end
+		if not bn then aura(o, cam, t, { piso = piso, vel = vel, puntos = 12, sinfrente = t > 17.9 }) end
 		if t < 16.35 then lineas(t, 8, .80, P(160, 200, 255), 1.2) viento(t, 15.63, 5, .1, 13, .7, P(214, 230, 255), pos, 11) end
 		local u = t - 16.40
 		if u > 0 and u < .5 then flash(15, (1 - ss(0, .10, u)) * .9) viento(t, 16.40, 6, .05, 203, .9, BL, pos + V(0, 1, 0), 13) end
-		if t > 16.4 and e then local b = (e[4] * CF(0, -1, 0)).Position brillo(b, 5.2, P(255, 70, 190), .45, 1.3) luz(2, b + V(0, 1, 1.5), P(255, 110, 190), 12, 1.6) end
+		if t > 16.4 and e then local b = (e[3] * CF(0, -1, 0)).Position brillo(b, 4.2, P(255, 70, 190), .5, 1.3) luz(2, b + V(0, 1, 1.5), P(255, 150, 206), 8, .5) end
 		if t > 19.0 and t < 20.3 then local k = ss(19, 20.2, t) local b = (p[3] * CF(0, -1, 0)).Position brillo(b, 2 + 3 * k, CE, .2, 2) estrella(b, 2.4 * k, t * 70, BL, .35) for i = 1, 8 do local w = (t * 2.4 + h(i, 1)) % 1 local d = V(h(i, 2) - .5, h(i, 3) - .5, h(i, 4) - .5).Unit * 4 * (1 - w) brillo(b + d, .22 * w, BL, 1 - w, 3) end end
+		choque(t, 18.35, 4, (p[4] * CF(0, -1, 0)).Position, .7) if t > 20.435 then choque(t, 20.44, 5, (p[3] * CF(0, -1, 0)).Position, 1.5) end
+		tajo((t - 16.86) / .24, 1, e[1].Position + V(0, .8, 0), 8.5, 140, -60, P(255, 160, 190), .6) tajo((t - 17.30) / .24, 2, e[1].Position + V(0, .8, 0), 8.5, -60, 70, P(255, 160, 190), .6) tajo((t - 17.76) / .28, 1, e[1].Position + V(0, .6, 0), 9.5, 170, -90, P(255, 160, 190), .7)
 		if t > 20.3 then
 			local w = t - 20.3 local b = (p[3] * CF(0, -1, 0)).Position
 			tajo((t - 20.30) / .30, 1, (p[1] * CF(0, .4, -.6)).Position, 9.5, -130, 40) tajo((t - 20.36) / .34, 2, (p[1] * CF(0, .2, -1.4)).Position, 13, -110, 60, CE, .6)
-			lineas(t, 8, .55, P(206, 226, 255), 1.1) brillo(b, 3 + 14 * w, BL, .1, 3) estrella(b, 5 + 16 * w, t * 200, BL, .1)
+			lineas(t, 8, if bn then .9 else .78, P(206, 226, 255), 1.1) brillo(b, 3 + 14 * w, BL, .1, 3) estrella(b, 5 + 16 * w, t * 200, BL, .1)
 			flash(16, ss(20.62, 20.84, t))
 		end
-	elseif t < 27.38 and not tr(t, 24.58, 26.38) then
-		ambiente("canon")
+	elseif t < 27.38 and not tr(t, 24.58, 26.2) then
+		if bn then ambiente("vacio") Li.FogStart = 900 Li.FogEnd = 4000 else ambiente("canon") end
 		local I = W(-3, 7.4, -37.5) -- donde chocan
 		if t < 21.45 then
 			C.mover(o, nil) if S.act.E then C.mover(S.act.E, nil) end
@@ -645,7 +740,7 @@ function M.ulti(t)
 			F.cartel("estallido", I, 11 * k, 11 * k, { 0, 0, 512, 512 }, BL, 0, 0, 2)
 			brillo(I, 26, P(240, 236, 120), .55, 1.2) luz(2, I + V(0, 0, 4), P(255, 240, 160), 50, 2.6)
 			viento(t, 21.0, 4, .11, 311, .8, P(255, 252, 214), I, 22) flash(16, 1 - ss(20.86, 21.0, t))
-		elseif t < 26.38 then
+		elseif t < 26.2 then
 			local u = t - 21.45
 			if u < .7 then
 				local k = fuera(u / .22)
@@ -669,26 +764,26 @@ function M.ulti(t)
 			cascotes(I, u, 34, 96, 91)
 			viento(t, 21.45, 12, .11, 331, .8, BL, I + V(0, 8, 0), 58) if t > 22.34 then viento(t, 22.34, 7, .09, 341, .8, BL, pos, 14) end
 			if t > 22.34 then
-				aura(o, cam, t, { tr = t < 23, piso = piso, vel = vel })
+				aura(o, cam, t, { tr = t < 23, piso = piso, vel = vel, sinfrente = t > 23 })
 				if t < 23.1 then F.cartel("tajo2", pos, 13, 13, nil, CE, .25 + .6 * ss(22.8, 23.1, t), -(t - 22.34) * 620, 1.5) F.cartel("tajo1", pos, 10, 10, nil, BL, .1 + .8 * ss(22.8, 23.1, t), 180 - (t - 22.34) * 620, 1.7) end
-				local w = t - 23.04 if w > 0 and w < .8 then local b = V(pos.X, piso + .15, pos.Z) onda(b, 1.5 + 11 * fuera(w / .8), 1.6 * (1 - w), CE, .2 + w) for i = 1, 8 do humo(b + V((h(i, 1) - .5) * 12 * fuera(w), .5 + w, (h(i, 2) - .5) * 8), 3 + 1.6 * w, i, .3 + .7 * w / .8, i * 50, P(196, 186, 170)) end end
+				local w = t - 23.04 if w > 0 and w < .8 then local b = V(pos.X, piso + .15, pos.Z) onda(b, 1.5 + 11 * fuera(w / .8), 1.6 * (1 - w), CE, .2 + w) for i = 1, 8 do humo(b + V(cos(i * .785) * (3.4 + 6 * fuera(w)), .3 + w, sin(i * .785) * (3 + 4 * fuera(w))), 2.2 + 1.6 * w, i, .35 + .65 * w / .8, i * 50, P(196, 186, 170)) end end
 			end
 			flash(16, (1 - ss(21.45, 21.62, t)) * .9, P(255, 252, 220))
 		else -- lo baja de una patada
-			aura(o, cam, t, { tr = true, vel = vel })
+			if not bn then aura(o, cam, t, { tr = true, vel = vel }) end
 			local u = t - 26.38
-			local K = W(-2.8, 11.6, -9.6)
+			local K = W(-2.7, 11.1, -8.8)
 			tajo(u / .42, 1, K, 19, 170, -40) tajo((u - .05) / .5, 2, K, 26, 150, -70, CE, .8)
-			if u < .3 then estrella(K, 15 * (1 - u), 30 + u * 60, BL, u / .3) onda(K, 2 + 24 * fuera(u / .3), .4, P(230, 240, 255), .2 + 2.6 * u) flash(16, (1 - ss(0, .12, u)) * .95) end
-			if t < 27 then lineas(t, 8, .74, P(255, 226, 226), 1.15) for i = 1, 5 do local w = max(26.38, t - .035 * i) local v = C.pose("ulti", "E", w) humo((S.raiz * CF(v[1], v[2], v[3])).Position, 3.4 - .3 * i, i, .25 + .12 * i, i * 70, P(206, 190, 180)) end end
+			if u >= 0 and u < .3 then estrella(K, 15 * (1 - u), 30 + u * 60, BL, u / .3) onda(K, 2 + 24 * fuera(u / .3), .4, P(230, 240, 255), .2 + 2.6 * u) if bn then lineas(t, 8, .86, BL, 1.2) else flash(16, (1 - ss(.03, .16, u)) * .8) end end
+			if t < 27 then lineas(t, 8, .74, P(255, 226, 226), 1.15) for i = 1, 5 do local w = max(26.21, t - .035 * i) local v = C.pose("ulti", "E", w) humo((S.raiz * CF(v[1], v[2], v[3])).Position, 3.4 - .3 * i, i, .25 + .12 * i, i * 70, P(206, 190, 180)) end end
 			local w = t - 27.0
 			if w > 0 then local b = W(3.6, .3, 18) onda(b, 2 + 30 * fuera(w / .6), 4 * max(.1, 1 - w * 1.6), P(255, 240, 220), clamp(.15 + w * 1.6, 0, 1)) cascotes(b, w, 24, 58, 71) nubarron(b + V(0, 1, 0), w, 17, 18, 141, BL, .5) flash(16, (1 - ss(0, .14, w)) * .8, P(255, 246, 230)) viento(t, 27, 7, .07, 351, .85, P(255, 246, 236), b + V(0, 3, 0), 30) end if t < 27 then viento(t, 26.38, 5, .06, 361, .9, BL, K, 24) end
 		end
-	elseif t < 26.38 then
+	elseif t < 26.2 then
 		if t < 25.5 then ambiente("canon") aura(o, cam, t, { piso = piso }) for i = 1, 6 do local w = t - 23.04 humo(V(pos.X, piso, pos.Z) + V((h(i, 1) - .5) * 22, 1, -8 - 5 * h(i, 2)), 7, i, clamp(.3 + .3 * (w - 1.5), 0, 1), i * 40 + w * 4, P(190, 178, 166)) end
-		else ambiente("noche") aura(o, cam, t, { piso = piso + max(0, pos.Y - 3) * .6, puntos = 16, vel = vel })
+		else ambiente("noche") detras(cam, medio, 12, t, P(104, 100, 206), .1) aura(o, cam, t, { piso = piso + max(0, pos.Y - 3) * .6, puntos = 16, vel = vel })
 			local w = t - 25.75 if w > 0 then for i = 0, 1 do local z = w - i * .3 if z > 0 and z < .6 then onda(V(pos.X, piso + .1, pos.Z), .5 + 5 * fuera(z / .6), .4, CE, .15 + 1.4 * z) end end end
-			flash(16, ss(26.3, 26.38, t) * .7) end
+			flash(16, ss(26.13, 26.2, t) * .7) end
 	else -- después: humo, silencio, las manos
 		ambiente("canon")
 		local w = t - 27.0
@@ -709,6 +804,7 @@ function M.termina() -- todo vuelve al juego
 	for _, o in S.act do C.mover(o, nil) end
 	for _, g in S.fant do C.mover(g, nil) end
 	if S.act.P then G.borde(S.act.P, nil, nil) C.silueta(S.act.P, false) miembro(S.act.P, 3, V(1, 1, 1)) end
+	for _, o in S.act do largos(o, nil) end for _, g in S.fant do largos(g, nil) end
 	luz(1, V(0, -200, 0), BL, 1, 0) luz(2, V(0, -200, 0), BL, 1, 0)
 	ambiente("canon")
 end
