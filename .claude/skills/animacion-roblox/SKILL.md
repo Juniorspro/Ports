@@ -5,6 +5,13 @@ description: Animación de personajes R6 de Roblox estilo anime, de principio a 
 
 # Animación de Roblox (R6, estilo anime)
 
+## MEMORIA · antes de animar cualquier cosa
+
+**Leé entera [62 · Cómo se anima un R6 GOTY](lecciones/62-animar-r6-goty.md).** Es obligatoria para toda pelea, ulti, espera o caminata, y manda sobre cualquier costumbre. En dos líneas:
+
+- El bloque de la pierna es **de la rodilla al pie** y el del brazo **del codo a la mano**. Se definen por sus dos puntas y una torsión, nunca con ángulos desde la cadera o el hombro. Si el motor no permite eso, se cambia el motor antes de animar.
+- Pesado en la carga, rápido en la descarga, nunca todo el cuerpo parado a la vez, y **la tira de cuadros se mira con los ojos** antes de entregar.
+
 ## Lo primero: seis reglas que mandan
 
 Salen de las correcciones del dueño y de medir 15 videos cuadro por cuadro. Si hay que elegir, van en este orden.

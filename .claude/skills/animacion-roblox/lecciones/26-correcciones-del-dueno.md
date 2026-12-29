@@ -278,3 +278,13 @@ Lo que pidió el dueño, tal cual:
 - Una pieza que se crea durante la escena nace guardada lejos. Si no, queda en el centro del mapa: pasó con la cara de un personaje escondido y con el borde de luz de la cabeza.
 - Ante una mancha rara, listar lo que hay en pantalla (nombre, lugar, tamaño) antes de suponer la causa. Dos suposiciones a ojo fallaron; la lista la encontró.
 - «No me digas que sacaste la parte épica donde en blanco y negro se iba levantando … yo solamente te mandé el video porque me gusta el destello blanco al principio por eso nomás encima te lo aclaré». Causa general: extender una referencia a momentos que nadie pidió. Un video de referencia vale sólo para lo que el dueño nombra. Lo demás queda igual que en la versión que ya le gustaba, y se comprueba comparando el código y las fotos de las dos versiones.
+
+## 29/12 — La pelea de la ulti de INSTINTO: volví a animar palos enteros
+
+> «HERMANO LA PELEA EN LA ILTI ES MUY CHOTA MIRA PUE LO WUE VENISMOS HACIENDO MIRA TODAS LAS REFERENCIAS DE LA SKILL DE ANIMACIONES Y FIJATE LA MIERDA QUE ES ESTA ANIMACIONES QUE HACES AHORA LITERALMENTE NO SEGUIS LO QUE VENISMOS DICIENDO DE RODILLA A PIE SON LAS PIERNAS NO PIERNA COMOLETA Y CODO A MANO SE LOS TRATA A LOS BRAZOS Dios santo parece todo png movimientos robóticos literalmente quiero movimientos fluidos y gods como un remake a la animación de dbs»
+
+> «Pero no solamente esos vídeos sabes que te exijo que releeas las skill que teníamos desde cero aprendas denuevo más estos vídeos y aprendas de verdad de una vez por todas y te fijes y guardes en tu memoria como se anima r6 goty»
+
+- **Causa general.** El guion guardaba tres ángulos por miembro medidos en el hombro y la cadera. Con ese formato cada bloque sólo puede girar como un palo. La regla estaba escrita desde el principio y la herramienta la volvía imposible.
+- **Arreglo.** Motor nuevo que define cada bloque por sus dos puntas y su torsión (`scripts/instinto/puntos.py`), y todo lo aprendido junto en la lección 62, enlazada arriba de todo en SKILL.md.
+- **Remake no es calco.** Se queda el nervio de la escena original y sus acentos de sonido; los movimientos son propios y encadenados.
