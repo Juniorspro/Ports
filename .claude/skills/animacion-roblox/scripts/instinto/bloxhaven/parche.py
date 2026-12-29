@@ -181,3 +181,45 @@ t.c('or an and hc:Lerp(C3(255, 255, 255), .45) or C3(120, 0, 24);','or (an or x.
 # cámara al hombro: en Instinto va más lejos y más abierta, para ver a los dos y el golpe entero
 t=T('StarterPlayer__StarterPlayerScripts__Cliente.client.luau','o11/juego/')
 t.c('local p = c0 + V(0, hf and .9 or 1.25, 0) - hd * (hf and 3.5 or 4.5) + r * (hf and 1.9 or 2.25);','local lj = X.JuegoOculto and X.JuegoOculto.luz and 1 or 0; local p = c0 + V(0, (hf and .9 or 1.25) + 1.3 * lj, 0) - hd * ((hf and 3.5 or 4.5) + 4.6 * lj) + r * ((hf and 1.9 or 2.25) + 6.2 * lj);'); t.g()
+
+# ───────────────────────── el tridente también golpea con capas (mismo motor, dibujos propios de brasa: PoderOculto/Golpe)
+t=T('ReplicatedStorage__Movimiento__PoderOculto__Pelea.luau','o10/base/')
+t.c('local cortes,chispas,golpes={},{},{}\n','''local cortes,chispas,golpes={},{},{}
+local Go=script.Parent:WaitForChild("Golpe") local Im,Fx=require(Go:WaitForChild("Impacto")),require(Go:WaitForChild("Fx"))
+local tajos,impactos={},{} -- lo pintado a mano, cada capa con su reloj (Golpe/Impacto)
+local function impacto(q) impactos[#impactos+1]=q if #impactos>9 then table.remove(impactos,1) end end
+''')
+t.c('    local G0=G-V(0,y0,0)\n    if h.r then','''    local G0=G-V(0,y0,0)
+    local fz=if h.dano>=14 then 1.4 elseif h.dano>=9 then 1.1 else .85
+    if #tajos>5 then table.remove(tajos,1) end
+    if h.r and h.q:sub(1,3)~="pie" then -- el tridente deja tres filos por donde pasó
+        local e1=h.e.Unit local e2=h.n:Cross(e1).Unit local a,b=cos(.42),sin(.42)
+        local x_,y_=e1*a-e2*b,e1*b+e2*a
+        tajos[#tajos+1]={t=.05,cf=G*CFrame.fromMatrix(h.c,x_,-y_,x_:Cross(-y_)),r=h.r*.96,fz=fz} return
+    elseif not h.r then tajos[#tajos+1]={t=0,a=G*(h.p+V(0,0,6)),b=G*(h.p-V(0,0,1)),fz=fz*1.4} end
+    if h.r then''')
+t.c('    chispas[#chispas+1]={p=b-V(0,y0,0),d=0,s=if fuerte then 1.5 elseif h.dano>=9 then 1.05 else .8,v=lado,z=reloj*31%97,y0=y0}\n    if #chispas>8 then table.remove(chispas,1) end\n    if h.re=="aplasta" then agrieta(V(b.X,y0,b.Z),1.7,90) elseif fuerte then agrieta(V(b.X,y0,b.Z),.7,0) end','''    local ys=h.dano>=9 and b.Y-y0<6 and sueloDe(V(b.X,y0,b.Z)) or nil
+    impacto({t=0,p=b,d=lado,fz=if h.re=="aplasta" then 1.7 elseif fuerte then 1.5 elseif h.dano>=9 then 1.1 else .85,z=floor(reloj*31)%97,piso=ys})
+    if h.re=="aplasta" then agrieta(V(b.X,y0,b.Z),1.7,90) end''')
+t.c('    chispas[#chispas+1]={p=V(b.X,.5,b.Z),d=0,s=1.35,v=Y,z=q.i*13.7,y0=b.Y} if #chispas>8 then table.remove(chispas,1) end\n','    impacto({t=0,p=b+Y*.8,d=(Y*1.2+q.dir*.35).Unit,fz=if q.i%2==1 then 1.32 else 1.05,z=q.i*7,piso=b.Y})\n')
+t.c('        F.choque(x,gg,c,q[1]+q.d,q,U)\n        q.d+=df\n    end\n','''        F.choque(x,gg,c,q[1]+q.d,q,U)
+        q.d+=df
+    end
+    local ca=cam.CFrame
+    Fx.ini()
+    for i=#tajos,1,-1 do local q=tajos[i] if q.t>(if q.cf then .42 else .2) then table.remove(tajos,i) else if q.cf then Im.tajo(q.cf,q.r,q.t,ca,q.fz) else Im.recto(q.a,q.b,q.t,ca,q.fz) end q.t+=df/60 end end
+    for i=#impactos,1,-1 do local q=impactos[i] if q.t>Im.DURA then table.remove(impactos,i) else Im.golpe(q,q.t,ca) q.t+=df/60 end end
+    Fx.fin()
+''')
+t.c('local hay=#cortes+#chispas+#golpes+#lluvia>0','local hay=#cortes+#chispas+#golpes+#lluvia+#tajos+#impactos>0')
+t.c('function M.limpia() table.clear(cortes)','function M.limpia() table.clear(tajos) table.clear(impactos) if Fx.raiz then Fx.ini() Fx.fin() end table.clear(cortes)')
+t.c('    M.L=D.Ladrones M.blanco=D.X.Combos.blanco\n','''    M.L=D.Ladrones M.blanco=D.X.Combos.blanco
+    if not Fx.raiz then
+        Fx.iniciar(nil)
+        task.spawn(function() -- los dibujos del golpe listos antes del primer golpe
+            local L={} for n in require(Go.Ids) do local i=Instance.new("ImageLabel") i.Image=Fx.id(n) L[#L+1]=i end
+            pcall(function() game:GetService("ContentProvider"):PreloadAsync(L) end) for _,i in L do i:Destroy() end
+        end)
+    end
+''')
+t.g()

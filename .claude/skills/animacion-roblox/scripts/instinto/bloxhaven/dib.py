@@ -4,6 +4,9 @@ import numpy as np, cv2, sys
 from concurrent.futures import ProcessPoolExecutor
 N=512; SS=2; Z=N*SS; M=14*SS
 BL,HI,CE,AZ,VI,PR,TI=[np.array(c,np.float32)/255 for c in ((255,255,255),(214,236,255),(132,196,255),(66,126,255),(116,84,244),(30,40,150),(9,10,30))]
+import os
+BR=os.environ.get("BRASA")=="1"; DIR="dibb" if BR else "dib" # BRASA=1: el juego de dibujos del tridente (otra paleta, otras semillas, tajo de tres puntas y masa de llama)
+if BR: BL,HI,CE,AZ,VI,PR,TI=[np.array(c,np.float32)/255 for c in ((255,250,236),(255,224,178),(255,150,74),(238,38,34),(176,10,46),(96,4,26),(20,4,14))]
 fr=lambda u:1-(1-np.clip(u,0,1))**3
 sm=lambda u:(lambda x:x*x*(3-2*x))(np.clip(u,0,1))
 yy,xx=np.mgrid[0:Z,0:Z].astype(np.float32); 
@@ -37,7 +40,7 @@ def ruido(r,esc,se):
 def recta(o,a,r0,r1,c=0,n=9):
     r=np.linspace(r0,r1,n); th=a+c*(r-r0)/max(.05,r1); return np.stack([o[0]+r*np.cos(th),o[1]+r*np.sin(th)],1)
 # ───────────────────────────────────────── núcleo: agujas desparejas que nacen, vacían el centro y se sueltan
-def nucleo(i,n,seed=3):
+def nucleo(i,n,seed=3+100*BR):
     r=np.random.default_rng(seed); t=.03+.80*i/(n-1); L=Lienzo(); o=(.44,.5); capas=[(TI,150,1.0,.030,.10),(PR,110,.95,.026,.06),(AZ,150,.92,.022,.02),(CE,130,.84,.018,0),(BL,170,.80,.016,-.05)]
     hu=r.uniform(0,6.28,3); hw=r.uniform(.16,.3,3)
     for ci,(col,k,R,w,ret) in enumerate(capas):
@@ -62,7 +65,7 @@ def nucleo(i,n,seed=3):
         if ci==4: bl=fl(m)
     L.halo(bl,AZ,26,.75*(1-t)); L.halo(bl,CE,9,.6*(1-t)); return L.sale()
 # ───────────────────────────────────────── masa: la fuerza sale para un lado en mechones; tinta afuera, luz en la cresta
-def masa(i,n,seed=11):
+def masa(i,n,seed=11+100*BR):
     r=np.random.default_rng(seed); t=.06+.82*i/(n-1); L=Lienzo(); o=(.13,.5); er=ruido(np.random.default_rng(seed+5),9,0)
     def capa(k,ab,R,w,ret,por,cola,sal=0):
         m=nueva()
@@ -87,7 +90,7 @@ def masa(i,n,seed=11):
         if u>0: R=d*(.55+.45*fr(u/.5)); s=.012*(1-u)*r.random(); trazo(m,recta(o,a,R-.05*r.random()-.01,R,0,4),s+.003,forma=(.7,.6))
     L.pon(fl(m),HI,1-sm((t-.7)/.3)); L.halo(np.clip(b+az*.5,0,1),AZ,22,.55*(1-t)); return L.sale()
 # ───────────────────────────────────────── onda: aro de aire roto, grueso contra la salida
-def onda(i,n,seed=21):
+def onda(i,n,seed=21+100*BR):
     r=np.random.default_rng(seed); t=.05+.84*i/(n-1); L=Lienzo(); R=.12+.25*fr(t/.75); bl=None
     def arco(m,a0,a1,rr,w,ab=0,f=(.5,.7)): 
         a=np.linspace(a0,a1,30); q=rr*(1+ab*np.linspace(0,1,30)); trazo(m,np.stack([.5+q*np.cos(a),.5+q*np.sin(a)],1),w,forma=f)
@@ -106,25 +109,26 @@ def onda(i,n,seed=21):
         L.pon(fl(m),col,(1-sm((t-.6-.06*(4-ci)*0)/.42)) if ci>1 else (.85*(1-sm((t-.7)/.32)))); bl=fl(m)
     L.halo(bl,AZ,12,.7*(1-t)); return L.sale()
 # ───────────────────────────────────────── tajo: media luna con vientre; la punta corre, la cola la alcanza y se astilla
-def tajo(i,n,seed=31):
-    r=np.random.default_rng(seed); t=.10+.78*i/(n-1); L=Lienzo(); c=(.5,.56); R=.40; A0,A1=-3.35,.55; bl=None
+def tajo(i,n,seed=31+100*BR):
+    r=np.random.default_rng(seed); t=.10+.78*i/(n-1); L=Lienzo(); c=(.5,.56); A0,A1=-3.35,.55; bl=None
     ca=lambda u:A0+(A1-A0)*fr(u/.42); co=lambda u:A0+(A1-A0)*sm((u-.10)/.72)**1.15
-    for ci,(col,k,w,den,ret,esp) in enumerate([(TI,46,.024,.40,.05,.16),(PR,40,.022,.30,.03,.13),(VI,38,.020,.22,.02,.10),(AZ,48,.018,.15,.01,.075),(CE,36,.014,.07,0,.05),(BL,40,.013,.02,-.02,.028)]):
-        m=nueva()
-        for j in range(k):
-            d=min(abs(r.normal(0,1)),2.1)*esp; u=t-ret-d*.35-.03*r.random(); f0,f1=r.random()*.3,1-r.random()*(.12+d*1.6)
-            if u<=0: continue
-            a0,a1=co(u-.02*r.random()),ca(u); la=a1-a0; a1=a0+la*f1; a0=a0+la*f0*.6
-            if a1-a0<.06: continue
-            a=np.linspace(a0,a1,34); q=R*(1-den*.0)-d*np.sin(np.clip((a-A0)/(A1-A0),0,1)*np.pi)**.8*1.25+r.normal(0,.004); q=q*(1+.05*t)
-            trazo(m,np.stack([c[0]+q*np.cos(a)*1.02,c[1]+q*np.sin(a)*.98],1),w*(.3+1.2*r.random()**1.5)*(1-.45*t),forma=(.62,.6))
-        for j in range(int(16+20*t)): # astillas en la tangente
-            a=ca(t-.05)-abs(r.normal(0,.5)); u=t-ret-.12
-            if u>0: q=R*(1+.02*r.normal()+.22*u*r.random()); p=np.array([c[0]+q*np.cos(a),c[1]+q*np.sin(a)]); T=np.array([-np.sin(a),np.cos(a)])+.35*np.array([np.cos(a),np.sin(a)]); l=(.02+.07*r.random())*(1-u*.6); trazo(m,np.stack([p+T*l*s for s in np.linspace(0,1,5)]),w*.4*(1-u),forma=(.3,.8))
-        e=1-sm((t-.66-.03*ci)/.34) if ci<5 else 1-sm((t-.55)/.35); L.pon(fl(m),col,e*(.95 if ci==0 else 1)); bl=fl(m)
+    for R,E,at in ([(.42,.36,0),(.335,.30,.035),(.25,.26,.07)] if BR else [(.40,1,0)]):
+        for ci,(col,k,w,den,ret,esp) in enumerate([(TI,46,.024,.40,.05,.16),(PR,40,.022,.30,.03,.13),(VI,38,.020,.22,.02,.10),(AZ,48,.018,.15,.01,.075),(CE,36,.014,.07,0,.05),(BL,40,.013,.02,-.02,.028)]):
+            m=nueva(); ret=ret+at; esp=esp*E; k=int(k*(.62 if BR else 1)); w=w*(.72 if BR else 1)
+            for j in range(k):
+                d=min(abs(r.normal(0,1)),2.1)*esp; u=t-ret-d*.35-.03*r.random(); f0,f1=r.random()*.3,1-r.random()*(.12+d*1.6)
+                if u<=0: continue
+                a0,a1=co(u-.02*r.random()),ca(u); la=a1-a0; a1=a0+la*f1; a0=a0+la*f0*.6
+                if a1-a0<.06: continue
+                a=np.linspace(a0,a1,34); q=R*(1-den*.0)-d*np.sin(np.clip((a-A0)/(A1-A0),0,1)*np.pi)**.8*1.25+r.normal(0,.004); q=q*(1+.05*t)
+                trazo(m,np.stack([c[0]+q*np.cos(a)*1.02,c[1]+q*np.sin(a)*.98],1),w*(.3+1.2*r.random()**1.5)*(1-.45*t),forma=(.62,.6))
+            for j in range(int(16+20*t)): # astillas en la tangente
+                a=ca(t-.05)-abs(r.normal(0,.5)); u=t-ret-.12
+                if u>0: q=R*(1+.02*r.normal()+.22*u*r.random()); p=np.array([c[0]+q*np.cos(a),c[1]+q*np.sin(a)]); T=np.array([-np.sin(a),np.cos(a)])+.35*np.array([np.cos(a),np.sin(a)]); l=(.02+.07*r.random())*(1-u*.6); trazo(m,np.stack([p+T*l*s for s in np.linspace(0,1,5)]),w*.4*(1-u),forma=(.3,.8))
+            e=1-sm((t-.66-.03*ci)/.34) if ci<5 else 1-sm((t-.55)/.35); L.pon(fl(m),col,e*(.95 if ci==0 else 1)); bl=fl(m) if bl is None or ci<5 or R>.4 or not BR else np.maximum(bl,fl(m))
     L.halo(bl,AZ,16,.8*(1-t)); return L.sale()
 # ───────────────────────────────────────── humo dibujado: bocanadas de tres tonos que se abren en anillo y se comen por huecos
-def humo(i,n,seed=41):
+def humo(i,n,seed=41+100*BR):
     r=np.random.default_rng(seed); t=.05+.87*i/(n-1); L=Lienzo(); w=ruido(np.random.default_rng(seed+1),9,0); w2=ruido(np.random.default_rng(seed+2),9,0); X=xx/Z+(w-.5)*.022; Yv=yy/Z+(w2-.5)*.022
     B=[]
     for j in range(15): # bocanadas madre en anillo, cada una con sus hijas en el borde de afuera
@@ -137,7 +141,7 @@ def humo(i,n,seed=41):
         if g2<.004: continue
         px,py=.5+R*np.cos(a+gi*.12*t),.5+R*np.sin(a+gi*.12*t)*.92-.03*t; nx,ny=(X-px)/g2,(Yv-py)/g2; h=1-np.hypot(nx,ny); k=h>np.maximum(f,0) if hij else h>f
         k=k if not hij else (h>0)&(h*.8>f); f=np.where(k,h,f); alt=np.where(k,-(nx*.5+ny*.86),alt); G.append((px,py,g2,a,hij))
-    m=np.clip(f*np.float32(1/.03),0,1); c1,c2,c3,c4=[np.array(c,np.float32)/255 for c in ((78,88,158),(140,162,226),(202,218,250),(250,253,255))]
+    m=np.clip(f*np.float32(1/.03),0,1); c1,c2,c3,c4=[np.array(c,np.float32)/255 for c in (((30,12,28),(66,30,50),(118,62,74),(240,176,140)) if BR else ((78,88,158),(140,162,226),(202,218,250),(250,253,255)))]
     g=np.hypot(xx/Z-.5,yy/Z-.47)/.36; luz=alt+.25*(.55-(yy/Z)) # cada bocanada con luz de arriba, más la del conjunto
     L.pon(m,c1); L.pon(m*np.clip((luz+.42)*18,0,1),c2); L.pon(m*np.clip((luz-.02)*18,0,1),c3); L.pon(m*np.clip((luz-.46)*18,0,1),c4)
     ri=nueva()
@@ -146,7 +150,7 @@ def humo(i,n,seed=41):
         q=np.linspace(0,3.6,18)+a-1.2; rr=g2*(.80-.15*(q-q[0])); trazo(ri,np.stack([px+rr*np.cos(q),py+rr*np.sin(q)],1),.006,forma=(.4,.8))
     L.pon(fl(ri)*m,c1,.75); L.a*=1-.35*sm((t-.6)/.4); return L.sale()
 # ───────────────────────────────────────── rayo: descarga con ramas, otra en cada cuadro
-def rayo(i,n,seed=51):
+def rayo(i,n,seed=51+100*BR):
     r=np.random.default_rng(seed+i*7); L=Lienzo(); ms=[nueva(),nueva(),nueva()]
     def rama(p,a,l,w,niv):
         P=[p]; k=9; 
@@ -160,7 +164,7 @@ def rayo(i,n,seed=51):
     for j in range(6): a=b+j*1.047+r.normal(0,.25); rama(np.array([.5,.5])+.05*np.array([np.cos(a),np.sin(a)]),a,r.uniform(.34,.52),.0075,0)
     L.pon(fl(ms[0]),TI,.75); L.pon(fl(ms[1]),AZ); L.pon(fl(ms[2]),BL); L.halo(fl(ms[1]),AZ,12,.9); return L.sale()
 # ───────────────────────────────────────── suelo: rajaduras con luz adentro que se enfría hasta quedar en tinta
-def suelo(i,n,seed=61):
+def suelo(i,n,seed=61+100*BR):
     r=np.random.default_rng(seed); t=i/(n-1); L=Lienzo(); an,lu,nu=nueva(),nueva(),nueva(); al=.55+.45*fr(t/.34)
     def raja(p,a,l,w,niv):
         P=[p]; k=7
@@ -173,7 +177,7 @@ def suelo(i,n,seed=61):
     h=np.hypot(xx/Z-.5,yy/Z-.5); q=ruido(np.random.default_rng(9),8,0); s=np.clip((.24*al-h+(q-.5)*.2)*9,0,1); L.pon(s,TI,.5*(1-.35*t)); L.pon(fl(an),TI,1)
     L.pon(fl(lu),(np.full((Z,Z),t,np.float32),CE,AZ),1-sm((t-.55)/.45)); L.pon(fl(nu),BL,1-t); L.halo(fl(lu),AZ,15,1.1*(1-t)); return L.sale()
 # ───────────────────────────────────────── tinta: mancha negra con dedos y filo claro (cuadro de contraste)
-def tinta(i,n,seed=71):
+def tinta(i,n,seed=71+100*BR):
     r=np.random.default_rng(seed); t=i/(n-1); L=Lienzo(); o=(.4,.5); m,b=nueva(),nueva()
     for j in range(150):
         z=r.random(); a=r.normal(0,.5) if z<.5 else r.uniform(0,6.28); la=(.3+.7*r.random()**1.5)*(1 if abs((a+3.14)%6.28-3.14)<.9 else .6); r1=.54*la*(.55+.45*fr(t/.4)); r0=.5*la*np.clip((t-.2)/.8,0,1)
@@ -182,7 +186,7 @@ def tinta(i,n,seed=71):
     for j in range(40): a=r.normal(0,.7); d=.2+.36*r.random()*(.6+.4*t); g=.013*r.random()*(1-.5*t); c=(int((o[0]+d*np.cos(a))*Z*16),int((o[1]+d*np.sin(a))*Z*16)); cv2.circle(b,c,int((g+.004)*Z*16),255,-1,cv2.LINE_AA,4); cv2.circle(m,c,int(g*Z*16),255,-1,cv2.LINE_AA,4)
     L.pon(fl(b),HI); L.pon(fl(m),TI); return L.sale()
 # ───────────────────────────────────────── brillos sueltos: estrella, punto, aguja y foco
-def brillos(i,n,seed=81):
+def brillos(i,n,seed=81+100*BR):
     L=Lienzo(); r=np.random.default_rng(seed+i); m=nueva(); 
     if i==0:
         for a,l,w in [(0,.46,.03),(1.571,.40,.028),(.78,.2,.02),(2.35,.22,.02),(.36,.15,.012),(1.2,.16,.012),(2.0,.14,.012),(2.8,.15,.012)]:
@@ -209,8 +213,8 @@ if __name__=='__main__':
         for h in range(k//4):
             S=np.zeros((1024,1024,4),np.uint8)
             for j in range(4): S[(j//2)*512:(j//2+1)*512,(j%2)*512:(j%2+1)*512]=R[n,h*4+j]
-            cv2.imwrite(f'dib/{n}_{h+1}.png',cv2.cvtColor(S,cv2.COLOR_RGBA2BGRA))
+            cv2.imwrite(f'{DIR}/{n}_{h+1}.png',cv2.cvtColor(S,cv2.COLOR_RGBA2BGRA))
         f=np.zeros((240,1920,3),np.float32)
         for j in range(k): a=cv2.resize(R[n,j],(240,240),interpolation=cv2.INTER_AREA).astype(np.float32); al=a[...,3:]/255; bg=np.array([92,140,84] if j%2 else [40,48,84],np.float32); f[:,j*240:(j+1)*240]=a[...,:3]*al+bg*(1-al)
         fil.append(f)
-    cv2.imwrite('dib/_ver.jpg',np.concatenate(fil)[...,::-1])
+    cv2.imwrite(f'{DIR}/_ver.jpg',np.concatenate(fil)[...,::-1])
