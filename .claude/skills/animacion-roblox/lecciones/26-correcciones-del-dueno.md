@@ -121,3 +121,20 @@ Pedidos sobre la semiulti de Determinación v8, textuales y en orden: «Pero el 
 - Cada combo guarda en qué cuadro y a qué distancia pega de verdad (se mide sobre el clip horneado). El juego corrige el avance para que ese punto caiga en el rival, y si ya está encima, retrocede un paso en vez de atravesarlo.
 - Al pasar de una pierna en el aire a una apoyada, el pie se limita a la distancia que la pierna puede alcanzar. Sin ese tope se despegaba de la cadera.
 - Los sonidos de pelea salen de la biblioteca pública de Roblox con su ID: no hay que subir nada. Una sola tabla alimenta al juego y al MP3, así no se desfasan.
+
+### El fuego de un aura tiene su propio reloj
+
+Pedido para el modo poder oculto, textual: «la aura no debe desaparecer tampoco parecer aura que rebota tipo no debe rebotar ni detenerse ni ir despacio o más rápido de la nada siempre constante».
+
+**Causa general.** El fuego usaba el tiempo de la actuación, que se estira y se comprime en cada toma. Encima, el alto, el ancho y la inclinación de cada llama llevaban senos y una curva de «respiración» atada a los golpes. Al pasar a jugar, el aura directamente no se dibujaba.
+
+- El aura avanza con un reloj propio de tiempo real que nunca se frena, ni en las pausas del golpe ni cuando se corrige la música.
+- Cada llama tiene lugar, tamaño e inclinación fijos. Sólo se mueve su dibujo, a 30 por segundo exactos. Con otros ritmos los dibujos se repiten de forma despareja y se nota como tirones.
+- Se mide que la tira cierre: la diferencia entre el último dibujo y el primero tiene que ser igual a la de dos vecinos.
+- El aura sigue al cuerpo con un filtro corto, sin copiar el balanceo de la cadera.
+- Para jugar va a la mitad del tamaño de la cinemática. Más grande tapa al rival.
+- El encendido y el apagado son los únicos cambios de tamaño, y dependen de la canción.
+
+### Una sola pista manda
+
+Si la cinemática y el modo son un sonido ya mezclado, la imagen sale de la posición de esa pista, incluso el corte a negro. Una ulti en el medio la pausa y después sigue desde el mismo punto.
