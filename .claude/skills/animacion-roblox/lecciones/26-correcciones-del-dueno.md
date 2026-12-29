@@ -196,3 +196,31 @@ Y al ver la primera versión:
 - Eso no se ve en una foto. Se encuentra soltando al personaje en cien puntos al azar y haciéndolo caminar, sobre todo en los bordes entre calle y pasto.
 - Siempre un rescate: si alguien queda debajo del suelo, vuelve arriba solo.
 - La pantalla de carga de verdad también se prueba. Si la prueba la saltea, puede quedar pidiendo el mapa viejo sin que nadie se entere.
+
+> «Son muy chotas las zonas me gustaría que agregues más zonas con construcciones más épicas la speleas con calles y eso»
+
+> «Por cierto te olvidaste de la plaza central esa si estaba buena para el spawner»
+
+- Una zona de pelea necesita una construcción que se reconozca de lejos (coliseo, castillo, pirámide, titanes caídos, portal) y una calle que entre hasta el medio. Con canteros y bancos solos no alcanza.
+- Adentro: piso limpio para pelear, alturas para subirse y algo atrás que dé escala. Se recorre a pie, con el personaje de verdad, por cada escalera y cada pasillo.
+- Lo que al dueño ya le gustaba se nombra en la entrega y se muestra en la foto del mapa. Si no lo ve, cree que se perdió.
+- La carga nunca puede depender de que llegue absolutamente todo: con el 95 % listo y 25 s sin avanzar se entra y lo demás baja atrás. Se prueba trabando una malla a propósito.
+
+## Poder oculto «INSTINTO»: despertar y ulti (escenas largas dentro de Roblox)
+
+Lo que pidió el dueño, tal cual:
+
+> «A parte de todo esto te dejo la parte del poder oculto del ultra instinto: Una es la Cinemática entera de cuando se despierta ese poder y otra la últi de esa transformación o sea es todo golpe obviamente en el anime no lo mata en esa parte pero la idea es que si lo mate en el juego o sea después de matarlo se mira las manos y el otro tirado atrás etc bien épico todo los movimientos iguales pero siempre con nuestro estilo de animación y también vfx super mega épico hermano hasta la iluminación el cielo todo y me das un rbxl a parte de esto luego obviamente»
+
+- Primero la escena en cajas (poses, cámaras y tiempos) al lado de la hoja de cuadros de la referencia. Recién cuando coincide plano por plano se pintan los efectos.
+- Toda la escena es una función del segundo: `escena(t)` pone cuerpos, cámara, luz y efectos. Así se puede congelar en cualquier momento, sacar una foto de cada plano en un minuto y comparar.
+- Los efectos se dibujan de nuevo en cada cuadro desde un depósito de piezas (cartel, malla, haz, pantalla). No queda nada colgado al cortar o saltar la escena.
+- Aura: dieciséis dibujos a 30 por segundo, una llama atrás, otra violeta más grande y puntos que suben. El ritmo no depende de lo que haga el cuerpo.
+- Cielo: una cúpula pintada que gira despacio. La niebla de Roblox también la tapa: `FogEnd` tiene que quedar varias veces más lejos que la cúpula.
+- El humo pintado como bolas con sombra dura parece piedra. Se pinta bolita por bolita, de atrás para adelante, con luz suave y borde que se deshace.
+- Una columna de luz hecha con un rectángulo repetido muestra los bordes. Va una imagen con el centro blanco y lenguas que se apagan a los costados.
+- Una luz azul cerca de la cara deja la piel blanca. El azul va atrás, como filo; adelante, una luz cálida y muy baja.
+- Los tajos de viento van alrededor del cuerpo que gira, no estirados sobre toda la pantalla.
+- La explosión se mide contra el personaje: hongo de más de diez cuerpos de alto, aro, estrella, cascotes y polvo bajo en redondo.
+- Después del golpe final, silencio: humo que se abre, el rival tirado, y el héroe se mira las manos.
+- Botones propios en el celular: más arriba que el de saltar de Roblox.
