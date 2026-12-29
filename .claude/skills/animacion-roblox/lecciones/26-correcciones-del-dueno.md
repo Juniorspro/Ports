@@ -160,6 +160,8 @@ Si la cinemática y el modo son un sonido ya mezclado, la imagen sale de la posi
 - Lo fino (caños, cantos, zócalos) nunca se parte a lo largo: se corta en tramos cortos, con la tapa oscura en el corte.
 - Un pedazo que no es una caja no se reemplaza por una caja lisa gigante: se rompe en trozos chicos de su mismo color y material.
 - Lo que pierde el apoyo se cae. Al final de cada golpe se revisa si quedó una tira parada o una losa en el aire.
+- La ciudad trae la luz pintada en cada cara. El color de un pedazo se lee de su cara más clara: si se toma una cualquiera puede tocar la de abajo, en sombra, y el pedazo sale de otro color.
+- Un caño recto se mide por su caja y cae como cilindro con las tapas oscuras. Si se lo trata como «barra» cae como un prisma cuadrado y más gordo.
 - Rinde más: los pedazos quietos se anclan y se despiertan si los golpean; los chicos no hacen sombra; hay topes por nivel de gráficos y duran menos.
 
 ### Probar en el emulador sin placa de video
