@@ -168,3 +168,31 @@ Si la cinemática y el modo son un sonido ya mezclado, la imagen sale de la posi
 
 - La consola se calla después de unas cien líneas. Parece colgado y no lo está: hay que silenciar avisos repetidos e imprimir poco.
 - Dibujar sólo cuando se saca la foto acelera muchísimo la prueba y las fotos salen con todas las texturas.
+
+## 29/12 — Bloxhaven Órbita 10: campo abierto no es campo vacío
+
+Lo que pidió el dueño, tal cual:
+
+> «Cambiaremos todo, saquemos los bandos, saquemos las islas de los bandos, dejemos la ciudad agreguemos más campos abiertos quitemos los tipos de pelea y los poderes bases, haremos algo mejor si dejemos la tarjeta de vida pero arriba en la esquina porfavor.»
+
+> «Che y que la ciudad ya no sea tanta sino que sea un campo más abierto y una ciudad más abierta también pocos edificios y espacios más para pelear y que ya no haya plata ni mar sino muros invisibles»
+
+> «Algo así puede ser la nueva de carga también la barra ya no me gusta que tenga así tipo cortaduras que sea una directa y plana»
+
+Y al ver la primera versión:
+
+> «Soy yo o arruinaste mucho la esencia tipo dejaste muchas zonas sin árboles y las zonas abiertas están vacías»
+
+- «Más abierto» quiere decir menos edificios, no menos vida. Al sacar algo se repone la misma cantidad de cosas para mirar. Se mide: si la cuadra vieja tenía unas 200 piezas, el campo nuevo también.
+- Cada zona abierta necesita un lugar con motivo (rosedal, feria, huerto, picnic, caravana, colmenar, círculo de cristales, hongos gigantes) y, entre uno y otro, claros limpios para pelear.
+- Los árboles van en arboledas con sotobosque y manchones de flores, no salpicados parejo. Las calles, con árbol, árbol, farol, árbol y banco.
+- El lugar donde uno aparece se revisa primero: es lo que se ve antes que nada.
+- Mirar el mapa entero desde arriba antes de entregar. Lo pelado salta a la vista en dos segundos.
+- Barra de carga: una sola pieza, plana, sin cortes.
+
+### Suelo con lomas
+
+- Una búsqueda por mitades que corta «cuando está bien cerca» tiene que devolver ese punto, no el extremo viejo del tramo. Si no, según el redondeo, el personaje atraviesa el piso.
+- Eso no se ve en una foto. Se encuentra soltando al personaje en cien puntos al azar y haciéndolo caminar, sobre todo en los bordes entre calle y pasto.
+- Siempre un rescate: si alguien queda debajo del suelo, vuelve arriba solo.
+- La pantalla de carga de verdad también se prueba. Si la prueba la saltea, puede quedar pidiendo el mapa viejo sin que nadie se entere.
