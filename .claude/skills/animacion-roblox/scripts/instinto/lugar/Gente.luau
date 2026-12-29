@@ -8,7 +8,6 @@ local sin, cos, rad = math.sin, math.cos, math.rad
 local mallas = game:GetService("ReplicatedStorage"):WaitForChild("Mallas")
 local function id(n) return "rbxassetid://" .. IDS[n] end
 local QUE = {
-	heroe = { pelo = 0, piel = { 246, 206, 170 }, faja = "capa_buf" },
 	rival = { pelo = 7, piel = { 206, 196, 226 }, hombro = 1, capa = "capa_rival" },
 	n0 = { piel = { 150, 120, 186 } },
 	n1 = { pelo = 1, piel = { 178, 122, 84 }, bufanda = "capa_buf" },
@@ -38,7 +37,7 @@ function M.hace(quien, padre, nombre)
 	end
 	if q.pelo then local n = "pelo" .. q.pelo local z = mallas:WaitForChild(n) o.acc[1] = { suma(pieza(n, z.Size, "pelos", m)), 2, CF(z:GetAttribute("centro")), true } end
 	if q.hombro then for s = -1, 1, 2 do local z = mallas:WaitForChild("hombrera") local c = z:GetAttribute("centro") local g = if s == 1 then CF() else A(0, math.pi, 0)
-		o.acc[#o.acc + 1] = { suma(pieza("hombrera", z.Size, "hombro", m)), if s == 1 then 3 else 4, CF(s * .06, .82, 0) * g * CF(c) } end end
+		o.acc[#o.acc + 1] = { suma(pieza("hombrera", z.Size, "hombro", m)), if s == 1 then 3 else 4, CF(s * .02, .72, 0) * g * CF(c) } end end
 	local function tela(img, k, rel, ancho, largo, caida)
 		local T = { k = k, rel = rel, w = ancho, l = largo / 6, p = {}, caida = caida or 1, s = #o.telas_ * 1.7 }
 		for i = 1, 6 do T.p[i] = suma(pieza("tela" .. i, V(ancho, largo / 6 * 1.06, math.min(.24, ancho * .13)), img, m)) end
@@ -75,24 +74,22 @@ end
 -- caras: la placa va delante de la cabeza y cambia de dibujo
 local CELDA = { serio = { 0, 0 }, choque = { 512, 0 }, fuerza = { 0, 512 }, cerrado = { 512, 512 } }
 function M.cara(o, ex, brillo, color)
-	local quien = o.hd or "heroe"
+	local quien = o.hd
+	if not quien then return end -- a la skin de un jugador no se le toca la cara
 	if not o.placa then
 		if not ex then return end
 		local p = Instance.new("Part")
 		p.Name = "Cara" p.Size = V(1.2, 1.2, .02) p.Transparency = 1 p.Anchored = true p.CanCollide = false p.CanQuery = false p.CanTouch = false p.CastShadow = false p.Parent = o.m
 		local g = Instance.new("SurfaceGui")
 		g.Face = Enum.NormalId.Front g.CanvasSize = Vector2.new(1024, 1024) g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize g.LightInfluence = .4 g.Adornee = p g.Parent = p
-		if not o.hd and not o.cara then -- cabeza con cara propia: un parche del color de la piel la tapa
-			local f = Instance.new("Frame") f.Size = UDim2.fromScale(.9, .66) f.Position = UDim2.fromScale(.05, .28) f.BorderSizePixel = 0 f.BackgroundColor3 = o.p[2].Color f.Parent = g
-			local c = Instance.new("UICorner") c.CornerRadius = UDim.new(.3, 0) c.Parent = f
-		end
 		o.lams = {}
-		local todas = if quien == "heroe" then { "serio", "fuerza", "cerrado", "baja" } elseif quien == "rival" then { "serio", "fuerza", "choque", "cerrado" } elseif quien == "n0" then { "cerrado", "baja", "quieto", "choque" } else { "serio", "choque", "fuerza", "cerrado" }
+		local todas = if quien == "rival" then { "serio", "fuerza", "choque", "cerrado" } elseif quien == "n0" then { "cerrado", "baja", "quieto", "choque" } else { "serio", "choque", "fuerza", "cerrado" }
 		for _, e in todas do -- todas quedan cargadas: cambiar de cara no parpadea
 			local i = Instance.new("ImageLabel") i.BackgroundTransparency = 1 i.Size = UDim2.fromScale(1, 1) i.Visible = false
-			if quien == "heroe" or quien == "rival" or quien == "n0" then i.Image = id("cara_" .. quien .. "_" .. e) else i.Image = id("cara_" .. quien) i.ImageRectSize = Vector2.new(512, 512) i.ImageRectOffset = Vector2.new(CELDA[e][1], CELDA[e][2]) end
+			if quien == "rival" or quien == "n0" then i.Image = id("cara_" .. quien .. "_" .. e) else i.Image = id("cara_" .. quien) i.ImageRectSize = Vector2.new(512, 512) i.ImageRectOffset = Vector2.new(CELDA[e][1], CELDA[e][2]) end
 			i.Parent = g o.lams[e] = i
 		end
+		p.CFrame = CFrame.new(0, -500, 0) -- si el cuerpo está escondido, la cara también (se acomoda sola cuando aparece)
 		o.placa = p o.gui = g
 		o.acc[#o.acc + 1] = { p, 2, CF(0, 0, -.626) }
 	end
@@ -111,10 +108,10 @@ function M.borde(o, color, transp, g)
 	if not o.casc then
 		if transp == nil then return end
 		o.casc = {}
-		for k, n in LU do local p = mallas:WaitForChild(n):Clone() p.Anchored = true p.CanCollide = false p.CanTouch = false p.CanQuery = false p.CastShadow = false p.TextureID = "" p.Material = Enum.Material.Neon p.Parent = o.m o.casc[k] = p end
+		for k, n in LU do local p = mallas:WaitForChild(n):Clone() p.Anchored = true p.CanCollide = false p.CanTouch = false p.CanQuery = false p.CastShadow = false p.TextureID = "" p.Material = Enum.Material.Neon p.CFrame = CF(0, -400, 0) p.Parent = o.m o.casc[k] = p end
 	end
 	if transp == nil then if o.casc.on then o.casc.on = false for k = 1, 6 do o.casc[k].CFrame = CF(0, -400, 0) end end return end
 	o.casc.on = true
-	for k = 1, 6 do local p = o.casc[k] p.Size = o.p[k].Size + V(g, g, g) * 2 p.Color = color p.Transparency = transp p.CFrame = o.p[k].CFrame end
+	for k = 1, 6 do if k == 2 then continue end local p = o.casc[k] p.Size = o.p[k].Size + V(g, g, g) * 2 p.Color = color p.Transparency = transp p.CFrame = o.p[k].CFrame end
 end
 return M

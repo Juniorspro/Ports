@@ -59,7 +59,10 @@ if __name__=='__main__':
     mechones('pelo5',[((x*.45,.5,z),(x*.8,.8,z+.3),.55,.2,(0,-.5,.4),.7) for x in(-1,-.3,.4,1) for z in(-.25,.25)]+[((x*.35,.3,.56),(x*.2,-.7,.7),1.1,.18,(x*.15,-.1,.25),.6) for x in(-1,0,1)],5,C)
     mechones('pelo6',[((x*.5,.42,z),(x*1.,.8,z*1.4),.4,.24,(0,-.3,0),.95) for x in(-1,-.33,.33,1) for z in(-.42,0,.42)]+[((x*.58,.05,z),(x*1.,.1,z),.34,.22,(0,-.2,0),.95) for x in(-1,1) for z in(-.1,.35)],6,C)
     # rival: cresta de cuernos hacia atrás
-    mechones('pelo7',[((0,.52,-.30),(0,.9,.35),.95,.17,(0,.05,.75),.8),((0,.5,.05),(0,.8,.8),.8,.16,(0,-.1,.6),.8)]+[((x*.42,.44,-.18),(x*.5,.7,.6),.62,.12,(x*.1,.1,.7),.8) for x in(-1,1)],7)
+    L7=[((0,y,z),(0,dy,dz),l,w,(0,cy,cz),.6) for y,z,dy,dz,l,w,cy,cz in((.50,-.50,1,-.35,.60,.17,.05,.55),(.56,-.28,1,.05,.92,.23,0,.6),(.56,0,1,.45,1.05,.25,-.1,.55),(.50,.28,.85,.8,1.05,.25,-.3,.4),(.34,.52,.5,1,1.0,.24,-.5,.2),(.08,.58,.1,1,.9,.22,-.6,.1),(-.2,.56,-.2,1,.75,.19,-.5,0))]
+    L7+=[((x*.17,y,z),(x*.35,dy,dz),l,.16,(x*.05,-.1,.4),.7) for x in(-1,1) for y,z,dy,dz,l in((.52,-.38,1,-.1,.55),(.54,-.1,.9,.4,.70),(.48,.22,.7,.8,.72),(.26,.52,.3,1,.68),(-.04,.56,-.1,1,.6))]
+    L7+=[((x*.44,.42,-.30),(x*.75,.75,-.1),.66,.13,(x*-.05,.35,.35),.9) for x in(-1,1)]
+    mechones('pelo7',L7,7)
     # hombrera: tres lajas curvas encimadas que salen del hombro
     P=[];N=[];U=[];I=[]
     for q,(e,y,l) in enumerate(((.74,.30,1.35),(.66,.02,1.15),(.60,-.24,.95))):
@@ -72,6 +75,10 @@ if __name__=='__main__':
             for j in range(J):
                 for k in range(K): i=o+s*(J+1)*(K+1)+j*(K+1)+k; I+=[(i,i+1,i+K+2),(i,i+K+2,i+K+1)]
         for k in range(K): i=o+J*(K+1)+k; g=(J+1)*(K+1); I+=[(i,i+1,i+g+1),(i,i+g+1,i+g)]
+        for k,nz in((0,-1),(K,1)): # tapas de adelante y atrás: la laja es maciza, de frente no queda un alambre
+            c=len(P)
+            for j in range(J+1): x,y_,z=P[o+j*(K+1)+k]; cx,cy=-.12,y-.36; P+= [(x,y_,z),(cx+(x-cx)*.30,cy+(y_-cy)*.30-.05,z*.96)]; N+=[np.array((0,.15,nz))]*2; v=(q+(.03+.94*j/J))/3; U+=[(.04,v),(.10,(q+.45+.2*j/J)/3)]
+            for j in range(J): i=c+2*j; I+=[(i,i+1,i+3),(i,i+3,i+2)]
     P=np.array(P);N=nor(np.array(N));I=np.array(I); f=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]); s=(f*N[I].mean(1)).sum(1)<0; I[s]=I[s][:,::-1]; guarda('hombrera',P,N,U,I)
     # tela: 12 tablitas unidas; se dobla moviendo 6 tramos (cada tramo una malla con su parte del dibujo)
     for q in range(6):

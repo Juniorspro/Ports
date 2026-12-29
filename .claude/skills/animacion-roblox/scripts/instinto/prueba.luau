@@ -1,6 +1,6 @@
--- lune run ui2/prueba.luau salida escena "t1 t2 …": el mismo lugar con un guion que congela la escena en cada segundo
+-- lune run ui3/prueba.luau salida escena "t1 t2 …": el mismo lugar con un guion que congela la escena en cada segundo
 local fs,rb,pr=require("@lune/fs"),require("@lune/roblox"),require("@lune/process")
-local g=rb.deserializePlace(fs.readFile("ui2/i.rbxl")) local c=g:GetService("StarterPlayer").StarterPlayerScripts.Instinto
+local g=rb.deserializePlace(fs.readFile("ui3/i.rbxl")) local c=g:GetService("StarterPlayer").StarterPlayerScripts.Instinto
 local esc,ts=pr.args[2],pr.args[3]
 local s=c.Source
 local function cam(a,b) local i,j=s:find(a,1,true) if not i then error("falta "..a) end s=s:sub(1,i-1)..b..s:sub(j+1) end

@@ -89,9 +89,8 @@ local function preparar()
 	local ch = yo.Character
 	if not ch or not ch:FindFirstChild("Torso") or mio == ch then return S.act.P ~= nil and mio == ch end
 	if S.act.P then S.act.P.m:Destroy() S.act.P = nil for _, g in S.fant do g.m:Destroy() end S.fant = {} end
-	-- con avatar propio se usa tal cual; el muñeco pelado (sin ropa ni nada) va con el traje dibujado
-	local pelado = not ch:FindFirstChildOfClass("Shirt") and not ch:FindFirstChildOfClass("Accessory") and not ch:FindFirstChildOfClass("Pants")
-	local function copia(n) return if pelado then G.hace("heroe", dobles, n) else C.doble(ch, dobles, n) end
+	-- siempre la skin del jugador, tal cual: su pelo, su cara y su ropa. No se le dibuja nada encima
+	local function copia(n) return C.doble(ch, dobles, n) end
 	local o = copia("Doble")
 	if not o then return false end
 	S.act.P = o
@@ -169,7 +168,6 @@ local function mirada(ch) -- despierto: ojos plateados también fuera de la esce
 		if mis and mis.placa then mis.placa:Destroy() end
 		mis = { m = dobles, p = { [2] = cab }, acc = {}, cara = cab:FindFirstChildOfClass("Decal") }
 	end
-	G.cara(mis, if despierto then "serio" else nil, 1.15)
 	if mis.placa then mis.placa.CFrame = if esc then CF(0, -900, 0) else cab.CFrame * CF(0, 0, -.626) end
 end
 RS.RenderStepped:Connect(function(dt)
@@ -238,6 +236,9 @@ task.spawn(function()
 	for i = 1, 120 do F.cartel("estallido", lejos, 1, 1, nil, nil, .99) if i % 20 == 0 then task.wait() end end
 	for _ = 1, 4 do F.telon("columna", lejos, 1, 1, 1, 1, 0, nil, .99) end
 	for i = 1, 45 do F.malla("roca" .. (i % 3 + 1), CF(lejos), V(1, 1, 1), P(90, 80, 80), 0) end
+	for i = 1, 6 do F.lamina(if i > 4 then "falda" else "tubo", CF(lejos), 1, 1, nil, .99) end
+	for i = 1, 38 do F.cinta(lejos, V(1, 0, 0), lejos + V(2, 0, 0), V(1, 0, 0), .1, .1, nil, .95) if i % 12 == 0 then task.wait() end end
+	for i = 1, 18 do F.velo(lejos, 1, 1, 0, nil, .99) end
 	F.fin()
 	task.wait(.5)
 	for _, i in L do i.Visible = false end

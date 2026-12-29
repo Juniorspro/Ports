@@ -1,7 +1,7 @@
--- desde S: lune run ui2/arma.luau salida.rbxl
+-- desde S: lune run ui3/arma.luau salida.rbxl
 local fs,rb,pr,sd=require("@lune/fs"),require("@lune/roblox"),require("@lune/process"),require("@lune/serde")
 local I=rb.Instance local V,CF,P=rb.Vector3.new,rb.CFrame.new,rb.Color3.fromRGB local E=rb.Enum
-local g=I.new("DataModel") local ids=sd.decode("json",fs.readFile("ui2/ids.json")) local T=sd.decode("json",fs.readFile("ui2/tam.json"))
+local g=I.new("DataModel") local ids=sd.decode("json",fs.readFile("ui3/ids.json")) local T=sd.decode("json",fs.readFile("ui3/tam.json"))
 local function n(c,q,pa) local o=I.new(c) for k,v in q do local ok,e=pcall(function() o[k]=v end) if not ok then print("prop",c,k,e) end end o.Parent=pa return o end
 local function malla(nom,q,pa) local t=T[nom] local o=n("MeshPart",{Name=nom,Anchored=true,CanCollide=false,CanTouch=false,CanQuery=false,CastShadow=false,Material=E.Material.SmoothPlastic,Color=P(255,255,255)},pa)
   o.MeshId="rbxassetid://"..ids["m_"..nom][1] o.InitialSize=V(t[1],t[2],t[3]) o.Size=V(t[1],t[2],t[3]) for k,v in q do o[k]=v end return o end
@@ -26,10 +26,10 @@ malla("burbuja",{Material=E.Material.Neon,Color=P(250,251,255),Size=V(560,560,56
 local RS=g:GetService("ReplicatedStorage") local M=n("Folder",{Name="Mallas"},RS) for _,q in {"roca1","roca2","roca3","aguja","onda"} do malla(q,{},M) end
 for q,t in T do if q:match("^hd_") or q:match("^luz_") or q:match("^pelo") or q:match("^tela") or q=="hombrera" then local o=malla(q,{},M) o:SetAttribute("centro",cen(q)) end end
 for _,q in {"roca1","roca2","roca3"} do M[q]:Clone().Parent=M M[q].Name=q.."n" M[q].TextureID=tex("laja") end malla("crater",{TextureID=tex("laja"),CastShadow=true},M):SetAttribute("centro",cen("crater"))
-local lee=function(f) return fs.readFile("ui2/lugar/"..f) end
+local lee=function(f) return fs.readFile("ui3/lugar/"..f) end
 local SS=g:GetService("ServerScriptService") local sv=n("Script",{Name="Servidor",Source=lee("Servidor.server.luau")},SS) n("ModuleScript",{Name="Vestidos",Source=lee("Vestidos.luau")},sv)
 local SP=g:GetService("StarterPlayer") pcall(function() SP.GameSettingsAvatar=E.GameAvatarType.R6 end) SP.CameraMaxZoomDistance=40 local sps=n("StarterPlayerScripts",{Name="StarterPlayerScripts"},SP)
 local cl=n("LocalScript",{Name="Instinto",Source=lee("Cliente.client.luau")},sps) cl:SetAttribute("AudioDespertar","") cl:SetAttribute("AudioUlti","")
-for _,f in fs.readDir("ui2/lugar") do local k=f:match("^(%w+)%.luau$") if k and k~="Vestidos" then n("ModuleScript",{Name=k,Source=lee(f)},cl) end end
+for _,f in fs.readDir("ui3/lugar") do local k=f:match("^(%w+)%.luau$") if k and k~="Vestidos" and not (k=="Combos" or k=="Pose" or k=="Curva" or k=="Claves") then n("ModuleScript",{Name=k,Source=lee(f)},cl) end end
 g:GetService("Players").CharacterAutoLoads=false
 fs.writeFile(pr.args[1],rb.serializePlace(g)) print("ok",#fs.readFile(pr.args[1]))

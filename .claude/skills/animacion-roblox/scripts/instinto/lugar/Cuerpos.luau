@@ -141,6 +141,8 @@ function M.mover(o, cfs)
 		if o.fuera then return end
 		o.fuera = true
 		for _, p in o.partes do p.CFrame = LEJOS end
+		for _, a in o.acc do a[1].CFrame = LEJOS end
+		if o.casc and o.casc.on then o.casc.on = false for k = 1, 6 do o.casc[k].CFrame = LEJOS end end
 		if o.raiz then o.raiz.CFrame = LEJOS end
 		return
 	end

@@ -263,3 +263,18 @@ Lo que pidió el dueño, tal cual:
   - Todo plano tiene tres distancias: algo oscuro muy cerca, el personaje y un fondo con menos contraste que él.
 - Un dibujo acostado en el piso va en la cara Front de una pieza girada, no en la cara Top: así se sabe dónde queda el arriba y cuatro cuartos encajan.
 - Un cartel alto que mira a la cámara se apoya por abajo: centro = base + arriba de la cámara × alto/2. Si se lo centra en vertical del mundo, la base se corre hacia la cámara cuando ésta mira para abajo.
+
+## INSTINTO: tubo de luz, dos vistas y aura (sobre la v2)
+
+- «La idea es que sea mi skin nomás no todo el pelo así feo acordate que cada jugador la tendrá y solo se usará su skin no otras caras o pelos». El héroe es siempre el avatar del jugador, sin nada dibujado encima. Sólo el rival y el público son gente dibujada.
+- «ya no sigas el anime o sea copy paste o sea si pero ahora agrega movimientos bien fluidos y gotys». La referencia da el momento y la intención; los movimientos son propios.
+- «Me gustaría también que el despertar el tubo blanco destello se viera así y hayan dos vistas en la parte una en la que se ve de cerca y otra de lejos». Causa general: un efecto grande contado desde una sola distancia no muestra su tamaño.
+  - De cerca: cámara baja, casi blanco y negro, cintas que cruzan pegadas al lente. De lejos: el tubo entero contra el cielo, con color, anillos de polvo y gente o rocas que den la escala.
+  - El tubo se dibuja en láminas paradas en el mundo, no en carteles que miran a la cámara: así se afina hacia arriba.
+  - Las cintas son `Beam` curvas con vida corta: la cabeza sale rápido y la cola la alcanza.
+  - Nada sólido entre la cámara baja y el efecto. Las placas del cráter tapaban la luz; se ven recién en la toma de lejos.
+- «Y así es el aura del ultra instinto base básicamente normalonea sobre el cuerpo pero podés agregar llamas si deseas». El aura abraza el cuerpo: por cada pieza, un velo azul ancho, uno celeste más pegado y un borde casi blanco, con hebras que suben. Las llamas son finas y nacen del contorno.
+- «Además no es pa que reutilices las auras de asgore sino que te bases en ellas para hacer nuevas». Cada poder lleva dibujos propios. Cambiarle el color al fuego de otro poder es reutilizar.
+- Una pieza que se crea durante la escena nace guardada lejos. Si no, queda en el centro del mapa: pasó con la cara de un personaje escondido y con el borde de luz de la cabeza.
+- Ante una mancha rara, listar lo que hay en pantalla (nombre, lugar, tamaño) antes de suponer la causa. Dos suposiciones a ojo fallaron; la lista la encontró.
+- «No me digas que sacaste la parte épica donde en blanco y negro se iba levantando … yo solamente te mandé el video porque me gusta el destello blanco al principio por eso nomás encima te lo aclaré». Causa general: extender una referencia a momentos que nadie pidió. Un video de referencia vale sólo para lo que el dueño nombra. Lo demás queda igual que en la versión que ya le gustaba, y se comprueba comparando el código y las fotos de las dos versiones.

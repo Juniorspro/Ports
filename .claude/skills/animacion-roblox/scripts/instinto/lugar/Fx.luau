@@ -124,6 +124,59 @@ function M.piso(img, cf, w, color, transp)
 	o.d.Color3 = color or W o.d.Transparency = transp or 0
 	return o
 end
+-- Lámina: dibujo sobre un plano del mundo (tiene perspectiva). Mira hacia el -Z de cf.
+function M.lamina(img, cf, w, h, color, transp, brillo)
+	local o = pide("l", function()
+		local p = ancla()
+		local g = Instance.new("SurfaceGui") g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize g.CanvasSize = V2(512, 512) g.Face = Enum.NormalId.Front g.LightInfluence = 0 g.MaxDistance = 4096 g.Adornee = p g.Parent = p
+		local i = Instance.new("ImageLabel") i.BackgroundTransparency = 1 i.BorderSizePixel = 0 i.Size = U2(1, 1) i.Parent = g
+		return { p = p, g = g, i = i, apaga = function(q) q.g.Enabled = false end }
+	end)
+	if not o.vivo then o.vivo = true o.g.Enabled = true end
+	o.p.Size = V(w, h, .05) o.p.CFrame = cf
+	if o.img ~= img then o.img = img o.i.Image = id(img) end
+	o.i.ImageColor3 = color or W o.i.ImageTransparency = transp or 0
+	local b = brillo or 1
+	if o.b ~= b then o.b = b o.g.Brightness = b end
+	return o
+end
+-- Cinta de luz: curva de a a b; da y db son las tangentes (con su fuerza). Se afina y se apaga en las puntas.
+local PUNTAS = {}
+for k = 0, 20 do local v = k / 20 PUNTAS[k] = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(.22, v), NumberSequenceKeypoint.new(.72, v), NumberSequenceKeypoint.new(1, 1) }) end
+local function eje(p, d) local x = d.Unit local r = if math.abs(x.Y) > .98 then Vector3.xAxis else Vector3.yAxis local z = x:Cross(r).Unit return CFrame.fromMatrix(p, x, z:Cross(x), z) end
+function M.cinta(a, da, b, db, w0, w1, color, transp, luz)
+	local o = pide("b", function()
+		local p = ancla()
+		local u, v = Instance.new("Attachment"), Instance.new("Attachment") u.Parent = p v.Parent = p
+		local h = Instance.new("Beam") h.Attachment0 = u h.Attachment1 = v h.FaceCamera = true h.Segments = 18 h.LightInfluence = 0 h.LightEmission = .85 h.Texture = id("cintal") h.TextureMode = Enum.TextureMode.Stretch h.TextureLength = 1 h.TextureSpeed = 0 h.Parent = p
+		return { p = p, u = u, v = v, h = h, apaga = function(q) q.h.Enabled = false end }
+	end)
+	if not o.vivo then o.vivo = true o.h.Enabled = true end
+	o.p.CFrame = CF(a) -- cerca de lo que se ve
+	o.u.CFrame = o.p.CFrame:ToObjectSpace(eje(a, da)) o.v.CFrame = o.p.CFrame:ToObjectSpace(eje(b, db))
+	local h = o.h
+	h.CurveSize0 = da.Magnitude h.CurveSize1 = db.Magnitude h.Width0 = w0 h.Width1 = w1
+	local k = math.clamp(math.floor((transp or 0) * 20 + .5), 0, 20)
+	if o.k ~= k then o.k = k h.Transparency = PUNTAS[k] end
+	if o.c ~= color then o.c = color h.Color = ColorSequence.new(color or W) end
+	h.Brightness = luz or 2
+end
+-- Velo: luz que abraza una pieza del cuerpo, con hebras que suben siempre al mismo ritmo.
+local VELO = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(.30, .25), NumberSequenceKeypoint.new(.46, 0), NumberSequenceKeypoint.new(.70, 0), NumberSequenceKeypoint.new(1, 1) })
+function M.velo(pos, w, h, sube, color, transp, brillo)
+	local o = pide("v", function()
+		local p = ancla()
+		local g = Instance.new("BillboardGui") g.LightInfluence = 0 g.ClipsDescendants = false g.Adornee = p g.Parent = p
+		local i = Instance.new("ImageLabel") i.BackgroundTransparency = 1 i.Size = U2(1, 1) i.Image = id("velo") i.ImageRectSize = V2(512, 512) i.Parent = g
+		local d = Instance.new("UIGradient") d.Rotation = 90 d.Transparency = VELO d.Parent = i
+		return { p = p, g = g, i = i, apaga = function(q) q.g.Enabled = false end }
+	end)
+	if not o.vivo then o.vivo = true o.g.Enabled = true end
+	o.p.CFrame = CF(pos) o.g.Size = U2(w, h)
+	o.i.ImageRectOffset = V2(0, sube % 1 * 512) o.i.ImageColor3 = color or W o.i.ImageTransparency = transp or 0
+	local b = brillo or 1
+	if o.b ~= b then o.b = b o.g.Brightness = b end
+end
 -- Haz de luz de a a b (parte fina de neón, siempre barata)
 function M.haz(a, b, ancho, color, transp)
 	local d = b - a
