@@ -306,3 +306,31 @@ Lo que pidió el dueño, tal cual:
 - **La cámara no entra en las paredes.** Rayo desde el actor hasta la cámara en cada décima de segundo; si algo corta, se acerca por la misma línea y abre un poco el lente. Se promedia sólo dentro de la misma toma.
 - **Los demás también la ven.** Mismos cuerpos y efectos con la cámara de quien mira, sin nada pegado a la pantalla.
 - **Al probar:** si faltan mallas o dibujos, mirar primero si el banco de pruebas cortó la descarga. Pasó: había un tope de recursos y parecía un error del juego.
+
+## 29/12 · Un golpe es una pila de capas, cada una con su reloj
+
+**Lo que dijo, tal cual:** «Los vfx de golpes están muy chotos leete bien la skill necesitan más capas entre muchas más cosas son muy choteras los golpes».
+
+**Causa general:** el golpe era una estrella y un corte estirados. Todo nacía junto, moría junto y salía del centro, sin dirección. Aumentar el tamaño o el brillo no lo arregla: faltaban capas con tiempos distintos.
+
+**Arreglo (sirve para cualquier golpe, `scripts/instinto/lugar/Impacto.luau`):**
+
+| Capa | Nace | Muere | Dónde va |
+|---|---|---|---|
+| Tajo pintado del miembro | 80 ms antes | 300 ms | plano que pasa por tres puntos reales del puño o del pie; se suelta y queda en el aire |
+| Tinta con filo + núcleo blanco | 0 | 50–115 ms | tinta detrás, núcleo delante; sólo en golpes fuertes |
+| Masa de color | 0 y 35 ms | 380 ms | detrás del cuerpo, hacia donde sale la fuerza |
+| Aros de aire | 15, 80 y 150 ms | 340 ms | parados en el mundo, viajan con el golpe, nunca de canto |
+| Descarga | 30 ms | 330 ms | sobre el rival, cambia de dibujo cada dos cuadros |
+| Chispas largas y destellos | 0–50 ms | 0,5–0,9 s | con peso; una de cada cuatro rebota hacia atrás |
+| Piso | 20 ms | 1,3 s | sólo si el contacto está cerca del suelo y el golpe es fuerte |
+| Humo | 70 ms | 700 ms | se abre en anillo y se deshace de a bocanadas |
+
+- Los dibujos son hojas de 8 cuadros pintadas de nuevo en cada cuadro (`bloxhaven/dib.py`), no un dibujo que se agranda.
+- La dirección sale de la animación: velocidad del puño en el contacto más hacia dónde vuela el rival.
+- La luz del impacto va detrás de los cuerpos y es baja. Si no, quema la ropa del jugador de blanco.
+- Con la cámara encima, el dibujo se achica (`distancia / 15`): se tiene que ver la pelea.
+- El blanco y negro queda para el último golpe del combo: 50 ms.
+- Si un poder tiene ese problema, los otros también: se corrige en todos, y cada uno con sus dibujos (`BRASA=1 python3 dib.py` pinta el juego del tridente, con tajo de tres filos).
+- La cámara al hombro pegada al personaje esconde el golpe. Para combos con efectos grandes va a unos 9 studs, abierta en tres cuartos, con los dos cuerpos en cuadro.
+- Una foto con una capa sola suele ser un error de código, no de gusto: se leen los errores del registro antes de tocar tamaños.
