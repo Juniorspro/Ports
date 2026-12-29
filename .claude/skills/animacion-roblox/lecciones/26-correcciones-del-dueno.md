@@ -138,3 +138,31 @@ Pedido para el modo poder oculto, textual: «la aura no debe desaparecer tampoco
 ### Una sola pista manda
 
 Si la cinemática y el modo son un sonido ya mezclado, la imagen sale de la posición de esa pista, incluso el corte a negro. Una ulti en el medio la pausa y después sigue desde el mismo punto.
+
+## Modo Asgore en BloxHaven: primera prueba en Roblox real (29/12)
+
+> «al estar en fase asgore tenés que tener almenos un estilo de pelea y poder propio de asgore en este caso el poder propio solamente dura ese estado del cuerpo y el estilo de pelea es con la lanza así que eso arregla porque se mezcla con el estilo y el poder que lleva el usuario aún al estar peleando también se detiene el juego al hacer otra ulti con la fase asgore después de haber hecho otra.»
+> «hay cosas que flotan y quedan sin textura al destruirse también quiero que optimices más eso»
+
+### Un modo es un personaje completo
+
+- Mientras dura, todo sale del modo: espera, golpes, patadas, poder, íconos, color de los ecos, escudo y estela. Al terminar vuelve lo del jugador tal como estaba, con su carga de ulti.
+- La mezcla venía de un enganche que nunca se conectó: el módulo de combos preguntaba por una tabla que nadie le pasaba y seguía con el estilo del jugador, sin dar error. Una condición «si existe» calla la falla. Se comprueba con el nombre de la animación que está sonando, no con que «no hubo errores».
+
+### Si algo se congela, buscar qué se apagó antes del error
+
+- La segunda ulti escondía los botones y frenaba al rival antes de averiguar su ropa. Con algunos ladrones ese dato era un modelo y no una tabla: el código moría ahí y nadie volvía a prender nada.
+- Primero se junta y se valida todo, después se apaga el juego. Y siempre un vigía que devuelva el control si la pantalla no abrió en 2,6 segundos.
+- Probar la acción tres veces seguidas y contra rivales distintos. Una sola vez no prueba nada.
+
+### Romper cosas sin que queden raras
+
+- Lo fino (caños, cantos, zócalos) nunca se parte a lo largo: se corta en tramos cortos, con la tapa oscura en el corte.
+- Un pedazo que no es una caja no se reemplaza por una caja lisa gigante: se rompe en trozos chicos de su mismo color y material.
+- Lo que pierde el apoyo se cae. Al final de cada golpe se revisa si quedó una tira parada o una losa en el aire.
+- Rinde más: los pedazos quietos se anclan y se despiertan si los golpean; los chicos no hacen sombra; hay topes por nivel de gráficos y duran menos.
+
+### Probar en el emulador sin placa de video
+
+- La consola se calla después de unas cien líneas. Parece colgado y no lo está: hay que silenciar avisos repetidos e imprimir poco.
+- Dibujar sólo cuando se saca la foto acelera muchísimo la prueba y las fotos salen con todas las texturas.
