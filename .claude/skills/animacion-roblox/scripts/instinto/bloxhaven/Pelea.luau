@@ -6,6 +6,7 @@ local CF, V, A, P = CFrame.new, Vector3.new, CFrame.Angles, Color3.fromRGB
 local min, max, clamp, floor, abs, pi, exp, sin, cos, rad = math.min, math.max, math.clamp, math.floor, math.abs, math.pi, math.exp, math.sin, math.cos, math.rad
 local Y = V(0, 1, 0)
 local F = require(script.Parent:WaitForChild("Fx"))
+local I = require(script.Parent:WaitForChild("Impacto"))
 local BL, CLA, AZU, VIO, TI = P(255, 255, 255), P(206, 226, 255), P(104, 156, 255), P(140, 120, 255), P(14, 16, 40)
 local D, Mo
 local C
@@ -49,7 +50,7 @@ local function avance(c, f) local r = c.rec local i = clamp(f / 2, 0, #r - 1) lo
 local BLO = { [3] = 4, [4] = 3, [5] = 6, [6] = 5 } -- miembro de la animación → pieza de BloxHaven
 local function punta(w, k, l) return w[k] * V(0, if k > 4 then -(l or 1) else -(l or 1), 0) end
 ----------------------------------------------------------------- dibujo
-local golpes, cortes, ecos = {}, {}, {}
+local golpes, tajos, rectos, ecos, rastros = {}, {}, {}, {}, {}
 local gasto, reloj = 0, 0
 local LARGO = { .62, 1, .74, .92, .5, .97, .68, .85, .56, .9, .7 }
 local DEL = { P(206, 232, 255), P(112, 176, 255), P(244, 250, 255), P(150, 160, 255) }
@@ -96,51 +97,52 @@ local function estela(n, f, lugar, h, op)
 		local c0, c1 = pts[min(i + 2, #pts)], pts[max(i - 1, 1)]
 		local ta, tb = (b - c0) * .33, (c1 - a) * .33
 		local e0, e1 = 1 - i / (#pts - 1), 1 - (i - 1) / (#pts - 1)
-		F.cinta(a, ta, b, tb, .95 * e0, .95 * e1, AZU, 1 - .62 * op * e1, 1.7)
+		F.cinta(a, ta, b, tb, 1.5 * e0, 1.5 * e1, TI, 1 - .6 * op * e1, 0)
+		F.cinta(a, ta, b, tb, 1.05 * e0, 1.05 * e1, AZU, 1 - .8 * op * e1, 1.7)
 		F.cinta(a, ta, b, tb, .42 * e0, .42 * e1, BL, 1 - op * e1, 2.2)
 	end
 end
-local TAJ = { curva = true, baja = true, sube = true }
-local function dibujaCorte(G, h, a0) cortes[#cortes + 1] = { t = 0, p = G * h.p, h = h, r = G.RightVector, l = G.LookVector, s = #cortes * 1.7 + h.f } if #cortes > 8 then table.remove(cortes, 1) end end
+-- hacia dónde empuja el miembro en el contacto, y el arco que dibujó para llegar: salen de la animación, no de una tabla
+local AR = {}
+local function arcoDe(n, h) -- respecto del cuerpo en el momento del contacto
+	local q = AR[h] if q then return q end
+	local c, k = C[n], BLO[h.m] local a1 = avance(c, h.f)
+	local function pt(z) return CF(0, 0, a1 - avance(c, z)) * punta(clip(n, z), k, 1.05) end
+	local a, b, d = pt(max(0, h.f - 10)), pt(max(0, h.f - 4.5)), pt(h.f + 1)
+	local cf, r = I.arco(a, b, d, 2.2)
+	local v = d - pt(max(0, h.f - 2.5)) v = if v.Magnitude > .05 then v.Unit else V(0, 0, -1)
+	q = { cf = cf, r = r, a = b, b = d, v = v }
+	AR[h] = q return q
+end
+local SALE = { arriba = V(0, 1.1, -.35), aplasta = V(0, -1, -.5), baja = V(0, -.5, -.9), barre = V(0, .35, -.8), vuela = V(0, .25, -1.2) }
+local function salida(G, q, h) -- mitad el gesto, mitad a dónde vuela el rival
+	return G:VectorToWorldSpace((q.v * .75 + (SALE[h.re] or V(0, 0, -.8))).Unit)
+end
+local function fuerzaDe(h) return if h.dano >= 14 then 1.5 elseif h.dano >= 8 then 1.08 else .82 end
+local function dibujaCorte(G, n, h, sigue) -- nace unos cuadros antes del contacto y viaja con el cuerpo; después queda en el aire
+	local q, fz = arcoDe(n, h), fuerzaDe(h)
+	if q.cf then tajos[#tajos + 1] = { t = 0, rel = q.cf, r = q.r, fz = fz, G = G, sigue = sigue } if #tajos > 5 then table.remove(tajos, 1) end
+	else rectos[#rectos + 1] = { t = 0, a = q.a, b = q.b, fz = fz, G = G, sigue = sigue } if #rectos > 5 then table.remove(rectos, 1) end end
+end
 M.corte = dibujaCorte
-local function dibujaGolpe(b, dir, fz, piso) golpes[#golpes + 1] = { t = 0, b = b, dir = dir, fz = fz, z = floor(reloj * 31) % 97 + #golpes, piso = piso } if #golpes > 8 then table.remove(golpes, 1) end end
+local function dibujaGolpe(b, dir, fz, piso, L)
+	golpes[#golpes + 1] = { t = 0, p = b, d = dir, fz = fz, z = floor(reloj * 31) % 97 + #golpes, piso = piso, sigue = if L then function() return if L.p and L.est ~= "fuera" then V(L.p.X, L.p.Y + 2.6 * (L.esc or 1), L.p.Z) else b end else nil }
+	if #golpes > 6 then table.remove(golpes, 1) end
+end
 local function eco(ch, w, vida) -- una sombra de luz del cuerpo que queda atrás
 	ecos[#ecos + 1] = { t = 0, w = w, T = vida or .22 } if #ecos > 7 then table.remove(ecos, 1) end
 end
 local TAMP = { V(2, 2, 1), V(1.15, 1.15, 1.15), V(1, 2, 1), V(1, 2, 1), V(1, 2, 1), V(1, 2, 1) }
-local function brillo(pos, w, color, transp, br) F.cartel("estallido", pos, w, w, { 512, 512, 512, 512 }, color, transp, 0, br) end
-local function estrella(pos, w, rot, color, transp, br) F.cartel("estallido", pos, w, w, { 0, 512, 512, 512 }, color, transp, rot, br or 2) end
 local function pinta(cam, dt)
-	local ojo = cam.Position
 	for i = #ecos, 1, -1 do local q = ecos[i] q.t += dt local u = q.t / q.T if u >= 1 then table.remove(ecos, i) continue end for k = 1, 6 do local p = F.malla("bloque", q.w[k], TAMP[k] * (1 - .12 * u), DEL[(k + i) % 4 + 1], .35 + .65 * u, Enum.Material.Neon) p.CastShadow = false end end
-	for i = #cortes, 1, -1 do -- el tajo de pincel del golpe
-		local q = cortes[i] q.t += dt local u = q.t / .26 if u >= 1 then table.remove(cortes, i) continue end
-		local h = q.h local fz = if h.dano >= 14 then 1.35 elseif h.dano >= 8 then 1 else .72
-		local z = q.p + (ojo - q.p).Unit * .9
-		if TAJ[h.q] then
-			local g0 = (if h.q == "baja" then -60 elseif h.q == "sube" then 120 else 20) + q.s * 37 % 40
-			F.cartel("tajo" .. (h.f % 2 + 1), z, 7.4 * fz * (.8 + .3 * fre(u)), 7.4 * fz * (.8 + .3 * fre(u)), nil, CLA, .12 + .88 * u ^ 1.4, g0 + 90 * fre(u), 1.9)
-			F.cartel("tajo" .. (2 - h.f % 2), z, 6.0 * fz, 6.0 * fz, nil, AZU, .35 + .65 * u, g0 - 20 + 70 * fre(u), 1.6)
-		else
-			for k = 1, 6 do local a = h_(k, q.s) * 6.283 local la = (cam.RightVector * cos(a) + cam.UpVector * sin(a)) * (.4 + .7 * h_(k, q.s + 1)) local e = q.p + la F.haz(e - q.l * (3.4 * (1 - u)) * fz, e + q.l * (.6 + 1.8 * fre(u)) * fz, .06 * (1 - u), if k % 3 == 0 then AZU else BL, .05 + .95 * u ^ 2) end
-		end
+	for i = #tajos, 1, -1 do local q = tajos[i] if q.sigue then local G = q.sigue() if G then q.G = G else q.sigue = nil end end if q.t > .42 then table.remove(tajos, i) else I.tajo(q.G * q.rel, q.r, q.t, cam, q.fz) q.t += dt end end
+	for i = #rectos, 1, -1 do local q = rectos[i] if q.sigue then local G = q.sigue() if G then q.G = G else q.sigue = nil end end if q.t > .22 then table.remove(rectos, i) else I.recto(q.G * q.a, q.G * q.b, q.t, cam, q.fz) q.t += dt end end
+	for i = #rastros, 1, -1 do -- por dónde pasó: tres cintas que se afinan desde la cola
+		local q = rastros[i] q.t += dt local u = q.t / .30 if u >= 1 then table.remove(rastros, i) continue end
+		local d = q.b - q.a local e = d.Unit local n = e:Cross(Y) n = if n.Magnitude > .05 then n.Unit else V(1, 0, 0) local a = q.a + d * (u ^ 1.6)
+		for k = 1, 5 do local o = (n * sin(k * 2.2 + q.z) + Y * cos(k * 1.7 + q.z)) * (.35 + .28 * k) local w = (1.5 - .22 * k) * (1 - u) F.cinta(a + o * .3, (q.b - a) * .33 + o, q.b, (q.b - a) * .33 - o, .05, w, if k == 1 then TI elseif k % 2 == 0 then AZU else BL, .05 + .7 * u, 2) end
 	end
-	for i = #golpes, 1, -1 do -- el contacto: destello, tinta, chispas y el aire que se abre
-		local q = golpes[i] q.t += dt local u, fz = q.t, q.fz if u > .42 then table.remove(golpes, i) continue end
-		local z = q.b + (ojo - q.b).Unit * 1.2
-		if u < .30 then
-			if u < .05 and fz > .9 then estrella(z, 7.4 * fz, q.z * 41, TI, 0, .4) end
-			estrella(z, (4.2 + 4.6 * fre(u / .12)) * fz, 24 + q.z * 40 + u * 130, BL, clamp((u - .05) / .16, 0, 1))
-			brillo(z, 5.2 * fz * (1 - u * 2), AZU, .25 + .75 * clamp(u / .24, 0, 1), 1.8)
-			F.cartel("tajo" .. (q.z % 2 + 1), z, 6.2 * fz * (.6 + .7 * fre(u / .2)), 6.2 * fz * (.6 + .7 * fre(u / .2)), nil, BL, clamp((u - .05) / .2, 0, 1), q.z * 70 + u * 300, 1.7)
-		end
-		for k = 1, floor(8 + 6 * fz) do local d = (V(h_(k, q.z + 40) - .5, h_(k, q.z + 41) - .3, h_(k, q.z + 42) - .5).Unit + q.dir * .7).Unit local x = q.b + d * (.6 + 7.5 * fre(u / .34)) * fz - Y * (9 * u * u) F.haz(x, x + d * (1.5 * (1 - u / .42)) * fz, .085 * fz, if k % 3 == 0 then AZU else BL, clamp((u - .08) / .3, 0, 1)) end
-		if fz > 1.1 and q.piso then
-			local e = fre(u / .36) F.piso("aro", CF(V(q.b.X, q.piso + .16, q.b.Z)) * A(0, q.z, 0), 3 + 15 * e * fz, CLA, .2 + .8 * (u / .42))
-			for k = 1, 7 do local a = k * .9 + q.z local w = (.8 + .5 * h_(k, q.z)) * fz F.cartel("nube" .. (k % 4 + 1), V(q.b.X, q.piso + .5 * w, q.b.Z) + V(cos(a), 0, sin(a)) * (1.5 + 6 * e) * fz, w * (1.2 + 1.6 * e), w * (.9 + 1.2 * e), nil, P(214, 220, 240), .25 + .75 * (u / .42), k * 40, 1) end
-			for k = 1, 5 do local a = k * 1.26 + q.z local v = 7 + 7 * h_(k, q.z + 5) F.malla("roca" .. (k % 3 + 1), CF(V(q.b.X, q.piso, q.b.Z) + V(cos(a) * v * u, max(-.4, (13 + 7 * h_(k, q.z + 6)) * u - 42 * u * u), sin(a) * v * u)) * A(u * 9 + k, k, 0), V(.8, .6, .7) * (.4 + .5 * h_(k, q.z + 7)) * fz, P(96, 92, 104), 0, Enum.Material.Slate) end
-		end
-	end
+	for i = #golpes, 1, -1 do local q = golpes[i] if q.t > I.DURA then table.remove(golpes, i) else I.golpe(q, q.t, cam) q.t += dt end end
 end
 ----------------------------------------------------------------- el poder: paso de luz
 local PASOS = { { 1, 2 }, { 4, 3 }, { 1, 4 }, { 5, 2 }, { 3, 7 }, { 4, 4 } } -- combo y golpe de cada aparición; la última es el talón girando
@@ -164,7 +166,7 @@ end
 local TIPO = { golpeA = { "cara", 16, nil, 1 }, golpeB = { "cara", 16, nil, -1 }, panza = { "panza", 12 }, vuela = { "vuela", 48, 34 }, arriba = { "vuela", 9, 46 }, aplasta = { "piso", 10 }, barre = { "vuela", 10, 17 }, baja = { "piso", 8 } }
 local function corta() g.n = nil g.obj = nil end
 function M.corta() corta() g.guardia = nil g.raf = nil end
-function M.limpia() table.clear(golpes) table.clear(cortes) table.clear(ecos) table.clear(ajenas) end
+function M.limpia() table.clear(golpes) table.clear(tajos) table.clear(rectos) table.clear(rastros) table.clear(ecos) table.clear(ajenas) end
 function M.caen() return 0 end
 local function arranca(c, s, e, cerca, k, sigue) -- sigue: viene encadenado del golpe anterior
 	local base = if k == "P" then 3 else 0
@@ -185,12 +187,13 @@ local function dolor(c, L, h, da, dir, G, ultimo, s, m)
 	c.golpes += 1 c.total = (c.total or 0) + 1 c.tc = 2.6 c.tg = 0
 	c.ulti = min(1, (c.ulti or 0) + (if h.dano >= 14 then .07 else .035))
 	if Pr then Pr.gana("f", if h.dano >= 14 then 3 elseif h.dano >= 9 then 1.6 else 1) end
+	local x for _, q in M.L.luces do if q.L == L then x = q end end if x then x.inst = true end
 	return b
 end
 local function fuerza(c) local Pr = D.Prog return M.DANO * (c.em and c.em.dano or 1) * (Pr and Pr.fuerza() * Pr.Eco.fuerzaGolpe(Pr.nivel) or 1) end
 local function pega(c, s, h, cerca, ultimo)
 	local G = CF(s.p + (s.off or V())) * A(0, math.atan2(-g.dir.X, -g.dir.Z), 0)
-	dibujaCorte(G, h)
+	local q_ = arcoDe(g.n, h) local sale = salida(G, q_, h)
 	local E = s.esc or 1 local da = h.dano * fuerza(c) local n0 = 0
 	local Ge = D.X.JuegoGente if Ge and Ge.lastima then Ge.lastima(s.p + g.dir * min(h.al * .6, 4), 3.4, 10, 16, g.dir) end
 	for _, L in cerca(s.p, h.al + 9) do
@@ -198,19 +201,19 @@ local function pega(c, s, h, cerca, ultimo)
 		if n0 < 5 and m < (h.al + .9) * E + 1.8 * L.esc and (k > .25 or m < 2.2) and r.Y < 7.5 * E and r.Y > -6 * L.esc then
 			n0 += 1
 			local b = dolor(c, L, h, da, g.dir, G, ultimo, s, m)
-			if n0 <= 2 then dibujaGolpe(b, g.dir, if h.dano >= 14 then 1.45 elseif h.dano >= 8 then 1 else .72, s.p.Y) end
+			if n0 <= 2 then dibujaGolpe(b, sale, fuerzaDe(h) * (if ultimo then 1.12 else 1), if abs(s.p.Y - L.p.Y) < 3 and s.est == "suelo" and (ultimo or h.dano >= 10) then s.p.Y else nil, L) end
 		end
 	end
 	local Vf = D.Vfx local fuerte = h.dano >= 14
 	if n0 > 0 then
-		g.dio = true
+		g.dio = true if ultimo and fuerte and Mo.seco then Mo.seco(.05) end
 		Vf.pausa = max(Vf.pausa or 0, (if fuerte then 5.5 elseif h.dano >= 8 then 3.4 else 2) / 60)
 		Vf.tr = min(1, (Vf.tr or 0) + (if fuerte then .6 elseif h.dano >= 8 then .28 else .16))
 		D.So.evento(if fuerte then "c_3" elseif h.dano >= 8 then "c_2" else "c_1", 1, 1.05)
 	end
 	if h.re == "aplasta" then
 		local p = G * V(h.p.X, .1, h.p.Z)
-		if n0 == 0 then dibujaGolpe(p + Y * .6, Y, 1.4, s.p.Y) Vf.tr = min(1, (Vf.tr or 0) + .45) D.So.evento("c_2", 1, .85) end
+		if n0 == 0 then dibujaGolpe(p + Y * .6, Y, 1.5, s.p.Y) Vf.tr = min(1, (Vf.tr or 0) + .45) D.So.evento("c_2", 1, .85) end
 		if D.Rompe and D.Rompe.listo_ and s.est == "suelo" then D.Rompe.impacto(p, .45, { r = 14 }) end
 	elseif D.Rompe and D.Rompe.listo_ then D.Rompe.golpe(s.p + g.dir * 3 + V(0, 1.5, 0), g.dir, if fuerte then 3 else 2) end
 end
@@ -224,7 +227,7 @@ local function rafaga(c, s, dt, cerca) -- cada aparición: .17 s. Llega como un 
 		q.L = L q.t = PO.paso * (if q.i == PO.n then 2.1 else 1) q.T0 = q.t q.dio = false
 		local a = q.i * 2.4 q.lado = V(cos(a), 0, sin(a)) g.id = (g.id or 0) + 1
 		D.So.evento("c_aire", .7, 1.25)
-		if g.w then eco(nil, g.w, .26) end
+		if g.w then eco(nil, g.w, .26) end q.de = s.p + V(0, 2.8, 0)
 	end
 	local z = PASOS[(q.i - 1) % #PASOS + 1] local h = C[z[1]].imp[z[2]]
 	local u = 1 - q.t / q.T0 local L = q.L
@@ -233,13 +236,13 @@ local function rafaga(c, s, dt, cerca) -- cada aparición: .17 s. Llega como un 
 	local av, vy = V(), 0
 	if u < .5 then local v = (q.ap - s.p) / max(.02, q.T0 * .5 - u * q.T0) local m = V(v.X, 0, v.Z) if m.Magnitude > 260 then m = m.Unit * 260 end av = m vy = clamp(v.Y, -160, 160) end
 	if u >= .5 and not q.dio then
-		q.dio = true
-		local G = CF(s.p + (s.off or V())) * A(0, math.atan2(-g.dir.X, -g.dir.Z), 0) dibujaCorte(G, h)
-		local ultimo = q.i == PO.n
+		q.dio = true if q.de then local a = s.p + V(0, 2.8, 0) if (a - q.de).Magnitude > 3 then rastros[#rastros + 1] = { t = 0, a = q.de, b = a, z = q.i } if #rastros > 6 then table.remove(rastros, 1) end end end
+		local G = CF(s.p + (s.off or V())) * A(0, math.atan2(-g.dir.X, -g.dir.Z), 0) dibujaCorte(G, z[1], h)
+		local ultimo = q.i == PO.n local sale = salida(G, arcoDe(z[1], h), h) if ultimo and Mo.seco then Mo.seco(.05) end
 		local h2 = table.clone(h) h2.re = if ultimo then "vuela" elseif q.i % 2 == 0 then "golpeA" else "golpeB" h2.dano = if ultimo then 17 else 9
 		local n0 = 0
-		for _, x in cerca(s.p, h.al + 6) do local r = x.p - s.p if n0 < 3 and V(r.X, 0, r.Z).Magnitude < h.al + 2.2 + 1.8 * x.esc and abs(r.Y) < 8 then n0 += 1 local v = V(r.X, 0, r.Z) local di = if v.Magnitude > .3 then v.Unit else g.dir dibujaGolpe(dolor(c, x, h2, PO.dano * fuerza(c) * (if ultimo then 1.7 else 1), di, G, ultimo, s, 0), di, if ultimo then 1.6 else 1.05, s.p.Y) end end
-		if n0 == 0 then dibujaGolpe(G * h.p, g.dir, .8, nil) end
+		for _, x in cerca(s.p, h.al + 6) do local r = x.p - s.p if n0 < 3 and V(r.X, 0, r.Z).Magnitude < h.al + 2.2 + 1.8 * x.esc and abs(r.Y) < 8 then n0 += 1 local v = V(r.X, 0, r.Z) local di = if v.Magnitude > .3 then v.Unit else g.dir dibujaGolpe(dolor(c, x, h2, PO.dano * fuerza(c) * (if ultimo then 1.7 else 1), di, G, ultimo, s, 0), (sale + di * .5).Unit, if ultimo then 1.75 else 1.05, if ultimo then s.p.Y else nil, x) end end
+		if n0 == 0 then dibujaGolpe(G * h.p, sale, .8, nil) end
 		D.Vfx.tr = min(1, (D.Vfx.tr or 0) + (if ultimo then .7 else .3)) D.Vfx.pausa = max(D.Vfx.pausa or 0, (if ultimo then 5 else 2) / 60) D.So.evento(if ultimo then "c_3" else "c_2", 1, 1.08)
 	end
 	local f = h.f - 6 + 9 * u + (if q.i == PO.n then 9 * max(0, u - .5) else 0)
@@ -297,16 +300,17 @@ function M.dibuja(r, cam, G, T, dt)
 		local function lugar(z) return G * CF(0, 0, if g.raf then 0 else a1 - avance(c, z)) end
 		local w = clip(n, f) for k = 1, 6 do w[k] = G * w[k] end g.w = w
 		barrido(n, f, lugar, COL)
+		if not g.raf then for i, h in c.imp do if f >= h.f - 5 and f < h.f + 2 and (g.tj or "") ~= g.id .. "." .. i then g.tj = g.id .. "." .. i local id = g.id dibujaCorte(lugar(h.f), n, h, function() if g.id == id and g.n == n and g.t < h.f and g.sg then return g.sg(h.f) end return nil end) end end end g.sg = lugar
 		for _, h in c.imp do if f > h.f - 7 and f < h.f + 7 then estela(n, f, lugar, h, if f > h.f + 1 then 1 - (f - h.f - 1) / 6 else 1) break end end
 	end
-	for i = #ajenas, 1, -1 do local q = ajenas[i] q.t += df if q.t >= 0 then table.remove(ajenas, i) local p = if q.L and q.L.p and q.L.est ~= "fuera" then q.L.p else q.p dibujaGolpe(p + V(0, 2.6, 0), q.dir, if q.i == M.PODER.n then 1.6 else 1, p.Y) D.So.evento(if q.i == M.PODER.n then "c_3" else "c_1", .7, 1.1) end end
+	for i = #ajenas, 1, -1 do local q = ajenas[i] q.t += df if q.t >= 0 then table.remove(ajenas, i) local p = if q.L and q.L.p and q.L.est ~= "fuera" then q.L.p else q.p dibujaGolpe(p + V(0, 2.6, 0), q.dir, if q.i == M.PODER.n then 1.7 else 1.05, if q.i == M.PODER.n then p.Y else nil, q.L) D.So.evento(if q.i == M.PODER.n then "c_3" else "c_1", .7, 1.1) end end
 	pinta(cam.CFrame, df)
 end
 function M.ajeno(o, n, f, G) -- los golpes de otro jugador, según el cuadro que manda: sólo el dibujo
 	if not Mo.dibujando() then return end
 	if o.pn ~= n or f < (o.pf or 0) - 4 then o.pn = n o.pf = 0 end
 	local q = C and C[n] if not q then return end
-	for _, h in q.imp do if h.f > o.pf and h.f <= f then dibujaCorte(G, h) if h.dano >= 14 then dibujaGolpe(G * h.p, G.LookVector, 1.3, G.Y) end end end
+	for _, h in q.imp do if h.f > o.pf and h.f <= f then dibujaCorte(G, n, h) if h.dano >= 8 then dibujaGolpe(G * h.p, salida(G, arcoDe(n, h), h), fuerzaDe(h) * .9, if h.dano >= 14 then G.Y else nil) end end end
 	o.pf = f
 end
 function M.armar(d, mo) D = d Mo = mo M.L = D.Ladrones M.blanco = D.X.Combos.blanco end

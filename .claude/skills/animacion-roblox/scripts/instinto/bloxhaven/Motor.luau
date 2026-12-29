@@ -300,6 +300,9 @@ function M.termina()
 end
 function M.enCine() return va and not va.miron and va or nil end
 function M.sombra() return S.noche or 1 end -- cuánta noche pide el momento de la escena
+local seca = 0 local SECA = { TintColor = P(236, 242, 255), Contrast = .75, Saturation = -1, Brightness = .06 }
+function M.seco(d) seca = os.clock() + d end -- dos o tres cuadros de contraste en un remate
+function M.capaPelea() return if os.clock() < seca then SECA else nil end
 function M.capa() return S.cc end
 M.S = S
 M.va = M.enCine

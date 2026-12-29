@@ -57,7 +57,7 @@ local function cielo(dt)
 	local q = a and (NOCHE[a.pod or "tridente"] or ROJO) or nil
 	if q and q ~= cl then if cl == nil or ck <= .001 or va then cl = q; M.pu = nil; M.mz = nil else M.mz = { de = M.pu or cl, a = q, k = 0 }; cl = q end end
 	local k0 = ck; ck = va and 1 or q and min(1, ck + dt / B.cielo) or max(0, ck - dt / (B.cielo * 1.4)); ho = va and hondo or ho + clamp(hondo - ho, -dt * 1.2, dt * 1.6)
-	local cap = va and In.capa() or nil; local fuer = va or Ce.capa ~= nil; Ce.capa = cap; local z = M.mz; if z then z.k = min(1, z.k + dt / B.cielo); local p = {}; for n, v in z.a do local w = z.de[n]; p[n] = typeof(v) == "Color3" and w:Lerp(v, z.k) or w + (v - w) * z.k end; M.pu = p; if z.k >= 1 then M.mz = nil; M.pu = nil end elseif not fuer and ck == k0 and ho == hoU then return end; hoU = ho
+	local cap = va and In.capa() or In.capaPelea(); local fuer = va or cap ~= nil or Ce.capa ~= nil; Ce.capa = cap; local z = M.mz; if z then z.k = min(1, z.k + dt / B.cielo); local p = {}; for n, v in z.a do local w = z.de[n]; p[n] = typeof(v) == "Color3" and w:Lerp(v, z.k) or w + (v - w) * z.k end; M.pu = p; if z.k >= 1 then M.mz = nil; M.pu = nil end elseif not fuer and ck == k0 and ho == hoU then return end; hoU = ho
 	local ba = ck > 0 and (M.pu or cl) or nil; if ba and ho > 1.001 then ba = mez2(ba, In.HONDA, min(1, ho - 1)) end
 	Ce.oculto(ba, ck * ck * (3 - 2 * ck) * min(1, ho)); if ck <= 0 then cl = nil; M.pu = nil; M.mz = nil end
 '''+t.s[j:]
@@ -72,7 +72,7 @@ local function queda(p, y0) local ok, y = pcall(function() local L = D.Ch.cerca(
 function M.remata()
 	local x = k; if not x then return end; k = nil; local tres = x.mo.escena3D; local f = tres and (x.mo.final_ or x.mo.final()); if tres then x.mo.final_ = nil; x.mo.cortaSemi() end; cierra(x); local L = x.L; local s = D.s()
 	if f and x.yo and s then local a = queda(f.h); if a then s.p = a; s.yaw = f.yaw; s.v = V(); if D.mira then D.mira(f.yaw, -.16, 13) end end; if L then local b = queda(f.r); if b then L.p = b; L.v = V() end end end
-	if L then suelta(L); L.inm = nil; local d = s and V(L.p.X - s.p.X, 0, L.p.Z - s.p.Z) or V(0, 0, -1); d = d.Magnitude > .2 and d.Unit or V(0, 0, -1); for _ = 1, 4 do if (L.hp or 0) <= 0 or L.est == "ko" or L.est == "fuera" then break end; D.Ladrones.golpea(L, { dano = L.sup and max(1, (L.max or 100) * .35) or max(1, (L.max or 100) * 1.55), dir = d, empuje = tres and 3 or 34, alza = not tres and 30 or nil, tipo = tres and "piso" or "vuela", punto = L.p + V(0, 3, 0) }); if L.sup then break end end end
+	if L then suelta(L); L.inm = nil; local d = s and V(L.p.X - s.p.X, 0, L.p.Z - s.p.Z) or V(0, 0, -1); d = d.Magnitude > .2 and d.Unit or V(0, 0, -1); for _ = 1, 4 do if (L.hp or 0) <= 0 or L.est == "ko" or L.est == "fuera" then break end; D.Ladrones.golpea(L, { dano = L.sup and max(1, (L.max or 100) * .35) or max(1, (L.max or 100) * 1.55), dir = d, empuje = tres and 3 or 34, alza = not tres and 30 or nil, tipo = tres and "piso" or "vuela", punto = L.p + V(0, 3, 0) }); if L.sup then break end end; if tres and L.est == "vuela" then L.v = V(0, 3, 0); L.gw = 0; L.flota = 0 end end -- queda tirado ahí, sin salir volando
 end
 '''+t.s[j:]
 t.c('''if not Mo.listo() then Mo.prepara(); if not M.espera''','''local Mo = mo(); if not Mo.listo() then prepara(); if not M.espera''')
@@ -166,3 +166,18 @@ t.c('ColorSequence.new(C3(255, 240, 238), C3(255, 96, 108))','ColorSequence.new(
 t=T('ReplicatedStorage__Movimiento__Iconos.luau','o10/base/'); ID=open('o11/icono.txt').read().strip()
 t.c('local SUE = { o_tridente = "po:icono" }','local SUE = { o_tridente = "po:icono", o_instinto = "rbxassetid://%s" }'%ID)
 t.c('if z then esp[o] = nil; local rm =','if z then esp[o] = nil; if z:sub(1, 3) == "rbx" then o.ImageContent = Content.fromUri(z); o.ImageRectOffset = V2(0, 0); o.ImageRectSize = V2(0, 0); return end; local rm ='); t.g()
+# el borde negro del juego no tapa el borde de luz del Instinto
+t=T('StarterPlayer__StarterPlayerScripts__Cliente.client.luau')
+t.c('h.OutlineTransparency = 0','h.OutlineTransparency = X.JuegoOculto and X.JuegoOculto.luz and 1 or 0',2); t.g()
+t=T('ReplicatedStorage__Movimiento__JuegoOculto.luau','o11/juego/')
+t.c('		callaLoops(); if Tr.listo()','		local lu = a ~= nil and a.pod == "instinto" and In.listo() or nil; if lu ~= M.luz and D.Vfx.hl then M.luz = lu; D.Vfx.hl.OutlineTransparency = lu and 1 or 0 end\n		callaLoops(); if Tr.listo()'); t.g()
+
+# el rival que recibe un golpe del Instinto se enciende en azul, no en rojo
+t=T('ReplicatedStorage__Movimiento__Ladrones.luau','o10/base/')
+t.c('x.L = L; x.t = 0; x.T = T; x.h.Adornee','x.inst = nil; x.L = L; x.t = 0; x.T = T; x.h.Adornee')
+t.c('local hc = an and an.col or C3(255, 24, 44);','local hc = x.inst and C3(96, 152, 255) or an and an.col or C3(255, 24, 44);')
+t.c('or an and hc:Lerp(C3(255, 255, 255), .45) or C3(120, 0, 24);','or (an or x.inst) and hc:Lerp(C3(255, 255, 255), .45) or C3(120, 0, 24);'); t.g()
+
+# cámara al hombro: en Instinto va más lejos y más abierta, para ver a los dos y el golpe entero
+t=T('StarterPlayer__StarterPlayerScripts__Cliente.client.luau','o11/juego/')
+t.c('local p = c0 + V(0, hf and .9 or 1.25, 0) - hd * (hf and 3.5 or 4.5) + r * (hf and 1.9 or 2.25);','local lj = X.JuegoOculto and X.JuegoOculto.luz and 1 or 0; local p = c0 + V(0, (hf and .9 or 1.25) + 1.3 * lj, 0) - hd * ((hf and 3.5 or 4.5) + 4.6 * lj) + r * ((hf and 1.9 or 2.25) + 6.2 * lj);'); t.g()

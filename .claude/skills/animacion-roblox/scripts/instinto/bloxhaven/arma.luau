@@ -13,7 +13,7 @@ local L="ui3/lugar/"
 local function lee(f) return fs.readFile(L..f..".luau") end
 local function cam(s,a,b,x) local i,j=s:find(a,1,true); assert(i,"no encontré: "..a:sub(1,60)); local r=s:sub(1,i-1)..b..s:sub(j+1); if x then while true do local i2,j2=r:find(a,i+#b,true); if not i2 then break end; r=r:sub(1,i2-1)..b..r:sub(j2+1); i=i2 end end; return r end
 local rm='(script.Parent:FindFirstChild("Mallas") or game:GetService("ReplicatedStorage"):WaitForChild("Mallas"))'
-mod("Aura",lee("Aura")) mod("Cuerpos",lee("Cuerpos")) mod("Ids",lee("Ids")) mod("Escenas",lee("Escenas")) mod("Golpes",lee("Golpes"))
+mod("Aura",lee("Aura")) mod("Cuerpos",lee("Cuerpos")) mod("Ids",lee("Ids")) mod("Escenas",lee("Escenas")) mod("Golpes",lee("Golpes")) mod("Impacto",lee("Impacto"))
 mod("Fx",cam(cam(lee("Fx"),'game:GetService("ReplicatedStorage"):WaitForChild("Mallas")',rm),"	M.raiz = raiz\n","	M.raiz = raiz M.mallas = mallas\n"))
 mod("Gente",cam(lee("Gente"),'game:GetService("ReplicatedStorage"):WaitForChild("Mallas")',rm))
 local da=lee("Datos"); mod("Datos",da); local N=tonumber(da:match("partes=(%d+)")); for i=1,N do mod("Datos"..i,lee("Datos"..i)) end

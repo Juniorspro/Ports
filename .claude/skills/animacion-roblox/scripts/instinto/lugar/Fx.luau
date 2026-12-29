@@ -159,6 +159,7 @@ function M.cinta(a, da, b, db, w0, w1, color, transp, luz)
 	h.CurveSize0 = da.Magnitude h.CurveSize1 = db.Magnitude h.Width0 = w0 h.Width1 = w1
 	local k = math.clamp(math.floor((transp or 0) * 20 + .5), 0, 20)
 	if o.k ~= k then o.k = k h.Transparency = PUNTAS[k] end
+	local le = if luz == 0 then 0 else .85 if o.le ~= le then o.le = le h.LightEmission = le end
 	if o.c ~= color then o.c = color h.Color = ColorSequence.new(color or W) end
 	h.Brightness = luz or 2
 end
@@ -185,5 +186,32 @@ function M.haz(a, b, ancho, color, transp)
 	local L = d.Magnitude
 	if L < .05 then return end
 	return M.malla("bloque", CFrame.lookAt((a + b) / 2, b, if math.abs(d.Unit.Y) > .99 then Vector3.xAxis else Vector3.yAxis), V(ancho, ancho, L), color, transp, Enum.Material.Neon)
+end
+-- Plano: un cuadro de la hoja parado en el mundo, con su reverso (de atrás se ve el mismo dibujo, no espejado). La derecha del dibujo es +X y el arriba es +Y.
+function M.plano(img, cf, w, h, r, color, transp, brillo)
+	local o = pide("q", function()
+		local p = ancla() local G, I = {}, {}
+		for k = 1, 2 do
+			local g = Instance.new("SurfaceGui") g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize g.CanvasSize = V2(512, 512) g.Face = if k == 1 then Enum.NormalId.Back else Enum.NormalId.Front g.LightInfluence = 0 g.MaxDistance = 4096 g.Adornee = p g.Parent = p
+			local i = Instance.new("ImageLabel") i.BackgroundTransparency = 1 i.BorderSizePixel = 0 i.Size = U2(1, 1) i.Parent = g
+			G[k] = g I[k] = i
+		end
+		return { p = p, G = G, I = I, apaga = function(q) q.G[1].Enabled = false q.G[2].Enabled = false end }
+	end)
+	if not o.vivo then o.vivo = true o.G[1].Enabled = true o.G[2].Enabled = true end
+	o.p.Size = V(w, h, .05) o.p.CFrame = cf
+	for k, i in o.I do
+		if o.img ~= img then i.Image = id(img) end
+		if k == 1 then i.ImageRectOffset = V2(r[1], r[2]) i.ImageRectSize = V2(r[3], r[4]) else i.ImageRectOffset = V2(r[1] + r[3], r[2]) i.ImageRectSize = V2(-r[3], r[4]) end
+		i.ImageColor3 = color or W i.ImageTransparency = transp or 0
+	end
+	o.img = img
+	local b = brillo or 1 if o.b ~= b then o.b = b o.G[1].Brightness = b o.G[2].Brightness = b end
+end
+-- un fogonazo que ilumina los cuerpos de verdad
+function M.fogonazo(pos, color, fuerza, alcance)
+	local o = pide("f", function() local p = ancla() local l = Instance.new("PointLight") l.Shadows = false l.Parent = p return { p = p, l = l, apaga = function(q) q.l.Enabled = false end } end)
+	if not o.vivo then o.vivo = true o.l.Enabled = true end
+	o.p.CFrame = CF(pos) o.l.Color = color o.l.Brightness = fuerza o.l.Range = alcance
 end
 return M

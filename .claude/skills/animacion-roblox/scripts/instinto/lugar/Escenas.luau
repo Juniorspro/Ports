@@ -380,17 +380,32 @@ local function barrido(n, t, esc)
 		end
 	end
 end
--- contacto: dos cuadros de blanco y negro, el destello en el punto justo y el aire que se abre
-local function choque(t, t0, k, b, fz)
+-- contacto: la pila de capas de Impacto. La dirección y el arco salen del miembro del protagonista que llega más cerca del punto
+local I = require(script.Parent:WaitForChild("Impacto"))
+local GES = {}
+local function gesto(esc, t0, b)
+	local k = esc .. t0 local q = GES[k] if q then return q end
+	local function mano(t) local v = C.pose(esc, "P", t, table.create(48, 0)) if not v or v[2] < -30 then return nil end local cf = table.create(6, CF()) C.fk(v, CF(), cf) return cf end
+	local x, y, z = mano(t0 - .15), mano(t0 - .07), mano(t0 + .012)
+	q = { d = V(0, 0, -1) }
+	if x and y and z then
+		local l = S.raiz:PointToObjectSpace(b) local m, dm = 3, 1e9
+		for i = 3, 6 do local d = (z[i] * V(0, -1, 0) - l).Magnitude if d < dm then dm = d m = i end end
+		local pa, pb, pc = x[m] * V(0, -1.05, 0), y[m] * V(0, -1.05, 0), z[m] * V(0, -1.05, 0)
+		local v, w = pc - pb, l - z[1].Position
+		if (v.Magnitude > .05 or w.Magnitude > .05) then q.d = ((if v.Magnitude > .05 then v.Unit else V()) * .7 + (if w.Magnitude > .05 then w.Unit else V()) * .6 + V(0, .02, 0)).Unit end
+		if (pc - pa).Magnitude < 14 then q.cf, q.r = I.arco(pa, pb, pc, 2.2) q.a, q.b = pb, pc end
+	end
+	GES[k] = q return q
+end
+local function choque(t, t0, k, b, fz, esc)
 	local u = t - t0
-	if u < 0 or u > .34 then return end
-	local cam = S.cam.CFrame
-	local z = b + (cam.Position - b).Unit * 1.3
-	estrella(z, (5.5 + 5 * fuera(u / .12)) * fz, 24 + k * 40 + u * 120, BL, ss(.05, .2, u))
-	brillo(z, 6.5 * fz * (1 - u), CE, .25 + .75 * ss(.03, .3, u), 1.6)
-	F.cartel("tajo" .. (k % 2 + 1), z, 8 * fz * (.6 + .7 * fuera(u / .2)), 8 * fz * (.6 + .7 * fuera(u / .2)), nil, BL, ss(.06, .26, u), k * 70 + u * 300, 1.6)
-	for i = 1, 9 do local d = V(h(i, k + 40) - .5, h(i, k + 41) - .35, h(i, k + 42) - .5).Unit local x = z + d * (1 + 7 * fuera(u / .3)) * fz F.haz(x, x + d * (1.3 * (1 - u / .34)) * fz, .09, BL, ss(.1, .34, u)) end
-	if u < .10 then lineas(t, 8, .88, BL, 1.15) end
+	if u < -.07 or u > I.DURA then return end
+	esc = esc or "ulti"
+	local cam, q = S.cam.CFrame, gesto(esc, t0, b)
+	if q.cf then I.tajo(S.raiz * q.cf, q.r, u + .07, cam, fz) elseif q.a then I.recto(S.raiz * q.a, S.raiz * q.b, u + .05, cam, fz) end
+	if u >= 0 then I.golpe({ p = b, d = S.raiz:VectorToWorldSpace(q.d), fz = fz * 1.15, min = .78, z = k * 7 + 3, piso = if b.Y - S.raiz.Y < 7 and fz > .95 then S.raiz.Y + .04 else nil }, u, cam) end
+	if u >= 0 and u < .08 then lineas(t, 8, .84, BL, 1.15) end
 end
 local function sacude(t, t0, a, d) local u = t - t0 if u < 0 or u > d then return 0 end return a * (1 - u / d) ^ 2 end
 
@@ -1015,8 +1030,8 @@ function M.ulti2(t)
 		local z = t - 25.75 if z > 0 and z < .5 then local b = (p[3] * CF(0, -1.1, 0)).Position brillo(b, 3.4 * (1 - z * 1.7), CE, .2 + 1.6 * z, 1.8) F.cartel("aro", b, .8 + 5 * fuera(z / .4), .8 + 5 * fuera(z / .4), nil, CE, .3 + 1.5 * z, 0, 1.2) end
 		flash(16, 1 - ss(22.56, 23.1, t), NE)
 	end
-	if not seco then for i, g in PEGA do if t >= g[1] and t < g[1] + .34 then choque(t, g[1], i + 4, W(g[2], g[3], g[4]), g[5] * .78) end end
-	else for i, g in PEGA do if t >= g[1] and t < g[1] + .07 then local b = W(g[2], g[3], g[4]) estrella(b + (cam.Position - b).Unit * 1.4, 11 * g[5], i * 50, NE, 0) end end end
+	if not seco then for i, g in PEGA do if t >= g[1] - .07 and t < g[1] + I.DURA and t < 22.4 then choque(t, g[1], i + 4, W(g[2], g[3], g[4]), g[5] * .85, "ulti2") end end
+	else for i, g in PEGA do if t >= g[1] and t < g[1] + .07 then local b = W(g[2], g[3], g[4]) local e, q = (cam.Position - b).Unit, gesto("ulti2", g[1], b) local d = S.raiz:VectorToWorldSpace(q.d) I.sello("tinta", (t - g[1]) * 40, b + e * 1.3, 11.5 * g[5], d, cam, 0, 1) I.sello("nucleo", (t - g[1]) * 34, b + e * 1.8, 7.5 * g[5], d, cam, 0, 2, BL) if q.cf then I.tajo(S.raiz * q.cf, q.r, t - g[1] + .07, cam, 1) end end end end
 	S.crater.CFrame = if t > 22.56 then CF(W(.1, .06, -16.2)) else CF(0, -300, 0)
 	F.fin()
 end
