@@ -103,3 +103,21 @@ Devolución de Determinación v6, textual: «Lo amé, esta vez si que salió her
 - Después del golpe más fuerte va silencio: negro de medio segundo, cara, mirada, objeto. Es una escena aparte con su propio reloj, y la música espera en el mismo punto para no perder los golpes siguientes.
 - La escena agregada termina en la pose y la cámara exactas de la toma que sigue. Se mide: acá, 0,000 studs en el cuerpo y 0,02 en la cámara.
 - Un telón pegado a la cámara tapa lo que está más lejos que él. Si algo va a 100 studs, el telón y la niebla se alejan durante esa toma.
+
+### El avatar de cualquiera, en 3D y en pixel art
+
+Pedidos sobre la semiulti de Determinación v8, textuales y en orden: «Pero el tema es que cualquier personaje al estar en Roblox debería poder verse así con esa skin o sea la suya propia y en blanco y negro como solucionamos esto», «Yo quería que el tridente sea el modelo 3D que todo sea modelo 3D pero en blanco y negro etc» y «Si pero que se vena pixel art también».
+
+**Causa general.** Se había dibujado un personaje fijo. Un efecto de juego tiene que salir de los datos del jugador, no de un dibujo de una sola persona.
+
+- Las tres cosas se cumplen juntas con un dibujante propio de baja resolución: cajas R6 y arma leídas de sus mallas, pintadas con profundidad en un lienzo de 426×240, con dos tintas, trama en la sombra y borde. El lienzo se muestra con `ResampleMode` pixelado.
+- Las animaciones son las mismas claves de siempre, horneadas. No se redibuja nada por skin.
+- Si las fotos del avatar no llegan, cada uno sale con sus colores y una cara simple. Nunca con el dibujo de otra persona.
+- El lienzo pide su memoria antes que el resto de las imágenes. Después puede no quedar lugar.
+- Medido fuera de Roblox: 12,7 ms por cuadro en promedio y 25,4 el peor. Falta medirlo en un teléfono.
+
+### Combos: el cuerpo llega al golpe, no el golpe al cuerpo
+
+- Cada combo guarda en qué cuadro y a qué distancia pega de verdad (se mide sobre el clip horneado). El juego corrige el avance para que ese punto caiga en el rival, y si ya está encima, retrocede un paso en vez de atravesarlo.
+- Al pasar de una pierna en el aire a una apoyada, el pie se limita a la distancia que la pierna puede alcanzar. Sin ese tope se despegaba de la cadera.
+- Los sonidos de pelea salen de la biblioteca pública de Roblox con su ID: no hay que subir nada. Una sola tabla alimenta al juego y al MP3, así no se desfasan.
