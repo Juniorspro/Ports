@@ -334,3 +334,24 @@ Lo que pidió el dueño, tal cual:
 - Si un poder tiene ese problema, los otros también: se corrige en todos, y cada uno con sus dibujos (`BRASA=1 python3 dib.py` pinta el juego del tridente, con tajo de tres filos).
 - La cámara al hombro pegada al personaje esconde el golpe. Para combos con efectos grandes va a unos 9 studs, abierta en tres cuartos, con los dos cuerpos en cuadro.
 - Una foto con una capa sola suele ser un error de código, no de gusto: se leen los errores del registro antes de tocar tamaños.
+
+## Órbita 12: combos por toque, menús con identidad y nada de relleno
+
+**Lo que dijo, tal cual:**
+- «La idea era que con un toque haga un golpe, y si pasa un segundo, 1,5 segundos sin hacer otro golpe, vuelve a hacer el mismo golpe […] Si toca los 3, y ahí se repite el combo como un combo normal, no que se quede ahí pegando infinitamente».
+- «El menú está bueno, pero el botón jugar no tiene el estilo del juego en sí. Tienes que agregar tipo que el jugar tenga el estilo como el del logo».
+- «básicamente va a ir rotando, no va a rotar, sino que va a ir cambiando normal en ese mismo lugar el tipo de poder y arriba el porcentaje».
+- «Obviamente aún no tenemos más poderes ocultos solo dos así que no intentes aparentar más».
+
+**Causa general:** en los cuatro casos hice algo parecido a lo pedido y rellené lo que faltaba con lo primero que servía: un combo que corría solo, un botón genérico, una tira que gira y diez personajes armados con estilos viejos que ya se habían sacado del juego.
+
+**Regla:**
+- Un toque es un golpe. El índice del combo vuelve a 1 a los 1,5 s sin tocar y también después del último golpe. Se mide contando impactos por toque, no mirando la animación.
+- Lo que más se toca (JUGAR, TIRAR, DESPERTAR) se dibuja como el logo: mismas letras, cortes, canto y llamas. El texto común con una caja no alcanza.
+- «Cambia en el mismo lugar» es un solo escenario quieto donde se reemplaza el contenido, cada vez más despacio. Nada se desplaza.
+- El catálogo muestra sólo lo que existe y se puede jugar. Si hay dos poderes, hay dos miniaturas. Lo que falta para completar la probabilidad se muestra como lo que es: una tirada sin poder. Que el sistema aguante cincuenta no es motivo para mostrar cincuenta.
+
+### Lucky Power: cómo se escribe la suerte y los nombres
+- «En el signo de pregunta debería ir el 1 xD me confundí y después del / debe ir su probabilidad no hay signos de preguntas ahí» → arriba va **1 / 3,5** y **1 / 1.000.000** (el 1 en crema, el número en el color de su rareza). El «?» vive sólo en el centro de la silueta negra.
+- «A Goku ponelo como Goku UI de verdad y a tridente cámbialo a Asgore» → en Bloxhaven los dos poderes se llaman **Goku UI** y **Asgore** en todos los textos. Adentro del código siguen siendo `instinto` y `tridente` para no romper lo guardado.
+- Nada pegado al borde de abajo: en un celular ancho la última fila necesita 30 px libres sobre 720.
