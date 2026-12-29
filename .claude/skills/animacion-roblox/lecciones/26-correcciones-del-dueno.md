@@ -35,7 +35,6 @@ Cada corrección, qué significaba y dónde quedó aplicada. Si algo de esta ski
 | «Pero está como agachado cansado el personaje» → «bien parado pero con los brazos que se balancean cuidadosamente» | La guardia va erguida: el peso se nota en las rodillas y en los brazos que respiran, no en la espalda doblada. |
 | «Las piernas llegan a atravesar su cuerpo también los brazos porque lo usan como codo» | Brazos y piernas pueden cruzar el cuerpo en el **viaje** (1 o 2 cuadros); en una pose que se sostiene, no. Se mide (lección 40). |
 | «también ahorra tokens» / «Y como vas y por qué tan lento» | Pocas pasadas y avances cortos y seguidos. Nada de una hora de pruebas antes de mostrar algo (lección 42). |
-| «El anterior render estaba bien para que lo cambiaste a esa basofia de IA» · «Podrías dejar el render original y agrégale el nuevo estilo nomás no volver al estilo anterior tampoco» | Al pasar todo al estilo del logo se cambió un render de Blender ya aprobado por una ilustración generada. El arte aprobado no se reemplaza: el estilo nuevo se aplica **encima del mismo render**, con sus capas (normales, profundidad, objeto): degradé de noche, tonos planos de corte duro, contraluz de color, tinta azul fina y los adornos del logo detrás de los personajes. Revisar todos los lugares donde entró la ilustración (carga, tapa, fondo del menú) |
 
 ## El pedido detrás de los pedidos
 
@@ -50,6 +49,36 @@ Cada corrección, qué significaba y dónde quedó aplicada. Si algo de esta ski
 2. Buscá la causa en general, no el cuadro puntual: «ese brazo está duro» casi siempre es «falta desfase en toda la pieza».
 3. Arreglala **en todos lados**.
 4. Mostrá antes y después del mismo tramo.
+
+
+## Nueva corrección del taller · estudio de referencias
+
+- El pedido insiste en «los movimientos sueltos, el smears» y en revisar cada video de a uno. Guardá el tiempo real de la preparación y cómo salen torso, mirada y secundarios del contacto.
+- El criterio de parecido incluye la evolución completa del VFX. Un cuadro parecido sólo cuenta a favor de ese cuadro. Compará cada fase, documentá las diferencias y enseñá las imágenes que sostienen la conclusión.
+- Conservá la corrección del usuario junto a la revisión que la originó. Un piloto que le gustó valida ese pase concreto. La reproducción de otra referencia requiere una prueba nueva.
+
+## Antebrazo, apoyo y tiempo útil · correcciones al taller Órbita
+
+El autor volvió a indicar «los brazos en las animaciones se usan como de codo a mano» y «las piernas también pueden atravesar el cuerpo pueden separarse». Si el armado todavía levanta un palo desde el hombro, cambiá la trayectoria de sus dos extremos. Componé primero el brazo ya recostado y el destino del puño. Decidí por qué arco llega el codo. Comprobá también la vista de espalda. Una penetración con lectura o una separación deliberada son recursos de dibujo. Verificá en la proyección si la pieza conserva pertenencia al personaje.
+
+«Tus movimientos tienen muchos tiempos de espera y se mueven mucho sin hacer absolutamente nada». Antes de agregar respiración o cámara, escribí el verbo de cada tramo, qué peligro se resuelve y qué se está cargando. Cortá el tiempo que sólo devuelve todas las piezas a su lugar. En una posición de espera se puede preparar, medir o engañar. En plena ráfaga lo que se retira ya arma el siguiente ataque.
+
+«Al agacharte la pierna derecha normalmente se arrodilla quedando un poco más planchada que la otra sobre el suelo». En el bloqueo inicial de **Rasante**, la derecha trasera quedaba demasiado vertical y el pecho casi arrastraba. Para esta esquiva se adelanta y planta la izquierda, cae la rodilla derecha, se tiende la canilla de atrás y se sigue el empuje al subir. Invertí los lados si cambia el apoyo. Comprobá el contacto con la sombra y el cambio de peso desde el perfil. Esta corrección de pose no exige un simulador de rodillas.
+
+Para este encargo los referentes de control son el MP4 de la cuadrícula, `Resorte.mp4` (6/10 en la devolución del autor) y `idles_v2.mp4`, que coincide con las diez esperas del taller base. Se piden **piezas nuevas**, figuras simples y fondo simple, acción con intención, impacto de anime, manchas de velocidad exageradas y efectos generosos. Entregá un MP4 liviano a 720p. Una comparación justa incluye el movimiento sin destellos. Cada pieza del taller conserva su lugar y sus observaciones. El autor pidió que `Cambio de eje` siguiera junto a las demás.
+
+### El cuerpo entero paga el giro
+
+En **Rasante** la primera patada pasaba de lado mientras el pecho y la mirada se quedaban apuntando al rival. El autor detectó tres problemas encadenados. Primero faltaba inclinación del torso. Después faltaba arrastre de extremidades, incluso separadas. Por último, la pierna seguía rotando mientras el cuello fingía sostener la mirada durante la vuelta entera.
+
+- En la entrada, incliná el torso desde el apoyo y orientá el canto de la cadera. Comprobá dónde quedan nuca, mentón y rodilla libre.
+- En la rotación, llevá primero la raíz. Arrastrá con ella la parte alta del antebrazo y la canilla en distinta medida. Dejá que la punta llegue un poco después. Si está apoyada, mantené la huella.
+- Si el talón sigue de largo, hay que ver pasar la espalda. Dejá de mirar al rival un instante. Volvé a buscarlo antes de que termine de acomodarse el pecho. En el otro tipo de patada, si hay bloqueo y retiro, la pierna vuelve por el mismo lado.
+- Escribí los ángulos de una vuelta en una serie continua. Por ejemplo, en esta patada el rumbo escrito de pecho pasa por 179°, 234°, 289°, 343°, 382° y 406°. Medí después con las rotaciones realmente aplicadas. Mirá el giro de la cabeza respecto del torso. El tope cercano a 62° de este dúo es una decisión para ellos.
+- No uses la pose más baja como guardia normal. Bajá sólo para esquivar, cargar, aterrizar o sostener el peso. La canilla de atrás se puede tender sin arrastrar el torso hasta el suelo.
+- El extremo superior de la pierna admite que se esconda un trozo por detrás. Conservá el contorno delantero de la rodilla. Mirá el cruce por rebanadas además del volumen completo. Una tapa casi entera adentro puede ocupar poco volumen. En el pase revisado de `Rasante` la mayor sección que entra en la caja del pecho ronda el 76 % y el mayor volumen alrededor del 18 %, muestreados en una retícula 10 × 10 × 40. Son resultados de este plano y esta métrica geométrica. Que quede un cuarto afuera no garantiza que se vea desde cámara. Hacé la comprobación de perfil y en tres cuartos.
+
+Los ejemplos en `ejemplos/Seis` guardan la vuelta, la altura y el repaso por dibujo. El brazo R6 representa el tramo del codo a la mano. Cuando el guante sale, tumbá el bloque y acercá la cara de golpe al blanco. En la recuperación volvé a esconder primero el codo. Evitá mover los dos brazos acompasados durante una espera vacía.
 
 ### Cinemática normal, no montaje al ritmo
 
@@ -84,7 +113,7 @@ Devolución de Determinación v5, textual: «Mejoralo, porque es muy pum pum pum
 
 **Causa general.** La v5 sacó los cortes al ritmo, pero cada clave seguía siendo una pose completa: torso, cabeza, manos y arma con el mismo cuadro y el rebote escrito a mano. En 22 de las 37 llegadas del torso, dos o más piezas frenaban en el mismo cuadro. Y yo dejaba el chop por costumbre: es una decisión de cada pieza.
 
-- Se escriben intenciones y la masa pone el atraso, el rebote y el asentamiento. Receta completa: `lecciones/43`, motor en `scripts/juego/Peso.luau`.
+- Se escriben intenciones y la masa pone el atraso, el rebote y el asentamiento. Receta completa: `lecciones/61`, motor en `scripts/juego/Peso.luau`.
 - Las acciones se encadenan por causa: el envión de arrancar el arma la mete en la vuelta y el final del tajo carga el salto.
 - Cargas de 20 a 40 cuadros de 60 y descargas de 4 a 9. Los smears van sólo en la descarga.
 - Sin chop, cuerpo, cámara, efectos y video van a 60.
@@ -227,3 +256,10 @@ Lo que pidió el dueño, tal cual:
 - Una luz puntual a menos de cinco studs del cuerpo quema la piel. Se comprueba apagando de a una: brillo general, resplandor, corrección de color y luces. La que cambia la cara es la culpable.
 - Para pasar una escena de Roblox a video: reloj fijo por cuadro, marca de número en una esquina y la cámara de afuera guarda sólo cuando cambia la marca. En cada corte de plano se dibuja dos veces, porque lo que aparece de golpe tarda un cuadro.
 - El audio que se le da al dueño sale del video original en estéreo, nunca de la copia chica que se usó para analizar.
+- «Todo en HD we xd la acabo de ver y le faltan las capas le falta animación buena le falta tooooodo está muy chotito hasta las animaciones de los npcs deben ser buenas» (INSTINTO v1). Causa general: dibujos chicos estirados (30 a 40 puntos por stud), aura de una sola lámina que no toca los miembros, piso y rocas de un solo color, gente sin ropa ni cara y público que sólo se balancea. Arreglo:
+  - Medir los puntos por stud de cada dibujo en el plano más cercano. Lo que llena la pantalla necesita 1024 o más.
+  - El aura lleva seis capas: resplandor, fuego blando violeta, lenguas que nacen en cada miembro, borde de luz pegado al cuerpo, lenguas finas adelante, luz y anillos en el piso.
+  - Cada persona del público tiene un papel: uno aguanta, otro se tapa, otro protege a un compañero. Cambia de cara, el viento le mueve el pelo y la ropa, y no hay dos con el mismo ritmo.
+  - Todo plano tiene tres distancias: algo oscuro muy cerca, el personaje y un fondo con menos contraste que él.
+- Un dibujo acostado en el piso va en la cara Front de una pieza girada, no en la cara Top: así se sabe dónde queda el arriba y cuatro cuartos encajan.
+- Un cartel alto que mira a la cámara se apoya por abajo: centro = base + arriba de la cámara × alto/2. Si se lo centra en vertical del mundo, la base se corre hacia la cámara cuando ésta mira para abajo.

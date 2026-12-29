@@ -111,6 +111,19 @@ function M.malla(n, cf, tam, color, transp, mat)
 	p.Size = tam p.CFrame = cf p.Color = color or W p.Transparency = transp or 0 p.Material = mat or Enum.Material.SmoothPlastic
 	return p
 end
+-- Dibujo acostado en el piso (halos, anillos, espiral)
+function M.piso(img, cf, w, color, transp)
+	local o = pide("d", function()
+		local p = Instance.new("Part") p.Name = "piso" p.Transparency = 1 p.Anchored = true p.CanCollide = false p.CanTouch = false p.CanQuery = false p.CastShadow = false p.Parent = raiz
+		local d = Instance.new("Decal") d.Face = Enum.NormalId.Front d.Parent = p
+		return { p = p, d = d, apaga = function(q) q.p.CFrame = LEJOS end }
+	end)
+	o.vivo = true
+	o.p.Size = V(w, w, .05) o.p.CFrame = cf * CFrame.Angles(math.pi / 2, 0, 0) -- de frente se sabe siempre dónde queda el arriba del dibujo
+	if o.img ~= img then o.img = img o.d.Texture = id(img) end
+	o.d.Color3 = color or W o.d.Transparency = transp or 0
+	return o
+end
 -- Haz de luz de a a b (parte fina de neón, siempre barata)
 function M.haz(a, b, ancho, color, transp)
 	local d = b - a

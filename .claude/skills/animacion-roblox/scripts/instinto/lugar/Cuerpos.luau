@@ -146,7 +146,7 @@ function M.mover(o, cfs)
 	end
 	o.fuera = false
 	for k = 1, 6 do o.p[k].CFrame = cfs[k] end
-	for _, a in o.acc do a[1].CFrame = cfs[a[2]] * a[3] end
+	for _, a in o.acc do a[1].CFrame = if a[4] then cfs[a[2]] * o.mec * a[3] else cfs[a[2]] * a[3] end
 	if o.raiz then o.raiz.CFrame = cfs[1] end
 end
 -- Silueta: todo negro puro, ropa y caras afuera. Vuelve igual que antes.
@@ -176,31 +176,5 @@ function M.transp(o, t)
 	o.tr = t
 	for i, p in o.partes do p.Transparency = 1 - (1 - o.base[i][3]) * (1 - t) end
 	if o.cara and not o.sil then o.cara.Transparency = if o.ojos then 1 else t end
-end
--- Ojos dibujados: 1 cerrados, 2 a medio abrir, 3 abiertos, 4 plateados (despierto)
-function M.ojos(o, fila, img, brillo)
-	if not o.placa then
-		if not fila then return end
-		local p = Instance.new("Part")
-		p.Name = "Ojos" p.Size = V(1.24, .62, .02) p.Transparency = 1 p.Anchored = true p.CanCollide = false p.CanQuery = false p.CanTouch = false p.CastShadow = false p.Parent = o.m
-		local g = Instance.new("SurfaceGui")
-		g.Face = Enum.NormalId.Front g.CanvasSize = Vector2.new(1024, 512) g.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize g.LightInfluence = .35 g.Adornee = p g.Parent = p
-		if not o.cara then -- cabeza con cara propia: un parche del color de la piel la tapa
-			local f = Instance.new("Frame") f.Size = UDim2.fromScale(.96, .9) f.Position = UDim2.fromScale(.02, .02) f.BorderSizePixel = 0 f.BackgroundColor3 = o.p[2].Color f.Parent = g
-			local c = Instance.new("UICorner") c.CornerRadius = UDim.new(.3, 0) c.Parent = f
-		end
-		local i = Instance.new("ImageLabel") i.BackgroundTransparency = 1 i.Size = UDim2.fromScale(1, .5) i.Position = UDim2.fromScale(0, .1) i.Image = img i.ImageRectSize = Vector2.new(1024, 256) i.Parent = g
-		local b = Instance.new("Frame") b.BorderSizePixel = 0 b.BackgroundColor3 = Color3.fromRGB(36, 22, 26) b.Size = UDim2.fromScale(.16, .026) b.AnchorPoint = Vector2.new(.5, .5) b.Position = UDim2.fromScale(.5, .86) b.Parent = g
-		local c = Instance.new("UICorner") c.CornerRadius = UDim.new(1, 0) c.Parent = b
-		o.placa = p o.lam = i o.gui = g
-		o.acc[#o.acc + 1] = { p, 2, CF(0, -.02, -.622) }
-	end
-	if o.ojos ~= fila then
-		o.ojos = fila
-		o.gui.Enabled = fila ~= nil
-		if fila then o.lam.ImageRectOffset = Vector2.new(0, (fila - 1) * 256) end
-		if o.cara then o.cara.Transparency = if fila then 1 else 0 end
-	end
-	if fila then o.gui.LightInfluence = if fila == 4 then .1 else .5 o.gui.Brightness = brillo or 1 end
 end
 return M

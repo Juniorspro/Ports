@@ -51,10 +51,10 @@ F.iniciar(lienzo)
 S.cam = workspace.CurrentCamera
 S.raiz = CF(0, 0, 0)
 local mundo = workspace:WaitForChild("Canon")
-S.canon = { mundo:WaitForChild("piso"), mundo:WaitForChild("pared1"), mundo:WaitForChild("pared2"), mundo:WaitForChild("agujas") }
+S.canon = { mundo:WaitForChild("suelo1"), mundo:WaitForChild("suelo2"), mundo:WaitForChild("suelo3"), mundo:WaitForChild("muro1"), mundo:WaitForChild("muro2"), mundo:WaitForChild("fondo"), mundo:WaitForChild("agujas") }
 do -- las agujas y peñascos son varias piezas
-	local l = {} for i = 1, 3 do l[i] = S.canon[i] end
-	for _, p in S.canon[4]:GetChildren() do l[#l + 1] = p end
+	local l = {} for i = 1, 6 do l[i] = S.canon[i] end
+	for _, p in S.canon[7]:GetChildren() do l[#l + 1] = p end
 	S.canon = l
 end
 S.cielo = {}
@@ -62,10 +62,11 @@ local cielo = workspace:WaitForChild("Cielo")
 for i = 1, 4 do S.cielo[i] = cielo:WaitForChild("domo" .. i) end
 S.burbuja = cielo:WaitForChild("burbuja")
 S.crater = mundo:WaitForChild("crater")
+S.mCrater = game:GetService("ReplicatedStorage"):WaitForChild("Mallas"):WaitForChild("crater")
 S.cc = nuevo("ColorCorrectionEffect", {}, Li)
 S.bloom = nuevo("BloomEffect", { Intensity = .5, Size = 26, Threshold = 1.2 }, Li)
 S.luces = {}
-for i = 1, 2 do
+for i = 1, 3 do
 	local p = nuevo("Part", { Name = "Luz", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = V(.2, .2, .2), CFrame = CF(0, -200, 0) }, F.raiz)
 	S.luces[i] = { p, nuevo("PointLight", { Range = 1, Brightness = 0, Shadows = false }, p) }
 end
@@ -73,36 +74,14 @@ E.ambiente("canon")
 local dobles = nuevo("Folder", { Name = "Dobles" }, workspace)
 
 ------------------------------------------------------------ el rival y los civiles
-local av = game:GetService("ReplicatedStorage"):WaitForChild("Avatares")
-local ROJO, NEG, BLA = P(176, 26, 48), P(30, 28, 36), P(232, 228, 240)
-local function adorna(o) -- hombreras, guantes, cinturón y cresta del rival
-	local M = game:GetService("ReplicatedStorage").Mallas
-	local function b(k, rel, tam, col, malla, mat) local p if malla then p = M:WaitForChild(malla):Clone() else p = nuevo("Part", { TopSurface = 0, BottomSurface = 0 }, nil) end p.Size = tam p.Color = col p.Material = mat or Enum.Material.SmoothPlastic p.CastShadow = true C.extra(o, p, k, rel) end
-	for s = -1, 1, 2 do
-		local k = if s == 1 then 3 else 4
-		b(k, CF(s * .1, .78, 0) * CFrame.Angles(0, 0, s * -.24), V(1.34, .62, 1.34), P(120, 14, 34), "roca3")
-		b(k, CF(0, -.72, 0), V(1.08, .60, 1.08), BLA) b(k, CF(0, -.38, 0), V(1.14, .12, 1.14), P(120, 14, 34))
-		b(if s == 1 then 5 else 6, CF(0, -.62, 0), V(1.08, .80, 1.08), BLA) b(if s == 1 then 5 else 6, CF(0, -.18, 0), V(1.13, .12, 1.13), P(120, 14, 34))
-	end
-	b(1, CF(0, -.86, 0), V(2.06, .30, 1.08), P(120, 14, 34)) b(1, CF(0, .55, -.02), V(.42, .95, 1.06), ROJO)
-	b(2, CF(0, .62, .10) * CFrame.Angles(-.35, 0, 0), V(.30, 1.0, 1.05), P(120, 14, 34), "aguja")
-end
+local G = require(script:WaitForChild("Gente"))
 local rival = {}
 local function pose(o, t, guardia) -- espera del rival fuera de la escena
 	local r = math.sin(t * 2.1)
 	return C.fk({ 0, 3 - .04 + .02 * r, 0, 0, 5 + r, 0, 0, 2, 0, 20 + 2 * r, 16, 0, 0, -8 - 2 * r, 18, 0, 0, 12, 11, 0, 0, -12, 11, 0, 0 }, rival.cf, o.cf)
 end
-task.spawn(function()
-	local nom = { N0 = "rayado", N1 = "cuero", N2 = "capucha", N3 = "tactico", N4 = "fiestero", N5 = "mafioso", N6 = "rayado" }
-	if not av:GetAttribute("listo") then av:GetAttributeChangedSignal("listo"):Wait() end
-	for k, n in nom do local m = av:FindFirstChild(n) if m then S.act[k] = C.doble(m, dobles, k) end end
-	local m = av:FindFirstChild("rival")
-	if m then
-		S.act.E = C.doble(m, dobles, "Rival")
-		adorna(S.act.E) C.ojos(S.act.E, 2, F.id("ojos"))
-		S.act.E.listo = true
-	end
-end)
+for i = 0, 6 do S.act["N" .. i] = G.hace("n" .. i, dobles, "N" .. i) G.cara(S.act["N" .. i], if i == 0 then "cerrado" else "serio") end
+S.act.E = G.hace("rival", dobles, "Rival") G.cara(S.act.E, "serio") S.act.E.listo = true
 
 ------------------------------------------------------------ mi doble
 local mio
@@ -110,10 +89,13 @@ local function preparar()
 	local ch = yo.Character
 	if not ch or not ch:FindFirstChild("Torso") or mio == ch then return S.act.P ~= nil and mio == ch end
 	if S.act.P then S.act.P.m:Destroy() S.act.P = nil for _, g in S.fant do g.m:Destroy() end S.fant = {} end
-	local o = C.doble(ch, dobles, "Doble")
+	-- con avatar propio se usa tal cual; el muñeco pelado (sin ropa ni nada) va con el traje dibujado
+	local pelado = not ch:FindFirstChildOfClass("Shirt") and not ch:FindFirstChildOfClass("Accessory") and not ch:FindFirstChildOfClass("Pants")
+	local function copia(n) return if pelado then G.hace("heroe", dobles, n) else C.doble(ch, dobles, n) end
+	local o = copia("Doble")
 	if not o then return false end
 	S.act.P = o
-	for i = 1, 3 do S.fant[i] = C.doble(ch, dobles, "Fantasma" .. i) end
+	for i = 1, 3 do S.fant[i] = copia("Fantasma" .. i) end
 	mio = ch
 	return true
 end
@@ -179,6 +161,7 @@ end
 RS.Stepped:Connect(function(_, dt) if not esc and yo.Character then suelto(yo.Character, os.clock(), dt) end end)
 
 local giro, mis = 0, nil
+local function cab_(ch) return ch.Head end
 local function mirada(ch) -- despierto: ojos plateados también fuera de la escena
 	local cab = ch and ch:FindFirstChild("Head")
 	if not cab then return end
@@ -186,8 +169,8 @@ local function mirada(ch) -- despierto: ojos plateados también fuera de la esce
 		if mis and mis.placa then mis.placa:Destroy() end
 		mis = { m = dobles, p = { [2] = cab }, acc = {}, cara = cab:FindFirstChildOfClass("Decal") }
 	end
-	C.ojos(mis, if despierto then 4 else nil, F.id("ojos"), 1.3)
-	if mis.placa then mis.placa.CFrame = if esc then CF(0, -900, 0) else cab.CFrame * CF(0, -.02, -.622) end
+	G.cara(mis, if despierto then "serio" else nil, 1.15)
+	if mis.placa then mis.placa.CFrame = if esc then CF(0, -900, 0) else cab.CFrame * CF(0, 0, -.626) end
 end
 RS.RenderStepped:Connect(function(dt)
 	local t = os.clock()
@@ -207,10 +190,13 @@ RS.RenderStepped:Connect(function(dt)
 	if not cargado then return end
 	local ch = yo.Character
 	F.ini()
+	if mis and not despierto then G.borde(mis, nil, nil) end
 	E.ambiente(if despierto then "canon" else "canon")
 	local tor = ch and ch:FindFirstChild("Torso")
 	if despierto and tor then
-		E.aura(tor, S.cam.CFrame, t, { piso = tor.Position.Y - 3, w = 8.6, a = 10.2, k = .92 })
+		local pz = {} for i, n in C.NOM do pz[i] = ch:FindFirstChild(n) and ch[n].CFrame or tor.CFrame end
+		mis.p = { ch.Torso, cab_(ch), ch["Right Arm"], ch["Left Arm"], ch["Right Leg"], ch["Left Leg"] }
+		E.aura({ cf = pz, o = mis }, S.cam.CFrame, t, { piso = tor.Position.Y - 3, k = .92, vel = tor.AssemblyLinearVelocity })
 		local c = S.cam.CFrame.Position
 		S.luces[1][1].CFrame = CF(tor.Position + V(0, 1, 0)) S.luces[1][2].Range = 16 S.luces[1][2].Brightness = .8 S.luces[1][2].Color = P(120, 176, 255)
 	end
@@ -220,7 +206,7 @@ RS.RenderStepped:Connect(function(dt)
 		if not vivo and t > vuelve then vivo = true end
 		if vivo then
 			if tor then local d = (tor.Position - rival.cf.Position) * V(1, 0, 1) if d.Magnitude > 3 then rival.cf = CFrame.lookAt(rival.cf.Position, rival.cf.Position + d) end end
-			C.transp(o, 0) C.mover(o, pose(o, t))
+			C.transp(o, 0) C.mover(o, pose(o, t)) G.telas(o, o.cf, t, V(1.2, 0, .5), V(0, 0, 0))
 		else
 			C.fk(C.pose("ulti", "E", 37), S.raiz, o.cf) C.transp(o, math.clamp((t - vuelve + 1.2) / 1.2, 0, 1)) C.mover(o, o.cf)
 		end
@@ -242,6 +228,7 @@ task.spawn(function()
 	for n in require(script:WaitForChild("Ids")) do L[#L + 1] = nuevo("ImageLabel", { Image = F.id(n), Size = UDim2.fromOffset(2, 2), Position = U2(0, 0), BackgroundTransparency = 1, ImageTransparency = .98, ZIndex = 1 }, lienzo) end
 	Son.iniciar(script)
 	pcall(function() game:GetService("ContentProvider"):PreloadAsync(L) end)
+	pcall(function() game:GetService("ContentProvider"):PreloadAsync({ mundo, game:GetService("ReplicatedStorage"):WaitForChild("Mallas") }) end)
 	local lim = os.clock() + 20
 	while not (S.act.E and S.act.E.listo) and os.clock() < lim do task.wait(.1) end
 	while not preparar() do task.wait(.2) end

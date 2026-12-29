@@ -1,0 +1,6 @@
+#!/bin/bash
+# anima.sh : versión rápida en movimiento (8 cuadros por segundo, chica) para revisar la animación
+cd /tmp/claude-0/s/948791003206/scratchpad; rm -f ui2/r_anima.txt
+v(){ RW=1066 RH=655 bash ui2/filma.sh $1 $2 $3 $4 8 $5 $6 260 > ui2/r_a_$1.txt 2>&1; }
+(v aa despertar 0 220 0 8891 & sleep 3; v ab despertar 220 440 0 8892 & sleep 3; v ac ulti 0 150 500 8893 & sleep 3; v ad ulti 150 301 500 8894 & wait)
+echo FIN > ui2/r_anima.txt

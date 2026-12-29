@@ -33,30 +33,3 @@ end
 Pl.PlayerAdded:Connect(nace)
 for _, p in Pl:GetPlayers() do task.spawn(nace, p) end
 
-local f = Instance.new("Folder") f.Name = "Avatares" f.Parent = RS
-local LISTA = require(script:WaitForChild("Vestidos"))
-local falta = #LISTA
-for _, q in LISTA do
-	task.spawn(function()
-		local m
-		for vez = 1, 4 do
-			local ok, x = pcall(function()
-				local d = Instance.new("HumanoidDescription")
-				for i, k in PARTES do local c = q.color[i] or q.color[1] d[k] = Color3.fromRGB(c[1], c[2], c[3]) end
-				d.BodyTypeScale = 0 d.ProportionScale = 0
-				if q.camisa then d.Shirt = q.camisa d.Pants = q.pantalon d.Face = q.cara end
-				if vez < 4 then d.HatAccessory = q.gorro or "" d.HairAccessory = q.pelo or "" d.FaceAccessory = q.rostro or "" end
-				return Pl:CreateHumanoidModelFromDescription(d, Enum.HumanoidRigType.R6)
-			end)
-			if ok and x then m = x break end
-			task.wait(vez)
-		end
-		if m then
-			m.Name = q.n
-			for _, o in m:GetDescendants() do if o:IsA("BasePart") then o.Anchored = true elseif o:IsA("LuaSourceContainer") then o:Destroy() end end
-			m.Parent = f
-		end
-		falta -= 1
-		if falta == 0 then f:SetAttribute("listo", true) end
-	end)
-end
