@@ -154,3 +154,16 @@ La parte de arriba (hombro→codo, cadera→rodilla) **no se dibuja: se imagina*
 - **El telón va centrado en la cámara**, no en el cuerpo: si el héroe está a un costado del cuadro se le ve el borde.
 - **Luz de color cerca del rival**: que no le tiña la piel al héroe (alcance 8, fuerza 0,5).
 - **Revisar cada toma con la cámara del juego** además del costado: cabezas cortadas, capa que tapa, héroe fuera de cuadro en la entrada.
+
+## Una actuación (no una pelea) con el mismo motor: el despertar de INSTINTO (29/12, v4)
+
+Pedido textual: «está goty la pelea nueva te recomiendo que ese tipo de animación también tenga en el despertar».
+
+- **La cadera se queda alta** (1,75 a 1,95 sobre los pies) aunque esté doblado en dos: se dobla el pecho y cuelgan los brazos. Sólo baja cuando una rodilla toca el piso de verdad. Así las piernas se ven.
+- **Levantarse tiene pasos**: respira, junta fuerza, no puede, cae sobre una rodilla, clava la mano en el muslo, cambia el pie de lugar, sube primero la cadera, después el pecho y al final la cabeza. Si todo sube junto, parece un ascensor.
+- **La fuerza se ve en lo que tiembla**: temblor chico (0,02 a 0,034) con tres ritmos distintos, más en las manos que en el pecho, que entra y sale suave. Nunca todo el cuerpo igual.
+- **Lo que llega tarde**: los brazos marcan la respiración 0,09 a 0,25 s después del pecho; la cabeza gira antes que el torso cuando mira y después cuando se levanta.
+- **Para que haya smear hay que aguantar**: una pose que se queda quieta 0,14 a 0,25 s y sale en 6 o 7 cuadros. Si el cambio dura 0,3 s no hay smear, aunque la distancia sea la misma (`queda(a, b)` en `despierta2.py`).
+- **Los que miran también actúan**: el viento los patina, abren un paso atrás, se cubren con un brazo, un golpe de piedra los dobla, se agarran con puntos de contacto reales (`A(punto)`): mano en el hombro, lomo de escudo, agarrar al que se cae. Cada uno reacciona distinto y a destiempo.
+- **Brazos sueltos**: el bloque del antebrazo empieza cerca del hombro (0,8 arriba del centro del torso). Más abajo parece desprendido.
+- **Mirar la cámara antes que la pose**: la toma de lado cortaba las piernas y tapaba lo mejor. Se bajó la mira, no se cambió la pose.

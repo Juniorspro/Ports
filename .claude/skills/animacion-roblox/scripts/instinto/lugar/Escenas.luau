@@ -385,12 +385,14 @@ local function franja(a, d, normal, grueso, fondo, color)
 	gasto += 1
 	F.malla("bloque", CFrame.fromMatrix((a + d) * .5, x, z:Cross(x), z), V(l + .06, grueso, fondo), color, 0)
 end
-local function barrido(n, t)
+local function barrido(n, t, esc)
+	esc = esc or "ulti"
+	local suelta = if esc == "ulti" then 1 else .66 -- acá los gestos son más cortos que un golpe: la franja sale antes y más larga
 	local o = S.act[n]
 	if not o or o.fuera then return end
-	local T = min(.05, t - C.corte("ulti", n, t) - .001)
+	local T = min(.05, t - C.corte(esc, n, t) - .001)
 	if T < .024 then return end
-	for i = 1, 4 do local v = C.pose("ulti", n, t - T * (i - 1) / 3, MU[i]) if not v or v[2] < -30 then return end end
+	for i = 1, 4 do local v = C.pose(esc, n, t - T * (i - 1) / 3, MU[i]) if not v or v[2] < -30 or not v.c then return end end
 	local a, b = MU[1], MU[4]
 	local giro = floor(t * 24)
 	local ro = S.raiz
@@ -398,9 +400,9 @@ local function barrido(n, t)
 		if k == 2 then continue end
 		local c, d = a.c[k], b.c[k]
 		local viaje = max((c * V(0, -a.s[k], 0) - d * V(0, -b.s[k], 0)).Magnitude, .85 * (c.Position - d.Position).Magnitude)
-		local corta = if k == 1 then 1.7 else 1.45
+		local corta = (if k == 1 then 1.7 else 1.45) * suelta
 		if viaje < corta or gasto > 170 then continue end
-		local fu = clamp((viaje - corta) * .45 + .45, .3, 1)
+		local fu = clamp((viaje - corta) * .45 + (if suelta < 1 then .7 else .45), .3, 1)
 		local m = if k == 1 then 6 else 8
 		local piel = o.p[k].Color
 		for lado = if k == 1 then -1 else 0, if k == 1 then 1 else 0, 2 do
@@ -408,6 +410,7 @@ local function barrido(n, t)
 				local s = 1 - (j - .5) / m * 2 -- de arriba (codo) a abajo (mano)
 				local L = LARGO[(j * 7 + giro * 5 + k * 3 + lado) % 11 + 1] * fu
 				local col = if n == "P" then (if k ~= 1 and s < -.35 then (if j % 3 == 0 then DEL[1] else piel) else (if j % 2 == 0 then DEL[j % 4 + 1] else piel:Lerp(DEL[j % 4 + 1], .4))) else (if (k == 3 or k == 4) and s < -.6 then piel else RIV[(j + giro) % 4 + 1])
+				if o.sil then col = NE elseif n ~= "P" and n ~= "E" then col = if s < -.35 and k ~= 1 then piel else piel:Lerp(DEL[j % 4 + 1], .25 + .45 * (j % 3) / 2) end
 				local antes = ro * (c * V(lado * .5, s * a.s[k], 0))
 				for i = 1, 3 do
 					local u = clamp(L * 3 - (i - 1), 0, 1)
@@ -475,6 +478,8 @@ function M.despertar(t)
 	local o = S.act.P
 	C.silueta(o, tr(t, 8.93, 14) or tr(t, 16.38, 19.45) or tr(t, 21.66, 32.04))
 	if t < 39.5 then G.borde(o, P(170, 204, 255), if o.sil then 0 else nil, .035) end
+	gasto = 0 -- lo rápido se abre en franjas: la ráfaga que barre a los que miran, las dos oleadas y el estallido
+	if tr(t, 6.6, 8.93) then barrido("N1", t, "despertar") barrido("N2", t, "despertar") elseif tr(t, 19.45, 20.5) then barrido("N5", t, "despertar") barrido("N1", t, "despertar") elseif tr(t, 20.5, 21.66) then barrido("N6", t, "despertar") barrido("N2", t, "despertar") elseif tr(t, 11, 14) or tr(t, 16.38, 19.45) or tr(t, 39.5, 41) then barrido("P", t, "despertar") end
 	luz(1, R + V(0, 4, 0), AZ, 1, 0) luz(2, R, BL, 1, 0)
 
 	if t < 1.77 then -- un ojo que se abre: la luz le llega de frente

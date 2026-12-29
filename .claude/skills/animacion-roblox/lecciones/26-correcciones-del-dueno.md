@@ -288,3 +288,8 @@ Lo que pidió el dueño, tal cual:
 - **Causa general.** El guion guardaba tres ángulos por miembro medidos en el hombro y la cadera. Con ese formato cada bloque sólo puede girar como un palo. La regla estaba escrita desde el principio y la herramienta la volvía imposible.
 - **Arreglo.** Motor nuevo que define cada bloque por sus dos puntas y su torsión (`scripts/instinto/puntos.py`), y todo lo aprendido junto en la lección 62, enlazada arriba de todo en SKILL.md.
 - **Remake no es calco.** Se queda el nervio de la escena original y sus acentos de sonido; los movimientos son propios y encadenados.
+
+## 29/12 · «está goty la pelea nueva te recomiendo que ese tipo de animación también tenga en el despertar»
+
+- **Causa general.** Mejoré la actuación sólo en la parte que se había criticado y dejé el resto de la misma pieza con el sistema viejo.
+- **Arreglo.** El despertar entero (protagonista, rival y los seis que miran) pasó al motor de puntos: lección 62, última parte. Cuando una herramienta nueva gusta, se pasa toda la pieza, no una escena.

@@ -44,9 +44,15 @@ local function muestra(h, nc, f, t, cortes)
 	end
 	return h.o + i * nc * 2, h.o + j * nc * 2, u
 end
+-- los tramos actuados pieza por pieza mandan sobre la pista de fondo
+local function tramo(h, t)
+	if h.mas then for _, g in h.mas do if t >= g.t0 - 1e-4 and t < g.t1 - 1e-4 then return g end end if t >= M.D.e.despertar.fin - 1e-3 then return h.mas[#h.mas] end end
+	return h
+end
 function M.pose(esc, quien, t, sal)
 	local h = D.e[esc].act[quien]
 	if not h or t < h.t0 - 1e-4 or t > h.t1 + 1e-4 then return nil end
+	h = tramo(h, t)
 	local cc = h.cc
 	if not cc then cc = {} for i, c in h.c do cc[i] = c - h.t0 end h.cc = cc end
 	if h.q then return M.piezas(h, t, sal, cc) end
@@ -80,7 +86,7 @@ function M.piezas(h, t, sal, cc)
 end
 -- último corte antes de t: nada que mire para atrás lo cruza
 function M.corte(esc, quien, t)
-	local h = D.e[esc].act[quien]
+	local h = tramo(D.e[esc].act[quien], t)
 	local z = h.t0
 	for _, c in h.c do if c <= t then z = c else break end end
 	return z
