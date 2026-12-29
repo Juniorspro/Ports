@@ -1,0 +1,3 @@
+# bash hs.sh video salida t1,t2,... [k] [n] [col]: hoja repartida en 4 procesos
+cd /tmp/claude-0/s/229433349297/scratchpad/premios/h; IFS=, read -ra T <<< "$3"; N=${#T[@]}; P=4; q=$(( (N+P-1)/P )); rm -rf ../pr/_$2; mkdir -p ../pr/_$2; for ((i=0;i<P;i++)); do L=$(IFS=,; echo "${T[*]:i*q:q}"); [ -n "$L" ] && (timeout 115 node render.mjs v$1.html ../pr/_$2/$i.jpg --hoja $L --k ${4:-.33} --n ${5:-4} --col 1 | grep -v "ms/c" ) & done; wait
+F=""; for ((i=0;i<P;i++)); do for f in ../pr/_$2/$i.jpg_t/*.jpg; do [ -f $f ] && F="$F $f"; done; done; montage $F -tile ${6:-4}x -geometry +3+3 -background '#222' ../pr/$2.jpg; identify ../pr/$2.jpg | cut -c1-60

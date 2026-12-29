@@ -1,0 +1,2 @@
+# bash congela.sh N : copia congelada del proyecto para el render del video N, 4 procesos con prioridad baja
+cd /tmp/claude-0/s/229433349297/scratchpad/premios; D=h$1; rm -rf $D; mkdir $D; cp h/*.js h/*.html h/*.mjs $D/; for x in fuentes mat node_modules; do ln -s $(readlink -f h/$x) $D/$x; done; cp -a h/rezo $D/rezo 2>/dev/null; rm -rf $D/rezo; ln -s $(readlink -f h/rezo) $D/rezo; cd $D; mkdir -p ../r$1; for i in 0 1 2 3; do nohup nice -n 19 node render.mjs v$1.html ../r$1 --cuadros $i 99999 --paso 4 --n ${2:-8} > ../r$1.$i.log 2>&1 & echo $!; done > ../r$1.pid
