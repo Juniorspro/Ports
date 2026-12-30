@@ -1,7 +1,7 @@
 # cuadros faltantes, negros, congelados y cortes contra el pulso
 import cv2,numpy as np,glob,os,sys
 from concurrent.futures import ThreadPoolExecutor as E
-N=int(sys.argv[1]) if len(sys.argv)>1 else 1056;f=[i for i in range(N) if not os.path.exists(f'f24/{i:05d}.jpg')];print('faltan',f[:10],len(f))
+N=int(sys.argv[1]) if len(sys.argv)>1 else 875;f=[i for i in range(N) if not os.path.exists(f'f24/{i:05d}.jpg')];print('faltan',f[:10],len(f))
 cv2.setNumThreads(1)
 def g(i):
     m=cv2.imread(f'f24/{i:05d}.jpg',cv2.IMREAD_REDUCED_COLOR_8);return cv2.resize(m,(54,96),interpolation=cv2.INTER_AREA).astype(np.float32) if m is not None else np.zeros((96,54,3),np.float32)
