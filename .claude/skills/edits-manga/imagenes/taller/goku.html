@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>Goku · edit de manga</title><style>@font-face{font-family:titulo;src:url(m/titulo.ttf)}html,body{margin:0;background:#000}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import*as E from'./m/escenas.js';import*as G from'./m/guion.js';import*as M from'./m/motor.js';
+window.DUR=G.DUR;await document.fonts.load('30px titulo');await E.carga(G.FIGS);G.titulo();window.cuadro=t=>{G.cuadro(t);M.gl.finish()};window.listo=true;
+if(new URLSearchParams(location.search).get('ver')){const t0=performance.now();const f=()=>{cuadro((performance.now()-t0)/1000%DUR);requestAnimationFrame(f)};f()}
+</script>
