@@ -360,7 +360,7 @@ local function gota(F, q, cam, t, o, Z)
 	-- 3 · el cuerpo también arde: hombros, brazos y cabeza
 	if rico and Z.br then for i = 1, 5 do local L = .55 + .25 * h(i, 221) local x = t / L + h(i, 222) local cu = floor(x) local u = x - cu local j = i + cu * 41 % 709 local b = q.cf[if i < 3 then 3 elseif i < 5 then 4 else 2] if b then
 		local up, sd = b.UpVector, b.Position - pos sd = V(sd.X, 0, sd.Z) sd = if sd.Magnitude > .1 then sd.Unit else V(0, 0, 0) local alto = if i == 5 then .35 else .95 - 1.5 * (i % 2) * h(j, 223) local at = V(mira.X, 0, mira.Z) * .55 -- del lado de atrás del brazo, para no taparlo
-		local l = (1.9 + 1.1 * h(j, 224)) * e * Z.br local pp, an, y, op = b.Position + up * alto * e + sd * .35 + at, V(-mh.Z, 0, mh.X) + V(0, .001, 0), ARR + sd * .30 - va * 1.6 + V(-mh.Z, 0, mh.X) * .2 * (h(j, 226) - .5), .95 * k * min(1, u * 6) * min(1, (1 - u) * 5)
+		local l = (1.9 + 1.1 * h(j, 224)) * e * Z.br local pp, an, y, op = b.Position + up * alto * e + sd * .35 + at, V(-mh.Z, 0, mh.X) + V(0, .001, 0), ARR + sd * .30 - va * 1.6 + V(-mh.Z, 0, mh.X) * .2 * (h(j, 226) - .5), .95 * k * min(1, u * 6) * min(1, (1 - u) * 5) * (if i == 5 then 1 else 1 - .92 * fr2 * clamp(-(b.Position - pos):Dot(mh) / .9, 0, 1)) -- el brazo que queda entre la cámara y la cara no tapa la cara
 		if Z.fue then F.petalo(Z.fue, pp + V(0, .25 * l * u - .1 * l, 0), an, y, l * .66, l * (.6 + .4 * u), t * 1.3 + i * .37, op, j % 2 == 0, cam) else F.llama(LLA[1 + floor(h(j, 225) * 2.99)], u * 7, pp, an, y, l, op, j % 2 == 0, cam, Z.tin[1], Z.glo, .35, 1.5) end
 	end end end
 	-- 6 · espirales de energía: suben dándole la vuelta al cuerpo, con un pulso de luz que las recorre
@@ -395,10 +395,10 @@ local function gota(F, q, cam, t, o, Z)
 end
 -- una capa: { dibujo ("s" silueta), color de la punta al pie, ancho, alto, opacidad, corrimiento de cuadros }
 local NOCHE_ = ck(P(196, 150, 255), P(120, 92, 255), P(52, 52, 214), P(26, 18, 120))
-local ZA = { cl = 10.5, co = .46, c0 = ck(P(255, 196, 90), P(255, 110, 34)), c1 = ck(P(255, 110, 34), P(220, 20, 16)), luzin = { { "H", ck(P(255, 92, 26), P(255, 92, 26)), 1, 1, 1 } }, luzba = { { "B", ck(P(255, 120, 40), P(255, 120, 40)), 1, 1, 1 } }, muro = {
+local ZA = { cl = 10.5, co = .46, c0 = ck(P(255, 196, 90), P(255, 110, 34)), c1 = ck(P(255, 110, 34), P(244, 74, 20)), luzin = { { "H", ck(P(255, 92, 26), P(255, 92, 26)), 1, 1, 1 } }, luzba = { { "B", ck(P(255, 120, 40), P(255, 120, 40)), 1, 1, 1 } }, muro = {
 		{ capas = { { "N", ck(P(255, 140, 40), P(240, 60, 20), P(150, 8, 18)), 1, 1, .95 }, { "N", ck(P(120, 6, 14), P(40, 0, 10), P(24, 0, 8)), .84, .84, .90 }, { "N", ck(P(255, 120, 36), P(255, 150, 50), P(255, 200, 100)), .62, .60, .95 } }, n = 6, r = 3.0, l = 13.0, asp = .86, f0 = .14, inc = .08, vg = -.10, op = .95, des = .5, atras = true },
-		{ art = "rey", del = .92, n = 4, r = 1.7, l = 13.6, asp = .56, f0 = .2, inc = .03, vg = .07, op = 1, atras = true, gop = .4, tin = { LISO, ck(P(255, 226, 200), T1, T1) }, rico = true },
-		{ art = "rey", del = .92, n = 6, r = 2.4, l = 11.0, asp = .60, f0 = .15, cen = .55, inc = .10, vg = .13, op = 1, gop = .4, tin = { LISO, ck(P(255, 226, 200), T1, T1) } },
+		{ art = "rey", del = .92, n = 4, r = 1.7, l = 13.6, asp = .56, f0 = .2, cen = .85, inc = .03, vg = .07, op = 1, atras = true, gop = .4, tin = { LISO, ck(P(255, 226, 200), T1, T1) }, rico = true },
+		{ art = "rey", del = .92, n = 6, r = 2.4, l = 11.0, asp = .60, f0 = .15, cen = .85, inc = .10, vg = .13, op = 1, gop = .4, tin = { LISO, ck(P(255, 226, 200), T1, T1) } },
 		{ capas = { { "N", ck(P(255, 110, 30), P(244, 54, 16), P(190, 14, 16)), 1, 1, 0.95 }, { "N", ck(P(255, 170, 60), P(255, 130, 40), P(255, 96, 30)), .80, .82, 0.92 }, { "N", ck(P(255, 236, 160), P(255, 216, 120), P(255, 170, 70)), 0.5, 0.6, 0.85 } }, n = 7, r = 2.9, l = 9.4, asp = .84, f0 = .20, inc = .14, vg = .10, op = .95, des = .5 },
 		{ art = "filo", del = .9, n = 6, r = 3.1, l = 9.4, asp = .48, f0 = .15, inc = .20, vg = -.16, op = 1, gop = .35, tin = { ck(T1, P(255, 214, 170), P(255, 120, 60)), ck(P(255, 214, 170), P(255, 190, 130), P(255, 96, 44)) }, rico = true },
 		{ art = "pico", del = .8, n = 6, r = 3.7, l = 7.6, asp = .52, f0 = .26, inc = .30, vg = .20, op = 1, gop = .4, tin = { ck(P(255, 236, 190), T1, P(255, 150, 90)), ck(T1, P(255, 220, 180), P(255, 130, 70)) }, rico = true },
