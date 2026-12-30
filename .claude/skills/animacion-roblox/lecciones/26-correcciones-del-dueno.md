@@ -414,3 +414,11 @@ Técnica que quedó:
 - **Humo claro de día**: el humo toma la luz del lugar; el que de noche apenas se nota, al mediodía lava la escena. Probar cada toma con sol y sin sol.
 - **La espalda del rival**: si la cámara recorre un cuerpo de cerca y la ropa es negra, el cuadro queda negro. Distancia mínima al cuerpo.
 - Estela del arma: ocho filos curvos (interpolados) con aire entre medio, nunca una banda maciza.
+
+## Órbita 17 — la carga
+
+- «También hace una pantalla de carga que a parte también cargue completamente todos los assets de los despertares y últis y esas cosas por cierto creo que actualmente se están cargando cosas innecesarias porque aún hay más de 9000 cargándose fíjate eso»: el catálogo de carga se arma de lo que el juego **usa**, no de lo que el proyecto **tiene**. Cada vez que se saca una zona, un estilo o un poder, hay que rehacer la lista; si no, queda bajando cosas que nadie va a ver.
+- Cómo se encontró: cruzar tres listas — lo que pide el plano del mapa, lo que los guiones piden por nombre y lo que se pide de verdad jugando (un registro que anota cada pedido). Lo que no aparece en ninguna de las tres, afuera. Queda la descarga a pedido como red de seguridad.
+- De paso apareció lo contrario: los recursos de los poderes **no estaban** en la lista, y por eso el primer despertar entraba a medio cargar. Sobrar y faltar se revisan juntos.
+- Un recurso está listo sólo cuando Roblox lo confirma (bajado y armado), no cuando se pidió. Un paso que «espera hasta 8 segundos y sigue igual» deja entrar con el menú vacío: sacar una foto del **primer instante** después de la carga, no de siete segundos más tarde.
+- La segunda pantalla adelanta trabajo: su descarga arranca con la primera, así que casi siempre dura unos segundos. Siempre con salida («ENTRAR IGUAL») por si la conexión no ayuda.
