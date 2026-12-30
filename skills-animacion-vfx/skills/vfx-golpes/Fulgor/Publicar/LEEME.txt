@@ -1,0 +1,66 @@
+FULGOR 4.1    /    Dibujos HD en Roblox
+========================================
+
+¿El HD se ve distinto al publicar?
+
+En Fulgor 4.1 tocá el botón HD o Código. Ahí vas a ver el estado de los pares de imágenes.
+
+Opción rápida para Fulgor41-HD.rbxl
+
+Abrí https://create.roblox.com/dashboard/creations con la cuenta del creador.
+Elegí la experiencia que vas a publicar, incluso si es un baseplate de prueba.
+Buscá Configure → Settings → Enable Mesh / Image APIs. En Roblox Studio también
+podés ir a Experience Settings → Security → Allow Mesh / Image APIs. Revisá las
+condiciones y activá la opción si tu cuenta la ofrece y te parece bien.
+Guardá los ajustes, publicá el lugar correcto y entrá en un servidor nuevo.
+El permiso es de la experiencia. El archivo RBXL no puede activarlo.
+Documentación de Roblox
+https://create.roblox.com/docs/reference/engine/classes/EditableImage
+
+Si no aparece esa opción o preferís usar imágenes publicadas
+
+1   Abrí una copia de Fulgor41-HD-PNG.rbxl. Vinculá los PNG de todos los efectos que quieras probar.
+
+2   Importá los PNG como imágenes desde el administrador de recursos de Roblox
+    Studio o el panel de creador. Hacelo bajo la cuenta o grupo que tenga el
+    lugar y revisá el acceso de la experiencia. Conservá los nombres y el área
+    transparente de 1024 × 1024. Esperá a que Roblox acepte los recursos.
+
+    01-Auras   14 archivos para las 16 combinaciones
+    02-Golpes   6 archivos para las 12 pruebas de impacto
+
+    Podés cargar una carpeta entera primero y la otra otro día. Cada hoja reúne
+    varios fotogramas y necesita su par Tinta + Brillo.
+
+3   Vinculá las imágenes con Play detenido. Elegí uno de estos métodos.
+
+    A   Insertá los objetos Decal, Texture o ImageLabel con los nombres originales
+        en una carpeta FulgorPNG en Workspace o ReplicatedStorage. También podés
+        seleccionarlos en el Explorador. Copiá TODO Vincular.luau y ejecutalo una
+        sola vez en la barra de comandos de Studio. Cuando el mensaje indique
+        cuántas imágenes se vincularon, podés retirar las copias de trabajo.
+
+    B   Si tenés los números, abrí Vincular.luau como texto, completá la tabla
+        inicial entre comillas y ejecutá todo el código en la barra de comandos.
+        Usá los ID de imagen de las propiedades Image o Texture. El ID de la
+        página de un decal puede ser distinto. El script comprueba duplicados y
+        grupos incompletos antes de guardar y permite usar Deshacer.
+
+    C   Sin comandos, buscá ReplicatedStorage → VfxGolpes en el Explorador.
+        Dentro de Tintas elegí cada una de las siete hojas. En Propiedades escribí
+        los ID de imagen en los atributos TintaId y BrilloId de cada hoja.
+        Por ejemplo usá Arista_Tinta para TintaId de Arista. Para los ataques
+        repetí el proceso en Biblioteca → Laminas → uno, dos y golpes.
+
+4   Guardá una copia. Probá Play y publicá. En un servidor nuevo, Código debería
+    indicar siete pares de PNG. En Golpes, el botón HD permite verificar tres hojas.
+    Si falta una imagen, revisá permisos, nombre, aprobación e ID antes de volver a exportar.
+
+Compatibilidad
+    Vincular también acepta el lugar Fulgor41-HD.rbxl. Si pegás ID allí, el
+    cargador prioriza las hojas publicadas y puede recurrir al dibujo dinámico
+    cuando falte alguna. La edición PNG conserva las imágenes y los trazos 3D,
+    sin el relieve extra de los pinceles de malla dinámica.
+    La luz y el brillo pueden cambiar según el dispositivo y la calidad gráfica.
+Las pruebas se hicieron en RuStudio con rutas locales y fallos controlados.
+Este paquete no publica imágenes, no envía datos y no contiene credenciales.

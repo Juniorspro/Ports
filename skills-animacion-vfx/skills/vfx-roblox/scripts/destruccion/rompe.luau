@@ -1,0 +1,20 @@
+-- prueba la física de lo que se rompe: autos lanzados, postes, cajas y el muñeco de trapo
+local B = require("./base"); local V, CF = B.V.new, B.CF.new
+local fake; fake = function() return setmetatable({}, { __index = function() return fake() end, __newindex = function() end, __call = function() return fake() end }) end
+B.extra = { workspace = fake(), game = fake(), task = fake(), Instance = fake(), UDim2 = fake(), NumberSequence = fake(), NumberSequenceKeypoint = fake() }
+local Ch, R = B.carga("Choque"), B.carga("JuegoRompe"); local w = B.mundo("centro_3"); w.agua = nil
+R._pon({ Ch = Ch, w = w, X = {} }, Ch)
+local mal = 0; local function va(c, m, ...) if not c then mal += 1; print("MAL", string.format(m, ...)) end end
+local function corre(b, T, dt) local t = 0; local mx = 0; while t < T and not b.duerme do b.gol = 0; R.simula(b, dt); t += dt; mx = math.max(mx, b.v.Magnitude, b.w.Magnitude) end; return t, mx end
+math.randomseed(3); local L, W, H = 13.8, 5.5, 4.4; local de, vol, fijo = 0, 0, 0; local tm = 0
+for _, dt in { 1 / 60, 1 / 30, 1 / 18 } do for i = 1, 30 do local p = { V(4, 0, 2.4), V(4, 0, -2.4), V(-4, 0, 2.4), V(-4, 0, -2.4) }; for _, x in { -6.4, 6.4 } do for _, z in { 1, -1 } do p[#p + 1] = V(x, 2.2, z * 2.3) end end; for _, x in { -2.8, 2.2 } do for _, z in { 1, -1 } do p[#p + 1] = V(x, 4.3, z * 1.9) end end; for k, q in p do p[k] = q - V(0, 1.76, 0) end
+	local a = math.random() * 6; local v = V(math.cos(a) * 40, 30 + math.random() * 40, math.sin(a) * 40); local b = R.cuerpo(V(250 + math.random() * 40, 1.4, 8), B.CF.Angles(0, a, 0), v, V(math.random() * 8 - 4, math.random() * 4 - 2, math.random() * 8 - 4), p, V((H * H + W * W) / 12, (L * L + W * W) / 12, (L * L + H * H) / 12), {}, { solo = true, e = .24, mu = .5, arr = .05, r = W * .46 }); b.auto = nil
+	local t, mx = corre(b, 15, dt); tm += t; va(mx < 130, "auto se acelera solo %.0f (dt %.3f)", mx, dt); va(b.p.Y > -1 and b.p.Y < 90, "auto queda en y=%.1f", b.p.Y); if b.duerme then de += 1 end; if b.R.YVector.Y < .72 then vol += 1 end end end
+print(string.format("autos: se quedan quietos %d de 90, dados vuelta %d, tardan %.1f s", de, vol, tm / 90)); va(de >= 84, "autos que no paran: %d", 90 - de)
+de = 0; tm = 0; for i = 1, 40 do local pts, I = R.caja(1 + math.random() * 3, .4 + math.random() * 2, .4 + math.random()); local b = R.cuerpo(V(260, 3, 9), B.CF.Angles(1, 2, 3), V(20, 30, 0), V(5, 3, 8), pts, I, {}, { solo = true }); local t, mx = corre(b, 9, 1 / 30); tm += t; if b.duerme then de += 1 end; va(mx < 120, "caja loca %.0f", mx) end; print(string.format("cajas quietas %d de 40 en %.1f s", de, tm / 40)); va(de >= 37, "cajas que no paran")
+-- poste: tiene que terminar acostado
+local p = { V(.2, -14, .2), V(-.2, -14, -.2), V(.2, -14, -.2), V(0, 6, -6), V(.4, 8, -6.8), V(-.4, 8, -6.8), V(0, 6, 1) }; local ac = 0; for i = 1, 20 do local a = math.random() * 6; local d = V(math.cos(a), 0, math.sin(a)); local om = 1.5 + math.random() * 1.7; local b = R.cuerpo(V(262, 16, 8), B.CF.Angles(0, 1, 0), d * (om * 8), V(0, 1, 0):Cross(d) * om, p, V(40, 2, 40), {}, { solo = true, e = .18, mu = .7, r = .7 }); local t = corre(b, 12, 1 / 30); if math.abs(b.R.YVector.Y) < .5 then ac += 1 end end; print("postes acostados", ac, "de 20"); va(ac >= 19, "postes parados")
+-- muñeco de trapo: los miembros no se estiran y nada atraviesa el piso
+local T = B.carga("JuegoTrapo"); local r = T._prueba(R, { Ch = Ch, w = w, X = {} }); local peor, bajo = 0, 9; for i = 1, 12 do local b, f = r(V(255, 3.6, 8), V(math.cos(i), 0, math.sin(i)), 50 + i * 3); local t = 0; while t < 6 and not b.duerme do local d6, y = f(1 / 30); t += 1 / 30; for k = 1, 6 do va(d6[k].Position.X == d6[k].Position.X, "NaN en miembro %d", k); bajo = math.min(bajo, d6[k].Position.Y - y); peor = math.max(peor, (d6[k].Position - d6[1].Position).Magnitude) end; if mal > 5 then break end end; va(b.duerme, "el muñeco no se queda quieto (%.1f s)", t) end
+print(string.format("muñeco: miembro más lejos %.2f, más bajo %.2f sobre el piso", peor, bajo)); va(peor < 3.3, "miembro estirado"); va(bajo > .1, "miembro bajo el piso")
+print(mal == 0 and "todo bien" or "MAL " .. mal)

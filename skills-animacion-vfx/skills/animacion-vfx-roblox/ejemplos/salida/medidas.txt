@@ -1,0 +1,30 @@
+== guardia (169 cuadros)
+  brazo D: giro mayor 0° en el cuadro 86
+  brazo I: giro mayor 0° en el cuadro 55
+  pierna D: giro mayor 0° en el cuadro 39
+  pierna I: giro mayor 0° en el cuadro 0
+  frenadas de todo el cuerpo: 0 en 2.8 s
+== combo (93 cuadros)
+  brazo D: giro mayor 38° en el cuadro 34
+  brazo I: giro mayor 37° en el cuadro 12
+  pierna D: giro mayor 26° en el cuadro 54
+  pierna I: giro mayor 17° en el cuadro 35
+  pierna I: corrimiento mayor con el pie en el piso 0.03 studs (cuadro 72)
+  frenadas de todo el cuerpo: 1 en 1.6 s
+  contacto i en el cuadro 16: a 0.00 studs del blanco
+  contacto d en el cuadro 38: a 0.00 studs del blanco
+  contacto D en el cuadro 58: a 0.00 studs del blanco
+== recibe (93 cuadros)
+  brazo D: giro mayor 9° en el cuadro 44
+  brazo I: giro mayor 8° en el cuadro 25
+  pierna D: giro mayor 7° en el cuadro 63
+  pierna I: giro mayor 10° en el cuadro 62
+  pierna D: corrimiento mayor con el pie en el piso 0.00 studs (cuadro 69)
+  pierna I: corrimiento mayor con el pie en el piso 0.10 studs (cuadro 57)
+  frenadas de todo el cuerpo: 0 en 1.6 s
+== camina (61 cuadros)
+  brazo D: giro mayor 3° en el cuadro 14
+  brazo I: giro mayor 3° en el cuadro 47
+  pierna D: giro mayor 6° en el cuadro 49
+  pierna I: giro mayor 6° en el cuadro 19
+  frenadas de todo el cuerpo: 0 en 1.0 s

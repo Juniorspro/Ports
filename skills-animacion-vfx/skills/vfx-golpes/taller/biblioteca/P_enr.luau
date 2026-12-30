@@ -1,0 +1,1 @@
+local p = script.Parent; local d = {}; for i = 1, 4 do d[i] = require(p:WaitForChild("P_enr_" .. i)) end; return { n = 646538, t = 0, d = d }

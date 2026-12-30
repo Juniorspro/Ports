@@ -1,0 +1,33 @@
+# EJERCICIO 5 — caminar con los pies clavados
+# Cada paso dura 14 cuadros. El pie de apoyo NO se mueve en el mundo (si patina, se nota enseguida). Avance por paso: 2.4 studs.
+# contacto (cuerpo a media altura) → bajo (3 cuadros después) → pase (pierna que cruza) → alto → contacto. El brazo va al revés que la pierna y llega 2 cuadros tarde.
+@ fin 84
+@ tamano 960 540
+@ pulso .2
+0 C l  | p 6.5 -10.5 2.4 | q -.6 0 2.5 | f 36
+84 C l | p 20.9 -10.5 2.4 | q 13.8 0 2.5 | f 36
+0 A l  | t 0 0 2.72 98 6 3 | h -8 -4 0 | d -34 8 0 | i 38 8 0 | D .45 1.2 0 | I .45 -1.2 0
+3 A l  | t .52 0 2.56 96 9 4
+7 A l  | t 1.2 0 2.78 90 6 0 | d 2 8 0 | i 2 8 0
+11 A l | t 1.9 0 2.90 85 4 -3
+14 A l | t 2.4 0 2.72 82 6 -3 | h 8 -4 0 | d 38 8 0 | i -34 8 0 | D .45 -1.2 0 | I .45 1.2 0
+17 A l | t 2.92 0 2.56 84 9 -4
+21 A l | t 3.6 0 2.78 90 6 0 | d 2 8 0 | i 2 8 0
+25 A l | t 4.3 0 2.90 95 4 3
+28 A l | t 4.8 0 2.72 98 6 3 | h -8 -4 0 | d -34 8 0 | i 38 8 0 | D .45 1.2 0 | I .45 -1.2 0
+31 A l | t 5.32 0 2.56 96 9 4
+35 A l | t 6.0 0 2.78 90 6 0 | d 2 8 0 | i 2 8 0
+39 A l | t 6.7 0 2.90 85 4 -3
+42 A l | t 7.2 0 2.72 82 6 -3 | h 8 -4 0 | d 38 8 0 | i -34 8 0 | D .45 -1.2 0 | I .45 1.2 0
+45 A l | t 7.72 0 2.56 84 9 -4
+49 A l | t 8.4 0 2.78 90 6 0 | d 2 8 0 | i 2 8 0
+53 A l | t 9.1 0 2.90 95 4 3
+56 A l | t 9.6 0 2.72 98 6 3 | h -8 -4 0 | d -34 8 0 | i 38 8 0 | D .45 1.2 0 | I .45 -1.2 0
+59 A l | t 10.12 0 2.56 96 9 4
+63 A l | t 10.8 0 2.78 90 6 0 | d 2 8 0 | i 2 8 0
+67 A l | t 11.5 0 2.90 85 4 -3
+70 A l | t 12.0 0 2.72 82 6 -3 | h 8 -4 0 | d 38 8 0 | i -34 8 0 | D .45 -1.2 0 | I .45 1.2 0
+73 A l | t 12.52 0 2.56 84 9 -4
+77 A l | t 13.2 0 2.78 90 6 0 | d 2 8 0 | i 2 8 0
+81 A l | t 13.9 0 2.90 95 4 3
+84 A l | t 14.4 0 2.72 98 6 3 | h -8 -4 0 | d -34 8 0 | i 38 8 0 | D .45 1.2 0 | I .45 -1.2 0

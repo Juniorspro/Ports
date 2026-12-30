@@ -1,0 +1,16 @@
+0 viento .18 0 3.9
+0 aire .7 -.4 .3
+6 paso .7 -.2
+10 golpe .85 0 0 1.15
+14 aire .5 .1 .14 1.2
+17 golpe .95 0 0 1.05
+24 tela .4 0
+34 subida .55 -.1 .8
+36 fuego .5 -.1 .8
+56 silencio .9 0 .06
+58 trueno 1.1 0 2.2 1
+58 tajo .8 .2 .3
+63 aire .6 .3 .5 .8
+84 golpe 1.0 .6 0 .7
+84 retumbe .5 .5 1
+95 paso .8 .6
