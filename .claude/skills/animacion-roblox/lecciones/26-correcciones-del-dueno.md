@@ -382,3 +382,8 @@ Técnica que quedó:
 - Las piezas 3D transparentes se dibujan detrás de los carteles de fondo. Los bordes de los cuerpos van macizos (transparencia 0) y más finos.
 - Fondos grandes en pedazos de 1024 con 2 px de margen repetido: nítidos en un teléfono de 2700 px.
 - Rayas que se amplían quedan borrosas: la imagen da la masa de color y encima van 60 líneas finas (un halo estirado por línea).
+
+### 30 de diciembre: zona de códigos e idioma
+- «hace una zona de código que al yo poner [código] me den todos los personajes»: el código se compara en el servidor, vive en un guión de ServerScriptService que se arma recién al compilar y **nunca se escribe en el repo**. Completa la mochila sin pisar nada (el lugar 1 al final, que ahí caen las tiradas), no duplica, ignora mayúsculas y frena un minuto a los 6 errores.
+- El cuadro para escribir va arriba de todo: el teclado del celular tapa la mitad de abajo.
+- Idioma: `JuegoMenu.len` está vacío hasta que alguien elige en ajustes. Nunca `len or 1` (deja español fijo): `len or D.Tx.cual()`. Sacar siempre una foto en inglés.
