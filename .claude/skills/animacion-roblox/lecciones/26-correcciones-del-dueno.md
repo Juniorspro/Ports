@@ -422,3 +422,13 @@ Técnica que quedó:
 - De paso apareció lo contrario: los recursos de los poderes **no estaban** en la lista, y por eso el primer despertar entraba a medio cargar. Sobrar y faltar se revisan juntos.
 - Un recurso está listo sólo cuando Roblox lo confirma (bajado y armado), no cuando se pidió. Un paso que «espera hasta 8 segundos y sigue igual» deja entrar con el menú vacío: sacar una foto del **primer instante** después de la carga, no de siete segundos más tarde.
 - La segunda pantalla adelanta trabajo: su descarga arranca con la primera, así que casi siempre dura unos segundos. Siempre con salida («ENTRAR IGUAL») por si la conexión no ayuda.
+
+## Órbita 17 — calles, árboles y cosas que «vuelan sólo de apariencia»
+
+> «Por cierto hay autos transitando lugares nada que ver y calles cortadas slarboles que caen como si no tuviesen masa vuelan en vez de quebrarse y otros objetos que vuelan nomás su apariencia y su ser queda donde estaba porque hace sombra xd todo eso arregla para entregarme el rbxl»
+
+- **Autos por el pasto.** El mapa mezclaba calles de dos anchos (las viejas y las nuevas) y el tránsito usaba un solo ancho para todas: la mitad de los carriles caía afuera. Causa general: cuando cambia el mapa hay que volver a sacar los carriles de la malla que se ve, no del plano viejo. Cómo se comprueba: dibujar el asfalto real en una imagen y pasar por encima cada carril y cada giro.
+- **Calles cortadas.** En las esquinas donde la calle dobla contra el campo faltaba el cuarto de afuera. Se rellena con una loza de asfalto, su rampa y su cordón, y la altura del auto la tiene en cuenta.
+- **Árboles sin masa.** Un golpe fuerte les daba velocidad hacia arriba. Un árbol nunca sale disparado: gira sobre su pie, arranca despacio, acelera por el peso, pega, rebota apenas y queda. Más fuerza significa que cae más rápido y con más astillas, no que vuela.
+- **Fantasmas.** Las familias nuevas de plantas y muebles caían en la clase «bicicleta»: volaban enteras y su choque seguía en el lugar. Además, el temblor guardaba cada vez la posición ya corrida y la forma se iba alejando. Al agregar objetos al mapa hay que decir qué son (planta, árbol, mueble pesado, poste, construcción) y al sacarlos hay que sacar también sus choques y su sombra.
+- **Pedazos blancos.** Las mallas pintadas con textura tienen color blanco: el color de los pedazos sale del material, no de la malla.
