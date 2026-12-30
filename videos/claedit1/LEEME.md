@@ -1,6 +1,6 @@
 # Edit de @ClaEdit1: «See You Again»
 
-34 s, 1080 × 1920, 60 cuadros por segundo. Une tres estilos en un solo edit: collage de girasoles y cielo, tipografía
+34 s, 1080 × 1920, 24 cuadros por segundo («chop»). Une tres estilos en un solo edit: collage de girasoles y cielo, tipografía
 con cámara 3D, e inversiones duras en blanco y negro. Todo sale de `cuadro(t)`: el mismo tiempo da siempre la misma imagen.
 
 | Archivo | Qué hace |

@@ -90,7 +90,7 @@ PS=prog(VF,`in vec2 uv;out vec4 o;uniform sampler2D T;uniform float m,col;void m
 PB4=prog(VF,`in vec2 uv;out vec4 o;uniform sampler2D T;uniform vec2 d;void main(){vec4 s=vec4(0);float w=0.;for(int i=-7;i<=7;i++){float g=exp(-float(i*i)/18.);s+=texture(T,uv+d*float(i))*g;w+=g;}o=s/w;}`),
 PP=prog(VF,RU+`in vec2 uv;out vec4 o;uniform sampler2D T,G;uniform float ab,zb,gr,vi,crt,blo,par,inv,des,ti,con,Kk,tem;uniform vec4 fl;uniform vec3 tn;uniform vec2 zc,res;
 vec3 tom(vec2 p){if(zb>0.){vec3 s=vec3(0);float j=h2(gl_FragCoord.xy+ti);for(int i=0;i<12;i++){float f=(float(i)+j)/12.;s+=texture(T,mix(p,zc,zb*f)).rgb;}return s/12.;}return texture(T,p).rgb;}
-void main(){vec2 p=uv;float bo=1.;if(crt>0.){vec2 c=p*2.-1.;c*=1.+crt*vec2(.055,.03)*dot(c,c)*vec2(1.,1.);c*=1.+crt*.012;p=c*.5+.5;vec2 e=abs(c);vec2 q=e-vec2(.93,.96);float d=length(max(q,0.))-.07;bo=1.-smoothstep(-.004,.006,d*crt+(crt-1.)*.1);}
+void main(){vec2 p=uv;float bo=1.;if(crt>0.){vec2 c=p*2.-1.;c*=1.+crt*vec2(.055,.03)*dot(c,c)*vec2(1.,1.);c*=1.+crt*.012;p=c*.5+.5;vec2 e=abs(c);vec2 q=e-vec2(.925,.922);float d=length(max(q,0.))-.07;bo=1.-smoothstep(-.004,.006,d*crt+(crt-1.)*.1);}
  vec3 c;vec2 r=(p-.5);float k=ab*dot(r,r)*4.+ab*.25;if(ab>0.){c=vec3(tom(p+r*k).r,tom(p).g,tom(p-r*k).b);}else c=tom(p);
  c+=texture(G,p).rgb*blo;if(crt>0.){c*=1.+crt*.09*sin(gl_FragCoord.y/Kk*2.1);}c*=bo;
  c=mix(vec3(dot(c,vec3(.3,.56,.14))),c,1.-des);c=(c-.5)*con+.5;c*=tn;
