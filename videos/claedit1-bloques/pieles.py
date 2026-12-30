@@ -36,39 +36,50 @@ class Piel:
         for (j,i),q in np.ndenumerate(s.R):
             if q!='.':A[j,i]=s.pal[q][s.T[j,i]]+[255]
         cv2.imwrite(n,A[:,:,[2,1,0,3]]);return A
-def gira():  # buzo crema con girasol, pelo castaño, auriculares pintados, cargo azul, zapatillas amarillas
-    P=Piel(dict(H='#80481f',s='#f6c49c',w='#ffffff',g='#46b04a',k='#1f6b38',b='#f79f88',m='#c96a54',o='#ff8420',n='#2b2536',c='#fbeccb',d='#dcc597',y='#ffc107',Y='#ff9d0a',t='#6b3812',p='#363c58',P='#262a42',W='#f7f5f0',z='#ffbe14',S='#ff6a1c'),3)
-    for c,l in(('fr',4),('at',[8,8,7,8,8,7,8,8]),('de',[8,7,6,5,4,4,5,6]),('iz',[6,5,4,4,5,6,7,8]),('ar',8)):P.pelo('cab',c,'H',l,fase=len(c)+ord(c[0]))
-    P.pon('cab','fr','......../......../......../oHHsHHHo/owkssgwo/owgssgwo/obsmmsbo/ssssssss'.replace('kssg','kssk'),'22222222/22222222/22222222/41111114/32222223/22222222/12322321/11222211')
-    P.pon('cab','de','......../......../...oo.../..nooo../..nooo../..noon.s/....ssss/.HHsssss','22222222/22222222/22243222/22143222/22132222/22121223/22221222/21111111')
-    P.pon('cab','iz','......../......../...oo.../..ooon../..ooon../s.noon../ssss..../sssssHH.','22222222/22222222/22232222/22234122/22223122/32212122/22212222/11111112')
-    P.pon('cab','de','...nn.../...nn...');P.pon('cab','iz','...nn.../...nn...');P.pon('cab','ar','......../......../......../nnnnnnnn/oooooooo/......../......../........','2'*8+('/'+'2'*8)*2+'/22222222/23344332'+('/'+'2'*8)*3);P.pon('cab','ab','/'.join(['ssssssss']*8),'/'.join(['11111111']*8))
-    for c in('fr','at','de','iz','ar','ab'):P.tela('tor',c,'c',pl=((1,6,-1),(5,8,-1)) if c!='fr' else ())
-    P.pon('tor','fr','ddssssdd/cddssddc/..W..W../.y.yy.y./.yYYYYy./yYYttYYy/.YttttY./yYYttYYy/.yYYYYy./.y.yy.y./......../dddddddd'.replace('..yttyy.','.yyttyy.'),'21100112/22111122/22222222/23233232/23333332/32311322/23123132/22211222/22222222/21211212/22222222/12121212')
-    P.pon('tor','at','dddddddd/dccccccd/dccccccd/.dccccd./..dddd../......../......../......../......../......../......../dddddddd','11111111/12333321/12333221/21222212/22111122/22222222/22222222/22222222/22222222/22222222/22222222/12121212');P.pon('tor','de','..../'*11+'dddd','2222/'*11+'1212');P.pon('tor','iz','..../'*11+'dddd','2222/'*11+'1212')
+def gira():  # futbolero: camiseta a rayas finas celeste y blanco con un sol propio, vincha amarilla, pelo con rulos, el 9 en la espalda
+    P=Piel(dict(H='#4a2c1a',s='#e6ad7e',w='#ffffff',g='#8f5a1e',k='#3a2010',b='#e58d6c',m='#b5604a',y='#ffc21f',o='#ff9417',c='#58b7ee',W='#f8f8f4',a='#24407f',A='#182c5c',z='#ff7a1f',S='#ffe9b8',q='#ffd95a'),7)
+    for c,l in(('fr',4),('at',[7,8,7,8,8,7,8,7]),('de',[7,8,6,6,5,5,4,5]),('iz',[5,4,5,5,6,6,8,7]),('ar',8)):P.pelo('cab',c,'H',l,fase=len(c)+ord(c[0]),br=0)
+    for c in('fr','at','de','iz'):  # rulos: tablero irregular de claros y oscuros
+        u,v,w,h=zona('cab',c)
+        for j in range(8):
+            for i in range(w):
+                if P.R[v+j,u+i]=='H':P.T[v+j,u+i]=[1,3,2,0,3,1,2,3][(i*3+j*5+(j//2))%8]
+    P.fila('cab','y',2,'23323223');P.pon('cab','fr','......../......../......../HHHHsHHH/skgssgks/swgssgws/sbsmmsbs/ssssssss'.replace('skgssgks','swgssgws'),'22222222/22222222/22222222/12312131/22122122/22322322/12322321/11222211')
+    P.pon('cab','de','......../......../......../......../......../.....sss/.HHsssss/.Hssssss','22222222/22222222/22222222/22222222/22222222/22222122/21122222/21111111');P.pon('cab','iz','......../......../......../......../......../sss...../sssssHH./ssssssH.','22222222/22222222/22222222/22222222/22222222/22122222/22222112/11111112')
+    P.pon('cab','ab','/'.join(['ssssssss']*8),'/'.join(['11111111']*8))
+    for c in('fr','at','de','iz','ar'):  # franjas horizontales: celeste, blanco, celeste
+        P.tela('tor',c,'c',base=2.4)
+        if c!='ar':
+            for j_ in(4,5,6,7):u,v,w,h=zona('tor',c);P.R[v+j_,u:u+w]='W';P.T[v+j_,u:u+w]=[3,2,1,2][j_-4]
+    P.pon('tor','ab','/'.join(['aaaaaaaa']*4))
+    for c in('de','iz'):P.pon('tor',c,'..../'*11+'aaaa')
+    P.pon('tor','fr','.yssssy./..yssy../......../.o.yy.o./..yqqy../.yqqqqy./.yqqqqy./..yqqy../.o.yy.o./......../......../aaaaaaaa','22111122/22200222/22222222/22222222/22343322/22344322/22333222/21232122/22211222/22222222/22222222/22222222')
+    P.pon('tor','at','.yyyyyy./......../..aaaa../..a..a../..a..a../..aaaa../.....a../..aaaa../......../......../......../aaaaaaaa','22222222/22222222/22222222/22222222/22222222/22222222/22222222/21111222/22222222/22222222/22222222/11111111')
     for b in('bd','bi'):
-        for c in('fr','at','de','iz','ar'):P.tela(b,c,'c',pl=((1,1,-1),(2,7,-1)))
-        P.fila(b,'y',4,'2322');P.fila(b,'y',6,'1221');P.fila(b,'d',9,'1212');P.fila(b,'s',10,'2332');P.fila(b,'s',11,'1221');P.pon(b,'ab','ssss/'*3+'ssss','1111/'*3+'1111')
+        for c in('fr','at','de','iz','ar'):P.tela(b,c,'c',0,4,2.3);P.tela(b,c,'s',4,12,2.1,orilla=.6)
+        P.pon(b,'ar','cccc/'*3+'cccc','3333/3323/3333/2333');P.fila(b,'W',3,'2322');P.fila(b,'y',4,'2322');P.fila(b,'W',9,'2332');P.pon(b,'ab','ssss/'*3+'ssss','1111/'*3+'1111')
     for p,ex in(('pd','de'),('pi','iz')):
-        for c in('fr','at','de','iz','ar'):P.tela(p,c,'p',0,9,2.1,((1,3,-1),(2,5,1)))
-        P.pon(p,ex,'..../..../..../PPPP/pppp/pppp/PppP/..../..../..../..../....','2222/2222/2222/2332/3333/2222/1111/2222/2222/2222/2222/2222');P.fila(p,'P',8,'2121');P.fila(p,'z',9,'3233');P.fila(p,'z',10,'2322');P.fila(p,'W',11,'2222');P.pon(p,'fr','..../'*9+'zWWz/zzzz/WWWW','2222/'*9+'3443/2222/3333');P.pon(p,'ab','SSSS/'*3+'SSSS')
+        for c in('fr','at','de','iz','ar'):P.tela(p,c,'a',0,5,2.1,((1,1,-1),));P.tela(p,c,'s',5,7,1.8,orilla=.5);P.tela(p,c,'c',7,10,2.1)
+        P.pon(p,ex,'.yy./'*4+'.yy.'+'/....'*7,'2222/'*11+'2222');P.fila(p,'A',4,'2121') if 0 else None;P.fila(p,'W',7,'3223');P.fila(p,'z',10,'2322');P.fila(p,'S',11,'2222');P.pon(p,'fr','..../'*9+'.WW./zzzz/SSSS','2222/'*9+'2332/3223/2222');P.pon(p,'ab','AAAA/'*3+'AAAA')
     return P
-def noa():  # buzo lavanda con luna, pelo plateado largo pintado sobre cara, hombros y espalda, mangas a rayas
-    P=Piel(dict(H='#cfd3f3',s='#f7cdb6',w='#ffffff',v='#9a5cff',V='#4f259e',b='#ffa3bb',m='#d67f93',L='#ffd75e',c='#9d86f2',d='#6a55c9',n='#2a2154',W='#f3f0ff',e='#3a2f6e',B='#e9e2ff',r='#ff86b4',u='#b9a6f5'),5)
-    for c,l in(('fr',4),('at',8),('de',8),('iz',8),('ar',8)):P.pelo('cab',c,'H',l,fase=len(c)+ord(c[0]))
-    P.pon('cab','fr','.....LL./....LL../.....LL./HHHHHsHH/HwVssVwH/HwvssvwH/HbsmmsbH/HssssssH','22222322/22222322/22222122/12121221/22222222/12222221/22322322/11222211')
-    P.pon('cab','de','......../......../......../......../......../......s./......s./......s.','22222222/'*7+'22222212');P.pon('cab','iz','......../......../......../......../......../.s....../.s....../.s......','22222222/'*7+'21222222');P.pon('cab','ab','/'.join(['ssssssss']*8),'/'.join(['11111111']*8))
-    for c in('fr','at','de','iz','ar','ab'):P.tela('tor',c,'c',pl=((1,6,-1),(5,8,-1)) if c!='fr' else ())
-    P.pon('tor','fr','HdssssdH/HddssddH/HcWccWcH/HccLLccH/HcLLcccH/HcLcccLH/.cLccccH/.cLLccL./..cLLL../......../.dddddd./dddddddd','31100113/42111124/32222223/22233222/32322223/12322231/22222221/22222332/22211122/22222222/22222222/12121212')
-    P.pelo('tor','at','H',[9,10,8,11,9,10,11,8],br=3,fase=2);P.pon('tor','at','......../'*11+'dddddddd','22222222/'*11+'12121212');P.pon('tor','de','..../'*11+'dddd','2222/'*11+'1212');P.pon('tor','iz','..../'*11+'dddd','2222/'*11+'1212')
+def noa():  # pelo ciruela con mechón violeta, tapado rosa con capucha de gata, ribete crema, bufanda violeta y botones de luna
+    P=Piel(dict(H='#35264f',h='#8f5cf0',s='#f7cfb8',w='#ffffff',v='#8f5cff',V='#4a2496',b='#ff9db4',m='#cf6f86',c='#f0809f',d='#c9587e',t='#fff0db',r='#ffc2cf',n='#8a63f2',N='#5f3fc4',L='#ffd24a',e='#3e2d5c',B='#fff0db',u='#b79af7'),9)
+    for c in('fr','at','de','iz','ar'):P.tela('cab',c,'c',base=2.3,pl=((2,2,-1),) if c=='at' else ())
+    P.pon('cab','ar','.cc..cc./.dc..cd./......../......../......../......../......../........','23322332/22222222/'+'22222222/'*5+'22222222')
+    P.pon('cab','fr','crrccrrc/cttttttc/cHHhHHHc/HHHhHsHH/HwVssVwH/HwvssvwH/HbsmmsbH/HHssssHH','23211232/23333332/22322312/21221222/32222223/22222222/22322322/11222211')
+    P.pon('cab','de','/'.join(['........']+['.......t']*7),'22222222/'*7+'22222221');P.pon('cab','iz','/'.join(['........']+['t.......']*7),'22222222/'*7+'12222222');P.pon('cab','ab','/'.join(['ssssssss']*8),'/'.join(['11111111']*8))
+    P.pon('cab','at','.rr..rr./......../......../......../......../......../......../dddddddd','21122112/'+'22222222/'*6+'12121212')
+    for c in('fr','at','de','iz','ar'):P.tela('tor',c,'c',pl=((1,5,-1),(6,7,-1)) if c!='fr' else ())
+    P.pon('tor','fr','nnnnnnnn/NnnnnnnN/...ccNn./.L.dcnn./...d.nN./.L.d.nn./...d.tt./.L.d..../ddd.dddd/dcd.dccd/...d..../tttttttt','23322332/12222221/22222212/22222232/22222221/22222222/22222222/22222222/22222222/22222222/22222222/23232323')
+    P.pon('tor','at','nnnnnnnn/NNNNNNNN/......../......../......../...tt.../..t..t../.....t../....t.../...d..../...d..../tttttttt','23322332/12122121/22222222/22222222/22222222/22222222/22222222/22222222/22222222/22222222/22222222/23232323')
+    for c in('de','iz'):P.pon('tor',c,'nnnn/NNNN'+'/....'*9+'/tttt','2332/1221'+'/2222'*9+'/2323')
+    P.pon('tor','ab','/'.join(['eeeeeeee']*4))
     for b in('bd','bi'):
-        for c in('fr','at','de','iz','ar'):P.tela(b,c,'c',0,5,2.2,((1,1,-1),))
-        P.fila(b,'d',4,'1212')
-        for j,q in((5,'n'),(6,'W'),(7,'n'),(8,'W'),(9,'n')):P.fila(b,q,j,'2322' if q=='n' else '2332')
-        P.fila(b,'s',10,'2332');P.fila(b,'s',11,'1221');P.pon(b,'ab','ssss/'*3+'ssss','1111/'*3+'1111')
+        for c in('fr','at','de','iz','ar'):P.tela(b,c,'c',pl=((1,1,-1),(2,5,-1)))
+        P.fila(b,'t',8,'2322');P.fila(b,'t',9,'1221');P.fila(b,'s',10,'2332');P.fila(b,'s',11,'1221');P.pon(b,'ab','ssss/'*3+'ssss','1111/'*3+'1111')
     for p in('pd','pi'):
-        for c in('fr','at','de','iz','ar'):P.tela(p,c,'n',0,4,2.4);P.tela(p,c,'e',4,7,2.);P.tela(p,c,'B',7,11,2.2,gr=.5)
-        P.fila(p,'d',3,'2121');P.fila(p,'u',7,'2323');P.fila(p,'u',11,'2121');P.pon(p,'fr','..../'*8+'BrrB/BWWB/BrrB/uuuu','2222/'*8+'2222/2332/2222/2222');P.pon(p,'ab','dddd/'*3+'dddd')
+        for c in('fr','at','de','iz','ar'):P.tela(p,c,'c',0,2,2.);P.tela(p,c,'e',2,7,2.2);P.tela(p,c,'n',7,11,2.2,gr=.5)
+        P.fila(p,'d',1,'2121');P.fila(p,'t',7,'2323');P.fila(p,'t',11,'2121');P.pon(p,'fr','..../'*9+'.LL./..../....');P.pon(p,'ab','NNNN/'*3+'NNNN')
     return P
 if __name__=='__main__':
     os.makedirs('tex',exist_ok=True);A=gira().guarda('tex/skin_gira.png');B=noa().guarda('tex/skin_noa.png')

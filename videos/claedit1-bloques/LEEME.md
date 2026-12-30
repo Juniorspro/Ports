@@ -11,8 +11,8 @@ No se usó ninguna textura, personaje ni archivo de otro juego.
 Seis cajas lisas (cabeza 8×8×8, torso 8×4×12, brazos y piernas 4×4×12) y todo lo demás pintado en un PNG de 64×64:
 pelo, cara, auriculares, buzo, mangas y zapatillas. Los diseños son propios.
 
-- **Gira**: pelo castaño, auriculares naranjas, buzo crema con un girasol, cargo azul y zapatillas amarillas.
-- **Noa**: pelo plateado largo pintado sobre la cara y la espalda, una luna en el pelo, buzo lavanda, mangas a rayas y botas claras.
+- **Gira**: futbolero. Pelo con rulos, vincha amarilla, camiseta celeste y blanca con un sol, el 9 en la espalda y botines naranjas.
+- **Noa**: pelo oscuro con un mechón violeta, tapado rosa con capucha de gata, bufanda violeta y botones dorados.
 - `pieles.py` las dibuja: letras para los colores, dígitos del 0 al 4 para el tono (sombra fría, luz cálida).
 - Para hacer otra: copiar `gira()` en `pieles.py`, cambiar los dibujos y sumarla en `pj.py`. `foto.py` y `pru.py` la muestran.
 
