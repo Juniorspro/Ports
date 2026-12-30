@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GOKU, edit de manga</title>
+<meta name="description" content="Edit de Goku en blanco y negro, 720p a 60 fps. Miralo o descargalo.">
+<meta name="theme-color" content="#04090c">
+<meta property="og:type" content="video.other"><meta property="og:title" content="GOKU, edit de manga"><meta property="og:description" content="720p a 60 fps. Miralo o descargalo."><meta property="og:url" content="https://juniorspro.github.io/Ports/goku/"><meta property="og:image" content="https://juniorspro.github.io/Ports/goku/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2304090c'/%3E%3Cpath d='M4 26 9 12l3 5 3-13 4 11 4-7 2 8 4-3-3 13z' fill='%23dff6ff'/%3E%3C/svg%3E">
+<link rel="preload" href="titulo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:T;src:url(titulo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:C;src:url(cuerpo.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box;margin:0}
+body{min-height:100svh;background:#04090c;color:#e6f5fa;font:500 1.15rem/1.4 C,"Arial Narrow",system-ui,sans-serif;display:grid;place-items:center;padding:clamp(14px,3vw,40px);overflow-x:hidden}
+.fondo{position:fixed;inset:-8%;z-index:-1;background:url(fondo.jpg) center/cover;filter:blur(26px) brightness(.42)}
+.trama{position:fixed;inset:0;z-index:-1;background:radial-gradient(circle,#04090c 32%,transparent 36%) 0 0/7px 7px;opacity:.55}
+main{display:grid;grid-template-columns:auto minmax(260px,360px);gap:clamp(22px,4vw,56px);align-items:end}
+.marco{position:relative;width:min(100%,calc((100svh - 80px)*.8));max-width:720px;aspect-ratio:4/5;background:#000;box-shadow:0 0 0 1px #9fe6ff40,0 0 70px #37b7e833}
+video{display:block;width:100%;height:100%}
+#play{position:absolute;inset:0;border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:end center;padding-bottom:7%;font:inherit}
+#play span{display:grid;place-items:center;width:92px;height:92px;border-radius:50%;background:#eafaff;color:#04090c;box-shadow:0 0 44px #7fdcff99;transition:transform .18s cubic-bezier(.2,.9,.3,1.3)}
+#play:hover span{transform:scale(1.07)}#play svg{width:36px;margin-left:6px}
+.jugando #play{display:none}
+h1{font:400 clamp(4rem,9.5vw,7.6rem)/.84 T,Impact,sans-serif;letter-spacing:.01em;margin-left:-.04em;text-shadow:0 0 26px #58ccff66}
+p{color:#a9c6d1;margin-top:14px;max-width:34ch}
+.bajar{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:22px;padding:15px 20px;background:#eafaff;color:#04090c;text-decoration:none;font-size:1.3rem;line-height:1.1;transition:background .15s}
+.bajar:hover{background:#8fe3ff}.bajar small{font-size:1rem;opacity:.75;white-space:nowrap}
+:focus-visible{outline:3px solid #8fe3ff;outline-offset:3px}
+footer{margin-top:20px;font-size:1rem;color:#7f9ca8;line-height:1.35}
+@media(max-width:820px){main{grid-template-columns:1fr;gap:18px;width:100%;max-width:560px}.marco{width:100%}h1{font-size:clamp(4rem,23vw,7rem)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="fondo"></div><div class="trama"></div>
+<main>
+<div class="marco" id="m"><video id="v" src="goku-edit-720p60.mp4" poster="poster.jpg" playsinline preload="metadata" controlslist="nodownload noremoteplayback"></video><button id="play" aria-label="Reproducir el edit"><span><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2.500v19L22 12z"/></svg></span></button></div>
+<div>
+<h1>GOKU</h1>
+<p>Edit de manga en blanco y negro. Tiene destellos fuertes y seguidos: evitalo si te hace mal la luz intermitente.</p>
+<a class="bajar" href="goku-edit-720p60.mp4" download><span>Descargar MP4</span><small>720 × 900, 60 fps, 22 MB</small></a>
+<footer>Inspirado en un edit de @eyhurtie. Dragon Ball es de Akira Toriyama, Shueisha y Toei Animation. Hecho por fans, sin fines de lucro.</footer>
+</div>
+</main>
+<script>
+const v=document.getElementById('v'),m=document.getElementById('m'),b=document.getElementById('play');
+b.onclick=()=>{v.controls=true;v.play().catch(()=>{})};
+v.onplay=()=>{m.classList.add('jugando');v.controls=true};
+v.onended=()=>{m.classList.remove('jugando');v.controls=false};
+</script>
+</body>
+</html>
