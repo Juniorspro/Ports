@@ -58,7 +58,9 @@ s=cam(s,'''  local q = FX_INICIAL[D.n[h.e][1]] and inicial or resto
   local q = FX_INICIAL[nom] and inicial or resto
   q[#q+1] = h
 ''')
-s=cam(s,' M.total = #cola; M.inicialTotal = #inicial\n',' M.total = #inicial + #resto; M.inicialTotal = #inicial\n')
+s=cam(s,' M.total = #cola; M.inicialTotal = #inicial\n',''' if D.id then for _, h in resto do inicial[#inicial+1] = h end; resto = {} end -- las del cuadro de impacto también entran en la primera pantalla: después quedarían atrás de todo el mapa
+ M.total = #inicial + #resto; M.inicialTotal = #inicial
+''')
 s=cam(s,' function M.continua()\n',' function M.despierta(nom) local g = duermen[nom]; if not g then return end; duermen[nom] = nil; M.total += #g; fase(g, false, 2) end\n function M.continua()\n')
 s=cam(s,'function M.cargar(R, carpeta, aviso)','local VIVAS = { rajas = true, erizo = true, estrella = true, destello = true, nova = true, charco = true, esquirla = true, luz = true, pua = true, tinta = true } -- las mallas que se ven en los cuadros de impacto\nfunction M.cargar(R, carpeta, aviso)')
 s=cam(s,'if not M.listo[n] then return nil end; o = o or {}; local ti = M.tier; local esP = false','if not M.listo[n] then if M.despierta then M.despierta(n) end; return nil end; o = o or {}; local ti = M.tier; local esP = false')
@@ -85,6 +87,8 @@ J=cam(J,'No escanear 9.690 al entrar.','')
 J=cam(J,' -- Completar el catálogo no depende de que flota/FX finalicen o la UI conteste.\n',''' -- Primero lo de los despertares y las ultis (JuegoCargaPoder); el resto de la ciudad espera a que termine.
  local Cp = script.Parent:FindFirstChild("JuegoCargaPoder"); Cp = Cp and require(Cp); local tp = os.clock()
  while Cp and Cp.va and not Cp.fin and not a.cancel and os.clock() - tp < 60 do task.wait(.2) end
+ local Ef = script.Parent:FindFirstChild("Fx"); Ef = Ef and require(Ef) -- y las mallas de los golpes, que si no quedan atrás de toda la ciudad
+ while Ef and Ef.inicialFinalizado == false and not a.cancel and os.clock() - tp < 90 do task.wait(.2) end
  -- Completar el catálogo no depende de que flota/FX finalicen o la UI conteste.
 ''')
 J=cam(J,'  local now = os.clock()\n  if suma ~= ultimo','  if q.alPaso and q.mods.lista and q.mods.f == q.mods.n then pcall(q.alPaso) end -- mientras baja la ciudad se van armando las escenas de los poderes\n  local now = os.clock()\n  if suma ~= ultimo')
