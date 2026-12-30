@@ -1,5 +1,5 @@
 --!optimize 2
--- cuero2
+-- cuero2 cuero3 cuero4
 -- LOS DECORADOS de las escenas: piezas de verdad, armadas una sola vez al cargar, con su material, su sombra y sus lámparas.
 -- Se guardan sin poner; la toma que los pide los trae a su lugar y al cambiar de toma se van. No chocan con nadie.
 local M = {}
@@ -94,9 +94,9 @@ local function gimnasio()
 	tubo(V(-20, 12.4, 9.6), V(20, 12.4, 9.6), .9, P(150, 150, 146), MET) for i = 0, 7 do cil(CF(-17.5 + i * 5, 12.4, 9.6) * A(0, 0, pi / 2), .16, 1.0, P(120, 122, 120), MET) end
 	for _, q in { { -9, 9.6, 2 }, { 0, 10.4, 7.5 }, { 9, 9.6, 2 }, { 8, 10.4, 10 }, { -13, 10.2, 8 } } do lampara(q[1], q[2], q[3], T) end
 	-- el ring del rincón (sale a la derecha del cuadro)
-	caja(-20, -6.2, 0, 1.3, 3.6, 12.4, P(36, 52, 96), TEL) caja(-20, -6.0, 1.3, 1.5, 3.4, 12.4, P(196, 204, 214), TEL) caja(-20, -6.12, 1.02, 1.3, 3.52, 12.4, P(158, 42, 44), TEL) for i = 0, 9 do caja(-19.4 + i * 1.4, -19.3 + i * 1.4, 0, 1.02, 3.52, 3.6, P(24, 36, 72), TEL) end
+	caja(-20, -6.2, 0, 1.3, 3.6, 12.4, P(36, 52, 96), TEL) caja(-20, -6.0, 1.3, 1.5, 3.4, 12.4, P(196, 204, 214), TEL) caja(-20, -6.12, 1.02, 1.3, 3.52, 12.4, P(134, 54, 54), TEL) for i = 0, 9 do caja(-19.4 + i * 1.4, -19.3 + i * 1.4, 0, 1.02, 3.52, 3.6, P(24, 36, 72), TEL) end
 	for _, q in { { -6.7, 4.1, P(164, 38, 42) }, { -6.7, 11.8, P(232, 232, 228) } } do cil(CF(q[1], 3.6, q[2]), 6.0, .42, AC, MET, 0, .08) for a = -1, 1 do cil(CF(q[1], 4.1, q[2]) * A(0, rad(if q[2] < 8 then -45 else 45), 0) * CF(a * .26, 0, if q[2] < 8 then .34 else -.34), 3.6, .46, q[3], CUE) end bola(CF(q[1], 6.7, q[2]), .62, P(210, 172, 84), MET, 0, .15) end
-	for j = 0, 3 do local y = 2.6 + j * 1.05 local c = if j % 2 == 0 then P(158, 42, 44) else P(236, 232, 224) soga(V(-6.7, y, 4.1), V(-20, y, 4.1), .17, c, 4, .06) soga(V(-6.7, y, 4.1), V(-6.7, y, 11.8), .17, c, 3, .05) soga(V(-6.7, y, 11.8), V(-20, y, 11.8), .17, c, 3, .05) end for _, x in { -11, -15.4 } do tubo(V(x, 2.6, 4.1), V(x, 5.75, 4.1), .09, CR, TEL) end
+	for j = 0, 3 do local y = 2.6 + j * 1.05 local c = if j % 2 == 0 then P(134, 54, 54) else P(236, 232, 224) soga(V(-6.7, y, 4.1), V(-20, y, 4.1), .17, c, 4, .06) soga(V(-6.7, y, 4.1), V(-6.7, y, 11.8), .17, c, 3, .05) soga(V(-6.7, y, 11.8), V(-20, y, 11.8), .17, c, 3, .05) end for _, x in { -11, -15.4 } do tubo(V(x, 2.6, 4.1), V(x, 5.75, 4.1), .09, CR, TEL) end
 	pieza(CF(-9.2, 5.35, 4.1) * A(0, .02, .03), V(1.7, 1.5, .24), P(232, 240, 244), TEL) pieza(CF(-9.2, 4.86, 3.97), V(1.7, .16, .06), P(58, 112, 196), TEL) -- una toalla en la soga
 	-- bolsas colgadas en fila
 	caja(5.6, 19, 11.0, 11.3, 7.2, 7.6, ACO, MET) for _, x in { 6.4, 12.4, 18.4 } do tubo(V(x, 11.2, 7.4), V(x, T, 7.4), .2, ACO, MET) end bolsa(CF(7.4, 11, 7.4) * A(.03, .4, .02), P(48, 52, 60), 4.4, 1.7) bolsa(CF(11, 11, 7.4) * A(0, 1.1, -.03), CU, 4.0, 1.6) bolsa(CF(14.8, 11, 7.4) * A(.02, 2, 0), P(156, 104, 60), 4.6, 1.75)
@@ -107,7 +107,7 @@ local function gimnasio()
 	-- estante de copas
 	caja(-1.0, 5.0, 3.34, 3.46, 12.1, 12.7, MA2, MAD) for i = 0, 4 do local x, e = -.4 + i * 1.2, .8 + .35 * h(i, 41) local c = if i == 2 then P(236, 196, 96) elseif i % 2 == 0 then P(214, 170, 78) else P(196, 202, 214) caja(x - .22, x + .22, 3.46, 3.68, 12.22, 12.62, P(48, 32, 26), MAD) cil(CF(x, 3.68 + .22 * e, 12.42), .44 * e, .12, c, MET, 0, .2) ovalo(CF(x, 3.70 + .66 * e, 12.42), V(.52, .62, .52) * e, c, MET, 0, .2) cil(CF(x, 3.70 + .96 * e, 12.42), .06, .56 * e, c, MET, 0, .2) for s = -1, 1, 2 do ovalo(CF(x + s * .30 * e, 3.72 + .70 * e, 12.42), V(.10, .34, .08) * e, c, MET, 0, .2) end end
 	-- pared: guantes colgados, cuadros, reloj, sogas de saltar
-	for _, q in { { -2.6, 7.2, P(150, 34, 38) }, { 6.6, 6.6, P(48, 96, 196) }, { 15.6, 7, P(196, 150, 60) } } do cil(CF(q[1], q[2] + 1.2, 12.42) * A(pi / 2, 0, 0), .3, .16, AC, MET) for s = -1, 1, 2 do guanteQuieto(CF(q[1] + s * .42, q[2], 12.0) * A(0, .4 * s, .16 * s), q[3], .84) tubo(V(q[1], q[2] + 1.2, 12.3), V(q[1] + s * .34, q[2] + .8, 12.05), .05, CR, TEL, false) end end
+	for _, q in { { -2.6, 7.2, P(128, 48, 48) }, { 6.6, 6.6, P(48, 96, 196) }, { 15.6, 7, P(196, 150, 60) } } do cil(CF(q[1], q[2] + 1.2, 12.42) * A(pi / 2, 0, 0), .3, .16, AC, MET) for s = -1, 1, 2 do guanteQuieto(CF(q[1] + s * .42, q[2], 12.0) * A(0, .4 * s, .16 * s), q[3], .84) tubo(V(q[1], q[2] + 1.2, 12.3), V(q[1] + s * .34, q[2] + .8, 12.05), .05, CR, TEL, false) end end
 	cil(CF(-11.7, 9.6, 12.42) * A(pi / 2, 0, 0), .24, 1.7, NG, MET) cil(CF(-11.7, 9.6, 12.34) * A(pi / 2, 0, 0), .24, 1.46, P(240, 232, 212), LIS) pieza(CF(-11.7, 9.86, 12.2) * A(0, 0, .2), V(.07, .56, .03), NG) pieza(CF(-11.5, 9.6, 12.2) * A(0, 0, 1.3), V(.05, .7, .03), NG)
 	for i, q in { { -2.6, 5.0, 1.15, 1.45 }, { 6.6, 9.6, 1.2, 1.6 }, { -2.6, 10.2, 1.2, 1.5 }, { 15.6, 10, 1.2, 1.6 }, { -11.7, 6.3, 1.2, 1.7 } } do caja(q[1] - q[3] / 2 - .1, q[1] + q[3] / 2 + .1, q[2] - q[4] / 2 - .1, q[2] + q[4] / 2 + .1, 12.38, 12.5, P(46, 30, 22), MAD) caja(q[1] - q[3] / 2, q[1] + q[3] / 2, q[2] - q[4] / 2, q[2] + q[4] / 2, 12.34, 12.4, P(224, 196, 146), LIS)
 		local c = P(94, 60, 44) ovalo(CF(q[1], q[2] + .32, 12.34), V(.24, .28, .04), c) ovalo(CF(q[1], q[2] - .10, 12.34), V(.44, .62, .04), c) for s = -1, 1, 2 do ovalo(CF(q[1] + s * .27, q[2] + .10 - .1 * (i % 2) * s, 12.33) * A(0, 0, s * .5), V(.22, .22, .05), P(150, 40, 36)) ovalo(CF(q[1] + s * .14, q[2] - .5, 12.34) * A(0, 0, s * .2), V(.15, .5, .04), c) end end
@@ -121,7 +121,7 @@ local function gimnasio()
 end
 -- el protector de cabeza, de cuero acolchado sobre su pie de madera
 local function casco()
-	local R1, R2 = P(158, 36, 38), P(116, 22, 26)
+	local R1, R2 = P(134, 52, 50), P(98, 34, 34)
 	ovalo(CF(0, -.16, -.34), V(1.60, 1.76, 1.78), P(26, 14, 16), TEL) ovalo(CF(0, .1, .45), V(2.24, 2.12, 1.9), R2, CUE)
 	for i = -2, 2 do ovalo(A(0, 0, -i * .40) * CF(0, .20, .10), V(.60, 2.02, 2.34), vario(R1, i, 51, .12), CUE) end -- la corona, en gajos
 	for i = -3, 3 do ovalo(A(0, i * .36, 0) * CF(0, .60, -.98), V(.86, .60, .46), vario(R1, i, 52, .10), CUE) ovalo(A(0, i * .36, 0) * CF(0, .72, -1.18), V(.30, .04, .05), P(236, 150, 140), CUE, .35) end
@@ -148,7 +148,7 @@ local function pera() ovalo(CF(0, -1.28, 0), V(1.36, 1.72, 1.36), P(146, 44, 38)
 local RZ, RR, ALTO = -3.4, 9.6, 2.4
 M.ALTO = ALTO
 local function ring()
-	local K = 11.4 local AZ, AZO, RJ = P(44, 92, 178), P(24, 44, 98), P(150, 34, 38)
+	local K = 11.4 local AZ, AZO, RJ = P(44, 92, 178), P(24, 44, 98), P(128, 48, 48)
 	caja(-K, K, -.62, -.10, RZ - K, RZ + K, P(70, 58, 48), TAB) caja(-K + .5, K - .5, -ALTO, -.6, RZ - K + .5, RZ + K - .5, P(12, 14, 22), LIS)
 	caja(-K, K, -.10, -.03, RZ - K, RZ + K, AZO, TEL) caja(-RR + .5, RR - .5, -.05, 0, RZ - RR + .5, RZ + RR - .5, AZ, TEL)
 	for s = -1, 1, 2 do local q = RR - .5 caja(s * q - .13, s * q + .13, -.05, .012, RZ - q, RZ + q, CR, TEL) caja(-q, q, -.05, .012, RZ + s * q - .13, RZ + s * q + .13, CR, TEL) caja(-q, q, -.05, .006, RZ + s * 3.2 - .03, RZ + s * 3.2 + .03, P(30, 66, 136), TEL) end
@@ -164,18 +164,18 @@ local function ring()
 		caja(-K - .1, K + .1, -.40, .0, K - .1, K + .16, RJ, TEL) caja(-K - .12, K + .12, -.24, -.16, K + .1, K + .20, CR, TEL) caja(-K - .05, K + .05, -2.34, -2.22, K, K + .18, P(212, 170, 84), TEL)
 		for _, x in { -5.6, 0, 5.6 } do cil(CF(x, -1.30, K + .15) * A(pi / 2, 0, 0), .06, 1.36, CR, TEL) cil(CF(x, -1.30, K + .17) * A(pi / 2, 0, 0), .06, 1.18, RJ, TEL) estrella(CF(x, -1.30, K + .21), .50, .05, CR, TEL) end
 		-- sogas de este lado, forradas, con sus dos ataduras
-		for j = 0, 3 do local y = 1.25 + 1.12 * j L.g = "soga" .. q soga(V(-RR + .35, y, RR), V(RR - .35, y, RR), .19, if j == 0 then P(48, 100, 214) elseif j == 1 or j == 3 then P(238, 236, 228) else P(160, 42, 44), 6, .10) for s = -1, 1, 2 do tubo(V(s * (RR - .35), y, RR), V(s * (RR - 1.15), y - .02, RR), .27, P(28, 32, 44), CUE) tubo(V(s * (RR - .1), y, RR), V(s * (RR - .42), y, RR), .12, AC, MET) end end
+		for j = 0, 3 do local y = 1.25 + 1.12 * j L.g = "soga" .. q soga(V(-RR + .35, y, RR), V(RR - .35, y, RR), .19, if j == 0 then P(48, 100, 214) elseif j == 1 or j == 3 then P(238, 236, 228) else P(138, 54, 54), 6, .10) for s = -1, 1, 2 do tubo(V(s * (RR - .35), y, RR), V(s * (RR - 1.15), y - .02, RR), .27, P(28, 32, 44), CUE) tubo(V(s * (RR - .1), y, RR), V(s * (RR - .42), y, RR), .12, AC, MET) end end
 		for _, x in { -3.4, 3.4 } do tubo(V(x, 1.2, RR), V(x, 4.62, RR), .10, P(228, 226, 218), TEL, false) end
 	end) end
 	for a = -1, 1, 2 do for b = -1, 1, 2 do L.g = "esq" .. a .. b
-		local col = if a == b then (if a > 0 then P(158, 34, 40) else P(38, 88, 208)) else P(234, 234, 238) local x, z = a * RR, RZ + b * RR
+		local col = if a == b then (if a > 0 then P(136, 48, 50) else P(38, 88, 208)) else P(234, 234, 238) local x, z = a * RR, RZ + b * RR
 		cil(CF(x, 1.55, z), 7.9, .56, P(176, 182, 194), MET, 0, .08) cil(CF(x, .10, z), .3, 1.1, ACO, MET) cil(CF(x, 5.54, z), .16, .78, P(214, 176, 92), MET, 0, .15) ovalo(CF(x, 5.78, z), V(.62, .56, .62), P(226, 188, 104), MET, 0, .15)
 		local g = CF(x, 0, z) * A(0, math.atan2(a, b), 0) for q = -1, 1 do cil(g * CF(q * .34, 2.98, -.42 + .08 * abs(q)), 3.9, .52, col, CUE) end for _, y in { 1.35, 2.45, 3.55, 4.65 } do pieza(g * CF(0, y, -.42), V(1.14, .09, .62), vario(col, y, 3, .5), CUE) end cil(g * CF(0, 4.98, -.42), .14, .8, vario(col, 2, 3, .4), CUE)
 	end end L.g = nil
 	-- escalera, banquitos, balde y botella en las esquinas de cada uno
 	for s = -1, 1, 2 do dentroDe(CF(s * 6.9, 0, RZ + s * (K + .2)) * A(0, if s > 0 then 0 else pi, 0), function()
 		L.g = if s > 0 then "lado0" else "lado2" for i = 0, 3 do caja(-1.3, 1.3, -ALTO + .1 + i * .56, -ALTO + .22 + i * .56, 2.3 - i * .62, 3.0 - i * .62, P(140, 146, 158), DIA) end for e = -1, 1, 2 do viga(V(e * 1.3, -ALTO, 2.9), V(e * 1.3, -.2, .2), .10, .34, ACO, MET) tubo(V(e * 1.3, -ALTO + .3, 2.7), V(e * 1.3, -ALTO + 3.2, 2.7), .11, AC, MET) tubo(V(e * 1.3, 0, .4), V(e * 1.3, 2.9, .4), .11, AC, MET) tubo(V(e * 1.3, -ALTO + 3.2, 2.7), V(e * 1.3, 2.9, .4), .11, AC, MET) end
-	end) local c = if s > 0 then P(152, 36, 40) else P(40, 88, 200) local x, z = s * (K - .85), RZ + s * (K - 2.6) L.g = if s > 0 then "lado1" else "lado3" cil(CF(x, 1.0, z), .20, 1.15, c, CUE) cil(CF(x, .86, z), .10, 1.2, AC, MET) for i = 0, 3 do local a = i * pi / 2 + .7 tubo(V(x + cos(a) * .4, .85, z + sin(a) * .4), V(x + cos(a) * .55, 0, z + sin(a) * .55), .08, AC, MET) end cil(CF(x, .36, z - s * 1.5), .72, .66, P(206, 210, 216), MET, 0, .1) cil(CF(x, .66, z - s * 1.5), .06, .60, P(120, 190, 226), VID, .2) pieza(CF(x, .70, z - s * 1.2) * A(.5, .2, 0), V(.66, .05, .7), CR, TEL) cil(CF(x + .1, .36, z - s * 2.3), .60, .26, P(110, 180, 230), VID, .3) cil(CF(x + .1, .70, z - s * 2.3), .12, .15, c, LIS) end
+	end) local c = if s > 0 then P(132, 50, 50) else P(40, 88, 200) local x, z = s * (K - .85), RZ + s * (K - 2.6) L.g = if s > 0 then "lado1" else "lado3" cil(CF(x, 1.0, z), .20, 1.15, c, CUE) cil(CF(x, .86, z), .10, 1.2, AC, MET) for i = 0, 3 do local a = i * pi / 2 + .7 tubo(V(x + cos(a) * .4, .85, z + sin(a) * .4), V(x + cos(a) * .55, 0, z + sin(a) * .55), .08, AC, MET) end cil(CF(x, .36, z - s * 1.5), .72, .66, P(206, 210, 216), MET, 0, .1) cil(CF(x, .66, z - s * 1.5), .06, .60, P(120, 190, 226), VID, .2) pieza(CF(x, .70, z - s * 1.2) * A(.5, .2, 0), V(.66, .05, .7), CR, TEL) cil(CF(x + .1, .36, z - s * 2.3), .60, .26, P(110, 180, 230), VID, .3) cil(CF(x + .1, .70, z - s * 2.3), .12, .15, c, LIS) end
 	L.g = nil
 	-- la estructura de arriba con sus tachos de luz
 	L.g = "techo" local Y, Q = 16.4, 13.6 local FE = P(120, 126, 138)

@@ -484,3 +484,21 @@ Pasó porque, para sacar el lag, se recortó la riqueza en vez de recortar el co
 7. La que se inclina hacia la cámara sube un poco, para que el piso no la corte en línea recta.
 8. El aura propia se abre en el medio al moverse o pegar, porque se juega con la cámara atrás. Quieto, arde entera. Los demás la ven siempre entera.
 9. Con muchas auras juntas, las ajenas llevan menos capas.
+
+## Órbita 20 · escenarios aparte con modelado, materiales y luz de verdad
+
+> «Arreglaste lo del bloom y eso en el de ippo y otros? También el de ippo y aquellos que usen escenarios a parte por ejemplo los de boxeo y eso si detalles mejor esas zonas con buena iluminación etc texturas buenas y modelado quedaría muy god»
+
+Qué estaba mal: los lugares de los recuerdos eran bloques lisos dibujados cuadro a cuadro, sin sombra ni material. Un personaje bien animado delante de una pared plana se ve barato.
+
+1. El escenario se arma una sola vez con piezas fijas, material de Roblox y sombras. Se guarda y sólo entra al mundo en su toma. Lo que se mueve cuadro a cuadro es la acción, no la pared.
+2. Se modela para la cámara que lo va a mirar: primero se saca la lista de posiciones y lentes de cada toma, después se decide qué lleva detalle y qué es silueta.
+3. Tres planos siempre: algo cerca que se corta con el borde, el lugar de la acción, y un fondo con forma propia (ventanal, tribuna, faro, lomas).
+4. Cada lugar cuenta su oficio con objetos: guantes colgados, copas, mancuernas, banquito y balde en el rincón, sogas con fundas, remos con apoyo.
+5. Cada lugar tiene su luz: dirección del sol, color de la sombra y bruma. Se cambia sólo para quien mira la escena y se devuelve al terminar.
+6. En un corte nuevo se vuelve a apuntar la luz según la cámara. La luz de tres cuartos dibuja el volumen; la de frente lo aplana.
+7. El rojo muy saturado se come el sombreado. El cuero va oscuro y la luz lo sube.
+8. Un cielo amarillo multiplicado por una noche azul da verde oliva. Para la noche de estadio, bruma azul.
+9. Tinta blanca hecha con esferas: si cada esfera recibe luz parecen uvas. Se pinta el tono según el lugar que ocupa en la masa: arriba clara y adelante, abajo violeta y atrás.
+10. Tope del blanco: una capa finita oscura sobre la imagen. El negro queda igual y el blanco nunca llega a 255, tenga el celular el bloom que tenga. Sirve también para las escenas en blanco y negro, sin tocarlas.
+11. Sentado en un bote, el pie apoya en el piso del bote: se gira la pierna desde la rodilla, no se la deja atravesar el casco.
