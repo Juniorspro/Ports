@@ -355,3 +355,9 @@ Lo que pidió el dueño, tal cual:
 - «En el signo de pregunta debería ir el 1 xD me confundí y después del / debe ir su probabilidad no hay signos de preguntas ahí» → arriba va **1 / 3,5** y **1 / 1.000.000** (el 1 en crema, el número en el color de su rareza). El «?» vive sólo en el centro de la silueta negra.
 - «A Goku ponelo como Goku UI de verdad y a tridente cámbialo a Asgore» → en Bloxhaven los dos poderes se llaman **Goku UI** y **Asgore** en todos los textos. Adentro del código siguen siendo `instinto` y `tridente` para no romper lo guardado.
 - Nada pegado al borde de abajo: en un celular ancho la última fila necesita 30 px libres sobre 720.
+
+### Órbita 13: Gojo, el arrastre y «sin caras»
+- «No quiero caras siempre serán con mi skin nomás pero si buenos vfx y animaciones» → nada de ojos, caras ni personas dibujadas en ninguna escena. Los recuerdos los actúa el mismo avatar del jugador; lo dibujado es paisaje, luz y energía.
+- «Cuando quiero mover el que me salió a una casilla así, moviéndole nomás con el dedo, no me deja, tipo se vuelve al primer lugar nomás» → en el celular `InputBegan` de un botón también salta cuando un dedo ya apoyado ENTRA en ese botón. El origen del arrastre se guarda sólo con `UserInputState.Begin` y no se vuelve a escribir hasta soltar. Se prueba simulando el dedo cruzando las casillas del medio.
+- Un dibujo que falla deja pegado el último cuadro: si ese cuadro era un destello, la pantalla queda blanca un segundo entero. Antes de tocar los efectos, mirar el registro de errores de la escena (cada error distinto se avisa una vez) y recorrer la escena entera de punta a punta.
+- Un paisaje cuadrado que se agranda y gira muestra los bordes. Para túneles, sólo dibujos redondos con transparencia.
