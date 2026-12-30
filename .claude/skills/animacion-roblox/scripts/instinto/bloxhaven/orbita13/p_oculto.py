@@ -36,7 +36,7 @@ s=cam(s,('instinto = true }','instinto = true, gojo = true }'),('instinto = B.ci
 ('if a.pod == "instinto" then v = ULTI[q.v] and q.v or "a"; dur = ULTI[v];','local UL = ULTI[a.pod]; if UL then v = UL[q.v] and q.v or "a"; dur = UL[v];'))
 open('o13/juego/'+N,'w').write(s)
 N='ReplicatedStorage__Movimiento__JuegoBalance.luau'; f='o12/juego/'+N; f=f if os.path.exists(f) else 'o12/base/'+N
-open('o13/juego/'+N,'w').write(cam(open(f).read(),('B.OCULTO = { cineI = 55,','B.OCULTO = { cineG = 41.8, pegaG = 2.93, ultiG = 33, -- GOJO: el despertar, desde cuándo se le ve el aura y el dominio (segundos)\n	cineI = 55,')))
+open('o13/juego/'+N,'w').write(cam(open(f).read(),('B.OCULTO = { cineI = 55,','B.OCULTO = { cineG = 41.8, pegaG = 2.93, ultiG = 52.4, -- GOJO: el despertar, desde cuándo se le ve el aura y el dominio (segundos)\n	cineI = 55,')))
 
 # íconos y dibujos
 import json; I={k:v[0] for k,v in json.load(open('o13/ico/ids.json')).items()}

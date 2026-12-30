@@ -27,27 +27,28 @@ W('Aura',a+L('o13/aura_g.luau').lstrip('\n'))
 # escenas
 e=L(B+'Escenas.luau').split('\n'); fin=next(i for i,l in enumerate(e) if l.startswith('function M.termina')); des=next(i for i,l in enumerate(e) if 'EL DESPERTAR' in l and l.startswith('---'))
 cab='\n'.join(e[:des]); pie='\n'.join(e[fin:])
-cab=cam(cab,('-- Las dos escenas: despertar (55 s) y ulti (37,6 s). Todo sale del instante t: se puede ir a cualquier momento.','-- GOJO, las dos escenas: despertar (41,8 s) y ulti (33 s). Todo sale del instante t: se puede ir a cualquier momento.\n-- En las dos el que actúa es siempre el avatar del jugador, con su propia cara y su propio pelo.'),
- ('M.FIN = { despertar = 55, ulti = 37.6 }','M.FIN = { despertar = 41.8, ulti = 33 }'),
+cab=cam(cab,('-- Las dos escenas: despertar (55 s) y ulti (37,6 s). Todo sale del instante t: se puede ir a cualquier momento.','-- GOJO, las dos escenas: despertar (41,8 s) y ulti (52,4 s). Todo sale del instante t: se puede ir a cualquier momento.\n-- En las dos el que actúa es siempre el avatar del jugador, con su propia cara y su propio pelo.'),
+ ('M.FIN = { despertar = 55, ulti = 37.6 }','M.FIN = { despertar = 41.8, ulti = 52.4 }'),
  ('local CIU = {','''local CIU = {
+	hondo = { n = .4, con = .14, sat = .04, bloom = .8, um = 1.12 },
 	sena = { n = 1.55, con = .16, sat = .06, bloom = .95, um = 1.02 }, dentro = { n = 1.15, con = .14, sat = .10, bri = .02, bloom = .9, um = 1.08 }, claro = { n = 0, con = .05, sat = .06, bloom = .3, um = 1.7 },
 	oscuro = { n = .6, con = .10, sat = .06, bloom = .8, um = 1.1 }, dorado = { n = 0, con = .08, sat = .12, bri = .03, bloom = .6, um = 1.25 }, rojo = { n = .9, con = .20, sat = -.10, bloom = .8, um = 1.1 },'''))
 esc=L('o13/esc_a.luau')
 i=esc.index('-- rayos finos quebrados'); j=esc.index('-- túnel de luz'); esc=esc[:i]+'local orbe, chispazo = Au.orbe, Au.chispazo\n'+esc[j:]
 d=L('o13/esc_d.luau'); u=L('o13/esc_u.luau')
 alto='''-- los ratos que pasan «en otro lado» (recuerdos, el vacío) se filman muy arriba de la ciudad, así ningún edificio se cuela en el cuadro
-local ALTO = { despertar = { { 5, 9.4 }, { 14.05, 17.02 }, { 34, 99 } }, ulti = { { 5.05, 26.95 } } }
+local ALTO = { despertar = { { 5, 9.4 }, { 14.05, 17.02 }, { 34, 99 } }, ulti = { { 0, 46.44 } } }
 function M.alto(esc, t) for _, q in ALTO[esc] do if t >= q[1] and t < q[2] then return true end end return false end
 local function sube(esc, t) if S.base then S.raiz = if M.alto(esc, t) then S.base + V(0, 340, 0) else S.base end end
 '''
-d=cam(d,('F.ini() gasto = 0\n','F.ini() gasto = 0 sube("despertar", t)\n')); u=cam(u,('F.ini() gasto = 0\n	local cam = encuadre("ulti"','F.ini() gasto = 0 sube("ulti", t)\n	local cam = encuadre("ulti"'),('fantasmasE("ulti", t, 8.12)','barrido("E", t, "ulti")'),('fantasmasE("ulti", t, 10.98)','barrido("E", t, "ulti")'))
+d=cam(d,('F.ini() gasto = 0\n','F.ini() gasto = 0 sube("despertar", t)\n')); u=cam(u,('F.ini() gasto = 0\n	local cam = encuadre("ulti"','F.ini() gasto = 0 sube("ulti", t)\n	local cam = encuadre("ulti"'))
 u=u.replace('function M.mirones(esc, t)\n	F.ini() gasto = 0','function M.mirones(esc, t)\n	F.ini() gasto = 0 if S.base then S.raiz = S.base end')
 pie=cam(pie,('	F.nada() ult = nil','	F.nada() ult = nil if S.base then S.raiz = S.base end'))
 W('Escenas',cab+alto+esc+d+u+pie)
 # motor
 m=L(B+'Motor.luau')
 m=cam(m,('INSTINTO, el motor','GOJO, el motor'),('las dos ultis EN EL LUGAR','la ulti EN EL LUGAR'),('"INSTINTO','"GOJO'),('Name = "Instinto"','Name = "Gojo"'),('"InstintoFx"','"GojoFx"'),('"InstintoDobles"','"GojoDobles"'),('"InstintoLuz"','"GojoLuz"'),
- ('M.CINE = 55','M.CINE = 41.8'),('M.CIELO = 2.1','M.CIELO = 17'),('M.DUR = { a = 37.6, b = 27.6 }','M.DUR = { a = 33 }'),('local ESC = { a = "ulti", b = "ulti2" }','local ESC = { a = "ulti" }'),
+ ('M.CINE = 55','M.CINE = 41.8'),('M.CIELO = 2.1','M.CIELO = 17'),('M.DUR = { a = 37.6, b = 27.6 }','M.DUR = { a = 52.4 }'),('local ESC = { a = "ulti", b = "ulti2" }','local ESC = { a = "ulti" }'),
  ('local SON = { despertar = 104048891460504, ulti = 115733785096786, ulti2 = 72792278325784 }','local SON = require(script.Parent:WaitForChild("Sonidos"))'),
  ('M.col = P(116, 158, 255)','M.col = P(132, 122, 255)'),('{ "despertar", "ulti", "ulti2" }','{ "despertar", "ulti" }'),
  ('	for i = 0, 6 do S.act["N" .. i] = G.hace("n" .. i, dobles, "N" .. i) G.cara(S.act["N" .. i], if i == 0 then "cerrado" else "serio") task.wait() end\n',''),
@@ -69,7 +70,7 @@ m=cam(m,('INSTINTO, el motor','GOJO, el motor'),('las dos ultis EN EL LUGAR','la
  ('local function cuadro(e)\n','''-- mientras no esté el número del audio (o no haya cargado), los momentos fuertes suenan con los efectos del juego
 local PULSO = {
 	despertar = { { .1, "viento", .7, .7 }, { 1.7, "obtura", .5, .8 }, { 5, "viento", .5, 1.2 }, { 9.4, "sube", .5, .7 }, { 14.08, "seco", .6, 1 }, { 14.33, "seco", .7, .95 }, { 14.72, "grave", .7, 1 }, { 15.32, "bum", .7, 1 }, { 15.86, "seco", 1, .8 }, { 15.86, "bum", .9, .8 }, { 16.72, "grave", 1, .7 }, { 17.05, "carga", .8, .8 }, { 18, "sube", .7, .8 }, { 24.7, "chasquido", .4, 1.3 }, { 28.5, "obtura", .6, .7 }, { 31.7, "bum", 1, .7 }, { 31.7, "rayo", .6, .8 }, { 36, "carga", .8, .7 }, { 40.05, "sube", .9, 1 }, { 40.44, "seco", 1, .7 }, { 40.62, "obtura", .9, .6 } },
-	ulti = { { .4, "viento", .5, .9 }, { 1.0, "rayo", .6, 1.2 }, { 2.84, "chasquido", 1, .9 }, { 2.9, "carga", .8, 1 }, { 4, "bum", 1, .6 }, { 4, "rayo", .9, .7 }, { 5.05, "grave", 1, .6 }, { 6.25, "obtura", .8, .7 }, { 8.1, "silbo", .9, .6 }, { 10.1, "rayo", .6, 1.4 }, { 11, "sube", .9, .7 }, { 12.82, "bum", 1, .5 }, { 13.55, "grave", .9, .5 }, { 17.2, "carga", .7, 1.3 }, { 19.62, "seco", .35, .6 }, { 20.04, "seco", .35, .62 }, { 20.46, "seco", .35, .6 }, { 20.88, "seco", .35, .62 }, { 21.3, "seco", .35, .6 }, { 21.72, "seco", .4, .6 }, { 23.95, "rayo", .7, .9 }, { 24.3, "carga", 1, .8 }, { 26.42, "seco", 1, .7 }, { 26.42, "bum", 1, .8 }, { 26.42, "grave", 1, .6 }, { 27.77, "chapa", .8, .7 }, { 28.12, "obtura", 1, .5 }, { 28.12, "bum", .9, .7 }, { 29.77, "roca", .5, 1 }, { 30.24, "seco", .8, .6 } },
+	ulti = { { .1, "viento", .5, .8 }, { 2.1, "chasquido", .5, 1.3 }, { 3.2, "silbo", .7, .8 }, { 3.95, "seco", .6, .9 }, { 6.36, "sube", .8, .8 }, { 7.6, "bum", .7, .7 }, { 10.47, "bum", 1, .6 }, { 10.5, "rayo", .9, .8 }, { 11.12, "silbo", 1, .6 }, { 12.4, "silbo", .7, .8 }, { 14.31, "grave", .8, .8 }, { 15.89, "obtura", .7, .7 }, { 16.64, "obtura", .6, .9 }, { 17.64, "obtura", .7, .8 }, { 18.39, "obtura", .6, 1 }, { 19.14, "obtura", .7, .9 }, { 20.02, "obtura", .6, 1.1 }, { 21.14, "sube", .9, .7 }, { 23.7, "bum", 1, .5 }, { 24.45, "grave", .9, .5 }, { 25.77, "seco", .8, .6 }, { 28.82, "obtura", .5, .6 }, { 34.37, "seco", .7, .7 }, { 43.6, "carga", .8, 1.1 }, { 44.3, "silbo", .9, 1.2 }, { 44.47, "bum", 1, .8 }, { 44.47, "seco", 1, .7 }, { 44.95, "grave", 1, .6 }, { 47.1, "sube", .6, 1.2 }, { 47.66, "rayo", .8, 1.2 }, { 47.66, "bum", .8, .9 }, { 49.59, "seco", .5, .7 }, { 50.04, "seco", .8, .6 } },
 }
 local function suelto(e, t)
 	local a = e.ut or t e.ut = t if t <= a or t - a > .4 or (SON[e.esc] or 0) > 0 then return end

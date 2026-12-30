@@ -10,12 +10,24 @@ end
 -- dibujo suelto en la pantalla: a = alto respecto de la pantalla
 local function spr(img, z, a, op, x, y, rot, color, r, an) F.pantalla(img, z, color or BL, 1 - op, { r = r or TODO, w = a * (an or 1) / razon(), h = a, x = x, y = y, rot = rot }) end
 -- pintura al fondo del mundo: tapa todo lo que hay más allá de d y deja a los cuerpos por delante
+-- los fondos grandes vienen en pedazos de 1024 (nítidos en cualquier teléfono): columnas y filas
+local HD = { gj_brasas = { 2, 1 }, gj_lava = { 2, 1 }, gj_cosmos = { 2, 1 }, gj_nublado = { 2, 1 }, gj_rama = { 2, 1 }, gj_manchaA = { 2, 1 }, gj_manchaB = { 2, 1 }, gj_manchaC = { 2, 1 }, gj_manchaD = { 2, 1 }, gj_hoyo = { 2, 2 } }
+local PEDAZO = { 2, 2, 1020, 1020 }
+-- el motor ordena los carteles por la distancia de su centro: los que van corridos del medio quedaban atrás. Se acercan sobre su propio rayo hasta la distancia de su capa (y se achican igual), así se ven iguales y el orden es el pedido
+local function capa(cam, D, img, p, w, a, r, color, transp, rot, br) local v = p - cam.Position local s = D / v.Magnitude F.cartel(img, cam.Position + v * s, w * s, a * s, r, color, transp, rot, br) end
+local function mosaico(img, cam, p, w, a, color, transp, rot, br, D)
+	D = D or (p - cam.Position):Dot(cam.LookVector)
+	local q = HD[img] local g = rad(rot or 0) local X, Y_ = cam.RightVector * cos(g) - cam.UpVector * sin(g), cam.UpVector * cos(g) + cam.RightVector * sin(g)
+	for j = 0, q[2] - 1 do for i = 0, q[1] - 1 do capa(cam, D, img .. "_" .. (j * q[1] + i + 1), p + X * (((i + .5) / q[1] - .5) * w) - Y_ * (((j + .5) / q[2] - .5) * a), w / q[1] * 1.0006, a / q[2] * 1.0006, PEDAZO, color, transp, rot or 0, br or 1) end end
+end
 local function fondo(img, cam, d, k, op, color, rot, br, dx, dy, r)
 	local a = 2 * d * math.tan(rad(S.cam.FieldOfView) / 2) local w = a * razon()
 	local W_ = max(w, a * 16 / 9)
-	F.cartel(img, cam.Position + cam.LookVector * d + cam.RightVector * ((dx or 0) * w) + cam.UpVector * ((dy or 0) * a), W_ * k, W_ * k * 9 / 16, r, color or BL, 1 - op, rot or 0, br or 1)
+	local p = cam.Position + cam.LookVector * d + cam.RightVector * ((dx or 0) * w) + cam.UpVector * ((dy or 0) * a)
+	if HD[img] and not r then mosaico(img, cam, p, W_ * k, W_ * k * 9 / 16, color or BL, 1 - op, rot, br, d) else capa(cam, d, img, p, W_ * k, W_ * k * 9 / 16, r, color or BL, 1 - op, rot or 0, br or 1) end
 end
-local function liso(cam, d, color) fondo("estallido", cam, d, 5, 1, color, 0, 1, 0, 0, { 200, 200, 8, 8 }) fondo("halo", cam, d - 1, 3.4, 1, color, 0, 1) end
+local LISO = { 8, 8, 24, 24 } -- la esquina de gj_comido es blanco macizo: teñida sirve de papel de cualquier color
+local function liso(cam, d, color) fondo("gj_comido", cam, d, 2.4, 1, color, 0, 1, 0, 0, LISO) end
 -- sol: disco, corona y rayos que giran despacio
 local function sol(pos, w, t, color, k)
 	F.cartel("halo", pos, w * 5, w * 5, nil, color, 1 - .75 * k, 0, 1.6)
@@ -55,17 +67,6 @@ local function chispea(t, n, op, sem, color) -- destellos en la pantalla
 		spr("estallido", 7, (.05 + .13 * h(j, sem + 2)) * sin(pi * u), op * sin(pi * u), h(j, sem + 3), h(j, sem + 4), u * 40, color or BL, { 0, 512, 512, 512 }) end
 end
 -- letras: entran de golpe, con su sombra azul y roja, y se quedan apenas moviéndose
-local function rotulo(fila, t, a, b, pos, cam, w, color)
-	if t < a or t > b then return end
-	local u = t - a local e = 1 + .55 * (1 - fuera(u / .14)) + .03 * u local op = min(1, u / .04) * (1 - ss(b - .16, b, t))
-	local f = (S.idi or 0) * 2 + fila local r = { 0, f * 170, 1024, 170 } local al = w * e / 6.02
-	local d = .10 + .9 * exp(-u * 9)
-	local q = pos + cam.RightVector * (.10 * u)
-	F.cartel("halo", q + cam.LookVector * .8, w * 1.25, al * 3.4, nil, color, 1 - .42 * op, 0, 1.2)
-	F.cartel("gj_letras", q + cam.LookVector * .4 - cam.RightVector * d, w * e, al, r, P(60, 160, 255), 1 - .8 * op, 0, 1.4)
-	F.cartel("gj_letras", q + cam.LookVector * .3 + cam.RightVector * d, w * e, al, r, P(255, 50, 90), 1 - .8 * op, 0, 1.4)
-	F.cartel("gj_letras", q, w * e, al, r, BL, 1 - op, 0, 1.7)
-end
 -- rayos finos quebrados entre dos puntos
 local function chispazo(a, b, n, am, t, w, color, op, sem)
 	local c = floor(t * 24) local e = (b - a) local l = e.Magnitude if l < .05 then return end

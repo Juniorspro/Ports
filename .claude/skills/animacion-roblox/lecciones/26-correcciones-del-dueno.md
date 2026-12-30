@@ -361,3 +361,24 @@ Lo que pidió el dueño, tal cual:
 - «Cuando quiero mover el que me salió a una casilla así, moviéndole nomás con el dedo, no me deja, tipo se vuelve al primer lugar nomás» → en el celular `InputBegan` de un botón también salta cuando un dedo ya apoyado ENTRA en ese botón. El origen del arrastre se guarda sólo con `UserInputState.Begin` y no se vuelve a escribir hasta soltar. Se prueba simulando el dedo cruzando las casillas del medio.
 - Un dibujo que falla deja pegado el último cuadro: si ese cuadro era un destello, la pantalla queda blanca un segundo entero. Antes de tocar los efectos, mirar el registro de errores de la escena (cada error distinto se avisa una vez) y recorrer la escena entera de punta a punta.
 - Un paisaje cuadrado que se agranda y gira muestra los bordes. Para túneles, sólo dibujos redondos con transparencia.
+
+## 30 de diciembre de 2026 · la ulti del vacío, calcada, y la advertencia de Roblox
+
+> «El vacío infinito imitalo a la perfección bro si o si toda la Cinemática menos la animación esa si hacela vos a mano»
+
+Regla: cuando piden calcar una cinemática, se copia toma por toma: cortes, encuadre, cámara, color, fondo, efectos y tiempos. Lo único propio es el movimiento de los cuerpos. Primero la lista de cortes con su segundo; después cada toma al lado de la referencia, mirando dónde cae cada cosa en la pantalla.
+
+> «No pongas letra como así infinito. Acuérdate que el juego es especialmente en inglés. ¿Sí? No hay subtítulos.»
+
+Regla: ni carteles ni subtítulos dentro de las cinemáticas. El juego va principalmente en inglés; todo texto de menú pasa por la tabla de idiomas.
+
+> «Ten cuidado» (con la captura de una advertencia de Roblox por «Contenido violento y derramamiento de sangre»)
+> «Solo la sangre ten cuidado las auras están bien fue solamente por el de gojo el sangre»
+
+Regla: nada que pueda leerse como sangre, aunque sea tinta y aunque el video de referencia lo tenga. Cuentan como sangre: manchas rojas o bordó con salpicaduras, chorros que salen de un cuerpo o de una cabeza, gotas que caen después de un golpe. El golpe se cuenta con luz: destello, rayas y manchas violetas, celestes o doradas. Los fuegos, sellos y auras rojas están bien. El que sube imágenes las revisa antes y frena las rojas salpicadas; una imagen subida la mira un moderador aunque nunca se vea en el juego. Después de una advertencia no se sube nada más hasta que el dueño avise.
+
+Técnica que quedó:
+- El motor ordena los carteles por la distancia de su centro a la cámara. Un cartel corrido del medio queda más lejos que otro de la misma profundidad y se tapa. Se lo acerca sobre su propio rayo hasta la distancia de su capa, achicándolo igual: se ve idéntico y el orden es el pedido.
+- Las piezas 3D transparentes se dibujan detrás de los carteles de fondo. Los bordes de los cuerpos van macizos (transparencia 0) y más finos.
+- Fondos grandes en pedazos de 1024 con 2 px de margen repetido: nítidos en un teléfono de 2700 px.
+- Rayas que se amplían quedan borrosas: la imagen da la masa de color y encima van 60 líneas finas (un halo estirado por línea).
