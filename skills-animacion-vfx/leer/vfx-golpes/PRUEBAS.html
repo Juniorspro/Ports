@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Qué se probó en VFX de golpes 4.1 HD · Animación y VFX R6</title><meta name="description" content="Se usó RuStudio para Linux en una copia local del lugar. El recorrido automático del muestrario tomó pasos fijos de 1/60 s. Las láminas de referencia ilustran algunos instantes de "><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Qué se probó en VFX de golpes 4.1 HD · Animación y VFX R6"><meta property="og:description" content="Se usó RuStudio para Linux en una copia local del lugar. El recorrido automático del muestrario tomó pasos fijos de 1/60 s. Las láminas de referencia ilustran algunos instantes de "><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-golpes/PRUEBAS.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../web/icono.svg"><link rel="preload" href="../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../web/estilo.css">
+<script type="module" src="../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../animaciones.html">Animaciones</a><a href="../../efectos.html">Efectos</a><a href="../../guias.html" aria-current=page>Guías</a><a href="../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-golpes"><b>vfx-golpes</b><a href="SKILL.html"> VFX de golpes y auras · Fulgor HD 4.1</a><a href="Fulgor/LEEME.html"> Fulgor 4.1 HD</a><a href="PRUEBAS.html" aria-current=page> Qué se probó en VFX de golpes 4.1 HD</a><a href="referencias/01-cortes.html">01 Un corte que tiene profundidad</a><a href="referencias/02-auras.html">02 Nueve capas y dieciséis siluetas</a><a href="referencias/03-impactos.html">03 Doce impactos con dirección</a><a href="referencias/04-anclaje.html">04 El cuerpo impulsa el efecto</a><a href="referencias/05-camara.html">05 La cámara entra en la pelea</a><a href="referencias/06-atlas.html">06 Pintura HD de dos canales</a><a href="referencias/07-publicar.html">07 Diagnosticar HD en una experiencia publicada</a><a href="referencias/08-continuidad.html">08 Continuidad del aura y apagado del golpe</a><a href="taller/GUIA.html"> Taller de dibujo de golpes</a><a href="taller/pasos/1-dibujar.html">1 Dibujar en Blender</a><a href="taller/pasos/2-exportar.html">2 Exportar</a><a href="taller/pasos/3-importar.html">3 Importar en Roblox</a><a href="taller/pasos/4-llamar.html">4 Llamar los efectos desde un script</a><a href="taller/pasos/5-armar-un-golpe.html">5 Armar un golpe (la receta)</a><a href="taller/pasos/6-arreglar.html">6 Si se ve mal o no aparece</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../guias.html">Guías</a> / vfx-golpes · <a download href="../../skills/vfx-golpes/PRUEBAS.md">bajar el .md</a></p><h1 id="qué-se-probó-en-vfx-de-golpes-41-hd">Qué se probó en VFX de golpes 4.1 HD</h1>
+<h2 id="fulgor">Fulgor</h2>
+<p>Se usó RuStudio para Linux en una copia local del lugar. El recorrido automático del muestrario tomó pasos fijos de 1/60 s. Las <a href="../../skills/vfx-golpes/Fulgor/Capturas/Auras-HD.jpg">láminas de referencia</a> ilustran algunos instantes de Play local. La lámina de auras se tomó con el dibujo HD de la versión 4. La de <a href="../../skills/vfx-golpes/Fulgor/Capturas/Fulgor41-Golpes.jpg">golpes</a> y la de <a href="../../skills/vfx-golpes/Fulgor/Capturas/Fulgor41-Especiales.jpg">técnicas</a> corresponden a la edición 4.1.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Resultado local</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lugar principal</td>
+<td>7 pares de atlas de aura de 1024 px, 3 pares de golpes y 39 pinceles de volumen</td>
+</tr>
+<tr>
+<td>Plantilla PNG</td>
+<td>Con imágenes de prueba vinculadas localmente se cargaron los 7 pares de aura y los 3 de golpes. Esta ruta prescinde del relieve de malla dinámica</td>
+</tr>
+<tr>
+<td>Ciclo en ambas rutas</td>
+<td>Se recorrieron 16 combinaciones, 12 ataques y 4 técnicas. Se comprobaron trazos activos al emitir y limpieza del pincel de combate por ataque</td>
+</tr>
+<tr>
+<td>Fallos simulados</td>
+<td>Se forzaron permiso denegado, falta de memoria inicial y agotamiento parcial tras 3 hojas de aura. Se verificó la indicación del fallo</td>
+</tr>
+<tr>
+<td>Vinculador</td>
+<td>Pruebas con nombres e ID simulados, grupos de 14, 6 y 20 imágenes, recarga y nueve entradas inválidas rechazadas sin escritura</td>
+</tr>
+<tr>
+<td>Integración</td>
+<td>Se quitó el muestrario en una copia y se usó <a href="../../archivos.html#skills/vfx-golpes/Fulgor/Contacto.luau">Contacto.luau</a>. La emisión registró <code>[ContactoHD] true HD 3D</code></td>
+</tr>
+<tr>
+<td>Fuentes</td>
+<td>Se compilaron los 23 scripts del lugar y se compararon las fuentes con la copia incluida</td>
+</tr>
+</tbody>
+</table></div>
+<p>En RuStudio los avisos de animación del avatar predeterminado de la plataforma pueden aparecer con el personaje local de sustitución. Los actores de la demostración se construyen con sus propios módulos. Las pruebas automáticas controlan estado lógico y emisión. El aspecto se revisa en Play. El paso fijo permite inspeccionar cuadros y no mide la velocidad de un teléfono.</p>
+<h2 id="taller-original-adaptado">Taller original adaptado</h2>
+<p>El simulador de recetas ahora se ejecuta con Lune 0.11.2 y el código fuente incluido. Se recorrieron 864 casos de las ocho recetas base, con diferentes fuerzas, orientaciones y niveles históricos. También se generaron dos láminas de Gancho, de costado y espalda, y el modelo local de ocho recetas. Esta prueba es independiente del recorrido de los doce ataques de Fulgor.</p>
+<h2 id="alcance-y-reproducción">Alcance y reproducción</h2>
+<p>La comprobación en una experiencia pública, la moderación de imágenes, la memoria disponible y el rendimiento del teléfono dependen del destino. La <a href="referencias/07-publicar.html">guía de publicación</a> muestra cómo aislarlos. La plantilla de PNG requiere imágenes publicadas y vinculadas por el creador. Para revisar la integridad de la copia, ejecutá <code>python3 verificar.py</code> en la carpeta de la skill. Para repetir la prueba de movimiento, seguí <a href="referencias/08-continuidad.html">Continuidad</a>.</p>
+<p>La escena tiene destellos breves. Para evitar la reproducción, podés consultar primero las capturas estáticas.</p><div class="sigue"><a href="Fulgor/LEEME.html"><small>Anterior</small>Fulgor 4.1 HD</a><a href="referencias/01-cortes.html"><small>Siguiente</small>Un corte que tiene profundidad</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

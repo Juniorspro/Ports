@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Publicar: imágenes, sonidos, versiones y claves · Animación y VFX R6</title><meta name="description" content="Todo con nube.py. Sin --si sólo cuenta lo que haría."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Publicar: imágenes, sonidos, versiones y claves · Animación y VFX R6"><meta property="og:description" content="Todo con nube.py. Sin --si sólo cuenta lo que haría."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/referencias/13-publicar-y-claves.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 18 guías"><b>Las 18 guías</b><a href="01-cuerpo-r6.html">01 El cuerpo R6 y sus poses</a><a href="02-tiempo-peso-smears.html">02 Tiempo, peso y smears</a><a href="03-golpes-y-combos.html">03 Golpes, combos, reacciones y caídas</a><a href="04-caminar-esperar-saltar.html">04 Esperas, caminata, carrera y saltos</a><a href="05-camara-y-cinematica.html">05 Cámara y cinemáticas</a><a href="06-vfx-de-golpes.html">06 VFX de golpes, por capas</a><a href="07-auras-y-fuego.html">07 Auras, fuego y energía</a><a href="08-polvo-tinta-y-destruccion.html">08 Polvo, humo, tinta y destrucción</a><a href="09-luz-y-graficos.html">09 Luz, cielo y gráficos</a><a href="10-escenarios-y-modelado.html">10 Escenarios, objetos y modelado</a><a href="11-rendimiento-y-carga.html">11 Rendimiento y carga</a><a href="12-roblox-por-dentro.html">12 Llevarlo a Roblox</a><a href="13-publicar-y-claves.html" aria-current=page>13 Publicar: imágenes, sonidos, versiones y claves</a><a href="14-sonido.html">14 Sonido</a><a href="15-pantalla-y-celular.html">15 Pantalla y celular</a><a href="16-blender.html">16 De un guion de texto a Blender (y a Roblox)</a><a href="17-estudiar-referencias.html">17 Estudiar un video sin copiarlo</a><a href="18-probar-y-corregir.html">18 Probar, y qué tocar cuando algo se ve mal</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 18 guías · <a download href="../../../skills/animacion-vfx-roblox/referencias/13-publicar-y-claves.md">bajar el .md</a></p><h1 id="13--publicar-imágenes-sonidos-versiones-y-claves">13 · Publicar: imágenes, sonidos, versiones y claves</h1>
+<p>Todo con <a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/nube/nube.py"><code>nube.py</code></a>. Sin <code>--si</code> sólo cuenta lo que haría.</p>
+<h2 id="la-clave">La clave</h2>
+<ol>
+<li>Entrá a <strong>create.roblox.com → Open Cloud → API Keys → Create</strong>.</li>
+<li>Dale <strong>sólo</strong> los permisos que vas a usar y sólo sobre tu experiencia:</li>
+</ol>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Para</th>
+<th>Permiso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Imágenes, mallas, sonidos</td>
+<td>Assets: Read + Write</td>
+</tr>
+<tr>
+<td>Subir una versión del lugar</td>
+<td>universe-places: Write</td>
+</tr>
+<tr>
+<td>Correr Luau en la nube</td>
+<td>luau-execution-sessions: Write</td>
+</tr>
+<tr>
+<td>Productos y pases</td>
+<td>developer-product y game-pass: Read + Write</td>
+</tr>
+</tbody>
+</table></div>
+<ol start="3">
+<li>Guardala fuera del proyecto: <code>mkdir -p ~/.roblox &amp;&amp; chmod 700 ~/.roblox</code>, pegala en <code>~/.roblox/clave</code> y <code>chmod 600 ~/.roblox/clave</code>. También sirve la variable <code>ROBLOX_CLAVE</code>.</li>
+<li><strong>Nunca</strong> en el código, en un <code>.rbxl</code>, en una captura ni en un repositorio. Una clave publicada en GitHub la encuentran robots en minutos y pueden subir cosas a tu nombre. Si se filtró: se borra y se hace otra, no alcanza con borrar el commit.</li>
+<li>Poné vencimiento y, si trabajás siempre desde el mismo lugar, restringila por IP.</li>
+</ol>
+<h2 id="imágenes">Imágenes</h2>
+<ul>
+<li>PNG de 1024×1024 como mucho. Más grande se achica solo y pierde filo.</li>
+<li>Margen transparente de 8 a 16 px entre celdas, y el color extendido bajo el transparente: si no, aparece un borde negro.</li>
+<li><code>python3 nube.py imagenes hojas/ --creador TU_ID --ids ids.json --si</code>. Anota de a una, así que si se corta sigue donde quedó.</li>
+<li><code>ids.json</code> se pasa a <code>Dibujo.hojas(ids)</code>.</li>
+<li>La moderación tarda de segundos a horas. Mientras tanto la imagen no se ve: <code>python3 nube.py estado ID</code>.</li>
+</ul>
+<h2 id="sonidos">Sonidos</h2>
+<p>OGG o MP3, menos de 7 minutos. <strong>Un sonido subido sólo suena en las experiencias que tengan permiso</strong>: Creator Hub → el sonido → Permissions → agregá tu experiencia. Es la causa más común de «en Studio suena y publicado no». Subí únicamente audio tuyo, con licencia o de la biblioteca de Roblox.</p>
+<h2 id="versiones">Versiones</h2>
+<p><code>nube.py lugar juego.rbxl --universo U --lugar P --si</code> <strong>guarda</strong> sin que nadie lo vea. <code>--publicar</code> la ven todos. Bajá una copia del lugar antes. La API reemplaza el lugar entero: lo que hayas editado en Studio y no esté en el archivo, se pierde.</p>
+<h2 id="se-ve-en-studio-y-publicado-no">Se ve en Studio y publicado no</h2>
+<ol>
+<li>¿La imagen pasó la moderación? 2. ¿Es del mismo creador que la experiencia? 3. ¿Usa <code>EditableImage</code>/<code>EditableMesh</code>? Necesita cuenta verificada y activarlo en Game Settings → Security. 4. ¿El id es de la <strong>imagen</strong> y no del Decal? 5. ¿Memoria? En el celular prueba con la mitad de hojas.</li>
+</ol>
+<h2 id="referencias">Referencias</h2>
+<p><a href="https://create.roblox.com/docs/cloud/guides/usage-assets" rel="noopener">Assets API</a> · <a href="https://create.roblox.com/docs/cloud/guides/usage-place-publishing" rel="noopener">Place Publishing</a> · <a href="https://create.roblox.com/docs/cloud/reference/features/luau-execution" rel="noopener">Luau Execution</a> · <a href="https://create.roblox.com/docs/cloud/auth/api-keys" rel="noopener">API Keys</a></p><div class="sigue"><a href="12-roblox-por-dentro.html"><small>Anterior</small>Llevarlo a Roblox</a><a href="14-sonido.html"><small>Siguiente</small>Sonido</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

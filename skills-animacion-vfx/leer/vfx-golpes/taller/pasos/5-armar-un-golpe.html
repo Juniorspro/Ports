@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Armar un golpe (la receta) · Animación y VFX R6</title><meta name="description" content="Una receta es un módulo return function(E, G) ... return M end, con M.nombre(c, p, d, k, o) y M.LISTA = { &quot;nombre&quot; }. Mirá ejemplos/2-sin-blender/receta.luau: 20 renglones."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Armar un golpe (la receta) · Animación y VFX R6"><meta property="og:description" content="Una receta es un módulo return function(E, G) ... return M end, con M.nombre(c, p, d, k, o) y M.LISTA = { &quot;nombre&quot; }. Mirá ejemplos/2-sin-blender/receta.luau: 20 renglones."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-golpes/taller/pasos/5-armar-un-golpe.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../../web/icono.svg"><link rel="preload" href="../../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../../web/estilo.css">
+<script type="module" src="../../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../../animaciones.html">Animaciones</a><a href="../../../../efectos.html">Efectos</a><a href="../../../../guias.html" aria-current=page>Guías</a><a href="../../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-golpes"><b>vfx-golpes</b><a href="../../SKILL.html"> VFX de golpes y auras · Fulgor HD 4.1</a><a href="../../Fulgor/LEEME.html"> Fulgor 4.1 HD</a><a href="../../PRUEBAS.html"> Qué se probó en VFX de golpes 4.1 HD</a><a href="../../referencias/01-cortes.html">01 Un corte que tiene profundidad</a><a href="../../referencias/02-auras.html">02 Nueve capas y dieciséis siluetas</a><a href="../../referencias/03-impactos.html">03 Doce impactos con dirección</a><a href="../../referencias/04-anclaje.html">04 El cuerpo impulsa el efecto</a><a href="../../referencias/05-camara.html">05 La cámara entra en la pelea</a><a href="../../referencias/06-atlas.html">06 Pintura HD de dos canales</a><a href="../../referencias/07-publicar.html">07 Diagnosticar HD en una experiencia publicada</a><a href="../../referencias/08-continuidad.html">08 Continuidad del aura y apagado del golpe</a><a href="../GUIA.html"> Taller de dibujo de golpes</a><a href="1-dibujar.html">1 Dibujar en Blender</a><a href="2-exportar.html">2 Exportar</a><a href="3-importar.html">3 Importar en Roblox</a><a href="4-llamar.html">4 Llamar los efectos desde un script</a><a href="5-armar-un-golpe.html" aria-current=page>5 Armar un golpe (la receta)</a><a href="6-arreglar.html">6 Si se ve mal o no aparece</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../../guias.html">Guías</a> / vfx-golpes · <a download href="../../../../skills/vfx-golpes/taller/pasos/5-armar-un-golpe.md">bajar el .md</a></p><h1 id="5-armar-un-golpe-la-receta">5. Armar un golpe (la receta)</h1>
+<p>Una receta es un módulo <code>return function(E, G) ... return M end</code>, con <code>M.nombre(c, p, d, k, o)</code> y <code>M.LISTA = { "nombre" }</code>. Mirá <code>ejemplos/2-sin-blender/receta.luau</code>: 20 renglones.</p>
+<p><code>c</code> color (de <code>E.paleta</code>), <code>p</code> punto del contacto, <code>d</code> hacia dónde va (largo 1), <code>k</code> fuerza 1 a 3, <code>o</code> opciones: <code>o.y</code> altura del piso (puede faltar), <code>o.e</code> tamaño, <code>o.ajeno</code> golpe de otro. Con <code>o.impacto = k &gt; 2</code> antes de <code>centro</code>, el remate lleva su destello en blanco y negro.</p>
+<h2 id="piezas-del-motor">Piezas del motor</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Pieza</th>
+<th>Qué es</th>
+<th>Campos propios</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>E.cartel{}</code></td>
+<td>dibujo que siempre mira a la cámara</td>
+<td><code>p</code>, <code>tam</code> (alto, o <code>{ancho, alto}</code>), <code>rot</code> grados, <code>z</code> hacia la cámara</td>
+</tr>
+<tr>
+<td><code>E.plano{}</code></td>
+<td>dibujo fijo en el mundo, se ve de los dos lados</td>
+<td><code>cf</code> (mira por su eje Z), <code>tam</code></td>
+</tr>
+<tr>
+<td><code>E.malla{}</code></td>
+<td>pinceladas con volumen</td>
+<td><code>v = {"arco_roj_1", "arco_roj_2"}</code>, <code>cf</code>, <code>esc</code> (número o Vector3), <code>gira</code></td>
+</tr>
+<tr>
+<td><code>E.luz{}</code></td>
+<td>luz de verdad</td>
+<td><code>p</code>, <code>r</code> alcance, <code>b</code>, <code>col</code></td>
+</tr>
+<tr>
+<td><code>E.acto(T, f, ret)</code></td>
+<td>código durante T segundos: <code>f(u, dt, x)</code></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Comunes: <code>c</code> color, <code>h</code> nombre del dibujo, <code>T</code> cuánto dura, <code>ret</code> espera antes de salir, <code>b</code> brillo (1 a 3), <code>fps</code> cuadros del dibujo por segundo (13 a 17; con 1 queda quieto), <code>k</code> por cuál cuadro empieza, <code>frio = true</code> para que al irse quede en color y no gris, <code>tinte</code> un color fijo sin centro blanco.
+<code>al(u, t)</code> da la opacidad y <code>f(u, t, x)</code> mueve la pieza en cada cuadro (<code>x.cf</code>, <code>x.tam</code>, <code>x.esc</code>, <code>x.p</code>, <code>x.rot</code>). <code>u</code> va de 0 a 1 en la vida de la pieza.</p>
+<p>Curvas: <code>E.sale(u)</code> arranca rápido y frena (para crecer). <code>E.sua(a, b, u)</code> sube suave entre a y b (para irse: <code>1 - E.sua(.5, 1, u)</code>).</p>
+<h2 id="orientar-una-malla">Orientar una malla</h2>
+<p><code>E.hacia(p, d, giro)</code>: marco con el +Y de la malla hacia <code>d</code>; <code>giro</code> la rota sobre ese eje. Si el golpe tiene izquierda y derecha, armá el marco vos:</p>
+<pre><code class="language-lua">local lado = d:Cross(Vector3.yAxis).Unit                        -- la derecha del que pega (si d no es vertical)
+local cf = CFrame.fromMatrix(p, lado, d, lado:Cross(d))         -- X derecha, Y hacia adelante. Z siempre es X:Cross(Y); si no, sale espejado
+</code></pre>
+<h2 id="ayudas-gayudas">Ayudas (<code>G.ayudas</code>)</h2>
+<p><code>centro(c, p, z, T, o)</code> fogonazo + sombra + resplandor + luz · <code>puas(c, p, d, z)</code> · <code>aro(c, marco, corre, r0, r1, T, ret, "onda", brillo)</code> (<code>corre</code>: Vector3, cuánto avanza en studs mientras crece; <code>r0</code> y <code>r1</code>: tamaño al empezar y al terminar) · <code>polvo(c, p, d, z, cuántas, T, piso)</code> · <code>chispas(c, p, d, n)</code> · <code>rayos(c, T, cada, function() return lugar end, min, max)</code> · <code>talla(p, k, e)</code> tamaño con tope de pantalla · marcos: <code>acostado(p, y, giro)</code> en el piso (con <code>giro = math.atan2(-d.X, -d.Z)</code> lo de arriba del dibujo apunta a d), <code>contra(p, normal, giro)</code> en una superficie, con el arriba del dibujo para arriba, <code>axial(p, d)</code> con la derecha del dibujo hacia d y mirando a la cámara · <code>perfil(d)</code> da 1 de costado y 0 mirando a lo largo de d: multiplicá por eso la opacidad de lo <code>axial</code>, así no se ve de canto desde atrás · <code>brota(x, base, alto, grados)</code> cartel volcado con la base clavada.</p>
+<h2 id="dibujos-que-ya-hay">Dibujos que ya hay</h2>
+<ul>
+<li><strong>Láminas:</strong> chorro, corte, rotura, escudo, onda, pique, polvo, filo · media0, media1, media2 (tajos curvos), aro, salpica, alta (llama), niebla, rayas (redonda, del piso; estirada con <code>tam = {ancho, alto}</code> marca dirección), grieta, rayo, lazo, destello, halo, veta.</li>
+<li><strong>Mallas</strong> (cada una con <code>_roj_</code>, <code>_bla_</code>, <code>_osc_</code> y <code>1</code>, <code>2</code>): arco, helice, corona, cono, estrella (la sombra es <code>_neg_</code>). Sueltas: <code>astillas_osc_1</code>, <code>astillas_roj_1</code>, <code>motas_1</code>, <code>rayom_1</code> a <code>4</code>.</li>
+</ul>
+<h2 id="orden-de-un-golpe">Orden de un golpe</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Momento</th>
+<th>Capa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>contacto: <code>centro</code> y <code>puas</code></td>
+</tr>
+<tr>
+<td>0 a .03</td>
+<td><strong>masa</strong>: lo que hace único al golpe. Crece con <code>sale</code> en los primeros .1 s</td>
+</tr>
+<tr>
+<td>.02 a .05</td>
+<td>aire: un <code>aro</code>, uno solo y más tenue que la masa</td>
+</tr>
+<tr>
+<td>.03 a .07</td>
+<td>piso: <code>rotura</code> o <code>rayas</code></td>
+</tr>
+<tr>
+<td>todo</td>
+<td>rayos sueltos; al final polvo y chispas</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>La malla se va <strong>afinándose</strong>, no transparentándose: <code>esc</code> a .05 en su ancho si es una cinta (arco, zarpa); parejo en los tres ejes si envuelve (corona, frente), porque aplastada parece un peine.</li>
+<li>Sombra primero y más grande (1,1), color, y el blanco más chico y que muera antes.</li>
+<li>Revisá la silueta de las láminas y la profundidad de los pinceles por separado antes de combinarlos en HD.</li>
+</ul>
+<h2 id="cómo-está-hecho-cada-uno">Cómo está hecho cada uno</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Golpe</th>
+<th>La masa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gancho</td>
+<td>3 <code>chorro</code> desde el mismo punto (derecho y volcados 22°) + medialunas que suben + <code>helice</code> finita</td>
+</tr>
+<tr>
+<td>barrida</td>
+<td>malla <code>arco</code> que gira 2,6 radianes y frena, sombra atrasada, <code>filo</code> por el borde</td>
+</tr>
+<tr>
+<td>clavada</td>
+<td><code>corte</code> parado que baja .05 s antes, <code>corona</code> despareja, <code>rotura</code> que queda, <code>astillas</code></td>
+</tr>
+<tr>
+<td>rafaga</td>
+<td>un <code>pique</code> cada .034 s en lugares distintos y luz pareja, así no titila; cierra con uno grande</td>
+</tr>
+<tr>
+<td>taladro</td>
+<td>malla <code>helice</code> girando a 24 rad/s y <code>cono_bla</code> adentro como corazón</td>
+</tr>
+<tr>
+<td>corte</td>
+<td>dos <code>corte</code> en cruz con .075 s de diferencia, un respiro, y revienta a los .17 s</td>
+</tr>
+<tr>
+<td>choque</td>
+<td><code>rotura</code> pegada a la pared, <code>cono</code> corto para afuera, <code>astillas</code> que caen, <code>polvo</code></td>
+</tr>
+<tr>
+<td>bloqueo</td>
+<td><code>escudo</code> de costado; visto desde atrás se cambia solo por dos medialunas</td>
+</tr>
+</tbody>
+</table></div><div class="sigue"><a href="4-llamar.html"><small>Anterior</small>Llamar los efectos desde un script</a><a href="6-arreglar.html"><small>Siguiente</small>Si se ve mal o no aparece</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

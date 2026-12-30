@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Destrucción: ciudad que se rompe y vuelve sola · Animación y VFX R6</title><meta name="description" content="Código: scripts/destruccion/ (JuegoRompe.luau motor, JuegoTrapo.luau choque en primera persona, roto3d.py mallas rotas,
+rompe.luau prueba de la física sin abrir el juego)."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Destrucción: ciudad que se rompe y vuelve sola · Animación y VFX R6"><meta property="og:description" content="Código: scripts/destruccion/ (JuegoRompe.luau motor, JuegoTrapo.luau choque en primera persona, roto3d.py mallas rotas,
+rompe.luau prueba de la física sin abrir el juego)."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-roblox/references/destruccion.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-roblox"><b>vfx-roblox</b><a href="../SKILL.html"> VFX para Roblox</a><a href="anime_dibujos.html"> Biblioteca de dibujos anime (la técnica del aura para TODO)</a><a href="aura_2d.html"> Aura de dibujos 2D (la de los juegos de pelea anime)</a><a href="calco_con_camara.html"> Calcar una escena R6 de un video CON su cámara y su FOV</a><a href="cielos_pintados.html"> Cielos pintados (estilo película de animación, sin ser cómic)</a><a href="climas.html"> Climas para una ciudad en Roblox (sol, nublado, niebla, lluvia con charcos que reflejan, tormenta)</a><a href="correr_r6.html"> Caminar, correr y sprint R6 (calcado de videos)</a><a href="destruccion.html" aria-current=page> Destrucción: ciudad que se rompe y vuelve sola</a><a href="estudio_30_videos.html"> Lo que enseñaron 30 videos cortos de VFX de pelea (y cómo pasarlo a Roblox)</a><a href="pelea_r6.html"> Peleas R6 (sacado de videos de juegos de pelea R6)</a><a href="sonido_todo.html"> Sonido para todo el juego (sin subir nada)</a><a href="sonido_y_hud.html"> Sonido de aura y botones con ícono</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / vfx-roblox · <a download href="../../../skills/vfx-roblox/references/destruccion.md">bajar el .md</a></p><h1 id="destrucción-ciudad-que-se-rompe-y-vuelve-sola">Destrucción: ciudad que se rompe y vuelve sola</h1>
+<p>Código: <code>scripts/destruccion/</code> (<code>JuegoRompe.luau</code> motor, <code>JuegoTrapo.luau</code> choque en primera persona, <code>roto3d.py</code> mallas rotas,
+<code>rompe.luau</code> prueba de la física sin abrir el juego).</p>
+<h2 id="1-las-piezas">1. Las piezas</h2>
+<ul>
+<li><strong>Muebles</strong>: cada uno trae de fábrica sus mallas partidas (<code>roto3d.mueble</code>) con centro de masa y puntos de apoyo ya calculados.
+  Se saca el entero, se ponen los pedazos en el mismo lugar y recién ahí se les da velocidad: no se nota el cambio.</li>
+<li><strong>Árboles</strong>: tocón con astillas (queda quieto) + tronco y copa (cuerpo que gira desde el corte). Las hojas estallan al tocar el piso.</li>
+<li><strong>Suelo</strong>: losas con pavimento arriba y tierra abajo, cráter, redes de grietas (planas, a 0,03 del piso) y paredes de tierra.
+  Una versión por tipo de piso (asfalto, vereda, pasto, arena). Pocas mallas, muchas copias con otro tamaño y giro.</li>
+<li><strong>Autos</strong>: la malla abollada se calcula una vez moviendo los vértices según su lugar en el auto (trompa hundida o todo aplastado) y se guarda.</li>
+<li><strong>Pedacitos</strong>: Parts y WedgeParts en un banco que se reusa. Papeles y hojas caen planeando.</li>
+</ul>
+<h2 id="2-física-propia-barata">2. Física propia (barata)</h2>
+<ul>
+<li>Un cuerpo = centro, giro, velocidad, giro por segundo y 7 a 12 puntos de apoyo. Sin restricciones ni piezas sueltas del motor.</li>
+<li>Contacto: impulso normal <strong>acumulado</strong> y nunca negativo, más roce limitado por ese impulso, repasado 5 veces por pasito.
+  Con una sola pasada los cuerpos apoyados tiemblan para siempre.</li>
+<li>Dormir: si en 0,3 s no se movió 0,16 ni giró 3°, se congela. Medir velocidad no sirve: siempre queda un resto.</li>
+<li>Si no encuentra piso, usar el último que tuvo: si no, cae al infinito.</li>
+<li>Al lanzar algo que estaba quieto, borrar las marcas de «quieto»: si no, la malla no se actualiza y parece congelado en el aire.</li>
+</ul>
+<h2 id="3-la-onda">3. La onda</h2>
+<ul>
+<li>Fuerza por distancia <code>q·(1-(d/R)^1.6)</code> y <strong>retraso d/105 s</strong>: las cosas saltan una detrás de otra y se ve viajar la onda.</li>
+<li>Umbrales distintos: papelera .07, banco .12, auto se corre .13, auto vuela .33, árbol se parte .36.</li>
+<li>Todo con tope por nivel de gráficos (cuerpos, autos, losas, pedacitos, fuegos, luces, paredes).</li>
+<li>Paredes de tierra: base angosta, dientes desparejos y costra del piso arriba; no más altas que dos personajes o tapan la escena.</li>
+<li>Vuelve sola: se repone lejos o cuando nadie mira; losas y paredes se hunden temblando y se desvanecen.</li>
+</ul>
+<h2 id="4-choque-en-primera-persona">4. Choque en primera persona</h2>
+<ol>
+<li>Pausa de 50 ms, vidrio que estalla, sale con 60 % de la velocidad y algo para arriba.</li>
+<li>Muñeco de trapo: tronco con física y miembros que cuelgan (péndulo con límite de ángulo contra el tronco).</li>
+<li>Cámara en los ojos: los primeros 0,3 s mira a donde va y después pasa a seguir a la cabeza. Si sigue la cabeza desde el principio, marea y no se entiende.</li>
+<li>Tirado 1,3 s (párpados, desenfoque, oído tapado) → se levanta en 2,7 s mezclando la pose en la que quedó con el clip → la cámara vuelve en 0,85 s.</li>
+<li>Al soltar: hacia adelante si hay lugar por arriba; si es una pared, bordeándola.</li>
+</ol>
+<h2 id="cráteres-que-no-quedan-flotando-corregido-por-el-usuario">Cráteres que no quedan flotando (corregido por el usuario)</h2>
+<p>El usuario lo dijo así: «las grietas que quedan incompletas por ejemplo en la punta deja tipo un suelo flotante nada que ver».</p>
+<ul>
+<li>Antes de poner nada, tirar un rayo para abajo en 16 direcciones alrededor del golpe y anotar hasta dónde hay piso a la misma altura. Ese largo recorta losas, grietas y marcas en esa dirección.</li>
+<li>La calcomanía redonda entera sólo si las 16 direcciones llegan. Si falta alguna, el centro se arma con rajas sueltas que salen del punto.</li>
+<li>Si hay menos de 2 studs de piso (punta de cono, baranda, tanque), no hay cráter: sólo polvo y piedritas que caen por el borde.</li>
+<li>Medirlo: simular unos 450 golpes en techos, bordes y puntas, y contar esquinas de piezas sin piso debajo. De 14 % se bajó a 1 %.</li>
+<li>Error escondido: si las consultas de choque marcan «ya visto» en una tabla compartida, nunca consultar con una copia del mundo que comparta esa tabla: la consulta siguiente se saltea bloques.</li>
+<li>Lo pesado (colectivos, camiones) no sale volando con el golpe: se sacude y suena a chapa. Todo objeto nuevo sin clase propia cae en la clase liviana, así que hay que revisar la lista.</li>
+</ul><div class="sigue"><a href="correr_r6.html"><small>Anterior</small>Caminar, correr y sprint R6 (calcado de videos)</a><a href="estudio_30_videos.html"><small>Siguiente</small>Lo que enseñaron 30 videos cortos de VFX de pelea (y cómo pasarlo a Roblox)</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

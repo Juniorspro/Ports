@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Taller de dibujo de golpes · Animación y VFX R6</title><meta name="description" content="Esta sección conserva la biblioteca de ocho golpes y el exportador del taller original. Usala para dibujar y probar una receta en aislamiento. Para las 16 auras, los 12 ataques y l"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Taller de dibujo de golpes · Animación y VFX R6"><meta property="og:description" content="Esta sección conserva la biblioteca de ocho golpes y el exportador del taller original. Usala para dibujar y probar una receta en aislamiento. Para las 16 auras, los 12 ataques y l"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-golpes/taller/GUIA.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-golpes"><b>vfx-golpes</b><a href="../SKILL.html"> VFX de golpes y auras · Fulgor HD 4.1</a><a href="../Fulgor/LEEME.html"> Fulgor 4.1 HD</a><a href="../PRUEBAS.html"> Qué se probó en VFX de golpes 4.1 HD</a><a href="../referencias/01-cortes.html">01 Un corte que tiene profundidad</a><a href="../referencias/02-auras.html">02 Nueve capas y dieciséis siluetas</a><a href="../referencias/03-impactos.html">03 Doce impactos con dirección</a><a href="../referencias/04-anclaje.html">04 El cuerpo impulsa el efecto</a><a href="../referencias/05-camara.html">05 La cámara entra en la pelea</a><a href="../referencias/06-atlas.html">06 Pintura HD de dos canales</a><a href="../referencias/07-publicar.html">07 Diagnosticar HD en una experiencia publicada</a><a href="../referencias/08-continuidad.html">08 Continuidad del aura y apagado del golpe</a><a href="GUIA.html" aria-current=page> Taller de dibujo de golpes</a><a href="pasos/1-dibujar.html">1 Dibujar en Blender</a><a href="pasos/2-exportar.html">2 Exportar</a><a href="pasos/3-importar.html">3 Importar en Roblox</a><a href="pasos/4-llamar.html">4 Llamar los efectos desde un script</a><a href="pasos/5-armar-un-golpe.html">5 Armar un golpe (la receta)</a><a href="pasos/6-arreglar.html">6 Si se ve mal o no aparece</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / vfx-golpes · <a download href="../../../skills/vfx-golpes/taller/GUIA.md">bajar el .md</a></p><h1 id="taller-de-dibujo-de-golpes">Taller de dibujo de golpes</h1>
+<p>Esta sección conserva la biblioteca de ocho golpes y el exportador del taller original. Usala para dibujar y probar una receta en aislamiento. Para las 16 auras, los 12 ataques y las técnicas de la edición HD, empezá en <a href="../Fulgor/LEEME.html">Fulgor 4.1</a>. Los dos ejemplos usan el nombre VfxGolpes. Mantenelos en proyectos de prueba diferentes.</p>
+<p>La prueba de escritorio usa <a href="https://lune-org.github.io/docs/" rel="noopener">Lune</a> en el PATH o la variable LUNE con su ruta. La versión probada del intérprete es 0.11.2. El simulador viene como código fuente. La vista previa en imágenes usa OpenGL por EGL. Las recetas se ejecutan como código, así que revisá cada archivo antes de usarlo. La vista previa del taller es una aproximación independiente del cliente de Roblox.</p>
+<h2 id="elegí-el-paso">Elegí el paso</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Pedido</th>
+<th>Archivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Meterlos en un juego</td>
+<td><a href="pasos/3-importar.html">pasos/3-importar.md</a> y <a href="pasos/4-llamar.html">pasos/4-llamar.md</a></td>
+</tr>
+<tr>
+<td>Golpe nuevo con los dibujos que ya hay (sin Blender)</td>
+<td><a href="pasos/5-armar-un-golpe.html">pasos/5-armar-un-golpe.md</a> + <code>ejemplos/2-sin-blender/receta.luau</code></td>
+</tr>
+<tr>
+<td>Golpe nuevo con dibujos propios</td>
+<td>pasos <a href="pasos/1-dibujar.html">1</a>, <a href="pasos/2-exportar.html">2</a> y <a href="pasos/5-armar-un-golpe.html">5</a> + los dos archivos de <code>ejemplos/3-desde-cero/</code></td>
+</tr>
+<tr>
+<td>Se ve mal o no aparece</td>
+<td><a href="pasos/6-arreglar.html">pasos/6-arreglar.md</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Evitá volcar por completo <code>biblioteca/</code>, <code>VfxGolpes.rbxmx</code> ni <code>herramientas/roblox-falso.luau</code>: son datos y llenan el contexto. De <code>codigo/GolpesR.luau</code> leé sólo la función que vayas a tocar (<code>grep -n "function M\." codigo/GolpesR.luau</code>).</p>
+<h2 id="el-camino-entero-desde-la-carpeta-taller-en-linux">El camino entero (desde la carpeta taller, en Linux)</h2>
+<p>Esto corre el ejemplo 3. Para un golpe tuyo, copiá sus dos archivos a una carpeta <strong>fuera de la skill</strong> (<code>E</code>) y elegí dónde sale todo (<code>S</code>).</p>
+<pre><code class="language-bash">python3 -m pip install bpy numpy scipy opencv-python-headless moderngl
+lune --version
+E=ejemplos/3-desde-cero
+S=$(mktemp -d)
+python3 herramientas/hace.py $E/dibujos.py $S --nombre zarpazo --receta $E/receta.luau          # 1 y 2: dibuja y empaqueta
+python3 herramientas/mira.py zarpazo $S/ver.jpg --receta $E/receta.luau --extra $S               # mirar cuadros quietos (hoja.jpg muestra las láminas)
+python3 herramientas/mira.py zarpazo - --receta $E/receta.luau --extra $S                        # probar que no falle en ningún nivel
+python3 herramientas/modelo.py $S/VfxGolpes.rbxmx --extra $S --receta $E/receta.luau             # 3: lo que se arrastra a Studio
+</code></pre>
+<h2 id="dirección-de-arte">Dirección de arte</h2>
+<ol>
+<li>Separá contacto, masa, aire, respuesta del entorno y residuo.</li>
+<li>Repartí los cortes con ritmos y anchos irregulares. Mantené un hueco junto al brazo conductor.</li>
+<li>Al morir la pincelada, estrechala desde la cola. Evitá convertir todo el color en gris.</li>
+<li>Reservá el blanco a la cresta del impacto y al rebote de luz en el piso.</li>
+<li>Ensayá un golpe de 0,20 a 0,50 s. La marca de rotura y el polvo pueden seguir hasta los 1,30 s.</li>
+<li>Conservá el alcance, el daño y los controles del juego.</li>
+</ol>
+<h2 id="antes-de-entregar">Antes de entregar</h2>
+<p>Probá el efecto en HD con las opciones siguientes del simulador. Compará contra <a href="../../../skills/vfx-golpes/taller/laminas/los-ocho.jpg">las ocho recetas base</a>.</p>
+<pre><code class="language-bash">python3 herramientas/mira.py gancho /tmp/gancho.jpg --cam costado --nivel 2
+python3 herramientas/mira.py gancho /tmp/gancho-espalda.jpg --cam atras --nivel 2
+python3 herramientas/mira.py gancho -
+</code></pre>
+<p>En el simulador de escritorio el barrido de compatibilidad recorre niveles históricos del motor de dibujo. Fulgor 4.1 en Play usa los atlas HD. Para decidir sobre el brillo y el rendimiento final, probá la publicación en el equipo de destino.</p><div class="sigue"><a href="../referencias/08-continuidad.html"><small>Anterior</small>Continuidad del aura y apagado del golpe</a><a href="pasos/1-dibujar.html"><small>Siguiente</small>Dibujar en Blender</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

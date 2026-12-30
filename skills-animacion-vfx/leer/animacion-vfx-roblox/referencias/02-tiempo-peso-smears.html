@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tiempo, peso y smears · Animación y VFX R6</title><meta name="description" content="Pesado en la carga, rápido en la descarga y nunca todo el cuerpo parado a la vez."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Tiempo, peso y smears · Animación y VFX R6"><meta property="og:description" content="Pesado en la carga, rápido en la descarga y nunca todo el cuerpo parado a la vez."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/referencias/02-tiempo-peso-smears.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 18 guías"><b>Las 18 guías</b><a href="01-cuerpo-r6.html">01 El cuerpo R6 y sus poses</a><a href="02-tiempo-peso-smears.html" aria-current=page>02 Tiempo, peso y smears</a><a href="03-golpes-y-combos.html">03 Golpes, combos, reacciones y caídas</a><a href="04-caminar-esperar-saltar.html">04 Esperas, caminata, carrera y saltos</a><a href="05-camara-y-cinematica.html">05 Cámara y cinemáticas</a><a href="06-vfx-de-golpes.html">06 VFX de golpes, por capas</a><a href="07-auras-y-fuego.html">07 Auras, fuego y energía</a><a href="08-polvo-tinta-y-destruccion.html">08 Polvo, humo, tinta y destrucción</a><a href="09-luz-y-graficos.html">09 Luz, cielo y gráficos</a><a href="10-escenarios-y-modelado.html">10 Escenarios, objetos y modelado</a><a href="11-rendimiento-y-carga.html">11 Rendimiento y carga</a><a href="12-roblox-por-dentro.html">12 Llevarlo a Roblox</a><a href="13-publicar-y-claves.html">13 Publicar: imágenes, sonidos, versiones y claves</a><a href="14-sonido.html">14 Sonido</a><a href="15-pantalla-y-celular.html">15 Pantalla y celular</a><a href="16-blender.html">16 De un guion de texto a Blender (y a Roblox)</a><a href="17-estudiar-referencias.html">17 Estudiar un video sin copiarlo</a><a href="18-probar-y-corregir.html">18 Probar, y qué tocar cuando algo se ve mal</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 18 guías · <a download href="../../../skills/animacion-vfx-roblox/referencias/02-tiempo-peso-smears.md">bajar el .md</a></p><h1 id="02--tiempo-peso-y-smears">02 · Tiempo, peso y smears</h1>
+<p><strong>Pesado en la carga, rápido en la descarga y nunca todo el cuerpo parado a la vez.</strong></p>
+<h2 id="tiempos-que-funcionan-cuadros-de-60">Tiempos que funcionan (cuadros de 60)</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Tramo</th>
+<th>Cuadros</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Carga de un golpe común</td>
+<td>8–14 en juego · 20–40 en cinemática</td>
+</tr>
+<tr>
+<td>Aguante antes de soltar</td>
+<td>4–6, derivando</td>
+</tr>
+<tr>
+<td>Descarga</td>
+<td>4–9</td>
+</tr>
+<tr>
+<td>Contacto</td>
+<td>1–2 exactos</td>
+</tr>
+<tr>
+<td>Clavada</td>
+<td>5–10, siempre moviéndose algo</td>
+</tr>
+<tr>
+<td>Recuperación</td>
+<td>10–20; en juego se puede cortar con la entrada siguiente</td>
+</tr>
+<tr>
+<td>Pausa de impacto en juego</td>
+<td>hasta 0,045 s. Cámara lenta sólo en cinemáticas</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Intervalos iguales = robot.</strong> Ráfaga despareja (2-3-2-2-3-2), pausa que flota y recién ahí el golpe fuerte.</li>
+<li><strong>La salida de un golpe es la entrada del siguiente.</strong> Si para encadenar hay que frenar, falta la causa.</li>
+<li>Un aguante deriva de 0,1 a 0,3 studs y de 3 a 8° en todas las piezas, siempre a favor de la intención.</li>
+<li>Sin aguante no hay smear: si la mano empieza a moverse 10 cuadros antes, llega despacio. En <code>puntos.py</code> está <code>queda(T, desde, hasta)</code>.</li>
+</ul>
+<h2 id="orden-de-llegada">Orden de llegada</h2>
+<p>Torso → brazo derecho (+2 a 4) → izquierdo (+4 a 6) → cabeza (+4 a 8) → tela y pelo (+6 a 12). Nunca dos en el mismo cuadro. Dos excepciones: en el <strong>contacto</strong> torso y miembro llegan juntos y exactos; en un <strong>susto o una mirada</strong> la cabeza sale primero.</p>
+<h2 id="el-peso-lo-pone-la-masa">El peso lo pone la masa</h2>
+<p>Escribí intenciones (carga, sale, se hunde, sube) y dejá que un resorte agregue atraso, rebote y asentamiento. <a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/roblox/Peso.luau"><code>Peso.luau</code></a> hace eso en el juego y <code>puntos.py</code> lo hace al hornear.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Pieza</th>
+<th>Frecuencia (rad/s)</th>
+<th>Amortiguación</th>
+<th>Se siente</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Torso</td>
+<td>14–20</td>
+<td>.75–.9</td>
+<td>masa</td>
+</tr>
+<tr>
+<td>Cabeza</td>
+<td>11–15</td>
+<td>.55–.7</td>
+<td>llega tarde y se pasa apenas</td>
+</tr>
+<tr>
+<td>Brazos libres</td>
+<td>10–14</td>
+<td>.5–.65</td>
+<td>sueltos</td>
+</tr>
+<tr>
+<td>Tela, pelo</td>
+<td>6–9</td>
+<td>.35–.5</td>
+<td>cuelgan</td>
+</tr>
+</tbody>
+</table></div>
+<p>En el cuadro del contacto el resorte se apaga (<code>T.golpe(cuadro)</code>): ahí la mano está exactamente donde tiene que estar.</p>
+<h2 id="qué-se-cae-y-cómo">Qué se cae y cómo</h2>
+<p>Un objeto que cae no lleva claves, lleva gravedad: <code>y = destino + ½·g·(T² − t²)</code>. Con g = 196,2 studs/s² (la de Roblox) desde 117 studs tarda 1,09 s. El último metro dura un cuadro. <a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/roblox/Caida.luau"><code>Caida.luau</code></a> trae el vuelco de un árbol sobre su base y el arco de algo que se tira.</p>
+<h2 id="smear-el-cuerpo-se-deforma-no-deja-luz">Smear: el cuerpo se deforma, no deja luz</h2>
+<ol>
+<li>Sólo en la descarga, 2 o 3 cuadros, y sólo si la punta corrió más de 1,45 studs entre cuadros de 60.</li>
+<li>Es <strong>el mismo bloque, del mismo color</strong>, pasado por donde estuvo en los últimos 0,05 s. <a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/roblox/Smear.luau"><code>Smear.luau</code></a> lo hace solo.</li>
+<li>El bloque llega hasta 1,34 de largo y vuelve a su medida en el contacto.</li>
+<li>La estela de luz es otra capa, va aparte y es más fina.</li>
+</ol>
+<h2 id="chop-animar-a-saltos">Chop (animar a saltos)</h2>
+<p>Es una decisión de cada pieza, no una costumbre. Si se pide, 27 a 34 dibujos por segundo se nota sin trabarse. Cámara y efectos siguen a 60. Si la pieza busca peso realista, todo va a 60.</p>
+<p>Más: <a href="../lecciones/03-tiempo-y-espaciado.html">tiempo y espaciado</a> · <a href="../lecciones/04-soltura.html">soltura</a> · <a href="../lecciones/07-exageracion-y-smears.html">smears</a> · <a href="../lecciones/61-peso-continuo-en-el-motor.html">peso continuo</a> · <a href="../lecciones/51-smear-del-cuerpo.html">smear del cuerpo</a></p><div class="sigue"><a href="01-cuerpo-r6.html"><small>Anterior</small>El cuerpo R6 y sus poses</a><a href="03-golpes-y-combos.html"><small>Siguiente</small>Golpes, combos, reacciones y caídas</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

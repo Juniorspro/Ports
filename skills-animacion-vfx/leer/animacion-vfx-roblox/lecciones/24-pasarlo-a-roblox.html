@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Llevarlo a Roblox Studio · Animación y VFX R6</title><meta name="description" content="Qué está probado y qué no. La conversión de poses se comprobó con números: la pose de reposo exporta en cero y al rearmar las piezas desde el archivo la diferencia es menor a 0,001"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Llevarlo a Roblox Studio · Animación y VFX R6"><meta property="og:description" content="Qué está probado y qué no. La conversión de poses se comprobó con números: la pose de reposo exporta en cero y al rearmar las piezas desde el archivo la diferencia es menor a 0,001"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/24-pasarlo-a-roblox.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 58 lecciones"><b>Las 58 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html" aria-current=page>24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 58 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/24-pasarlo-a-roblox.md">bajar el .md</a></p><h1 id="24--llevarlo-a-roblox-studio">24 · Llevarlo a Roblox Studio</h1>
+<p><strong>Qué está probado y qué no.</strong> La conversión de poses se comprobó con números: la pose de reposo exporta en cero y al rearmar las piezas desde el archivo la diferencia es menor a 0,001 studs. <strong>No se abrió en Roblox
+Studio</strong> (acá no hay). Los pasos de menú y el código de abajo son conocimiento general y de la documentación: probalos en un lugar de prueba.</p>
+<h2 id="tiempo-de-poses">Tiempo de poses</h2>
+<p>Por defecto se escribe una clave por dibujo con estilo constante. En un vuelo con <code>@ trayecto</code> se añaden posiciones a mitad de dibujo. <code>@ chop 2 3</code> retiene algunas poses. <code>--fluido</code> solicita interpolación lineal con protección alrededor de los cortes de cuerpo. Los contactos y los dos lados de un corte se conservan con <code>--paso</code>.</p>
+<p>La secuencia se mide desde la primera clave hasta la última. Usá <code>--cerrar</code> si querés incluir la duración completa del último dibujo. En el caso P000 la exportación cerrada dura 284/30 s antes de sumar las ocho exposiciones extra de montaje. Para sincronizar con el MP4 consultá <code>estudios/P000/montaje.csv</code>. Las pausas editoriales pertenecen a la película.</p>
+<h2 id="exportar">Exportar</h2>
+<pre><code>python scripts/a_roblox.py ejercicios/03-pina-con-anticipacion.txt A pina_A.rbxmx
+python scripts/a_roblox.py ejercicios/03-pina-con-anticipacion.txt R pina_R.rbxmx
+python scripts/a_roblox.py ejercicios/01-respirar.txt A respirar.rbxmx --loop --paso 3
+</code></pre>
+<ul>
+<li>Un archivo por personaje. <code>desde hasta</code> al final exporta un tramo. <code>--paso 2</code> muestrea cada dos dibujos y respeta los anclajes indicados arriba.</li>
+<li>Viajan rotación <strong>y posición</strong> de las seis piezas: los antebrazos separados se conservan.</li>
+<li><strong>No</strong> viajan: estirones, smears, efectos, cámara, sonido ni la bufanda.</li>
+<li>El <code>HumanoidRootPart</code> queda quieto donde arrancó el muñeco. Si el personaje avanza 5 studs en la animación, el torso se va 5 studs del <code>HumanoidRootPart</code> y al terminar <strong>vuelve de golpe</strong>. Para el juego, animá en el lugar y mové
+  el personaje con código, o usalo sólo en escenas con el rig anclado.</li>
+</ul>
+<h2 id="importar">Importar</h2>
+<ol>
+<li>Poné un rig <strong>R6</strong> (Avatar → Rig Builder → R6).</li>
+<li>Arrastrá el <code>.rbxmx</code> a la ventana de Studio: aparece un <code>KeyframeSequence</code>.</li>
+<li>Abrí el <strong>Animation Editor</strong>, elegí el rig y cargá la secuencia. Según la versión, el menú «⋯» ofrece <em>Load</em> o <em>Import</em>; el editor guarda sus animaciones como <code>KeyframeSequence</code> en <code>ServerStorage</code>, así que ahí es donde mejor queda.</li>
+<li>Revisá la pose de reposo. Si algo está girado 90° o corrido, el rig tiene otros <code>C0</code>/<code>C1</code>: compará con la lección 01.</li>
+<li><em>Publish to Roblox</em> y copiá el ID.</li>
+</ol>
+<p><strong>Moon Animator</strong> trabaja con el mismo tipo de poses, pero tiene su propio formato de archivo; para pasar una <code>KeyframeSequence</code> usá su opción de importar.</p>
+<h2 id="usarla-en-el-juego">Usarla en el juego</h2>
+<pre><code class="language-lua">local animador = personaje:WaitForChild(&quot;Humanoid&quot;):WaitForChild(&quot;Animator&quot;)
+local animacion = Instance.new(&quot;Animation&quot;)
+animacion.AnimationId = &quot;rbxassetid://TU_ID&quot;
+local pista = animador:LoadAnimation(animacion)
+pista.Priority = Enum.AnimationPriority.Action
+pista:Play(.05)
+</code></pre>
+<h2 id="marcadores-el-contacto-manda">Marcadores: el contacto manda</h2>
+<p>En el editor agregá un <em>Animation Event</em> llamado <code>Golpe</code> en el cuadro del contacto.</p>
+<pre><code class="language-lua">pista:GetMarkerReachedSignal(&quot;Golpe&quot;):Connect(function()
+  golpear()                       -- daño, sonido, partículas y sacudón salen del mismo punto
+  pista:AdjustSpeed(0)            -- hit-stop
+  task.wait(4 / 30)
+  pista:AdjustSpeed(1)
+end)
+</code></pre>
+<p>El daño lo decide <strong>el servidor</strong>; el hit-stop, los efectos y la cámara, el cliente.</p>
+<h2 id="sacudón-y-destello">Sacudón y destello</h2>
+<pre><code class="language-lua">local function sacudon(fuerza)
+  local camara, t0 = workspace.CurrentCamera, os.clock()
+  local nombre = &quot;Sacudon&quot; .. t0
+  game:GetService(&quot;RunService&quot;):BindToRenderStep(nombre, Enum.RenderPriority.Camera.Value + 1, function()
+    local e = fuerza * math.exp(-(os.clock() - t0) * 7)
+    if e &lt; .01 then game:GetService(&quot;RunService&quot;):UnbindFromRenderStep(nombre) return end
+    camara.CFrame *= CFrame.new((math.random() - .5) * e, (math.random() - .5) * e, 0)
+  end)
+end
+
+local function destello(personaje, color)
+  local h = Instance.new(&quot;Highlight&quot;)
+  h.FillColor, h.FillTransparency, h.OutlineTransparency, h.Parent = color, 0, 1, personaje
+  game:GetService(&quot;TweenService&quot;):Create(h, TweenInfo.new(.15), { FillTransparency = 1 }):Play()
+  game:GetService(&quot;Debris&quot;):AddItem(h, .2)
+end
+</code></pre>
+<h2 id="diferencias-que-conviene-saber">Diferencias que conviene saber</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>En el video</th>
+<th>En el juego</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>30 cuadros fijos</td>
+<td>los que dé la máquina: el juego interpola entre claves</td>
+</tr>
+<tr>
+<td>Anticipación de 35 cuadros</td>
+<td>en un ataque del jugador, <strong>8 a 12</strong>: si no, se siente que no responde. La larga queda para jefes, remates y cinemáticas</td>
+</tr>
+<tr>
+<td>El rival siempre a la distancia justa</td>
+<td>hay que alinearlo: al conectar, acomodá al rival con un <code>CFrame</code> relativo al atacante</td>
+</tr>
+<tr>
+<td>Aguante de 30 cuadros</td>
+<td>que se pueda cancelar con otra acción</td>
+</tr>
+<tr>
+<td>Cámara de cine</td>
+<td>sólo en remates; en el resto, sacudón y un poco de <code>FieldOfView</code></td>
+</tr>
+<tr>
+<td>Cuadros de impacto</td>
+<td>con opción para apagarlos</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="fuentes-consultadas">Fuentes consultadas</h2>
+<ul>
+<li>Documentación de Roblox: <a href="https://create.roblox.com/docs/animation/editor" rel="noopener">editor de animaciones</a>, <a href="https://create.roblox.com/docs/animation/events" rel="noopener">eventos de animación</a>,
+  <a href="https://create.roblox.com/docs/reference/engine/classes/AnimationTrack" rel="noopener">AnimationTrack</a>, <a href="https://create.roblox.com/docs/reference/engine/classes/Motor6D" rel="noopener">Motor6D</a>.</li>
+</ul><div class="sigue"><a href="23-de-cero-a-una-pelea.html"><small>Anterior</small>Paso a paso: de cero a una pelea terminada</a><a href="26-reglas-que-salieron-de-corregir.html"><small>Siguiente</small>Reglas que salieron de corregir trabajos de verdad</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

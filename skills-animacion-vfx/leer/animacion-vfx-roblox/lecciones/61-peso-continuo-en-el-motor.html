@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Peso continuo: que no haga «pum pum pum» · Animación y VFX R6</title><meta name="description" content="La regla: pesado en la carga, rápido en la descarga, y nunca todo el cuerpo parado a la vez. Sacar los saltos de cuadro no
+arregla nada si las poses siguen siendo paradas; ponerlo "><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Peso continuo: que no haga «pum pum pum» · Animación y VFX R6"><meta property="og:description" content="La regla: pesado en la carga, rápido en la descarga, y nunca todo el cuerpo parado a la vez. Sacar los saltos de cuadro no
+arregla nada si las poses siguen siendo paradas; ponerlo "><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/61-peso-continuo-en-el-motor.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 58 lecciones"><b>Las 58 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html" aria-current=page>61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 58 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/61-peso-continuo-en-el-motor.md">bajar el .md</a></p><h1 id="61--peso-continuo-que-no-haga-pum-pum-pum">61 · Peso continuo: que no haga «pum pum pum»</h1>
+<p>La regla: <strong>pesado en la carga, rápido en la descarga, y nunca todo el cuerpo parado a la vez</strong>. Sacar los saltos de cuadro no
+arregla nada si las poses siguen siendo paradas; ponerlo todo lento tampoco.</p>
+<h2 id="por-qué-hace-pum">Por qué hace «pum»</h2>
+<p>Medido en la pieza que se rechazó (28 s): en 13 de las 20 llegadas del torso de la primera parte, <strong>dos o más piezas frenaban en el mismo cuadro</strong>. Cada
+clave estaba escrita como una pose completa (torso, cabeza, brazos y arma con el mismo número de cuadro), con el rebote y el asentamiento escritos a mano
+en dos o tres claves más. El ojo lee: pose, freno, pose, freno. Es un problema de la <strong>actuación</strong>, no de los cuadros por segundo.</p>
+<h2 id="la-receta">La receta</h2>
+<h3 id="1-escribí-intenciones-no-paradas">1. Escribí intenciones, no paradas</h3>
+<ul>
+<li>Una clave por <strong>intención del cuerpo</strong>: carga, sale, se hunde, sube. Si dos claves seguidas dicen lo mismo, sobra una.</li>
+<li><strong>No escribas rebotes, asentamientos ni latigazos.</strong> Los pone la masa (punto 2). Al sacarlos, la tabla del torso queda más corta y se corrige más fácil.</li>
+<li><strong>Encadená por causa.</strong> La rodilla cae y el peso sigue hasta la mano. El arma sale del piso y ese envión la vuelca y la mete en la vuelta. El tajo sigue
+  de largo, arrastra el hombro y lo deja agachado para saltar. Si para ir de una acción a la otra hay que frenar, falta la causa.</li>
+<li><strong>Un solo accidente por frase.</strong> Resbalar, enderezarse y volver a caer en 20 cuadros eran tres acentos. Quedó: empuja 35 cuadros, resbala, cae.</li>
+<li><strong>Lo pesado se resiste antes.</strong> Primer tirón: el arma no se mueve y el cuerpo cede. Se hunde, engancha las piernas y ahí sale. Vale más que un gesto grande.</li>
+</ul>
+<h3 id="2-el-cuerpo-se-simula-y-queda-grabado">2. El cuerpo se simula y queda grabado</h3>
+<p><code>../scripts/roblox/Peso.luau</code> (se comprueba con <code>prueba_peso.luau</code>) es el resorte de <code>rig.py</code> llevado a Luau. Lee las claves (curva que <strong>pasa por ellas sin frenar</strong>), simula a 240 pasos por segundo
+desde el principio de cada tramo y guarda una cinta a 120. Después se puede pedir cualquier cuadro, en cualquier orden, y siempre da lo mismo.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Pieza</th>
+<th>Frecuencia</th>
+<th>Amortiguación</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Giro del torso</td>
+<td>30</td>
+<td>0,50</td>
+<td>manda</td>
+</tr>
+<tr>
+<td>Lugar del torso</td>
+<td>36</td>
+<td>0,62</td>
+<td>casi pegado a lo escrito</td>
+</tr>
+<tr>
+<td>Codo derecho / izquierdo</td>
+<td>25 / 23</td>
+<td>0,46</td>
+<td>sigue al torso</td>
+</tr>
+<tr>
+<td>Mano derecha / izquierda</td>
+<td>18 / 16</td>
+<td>0,40 / 0,38</td>
+<td>llega después y se pasa</td>
+</tr>
+<tr>
+<td>Cabeza</td>
+<td>20</td>
+<td>0,42</td>
+<td>última, con latigazo</td>
+</tr>
+<tr>
+<td>Pierna en el aire</td>
+<td>32 / 29</td>
+<td>0,50</td>
+<td>cuelga</td>
+</tr>
+<tr>
+<td>Punta del arma</td>
+<td>24</td>
+<td>0,46</td>
+<td>sigue de largo</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Derecha e izquierda con números distintos</strong>: nunca llegan en el mismo cuadro.</li>
+<li>Mano y codo se persiguen <strong>en el mundo menos 0,8 del recorrido del torso</strong>: por eso quedan atrás cuando el cuerpo sale.</li>
+<li><strong>Lo apoyado no se simula</strong>: pie en el piso, mano que carga peso, arma clavada. Ahí manda la pose exacta y nada patina.</li>
+<li><strong>En el contacto la pose escrita se cumple justa</strong> (peso 1; dos cuadros de 30 antes 0,72 y 0,35; después 0,45 y 0,12). Es lo único que llega junto.</li>
+<li>Un empujón de afuera (un latido, una onda) entra como <strong>velocidad</strong> y el cuerpo lo devuelve solo. No se le escribe pose.</li>
+<li>Respiración con su propia tabla (cuánto y a qué ritmo), sumando fase: después del esfuerzo jadea, antes del golpe la corta.</li>
+</ul>
+<h3 id="3-los-rápidos">3. Los rápidos</h3>
+<ul>
+<li>Ráfaga de 4 a 9 cuadros de 60 después de una carga de 20 a 40. El contraste es lo que hace fuerte al golpe.</li>
+<li><strong>Smears sólo ahí</strong>: el bloque se deforma en franjas sobre el recorrido real de los últimos 3,6 cuadros de 60. Bajar un poco el umbral (1,1 studs en los
+  brazos, 1,3 en el pecho) los sostiene durante toda la ráfaga en vez de un cuadro suelto.</li>
+<li>El cuerpo entero en franjas dura 2 a 3 cuadros de 60, en el salto y en la caída. Nada más.</li>
+<li>El antebrazo se estira hasta 32 % a lo largo de su camino y gira sobre su eje según cómo viaja la mano.</li>
+</ul>
+<h3 id="4-sin-saltos-de-cuadro">4. Sin saltos de cuadro</h3>
+<ul>
+<li><strong>Es una decisión por pieza.</strong> quien dirige pidió chop en otras; en esta pidió que no. No lo pongas de memoria: miralo en el pedido.</li>
+<li>Continuo quiere decir todo: cuerpo, cámara, efectos y video a 60. Un efecto que preguntaba «¿es justo el cuadro 1470?» deja de aparecer: usá ventanas.</li>
+<li>El sacudón escrito para 24 dibujos por segundo a 60 se vuelve un zumbido. Bajale la frecuencia (de 2,7 a 1,3 radianes por cuadro) y dejá los pocos que importan.</li>
+</ul>
+<h2 id="medí-antes-de-filmar">Medí antes de filmar</h2>
+<p><code>../scripts/roblox/fluidez.py</code> lee las cajas calculadas a 60 y dice cuántas veces frena <strong>todo</strong> el cuerpo a la vez y cuántas llegadas del torso son acompañadas por
+otras dos piezas en el mismo cuadro. Sirve para comparar dos versiones de la misma pieza, no como nota.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Medida (misma pieza, 28 s)</th>
+<th>Antes</th>
+<th>Después</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frenadas de todo el cuerpo</td>
+<td>19</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Llegadas del torso con dos o más piezas en el mismo cuadro</td>
+<td>22 de 37</td>
+<td>11 de 26</td>
+</tr>
+<tr>
+<td>Mayor corrimiento de un pie apoyado</td>
+<td>0,06 studs por 1/60 s</td>
+<td>0,04</td>
+</tr>
+</tbody>
+</table></div>
+<p>Las 8 frenadas que quedan en la última parte son a propósito: la carga antes de cada ráfaga y la guardia final.</p>
+<p>Después mirá la tira de cuadros en las ráfagas (cada 2) y en los aguantes (cada 6). En ninguna parte puede haber 20 cuadros iguales, y en ninguna ráfaga
+puede faltar la carga anterior.</p>
+<h2 id="para-no-tropezar">Para no tropezar</h2>
+<ul>
+<li><strong>El arma pesada no espera colgada.</strong> Si después de arrancarla queda vertical 20 cuadros y recién ahí gira, se ve el cambio de clave. Que se vaya volcando
+  desde que sale.</li>
+<li><strong>Un cuerpo flotando no es una estatua.</strong> Gira despacio, se ladea y cada pierna cuelga distinto.</li>
+<li><strong>La mano que cruza la cara al levantarse</strong> suelta el arma, viaja afuera y la vuelve a tomar.</li>
+<li><strong>El cuerpo entero hecho franjas necesita silueta</strong>: lleno en la punta que avanza, afinado hacia la cola y curvado para el lado del envión. Con franjas
+  parejas se ve un ladrillo de píxeles.</li>
+<li><strong>La simulación se graba al cargar</strong>, no al tocar el botón: en la máquina de prueba tarda cerca de un segundo para 28 s de cuerpo completo. En un celular no
+  se midió.</li>
+<li>A 60 cuadros por segundo se redibujan más efectos por segundo que a 24. Dejá la opción de bajar a dibujos para un teléfono justo, sin que sea lo normal.</li>
+</ul><div class="sigue"><a href="60-una-decision-por-referencia.html"><small>Anterior</small>De una referencia a una decisión de animación</a><a href="62-animar-r6-goty.html"><small>Siguiente</small>MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

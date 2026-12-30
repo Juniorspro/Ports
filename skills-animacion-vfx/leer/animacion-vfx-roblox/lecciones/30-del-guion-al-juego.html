@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Del guion al juego: esperas, golpes, semiultis y ultis en vivo · Animación y VFX R6</title><meta name="description" content="Lo que se anima en Blender se puede tocar tal cual adentro de Roblox: mismos cuerpos, misma cámara, mismo fov,
+mismos cuadros de impacto. No se vuelve a animar: se exporta. Todo es"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Del guion al juego: esperas, golpes, semiultis y ultis en vivo · Animación y VFX R6"><meta property="og:description" content="Lo que se anima en Blender se puede tocar tal cual adentro de Roblox: mismos cuerpos, misma cámara, mismo fov,
+mismos cuadros de impacto. No se vuelve a animar: se exporta. Todo es"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/30-del-guion-al-juego.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 58 lecciones"><b>Las 58 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html" aria-current=page>30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 58 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/30-del-guion-al-juego.md">bajar el .md</a></p><h1 id="30--del-guion-al-juego-esperas-golpes-semiultis-y-ultis-en-vivo">30 · Del guion al juego: esperas, golpes, semiultis y ultis en vivo</h1>
+<p>Lo que se anima en Blender se puede tocar <strong>tal cual</strong> adentro de Roblox: mismos cuerpos, misma cámara, mismo fov,
+mismos cuadros de impacto. No se vuelve a animar: se exporta. Todo está en <code>scripts/al_juego/</code>.</p>
+<h2 id="qué-va-a-parar-a-dónde">Qué va a parar a dónde</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Cosa</th>
+<th>Guion</th>
+<th>Exporta</th>
+<th>La toca</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Esperas y golpes por estilo</td>
+<td><code>ejercicios/golpes/&lt;estilo&gt;.txt</code></td>
+<td><code>golpes.py</code> + <code>exporta.py</code></td>
+<td><code>R6Clip.luau</code></td>
+</tr>
+<tr>
+<td>Semiultis (54–76 cuadros)</td>
+<td><code>ejercicios/semis/&lt;estilo&gt;.txt</code></td>
+<td><code>semis.py</code> + <code>exporta_ultis.py</code></td>
+<td><code>Escena.luau</code></td>
+</tr>
+<tr>
+<td>Ultis</td>
+<td><code>ejercicios/ultis/*.txt</code></td>
+<td><code>telones.py</code> + <code>exporta_ultis.py</code></td>
+<td><code>Escena.luau</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>JUEGO_SRC</code> es la carpeta de los <code>.luau</code> del juego y <code>ULTIS_BLEND</code> la de los <code>.blend</code> de las ultis.</p>
+<h2 id="reglas-que-salieron-de-hacerlo">Reglas que salieron de hacerlo</h2>
+<ol>
+<li><strong>Una pose por dibujo, 30 por segundo, sin interpolar.</strong> El juego corre a 60 o más; si se interpola, se pierde el
+   chop. <code>R6Clip</code> devuelve el cuadro entero y listo.</li>
+<li><strong>La pose va entera</strong> (las seis piezas). Al cambiar de golpe, la última se funde en dos o tres dibujos; si hubo corte
+   de cámara, no se funde nada.</li>
+<li><strong>El cuerpo en 7 números por pieza</strong> (lugar + giro), guardados de a 16 bits. Diez ultis con dos cuerpos entran en
+   tres módulos.</li>
+<li><strong>Las ultis se llevan al cielo</strong>: la escena pasa miles de bloques arriba, con telones pintados en Blender (sin los
+   muñecos) puestos detrás. Así cada una tiene su mundo y la ciudad no se cuela.</li>
+<li><strong>Las semis pasan en la calle</strong>, donde estés. Antes de arrancar se tantea con rayos que haya lugar; si no hay, sale el
+   remate común. Nunca se mete la cámara adentro de una pared.</li>
+<li><strong>Los fondos se abren antes</strong>: cuando la barra pasa el 20 %, no al apretar el botón. Con el color del aura, igual.</li>
+<li><strong>Al terminar se devuelve todo</strong>: tamaños de los brazos estirados, luz, fov, vista, aura y contorno. Hay que probarlo
+   cortando la escena a la mitad también.</li>
+<li><strong>El golpe pega donde está el rival</strong>, no donde estaba en Blender: el marco de la escena se arma con el piso bajo el
+   héroe y se gira para que el guion camine hacia el rival.</li>
+<li><strong>Cámara de la semi</strong>: más atrás que en la ulti hasta el golpe final (<code>lejos</code> en <code>semis.py</code>), porque no hay cortes que
+   salven un brazo tapando todo. En el último golpe se mete.</li>
+<li><strong>Nadie a contraluz</strong>: el sol de Roblox no se puede apuntar por escena, así que va una luz puntual del lado de la cámara
+    y el ambiente nunca baja de 95. Sin eso, en los planos de noche los muñecos quedan negros.</li>
+<li><strong>Los fondos se calientan</strong>: una imagen que nunca se mostró tarda uno o dos cuadros en subir a la placa de video y en
+    cada corte se ve un color liso. Los próximos ocho se muestran antes en puntitos de 2 píxeles casi transparentes.</li>
+<li><strong>El fondo pintado no trae reflejos de los muñecos</strong>: si el piso es agua, se ponen los dos cuerpos dados vuelta abajo
+    del espejo (posición y giro reflejados). Una toma que mira sólo el reflejo, sin esto queda vacía. Van
+    macizos y teñidos del color del agua: si son semitransparentes, la pintura del fondo los tapa y no se ven.</li>
+<li><strong>El clima de la ciudad no entra</strong> en la escena: ni lluvia ni rayos.</li>
+<li><strong>Probar sin abrir el juego</strong>: una simulación que corra las 20 escenas y mida saltos de lugar entre cuadros, distancia
+    de la cámara, qué queda estirado y cuánta vida pierde el rival. Los números engañan si los cuerpos de mentira
+    arrancan en el origen: hay que ponerlos donde van.</li>
+</ol>
+<h2 id="cuándo-sale-la-semi">Cuándo sale la semi</h2>
+<p>Dos remates con nombre conectados la cargan (los brazos quedan encendidos con el color del estilo). El remate siguiente,
+si hay lugar, ya no es el común: es la semi.</p><div class="sigue"><a href="28-glosario.html"><small>Anterior</small>Glosario</a><a href="31-todo-el-cuerpo-del-juego.html"><small>Siguiente</small>Todo el cuerpo del juego: que ninguna animación quede vieja</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

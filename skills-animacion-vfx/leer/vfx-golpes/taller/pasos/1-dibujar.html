@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dibujar en Blender · Animación y VFX R6</title><meta name="description" content="No hace falta abrir la ventana: bpy es Blender como librería de Python. Se escribe un dibujos.py (copiá ejemplos/3-desde-cero/dibujos.py) con dos listas:"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Dibujar en Blender · Animación y VFX R6"><meta property="og:description" content="No hace falta abrir la ventana: bpy es Blender como librería de Python. Se escribe un dibujos.py (copiá ejemplos/3-desde-cero/dibujos.py) con dos listas:"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-golpes/taller/pasos/1-dibujar.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../../web/icono.svg"><link rel="preload" href="../../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../../web/estilo.css">
+<script type="module" src="../../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../../animaciones.html">Animaciones</a><a href="../../../../efectos.html">Efectos</a><a href="../../../../guias.html" aria-current=page>Guías</a><a href="../../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-golpes"><b>vfx-golpes</b><a href="../../SKILL.html"> VFX de golpes y auras · Fulgor HD 4.1</a><a href="../../Fulgor/LEEME.html"> Fulgor 4.1 HD</a><a href="../../PRUEBAS.html"> Qué se probó en VFX de golpes 4.1 HD</a><a href="../../referencias/01-cortes.html">01 Un corte que tiene profundidad</a><a href="../../referencias/02-auras.html">02 Nueve capas y dieciséis siluetas</a><a href="../../referencias/03-impactos.html">03 Doce impactos con dirección</a><a href="../../referencias/04-anclaje.html">04 El cuerpo impulsa el efecto</a><a href="../../referencias/05-camara.html">05 La cámara entra en la pelea</a><a href="../../referencias/06-atlas.html">06 Pintura HD de dos canales</a><a href="../../referencias/07-publicar.html">07 Diagnosticar HD en una experiencia publicada</a><a href="../../referencias/08-continuidad.html">08 Continuidad del aura y apagado del golpe</a><a href="../GUIA.html"> Taller de dibujo de golpes</a><a href="1-dibujar.html" aria-current=page>1 Dibujar en Blender</a><a href="2-exportar.html">2 Exportar</a><a href="3-importar.html">3 Importar en Roblox</a><a href="4-llamar.html">4 Llamar los efectos desde un script</a><a href="5-armar-un-golpe.html">5 Armar un golpe (la receta)</a><a href="6-arreglar.html">6 Si se ve mal o no aparece</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../../guias.html">Guías</a> / vfx-golpes · <a download href="../../../../skills/vfx-golpes/taller/pasos/1-dibujar.md">bajar el .md</a></p><h1 id="1-dibujar-en-blender">1. Dibujar en Blender</h1>
+<p>No hace falta abrir la ventana: <code>bpy</code> es Blender como librería de Python. Se escribe un <code>dibujos.py</code> (copiá <code>ejemplos/3-desde-cero/dibujos.py</code>) con dos listas:</p>
+<pre><code class="language-python">HOJA  = {'garra': (garra, [(0, 0, 256, 256), (256, 0, 256, 256)])}   # nombre: (función(k), lugar de cada cuadro en la hoja de 1024 x 1024)
+MALLA = {'zarpa': zarpa}                                             # nombre: función(s), con s = 1 y 2 (dos dibujos que se alternan)
+UNA   = ('astillas',)                                                # opcional: mallas de un solo dibujo
+</code></pre>
+<h2 id="lámina-o-malla">¿Lámina o malla?</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th></th>
+<th>Lámina (hilos)</th>
+<th>Malla (trazos)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Se ve</td>
+<td>luz: tajos, llamas, rayos, aros, grietas</td>
+<td>pintura con volumen: remolinos, salpicaduras, conos</td>
+</tr>
+<tr>
+<td>Desde el costado</td>
+<td>desaparece si no mira a la cámara</td>
+<td>siempre está</td>
+</tr>
+<tr>
+<td>Un buen golpe</td>
+<td>lleva las dos</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="lámina-paso-a-paso">Lámina, paso a paso</h2>
+<ol>
+<li><code>escena(ancho, alto)</code>: cuadro de -1 a 1 de ancho; el alto va de -alto/ancho a +alto/ancho.</li>
+<li>Armar una lista <code>L</code> de hilos: <code>(puntos (n,2), medio ancho, fuerza)</code>. Unos 80 por cada filo; hasta 330 si están repartidos por todo el cuadro.</li>
+<li><code>hilos(L); I = rinde()</code> y devolver <code>borde(halo(I))</code>.</li>
+</ol>
+<p>Lo que la hace linda:</p>
+<ul>
+<li><strong>Filo y cola:</strong> <code>q = R.random() ** 1.8</code> es la distancia al filo (casi todos cerca). Fuerza <code>1.5 * exp(-(q / .09) ** 2) + .3 * azar</code>: el filo llega a blanco y la cola queda en color.</li>
+<li><strong>Ancho</strong> de .002 a .009, multiplicado por <code>panza(u)</code> o <code>(1 - u**2) ** .7</code> para que muera en punta.</li>
+<li><strong>Largos y arranques al azar</strong>, y 1 de cada 5 hilos sueltos por fuera.</li>
+<li><strong>Curva propia:</strong> sumar <code>viento(P, semilla)</code> o un <code>np.sin</code> chico. Hilos rectos parecen un peine.</li>
+<li>Mirala en <code>SALIDA/hoja.jpg</code>. Si el filo es una mancha blanca maciza: menos hilos, fuerza 1 en vez de 1.5, o repartirlos más (<code>** 1.3</code> en vez de <code>** 1.8</code>).</li>
+<li>2 a 4 cuadros con otra semilla (o corridos <code>k / n</code>) hacen que se mueva como dibujado a mano.</li>
+<li>Rayos y grietas: <code>quebrado(a, b, R)</code>.</li>
+</ul>
+<h2 id="malla-paso-a-paso">Malla, paso a paso</h2>
+<p><code>trazo(dobla, semilla, caras, tono, ...)</code> hace una pincelada rota. <code>dobla(u, v)</code> dice cómo se curva: <code>u</code> de -1 a 1 es el ancho, <code>v</code> de 0 a 1 el largo, y devuelve puntos xyz en studs, con <strong>el golpe yendo hacia +Y</strong>.</p>
+<pre><code class="language-python">def f(u, v): a = 3 * v; r = 6 + u * .6; return np.stack([np.cos(a) * r, u * .5, np.sin(a) * r], -1)   # media vuelta de radio 6
+trazo(f, semilla=7, caras=1500, tono=.5, punta=(.7, .06), surcos=.42)
+</code></pre>
+<ul>
+<li>Devolver <code>dict(roj=..., bla=..., osc=...)</code>, cada uno <code>junta([...])</code>: <strong>osc</strong> sombra (tono .1), <strong>roj</strong> color (.4 a .6), <strong>bla</strong> centro (.97).</li>
+<li><code>punta=(.7, .06)</code>: engorda despacio y termina de golpe, o sea cabeza cargada y cola deshecha.</li>
+<li><code>surcos</code> .35 a .5 da masa; arriba de .6 parece rasguño. <code>roto</code> (.7 a .9) es cuánto se come el borde y <code>flecos</code> los pedacitos sueltos.</li>
+<li><code>tono</code> puede ser un número o <code>lambda u, v, ruido: .4 + .2 * v</code> (más claro hacia la punta).</li>
+<li><code>H</code> y <code>W</code> son la grilla: 420 x 52 para pinceladas grandes, 180 x 12 para finitas. <code>largo</code> (3 a 6) sube con el largo de la pincelada.</li>
+<li>5 a 9 trazos anchos + 6 a 9 finitos (ancho .05 a .15) + 2 o 3 blancos adentro + 3 o 4 oscuros afuera.</li>
+<li>Tope de Roblox: 20.000 caras por malla (<code>hace.py</code> avisa). Apuntá a menos de 10.000.</li>
+</ul>
+<p>Los dibujos de los ocho golpes están en <code>herramientas/golpes.py</code>: buscá el más parecido (<code>chorro</code>, <code>corte</code>, <code>rotura</code>, <code>escudo</code>, <code>onda</code>, <code>pique</code>, <code>polvo</code>, <code>filo</code>, <code>arco</code>, <code>helice</code>, <code>corona</code>, <code>astillas</code>) y partí de ahí.</p><div class="sigue"><a href="../GUIA.html"><small>Anterior</small>Taller de dibujo de golpes</a><a href="2-exportar.html"><small>Siguiente</small>Exportar</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

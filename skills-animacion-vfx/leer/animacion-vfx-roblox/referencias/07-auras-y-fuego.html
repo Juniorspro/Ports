@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Auras, fuego y energía · Animación y VFX R6</title><meta name="description" content="Un dibujo grande detrás del personaje que gira con la cámara. De costado se ve plano, de atrás tapa y al moverse parece una calcomanía."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Auras, fuego y energía · Animación y VFX R6"><meta property="og:description" content="Un dibujo grande detrás del personaje que gira con la cámara. De costado se ve plano, de atrás tapa y al moverse parece una calcomanía."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/referencias/07-auras-y-fuego.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 18 guías"><b>Las 18 guías</b><a href="01-cuerpo-r6.html">01 El cuerpo R6 y sus poses</a><a href="02-tiempo-peso-smears.html">02 Tiempo, peso y smears</a><a href="03-golpes-y-combos.html">03 Golpes, combos, reacciones y caídas</a><a href="04-caminar-esperar-saltar.html">04 Esperas, caminata, carrera y saltos</a><a href="05-camara-y-cinematica.html">05 Cámara y cinemáticas</a><a href="06-vfx-de-golpes.html">06 VFX de golpes, por capas</a><a href="07-auras-y-fuego.html" aria-current=page>07 Auras, fuego y energía</a><a href="08-polvo-tinta-y-destruccion.html">08 Polvo, humo, tinta y destrucción</a><a href="09-luz-y-graficos.html">09 Luz, cielo y gráficos</a><a href="10-escenarios-y-modelado.html">10 Escenarios, objetos y modelado</a><a href="11-rendimiento-y-carga.html">11 Rendimiento y carga</a><a href="12-roblox-por-dentro.html">12 Llevarlo a Roblox</a><a href="13-publicar-y-claves.html">13 Publicar: imágenes, sonidos, versiones y claves</a><a href="14-sonido.html">14 Sonido</a><a href="15-pantalla-y-celular.html">15 Pantalla y celular</a><a href="16-blender.html">16 De un guion de texto a Blender (y a Roblox)</a><a href="17-estudiar-referencias.html">17 Estudiar un video sin copiarlo</a><a href="18-probar-y-corregir.html">18 Probar, y qué tocar cuando algo se ve mal</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 18 guías · <a download href="../../../skills/animacion-vfx-roblox/referencias/07-auras-y-fuego.md">bajar el .md</a></p><h1 id="07--auras-fuego-y-energía">07 · Auras, fuego y energía</h1>
+<h2 id="lo-que-suele-salir-mal">Lo que suele salir mal</h2>
+<p>Un dibujo grande detrás del personaje que gira con la cámara. De costado se ve plano, de atrás tapa y al moverse parece una calcomanía.</p>
+<h2 id="receta-un-anillo-de-fogatas-clavadas-en-el-mundo-auraluau">Receta: un anillo de fogatas clavadas en el mundo (<a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/roblox/Aura.luau"><code>Aura.luau</code></a>)</h2>
+<ol>
+<li>De 12 a 16 llamas anchas en círculo, a 1,7–1,9 studs del centro. La base arranca un poco enterrada.</li>
+<li><strong>La altura depende de dónde está cada una respecto de la cámara</strong>: atrás 1 · costados .87 · adelante .15 a .20. Así rodea sin tapar la cara ni las manos.</li>
+<li>Cada placa gira sobre su eje vertical: <code>ancho = y:Cross(haciaLaCámara)</code>. Se queda en su lugar, no sigue la cámara y no cruza el cuerpo.</li>
+<li>Cada llama tiene su reloj, su largo de vida y su familia de dibujos. Dos vecinas nunca muestran lo mismo.</li>
+<li>Ocho dibujos por llama: nace, crece, se corta y se va. La base se despega antes de apagarse.</li>
+<li>Colores: borde hondo, cuerpo saturado y corazón claro. El blanco es una hebra.</li>
+<li>Brasas que suben frenándose y una luz baja <strong>detrás</strong> del cuerpo.</li>
+<li>Si bajan los cuadros por segundo, se sacan llamas de los costados. Las de atrás, al final.</li>
+</ol>
+<h2 id="reglas-de-comportamiento">Reglas de comportamiento</h2>
+<ul>
+<li><strong>Reloj propio y constante.</strong> El fuego no se frena con la pausa del golpe, no rebota y no respira con el cuerpo. Tamaño fijo; sólo cambia al encender y al apagar.</li>
+<li>La alimentación sigue al cuerpo con un filtro corto; las puntas se atrasan y lo que se soltó queda en el mundo.</li>
+<li>Para jugar, la mitad del tamaño de la cinemática.</li>
+<li>Cenital: altura pareja, si no el anillo se ve cortado.</li>
+<li>La tira tiene que cerrar: la diferencia entre el último dibujo y el primero es igual a la de dos vecinos.</li>
+</ul>
+<h2 id="identidad-de-cada-poder">Identidad de cada poder</h2>
+<p>No alcanza con cambiar el color. Cambiá <strong>cómo se mueve</strong>: hebras finas y altas (veloz), mechones anchos y bajos (pesado), anillos lentos (control), rayos que saltan por la ropa (tensión), pétalos u hojas (calma). Dos rasgos fuertes por poder y el resto en silencio.</p>
+<h2 id="capas-para-sumar-de-a-una">Capas para sumar, de a una</h2>
+<p>Resplandor en el piso · lazos rotos que cambian de forma · descargas pegadas a la ropa · medias lunas a distintas alturas · tinta oscura que sube · distorsión de color en el borde. Cada capa se prueba sola sobre fondo claro y oscuro.</p>
+<h2 id="fuego-dibujado">Fuego dibujado</h2>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/atlas/llamas.py"><code>llamas.py</code></a> pinta 3 familias de 8 dibujos, 512×1024, con la paleta que le pases. Trabaja con distancia más ruido que sube: la forma se rompe en hebras de verdad, no se vuelve transparente.</p>
+<p>Más: <a href="../lecciones/53-aura-con-volumen.html">aura con volumen</a> · <a href="../lecciones/54-fuego-que-se-rompe.html">fuego que se rompe</a></p><div class="sigue"><a href="06-vfx-de-golpes.html"><small>Anterior</small>VFX de golpes, por capas</a><a href="08-polvo-tinta-y-destruccion.html"><small>Siguiente</small>Polvo, humo, tinta y destrucción</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

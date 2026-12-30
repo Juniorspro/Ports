@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VFX de golpes, por capas · Animación y VFX R6</title><meta name="description" content="Un golpe es una pila de capas y cada una tiene su reloj. Un cartel con una estrella que crece y se apaga no es un efecto. Agrandarlo o iluminarlo tampoco lo arregla."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="VFX de golpes, por capas · Animación y VFX R6"><meta property="og:description" content="Un golpe es una pila de capas y cada una tiene su reloj. Un cartel con una estrella que crece y se apaga no es un efecto. Agrandarlo o iluminarlo tampoco lo arregla."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/referencias/06-vfx-de-golpes.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 18 guías"><b>Las 18 guías</b><a href="01-cuerpo-r6.html">01 El cuerpo R6 y sus poses</a><a href="02-tiempo-peso-smears.html">02 Tiempo, peso y smears</a><a href="03-golpes-y-combos.html">03 Golpes, combos, reacciones y caídas</a><a href="04-caminar-esperar-saltar.html">04 Esperas, caminata, carrera y saltos</a><a href="05-camara-y-cinematica.html">05 Cámara y cinemáticas</a><a href="06-vfx-de-golpes.html" aria-current=page>06 VFX de golpes, por capas</a><a href="07-auras-y-fuego.html">07 Auras, fuego y energía</a><a href="08-polvo-tinta-y-destruccion.html">08 Polvo, humo, tinta y destrucción</a><a href="09-luz-y-graficos.html">09 Luz, cielo y gráficos</a><a href="10-escenarios-y-modelado.html">10 Escenarios, objetos y modelado</a><a href="11-rendimiento-y-carga.html">11 Rendimiento y carga</a><a href="12-roblox-por-dentro.html">12 Llevarlo a Roblox</a><a href="13-publicar-y-claves.html">13 Publicar: imágenes, sonidos, versiones y claves</a><a href="14-sonido.html">14 Sonido</a><a href="15-pantalla-y-celular.html">15 Pantalla y celular</a><a href="16-blender.html">16 De un guion de texto a Blender (y a Roblox)</a><a href="17-estudiar-referencias.html">17 Estudiar un video sin copiarlo</a><a href="18-probar-y-corregir.html">18 Probar, y qué tocar cuando algo se ve mal</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 18 guías · <a download href="../../../skills/animacion-vfx-roblox/referencias/06-vfx-de-golpes.md">bajar el .md</a></p><h1 id="06--vfx-de-golpes-por-capas">06 · VFX de golpes, por capas</h1>
+<p>Un golpe es una pila de capas y <strong>cada una tiene su reloj</strong>. Un cartel con una estrella que crece y se apaga no es un efecto. Agrandarlo o iluminarlo tampoco lo arregla.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Nace</th>
+<th>Capa</th>
+<th>Muere</th>
+<th>Para qué está</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 ms</td>
+<td>Tinta con filo claro y núcleo blanco</td>
+<td>50–115 ms</td>
+<td>contraste: el ojo registra el golpe</td>
+</tr>
+<tr>
+<td>0 ms</td>
+<td>Masa de color, hacia donde va la fuerza, detrás del cuerpo</td>
+<td>380 ms</td>
+<td>dirección</td>
+</tr>
+<tr>
+<td>15 ms</td>
+<td>Aros de aire rotos, parados en el mundo</td>
+<td>340 ms (otros a los 80 y 150)</td>
+<td>presión</td>
+</tr>
+<tr>
+<td>20 ms</td>
+<td>Chispas largas con peso, desparejas</td>
+<td>0,5–0,9 s</td>
+<td>energía suelta</td>
+</tr>
+<tr>
+<td>20 ms</td>
+<td>Piso: rajaduras, aro bajo, polvo, cascotes (sólo cerca del suelo)</td>
+<td>1,3 s</td>
+<td>peso</td>
+</tr>
+<tr>
+<td>30 ms</td>
+<td>Descarga que cambia de dibujo cada 2 cuadros</td>
+<td>330 ms</td>
+<td>tensión</td>
+</tr>
+<tr>
+<td>35 ms</td>
+<td>Segunda masa, más chica y girada</td>
+<td>400 ms</td>
+<td>volumen</td>
+</tr>
+<tr>
+<td>70 ms</td>
+<td>Humo que se abre en anillo y se deshace de a bocanadas</td>
+<td>700 ms</td>
+<td>final</td>
+</tr>
+</tbody>
+</table></div>
+<p>Está hecho en <a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/roblox/Impacto.luau"><code>Impacto.luau</code></a>: <code>Impacto.golpe(g, u, cam)</code>, donde <code>u</code> son los segundos desde el contacto. Las hojas las pinta <a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/atlas/golpes.py"><code>golpes.py</code></a> en la paleta que quieras.</p>
+<h2 id="reglas">Reglas</h2>
+<ol>
+<li><strong>Nada nace ni muere junto.</strong> Nada se apaga parejo: se abre por huecos.</li>
+<li><strong>Todo apunta a algún lado.</strong> La masa y las agujas largas van hacia donde sale la fuerza, y queda un lado con menos información.</li>
+<li><strong>El cuerpo se lee siempre.</strong> Lo grande va detrás y adelante sólo hay cosas finas o muy cortas.</li>
+<li><strong>El blanco es la cresta</strong>, no la mancha entera. El color saturado y la sombra dan el volumen. Primero agrandá el área pintada; el Bloom, después.</li>
+<li><strong>Cada golpe es distinto</strong>: cambiá la semilla, el giro y qué capas entran. Los fuertes suman capas en vez de sólo crecer.</li>
+<li><strong>La cámara encima achica el dibujo.</strong> Con 6 studs de distancia el efecto va al 40–60 %.</li>
+<li>Fuerza: .7 toque · 1 golpe · 1,35 remate. Si todos son remate, ninguno lo es.</li>
+<li>Nace del puño o del pie <strong>en el contacto</strong>, no del centro del torso.</li>
+</ol>
+<h2 id="golpe-corto-y-golpe-largo">Golpe corto y golpe largo</h2>
+<ul>
+<li><strong>Corto</strong> (gancho, codo): medias lunas dobles que giran alrededor de lo que pega y se cortan en pedacitos; aire por fuera. 0,34 s.</li>
+<li><strong>Largo</strong> (recto, patada, arma): un haz que cruza el contacto de lado a lado, se deshace en hebras, queda una línea fina y termina en dos o tres destellos. 0,46 s.</li>
+<li><strong>Corte de arma</strong>: curva con profundidad, vientre ancho y dos puntas. Que se vea de canto y por detrás.</li>
+</ul>
+<h2 id="cuadro-de-impacto-en-blanco-y-negro">Cuadro de impacto en blanco y negro</h2>
+<p>Uno o dos cuadros, sólo en golpes clave: tinta mayormente negra, figura blanca y color que vuelve con inercia. Nunca una serie de destellos seguidos: molesta y puede hacer mal a personas fotosensibles.</p>
+<h2 id="cartel-plano-o-malla">Cartel, plano o malla</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Usá</th>
+<th>Para</th>
+<th>Cuidado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>D.cartel</code> (BillboardGui)</td>
+<td>chispas, núcleo corto, cosas de fondo</td>
+<td>gira con la cámara: si es grande y dura, se nota</td>
+</tr>
+<tr>
+<td><code>D.plano</code> (SurfaceGui)</td>
+<td>aros, tajos, llamas, grietas</td>
+<td>de canto desaparece: cruzá dos o usá una malla</td>
+</tr>
+<tr>
+<td><code>D.cinta</code> (Beam)</td>
+<td>filos, rayos, estelas, haces</td>
+<td>sin textura se ve de bordes duros</td>
+</tr>
+<tr>
+<td><code>D.forma</code> (Part o MeshPart)</td>
+<td>cascotes, ondas con volumen, tinta</td>
+<td>el transparente sobre transparente cuesta caro</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Dibujo.luau</code> es <strong>dibujo inmediato</strong>: en cada cuadro se pide lo que hace falta y lo que no se pidió se guarda. Nada nace durante la pelea y nada queda colgado si se corta.</p>
+<p>Más: <a href="../lecciones/14-efectos.html">efectos</a> · <a href="../lecciones/45-arquitectura-de-un-efecto.html">arquitectura de un efecto</a> · <a href="../lecciones/55-impacto-en-tinta.html">impacto en tinta</a> · <a href="../lecciones/15-luz-color-y-cuadros-de-impacto.html">cuadros de impacto</a>. Taller completo con 16 auras y 12 golpes: skill compañera <code>vfx-golpes</code>.</p><div class="sigue"><a href="05-camara-y-cinematica.html"><small>Anterior</small>Cámara y cinemáticas</a><a href="07-auras-y-fuego.html"><small>Siguiente</small>Auras, fuego y energía</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

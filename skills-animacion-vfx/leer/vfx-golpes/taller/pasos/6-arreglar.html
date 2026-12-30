@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Si se ve mal o no aparece · Animación y VFX R6</title><meta name="description" content="Si se ve mal o no aparece"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Si se ve mal o no aparece · Animación y VFX R6"><meta property="og:description" content="Si se ve mal o no aparece"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-golpes/taller/pasos/6-arreglar.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../../web/icono.svg"><link rel="preload" href="../../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../../web/estilo.css">
+<script type="module" src="../../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../../animaciones.html">Animaciones</a><a href="../../../../efectos.html">Efectos</a><a href="../../../../guias.html" aria-current=page>Guías</a><a href="../../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-golpes"><b>vfx-golpes</b><a href="../../SKILL.html"> VFX de golpes y auras · Fulgor HD 4.1</a><a href="../../Fulgor/LEEME.html"> Fulgor 4.1 HD</a><a href="../../PRUEBAS.html"> Qué se probó en VFX de golpes 4.1 HD</a><a href="../../referencias/01-cortes.html">01 Un corte que tiene profundidad</a><a href="../../referencias/02-auras.html">02 Nueve capas y dieciséis siluetas</a><a href="../../referencias/03-impactos.html">03 Doce impactos con dirección</a><a href="../../referencias/04-anclaje.html">04 El cuerpo impulsa el efecto</a><a href="../../referencias/05-camara.html">05 La cámara entra en la pelea</a><a href="../../referencias/06-atlas.html">06 Pintura HD de dos canales</a><a href="../../referencias/07-publicar.html">07 Diagnosticar HD en una experiencia publicada</a><a href="../../referencias/08-continuidad.html">08 Continuidad del aura y apagado del golpe</a><a href="../GUIA.html"> Taller de dibujo de golpes</a><a href="1-dibujar.html">1 Dibujar en Blender</a><a href="2-exportar.html">2 Exportar</a><a href="3-importar.html">3 Importar en Roblox</a><a href="4-llamar.html">4 Llamar los efectos desde un script</a><a href="5-armar-un-golpe.html">5 Armar un golpe (la receta)</a><a href="6-arreglar.html" aria-current=page>6 Si se ve mal o no aparece</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../../guias.html">Guías</a> / vfx-golpes · <a download href="../../../../skills/vfx-golpes/taller/pasos/6-arreglar.md">bajar el .md</a></p><h1 id="6-si-se-ve-mal-o-no-aparece">6. Si se ve mal o no aparece</h1>
+<h2 id="no-aparece">No aparece</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Qué pasa</th>
+<th>Por qué</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nada, sin error</td>
+<td>falta <code>E.paso(dt)</code> en RenderStepped, o la carga no terminó</td>
+<td>revisar el paso 4; esperar el «Listo» de la demo</td>
+</tr>
+<tr>
+<td>«revisá el permiso Allow Mesh &amp; Image APIs»</td>
+<td>permiso apagado, o cuenta sin verificar en el juego publicado</td>
+<td>paso 3, A2; o el camino B</td>
+</tr>
+<tr>
+<td>Láminas sí, mallas no</td>
+<td><code>E.nivel</code> o <code>Carga.nivel</code> en 0, o falta la parte <code>_m</code></td>
+<td>subir el nivel, copiar todas las partes</td>
+</tr>
+<tr>
+<td>Mi lámina no sale</td>
+<td>recorte sin escribir o nombre de hoja distinto</td>
+<td>correr <code>hace.py</code> con <code>--receta</code> y volver a armar el <code>.rbxmx</code></td>
+</tr>
+<tr>
+<td>Nada en el piso</td>
+<td>falta <code>o.y</code></td>
+<td>pasar la altura del piso</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="se-ve-mal">Se ve mal</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Qué pasa</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Todo blanco</td>
+<td>bajar <code>b</code>, o menos hilos en la lámina. Dos o tres láminas encima ya suman</td>
+</tr>
+<tr>
+<td>Plano, sin profundidad</td>
+<td>falta la malla, o le falta la sombra <code>osc</code></td>
+</tr>
+<tr>
+<td>Parece un resorte</td>
+<td>muchas vueltas en <code>dobla</code>: media vuelta alcanza</td>
+</tr>
+<tr>
+<td>Parece una flor o una rueda</td>
+<td>largos iguales y repartidos parejo: dejar huecos y volcarlos para un lado</td>
+</tr>
+<tr>
+<td>Se corta en línea recta</td>
+<td>toca el piso (subirlo o achicarlo) o el borde del cuadro (usar <code>borde</code>)</td>
+</tr>
+<tr>
+<td>Los volcados salen de puntos distintos</td>
+<td>los carteles giran por el medio: usar <code>brota</code></td>
+</tr>
+<tr>
+<td>Desaparece visto desde atrás</td>
+<td>es <code>axial</code> y la cámara mira a lo largo de <code>d</code>: apagarla con <code>perfil(d)</code> y sumar algo con <code>contra(p, d)</code> (así está hecho <code>bloqueo</code>)</td>
+</tr>
+<tr>
+<td>Sale espejado o torcido</td>
+<td>en <code>CFrame.fromMatrix(p, x, y, z)</code>, <code>z</code> tiene que ser <code>x:Cross(y)</code>; la prueba <code>-</code> lo avisa</td>
+</tr>
+<tr>
+<td>Titila</td>
+<td>un plano que cambia de ángulo al azar muchas veces por segundo, o una luz por golpe: usar una luz pareja</td>
+</tr>
+<tr>
+<td>Gris al irse</td>
+<td>poner <code>frio = true</code> y achicar en vez de transparentar</td>
+</tr>
+<tr>
+<td>Tapa la pantalla</td>
+<td>usar <code>talla</code>; que nada vaya hacia la cámara más de .2 s</td>
+</tr>
+<tr>
+<td>En el celular va lento</td>
+<td>Limitá el área de transparencias apiladas. Reutilizá los objetos, medí y conservá la resolución de los atlas.</td>
+</tr>
+</tbody>
+</table></div><div class="sigue"><a href="5-armar-un-golpe.html"><small>Anterior</small>Armar un golpe (la receta)</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

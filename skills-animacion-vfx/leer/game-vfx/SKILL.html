@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Game VFX · Animación y VFX R6</title><meta name="description" content="Record: gameplay event and communication goal; engine/render pipeline, target platform, camera and target FPS;
+lifecycle phases and total duration; layer list, blend modes, attachm"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Game VFX · Animación y VFX R6"><meta property="og:description" content="Record: gameplay event and communication goal; engine/render pipeline, target platform, camera and target FPS;
+lifecycle phases and total duration; layer list, blend modes, attachm"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/game-vfx/SKILL.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../web/icono.svg"><link rel="preload" href="../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../web/estilo.css">
+<script type="module" src="../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../animaciones.html">Animaciones</a><a href="../../efectos.html">Efectos</a><a href="../../guias.html" aria-current=page>Guías</a><a href="../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="game-vfx"><b>game-vfx</b><a href="SKILL.html" aria-current=page> Game VFX</a><a href="references/effect-recipes.html"> Recetas de efectos (propias, independientes del motor)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../guias.html">Guías</a> / game-vfx · <a download href="../../skills/game-vfx/SKILL.md">bajar el .md</a></p><h1 id="game-vfx">Game VFX</h1><p class="intro">&gt;</p>
+<h2 id="when-to-use-this-skill">When to use this skill</h2>
+<ul>
+<li>Turn a gameplay event into a layered, timed VFX specification.</li>
+<li>Implement smoke, fog, particles, fire, lightning, impacts, trails, or bloom.</li>
+<li>Diagnose excessive particles, blur, draw calls, allocation, overdraw, or unreadable effects.</li>
+<li>Create an engine handoff with performance tiers and reduced-motion behavior.</li>
+</ul>
+<h2 id="instructions">Instructions</h2>
+<h3 id="step-1-capture-one-effect-packet">Step 1: Capture one effect packet</h3>
+<p>Record: gameplay event and communication goal; engine/render pipeline, target platform, camera and target FPS;
+lifecycle phases and total duration; layer list, blend modes, attachment space and depth order; particle, draw-call,
+overdraw, texture and frame-time budgets; audio/screen-shake hooks; reduced-motion and low-quality fallbacks; acceptance
+capture (representative gameplay video plus profiler evidence).</p>
+<p>If the effect cannot state what the player should understand, do not start with particles.</p>
+<h3 id="step-2-select-the-narrowest-effect-family">Step 2: Select the narrowest effect family</h3>
+<ul>
+<li><strong>Smoke/fog/clouds</strong> — sprite/flipbook emitters for authored forms, noise blobs for light 2D overlays, ray marching only for justified volumetrics.</li>
+<li><strong>Lightning/electricity</strong> — midpoint displacement for jagged bolts, curves for controlled arcs, recursive branches sparingly.</li>
+<li><strong>Particles/fire/sparks</strong> — pooled emitters with explicit spawn, update, collision, and recycle rules.</li>
+<li><strong>Bloom/glow</strong> — threshold → separable blur → additive composite; downsample blur targets.</li>
+<li><strong>Full spell/ability</strong> — phase state machine plus a layer stack; visual intensity follows gameplay timing.</li>
+</ul>
+<p>Read <code>references/effect-recipes.md</code> before implementation.</p>
+<h3 id="step-3-write-a-machine-checkable-spec">Step 3: Write a machine-checkable spec</h3>
+<p>Start from <code>references/vfx-spec.example.json</code>, adapt it, then run:</p>
+<pre><code class="language-bash">python3 .claude/skills/game-vfx/scripts/validate_vfx_spec.py path/to/vfx-spec.json
+</code></pre>
+<p>The validator checks phase/layer uniqueness, positive timing, finite budgets, particle and draw-call totals, blur limits,
+and reduced-motion coverage. Passing it is a design-contract check, not proof of runtime performance.</p>
+<h3 id="step-4-build-by-lifecycle-not-by-isolated-emitters">Step 4: Build by lifecycle, not by isolated emitters</h3>
+<p>Use explicit phases such as <code>idle → charging → casting → impact → dissipating</code>. Drive all layers from shared normalized
+phase time and deterministic event hooks. Pool mutable instances before gameplay; do not allocate per frame. Keep random
+seeds controllable for tests and captures.</p>
+<h3 id="step-5-establish-hierarchy-and-readability">Step 5: Establish hierarchy and readability</h3>
+<p>Give one layer primary visual weight and make supporting layers subordinate. Preserve gameplay silhouettes, telegraphs,
+hit zones, and UI readability. Use contrast, motion direction, timing, and scale before adding more particles. Sync the
+strongest visual beat with the gameplay event and audio transient.</p>
+<h3 id="step-6-apply-platform-budgets">Step 6: Apply platform budgets</h3>
+<p>Use project measurements as authority. Conservative starting points: 60 FPS within a 16.67 ms frame; VFX overlay draw
+calls under 10 where practical; more than ~500 CPU-updated particles is a prompt to profile GPU approaches; mobile active
+particles within an explicit tiered cap (500–2,000); downsample large blur/bloom passes; avoid mobile blur radii above ~20
+points without measurement; 4–8 ray-march samples as a starting real-time tier. These are hypotheses to validate on the
+oldest supported target (here: Adreno 308 / PowerVR GE8100 and the TCL 20 SE), not guaranteed limits.</p>
+<h3 id="step-7-verify-behavior-and-performance">Step 7: Verify behavior and performance</h3>
+<p>Capture frame time, GPU time, particle peak, draw calls, overdraw and allocations; readability during camera motion and
+effect overlap; timing against hit/impact events; low-quality and reduced-motion fallbacks; cleanup after cancellation,
+scene unload, pause and repeated triggers; a before/after capture on representative hardware. Do not claim 60 FPS from a
+static spec or a desktop simulator alone.</p>
+<h2 id="best-practices">Best practices</h2>
+<ol>
+<li>Design for player communication before spectacle.</li>
+<li>Use one shared lifecycle and deterministic event timing.</li>
+<li>Pool resources and profile on target hardware.</li>
+<li>Downsample expensive screen-space effects.</li>
+<li>Ship reduced-motion and quality-tier fallbacks with the effect.</li>
+<li>Treat numerical guidance as starting budgets that measured evidence may replace.</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><code>references/effect-recipes.md</code> — recetas propias (independientes del motor) y reglas de composición.</li>
+<li><code>references/vfx-spec.example.json</code> — ejemplo listo para el validador (el golpe fuerte de una pelea).</li>
+</ul><div class="sigue"><a href="references/effect-recipes.html"><small>Siguiente</small>Recetas de efectos (propias, independientes del motor)</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aura de dibujos 2D (la de los juegos de pelea anime) · Animación y VFX R6</title><meta name="description" content="Lo que el ojo ve: el fuego sale de atrás del personaje y el cuerpo lo tapa; encima del cuerpo pasan manchas planas,
+rayitos con centro negro y gotas de tinta. No son mallas 3D ni u"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Aura de dibujos 2D (la de los juegos de pelea anime) · Animación y VFX R6"><meta property="og:description" content="Lo que el ojo ve: el fuego sale de atrás del personaje y el cuerpo lo tapa; encima del cuerpo pasan manchas planas,
+rayitos con centro negro y gotas de tinta. No son mallas 3D ni u"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-roblox/references/aura_2d.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-roblox"><b>vfx-roblox</b><a href="../SKILL.html"> VFX para Roblox</a><a href="anime_dibujos.html"> Biblioteca de dibujos anime (la técnica del aura para TODO)</a><a href="aura_2d.html" aria-current=page> Aura de dibujos 2D (la de los juegos de pelea anime)</a><a href="calco_con_camara.html"> Calcar una escena R6 de un video CON su cámara y su FOV</a><a href="cielos_pintados.html"> Cielos pintados (estilo película de animación, sin ser cómic)</a><a href="climas.html"> Climas para una ciudad en Roblox (sol, nublado, niebla, lluvia con charcos que reflejan, tormenta)</a><a href="correr_r6.html"> Caminar, correr y sprint R6 (calcado de videos)</a><a href="destruccion.html"> Destrucción: ciudad que se rompe y vuelve sola</a><a href="estudio_30_videos.html"> Lo que enseñaron 30 videos cortos de VFX de pelea (y cómo pasarlo a Roblox)</a><a href="pelea_r6.html"> Peleas R6 (sacado de videos de juegos de pelea R6)</a><a href="sonido_todo.html"> Sonido para todo el juego (sin subir nada)</a><a href="sonido_y_hud.html"> Sonido de aura y botones con ícono</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / vfx-roblox · <a download href="../../../skills/vfx-roblox/references/aura_2d.md">bajar el .md</a></p><h1 id="aura-de-dibujos-2d-la-de-los-juegos-de-pelea-anime">Aura de dibujos 2D (la de los juegos de pelea anime)</h1>
+<p><strong>Lo que el ojo ve:</strong> el fuego sale de atrás del personaje y el cuerpo lo tapa; encima del cuerpo pasan manchas planas,
+rayitos con centro negro y gotas de tinta. <strong>No son mallas 3D ni una capa pegada a la pantalla:</strong> son dibujos animados
+que miran a la cámara, puestos a la profundidad del cuerpo.</p>
+<h2 id="cómo-leer-un-video-de-referencia-hacerlo-siempre-primero">Cómo leer un video de referencia (hacerlo siempre primero)</h2>
+<ol>
+<li><code>ffmpeg</code> a cuadros sueltos, recortar al personaje y armar hojas de 9 cuadros seguidos.</li>
+<li>Ampliar ×5 una zona chica durante 24 cuadros seguidos: así se ve la VIDA de un solo dibujo (nace, se abre, muere).</li>
+<li>Anotar por separado cada tipo de dibujo: forma, colores del centro al borde, tamaño en studs (brazo R6 = 1), cuánto
+   vive, si va detrás o delante. Un aura «compleja» son 4 o 5 dibujos simples mezclados.</li>
+<li>Comparar lado a lado con la referencia, con el mismo color y encuadre, antes de pasar a los colores del juego.</li>
+</ol>
+<h2 id="los-dibujos-carpeta-scriptsaura2d">Los dibujos (carpeta <code>scripts/aura2d/</code>)</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>tipo</th>
+<th>cómo se hace</th>
+<th>dónde va</th>
+<th>por segundo</th>
+<th>vida (s)</th>
+<th>tamaño (studs)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ll</code> llamita</td>
+<td>humo simulado de verdad (<code>humo.py</code>, Navier-Stokes 2D): blanco → claro → color → oscuro → negro; al final el negro se enrula y se parte</td>
+<td>detrás, pegada al borde (0–.2)</td>
+<td>122</td>
+<td>.40–.66</td>
+<td>1,1–1,75</td>
+</tr>
+<tr>
+<td><code>ll</code> teñida de negro</td>
+<td>la misma llamita con <code>ImageColor3</code> casi negro: bocanadas de humo</td>
+<td>detrás de todo, más afuera (.25–.55)</td>
+<td>17</td>
+<td>.40–.62</td>
+<td>1,3–2,1</td>
+</tr>
+<tr>
+<td><code>ma</code> mancha</td>
+<td>el mismo humo rasgado, un solo color, transparencia despareja y halo suave</td>
+<td><strong>masa pegada al cuerpo</strong> que junta las llamitas (78 %), sueltas (22 %) y velo por delante</td>
+<td>48 + 16 delante</td>
+<td>.36–.60</td>
+<td>1,3–2,6 · delante 1,9–3,3</td>
+</tr>
+<tr>
+<td><code>ci</code> cinta</td>
+<td>mancha que serpentea (<code>cintas.py</code>), también rasgada</td>
+<td>15 % de las manchas</td>
+<td>–</td>
+<td>igual</td>
+<td>igual</td>
+</tr>
+<tr>
+<td><code>br</code> corazón</td>
+<td>mancha irregular blanca con brillo de color (4 distintas)</td>
+<td>detrás, encima de las llamitas, justo en el borde</td>
+<td>34</td>
+<td>.18–.38</td>
+<td>.8–1,55</td>
+</tr>
+<tr>
+<td><code>ha</code> halo</td>
+<td>círculo de color muy suave: imita el brillo del juego</td>
+<td>detrás de todo, grande; y puntitos por delante (no en la cara)</td>
+<td>11 + 9 delante</td>
+<td>.45–.75</td>
+<td>3,2–4,6 · chicos .35–.95</td>
+</tr>
+<tr>
+<td><code>ra</code> rayito</td>
+<td>línea quebrada con curvas, centro negro o de color; crece, se queda y se corta en pedazos</td>
+<td>detrás y delante</td>
+<td>7 + 7</td>
+<td>.22–.42</td>
+<td>1,8–3</td>
+</tr>
+<tr>
+<td><code>go</code> gota</td>
+<td>círculo chico negro o de color que sale volando</td>
+<td>detrás y delante</td>
+<td>18</td>
+<td>.5–1,1</td>
+<td>.16–.36</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Orden de atrás para adelante:</strong> halo · bocanadas negras · llamitas · masa de color · corazones · rayos · gotas · CUERPO · velo · puntitos · rayos.
+La masa de color encima de las llamitas es lo que hace que el borde se vea continuo y no como bolitas sueltas.</p>
+<ul>
+<li>Se guardan como <strong>índice de color + transparencia</strong> (2 bytes por punto): la misma hoja sirve para cualquier color, se
+  pinta al cargar con la tabla de la clase (<code>M.CLASES[x].t</code> = color oscuro y color pleno).</li>
+<li>3 hojas de 1024×1024 con celdas de 128: 192 cuadros. Comprimidas pesan ~650 KB en total.</li>
+<li>12 cuadros por llamita alcanzan: se ve «dibujado», no como un video.</li>
+</ul>
+<h2 id="en-el-juego-auraluau">En el juego (<code>Aura.luau</code>)</h2>
+<ul>
+<li><strong>Tres carteles</strong> (<code>BillboardGui</code>, <code>AlwaysOnTop=false</code>, <code>LightInfluence=0</code>) con todas las <code>ImageLabel</code> adentro. Uno detrás
+  de lo más lejano del cuerpo, uno delante de lo más cercano y uno a la altura de las piernas.</li>
+<li>Cada partícula vive <strong>en el mundo</strong> (posición y velocidad) y se proyecta al plano que le toca, corrigiendo tamaño por
+  perspectiva. Así deja estela al correr y gira bien con la cámara.</li>
+<li>Al correr hereda el 93 % de la velocidad del cuerpo y esa parte se frena despacio (.4/s); el envión propio se frena rápido (1.3/s). Con menos
+  herencia el aura queda desparramada en bolitas. Además nace corrida hacia atrás,
+  y se le resta lo que avanza en el cuadro en que nace: si no, corriendo el fuego aparece adelante del personaje.</li>
+<li>El plano de las piernas va pegado a ellas: si queda atrás, <strong>el piso corta el fuego en línea recta</strong>.</li>
+<li>Nacen al azar en las seis partes del cuerpo y salen hacia afuera <strong>en el plano de la cámara</strong>: se aprovechan todas en la
+  silueta en vez de gastarlas tapadas.</li>
+<li>El cuerpo se tiñe con <code>Highlight</code> (relleno ~25 %, borde claro al 45 % de transparencia) y una luz suave del mismo color. Sin esto parece pegado.</li>
+<li>Mientras pega: delante 72 % transparente y detrás 30 %, para que se lea la pelea.</li>
+<li>Costo medido: ~110 dibujos vivos, ~1 a 1,5 ms por cuadro en el emulador lento, 3 texturas.</li>
+</ul>
+<h2 id="uso">Uso</h2>
+<pre><code class="language-lua">Aura.armar(carpeta, { Vfx = { hl = highlight, nivel = 2, cal = 1 }, Fx = nil })
+Aura.pon(personaje, &quot;normal&quot;, intensidad) -- 0 apaga; clases: normal, fuego, sombra, rayo, natura, hielo
+Aura.paso(dt, camara, primeraPersona, { p = pies, off = Vector3.zero, vr = velocidad, esc = 1, est = &quot;suelo&quot;, gol = golpeando })
+</code></pre>
+<p>Hojas: <code>python3 humo.py $(seq 1 24)</code>, <code>python3 cintas.py</code>, <code>python3 empaca.py</code> (menos de 1 minuto). Lugar de prueba: <code>python3 arma.py Prueba</code>
+(sale <code>.rbxlx</code>). <code>python3 arma.py Prueba gira</code> arma la escena automática para grabar.</p>
+<h2 id="errores-ya-cometidos-no-repetir">Errores ya cometidos (no repetir)</h2>
+<ul>
+<li>Aura de mallas 3D (conos, fundas de fuego): se ve dura y plástica; al usuario no le gustó dos veces.</li>
+<li>Un cartel único que tapa al personaje o que siempre queda encima: parece una capa sobre la cámara.</li>
+<li>Demasiado agujero y encaje negro: subir el calor, bajar el remolino (<code>gir</code>, <code>conf</code>) y comer el borde más tarde.</li>
+<li>Todo igual de blanco: el blanco es sólo el corazón de las llamitas recién nacidas.</li>
+<li>Llamitas con borde negro cada una por su lado: parecen células. Falta la masa de color y los halos.</li>
+<li>Manchas lisas tipo «lámpara de lava»: usar el humo rasgado para casi todas y pocas cintas.</li>
+<li>Cuadros cortados en el borde de la celda: <code>encaja()</code> centra y achica toda la vida del dibujo.</li>
+<li><code>ParticleEmitter</code> no acepta imágenes hechas con <code>EditableImage</code>: por eso el sistema propio.</li>
+</ul><div class="sigue"><a href="anime_dibujos.html"><small>Anterior</small>Biblioteca de dibujos anime (la técnica del aura para TODO)</a><a href="calco_con_camara.html"><small>Siguiente</small>Calcar una escena R6 de un video CON su cámara y su FOV</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

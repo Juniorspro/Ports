@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Animación, VFX y gráficos para Roblox · Animación y VFX R6</title><meta name="description" content="Todo lo que se hace acá se juzga en movimiento y mirando la imagen, no leyendo el código."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Animación, VFX y gráficos para Roblox · Animación y VFX R6"><meta property="og:description" content="Todo lo que se hace acá se juzga en movimiento y mirando la imagen, no leyendo el código."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/SKILL.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../web/icono.svg"><link rel="preload" href="../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../web/estilo.css">
+<script type="module" src="../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../animaciones.html">Animaciones</a><a href="../../efectos.html">Efectos</a><a href="../../guias.html" aria-current=page>Guías</a><a href="../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="La skill y la biblioteca"><b>La skill y la biblioteca</b><a href="SKILL.html" aria-current=page> Animación, VFX y gráficos para Roblox</a><a href="animaciones/README.html"> Biblioteca de animaciones R6</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../guias.html">Guías</a> / La skill y la biblioteca · <a download href="../../skills/animacion-vfx-roblox/SKILL.md">bajar el .md</a></p><h1 id="animación-vfx-y-gráficos-para-roblox">Animación, VFX y gráficos para Roblox</h1><p class="intro">Skill completa y práctica de animación R6, efectos (VFX) y gráficos para Roblox, con herramientas que corren. Poses codo→mano y rodilla→pie, peso, tiempo y smears; golpes, combos, reacciones, caídas, caminata y esperas; cámara y cinemáticas; impactos por capas, auras de fuego, polvo, tinta y destrucción; hojas de dibujos (atlas); luz, bloom y luz volumétrica; escenarios y modelado en Blender; rendimiento, carga, sonido, interfaz de celular y publicación por Open Cloud. Usar cuando pidan animar, mejorar, corregir o revisar algo de Roblox o Blender con personajes de bloques; cuando algo se vea robótico, duro, sin peso, plano, quemado de blanco o lento; o cuando pidan golpes, combos, auras, impactos, estelas, cámaras, iluminación u optimización.</p>
+<p>Todo lo que se hace acá se juzga <strong>en movimiento y mirando la imagen</strong>, no leyendo el código.</p>
+<h2 id="las-diez-reglas">Las diez reglas</h2>
+<ol>
+<li><strong>Brazo = codo → mano. Pierna = rodilla → pie.</strong> Dos puntas y una torsión, nunca un palo desde el hombro o la cadera.</li>
+<li><strong>Pesado en la carga, rápido en la descarga y nunca todo el cuerpo parado a la vez.</strong></li>
+<li>Torso primero; después un brazo, el otro, la cabeza y la tela. Nunca dos en el mismo cuadro, salvo en el contacto.</li>
+<li>El cuerpo llega al golpe; el brazo no se estira para alcanzar. Contacto a menos de 0,05 studs.</li>
+<li>Un golpe son 8 a 10 capas y cada una tiene su reloj. Se escriben en función de los segundos desde el contacto.</li>
+<li>Los efectos viven <strong>en el mundo</strong>, no pegados a la cámara. Lo grande va detrás del cuerpo y la cara siempre se ve.</li>
+<li>Un solo dueño para la luz y el Bloom. Umbral mayor que 2. Se revisa con gráficos en 1 y en 10.</li>
+<li>Nada se crea durante la pelea: se reserva y se recicla.</li>
+<li>El movimiento va antes que el efecto. Un destello no salva un cuerpo duro.</li>
+<li>Se mira la tira de cuadros antes de mostrar, y se dice qué se probó y dónde.</li>
+</ol>
+<h2 id="qué-leer">Qué leer</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Pedido</th>
+<th>Guía</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Poses, medidas del rig, silueta</td>
+<td><a href="referencias/01-cuerpo-r6.html">01</a></td>
+</tr>
+<tr>
+<td>Tiempo, peso, resortes, smears, chop</td>
+<td><a href="referencias/02-tiempo-peso-smears.html">02</a></td>
+</tr>
+<tr>
+<td>Golpes, combos, reacciones, caídas</td>
+<td><a href="referencias/03-golpes-y-combos.html">03</a></td>
+</tr>
+<tr>
+<td>Caminar, correr, saltar, esperar, sentarse</td>
+<td><a href="referencias/04-caminar-esperar-saltar.html">04</a></td>
+</tr>
+<tr>
+<td>Cámara, cinemáticas, escenas en vivo</td>
+<td><a href="referencias/05-camara-y-cinematica.html">05</a></td>
+</tr>
+<tr>
+<td>Impactos por capas, tajos, blanco y negro</td>
+<td><a href="referencias/06-vfx-de-golpes.html">06</a></td>
+</tr>
+<tr>
+<td>Auras, fuego, identidad de un poder</td>
+<td><a href="referencias/07-auras-y-fuego.html">07</a></td>
+</tr>
+<tr>
+<td>Polvo, humo, tinta, romper cosas, árboles</td>
+<td><a href="referencias/08-polvo-tinta-y-destruccion.html">08</a></td>
+</tr>
+<tr>
+<td>Luz, bloom, cielo, clima, luz volumétrica</td>
+<td><a href="referencias/09-luz-y-graficos.html">09</a></td>
+</tr>
+<tr>
+<td>Escenarios, objetos, modelado, exportar</td>
+<td><a href="referencias/10-escenarios-y-modelado.html">10</a></td>
+</tr>
+<tr>
+<td>FPS bajos, carga lenta, niveles de gráficos</td>
+<td><a href="referencias/11-rendimiento-y-carga.html">11</a></td>
+</tr>
+<tr>
+<td>KeyframeSequence, servidor y cliente, orden del cuadro</td>
+<td><a href="referencias/12-roblox-por-dentro.html">12</a></td>
+</tr>
+<tr>
+<td>Subir imágenes, sonidos y versiones; la clave</td>
+<td><a href="referencias/13-publicar-y-claves.html">13</a></td>
+</tr>
+<tr>
+<td>Sonido por capas y sincronía</td>
+<td><a href="referencias/14-sonido.html">14</a></td>
+</tr>
+<tr>
+<td>Botones, táctil, pantalla</td>
+<td><a href="referencias/15-pantalla-y-celular.html">15</a></td>
+</tr>
+<tr>
+<td>De texto a Blender y a video</td>
+<td><a href="referencias/16-blender.html">16</a></td>
+</tr>
+<tr>
+<td>Estudiar un video sin copiarlo</td>
+<td><a href="referencias/17-estudiar-referencias.html">17</a></td>
+</tr>
+<tr>
+<td><strong>Algo se ve mal</strong></td>
+<td><a href="referencias/18-probar-y-corregir.html">18 · síntoma → causa → arreglo</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Para ir a fondo en un solo tema están las <a href="lecciones/README.html">58 lecciones</a>. Leé sólo la que haga falta.</p>
+<h2 id="herramientas">Herramientas</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Quiero</th>
+<th>Corro</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ver o reusar una animación ya hecha (292, con guion, tira y clip <code>.rbxm</code>)</td>
+<td><a href="animaciones/README.html"><code>animaciones/README.md</code></a></td>
+</tr>
+<tr>
+<td>Recocinar la biblioteca</td>
+<td><code>python3 scripts/blender/biblioteca.py golpes:ka</code> · <code>python3 scripts/actuacion/nuevas.py boxeo</code></td>
+</tr>
+<tr>
+<td>Animar un golpe, combo, espera o caminata</td>
+<td>copiá <a href="../../archivos.html#skills/animacion-vfx-roblox/ejemplos/practica.py"><code>ejemplos/practica.py</code></a>, cambialo y <code>python3 scripts/actuacion/horno.py mi_guion.py salida/</code> → tira <code>.jpg</code>, <code>.rbxmx</code>, <code>Clips.luau</code> y <code>medidas.txt</code></td>
+</tr>
+<tr>
+<td>Hojas de golpes con mis colores</td>
+<td><code>python3 scripts/atlas/golpes.py --juego azul --sale hojas/</code></td>
+</tr>
+<tr>
+<td>Hojas de fuego</td>
+<td><code>python3 scripts/atlas/llamas.py --juego azul --sale hojas/</code></td>
+</tr>
+<tr>
+<td>Ver todo junto en un lugar</td>
+<td><code>lune run ejemplos/arma_demo.luau Clips.luau ids.json demo.rbxl</code></td>
+</tr>
+<tr>
+<td>Subir hojas, sonidos o una versión</td>
+<td><code>python3 scripts/nube/nube.py --help</code> (sin <code>--si</code> es un ensayo)</td>
+</tr>
+<tr>
+<td>Escena de Blender desde un texto</td>
+<td><code>python3 scripts/blender/escena.py guion.txt salida.blend</code></td>
+</tr>
+<tr>
+<td>Pasar esa escena a Roblox</td>
+<td><code>python3 scripts/blender/a_roblox.py guion.txt A salida.rbxmx</code></td>
+</tr>
+<tr>
+<td>Modelo orgánico liviano</td>
+<td><code>python3 scripts/modelado/suave.py salida.obj 2500</code></td>
+</tr>
+<tr>
+<td>Que todo compile</td>
+<td><code>lune run scripts/prueba/compila.luau scripts ejemplos</code></td>
+</tr>
+<tr>
+<td>Medir la fluidez de un video</td>
+<td><code>python3 scripts/prueba/fluidez.py video.mp4</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Instalar: <code>pip install numpy opencv-python scipy scikit-image fast-simplification bpy</code> y <a href="https://github.com/lune-org/lune/releases" rel="noopener">Lune</a> 0.10.2 o más nuevo.</p>
+<h2 id="módulos-de-roblox-scriptsroblox">Módulos de Roblox (<a href="../../archivos.html#skills/animacion-vfx-roblox/scripts/roblox/"><code>scripts/roblox/</code></a>)</h2>
+<p><code>R6</code> cuerpo por puntas · <code>Clip</code> toca lo horneado · <code>Peso</code> resortes · <code>Smear</code> · <code>Dibujo</code> motor de dibujo que recicla · <code>Impacto</code> golpes por capas · <code>Aura</code> · <code>Polvo</code> · <code>Camara</code> golpe de cámara · <code>Luz</code> · <code>Volumetrica</code> · <code>Caida</code> gravedad y árboles · <code>Borde</code> · <code>Precarga</code>. Cada uno explica su uso arriba. El ejemplo que los junta es <a href="../../archivos.html#skills/animacion-vfx-roblox/ejemplos/demo.client.luau"><code>demo.client.luau</code></a>.</p>
+<pre><code class="language-lua">D.hojas(ids); local A = Aura.nueva(&quot;azul&quot;)
+RunService.PreRender:Connect(function()
+  local t, cam = os.clock(), workspace.CurrentCamera
+  D.ini()
+  Aura.dibuja(A, raiz.CFrame, piso, cam, t, 1)
+  if t - tGolpe &lt; 1.4 then Impacto.golpe(golpe, t - tGolpe, cam) end
+  D.fin()
+end)
+</code></pre>
+<h2 id="cómo-trabajar-un-pedido">Cómo trabajar un pedido</h2>
+<ol>
+<li><strong>Entendé qué se pide</strong> y mirá lo que ya existe. Trabajá sobre una copia. No toques daño, mapa ni controles si no lo pidieron.</li>
+<li><strong>Escribí la intención</strong> en una línea por tramo: quién, qué verbo, por qué.</li>
+<li><strong>Cuerpo primero.</strong> Torso solo, después apoyos, después brazos. Horneá y mirá la tira.</li>
+<li><strong>Corregí la causa</strong>, no el cuadro: si un brazo está duro, casi siempre falta desfase en toda la pieza.</li>
+<li><strong>Efectos encima</strong>, naciendo del contacto real. Primero la silueta grande, después las capas chicas.</li>
+<li><strong>Luz y cámara.</strong> Que se lean los dos personajes en el contacto.</li>
+<li><strong>Medí</strong>: contacto, pie apoyado, piezas por cuadro, FPS.</li>
+<li><strong>Revisá</strong> con la lista de la <a href="referencias/18-probar-y-corregir.html">guía 18</a> y mostrá cuadros seguidos.</li>
+</ol>
+<h2 id="cuidados">Cuidados</h2>
+<ul>
+<li>La clave de Roblox no va en código, capturas ni repositorios. No subas ni publiques nada sin permiso de quien es dueño de la cuenta.</li>
+<li>Sonidos, música, modelos y personajes: propios o con licencia. De una referencia se toman tiempos y principios, no el personaje.</li>
+<li>Destellos seguidos molestan y pueden hacer mal: uno o dos por golpe clave, y una opción para apagarlos.</li>
+<li>Un modelo de otro se revisa antes de abrirlo en un juego: buscá scripts escondidos.</li>
+</ul><div class="sigue"><a href="animaciones/README.html"><small>Siguiente</small>Biblioteca de animaciones R6</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

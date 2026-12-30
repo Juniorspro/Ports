@@ -3,7 +3,7 @@
 Una animación entera es **un archivo de texto**. `haz.py` lo convierte en escena de Blender, cuadros, hoja de control y video.
 
 Índice: [Instalar](#instalar) · [Un paso](#un-paso) · [Líneas de pose](#líneas-de-pose) · [Curvas](#curvas) · [Canales](#canales) · [Sufijos](#sufijos) ·
-[Cámara](#cámara) · [Ajustes](#ajustes-) · [Efectos](#efectos-fx) · [Qué agrega solo](#qué-agrega-solo) · [Retocar en Blender](#retocar-en-blender) · [Problemas](#problemas)
+[Cámara](#cámara) · [Ajustes](#ajustes-) · [Efectos](#efectos--fx) · [Qué agrega solo](#qué-agrega-solo) · [Retocar en Blender](#retocar-en-blender) · [Problemas](#problemas)
 
 ## Instalar
 

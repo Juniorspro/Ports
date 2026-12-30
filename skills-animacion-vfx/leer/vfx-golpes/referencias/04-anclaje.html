@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El cuerpo impulsa el efecto · Animación y VFX R6</title><meta name="description" content="En este estilo R6 el bloque del brazo representa sobre todo el trayecto del codo al puño. Para un directo, colocá el codo un poco hacia afuera y el extremo del guante cerca de la z"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="El cuerpo impulsa el efecto · Animación y VFX R6"><meta property="og:description" content="En este estilo R6 el bloque del brazo representa sobre todo el trayecto del codo al puño. Para un directo, colocá el codo un poco hacia afuera y el extremo del guante cerca de la z"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-golpes/referencias/04-anclaje.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-golpes"><b>vfx-golpes</b><a href="../SKILL.html"> VFX de golpes y auras · Fulgor HD 4.1</a><a href="../Fulgor/LEEME.html"> Fulgor 4.1 HD</a><a href="../PRUEBAS.html"> Qué se probó en VFX de golpes 4.1 HD</a><a href="01-cortes.html">01 Un corte que tiene profundidad</a><a href="02-auras.html">02 Nueve capas y dieciséis siluetas</a><a href="03-impactos.html">03 Doce impactos con dirección</a><a href="04-anclaje.html" aria-current=page>04 El cuerpo impulsa el efecto</a><a href="05-camara.html">05 La cámara entra en la pelea</a><a href="06-atlas.html">06 Pintura HD de dos canales</a><a href="07-publicar.html">07 Diagnosticar HD en una experiencia publicada</a><a href="08-continuidad.html">08 Continuidad del aura y apagado del golpe</a><a href="../taller/GUIA.html"> Taller de dibujo de golpes</a><a href="../taller/pasos/1-dibujar.html">1 Dibujar en Blender</a><a href="../taller/pasos/2-exportar.html">2 Exportar</a><a href="../taller/pasos/3-importar.html">3 Importar en Roblox</a><a href="../taller/pasos/4-llamar.html">4 Llamar los efectos desde un script</a><a href="../taller/pasos/5-armar-un-golpe.html">5 Armar un golpe (la receta)</a><a href="../taller/pasos/6-arreglar.html">6 Si se ve mal o no aparece</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / vfx-golpes · <a download href="../../../skills/vfx-golpes/referencias/04-anclaje.md">bajar el .md</a></p><h1 id="4--el-cuerpo-impulsa-el-efecto">4 · El cuerpo impulsa el efecto</h1>
+<p>En este estilo R6 el bloque del brazo representa sobre todo el trayecto del codo al puño. Para un directo, colocá el codo un poco hacia afuera y el extremo del guante cerca de la zona de contacto. Orientá el eje longitudinal del bloque entre esos dos puntos. El hombro se sugiere por el giro del torso. Una separación breve en el lado oculto puede ser preferible a bajar la mano hasta que parezca una palanca rígida.</p>
+<h2 id="construcción-de-un-contraataque-a-60-fps">Construcción de un contraataque a 60 fps</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Tiempo relativo</th>
+<th>Centro y apoyo</th>
+<th>Manos y mirada</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F−12</td>
+<td>Peso hacia el pie retrasado, pelvis gira primero</td>
+<td>Cabeza mantiene al rival, puño vuelve al costado</td>
+</tr>
+<tr>
+<td>F−6</td>
+<td>Torso se inclina y el pie delantero recibe la carga</td>
+<td>Codo pasa por detrás del perfil</td>
+</tr>
+<tr>
+<td>F−3</td>
+<td>Cadera acelera, talón trasero se despega</td>
+<td>Antebrazo se recuesta y sigue el arco</td>
+</tr>
+<tr>
+<td>F−1</td>
+<td>Hombro alcanza a la cadera</td>
+<td>Deformación orientada por el desplazamiento</td>
+</tr>
+<tr>
+<td>F0</td>
+<td>El suelo todavía explica la fuerza</td>
+<td>Guante roza el blanco, la pose se lee sin luz</td>
+</tr>
+<tr>
+<td>F+2</td>
+<td>El rival empieza a ceder</td>
+<td>La muñeca adelanta al codo</td>
+</tr>
+<tr>
+<td>F+7</td>
+<td>El torso atraviesa el gesto</td>
+<td>El otro brazo compensa la rotación</td>
+</tr>
+<tr>
+<td>F+14</td>
+<td>Apoyo nuevo o salida hacia la siguiente acción</td>
+<td>Recuperación asimétrica</td>
+</tr>
+</tbody>
+</table></div>
+<p>Son claves de ensayo. Para cámara lenta, decidí primero qué fase debe sostener el interés. Si ralentizás la preparación, mantené velocidad en el contacto.</p>
+<h2 id="piernas-y-patada">Piernas y patada</h2>
+<p>Para agacharse sobre la derecha, llevá esa rodilla al piso y acostá la tibia hacia atrás. La otra pierna mantiene el pie por delante. El torso inclina su eje para sostener ese reparto. En carrera recuperá la altura del rig. Sólo se tolera una intersección breve de la parte superior de la pierna con el borde trasero del torso.</p>
+<p>En una patada que cruza el plano medio, girá el pie que sostiene el cuerpo y dejá que lo sigan pelvis, caja torácica y hombros. La cabeza rota respecto al pecho hasta un límite cómodo. Si hace falta mirar por detrás, el cuerpo debe completar el giro. La rodilla recoge el pie antes del nuevo apoyo.</p>
+<h2 id="smear-corporal">Smear corporal</h2>
+<p>Tomá dos posiciones sucesivas del puño. En el tramo de máxima velocidad, alargá el bloque a lo largo de la cuerda, trasladá su centro para conservar el extremo líder y comprimí un poco el grosor. Volvé a la forma normal en la pose legible. En una vuelta rápida usá un arco o dos exposiciones cortas. Una estela encendida encima de una anatomía congelada delata el truco.</p>
+<p><strong>Prueba.</strong> Apagá VFX y dejá la cámara quieta. El observador tiene que reconocer quién carga, quién bloquea y quién pierde el apoyo. Si la acción se entiende recién cuando prendés el fogonazo, volvé a la pose anterior al contacto.</p>
+<hr />
+<p><a href="../SKILL.html">Índice de la skill</a>  ·  <a href="03-impactos.html">Anterior</a>  ·  <a href="05-camara.html">Siguiente</a></p><div class="sigue"><a href="03-impactos.html"><small>Anterior</small>Doce impactos con dirección</a><a href="05-camara.html"><small>Siguiente</small>La cámara entra en la pelea</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

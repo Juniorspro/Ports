@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Climas para una ciudad en Roblox (sol, nublado, niebla, lluvia con charcos que reflejan, tormenta) · Animación y VFX R6</title><meta name="description" content="Módulo listo: scripts/JuegoClima.luau (se copia del juego). Todo son mallas y luz: no hace falta subir ningún archivo."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Climas para una ciudad en Roblox (sol, nublado, niebla, lluvia con charcos que reflejan, tormenta) · Animación y VFX R6"><meta property="og:description" content="Módulo listo: scripts/JuegoClima.luau (se copia del juego). Todo son mallas y luz: no hace falta subir ningún archivo."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-roblox/references/climas.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-roblox"><b>vfx-roblox</b><a href="../SKILL.html"> VFX para Roblox</a><a href="anime_dibujos.html"> Biblioteca de dibujos anime (la técnica del aura para TODO)</a><a href="aura_2d.html"> Aura de dibujos 2D (la de los juegos de pelea anime)</a><a href="calco_con_camara.html"> Calcar una escena R6 de un video CON su cámara y su FOV</a><a href="cielos_pintados.html"> Cielos pintados (estilo película de animación, sin ser cómic)</a><a href="climas.html" aria-current=page> Climas para una ciudad en Roblox (sol, nublado, niebla, lluvia con charcos que reflejan, tormenta)</a><a href="correr_r6.html"> Caminar, correr y sprint R6 (calcado de videos)</a><a href="destruccion.html"> Destrucción: ciudad que se rompe y vuelve sola</a><a href="estudio_30_videos.html"> Lo que enseñaron 30 videos cortos de VFX de pelea (y cómo pasarlo a Roblox)</a><a href="pelea_r6.html"> Peleas R6 (sacado de videos de juegos de pelea R6)</a><a href="sonido_todo.html"> Sonido para todo el juego (sin subir nada)</a><a href="sonido_y_hud.html"> Sonido de aura y botones con ícono</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / vfx-roblox · <a download href="../../../skills/vfx-roblox/references/climas.md">bajar el .md</a></p><h1 id="climas-para-una-ciudad-en-roblox-sol-nublado-niebla-lluvia-con-charcos-que-reflejan-tormenta">Climas para una ciudad en Roblox (sol, nublado, niebla, lluvia con charcos que reflejan, tormenta)</h1>
+<p>Módulo listo: <code>scripts/JuegoClima.luau</code> (se copia del juego). Todo son mallas y luz: no hace falta subir ningún archivo.</p>
+<h2 id="1-charcos-que-reflejan-de-verdad-sin-trucos-de-pantalla">1. Charcos que reflejan de verdad (sin trucos de pantalla)</h2>
+<p>Roblox no refleja en tiempo real, así que el reflejo <strong>se construye</strong>:</p>
+<ol>
+<li>Al hornear la calle se le <strong>recortan huecos</strong> con forma de charco (mancha irregular, más seguido contra el cordón)
+   y el pedazo recortado se guarda aparte como «tapa», 8 mm más abajo y 3 cm más ancha.</li>
+<li><strong>Seco:</strong> la tapa es igual al piso (mismo material, mismo color por vértice) → no se nota.</li>
+<li><strong>Mojado:</strong> la tapa pasa a SmoothPlastic, celeste oscuro, <code>Transparency</code> 0 → .68. Por el hueco se ve lo de abajo.</li>
+<li>Abajo del piso se pone la ciudad <strong>dada vuelta</strong> respecto del plano del charco: <code>y' = 2·Y0 − y</code>.<ul>
+<li>Edificios: la versión lejana (liviana) de las manzanas a 20–95 m, armada con la Y negada, el orden de los
+   triángulos invertido y la normal Y negada (un <code>CFrame</code> no puede espejar).</li>
+<li>Autos, postes, árboles (parejos de los dos lados): clon con <code>CFrame.fromMatrix(p', (r.x,−r.y,r.z), (u.x,−u.y,u.z), −(b.x,−b.y,b.z))</code>.</li>
+<li>Personaje: clon del avatar, mismas partes, invirtiendo el eje X en vez del Z.</li>
+</ul>
+</li>
+<li>Hay que <strong>sacar lo que tape</strong> entre la calle y el reflejo (placas de agua, bases) sólo mientras está mojado.
+- Los pedazos recortados se <strong>solapan 12 mm</strong> (<code>buffer(.012, mitre)</code>): si no, quedan hileras de puntitos (rendijas en T).
+- La <strong>tapa entra 32 cm por debajo</strong> del asfalto (va 8 mm más abajo): con 3 cm, mirando al ras, se ve el cielo por el borde lejano.
+- La tapa mojada se oscurece (azul noche) y queda transparente .78: asfalto mojado, no pintura. No se abre hasta que lo reflejado terminó de cargar (si no, se ve un agujero celeste).
+- <code>FallenPartsDestroyHeight</code> bien abajo (−2400): los edificios reflejados llegan muy hondo; lo guardado sin usar va a y=−300.</li>
+</ol>
+<ul>
+<li><strong>Toda la calle brillante</strong> (piso de póster): con la ciudad espejada ya puesta, alcanza con que el asfalto mojado pase a
+  <code>Transparency</code> .30 (medio) o .36 (alto), subiendo de a poco y volviendo a 0 donde termina el espejo. Reflejo real, sin pedirle
+  nada nuevo al motor. En gráficos bajos queda sólo en los charcos (el costo es pintar dos veces la calle).</li>
+<li>
+<p>Plazas: buscar el piso por altura (acá 1 cm arriba de la vereda) y prohibir la planta de todo lo que se levanta más de 8 cm.</p>
+</li>
+<li>
+<p><strong>Escalones por gráficos</strong>: <code>UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value</code> da 0 (automático) o 1..10
+  desde un LocalScript. Tabla <code>NI</code> en JuegoClima: 1–2 sin espejo (charco macizo y oscuro), 3 sólo la
+  manzana cercana y a media cadencia, 4–5 suman autos y árboles, 6+ toda la calle, 10 completo. En automático se parte de la
+  calibración del aparato. Freno por FPS: saca de a 2, mide 4 s; si ni apagado mejora 8 %, la culpa era de otra cosa y se devuelve.</p>
+</li>
+<li><strong>Costo medido</strong> (emulador sin placa de video, ida y vuelta entre niveles en la misma esquina): nivel 3 ≈ 0–16 % por cuadro,
+  6–10 ≈ 10–30 %; el ruido del tránsito es ±10 %. La copia es sólo ~6 % de las caras; pesa pintar la calle transparente y lo de abajo.</li>
+<li>El auto reflejado usa SIEMPRE el modelo liviano (menos en 9–10): copiar el detallado con ruedas y puertas era gasto tirado.</li>
+<li>El charco macizo (sin espejo) con mucha <code>Reflectance</code> sale celeste chillón: refleja el cielo de fábrica. Dejarla ≤ .06.</li>
+<li>Desde muy arriba (cámara a más de ~165 studs) el espejo se funde y la carpeta sale de <code>workspace</code>: el agua real tampoco
+  refleja mirando casi derecho hacia abajo.</li>
+</ul>
+<h2 id="2-aire">2. Aire</h2>
+<ul>
+<li>La <code>Atmosphere</code> no se dibuja en todos los motores y en gráficos bajos cambia: para niebla usar <strong>FogStart/FogEnd/FogColor</strong>
+  y sacar la <code>Atmosphere</code> (si está, Roblox ignora la niebla clásica). Interpolar <code>1/FogEnd</code>, no <code>FogEnd</code>.</li>
+<li>Una cúpula de nubes más chica que la del cielo (mismas 8 piezas), entera hasta abajo para que los charcos tengan cielo,
+  girando despacio. Tormenta = la misma foto con <code>Color</code> más oscuro.</li>
+<li>La luz se filtra <strong>encima</strong> del cielo elegido (factores para sol y ambiente), nunca se pisa: así cada cielo tiene sus climas.</li>
+<li>Lluvia ≠ oscuro: ambiente ×0.9–1.1 azulado y bajar el sol. Si se baja todo junto queda negro.</li>
+</ul>
+<h2 id="3-lluvia-barata">3. Lluvia barata</h2>
+<ul>
+<li>Dos <strong>tubos de agujas</strong> (3 triángulos por gota: punta arriba, gorda abajo) centrados en la cámara: cerca (radio 2,8 a 14 studs, 230 gotas)
+  y lejos (10 a 44, 520). Cada tubo se repite una sola vez para abajo y baja con <code>avance % alto</code>: nunca se crea nada.</li>
+<li>El <strong>hueco del medio</strong> es lo que evita la gota gigante pegada al ojo. (La cortina que se repite para los costados no lo puede evitar.)</li>
+<li>El tubo se orienta con <code>viento·velocidad de caída − velocidad de la cámara</code> suavizada: parado llueve casi derecho y al correr
+  la lluvia <strong>se viene encima como un túnel</strong>. Es física real y el mejor efecto por el precio (cero).</li>
+<li>Ancho ≈ 1–2 píxeles a su distancia: .03 a 10 studs, .10 a 40. Más fino no se ve; más grueso, las que pasan pegadas a la cámara parecen caños blancos. Mejor más gotas que gotas más gordas.</li>
+<li><strong>Nada de <code>Material.Glass</code> en la escena</strong>: un solo vidrio a la vista puede apagar TODO lo semitransparente (lluvia, aros, bloques) en motores que copian la pantalla para refractarlo, y en celulares cuesta caro. Vidrio = <code>SmoothPlastic</code> + transparencia + <code>Reflectance</code>. Síntoma: <code>GL_INVALID_FRAMEBUFFER_OPERATION glCopyTexSubImage2D</code> en el registro.</li>
+<li>Para encontrar qué tapa un efecto: 4 bloques de prueba delante de la cámara (Neon/plástico × opaco/medio transparente) y mirar cuáles faltan.</li>
+<li>Techo: un rayo corto hacia arriba desde la cámara cada .2 s apaga la lluvia y cambia el sonido.</li>
+<li>Salpicaduras: 9–32 aros reciclados, la mitad en los charcos cercanos.</li>
+</ul>
+<h2 id="4-rayos-y-truenos">4. Rayos y truenos</h2>
+<ul>
+<li>Línea quebrada con ramas, Neon, ancho 6,6 a 520–700 studs (más lejos de ~800 algunos motores no lo dibujan); el tronco tira hacia su eje; la malla incluye un punto en la cámara para que no se deje de dibujar.</li>
+<li>En la calle el único cielo es el del fondo de la avenida: apuntar el rayo al eje de la calle más cercano a la mirada (±4°); arriba de los techos, al azar ±30°.</li>
+<li>Fogonazo: golpe .06 s, corte, golpe, cola; sube ambiente y exposición, con copias cian/magenta desfasadas un instante.</li>
+<li>El trueno llega después según la distancia. En cinemáticas no caen rayos; con «movimiento reducido» el fogonazo baja a un tercio.</li>
+</ul>
+<h2 id="5-para-todos-igual-y-sin-gastar-red">5. Para todos igual y sin gastar red</h2>
+<p>El clima sale de <code>workspace:GetServerTimeNow()</code> dividido en tramos de 170 s con una semilla: todos los jugadores ven lo mismo sin
+mandar nada. Se moja en ~24 s y se seca en ~70 s (después de llover quedan charcos al sol).</p><div class="sigue"><a href="cielos_pintados.html"><small>Anterior</small>Cielos pintados (estilo película de animación, sin ser cómic)</a><a href="correr_r6.html"><small>Siguiente</small>Caminar, correr y sprint R6 (calcado de videos)</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

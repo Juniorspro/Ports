@@ -1,5 +1,7 @@
 # Animación, VFX y gráficos para Roblox · todo en una página
 
+**[Abrir la página web →](https://juniorspro.github.io/Ports/skills-animacion-vfx/)** Ahí se ven las 292 animaciones en 3D, se desarma un golpe capa por capa y se lee todo desde el celular.
+
 ![Golpes, aura, luz y polvo corriendo en el emulador](imagenes/demo.webp)
 
 Una skill principal y siete de apoyo para hacer **peleas R6 con peso**, **efectos anime con capas** y **gráficos lindos que corren en un celular**. Trae guías cortas, 58 lecciones, 292 animaciones propias, 81 hojas dibujadas, módulos de Luau listos y los scripts que hacen todo eso.

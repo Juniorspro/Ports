@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Esperas, caminata, carrera y saltos · Animación y VFX R6</title><meta name="description" content="Dos contactos y dos vuelos. Inclinación 20–35° y sprint hasta 60°. Los brazos van doblados, con el codo atrás. Al arrancar el cuerpo se inclina antes de moverse, y al frenar se ech"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Esperas, caminata, carrera y saltos · Animación y VFX R6"><meta property="og:description" content="Dos contactos y dos vuelos. Inclinación 20–35° y sprint hasta 60°. Los brazos van doblados, con el codo atrás. Al arrancar el cuerpo se inclina antes de moverse, y al frenar se ech"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/referencias/04-caminar-esperar-saltar.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 18 guías"><b>Las 18 guías</b><a href="01-cuerpo-r6.html">01 El cuerpo R6 y sus poses</a><a href="02-tiempo-peso-smears.html">02 Tiempo, peso y smears</a><a href="03-golpes-y-combos.html">03 Golpes, combos, reacciones y caídas</a><a href="04-caminar-esperar-saltar.html" aria-current=page>04 Esperas, caminata, carrera y saltos</a><a href="05-camara-y-cinematica.html">05 Cámara y cinemáticas</a><a href="06-vfx-de-golpes.html">06 VFX de golpes, por capas</a><a href="07-auras-y-fuego.html">07 Auras, fuego y energía</a><a href="08-polvo-tinta-y-destruccion.html">08 Polvo, humo, tinta y destrucción</a><a href="09-luz-y-graficos.html">09 Luz, cielo y gráficos</a><a href="10-escenarios-y-modelado.html">10 Escenarios, objetos y modelado</a><a href="11-rendimiento-y-carga.html">11 Rendimiento y carga</a><a href="12-roblox-por-dentro.html">12 Llevarlo a Roblox</a><a href="13-publicar-y-claves.html">13 Publicar: imágenes, sonidos, versiones y claves</a><a href="14-sonido.html">14 Sonido</a><a href="15-pantalla-y-celular.html">15 Pantalla y celular</a><a href="16-blender.html">16 De un guion de texto a Blender (y a Roblox)</a><a href="17-estudiar-referencias.html">17 Estudiar un video sin copiarlo</a><a href="18-probar-y-corregir.html">18 Probar, y qué tocar cuando algo se ve mal</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 18 guías · <a download href="../../../skills/animacion-vfx-roblox/referencias/04-caminar-esperar-saltar.md">bajar el .md</a></p><h1 id="04--esperas-caminata-carrera-y-saltos">04 · Esperas, caminata, carrera y saltos</h1>
+<h2 id="caminata-60-cuadros-por-ciclo-1-s">Caminata (60 cuadros por ciclo, 1 s)</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Momento</th>
+<th>Fase</th>
+<th>Torso</th>
+<th>Qué se ve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contacto</td>
+<td>0</td>
+<td>2,72</td>
+<td>talón adelante, piernas abiertas</td>
+</tr>
+<tr>
+<td>Bajo</td>
+<td>.12</td>
+<td>2,60</td>
+<td>la rodilla recibe el peso</td>
+</tr>
+<tr>
+<td>Pase</td>
+<td>.25</td>
+<td>2,76</td>
+<td>la rodilla libre cruza por delante</td>
+</tr>
+<tr>
+<td>Alto</td>
+<td>.38</td>
+<td>2,86</td>
+<td>empuja la punta del pie</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>El pie de apoyo retrocede <strong>parejo</strong> (el 54 % del ciclo): es el piso el que se mueve. Si acelera, patina.</li>
+<li>El pie libre levanta <strong>la rodilla</strong> y el pie queda atrás.</li>
+<li>El torso se tuerce al revés de las piernas, unos 9°. Los brazos llegan 3 a 5 cuadros después y la cabeza, 4.</li>
+<li>Atá la velocidad del clip a la velocidad real: <code>velocidad del ciclo = studs por segundo / studs por ciclo</code>.</li>
+</ul>
+<h2 id="carrera">Carrera</h2>
+<p>Dos contactos y dos vuelos. Inclinación 20–35° y sprint hasta 60°. Los brazos van doblados, con el codo atrás. Al arrancar el cuerpo se inclina <strong>antes</strong> de moverse, y al frenar se echa para atrás y resbala con polvo. Al doblar se inclina hacia adentro, en proporción a la velocidad.</p>
+<h2 id="saltos">Saltos</h2>
+<p>Agacha (4–6 cuadros en juego) → estira (2–3) → pliega las piernas arriba → busca el piso con un pie → aterriza hundiendo el torso y vuelve pasándose apenas. En juego el salto responde ya: la carga se cuenta en los primeros cuadros <strong>del aire</strong>.</p>
+<h2 id="esperas">Esperas</h2>
+<ul>
+<li>Casi nada, pero viva: respiración de 2,5 a 4 s, y el peso pasa de un pie al otro cada 4 a 6 s.</li>
+<li><strong>Ningún período coincide entre piezas.</strong> Si todo sube y baja junto, es un pistón.</li>
+<li>Guardia erguida: el peso se nota en las rodillas y en los brazos que respiran, no en la espalda doblada.</li>
+<li>Cada 6 a 12 s, un gesto chico: acomodar el pie, un amague, mirar.</li>
+<li>La mirada queda clavada en el rival aunque gire el torso.</li>
+</ul>
+<h2 id="bordes-y-paredes">Bordes y paredes</h2>
+<p>Caminando se frena o se resbala a lo largo del borde; para bajar hay que saltar (<a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/roblox/Borde.luau"><code>Borde.luau</code></a>). Contra una pared las manos se apoyan de verdad: medí la distancia y poné la punta ahí.</p>
+<h2 id="subirse-sentarse-agarrar">Subirse, sentarse, agarrar</h2>
+<p>Toda animación con asiento termina mirando a donde mira el asiento. La mano llega al objeto <strong>antes</strong> de que el objeto se mueva. La versión larga se ve una vez; después, una corta.</p>
+<p><strong>Ejemplos hechos:</strong> <a href="../animaciones/README.html#esperas">diez esperas</a> y <a href="../animaciones/README.html#juego">todo el cuerpo de un juego</a>.</p>
+<p>Más: <a href="../lecciones/12-idles-giros-caminata-y-saltos.html">esperas, giros y caminata</a> · <a href="../lecciones/34-el-jugador-en-la-mano.html">el jugador en la mano</a> · <a href="../lecciones/33-actuacion-fuera-de-la-pelea.html">actuación fuera de la pelea</a> · <a href="../lecciones/49-apoyo-y-altura.html">apoyo y altura</a></p><div class="sigue"><a href="03-golpes-y-combos.html"><small>Anterior</small>Golpes, combos, reacciones y caídas</a><a href="05-camara-y-cinematica.html"><small>Siguiente</small>Cámara y cinemáticas</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

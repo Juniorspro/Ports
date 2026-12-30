@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El motor: escribir una animación en texto · Animación y VFX R6</title><meta name="description" content="Una animación entera es un archivo de texto. haz.py lo convierte en escena de Blender, cuadros, hoja de control y video."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="El motor: escribir una animación en texto · Animación y VFX R6"><meta property="og:description" content="Una animación entera es un archivo de texto. haz.py lo convierte en escena de Blender, cuadros, hoja de control y video."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/20-motor-de-poses.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 58 lecciones"><b>Las 58 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html" aria-current=page>20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 58 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/20-motor-de-poses.md">bajar el .md</a></p><h1 id="20--el-motor-escribir-una-animación-en-texto">20 · El motor: escribir una animación en texto</h1>
+<p>Una animación entera es <strong>un archivo de texto</strong>. <code>haz.py</code> lo convierte en escena de Blender, cuadros, hoja de control y video.</p>
+<p>Índice: <a href="#instalar">Instalar</a> · <a href="#un-paso">Un paso</a> · <a href="#líneas-de-pose">Líneas de pose</a> · <a href="#curvas">Curvas</a> · <a href="#canales">Canales</a> · <a href="#sufijos">Sufijos</a> ·
+<a href="#cámara">Cámara</a> · <a href="#ajustes-">Ajustes</a> · <a href="#efectos--fx">Efectos</a> · <a href="#qué-agrega-solo">Qué agrega solo</a> · <a href="#retocar-en-blender">Retocar en Blender</a> · <a href="#problemas">Problemas</a></p>
+<h2 id="instalar">Instalar</h2>
+<p>Para el taller completo se probaron Python 3.13, FFmpeg 7.1 y ffprobe. No hace falta abrir Blender: se usa como biblioteca.</p>
+<pre><code>python -m venv v &amp;&amp; v/bin/pip install bpy==5.3.1 numpy scipy opencv-python-headless numba pillow
+</code></pre>
+<p>(<code>bpy</code> pide exactamente la versión de Python con la que fue compilado; si <code>pip</code> no lo encuentra, cambiá la versión de Python. <code>numba</code> sólo hace falta para la recreación de la lección 19.)</p>
+<p>En Windows: <code>v\Scripts\python</code>.</p>
+<h2 id="un-paso">Un paso</h2>
+<pre><code>python scripts/haz.py ejercicios/03-pina-con-anticipacion.txt salida -e 50 -s 3 --audio ejercicios/03-pina-con-anticipacion.sonido.txt --congela 43:4
+</code></pre>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Opción</th>
+<th>Qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-e 50</code></td>
+<td>porcentaje de la resolución</td>
+</tr>
+<tr>
+<td><code>-s 3</code></td>
+<td>muestras por píxel: 1 para probar, 3 a 6 para entregar</td>
+</tr>
+<tr>
+<td><code>-c 30-60:2</code></td>
+<td>sólo esos cuadros (no arma video)</td>
+</tr>
+<tr>
+<td><code>-p 4</code></td>
+<td>procesos en paralelo</td>
+</tr>
+<tr>
+<td><code>--audio</code></td>
+<td>guion de sonido o un .wav</td>
+</tr>
+<tr>
+<td><code>--congela 43:4,60:2</code></td>
+<td>hit-stop</td>
+</tr>
+<tr>
+<td><code>--solo-escena</code></td>
+<td>sólo el .blend</td>
+</tr>
+</tbody>
+</table></div>
+<p>La primera vez dibuja las texturas en <code>scripts/tex/</code> (alrededor de un minuto).</p>
+<p><code>haz.py</code> compara el guion, el motor, las texturas y la calidad antes de reanudar. Cuando cambia la receta, mueve los cuadros anteriores a una carpeta con prefijo <code>anteriores-</code>. Usá una carpeta de salida aparte para cualquier escena retocada a mano. Un pase parcial actualiza la hoja y puede dejar un video completo de una pasada anterior. Revisá la fecha del MP4.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Opción nueva</th>
+<th>Efecto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--fps 60</code></td>
+<td>Predeterminado. Dos exposiciones por dibujo, con medios cuadros de cámara y viaje.</td>
+</tr>
+<tr>
+<td><code>--fps 30</code></td>
+<td>Una exposición por dibujo.</td>
+</tr>
+<tr>
+<td><code>-c 40-46:.5</code></td>
+<td>Hoja con trece muestras. La última es 46.</td>
+</tr>
+<tr>
+<td><code>--sin-post</code></td>
+<td>Revisar el render previo al acabado del motor.</td>
+</tr>
+<tr>
+<td><code>--sin-normalizar</code></td>
+<td>Para una mezcla ya masterizada.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="líneas-de-pose">Líneas de pose</h2>
+<pre><code>cuadro quién [curva] | canal números | canal números …     # comentario
+43     A     O       | t! 1.25 0 2.22 132 26 -14 | d!&gt; 92 6 200 .2 .9 .1
+</code></pre>
+<ul>
+<li><strong>quién</strong>: una letra. <code>A</code>, <code>R</code>, <code>B</code> son muñecos; <code>C</code> es la cámara.</li>
+<li><strong>Lo que no se nombra no se clava.</strong> Podés poner una línea sólo con la cabeza en un cuadro y sólo con el brazo en otro. Así cada parte llega a su tiempo.</li>
+<li>El orden de las líneas no importa.</li>
+</ul>
+<h2 id="curvas">Curvas</h2>
+<p>La curva va <strong>desde esa clave hasta la próxima</strong> de cada canal nombrado en la línea.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Letra</th>
+<th>Qué hace</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>s</code></td>
+<td>pasa sin frenar, suave (por defecto)</td>
+<td>casi todo</td>
+</tr>
+<tr>
+<td><code>l</code></td>
+<td>recta</td>
+<td>vuelo horizontal, caminata</td>
+</tr>
+<tr>
+<td><code>c</code></td>
+<td>escalón: se queda y salta</td>
+<td>esperar sin moverse, cortes</td>
+</tr>
+<tr>
+<td><code>o</code></td>
+<td>sale rápido y frena</td>
+<td>salidas, frenadas</td>
+</tr>
+<tr>
+<td><code>O</code></td>
+<td>lo mismo, más seco</td>
+<td>golpes</td>
+</tr>
+<tr>
+<td><code>i</code></td>
+<td>arranca lento y acelera</td>
+<td>armado → contacto, caídas</td>
+</tr>
+<tr>
+<td><code>e</code></td>
+<td>lento-rápido-lento</td>
+<td>traslados</td>
+</tr>
+<tr>
+<td><code>b</code></td>
+<td>se pasa y vuelve</td>
+<td>gestos</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Error clásico:</strong> la <code>O</code> se pone en la clave de <strong>llegada</strong> del golpe pensando que manda la entrada. Manda la <strong>salida</strong>. Para que el golpe acelere hasta el contacto,
+la clave de armado lleva <code>i</code>.</p>
+<h2 id="canales">Canales</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Canal</th>
+<th>Números</th>
+<th>Qué es</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>t</code></td>
+<td>x y z giro inclina ladea</td>
+<td>torso. <strong>De él cuelga todo</strong></td>
+</tr>
+<tr>
+<td><code>h</code></td>
+<td>giro inclina ladea [x y z]</td>
+<td>Cabeza respecto del torso, con desplazamiento local opcional.</td>
+</tr>
+<tr>
+<td><code>d</code> <code>i</code></td>
+<td>p a r [s f u]</td>
+<td>antebrazo derecho / izquierdo, respecto del torso</td>
+</tr>
+<tr>
+<td><code>D</code> <code>I</code></td>
+<td>s f z [giro]</td>
+<td>pie clavado: al costado, adelante, altura (0 = piso)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>s f u</code>: cuánto se despega el codo hacia <strong>afuera, adelante y arriba</strong>.</li>
+<li>El pie clavado se calcula respecto de dónde está el torso <strong>en el cuadro de esa clave</strong> y después no se mueve hasta la siguiente. Entre dos claves da un paso: levanta el pie en arco.</li>
+</ul>
+<h2 id="sufijos">Sufijos</h2>
+<p>Se pegan a la letra: <code>t!</code>, <code>d&gt;!</code>, <code>D^</code>.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Sufijo</th>
+<th>Qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>!</code></td>
+<td><strong>contacto</strong>: la pose se cumple exacta en ese cuadro, sin demora ni resorte</td>
+</tr>
+<tr>
+<td><code>^</code></td>
+<td>pierna suelta: <code>p a [r s f u]</code> igual que un brazo. Para volar, patear, caer</td>
+</tr>
+<tr>
+<td><code>&gt;</code></td>
+<td>apuntado: en vez de <code>p a</code>, <strong>rumbo y elevación en el mundo</strong> (0 = −Y, 90 = +X; elevación + arriba). Ideal para golpes con el torso volcado</td>
+</tr>
+<tr>
+<td><code>@</code></td>
+<td>suelto en el mundo: mano x y z, codo x y z, rolido. Para un antebrazo que se va volando</td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td>suma a la clave anterior en vez de reemplazar</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cámara">Cámara</h2>
+<p><code>C</code> con <code>p x y z</code> (posición), <code>q x y z</code> (a dónde mira), <code>f</code> (ángulo vertical en grados), <code>r</code> (inclinación del encuadre). La cámara típica está en y negativa y los personajes se pegan a lo largo de X.</p>
+<h2 id="ajustes-">Ajustes (<code>@</code>)</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Línea</th>
+<th>Qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@ fin 90</code></td>
+<td><strong>obligatoria</strong>: último cuadro</td>
+</tr>
+<tr>
+<td><code>@ tamano 1280 720</code></td>
+<td>resolución al 100 %</td>
+</tr>
+<tr>
+<td><code>@ boceto torsos</code></td>
+<td>Oculta piezas del rig. Opciones <code>torsos</code>, <code>pies</code>, <code>cabezas</code>, <code>todo</code>. Para una silueta limpia omití accesorios y VFX.</td>
+</tr>
+<tr>
+<td><code>@ apoyo 0</code></td>
+<td>Suelo Z mundial para las extremidades, con control de vértices y contactos precisos.</td>
+</tr>
+<tr>
+<td><code>@ zancada A 90 .9</code></td>
+<td>Rumbo y peso entre 0 y 1 para el eje de apoyo. Requiere <code>@ apoyo</code>.</td>
+</tr>
+<tr>
+<td><code>@ cortes_camara 30 52</code></td>
+<td>Corta la lente. Requiere posición y objetivo de cámara en cada inicio. Conserva el impulso corporal.</td>
+</tr>
+<tr>
+<td><code>@ trayecto R 83-96 154-176</code></td>
+<td>Mueve la raíz en las medias muestras de esos vuelos sin alterar los gestos. Incompatible con <code>@ chop 0</code>.</td>
+</tr>
+<tr>
+<td><code>@ pincel R4 en 66 68 largo 1.9 ancho .43</code></td>
+<td>Malla barrida basada en la pieza. Ver 07.</td>
+</tr>
+<tr>
+<td><code>@ desgarre A3 en 35 37 limpio</code></td>
+<td>Sólo la pieza A3 en dos dibujos y sin jirones sobrantes.</td>
+</tr>
+<tr>
+<td><code>@ cortes 30 52</code></td>
+<td>cuadros donde empieza otra toma: los resortes se reinician</td>
+</tr>
+<tr>
+<td><code>@ muneco A Prota limbo .66 .62 .57 torso .05 .05 .06 soltura 1</code></td>
+<td>nombre, colores (0–1) y soltura; opcionales: <code>piernas r g b</code> (pantalón) y <code>guantes r g b</code> (la punta de la mano)</td>
+</tr>
+<tr>
+<td><code>@ cielo dia</code></td>
+<td><code>dia</code>, <code>ocaso</code>, <code>noche</code></td>
+</tr>
+<tr>
+<td><code>@ sol -.45 -.55 .70 2.3</code></td>
+<td>de dónde viene y con cuánta fuerza</td>
+</tr>
+<tr>
+<td><code>@ sacudon 38:1.1 49:.5</code></td>
+<td>temblor en esos cuadros</td>
+</tr>
+<tr>
+<td><code>@ pulso .4</code></td>
+<td>cámara en mano</td>
+</tr>
+<tr>
+<td><code>@ bufanda A</code></td>
+<td>tela con inercia</td>
+</tr>
+<tr>
+<td><code>@ arma A martillo</code></td>
+<td><code>martillo</code>, <code>hacha</code>, <code>espada</code></td>
+</tr>
+<tr>
+<td><code>@ cara A 0:0 20:1</code></td>
+<td>0 serio, 1 esfuerzo, 2 pícaro, 3 duda, 4 furia, 5 dolor, 6 susto, 7 nocaut; serios: 8 de pelea, 9 mirada fija, 10 dientes apretados, 11 concentrado</td>
+</tr>
+<tr>
+<td><code>@ smear A R sin 38 58</code></td>
+<td>smears, salvo en esos cuadros</td>
+</tr>
+<tr>
+<td><code>@ chop 1</code></td>
+<td>pose nueva cada tantos cuadros y clavada en el medio. 1 = 30 dibujos por segundo (de fábrica); <code>2 3</code> = 15 y 10 (se ve trabado); <code>0</code> = fluido</td>
+</tr>
+<tr>
+<td><code>@ desgarre A R fuerza 1.6 desde .9 sin 64</code></td>
+<td>smear roto en jirones (lección 07)</td>
+</tr>
+<tr>
+<td><code>@ exagera A 1.4</code></td>
+<td>todas las poses de A se pasan un 40 %</td>
+</tr>
+<tr>
+<td><code>@ deforma A2 96:1,1 98:1.9,2.3</code></td>
+<td>largo y ancho de una pieza, cuadro por cuadro</td>
+</tr>
+<tr>
+<td><code>@ toma 58 66 en A4 .3 -.6 .2 mira R1 fov 70 95 giro 0 12 sigue .8</code></td>
+<td>cámara atada a una pieza del cuerpo: desde la pierna, el puño, la nuca. Entre los dos cuadros abre o cierra el fov</td>
+</tr>
+<tr>
+<td><code>@ color rosa</code></td>
+<td>color de la ulti: naranja, azul, plata, turquesa, lima, dorado, rosa, violeta, esmeralda, carmesi. Es la paleta 6 en todo</td>
+</tr>
+<tr>
+<td><code>@ fondo bosque corta 110</code></td>
+<td>lugar armado: callejon, estadio, mar, azotea, playa, templo, estanque, canon, faroles, bosque (cada uno con su destrucción, ver <code>fondos.py</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Pase final</strong> (<code>post.py</code>, después de rendir): <code>@ lente</code>, <code>@ estiron</code>, <code>@ radial</code> (hasta .4), <code>@ croma</code>, <code>@ destello</code>, <code>@ barras</code>, <code>@ negro</code>, <code>@ vineta</code>, <code>@ tono</code>, <code>@ brillo</code>. La sintaxis está al principio del archivo.</p>
+<p><strong>Entrega a 60 fps con poses a 30.</strong> El último dibujo de un guion que termina en G208 necesita muestras hasta G208,5. <code>haz.py</code> las incluye. Para un pase manual completo usá <code>0-208.5:.5</code>. El archivo <code>tiempos.csv</code> relaciona el MP4 con el tiempo del guion, incluidas las pausas. Revisá el vuelo con 46 antes de cambiar todas las curvas a lineal.</p>
+<p>En un corte (<code>@ cortes</code>), poné claves de <strong>todos</strong> los canales en el primer cuadro de la toma, y la cámara de la toma anterior con curva <code>c</code>.</p>
+<h2 id="efectos--fx">Efectos (<code>@ fx</code>)</h2>
+<p>Lugar = <code>A2</code> (punta de la pieza 2 de A) o <code>x,y,z</code> sin espacios. Piezas: 0 torso, 1 cabeza, 2 antebrazo derecho, 3 izquierdo, 4 pierna derecha, 5 izquierda.
+Paletas: 0 azul, 1 violeta, 2 rojo-amarillo, 3 cian, 4 blanco, 5 carmín, 6 rojo puro (o el de <code>@ color</code>), 7 ocaso, 8 crema, 9 dorado.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Línea</th>
+<th>Qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@ fx golpe 43 A2 4.2 9</code></td>
+<td>estallido completo: cuadro, lugar, tamaño, paleta</td>
+</tr>
+<tr>
+<td><code>@ fx toque 10 A2 2.6 9</code></td>
+<td>golpe chico de ráfaga, 3 cuadros</td>
+</tr>
+<tr>
+<td><code>@ fx onda 43 A2 3</code></td>
+<td>anillo de aire</td>
+</tr>
+<tr>
+<td><code>@ fx polvo 58 R0 1.8</code></td>
+<td>nubes en el piso, debajo de ese lugar</td>
+</tr>
+<tr>
+<td><code>@ fx chispas 43 A2 14</code></td>
+<td>pedacitos con gravedad</td>
+</tr>
+<tr>
+<td><code>@ fx estela A2 40 46 .45 9</code></td>
+<td>cinta: pieza, desde, hasta, ancho, paleta</td>
+</tr>
+<tr>
+<td><code>@ fx destello R 43:1 47:0 255 255 255</code></td>
+<td>cuerpo teñido: cuadro:cuánto y color</td>
+</tr>
+<tr>
+<td><code>@ fx impacto 58 255 255 255 12 10 14</code></td>
+<td>cuadro de impacto: fondo y personajes</td>
+</tr>
+<tr>
+<td><code>@ fx aura A2 34:0 40:.7 58:0 9</code></td>
+<td>fuego en un antebrazo (sólo piezas 2 y 3)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Los de ulti (fuego de cuerpo entero, cráter, tornado, zarpazo, alas, dragón, lobo, cúpula, meteoro…) están en la lección 21.</p>
+<h2 id="qué-agrega-solo">Qué agrega solo</h2>
+<ol>
+<li><strong>Demoras</strong>: torso 0, derecho 1, izquierdo 2, cabeza 2 cuadros. Se mantienen los contactos y los arranques de toma. Si dos fechas coinciden al retrasarlas, el motor reduce la demora disponible respetando el orden original.</li>
+<li><strong>Resortes</strong> en cada parte (tabla en la lección 04).</li>
+<li><strong>Rolido por velocidad</strong>: el antebrazo gira más cuanto más rápido va.</li>
+<li><strong>Estirón</strong> de hasta 42 % en los cuadros más rápidos.</li>
+<li><strong>Vaivén</strong>: nada queda del todo quieto.</li>
+<li><strong>Paso en arco</strong> de los pies.</li>
+<li><strong>Claves livianas</strong>: al terminar, saca las que no aportan, para que el .blend se pueda retocar.</li>
+</ol>
+<h2 id="retocar-en-blender">Retocar en Blender</h2>
+<p>El .blend queda <strong>editable</strong>: cada pieza es un objeto con sus curvas, colgando del torso con el pivote del Motor6D; cámara con recorrido y sacudón por separado; cada efecto es un objeto en
+la colección <em>Efectos</em> con propiedades animables <code>op</code> (opacidad), <code>cel</code> (dibujo del flipbook), <code>pal</code> (paleta) y <code>bri</code> (brillo).</p>
+<h2 id="problemas">Problemas</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Pasa</th>
+<th>Porque</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Un brazo da una vuelta de más</td>
+<td>dos claves con más de 180° de diferencia; acercá los números o poné una intermedia</td>
+</tr>
+<tr>
+<td>El puño termina en el piso</td>
+<td>torso volcado; usá <code>&gt;</code></td>
+</tr>
+<tr>
+<td>El rival se mueve antes del golpe</td>
+<td>su última clave antes del contacto necesita <code>c</code></td>
+</tr>
+<tr>
+<td>El pie patina</td>
+<td>faltan claves <code>D</code>/<code>I</code> o la cuenta de la caminata no cierra</td>
+</tr>
+<tr>
+<td>No aparece un muñeco</td>
+<td>todas sus claves están después del cuadro que mirás</td>
+</tr>
+<tr>
+<td>Todo tiembla</td>
+<td><code>@ pulso</code> alto o <code>soltura</code> mayor a 1</td>
+</tr>
+<tr>
+<td><code>KeyError</code> con una letra de cámara</td>
+<td>falta <code>p</code> o <code>q</code> en alguna clave de <code>C</code></td>
+</tr>
+</tbody>
+</table></div><div class="sigue"><a href="18-estudiar-un-video.html"><small>Anterior</small>Estudiar una animación cuadro por cuadro</a><a href="21-catalogo-de-efectos.html"><small>Siguiente</small>Catálogo de efectos por código (vfx.py y fx_base.py)</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>
