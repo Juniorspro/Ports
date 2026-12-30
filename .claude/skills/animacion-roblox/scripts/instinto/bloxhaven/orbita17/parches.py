@@ -62,6 +62,9 @@ s=cam(s,' M.total = #cola; M.inicialTotal = #inicial\n',' M.total = #inicial + #
 s=cam(s,' function M.continua()\n',' function M.despierta(nom) local g = duermen[nom]; if not g then return end; duermen[nom] = nil; M.total += #g; fase(g, false, 2) end\n function M.continua()\n')
 s=cam(s,'function M.cargar(R, carpeta, aviso)','local VIVAS = { rajas = true, erizo = true, estrella = true, destello = true, nova = true, charco = true, esquirla = true, luz = true, pua = true, tinta = true } -- las mallas que se ven en los cuadros de impacto\nfunction M.cargar(R, carpeta, aviso)')
 s=cam(s,'if not M.listo[n] then return nil end; o = o or {}; local ti = M.tier; local esP = false','if not M.listo[n] then if M.despierta then M.despierta(n) end; return nil end; o = o or {}; local ti = M.tier; local esP = false')
+# las mallas del cuadro de impacto no esperan a que terminen los reintentos de una malla que no bajó
+s=cam(s,'if fondo or not fondoPedido or not M.inicialFinalizado then return end','if fondo or not fondoPedido then return end')
+s=cam(s,'if inicial_ then resto[#resto+1] = h end; continue end','if inicial_ then if fondo then task.delay(4, fase, { h }, false, 1) else resto[#resto+1] = h end end; continue end')
 pon(n,s)
 # --- la carga: listas recortadas
 import json
@@ -214,10 +217,15 @@ s=cam(s,'M.claseG = claseG; local encima_','M.claseG = claseG; local encima_\nlo
 s=cam(s,'local col, mat = Ci.colorObj(q.m, q.i); col = col or RGB(140, 134, 126);','local col, mat = colG(q); col = col or RGB(140, 134, 126);')
 s=cam(s,'local col, mat = Ci.colorObj(q.m, q.i); if Fi and Fi.listo_ then col = col or RGB(150, 116, 78); local cl','local col, mat = colG(q); if Fi and Fi.listo_ then local eje = UP:Cross(dir).Unit; local cl')
 s=cam(s,'Fi.rompe({ cf = CF((a + c) / 2), s','Fi.rompe({ cf = CFrame.fromAxisAngle(eje, az(.2, .5)) * CF() + (a + c) / 2, s')
+s=cam(s,'local eje = UP:Cross(dir).Unit; local cl = claseG(q.n, mat or Enum.Material.Wood, col);','local eje = UP:Cross(dir).Unit; local cl = claseG(q.n, mat or Enum.Material.Wood, col); if string.find(q.n, "pergola", 1, true) then cl = "piedra"; col = RGB(206, 198, 182); Fi.rompe({ cf = CF(q.p + UP * ((q.bb[2].Z - .3) * S)) * ANG(0, q.a, 0), s = V(s.X * S * .9, .5, s.Y * S * .9), cl = "madera", col = RGB(150, 98, 62), v = dir * 5, p = p, n = 9, f = .5 }) end;') # columnas de piedra y techo de tirantes
 # la onda, la piña, el auto y el roce
 s=cam(s,'		elseif k > (LIV[c.cl] and .07 or .12) and nP < P.props then','		elseif c.cl == "planta" then if k > .10 and (nPl or 0) < 14 then nPl = (nPl or 0) + 1; luego(ret, function() M.planta(c, dir, k) end) end\n		elseif k > (LIV[c.cl] and .07 or .12) and nP < P.props then')
 s=cam(s,'local nP, nA = 0, 0; if o.suelo','local nP, nA = 0, 0; local nPl = 0; if o.suelo')
 s=cam(s,'elseif k >= 2 or LIV[c.cl] then dio = true; M.mueble(c, dir, 18 + 14 * k) end','elseif c.cl == "planta" then if c.d < 3.4 then M.planta(c, dir, .2 + .2 * k) end elseif k >= 2 or LIV[c.cl] then dio = true; M.mueble(c, dir, 18 + 14 * k) end')
 s=cam(s,'elseif c.cl ~= "pesado" and v > 16 then M.mueble','elseif c.cl == "planta" then if v > 12 then M.planta(c, d, .5) end elseif c.cl ~= "pesado" and v > 16 then M.mueble')
 s=cam(s,'elseif c.cl ~= "auto" and n < 2 then n += 1;','elseif c.cl == "planta" then if n < 4 and rnd() < .5 then M.planta(c, dir, .4) end elseif c.cl ~= "auto" and c.cl ~= "pesado" and n < 2 then n += 1;')
+pon(n,s)
+# ─── el piso de los escombros: con cajas largas y finas los límites quedaban al revés y se cortaba el paso de las ruinas
+n=RS+'JuegoFisica'; s=lee(n)
+s=cam(s,'V(clamp(c.X, b.p.X - b.rx + 800, b.p.X + b.rx - 800), b.p.Y, clamp(c.Z, b.p.Z - b.rz + 800, b.p.Z + b.rz - 800))','V(clamp(c.X, min(b.p.X, b.p.X - b.rx + 800), max(b.p.X, b.p.X + b.rx - 800)), b.p.Y, clamp(c.Z, min(b.p.Z, b.p.Z - b.rz + 800), max(b.p.Z, b.p.Z + b.rz - 800)))')
 pon(n,s)
