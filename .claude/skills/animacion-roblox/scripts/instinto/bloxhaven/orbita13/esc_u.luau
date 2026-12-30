@@ -175,7 +175,7 @@ function M.ulti(t)
 			if v < .24 then -- papel y línea
 				sil = P(236, 236, 242) sat = -1 bo = { P(8, 6, 14), 0, .06 } br = bo liso(cam, 110, P(248, 248, 252)) manchas("gj_manchaD", cam, 100, 1.4 + .5 * v, .1, .05, 1, 0, P(212, 212, 226)) if v < .035 then barrido("P", t, "ulti") end if v < .10 then choque(t, 44.47, 5, c, 1.9, "ulti") end if v < .035 then flash(19, 1, BL) tinta(t, 19, P(6, 4, 20), .40, .40, 1.6) elseif v < .07 then flash(19, 1, NE) tinta(t, 19, BL, .40, .40, 1.7) elseif v < .10 then flash(6, .8, BL) end
 			else -- el golpe suelta luz violeta para todos lados: ni manchas rojas ni nada que salga del cuerpo (Roblox lo toma como sangre)
-				local w = v - .24 sil = true bo = { P(250, 250, 252), 0, .02 } br = bo liso(cam, 110, P(250, 250, 252)) manchas("gj_manchaD", cam, 100, 1.3 + .8 * w, .05, .02, .9, 40, P(196, 188, 255)) estrellado(cam, c, t, w, 1)
+				local w = v - .24 sil = true bo = { P(250, 250, 252), 0, .02 } br = bo liso(cam, 110, P(250, 250, 252)) manchas("gj_manchaD", cam, 100, 1.95 + .8 * w, 0, 0, .9, 40, P(196, 188, 255)) estrellado(cam, c, t, w, 1)
 			end
 		else -- abajo y lejos: él con el puño arriba, el otro doblado, y la banda violeta
 			local w = t - 44.95 sil = true bo = { P(250, 250, 252), 0, .02 } br = bo liso(cam, 110, P(250, 250, 252)) manchas("gj_manchaA", cam, 100, 1.12 + .03 * w, .02, .06, 1, 0, P(112, 84, 240)) manchas("gj_manchaA", cam, 90, 1.16 + .05 * w, .03, .05, .55, 0, P(60, 40, 170))
