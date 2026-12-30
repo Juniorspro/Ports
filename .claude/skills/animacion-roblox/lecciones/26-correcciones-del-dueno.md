@@ -401,3 +401,16 @@ Técnica que quedó:
 - **Buscar todos los lugares**: cuando se cambia un aura, revisar cada toma de la escena; quedaba una hoguera vieja a los 22 s.
 - **Cinemática limpia**: también se van los contadores de golpes, no sólo los botones.
 - **Astillas de luz cerca de la cámara**: con grosor fijo parecen papelitos; el grosor baja con la distancia a la cámara.
+
+## Órbita 16 — auras y golpes de todos los poderes
+
+- «sigue siendo una imagen bruh mira estás referencias son todos capas que rodean son 3D simulado y es hermoso»: un aura no es un cartel con llamas detrás del cuerpo. Son capas que lo **rodean**: aros y cintas que pasan por delante y por detrás, lenguas plantadas en círculo, remolino, piedras que flotan, luz en el piso. Se prueba girando la cámara.
+- «Acordate que si o si debe ser más alto y alargado según el poder»: cada poder tiene su altura y su silueta; el alto no es decorativo, dice cuánto pesa ese poder.
+- «aura de llamas como las de antes combinadas con esta pero también que no sean una imagen nomás el de asgore es el ejemplo más bonito»: fuego de verdad (hojas que se turnan en varios puntos alrededor del cuerpo) **más** las capas 3D. Lo que ya le gusta se conserva tal cual y se le suma alrededor.
+- «Hablo de todos así que tenés que arreglarlos en todos luego»: una corrección de un poder se aplica a todos.
+- Golpe **largo**: un haz de 10 a 12 cuerpos que en el primer cuadro está entero, se parte en 3 a 5 hebras, queda una línea fina y termina en estrellitas. Golpe **corto**: medias lunas incompletas que giran alrededor del cuerpo. **Contacto**: conos blancos y negros alternados, de 1 a 4 cuadros.
+- **Cerca de la cámara todo efecto es una pantalla blanca**: haces, lenguas, destellos y luces se achican o se apagan según la distancia al ojo. Con la cámara pegada al cuerpo, la luz fuerte quema la piel.
+- **Cintas armadas por tramos**: si cada tramo tiene textura con puntas difuminadas, se ve como baldosas o poste de barbería. Tramos de color entero, finos y varios, trenzados a distinta profundidad.
+- **Humo claro de día**: el humo toma la luz del lugar; el que de noche apenas se nota, al mediodía lava la escena. Probar cada toma con sol y sin sol.
+- **La espalda del rival**: si la cámara recorre un cuerpo de cerca y la ropa es negra, el cuadro queda negro. Distancia mínima al cuerpo.
+- Estela del arma: ocho filos curvos (interpolados) con aire entre medio, nunca una banda maciza.
