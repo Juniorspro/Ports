@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Llamar los efectos desde un script · Animación y VFX R6</title><meta name="description" content="Siempre del lado del jugador (LocalScript). El servidor sólo avisa «este golpe conectó acá» y cada jugador lo dibuja. Código completo: ejemplos/1-usar/ejemplo.luau."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Llamar los efectos desde un script · Animación y VFX R6"><meta property="og:description" content="Siempre del lado del jugador (LocalScript). El servidor sólo avisa «este golpe conectó acá» y cada jugador lo dibuja. Código completo: ejemplos/1-usar/ejemplo.luau."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-golpes/taller/pasos/4-llamar.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../../web/icono.svg"><link rel="preload" href="../../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../../web/estilo.css">
+<script type="module" src="../../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../../animaciones.html">Animaciones</a><a href="../../../../efectos.html">Efectos</a><a href="../../../../guias.html" aria-current=page>Guías</a><a href="../../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-golpes"><b>vfx-golpes</b><a href="../../SKILL.html"> VFX de golpes y auras · Fulgor HD 4.1</a><a href="../../Fulgor/LEEME.html"> Fulgor 4.1 HD</a><a href="../../PRUEBAS.html"> Qué se probó en VFX de golpes 4.1 HD</a><a href="../../referencias/01-cortes.html">01 Un corte que tiene profundidad</a><a href="../../referencias/02-auras.html">02 Nueve capas y dieciséis siluetas</a><a href="../../referencias/03-impactos.html">03 Doce impactos con dirección</a><a href="../../referencias/04-anclaje.html">04 El cuerpo impulsa el efecto</a><a href="../../referencias/05-camara.html">05 La cámara entra en la pelea</a><a href="../../referencias/06-atlas.html">06 Pintura HD de dos canales</a><a href="../../referencias/07-publicar.html">07 Diagnosticar HD en una experiencia publicada</a><a href="../../referencias/08-continuidad.html">08 Continuidad del aura y apagado del golpe</a><a href="../GUIA.html"> Taller de dibujo de golpes</a><a href="1-dibujar.html">1 Dibujar en Blender</a><a href="2-exportar.html">2 Exportar</a><a href="3-importar.html">3 Importar en Roblox</a><a href="4-llamar.html" aria-current=page>4 Llamar los efectos desde un script</a><a href="5-armar-un-golpe.html">5 Armar un golpe (la receta)</a><a href="6-arreglar.html">6 Si se ve mal o no aparece</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../../guias.html">Guías</a> / vfx-golpes · <a download href="../../../../skills/vfx-golpes/taller/pasos/4-llamar.md">bajar el .md</a></p><h1 id="4-llamar-los-efectos-desde-un-script">4. Llamar los efectos desde un script</h1>
+<p>Siempre del lado del jugador (LocalScript). El servidor sólo avisa «este golpe conectó acá» y cada jugador lo dibuja. Código completo: <code>ejemplos/1-usar/ejemplo.luau</code>.</p>
+<pre><code class="language-lua">local caja = game.ReplicatedStorage:WaitForChild(&quot;VfxGolpes&quot;)
+local E = require(caja.Energia); local Carga = require(caja.Carga)
+E.armar(workspace); E.nivel = 2; Carga.nivel = 2                  -- 2 alto, 1 medio, 0 bajo
+local G = require(caja.GolpesR)(E); local R = require(caja.EnergiaR)(E)
+task.spawn(Carga.arma, E, caja.Biblioteca)
+game:GetService(&quot;RunService&quot;).RenderStepped:Connect(function(dt) if E.vivos &gt; 0 or E.pend then E.paso(math.min(dt, .05)) end end)
+local azul = E.paleta(&quot;azul&quot;, Color3.fromRGB(60, 140, 255))       -- un color alcanza: de ahí salen los cinco tonos
+G.gancho(azul, contacto, Vector3.yAxis, 3, { y = alturaDelPiso })
+</code></pre>
+<p><code>E.armar</code>, la carga y el <code>RenderStepped</code> van <strong>una sola vez</strong>. Sin <code>E.paso</code> en cada cuadro no se ve nada.</p>
+<h2 id="los-ocho-golpes-gnombrecolor-p-d-fuerza-opciones">Los ocho golpes: <code>G.nombre(color, p, d, fuerza, opciones)</code></h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Nombre</th>
+<th>Para</th>
+<th><code>p</code></th>
+<th><code>d</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>gancho</td>
+<td>uppercut, lo que levanta</td>
+<td>contacto</td>
+<td>hacia arriba</td>
+</tr>
+<tr>
+<td>barrida</td>
+<td>patada giratoria</td>
+<td><strong>cintura del que pega</strong></td>
+<td>donde termina la patada; <code>r</code> alcance, <code>gira</code> 1 o -1</td>
+</tr>
+<tr>
+<td>clavada</td>
+<td>martillazo al piso</td>
+<td>contacto</td>
+<td>hacia abajo</td>
+</tr>
+<tr>
+<td>rafaga</td>
+<td>seguidilla entera</td>
+<td>contacto</td>
+<td>del que pega al golpeado; <code>T</code> duración</td>
+</tr>
+<tr>
+<td>taladro</td>
+<td>lo que atraviesa</td>
+<td><strong>de dónde sale</strong></td>
+<td>hacia dónde va; <code>L</code> largo</td>
+</tr>
+<tr>
+<td>corte</td>
+<td>zarpazo, espada</td>
+<td>contacto</td>
+<td>del que pega al golpeado</td>
+</tr>
+<tr>
+<td>choque</td>
+<td>contra pared, auto o piso</td>
+<td><strong>punto en la superficie</strong></td>
+<td><strong>la normal</strong> (<code>rayo.Normal</code>)</td>
+</tr>
+<tr>
+<td>bloqueo</td>
+<td>la guardia aguanta</td>
+<td>adelante del que se cubre</td>
+<td>hacia el que pega</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>fuerza</code>: 1 común, 2 fuerte, 3 remate (con el 3 hay un destello en blanco y negro de .045 s; <code>E.sinImpacto = true</code> lo apaga).</li>
+<li><code>opciones</code>: <code>y</code> altura del piso (sin eso no dibuja en el piso), <code>e</code> tamaño, <code>ajeno = true</code> si el golpe es de otro jugador.</li>
+<li>Seguidilla atada a los golpes de verdad: <code>G.pique(color, p, d, tamaño)</code> en cada contacto, en vez de <code>rafaga</code>.</li>
+</ul>
+<h2 id="los-de-antes-r">Los de antes: <code>R</code></h2>
+<p><code>R.golpe(color, p, d, fuerza, {y=})</code> · <code>R.estallido(color, p, radio, {y=})</code> · <code>R.disparo(color, function() return mano end, d, segundos, {y=})</code> · <code>local apaga = R.aura(color, { p = pies, v = velocidad, I = 1, y = piso })</code>: actualizá esa tabla en cada cuadro y llamá <code>apaga()</code> para cortarla.</p>
+<h2 id="un-golpe-tuyo">Un golpe tuyo</h2>
+<pre><code class="language-lua">local Mio = require(caja.Receta)(E, G)
+Mio.zarpazo(azul, contacto, direccion, 2, { y = piso })
+</code></pre>
+<p><code>Receta</code> es el módulo que mete <code>modelo.py --receta</code>. Tus dibujos (<code>P_zarpazo_h</code> y <code>P_zarpazo_m</code>) se cargan solos por estar en <code>Biblioteca</code>.</p><div class="sigue"><a href="3-importar.html"><small>Anterior</small>Importar en Roblox</a><a href="5-armar-un-golpe.html"><small>Siguiente</small>Armar un golpe (la receta)</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

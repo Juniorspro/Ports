@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VFX para Roblox · Animación y VFX R6</title><meta name="description" content="Un efecto = 5 a 11 cuadros modelados (mallas), cada cuadro con capas de color liso: tinta, índigo, lavanda, blanco,
+grises y casco de contorno. No hay partículas ni texturas: se pr"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="VFX para Roblox · Animación y VFX R6"><meta property="og:description" content="Un efecto = 5 a 11 cuadros modelados (mallas), cada cuadro con capas de color liso: tinta, índigo, lavanda, blanco,
+grises y casco de contorno. No hay partículas ni texturas: se pr"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-roblox/SKILL.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../web/icono.svg"><link rel="preload" href="../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../web/estilo.css">
+<script type="module" src="../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../animaciones.html">Animaciones</a><a href="../../efectos.html">Efectos</a><a href="../../guias.html" aria-current=page>Guías</a><a href="../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-roblox"><b>vfx-roblox</b><a href="SKILL.html" aria-current=page> VFX para Roblox</a><a href="references/anime_dibujos.html"> Biblioteca de dibujos anime (la técnica del aura para TODO)</a><a href="references/aura_2d.html"> Aura de dibujos 2D (la de los juegos de pelea anime)</a><a href="references/calco_con_camara.html"> Calcar una escena R6 de un video CON su cámara y su FOV</a><a href="references/cielos_pintados.html"> Cielos pintados (estilo película de animación, sin ser cómic)</a><a href="references/climas.html"> Climas para una ciudad en Roblox (sol, nublado, niebla, lluvia con charcos que reflejan, tormenta)</a><a href="references/correr_r6.html"> Caminar, correr y sprint R6 (calcado de videos)</a><a href="references/destruccion.html"> Destrucción: ciudad que se rompe y vuelve sola</a><a href="references/estudio_30_videos.html"> Lo que enseñaron 30 videos cortos de VFX de pelea (y cómo pasarlo a Roblox)</a><a href="references/pelea_r6.html"> Peleas R6 (sacado de videos de juegos de pelea R6)</a><a href="references/sonido_todo.html"> Sonido para todo el juego (sin subir nada)</a><a href="references/sonido_y_hud.html"> Sonido de aura y botones con ícono</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../guias.html">Guías</a> / vfx-roblox · <a download href="../../skills/vfx-roblox/SKILL.md">bajar el .md</a></p><h1 id="vfx-para-roblox">VFX para Roblox</h1><p class="intro">Efectos de pelea y movimiento estilo anime/cómic para Roblox, modelados con código (o Blender) como mallas por cuadro y tocados desde Luau. Incluye la biblioteca de 35 efectos, el exportador, el reproductor, las recetas de golpe (frame impact, cámara lenta, destellos, salto cargado), el aura de dibujos 2D (llamas, manchas y rayos detrás y delante del cuerpo, cualquier color) cómo copiar un efecto de un video de referencia, cómo armar una ulti cinemática (cámaras, esqueleto, fondo cómico, desintegración), y cómo calcar animaciones R6 (caminar, correr, sprint, golpes) cuadro por cuadro. Usar cuando se pidan animaciones R6, VFX, golpes, combos, auras, impactos, estelas o «frames impact» en Roblox, junto con «animador» y «perfeccionista».</p>
+<h2 id="1-idea">1. Idea</h2>
+<p>Un efecto = 5 a 11 <strong>cuadros modelados</strong> (mallas), cada cuadro con capas de color liso: tinta, índigo, lavanda, blanco,
+grises y casco de contorno. No hay partículas ni texturas: se prende un cuadro y se apaga el anterior (12 a 24 por
+segundo, «a saltos» como dibujo animado). Se ve dibujado a mano, pesa poco y no tiene sobredibujo de humo.</p>
+<h2 id="qué-técnica-usar">Qué técnica usar</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>pedido</th>
+<th>técnica</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>golpes, tajos, ondas, impactos, estelas</td>
+<td>mallas por cuadro (este archivo)</td>
+</tr>
+<tr>
+<td><strong>aura, fuego, humo, energía que rodea al cuerpo</strong></td>
+<td>dibujos 2D animados → leer <code>references/aura_2d.md</code> y usar <code>scripts/aura2d/</code></td>
+</tr>
+<tr>
+<td>poses y ritmo de pelea R6</td>
+<td>leer <code>references/pelea_r6.md</code></td>
+</tr>
+<tr>
+<td>caminar, correr y sprint R6, o calcar cualquier animación R6 de un video</td>
+<td>leer <code>references/correr_r6.md</code>; scripts en <code>scripts/calco_r6/</code></td>
+</tr>
+<tr>
+<td>«hacelo como este video»</td>
+<td>primero leer el video cuadro por cuadro (pasos en <code>references/aura_2d.md</code>), recién después elegir técnica</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Si piden «anime» o dicen que parece cartoon:</strong> dibujos 2D animados para todo → <code>references/anime_dibujos.md</code>. <strong>Sonidos para todo el juego:</strong> <code>references/sonido_todo.md</code>. <strong>Cielos pintados tipo película de animación:</strong> <code>references/cielos_pintados.md</code>. <strong>Climas (niebla, lluvia, charcos que reflejan, tormenta):</strong> <code>references/climas.md</code>, código en <code>scripts/climas/</code>.</p>
+<h2 id="2-hacer-un-efecto-nuevo-5-pasos">2. Hacer un efecto nuevo (5 pasos)</h2>
+<ol>
+<li>En <code>scripts/fx.py</code> escribir <code>def nombre(t,k,N)</code>: <code>t</code> va de 0 a 1, devuelve una <code>Malla</code>. Piezas listas: <code>hoja</code> (cinta
+   con erosión), <code>cuchilla</code> (hoja quebrada), <code>huso3</code> (púa maciza), <code>astilla</code>, <code>nube</code>, <code>ico</code>, <code>rejilla</code>+<code>corta</code>.</li>
+<li>Anotarlo en <code>FX={'nombre':(nombre,cuadros,bucle)}</code>. Convención: radio 1, frente hacia −Z, pisos en y=0.</li>
+<li>Copiar <code>scripts/</code> a una carpeta de trabajo. <code>python3 nuevos.py nombre</code> lo calcula (sin nombre: los que falten); <code>python3 vista.py salida.png nombre:az:el:zoom</code> lo muestra sin abrir Blender.</li>
+<li>Mirar <strong>todos</strong> los cuadros. El 1 ya tiene que ser enorme; el del medio, abierto; el último, astillas.</li>
+<li><code>python3 exporta.py carpeta</code> arma <code>Fx_*.luau</code> y <code>FxD.luau</code> (van junto a <code>Fx.luau</code>); en el juego: <code>Fx.toca("nombre", cframe, tamaño, tiempo, {pal=Fx.MAG})</code>.</li>
+</ol>
+<h2 id="3-receta-de-golpe-en-ms-tiempo-real">3. Receta de golpe (en ms, tiempo real)</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>momento</th>
+<th>qué pasa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>−120 a −60</td>
+<td>anticipación: el cuerpo va para atrás, un destello chico en el puño</td>
+</tr>
+<tr>
+<td>−40 a 0</td>
+<td>estela (<code>tajo</code> o <code>lanza</code>) siguiendo el dibujo del golpe: recto, de costado, de abajo, de arriba o giro</td>
+</tr>
+<tr>
+<td>0</td>
+<td>contacto: <strong>pausa</strong> de 50 (jab), 90 (fuerte) o 140 (remate); <code>erizo</code>+<code>nova</code>+<code>destello</code> en el punto, no en el cuerpo</td>
+</tr>
+<tr>
+<td>0 a 60</td>
+<td>la cámara se acerca 6–12 % y tiembla en la dirección del golpe</td>
+</tr>
+<tr>
+<td>60 a 200</td>
+<td>onda (<code>aros</code>, <code>corona</code>, <code>piso</code>), esquirlas, palabra de cómic</td>
+</tr>
+<tr>
+<td>200 a 600</td>
+<td>sólo quedan humo y grietas; la pantalla se limpia para que se lea el próximo golpe</td>
+</tr>
+</tbody>
+</table></div>
+<p>Remate (cuarto botón): 3 a 6 <strong>cuadros de impacto</strong> de 40–90 ms cada uno, siempre distintos: silueta blanca sobre
+negro, negativo, primer plano del puño, duelo de siluetas de costado, líneas al centro. Después, cámara lenta al 20 % por
+300 ms y vuelta de golpe a velocidad normal.</p>
+<h2 id="4-exagerar-sin-que-sea-un-pastiche">4. Exagerar sin que sea un pastiche</h2>
+<ul>
+<li>Un solo protagonista por golpe; los demás efectos van a la mitad del tamaño y 1–2 cuadros más tarde.</li>
+<li>El tamaño crece con el combo: 1×, 1,2×, 1,5× y remate 2,5×. Si todo es enorme, nada es enorme.</li>
+<li>Un color por combo (paleta de 2 tonos + blanco + tinta). El aura cambia el contorno del personaje.</li>
+<li>El efecto apunta hacia donde sale despedido el rival; nunca queda mirando a cámara porque sí.</li>
+<li><strong>Destellos de pantalla completa: 2 por segundo como máximo</strong> y opción para apagarlos (fotosensibilidad).</li>
+</ul>
+<h2 id="5-lo-que-ya-se-aprendió-de-roblox">5. Lo que ya se aprendió de Roblox</h2>
+<ul>
+<li><code>EditableMesh</code> sin subir archivos: hace falta «Allow Mesh / Image APIs» en Game Settings → Security. Las mallas del
+  propio juego no lo necesitan si el lugar no está publicado.</li>
+<li>Muy pocas <code>EditableMesh</code> abiertas a la vez: <code>CreateDataModelContentAsync</code> → <code>Destroy()</code> → <code>CreateMeshPartAsync</code>.</li>
+<li>Armar de a poco (4 ms por cuadro) y poner primero los efectos que se usan primero.</li>
+<li>Material Neon aclara los tonos medios: los colores se corrigen con la tabla de <code>neo()</code> en <code>Fx.luau</code>.</li>
+<li>Las copias comparten malla (<code>:Clone()</code>); se crea un fondo fijo de copias por efecto y se recicla la más vieja.</li>
+<li>Los efectos usan tiempo <strong>real</strong>, así no se congelan con la pausa del golpe.</li>
+<li>Cuadros de impacto: <code>ViewportFrame</code> con las piezas del avatar en un color plano; sirve con cualquier skin.</li>
+</ul>
+<h2 id="6-controles-antes-de-entregar">6. Controles antes de entregar</h2>
+<ul>
+<li>Fotos en contacto, +60, +200 y +500 ms, en tercera y primera persona, de día y contra el cielo.</li>
+<li>¿Se entiende quién pega y a quién? ¿Se ve la cara del rival? ¿Los botones siguen legibles?</li>
+<li>Pegar 20 veces seguidas: la cantidad de piezas no puede crecer. Medir fps antes y durante el remate.</li>
+<li>Con efectos en «pocos» el golpe todavía se siente: quedan pausa, sonido y sacudón.</li>
+</ul>
+<h2 id="interfaz-con-efectos-botones-que-cargan-medidores">Interfaz con efectos (botones que cargan, medidores)</h2>
+<ul>
+<li>Nada de anillos de rayitas ni degradés violetas: se dibuja a tinta, cuadro por cuadro, con <code>scripts/boton_tinta.py</code>
+  (9 cuadros de carga, 7 del tope, 4 rayos sueltos enteros y quebrándose; hojas de 1024×1024 y 1024×512).</li>
+<li>Un motivo solo (el rayo) que se llena; al tope su silueta se repite en ecos y lo que corre es el color, un lugar por
+  cuadro, para que el ciclo cierre justo.</li>
+<li>Contorno grueso con esquinas en punta, sombra de tinta corrida, puntos de imprenta y 14 cuadros por segundo.</li>
+<li>En el juego: una sola <code>ImageLabel</code> que cambia <code>ImageRectOffset</code>, más unas pocas para los rayos. El botón común se
+  esconde mientras tanto.</li>
+<li>En primera persona: sólo manos y piernas a la vista, y los efectos más cerca que los ojos se cortan.</li>
+</ul>
+<h2 id="ulti-cinemática-sonido-y-hud">Ulti cinemática, sonido y HUD</h2>
+<ul>
+<li>Copiar una escena de un video con su misma cámara y FOV: <code>references/calco_con_camara.md</code> y <code>scripts/calco_camara/</code>.</li>
+<li>Sonido de aura parecido a una referencia y botones con ícono: <code>references/sonido_y_hud.md</code>.</li>
+<li>Ritmo de los golpes finales, trucos de 30 videos y efectos que crecen con el nivel: <code>references/estudio_30_videos.md</code>.</li>
+<li>Onda expansiva que abolla y hace volar autos, parte árboles, revienta el piso y choque con muñeco de trapo en primera persona: <code>references/destruccion.md</code> y <code>scripts/destruccion/</code>.</li>
+</ul>
+<h2 id="escenas-de-blender-tocadas-en-vivo-ultis-y-semiultis">Escenas de Blender tocadas en vivo (ultis y semiultis)</h2>
+<ul>
+<li>La receta completa (guion → cuerpos por dibujo, cámara, fov, telones pintados, efectos, aura del color del estilo) está
+  en la skill <code>animacion-roblox</code>, <code>lecciones/30-del-guion-al-juego.md</code> y <code>scripts/al_juego/</code>.</li>
+<li>Ultis: arriba de todo, con telones de Blender como fondo. Semis: en la calle, sólo si los rayos dicen que hay lugar.</li>
+<li>Luz de los muñecos: ambiente nunca menor a 95 y una luz puntual del lado de la cámara; si no, de noche quedan negros.</li>
+<li>Durante una escena se apagan las barras de vida, el contorno y la interfaz; al terminar se devuelve todo.</li>
+<li>Si el fondo todavía no se abrió, va un color liso del mismo plano: la escena nunca espera.</li>
+</ul><div class="sigue"><a href="references/anime_dibujos.html"><small>Siguiente</small>Biblioteca de dibujos anime (la técnica del aura para TODO)</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

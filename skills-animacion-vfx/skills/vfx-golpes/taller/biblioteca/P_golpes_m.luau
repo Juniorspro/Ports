@@ -1,0 +1,1 @@
+local p = script.Parent; local d = {}; for i = 1, 6 do d[i] = require(p:WaitForChild("P_golpes_m_" .. i)) end; return { n = 1258211, t = 0, d = d }

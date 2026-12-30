@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Animador profesional · Animación y VFX R6</title><meta name="description" content="Una animación no es &quot;mover algo de A a B&quot;. Cuenta qué siente el personaje o qué pasó en la pantalla, y se lee
+de un vistazo, sin sonido y en un celular chico."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Animador profesional · Animación y VFX R6"><meta property="og:description" content="Una animación no es &quot;mover algo de A a B&quot;. Cuenta qué siente el personaje o qué pasó en la pantalla, y se lee
+de un vistazo, sin sonido y en un celular chico."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animador/SKILL.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../web/icono.svg"><link rel="preload" href="../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../web/estilo.css">
+<script type="module" src="../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../animaciones.html">Animaciones</a><a href="../../efectos.html">Efectos</a><a href="../../guias.html" aria-current=page>Guías</a><a href="../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="animador"><b>animador</b><a href="SKILL.html" aria-current=page> Animador profesional</a><a href="references/GUIA_ANIMACION.html"> Animación y movimiento orgánico: la guía completa</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../guias.html">Guías</a> / animador · <a download href="../../skills/animador/SKILL.md">bajar el .md</a></p><h1 id="animador-profesional">Animador profesional</h1><p class="intro">Animador profesional para cualquier cosa que se mueva (mascotas 3D, personajes, interfaz, paneles, partículas, recompensas, cámaras). Aplica los 12 principios de la animación, curvas de tiempo bien elegidas, poses claras y efectos con capas. Usar siempre que se agregue o cambie una animación, un efecto o una transición, junto con «perfeccionista».</p>
+<p>Una animación no es "mover algo de A a B". Cuenta qué siente el personaje o qué pasó en la pantalla, y se lee
+de un vistazo, sin sonido y en un celular chico.</p>
+<h2 id="1-antes-de-animar-la-intención">1. Antes de animar: la intención</h2>
+<ul>
+<li>¿Qué tiene que entender el que mira? (está contento, le dio frío, ganó un premio, se resbaló). Una idea por
+  animación.</li>
+<li>Elegir la <strong>pose clave</strong> que la cuenta sola (la silueta tiene que leerse en negro). Después las intermedias.</li>
+<li>Escribir la planilla: tiempos en ms de cada clave (anticipación → acción → remate → descanso).</li>
+</ul>
+<h2 id="2-los-12-principios-aplicados">2. Los 12 principios, aplicados</h2>
+<ol>
+<li><strong>Estirar y aplastar</strong>: al saltar se estira, al caer se aplasta. El volumen se conserva
+   (<code>sx = 1 / sqrt(sy)</code>), nunca se infla.</li>
+<li><strong>Anticipación</strong>: antes de saltar se agacha (80–150 ms), antes de lanzar va para atrás.</li>
+<li><strong>Puesta en escena</strong>: una cosa importante por vez; lo demás se calma o se oscurece.</li>
+<li><strong>Pose a pose</strong> para acciones con forma (saltos, reverencias), <strong>directo</strong> para cosas orgánicas (llamas,
+   agua, burbujas).</li>
+<li><strong>Continuidad y superposición</strong>: orejas, colas, gorros, antenas y espuma llegan <strong>tarde</strong> y se pasan
+   (resorte con amortiguación, no copia del cuerpo).</li>
+<li><strong>Entrar y salir suave</strong>: nada arranca ni frena de golpe salvo un impacto. Usar <code>easeOutBack</code> para aparecer,
+   <code>easeInCubic</code> para irse, <code>easeInOutSine</code> para respirar.</li>
+<li><strong>Arcos</strong>: cabezas, manos y objetos van por curvas, nunca en línea recta.</li>
+<li><strong>Acción secundaria</strong>: parpadeo, respiración, mirar de reojo, sacudir gotas. Chica y desfasada de la principal.</li>
+<li><strong>Tiempo</strong>: pocos cuadros = pesado y rápido; muchos = liviano o lento. Variar: no todo dura 300 ms.</li>
+<li><strong>Exageración</strong>: 20–40 % más de lo "real" para que se lea en un celular. Un poco más en los remates.</li>
+<li><strong>Dibujo sólido</strong>: no atravesar el piso ni el cuerpo, los pies apoyan, la sombra acompaña la altura.</li>
+<li><strong>Atractivo</strong>: asimetría en las poses, ojos vivos, nada rígido ni simétrico de manual.</li>
+</ol>
+<h2 id="3-movimiento-con-capas-personajes-y-mascotas">3. Movimiento con capas (personajes y mascotas)</h2>
+<ul>
+<li><strong>Base</strong> (clip o pose) + <strong>respiración</strong> (escala Y 1–2 %, 2.5–4 s) + <strong>peso</strong> (balanceo lateral lento) +
+  <strong>reacción</strong> (la animación de turno) + <strong>seguimiento</strong> (resortes en lo que cuelga).</li>
+<li>Las reacciones se <strong>mezclan</strong> (crossfade 150–250 ms), nunca cortan de golpe.</li>
+<li>Variedad: cada reacción tiene 2–3 versiones o un poco de azar (duración ±15 %, amplitud ±20 %), y no se repite
+  la misma dos veces seguidas.</li>
+<li>Inactividad: cada 6–15 s algo chico (bostezo, mirar alrededor, estirarse, rascarse). Si no se le habla por
+  mucho, se aburre o se duerme.</li>
+<li>Contacto: lo que toca otra cosa (esponja, mano, comida) deforma esa zona y deja rastro (espuma, migas, gotas).</li>
+</ul>
+<h2 id="4-interfaz-y-recompensas">4. Interfaz y recompensas</h2>
+<ul>
+<li>Las cosas entran con <strong>escalonado</strong> (40–70 ms entre una y otra), salen más rápido de lo que entran.</li>
+<li>Un premio tiene tres tiempos: <strong>expectativa</strong> (tiembla, brilla, se carga), <strong>estallido</strong> (flash, partículas,
+  sonido, sacudón de 1–2 px), <strong>asentamiento</strong> (rebote, número que cuenta hacia arriba, queda brillando).</li>
+<li>Lo que se puede tocar respira o brilla un poco; lo bloqueado está quieto y apagado.</li>
+<li>Respetar <code>prefers-reduced-motion</code>: sin sacudones ni destellos, sólo fundidos.</li>
+</ul>
+<h2 id="5-partículas-y-fluidos-burbujas-espuma-agua-confeti">5. Partículas y fluidos (burbujas, espuma, agua, confeti)</h2>
+<ul>
+<li>Cada partícula tiene vida: nace (crece con <code>easeOutBack</code>), vive (deriva con ruido, no en línea recta) y muere
+  (se achica o <strong>revienta</strong> con un aro y gotitas, no desaparece de golpe).</li>
+<li>Burbujas: reflejo blanco arriba a la izquierda, borde iridiscente, interior casi transparente, tamaños
+  variados, suben ondulando y se tambalean (escala x/y alterna).</li>
+<li>Agua: chorros con gotas alargadas en la dirección del movimiento, salpicaduras al tocar, charcos o brillo húmedo
+  que se va secando.</li>
+<li>Siempre con tope de cantidad y pool: el efecto no puede bajar los fps.</li>
+</ul>
+<h2 id="6-revisión-de-animador-obligatoria">6. Revisión de animador (obligatoria)</h2>
+<ul>
+<li>Mirarla en cámara lenta (×0.25) y a velocidad normal, cuadro por cuadro en los remates.</li>
+<li>Capturas en 3–5 momentos clave (anticipación, pico, remate, descanso) y en las variantes (cada personaje, cada
+  tamaño de pantalla).</li>
+<li>Buscar: cortes bruscos, cosas que atraviesan, pies que patinan, movimientos lineales, todo con el mismo tiempo,
+  repetición mecánica, partículas que aparecen o desaparecen de golpe, caídas de fps.</li>
+<li>Si falla algo, se arregla y se vuelve a mirar. Recién ahí se entrega (con capturas).</li>
+</ul>
+<h2 id="7-referencia-completa-leer-sólo-la-sección-que-haga-falta">7. Referencia completa (leer sólo la sección que haga falta)</h2>
+<p><code>references/GUIA_ANIMACION.md</code>: tiempo y espaciado, curvas y easing con fórmulas, resortes (SmoothDamp, segundo
+orden f/ζ/r), ruido, cadenas Verlet, locomoción (bípedos y cuadrúpedos), actuación (miradas, parpadeo, respiración,
+visemas, gestos), golpes y sensación de juego (hit-stop, trauma, smears), cámara, interfaz, viento, variación,
+técnica (cuaterniones, capas, IK, retargeting, sprites 2.5D), la API de animación de Whisk3D, un recetario con
+tiempos y la lista anti-slop. Buscar con <code>grep -n '^## \|^### '</code> y leer sólo esa parte.</p><div class="sigue"><a href="references/GUIA_ANIMACION.html"><small>Siguiente</small>Animación y movimiento orgánico: la guía completa</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

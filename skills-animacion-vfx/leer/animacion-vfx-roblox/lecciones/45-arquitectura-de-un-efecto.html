@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dibujar la vida entera de un efecto · Animación y VFX R6</title><meta name="description" content="Abrí la cuchilla de agua en F031. Mirá hasta F046 dos veces. En la primera seguí el filo casi blanco. En la segunda seguí el borde azulado más lejano. Si animás el conjunto con una"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Dibujar la vida entera de un efecto · Animación y VFX R6"><meta property="og:description" content="Abrí la cuchilla de agua en F031. Mirá hasta F046 dos veces. En la primera seguí el filo casi blanco. En la segunda seguí el borde azulado más lejano. Si animás el conjunto con una"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/45-arquitectura-de-un-efecto.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 58 lecciones"><b>Las 58 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html" aria-current=page>45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 58 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/45-arquitectura-de-un-efecto.md">bajar el .md</a></p><h1 id="45--dibujar-la-vida-entera-de-un-efecto">45 · Dibujar la vida entera de un efecto</h1>
+<p>Abrí la cuchilla de agua en F031. Mirá hasta F046 dos veces. En la primera seguí el filo casi blanco. En la segunda seguí el borde azulado más lejano. Si animás el conjunto con una sola curva de tamaño y transparencia, uno de los dos bordes va a llegar en un momento equivocado.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>V067</th>
+<th style="text-align: right;">Píxeles de la máscara brillante</th>
+<th style="text-align: right;">Píxeles de la máscara amplia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F031</td>
+<td style="text-align: right;">6.417</td>
+<td style="text-align: right;">30.302</td>
+</tr>
+<tr>
+<td>F043</td>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">46.167</td>
+</tr>
+<tr>
+<td>F046</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">40.261</td>
+</tr>
+</tbody>
+</table></div>
+<p>La máscara amplia incluye el núcleo y otras gotas. Leé las condiciones de la prueba antes de usar los números. Entre F031 y F043 la primera señal pierde un 98,4 % del área mientras la segunda crece un 52,4 %. Lo transferible a otra escena es que <strong>el borde sigue abriéndose al apagarse la fuente</strong>. Hay que volver a medir los tiempos en la escena propia.</p>
+<h2 id="empezá-por-un-croquis-en-tres-direcciones">Empezá por un croquis en tres direcciones</h2>
+<p>En la vista superior poné un punto en el origen y trazá la dirección del empuje. En el perfil fijá la distancia al piso y la altura que alcanza. En la cámara final marcá qué parte de esa forma se ve detrás del cuerpo y cuál cruza por delante. Si la cámara gira y la forma apunta siempre hacia la pantalla, tenés que decidir si lo buscabas.</p>
+<p>Para una onda apoyada, llamá <code>O</code> al origen, <code>N</code> a la normal del piso y <code>D</code> a la dirección del golpe. Obtené una dirección sobre el suelo con <code>U = normalizar(D − N · punto(D,N))</code> y la perpendicular <code>V = cruz(N,U)</code>. Si el golpe es vertical, usá una dirección de la baldosa para U. Con <code>N</code> unitaria, una sección de la onda puede dibujarse en</p>
+<pre><code class="language-text">P(a,t) = O + U r(t) cos(a) + V b(t) sin(a) + N h(a,t)
+</code></pre>
+<p>Separá los radios según el empuje. Dibujá el labio contra la dirección de salida con mayor altura. La zona más ancha debe dejar pasar el rostro o taparlo con intención. En Cambio de eje, la órbita revela el espesor. En la misma figura vista de canto, compará el cruce con la dispersión. Volvé al perfil después de cerrar la toma principal.</p>
+<h2 id="dibujá-una-línea-de-tiempo-por-material">Dibujá una línea de tiempo por material</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Primer dato que necesita</th>
+<th>Cómo cambia</th>
+<th>Qué conviene ver al final</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>La pieza que empuja</td>
+<td>Última pose con aire</td>
+<td>Se estira, encuentra resistencia, se aplasta y supera su eje</td>
+<td>Regresa más tarde que el pecho o sale de cuadro</td>
+</tr>
+<tr>
+<td>La tinta</td>
+<td>Punto de máxima oposición</td>
+<td>Alterna masa y corte. Conserva una muesca o una diagonal</td>
+<td>La marca reaparece en el volumen o en el color</td>
+</tr>
+<tr>
+<td>La luz</td>
+<td>Posición del foco y qué superficies alcanza</td>
+<td>Ataque corto, rebote de color, pérdida por distancia</td>
+<td>Las sombras vuelven a separar los volúmenes</td>
+</tr>
+<tr>
+<td>La lámina de aire o agua</td>
+<td>Dos bordes distintos y una cara</td>
+<td>Se curva, se abre y pierde continuidad por los huecos</td>
+<td>La punta puede desaparecer antes que el pie de la figura</td>
+</tr>
+<tr>
+<td>La materia grande</td>
+<td>Dirección y velocidad al desprenderse</td>
+<td>Pierde contacto con la pieza de origen. Gira y cae</td>
+<td>Cambia el lugar donde el cuerpo va a aterrizar</td>
+</tr>
+<tr>
+<td>El grano</td>
+<td>Un borde que cede o una colisión secundaria</td>
+<td>Viaja en familias con ritmos diferentes</td>
+<td>Dos o tres motas guían la mirada o dejan el plano libre</td>
+</tr>
+<tr>
+<td>El sonido</td>
+<td>Punto dentro de la muestra que queremos hacer coincidir</td>
+<td>Cresta seca, respuesta del lugar y residuo de material</td>
+<td>Deja sitio para entender la próxima decisión</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Tarea de boceto.</strong> En seis tiras en blanco marcá en negro las zonas que ocultan al personaje. En cada fase indicá con un círculo la información irrenunciable. Probá una pasada exagerando el radio exterior al doble y otra duplicando sólo el grosor. Si el primer cambio da escala y el segundo tapa el contacto, ya sabés dónde invertir el detalle.</p>
+<h2 id="cinco-caídas-para-controlar-una-sola-idea">Cinco caídas para controlar una sola idea</h2>
+<p>En V012 adelantá y retrocedé de uno en uno. En F203 ya asoma la primera laja. En F204 manda la vertical. En F205 el centro se vuelve estrella. La estrella marca el máximo gráfico. La baldosa da la primera noticia del choque.</p>
+<ol>
+<li>Alineá los cinco máximos ámbar en F050, F131, F205, F304 y F389. En cada ventana de diez exposiciones, medí hasta qué paso sigue por encima de 1 % en el campo reducido.</li>
+<li>La lectura da +3, +4, +1, +3, +3 contando el máximo como cero. El pelo y la escala cambian el porcentaje. Comprobalo contra los cuadros.</li>
+<li>En cada vista mirá el primer instante sin ámbar y señalá qué siguió moviéndose. Contraponele V066, quinto golpe. Allí queda un bloque contra el cielo 14 y 16 exposiciones después de las dos entradas.</li>
+<li>En una toma propia guardá un dibujo con la primera grieta, otro con el núcleo, otro con la expansión y otro con el último fragmento visible. Agregá el tramo entero. Si sólo funciona la cresta, adelantá la rotura o prolongá la caída por separado.</li>
+</ol>
+<h3 id="un-emisor-que-sabe-soltar">Un emisor que sabe soltar</h3>
+<pre><code class="language-text">En el instante en que una gota abandona la punta
+    guardar P0 y la velocidad de la punta en coordenadas del mundo
+    sumar un impulso normal y un pequeño desvío lateral
+    fijar radio, color inicial, orientación, edad máxima y semilla
+En cada muestra de la vida de la gota
+    t = tiempo actual menos tiempo de desprendimiento
+    centro = P0 + v0 * t + gravedad * t² / 2
+    orientar la forma a la tangente v0 + gravedad * t
+    al cruzar la altura del piso, localizar el primer cruce del tramo
+    crear allí un rebote menor o dos ondas que permanecen en el suelo
+</code></pre>
+<p>Usá segundos y unidades de escena coherentes. Si tu herramienta usa cuadros, convertí las velocidades y la aceleración. A 60 fps, una aceleración por segundo al cuadrado se divide por 3.600 para usarla por cuadro al cuadrado. La semilla sigue a la gota. Generarla otra vez cada exposición produce saltos. En agua.py leé <code>regadera</code> y <code>vuelo</code> para encontrar esa separación. En <code>brochazo</code> seguí el ancho de la lámina y los trozos que la abandonan.</p>
+<h2 id="agrandar-abriendo-huecos">Agrandar abriendo huecos</h2>
+<p>En V070 el ancho de la caja crece de 43,95 % a 56,74 % mientras el rojo medido baja de 65.433 a 12.458 píxeles. En V088 la señal azul se ensancha del 24,06 % al 69,06 % y pierde unos 4.370 píxeles. En ambos casos la cámara también se mueve. Hacé el siguiente ensayo con cámara fija para retirar esa incertidumbre.</p>
+<p>Dibujá el perímetro del cuerpo grande cuando se abre al máximo. Volvé atrás y resolvé cómo salen <strong>tres vacíos</strong> desde el interior hacia los bordes. Cortá cada unión en un momento distinto. Conservá dos zonas pesadas, después una sola que cambia de forma. En V002, F052–065, el cielo reaparece entre lóbulos. Ese hueco de cielo aporta más información sobre la rotura que un fundido.</p>
+<h2 id="una-prueba-por-fallo">Una prueba por fallo</h2>
+<ul>
+<li><strong>El fuego parece goma.</strong> Dejá la base sujeta, adelantá el remolino, retrasá dos hebras y acortá la punta que ya salió. Compará los dos fuegos y la rotura de un filamento.</li>
+<li><strong>La esfera parece una moneda.</strong> Pasá un arco primero por detrás y después por delante. Ocultá el tramo que atraviesa la masa. Revisá el perfil y un fondo gris como en V090.</li>
+<li><strong>La estela parece una calcomanía.</strong> Conservá la misma cámara. Ajustá el mejor molde rígido que puedas a la curva en otro instante. En P000 la punta inferior vuelve sobre sí misma. Mirá qué parte del ojal falta al molde.</li>
+<li><strong>El golpe sólo se percibe por el destello.</strong> Desactivá la emisión y dejá únicamente silueta, trazos y luz ambiente. Retirá luego los trazos. Si se pierde la decisión, volvé al torso y a la guardia. En la mesa de Rayo compará F341, F343, F358 y F360.</li>
+<li><strong>Todo golpe parece el último.</strong> Hacé que sólo uno cambie la escala del espacio. Reservá el techo, el rebote de luz o la segunda oleada para ese momento. En el siguiente plano mostrá una consecuencia concreta.</li>
+</ul>
+<p>Al cerrar, entregá el origen, la salida y la cola a la misma escala y con los mismos tiempos en los dos pases. Revisá el MP4 resultante. Una referencia con blancos rápidos se puede estudiar en pausa. Para el nuevo montaje probá también inversión local, dibujo sobre tono medio o cambio de silueta.</p><div class="sigue"><a href="44-estudio-de-una-referencia.html"><small>Anterior</small>Cómo estudiar una referencia de principio a fin</a><a href="46-camara-y-trayecto.html"><small>Siguiente</small>El cuerpo cae y la imagen sube</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

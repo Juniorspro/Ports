@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cámara y cinemáticas · Animación y VFX R6</title><meta name="description" content="Un envión hacia donde va el golpe y una vuelta que se pasa una vez. Temblar al azar molesta y no pesa. Camara.luau: golpe(.25) toque, golpe(.5) golpe, golpe(1) remate. Quieta antes"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Cámara y cinemáticas · Animación y VFX R6"><meta property="og:description" content="Un envión hacia donde va el golpe y una vuelta que se pasa una vez. Temblar al azar molesta y no pesa. Camara.luau: golpe(.25) toque, golpe(.5) golpe, golpe(1) remate. Quieta antes"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/referencias/05-camara-y-cinematica.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 18 guías"><b>Las 18 guías</b><a href="01-cuerpo-r6.html">01 El cuerpo R6 y sus poses</a><a href="02-tiempo-peso-smears.html">02 Tiempo, peso y smears</a><a href="03-golpes-y-combos.html">03 Golpes, combos, reacciones y caídas</a><a href="04-caminar-esperar-saltar.html">04 Esperas, caminata, carrera y saltos</a><a href="05-camara-y-cinematica.html" aria-current=page>05 Cámara y cinemáticas</a><a href="06-vfx-de-golpes.html">06 VFX de golpes, por capas</a><a href="07-auras-y-fuego.html">07 Auras, fuego y energía</a><a href="08-polvo-tinta-y-destruccion.html">08 Polvo, humo, tinta y destrucción</a><a href="09-luz-y-graficos.html">09 Luz, cielo y gráficos</a><a href="10-escenarios-y-modelado.html">10 Escenarios, objetos y modelado</a><a href="11-rendimiento-y-carga.html">11 Rendimiento y carga</a><a href="12-roblox-por-dentro.html">12 Llevarlo a Roblox</a><a href="13-publicar-y-claves.html">13 Publicar: imágenes, sonidos, versiones y claves</a><a href="14-sonido.html">14 Sonido</a><a href="15-pantalla-y-celular.html">15 Pantalla y celular</a><a href="16-blender.html">16 De un guion de texto a Blender (y a Roblox)</a><a href="17-estudiar-referencias.html">17 Estudiar un video sin copiarlo</a><a href="18-probar-y-corregir.html">18 Probar, y qué tocar cuando algo se ve mal</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 18 guías · <a download href="../../../skills/animacion-vfx-roblox/referencias/05-camara-y-cinematica.md">bajar el .md</a></p><h1 id="05--cámara-y-cinemáticas">05 · Cámara y cinemáticas</h1>
+<h2 id="orden-de-trabajo">Orden de trabajo</h2>
+<ol>
+<li><strong>Primero la acción continua, después la cámara.</strong> Una toma cuenta una acción entera y se corta cuando termina, o sobre un movimiento que sigue en la toma nueva.</li>
+<li>Antes de animar, escribí el verbo de cada tramo y qué se está cargando. Lo que no tiene verbo se corta.</li>
+<li>El acento de la música no pide un corte. Lo recibe el cuerpo, un efecto o la luz.</li>
+<li>Cada escena tiene un final: una causa y un cierre. Tres segundos en la misma pose se leen como que se colgó.</li>
+</ol>
+<h2 id="encuadre">Encuadre</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Quiero que se sienta</th>
+<th>FOV</th>
+<th>Dónde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pesado, épico</td>
+<td>28–40</td>
+<td>lejos y con zoom, cámara baja</td>
+</tr>
+<tr>
+<td>Normal</td>
+<td>50–65</td>
+<td>a la altura del pecho</td>
+</tr>
+<tr>
+<td>Rápido, cerca</td>
+<td>80–100</td>
+<td>pegada al puño o al pie, 1 a 3 cuadros</td>
+</tr>
+<tr>
+<td>Enorme</td>
+<td>30–45</td>
+<td>personaje chiquito y lo gigante a su distancia real</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>La línea entre los dos personajes no se cruza sin un plano que lo cuente.</li>
+<li>Dejá aire hacia donde va el golpe.</li>
+<li>En el contacto <strong>los dos</strong> tienen que verse. Probá de perfil antes de elegir otra cosa.</li>
+<li>El último cuadro de una toma y el primero de la siguiente no pueden parecerse: cambiá el tamaño o el ángulo más de 30°.</li>
+</ul>
+<h2 id="golpe-de-cámara">Golpe de cámara</h2>
+<p>Un envión <strong>hacia donde va el golpe</strong> y una vuelta que se pasa una vez. Temblar al azar molesta y no pesa. <a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/roblox/Camara.luau"><code>Camara.luau</code></a>: <code>golpe(.25)</code> toque, <code>golpe(.5)</code> golpe, <code>golpe(1)</code> remate. Quieta antes del impacto: el movimiento se siente porque venía quieta.</p>
+<h2 id="que-no-entre-en-paredes">Que no entre en paredes</h2>
+<p>Se acerca <strong>ya</strong> y se aleja despacio. Usá <code>Spherecast</code> desde el pecho, no <code>Raycast</code>: el rayo finito pasa por las rendijas.</p>
+<h2 id="escenas-en-vivo-dentro-del-juego">Escenas en vivo dentro del juego</h2>
+<ul>
+<li>Toda la escena es una función del segundo: <code>escena(t)</code>. Se puede frenar, saltar y revisar cualquier cuadro.</li>
+<li>Si tiene música, <code>t</code> sale de <code>Sound.TimePosition</code>, no de sumar <code>dt</code>. Una sola pista manda sobre imagen y sonido.</li>
+<li><strong>Primero se junta y se valida todo, después se apaga el juego</strong> (botones, control, enemigos). Y siempre un vigía que devuelva el control si algo falla en 2,6 s.</li>
+<li>La escena termina en la pose y la cámara exactas en las que sigue el juego. Se mide.</li>
+<li>Dejá siempre un botón para saltarla y recordá que ya se vio.</li>
+</ul>
+<h2 id="fondos">Fondos</h2>
+<p>Un telón pegado a la cámara tapa todo lo que está más lejos que él. Si algo va a 100 studs, el telón y la niebla se alejan durante esa toma. Prenderlo o apagarlo de golpe se ve como un salto.</p>
+<p><strong>Ejemplos hechos:</strong> <a href="../animaciones/README.html#semis">diez semiultis</a> y <a href="../animaciones/README.html#ultis">diez ultis</a>, con su lugar, sus lentes y sus contactos anotados.</p>
+<p>Más: <a href="../lecciones/13-camara.html">cámara</a> · <a href="../lecciones/46-camara-y-trayecto.html">cámara y trayecto</a> · <a href="../lecciones/56-camara-recuerdos-y-escala.html">recuerdos y escala</a> · <a href="../lecciones/30-del-guion-al-juego.html">del guion al juego</a></p><div class="sigue"><a href="04-caminar-esperar-saltar.html"><small>Anterior</small>Esperas, caminata, carrera y saltos</a><a href="06-vfx-de-golpes.html"><small>Siguiente</small>VFX de golpes, por capas</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

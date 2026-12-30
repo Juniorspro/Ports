@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza) · Animación y VFX R6</title><meta name="description" content="Junta en un solo lugar lo que está repartido en las lecciones 01–13, 26, 43, 46, 49–52, 55, 60 y 61."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza) · Animación y VFX R6"><meta property="og:description" content="Junta en un solo lugar lo que está repartido en las lecciones 01–13, 26, 43, 46, 49–52, 55, 60 y 61."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/62-animar-r6-goty.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 58 lecciones"><b>Las 58 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html" aria-current=page>62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 58 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/62-animar-r6-goty.md">bajar el .md</a></p><h1 id="62--memoria-cómo-se-anima-bien-un-r6-leer-esto-antes-de-tocar-una-pieza">62 · MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</h1>
+<p>Junta en un solo lugar lo que está repartido en las lecciones 01–13, 26, 43, 46, 49–52, 55, 60 y 61.</p>
+<p><strong>Por qué volvió a salir mal.</strong> La regla estaba escrita desde el primer día. Se rompió por la herramienta: el motor guardaba cada miembro como <em>tres ángulos
+desde el hombro o la cadera</em>. Con ese formato, por más que uno sepa la regla, el bloque sólo puede girar como un palo entero. <strong>Si la herramienta no puede
+expresar la regla, primero se cambia la herramienta.</strong></p>
+<hr />
+<h2 id="1-la-regla-madre-el-bloque-es-la-mitad-de-abajo-del-miembro">1. La regla madre: el bloque es la mitad de abajo del miembro</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Bloque</th>
+<th>Es</th>
+<th>Extremo de arriba</th>
+<th>Extremo de abajo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Brazo</td>
+<td>antebrazo</td>
+<td><strong>codo</strong></td>
+<td>mano</td>
+</tr>
+<tr>
+<td>Pierna</td>
+<td>canilla</td>
+<td><strong>rodilla</strong></td>
+<td>pie</td>
+</tr>
+</tbody>
+</table></div>
+<p>La parte de arriba (hombro→codo, cadera→rodilla) <strong>no se dibuja: se imagina</strong>. Por eso:</p>
+<ul>
+<li>Cada bloque se define con <strong>dos puntos y una torsión</strong>: codo + mano + giro sobre su eje; rodilla + pie + giro. <strong>Nunca con ángulos desde el hombro o la cadera.</strong></li>
+<li>El codo viaja. En la guardia está abajo y afuera de las costillas; en el armado, atrás; en el golpe, adelante. Si el codo quedó quieto en el hombro, está mal.</li>
+<li>La rodilla viaja: al levantar la pierna <strong>sube y se adelanta hasta meterse un poco en la panza</strong>, y el pie queda atrás o abajo. En una patada, primero sube la rodilla y recién después sale el pie.</li>
+<li>El bloque puede separarse del cuerpo (0,2 a 0,5 studs; hasta 1,6 en el golpe grande) y puede cruzarlo <strong>de paso</strong> (1 o 2 dibujos). En una pose que se sostiene, no lo atraviesa por la mitad.</li>
+<li>Gira sobre su propio eje siempre: 30 a 90° por golpe, 70 → 200 en un recto. Un bloque que viaja sin girar es un PNG.</li>
+<li>Una patada larga se dibuja con el bloque casi fuera de la cadera y un poco estirado (hasta 1,34) el dibujo rápido. No se estira para alcanzar: <strong>se acerca el cuerpo</strong>.</li>
+</ul>
+<h3 id="poses-de-miembro-codo-o-rodilla--mano-o-pie-en-studs-desde-el-centro-del-torso-afuera-arriba-adelante">Poses de miembro (codo o rodilla → mano o pie, en studs desde el centro del torso: afuera, arriba, adelante)</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Pose</th>
+<th>De</th>
+<th>A</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>brazo suelto</td>
+<td>1.45 .35 .05</td>
+<td>1.6 −1.45 .35</td>
+</tr>
+<tr>
+<td>guardia de adelante</td>
+<td>1.35 −.55 .55</td>
+<td>.75 .85 1.45</td>
+</tr>
+<tr>
+<td>guardia de atrás</td>
+<td>1.5 −.7 .1</td>
+<td>.7 .55 .95</td>
+</tr>
+<tr>
+<td>carga</td>
+<td>1.7 .5 −1.0</td>
+<td>1.2 .2 .75</td>
+</tr>
+<tr>
+<td>recto en contacto</td>
+<td>.75 .5 .9</td>
+<td>.2 .6 2.8</td>
+</tr>
+<tr>
+<td>brazo que vuelve</td>
+<td>1.5 .1 −.7</td>
+<td>1.1 −.5 −1.6</td>
+</tr>
+<tr>
+<td>canilla de adelante (peso)</td>
+<td>.5 −1.1 .75</td>
+<td>.5 −3.0 .65</td>
+</tr>
+<tr>
+<td>canilla de atrás</td>
+<td>.5 −1.4 −.2</td>
+<td>.55 −2.9 −1.6</td>
+</tr>
+<tr>
+<td>rodilla al pecho</td>
+<td>.45 −.35 1.05</td>
+<td>.5 −1.9 .35</td>
+</tr>
+<tr>
+<td>patada</td>
+<td>.4 −.5 .9</td>
+<td>.3 −.35 2.95</td>
+</tr>
+<tr>
+<td>talón recogido</td>
+<td>.5 −1.3 .25</td>
+<td>.5 −1.7 −1.5</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="2-el-cuerpo-manda">2. El cuerpo manda</h2>
+<ol>
+<li><strong>El torso cuenta la historia solo.</strong> Escribilo primero, sin brazos ni piernas. Si no se entiende quién pega y quién recibe, no sigas.</li>
+<li>Orden de llegada: <strong>torso → brazo derecho (+2 a 4 cuadros de 60) → izquierdo (+4 a 6) → cabeza (+4 a 8) → tela (+6 a 12)</strong>. Nunca dos en el mismo cuadro.
+   Dos excepciones: en el <strong>contacto</strong> torso y miembro llegan juntos y exactos; en un <strong>susto o una mirada</strong> la cabeza sale primero.</li>
+<li>Alturas del centro del torso: parado 3.0 · guardia 2.6 · carga grande 1.9 a 2.2 · contacto 2.1 a 2.3 · caída 1.5 · tirado 0.5.
+   La guardia no es la pose más baja: si ya está hundido no queda nada para cargar.</li>
+<li>Inclinaciones: guardia 8–12° · carga −14 a −18 y 60–95° de giro para atrás · golpe 24–34 y el giro <strong>pasa 30–45° del blanco</strong> · carrera 55–62.
+   En acción casi todo vive entre 30 y 70°. Un torso derecho en plena pelea está mal.</li>
+<li><strong>La línea de acción cambia de forma</strong>: C cerrada (carga) → recta en diagonal (golpe) → C al revés (sigue de largo). Tres poses con la misma línea son una sola pose.</li>
+<li>En una vuelta entera gira <strong>todo</strong> el cuerpo: se tiene que ver la espalda. La cabeza suelta el blanco y lo busca por el otro lado; nunca más de 62° respecto del pecho.</li>
+<li>Pose correcta → empujarla 30 % → <strong>volver a empujarla</strong>. Se exagera primero el torso, después los pies, después el brazo contrario.</li>
+<li>Mostrar dos caras de cada bloque. El dibujo plano, de frente o de canto, es lo que hace «png».</li>
+</ol>
+<hr />
+<h2 id="3-el-tiempo-es-la-actuación">3. El tiempo es la actuación</h2>
+<ul>
+<li><strong>Pesado en la carga, rápido en la descarga y nunca todo el cuerpo parado a la vez.</strong></li>
+<li>Carga 20 a 40 cuadros de 60 (hasta 70 la del final) → descarga <strong>4 a 9</strong> → contacto 2 → clavada 8 a 10 → sale de golpe → sigue derivando.</li>
+<li>Ráfaga despareja (2-3-2-2-3-2), pausa que flota y recién ahí el fuerte. Un golpe principal cada 3 o 4 segundos. <strong>Intervalos iguales = robot.</strong></li>
+<li>El aguante deriva: 0,1 a 0,3 studs y 3 a 8° en <strong>todas</strong> las piezas, siempre para el mismo lado de la intención.</li>
+<li>Se escriben <strong>intenciones, no paradas</strong>: carga, sale, se hunde, sube. El rebote y el latigazo los pone la masa (resortes; tabla en la lección 61).</li>
+<li><strong>La salida de un golpe es la entrada del siguiente.</strong> El envión del gancho arma el codo, el codo da la vuelta, la vuelta trae la patada. Si para pasar de uno a otro hay que frenar, falta la causa.</li>
+<li>Los golpes esquivados también son golpes: el que erra da la vuelta de lo fuerte que tiró, y ahí se abre.</li>
+</ul>
+<hr />
+<h2 id="4-de-a-dos">4. De a dos</h2>
+<ul>
+<li>Uno manda y otro responde; se dan vuelta cada 4 o 5 golpes.</li>
+<li>Distancia entre centros: agarre 1,2 a 1,8 · gancho 2,2 a 2,6 · recto 2,5 a 3,2 · patada 2,8 a 3,5. Si el puño no llega, <strong>se mueve la cadera</strong>, no se estira el brazo.</li>
+<li>El puño entra 0,3 a 0,5 studs. La reacción empieza <strong>en el mismo cuadro</strong> en el torso; los miembros salen al revés y llegan 2 o 3 dibujos después; la cabeza, latigazo.</li>
+<li>Antes del contacto hay <strong>un dibujo con aire</strong> entre los dos. Sin ese hueco no hay golpe.</li>
+<li>El que recibe nunca es una tabla: se dobla en el lugar donde le pegaron (panza → C; mentón → arco para atrás; costado → banana) y sigue moviéndose en la clavada.</li>
+<li>Caída por partes: torso primero con brazos y piernas todavía arriba; después brazos y cabeza; piernas al final mientras el torso ya rebota. Dos rebotes, cada uno más chico.</li>
+<li>Aterrizaje: pies clavados, el torso sigue bajando 6 cuadros, los brazos caen después, la cabeza sube última.</li>
+</ul>
+<hr />
+<h2 id="5-pies">5. Pies</h2>
+<ul>
+<li>Pie apoyado = punto fijo del mundo. Cero corrimiento mientras lleva peso; si pivotea, gira en la punta.</li>
+<li>Las piernas nunca se abren de costado (menos de 20° vistas de frente). La de adelante, canilla casi vertical; la de atrás, tendida.</li>
+<li>Al agacharse, la canilla de atrás se acuesta (rodilla al piso) y la cadera baja a 1,0–1,3.</li>
+<li>Caminar: contacto 2.72 → bajo 2.56 → pasa 2.78 → alto 2.90. La que pasa <strong>levanta la rodilla y deja el pie atrás</strong>. Torso ±8° al revés de las piernas.</li>
+<li>Correr: 8 cuadros de 60 por zancada, torso 55–62°, los antebrazos doblados suben y bajan rodando, no hamacan enteros.</li>
+</ul>
+<hr />
+<h2 id="6-desgarro-smear">6. Desgarro (smear)</h2>
+<ul>
+<li>Sólo en la descarga y cuando la pieza avanza más de 1,1 a 1,4 studs por dibujo. Uno o dos dibujos. <strong>Nunca en el contacto.</strong></li>
+<li>Es la pieza deformada, de su color: cabeza llena adelante y cola en jirones sobre el <strong>camino real</strong> (curvo), no una línea pegada.</li>
+<li>Cuando cruza la pantalla, el cuerpo entero son rayas horizontales desparejas de sus propios colores, 1 o 2 dibujos; del otro lado aparece ya en pose.</li>
+<li>Un cuerpo que gira en trompo se dibuja como discos apilados.</li>
+</ul>
+<hr />
+<h2 id="7-cámara">7. Cámara</h2>
+<ul>
+<li>La cámara muestra <strong>los cuerpos</strong>: figuras de media pantalla de alto o más en una pelea. Si son chiquitas, no hay animación que valga.</li>
+<li>38–46 lo normal, 56–66 lo dramático. Baja para el que ataca. Inclinada 5 a 20°, y cambia de lado en el golpe.</li>
+<li>Se corta en pleno movimiento y con más de 30° de diferencia. Cada uno conserva su lado de pantalla durante el intercambio.</li>
+<li>Si algo tapa la acción más de 2 dibujos, se mueve la cámara, no la pose.</li>
+</ul>
+<hr />
+<h2 id="8-lo-que-enseñan-los-dos-videos-nuevos-de-quien-dirige">8. Lo que enseñan los dos videos nuevos de quien dirige</h2>
+<p><strong>226723 (caminar y correr, @worzyanimations).</strong> Las piernas son canillas de punta a punta del video: al levantar una se ve la tapa de la rodilla que sube y se mete adelante, con el pie colgando atrás. Los antebrazos van separados, se hamacan y ruedan; el torso se tuerce entero en cada paso.</p>
+<p><strong>228143 (combo de práctica contra un cilindro).</strong> Guardia de antebrazos cruzados en diagonal → arrancada muy volcada → patada baja que <strong>sin volver a la guardia</strong> se hace hachazo → pasa al otro lado hecho rayas → pose que deriva pocos dibujos → patada con giro → el torso se tuerce y los brazos salen al revés → la cámara se escapa al cielo y vuelve desde arriba. El que recibe se dobla como gelatina y no para de moverse ni en la clavada.</p>
+<hr />
+<h2 id="9-antes-de-mostrar-si-una-da-no-no-se-muestra">9. Antes de mostrar (si una da «no», no se muestra)</h2>
+<ol>
+<li>¿Hay algún bloque que gire desde el hombro o la cadera como un palo? Prender sólo codos y rodillas: tienen que recorrer camino propio.</li>
+<li>¿Se entiende con los torsos solos? ¿Y en silueta negra?</li>
+<li>¿Frenan dos o más piezas en el mismo cuadro fuera de un contacto? (<code>../scripts/roblox/fluidez.py</code>)</li>
+<li>¿El puño o el pie entra 0,3–0,5 en el rival en el cuadro exacto? ¿Se corrió algún pie apoyado?</li>
+<li>¿Hay un hueco con aire antes de cada contacto? ¿El que recibe se dobla donde le pegaron?</li>
+<li>¿Las figuras ocupan media pantalla? ¿Se ven dos caras de cada bloque?</li>
+<li>¿Hay 20 cuadros iguales en algún lado? ¿Hay dos golpes seguidos con el mismo intervalo o la misma línea?</li>
+<li><strong>Mirar la tira de cuadros con mis ojos</strong>, al lado de una referencia. Medir no reemplaza mirar.</li>
+</ol>
+<h2 id="mis-errores-repetidos-para-no-volver">Mis errores repetidos (para no volver)</h2>
+<ul>
+<li>Saber la regla y usar un formato que no la permite.</li>
+<li>Medir números y no mirar la tira: todo «daba bien» y se veía como cartón.</li>
+<li>Tapar con efectos y destellos una pose muerta.</li>
+<li>Calcar la idea de la escena y no el movimiento.</li>
+<li>Figuras chiquitas en el centro de un escenario enorme.</li>
+</ul>
+<h2 id="lo-que-dejó-rehacer-una-pelea-entera">Lo que dejó rehacer una pelea entera</h2>
+<ul>
+<li><strong>El golpe apunta a un punto del rival, no a un ángulo del pecho.</strong> La punta (mano, pie, codo o rodilla) se escribe en el mundo sobre el cuerpo del otro y el codo cae sobre esa línea. Si el puño se escribe en el marco del pecho y el pecho gira 40°, pega al costado: ése era el error de 0,5 a 3,6 studs.</li>
+<li><strong>El cuerpo se arrima, la mano remata.</strong> Primero se corre el torso entero hacia el contacto (entrada y salida de 18–22 cuadros) y sólo el resto lo pone la mano. Al revés queda el brazo estirado y el cuerpo afuera de la pelea.</li>
+<li><strong>Poses de brazo dichas mirando al rival</strong> (<code>m</code>, giro, codo…, mano…): valen aunque el pecho esté girado, y se leen igual en todas las claves.</li>
+<li><strong>Si el codo y la mano se cruzan entre dos claves, el bloque se da vuelta en un cuadro</strong> (saltos de 90 a 150°). Se mide giro por cuadro: más de 52° sin ser un trompo es un error; se reparte en 8–9 cuadros por el camino corto. El giro sobre el propio eje se suaviza aparte.</li>
+<li><strong>Seis piezas sueltas a 60 por segundo</strong> (lugar, cuaternión y largo): con ángulos de hombro y cadera es imposible que el bloque sea antebrazo o canilla.</li>
+<li><strong>Franjas del cuadro rápido:</strong> piezas sólidas del color del cuerpo sobre el recorrido real de los últimos 0,05 s, sólo si la punta viajó más de 1,45 studs. Con haces de luz las oscuras no se ven.</li>
+<li><strong>Cuadro de impacto:</strong> 2 cuadros, los dos cuerpos negros sobre blanco, sin copias ni aura; las líneas de velocidad con 88 % de transparencia (traen fondo blanco y dejan gris la silueta).</li>
+<li><strong>El telón va centrado en la cámara</strong>, no en el cuerpo: si el héroe está a un costado del cuadro se le ve el borde.</li>
+<li><strong>Luz de color cerca del rival</strong>: que no le tiña la piel al héroe (alcance 8, fuerza 0,5).</li>
+<li><strong>Revisar cada toma con la cámara del juego</strong> además del costado: cabezas cortadas, capa que tapa, héroe fuera de cuadro en la entrada.</li>
+</ul>
+<h2 id="una-actuación-no-una-pelea-con-el-mismo-motor-una-transformación">Una actuación (no una pelea) con el mismo motor: una transformación</h2>
+<ul>
+<li><strong>La cadera se queda alta</strong> (1,75 a 1,95 sobre los pies) aunque esté doblado en dos: se dobla el pecho y cuelgan los brazos. Sólo baja cuando una rodilla toca el piso de verdad. Así las piernas se ven.</li>
+<li><strong>Levantarse tiene pasos</strong>: respira, junta fuerza, no puede, cae sobre una rodilla, clava la mano en el muslo, cambia el pie de lugar, sube primero la cadera, después el pecho y al final la cabeza. Si todo sube junto, parece un ascensor.</li>
+<li><strong>La fuerza se ve en lo que tiembla</strong>: temblor chico (0,02 a 0,034) con tres ritmos distintos, más en las manos que en el pecho, que entra y sale suave. Nunca todo el cuerpo igual.</li>
+<li><strong>Lo que llega tarde</strong>: los brazos marcan la respiración 0,09 a 0,25 s después del pecho; la cabeza gira antes que el torso cuando mira y después cuando se levanta.</li>
+<li><strong>Para que haya smear hay que aguantar</strong>: una pose que se queda quieta 0,14 a 0,25 s y sale en 6 o 7 cuadros. Si el cambio dura 0,3 s no hay smear, aunque la distancia sea la misma (<code>queda(a, b)</code> en <code>despierta2.py</code>).</li>
+<li><strong>Los que miran también actúan</strong>: el viento los patina, abren un paso atrás, se cubren con un brazo, un golpe de piedra los dobla, se agarran con puntos de contacto reales (<code>A(punto)</code>): mano en el hombro, lomo de escudo, agarrar al que se cae. Cada uno reacciona distinto y a destiempo.</li>
+<li><strong>Brazos sueltos</strong>: el bloque del antebrazo empieza cerca del hombro (0,8 arriba del centro del torso). Más abajo parece desprendido.</li>
+<li><strong>Mirar la cámara antes que la pose</strong>: la toma de lado cortaba las piernas y tapaba lo mejor. Se bajó la mira, no se cambió la pose.</li>
+</ul><div class="sigue"><a href="61-peso-continuo-en-el-motor.html"><small>Anterior</small>Peso continuo: que no haga «pum pum pum»</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

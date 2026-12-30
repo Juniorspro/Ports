@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Efectos: qué son y cómo se arman · Animación y VFX R6</title><meta name="description" content="El efecto explica el golpe, no lo reemplaza. 221532 no tiene ninguno y es de los mejores. Se agregan al final, con el movimiento aprobado."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Efectos: qué son y cómo se arman · Animación y VFX R6"><meta property="og:description" content="El efecto explica el golpe, no lo reemplaza. 221532 no tiene ninguno y es de los mejores. Se agregan al final, con el movimiento aprobado."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/14-efectos.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 58 lecciones"><b>Las 58 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html" aria-current=page>14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 58 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/14-efectos.md">bajar el .md</a></p><h1 id="14--efectos-qué-son-y-cómo-se-arman">14 · Efectos: qué son y cómo se arman</h1>
+<h2 id="primero-la-regla">Primero, la regla</h2>
+<p><strong>El efecto explica el golpe, no lo reemplaza.</strong> 221532 no tiene ninguno y es de los mejores. Se agregan al final, con el movimiento aprobado.</p>
+<h2 id="el-estallido-de-un-golpe-cuadro-por-cuadro">El estallido de un golpe, cuadro por cuadro</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Cuadro</th>
+<th>Capa</th>
+<th>Tamaño</th>
+<th>Opacidad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>núcleo blanco con <strong>agujas</strong> desparejas + brillo grande detrás</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>las agujas crecen, el núcleo se vacía; nace la onda de aire</td>
+<td>1,05</td>
+<td>0,8</td>
+</tr>
+<tr>
+<td>2</td>
+<td>anillo grueso</td>
+<td>1,2</td>
+<td>0,4</td>
+</tr>
+<tr>
+<td>3</td>
+<td>anillo fino</td>
+<td>1,3</td>
+<td>0,15</td>
+</tr>
+<tr>
+<td>4</td>
+<td>nada (quedan chispas y humo)</td>
+<td></td>
+<td>0</td>
+</tr>
+<tr>
+<td>4–12</td>
+<td>chispas que caen en parábola; humo que crece y se aclara</td>
+<td></td>
+<td>baja</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Un golpe chico muere en 3 cuadros.</strong> Si los estallidos se superponen, se vuelve una mancha.</p>
+<h2 id="catálogo-visto-en-los-clips">Catálogo visto en los clips</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Efecto</th>
+<th>Cómo es</th>
+<th>Duración</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Destello de cuerpo</td>
+<td>la silueta entera de un color plano</td>
+<td>1 pleno, 3–6 de apagado</td>
+<td>arranque de ráfaga, golpe recibido</td>
+</tr>
+<tr>
+<td>Anillo de aire</td>
+<td>medialuna fina, a veces doble</td>
+<td>3–8</td>
+<td>golpes medianos</td>
+</tr>
+<tr>
+<td>Anillo en el piso</td>
+<td>banda baja que se abre</td>
+<td>6–10</td>
+<td>caídas, embestidas</td>
+</tr>
+<tr>
+<td>Estela de mano</td>
+<td>cinta con líneas finas adentro</td>
+<td>vida 4–7</td>
+<td>arco del golpe</td>
+</tr>
+<tr>
+<td>Arco en el piso</td>
+<td>media luna blanca</td>
+<td>10–20</td>
+<td>giros y barridos</td>
+</tr>
+<tr>
+<td>Aura</td>
+<td>llama que sale de la mano hacia el codo</td>
+<td>ciclo de 24 dibujos</td>
+<td>personaje cargado</td>
+</tr>
+<tr>
+<td>Encendido</td>
+<td>mancha plana → jirones → llama</td>
+<td>2 + 4</td>
+<td>una sola vez</td>
+</tr>
+<tr>
+<td>Rajadura</td>
+<td>piso negro con red de venas brillantes</td>
+<td>aparece en 1, queda 15</td>
+<td>caída fuerte</td>
+</tr>
+<tr>
+<td>Pilar de luz</td>
+<td>cilindro translúcido hecho de rayos verticales</td>
+<td>5–6</td>
+<td>caída o invocación</td>
+</tr>
+<tr>
+<td>Tinta</td>
+<td>salpicadura con dedos</td>
+<td>3–6 dibujos</td>
+<td>golpe crítico</td>
+</tr>
+<tr>
+<td>Cristales</td>
+<td>triángulos largos desde el centro</td>
+<td>4</td>
+<td>final</td>
+</tr>
+<tr>
+<td>Humo en anillo</td>
+<td>bucles</td>
+<td>6 dibujos</td>
+<td>rebote, después del estallido</td>
+</tr>
+<tr>
+<td>Líneas de velocidad</td>
+<td>rayas negras o blancas hacia el centro</td>
+<td>1–3</td>
+<td>embestida, primer plano</td>
+</tr>
+<tr>
+<td>Escombros</td>
+<td>piedritas con gravedad</td>
+<td>12–25</td>
+<td>siempre que algo toque fuerte el piso</td>
+</tr>
+<tr>
+<td>Rayitos</td>
+<td>líneas quebradas que cambian cada 2 cuadros</td>
+<td>mientras dure la carga</td>
+<td>aguante</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cómo-se-construye-una-textura-desde-cero">Cómo se construye una textura desde cero</h2>
+<p>Todas las de esta skill salen de <code>texturas.py</code> (sin imágenes ajenas):</p>
+<ol>
+<li><strong>Un solo canal de tono</strong> (0 negro a 1 blanco) + <strong>transparencia</strong>. El color se pone después con una rampa: la misma textura sirve azul, dorada o roja.</li>
+<li><strong>Ruido fractal</strong> corrido en el tiempo → lenguas de fuego, humo.</li>
+<li><strong>Ruido umbralizado</strong> (blanco o nada) → pinta de dibujo, no de foto.</li>
+<li><strong>Polar</strong>: dibujar en ángulo y radio → anillos, agujas, vórtices.</li>
+<li><strong>Tira de cuadros</strong> (flipbook): 4 a 24 dibujos en una sola imagen.</li>
+<li><strong>El borde tiene que llegar a cero</strong> antes del límite de la imagen (26 píxeles de margen). Si no, se ve el rectángulo.</li>
+</ol>
+<h2 id="color">Color</h2>
+<p>Rampa de 4 a 5 pasos: negro → oscuro saturado → medio → claro → casi blanco. El centro siempre casi blanco; el borde, el color. Dos colores por personaje
+como mucho, y distintos entre rivales.</p>
+<h2 id="colocación">Colocación</h2>
+<ul>
+<li><strong>Anclado en 3D</strong>, no en la pantalla: a la mano, al punto de contacto, al piso.</li>
+<li><strong>1,5 studs hacia la cámara</strong> desde el contacto, para que el cuerpo no lo corte.</li>
+<li><strong>Un anillo nunca se ve de canto</strong>: inclinale el eje hacia la cámara.</li>
+<li>Tamaño del estallido en un golpe común: 3 a 5 studs. Más de 5 tapa a los personajes (pasó en la primera versión de una ulti de práctica). <strong>En una ulti la regla se da vuelta</strong>: efectos gigantes, con la cámara más lejos (lecciones 29 y 35).</li>
+<li>El puño y la cara tienen que verse aunque sea en 1 de cada 2 cuadros.</li>
+</ul>
+<h2 id="aura-en-un-antebrazo">Aura en un antebrazo</h2>
+<ol>
+<li>Una carta con la llama cuya base está en la mano y la cola apunta al codo. Gira alrededor del eje del brazo para mirar a la cámara.</li>
+<li>Otra carta <strong>de frente</strong> (disco con borde de fuego) para cuando el brazo apunta a cámara. Se funden según el ángulo.</li>
+<li>Una luz puntual chiquita del mismo color, que ilumina el cuerpo.</li>
+<li>De día se baja a la mitad: el fuego contra cielo claro se lava.</li>
+</ol>
+<h2 id="en-roblox-studio-los-objetos-de-siempre-lo-que-se-probó-de-verdad-está-en-la-lección-35-y-en-companerasvfx-roblox">En Roblox Studio (los objetos de siempre; lo que se probó de verdad está en la lección 35 y en <code>companeras/vfx-roblox/</code>)</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Efecto</th>
+<th>Objeto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Destello de cuerpo</td>
+<td><code>Highlight</code> con <code>FillTransparency</code> 0 → 1 en 0,15 s</td>
+</tr>
+<tr>
+<td>Estela</td>
+<td><code>Trail</code> entre dos <code>Attachment</code>, <code>Lifetime</code> 0,12–0,2</td>
+</tr>
+<tr>
+<td>Estallido</td>
+<td><code>ParticleEmitter</code> con flipbook, <code>Emit(1)</code>, <code>Speed</code> 0, <code>LockedToPart</code></td>
+</tr>
+<tr>
+<td>Chispas</td>
+<td><code>ParticleEmitter</code>, <code>Emit(15)</code>, <code>Acceleration</code> (0, −60, 0)</td>
+</tr>
+<tr>
+<td>Anillo</td>
+<td>malla de anillo con textura; <code>Size</code> y <code>Transparency</code> con <code>TweenService</code></td>
+</tr>
+<tr>
+<td>Aura</td>
+<td><code>ParticleEmitter</code> con flipbook de llama + <code>PointLight</code></td>
+</tr>
+<tr>
+<td>Rajadura</td>
+<td><code>Decal</code> o malla plana en el piso</td>
+</tr>
+<tr>
+<td>Rayos</td>
+<td><code>Beam</code> con textura que se desplaza, o <code>Trail</code> cortos</td>
+</tr>
+</tbody>
+</table></div>
+<p>Emitir con código en el <strong>marcador</strong> del contacto de la animación (lección 24), no con un <code>task.wait</code> a ojo.</p><div class="sigue"><a href="13-camara.html"><small>Anterior</small>Cámara</a><a href="15-luz-color-y-cuadros-de-impacto.html"><small>Siguiente</small>Luz, color y cuadros de impacto</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

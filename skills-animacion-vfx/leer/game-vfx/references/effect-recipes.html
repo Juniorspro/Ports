@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Recetas de efectos (propias, independientes del motor) · Animación y VFX R6</title><meta name="description" content="Recetas de efectos (propias, independientes del motor)"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Recetas de efectos (propias, independientes del motor) · Animación y VFX R6"><meta property="og:description" content="Recetas de efectos (propias, independientes del motor)"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/game-vfx/references/effect-recipes.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="game-vfx"><b>game-vfx</b><a href="../SKILL.html"> Game VFX</a><a href="effect-recipes.html" aria-current=page> Recetas de efectos (propias, independientes del motor)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / game-vfx · <a download href="../../../skills/game-vfx/references/effect-recipes.md">bajar el .md</a></p><h1 id="recetas-de-efectos-propias-independientes-del-motor">Recetas de efectos (propias, independientes del motor)</h1>
+<h2 id="composición-3-capas-y-un-golpe">Composición: 3 capas y un golpe</h2>
+<ul>
+<li><strong>Anticipación</strong> (0,1–0,4 s): algo que crece o se junta hacia el punto de acción (brillo que se carga, polvo que se
+  aspira, la pose que se echa atrás). Avisa sin tapar la silueta.</li>
+<li><strong>Golpe</strong> (1–3 cuadros): la capa principal. Un destello corto de alto contraste (cuadro de impacto: la pantalla en dos
+  tonos 1–2 cuadros), forma clara (anillo, estrella, línea de velocidad) y la cámara que tiembla 2–6 cuadros.</li>
+<li><strong>Resto</strong> (0,3–1,2 s): chispas que caen con gravedad, humo que se abre y se apaga, marcas en el piso. Siempre más
+  apagado y más chico que el golpe.</li>
+<li>Una sola capa protagonista por momento; las otras son de apoyo (menos opacidad, menos tamaño, colores vecinos).</li>
+</ul>
+<h2 id="chispas--partículas">Chispas / partículas</h2>
+<ul>
+<li>Pool fijo creado al empezar; cada partícula: posición, velocidad, vida, tamaño, color. Nada de <code>new</code> por cuadro.</li>
+<li>Nacen en un cono hacia afuera del impacto, velocidad 3–8 m/s, gravedad 9,8, arrastre 2–4/s; se achican y se apagan
+  con la vida (curva fácil-salida). Mezcla aditiva para lo que brilla, normal para polvo y humo.</li>
+<li>Estiradas en la dirección de la velocidad (líneas, no puntos) para que se lea el movimiento.</li>
+</ul>
+<h2 id="humo--polvo">Humo / polvo</h2>
+<ul>
+<li>Pocas láminas grandes (8–20) con textura blanda, que crecen (×1,5–3) y rotan despacio, opacidad que sube rápido y baja
+  lento. Color del entorno, nunca negro puro. Sin mezcla aditiva.</li>
+</ul>
+<h2 id="rayos--electricidad">Rayos / electricidad</h2>
+<ul>
+<li>Desplazamiento del punto medio: segmento A→B, se corre el medio al costado ±largo·0,25, se repite 4–6 veces bajando el
+  desvío a la mitad. Se regenera cada 2–3 cuadros (no cada cuadro: parpadea feo). Una rama corta cada tanto.</li>
+<li>Dos pasadas: núcleo blanco finito + halo del color ancho y transparente.</li>
+</ul>
+<h2 id="fuego">Fuego</h2>
+<ul>
+<li>Láminas que suben (1–2 m/s) con ruido lateral, de amarillo a naranja a rojo oscuro a humo; base ancha, punta fina.
+  Una luz puntual que titila (8–12 Hz, ±20 %) vende más que muchas partículas.</li>
+</ul>
+<h2 id="estelas">Estelas</h2>
+<ul>
+<li>Cinta con los últimos N puntos (N = 12–20), ancho y opacidad que bajan hacia la cola; el color de la cabeza más claro.</li>
+</ul>
+<h2 id="aura-fases-de-evolución">Aura (fases de evolución)</h2>
+<ul>
+<li>Fase 2: un anillo suave en el piso que late + 6–10 motas que suben girando.</li>
+<li>Fase 3: lo anterior + llamas/rayos del color del personaje alrededor del cuerpo + un brillo de contorno (rim) que late.</li>
+<li>El aura nunca tapa la cara; menos intensa cuando hay un golpe en pantalla.</li>
+</ul>
+<h2 id="resplandor-bloom">Resplandor (bloom)</h2>
+<ul>
+<li>Umbral → reducir a ½/¼/⅛ → difuminar separable → sumar. En celulares flojos: sólo ¼ y un difuminado de 5 lecturas.</li>
+</ul>
+<h2 id="calidades-y-movimiento-reducido">Calidades y movimiento reducido</h2>
+<ul>
+<li>Bajo: la mitad de partículas, sin humo, sin temblor de cámara fuerte; el golpe se mantiene (es la información).</li>
+<li>Movimiento reducido: sin temblor ni destellos de pantalla completa; el golpe se marca con un anillo y un número.</li>
+</ul><div class="sigue"><a href="../SKILL.html"><small>Anterior</small>Game VFX</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

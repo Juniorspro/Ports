@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Decorador (level design y ambientación) · Animación y VFX R6</title><meta name="description" content="Un lugar bien decorado se entiende sin carteles: se ve por dónde se entra, qué se hace ahí y por qué es lindo
+estar. «Vacío» y «AI slop» tienen la misma causa: cosas puestas sin in"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Decorador (level design y ambientación) · Animación y VFX R6"><meta property="og:description" content="Un lugar bien decorado se entiende sin carteles: se ve por dónde se entra, qué se hace ahí y por qué es lindo
+estar. «Vacío» y «AI slop» tienen la misma causa: cosas puestas sin in"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/decorador/SKILL.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../web/icono.svg"><link rel="preload" href="../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../web/estilo.css">
+<script type="module" src="../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../animaciones.html">Animaciones</a><a href="../../efectos.html">Efectos</a><a href="../../guias.html" aria-current=page>Guías</a><a href="../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="decorador"><b>decorador</b><a href="SKILL.html" aria-current=page> Decorador (level design y ambientación)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../guias.html">Guías</a> / decorador · <a download href="../../skills/decorador/SKILL.md">bajar el .md</a></p><h1 id="decorador-level-design-y-ambientación">Decorador (level design y ambientación)</h1><p class="intro">Decorador y diseñador de niveles para mapas, salas, edificios, calles e interfaces de objetos (instrumentos, lienzos, carteles). Evita el «AI slop»: composición con intención, recorridos conectados, capas de detalle, paleta coherente y piezas propias hechas con código. Usar siempre que se arme o se decore una zona, un edificio, un interior o un objeto decorativo, junto con «perfeccionista» y «animador».</p>
+<p>Un lugar bien decorado se entiende sin carteles: se ve por dónde se entra, qué se hace ahí y por qué es lindo
+estar. «Vacío» y «AI slop» tienen la misma causa: cosas puestas sin intención.</p>
+<h2 id="1-primero-el-recorrido-después-los-adornos">1. Primero el recorrido, después los adornos</h2>
+<ul>
+<li>Todo lugar se conecta con la calle o el camino principal: un piso distinto (empedrado, alfombra) que lleva a la
+  puerta, con cordones y bocacalles. Si para llegar hay que cruzar el monte, está mal.</li>
+<li>La entrada mira hacia de donde viene la gente. Un portal, arco o cartel marca el comienzo del recorrido.</li>
+<li>Reservá el espacio del recorrido para que el relleno al azar (montículos, casas, pasto) no lo pise, en todas las
+  funciones que tiran cosas al azar (también las de otras zonas que se superponen).</li>
+</ul>
+<h2 id="2-tres-escalas-de-detalle-de-lejos-de-cerca-en-la-mano">2. Tres escalas de detalle (de lejos, de cerca, en la mano)</h2>
+<ul>
+<li>Lejos (20–60 m): silueta y color. Techo, arco, cartel grande, luz cálida, una pieza alta que se vea desde la calle.</li>
+<li>Medio (3–20 m): lo que cuenta qué es el lugar. Arte: cuadros, caballetes, esculturas. Música: escenario, telón,
+  instrumentos, parrilla de luces. Cine: marquesina con focos, afiches, alfombra roja, pochoclera.</li>
+<li>Cerca (0–3 m): lo que premia acercarse. Pomos en la bandeja, el diagrama del acorde, las cuerdas, la partitura,
+  la lamparita sobre cada cuadro.</li>
+</ul>
+<h2 id="3-composición">3. Composición</h2>
+<ul>
+<li>Ritmo: repetí con variación (faroles alternados, cuadros con marcos de dos colores, alturas distintas).</li>
+<li>Un punto focal por espacio (el escenario, la pared del fondo con los cuadros grandes) y el resto lo acompaña.</li>
+<li>Simetría para lo formal (entradas), asimetría para lo vivo (un banquito al costado del caballete).</li>
+<li>Llená las paredes y el techo, no sólo el piso: cielorraso, paneles, cuadros, guirnaldas, banderines.</li>
+<li>Escala humana: puerta ~2.5 m, mesa 0.75, asiento 0.45, cuadro a la altura de los ojos (centro ~1.6 m o más
+  alto si es grande). Los instrumentos con su medida real.</li>
+</ul>
+<h2 id="4-paleta-y-materiales">4. Paleta y materiales</h2>
+<ul>
+<li>Pocas familias por lugar (madera cálida + rojo terciopelo + dorado; o blanco + oro). Un acento saturado.</li>
+<li>Nada de texturas que traen dibujos que no van (líneas de cancha en un escenario). Mirá cada textura de cerca.</li>
+<li>Ruido controlado: una textura muy cargada (salpicado) va grande y con pocos elementos.</li>
+</ul>
+<h2 id="5-piezas-propias-antes-que-modelos-de-ia">5. Piezas propias antes que modelos de IA</h2>
+<ul>
+<li>Lo icónico se arma con geometría propia (piano de cola, guitarra, caballete, estante): se controla la forma,
+  la escala y la paleta, pesa poco y no tiene el aspecto «derretido» de los modelos generados.</li>
+<li>Las imágenes (cuadros, afiches) se pintan con código (formas + pinceladas + trama), sin copiar obras ni marcas.</li>
+<li>La IA sirve para conceptos de referencia, no como producto final.</li>
+</ul>
+<h2 id="6-interfaz-de-objetos-instrumentos-lienzos">6. Interfaz de objetos (instrumentos, lienzos)</h2>
+<ul>
+<li>El panel tiene que parecer el objeto: el piano laqueado con su marca y teclas con volumen; la guitarra con su
+  cuerpo, boca y roseta; los acordes como púas con su diagrama.</li>
+<li>Lo tocable se distingue de lo decorativo; lo tocado responde (se hunde, brilla, vibra).</li>
+<li>Que nada se salga del panel ni pise otro control: probar en 960×540 y en pantallas altas.</li>
+</ul>
+<h2 id="7-verificar-como-jugador-ver-perfeccionista">7. Verificar como jugador (ver «perfeccionista»)</h2>
+<ul>
+<li>Fotos desde la calle, desde la puerta, desde adentro mirando al fondo y desde el fondo mirando a la puerta.</li>
+<li>Buscar: cielo visible desde adentro, cosas flotando o enterradas, objetos mirando al revés (bancos), cosas
+  atravesadas en el camino, texturas estiradas, carteles que no se leen.</li>
+<li>Medir el costo: preferir pocas luces reales y focos emisivos; geometría unida por material.</li>
+</ul><div class="sigue"></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

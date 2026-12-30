@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Caminar, correr y sprint R6 (calcado de videos) · Animación y VFX R6</title><meta name="description" content="Caminar, correr y sprint R6 (calcado de videos)"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Caminar, correr y sprint R6 (calcado de videos) · Animación y VFX R6"><meta property="og:description" content="Caminar, correr y sprint R6 (calcado de videos)"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-roblox/references/correr_r6.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-roblox"><b>vfx-roblox</b><a href="../SKILL.html"> VFX para Roblox</a><a href="anime_dibujos.html"> Biblioteca de dibujos anime (la técnica del aura para TODO)</a><a href="aura_2d.html"> Aura de dibujos 2D (la de los juegos de pelea anime)</a><a href="calco_con_camara.html"> Calcar una escena R6 de un video CON su cámara y su FOV</a><a href="cielos_pintados.html"> Cielos pintados (estilo película de animación, sin ser cómic)</a><a href="climas.html"> Climas para una ciudad en Roblox (sol, nublado, niebla, lluvia con charcos que reflejan, tormenta)</a><a href="correr_r6.html" aria-current=page> Caminar, correr y sprint R6 (calcado de videos)</a><a href="destruccion.html"> Destrucción: ciudad que se rompe y vuelve sola</a><a href="estudio_30_videos.html"> Lo que enseñaron 30 videos cortos de VFX de pelea (y cómo pasarlo a Roblox)</a><a href="pelea_r6.html"> Peleas R6 (sacado de videos de juegos de pelea R6)</a><a href="sonido_todo.html"> Sonido para todo el juego (sin subir nada)</a><a href="sonido_y_hud.html"> Sonido de aura y botones con ícono</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / vfx-roblox · <a download href="../../../skills/vfx-roblox/references/correr_r6.md">bajar el .md</a></p><h1 id="caminar-correr-y-sprint-r6-calcado-de-videos">Caminar, correr y sprint R6 (calcado de videos)</h1>
+<h2 id="qué-hace-que-una-corrida-r6-se-vea-bien">Qué hace que una corrida R6 se vea bien</h2>
+<ul>
+<li><strong>Las piezas se corren de su enganche.</strong> El brazo o la pierna no gira sólo desde el hombro o la cadera: se mete en el torso
+  (hasta ~1 stud) o se despega. A veces el brazo entero hace de <strong>codo a mano</strong> y no de hombro a codo: así parece que se dobla
+  aunque el R6 no tenga codos. Lo mismo la pierna que vuelve: entra en la cadera y parece una rodilla levantada.
+  Guardar siempre posición + giro de cada pieza, nunca sólo el giro.</li>
+<li><strong>Torso muy inclinado y torciéndose</strong>: caminar 3°, correr 46° (gira ±23°, ladea ±14°), sprint 52° (gira ±30°, ladea ±26°).</li>
+<li><strong>Cabeza quieta mirando adelante</strong>: compensa el torso (queda a unos −15°, con apenas un 15–18 % de su giro).</li>
+<li><strong>Brazos anchos y casi horizontales</strong> en los extremos, el de atrás a la altura del hombro. Contrarios a las piernas.</li>
+<li><strong>La pierna que vuelve queda casi horizontal</strong> para atrás; la de adelante cae recta. Hay un momento en el aire.</li>
+<li><strong>Tiempos</strong> (medidos a 30 fps): caminar .97 s por ciclo · correr .656 s · sprint .465 s. Un ciclo = dos pasos espejados.</li>
+<li>Caminar: tronco firme, brazos apenas abiertos (2–5°) con ±25°, piernas ±35°, el cuerpo sube y baja .14 stud.</li>
+<li>Los pies patinan un poco respecto del piso y está bien: se elige el ritmo por cómo se ve, no por el largo del paso.</li>
+</ul>
+<h2 id="cómo-calcar-una-animación-de-un-video-scriptscalco_r6">Cómo calcar una animación de un video (scripts/calco_r6)</h2>
+<ol>
+<li>Cuadros con ffmpeg. Buscar el período comparando cuadros (si el video es un bucle, varias vueltas = más fases distintas).</li>
+<li><code>r6.py</code>: muñeco de 6 cajas por trazado de rayos (numba) y 36 parámetros: torso (posición y giro), giro de cada pieza y
+   <strong>corrimiento de cada pieza</strong>. Sin los corrimientos el error quedó en 175; con ellos bajó a 91 y calzó.</li>
+<li>Costo: fondo contra muñeco + color. Rig de un solo color: sombreado lineal según la normal (<code>loteA</code>). Rig con las caras de
+   colores (B azul, F rojo, U celeste, D naranja, L amarillo, R verde): cuál cara se ve (<code>loteB</code>), mucho más seguro.</li>
+<li>Primer cuadro: 5 o 6 puntos marcados a mano (cabeza, manos, pies) para no caer en una pose equivocada. Después <code>cma()</code>.</li>
+<li>Seguir cuadro por cuadro, y luego una segunda pasada en la que cada cuadro prueba las poses de la misma fase en otras vueltas.</li>
+<li><strong>Trampa: las piernas se cambian de dueño al cruzarse</strong> (una «rebota» en vez de pasar). Mirar pie adelante/atrás a lo largo del
+   ciclo; si las dos nunca se cruzan, intercambiarlas en media vuelta (<code>cruza.py</code>) y volver a calcar.</li>
+<li>Cerrar el bucle: curvas periódicas (5–6 armónicos) robustas por pieza, y sumar los datos espejados a media vuelta: lo que
+   tapa el cuerpo de un lado se ve del otro. Alternar «ciclo suave» y «volver a calcar» con un tirón cada vez más flojo.</li>
+<li>Comparar siempre lado a lado (video arriba, muñeco abajo) antes de exportar.</li>
+<li>Personaje con ropa oscura y poca forma (la caminata): a mano con senos y encimando las cajas en líneas sobre el video.</li>
+</ol>
+<h2 id="en-el-juego-paso6luau">En el juego (Paso6.luau)</h2>
+<ul>
+<li>Las 6 cajas van directo a los Motor6D (sin pasar por los huesos virtuales) y se mezclan por peso con el resto del movimiento.</li>
+<li>Mezcla por velocidad: caminar → correr entre 7 y 15 studs/s; correr → sprint entre 25 y 36. Las tres alineadas en fase.</li>
+<li>El peso baja a 0 si pelea, se agacha, camina para atrás o de costado, frena o hay techo bajo.</li>
+<li>Curva: se inclina todo el cuerpo; pendiente: acompaña al 45 %. La pieza más baja nunca queda abajo del piso.</li>
+</ul><div class="sigue"><a href="climas.html"><small>Anterior</small>Climas para una ciudad en Roblox (sol, nublado, niebla, lluvia con charcos que reflejan, tormenta)</a><a href="destruccion.html"><small>Siguiente</small>Destrucción: ciudad que se rompe y vuelve sola</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

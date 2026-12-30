@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Exportar · Animación y VFX R6</title><meta name="description" content="Hace todo: rinde cada dibujo en un Blender aparte, los junta en una hoja de 1024 y escribe en SALIDA:"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Exportar · Animación y VFX R6"><meta property="og:description" content="Hace todo: rinde cada dibujo en un Blender aparte, los junta en una hoja de 1024 y escribe en SALIDA:"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-golpes/taller/pasos/2-exportar.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../../web/icono.svg"><link rel="preload" href="../../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../../web/estilo.css">
+<script type="module" src="../../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../../animaciones.html">Animaciones</a><a href="../../../../efectos.html">Efectos</a><a href="../../../../guias.html" aria-current=page>Guías</a><a href="../../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-golpes"><b>vfx-golpes</b><a href="../../SKILL.html"> VFX de golpes y auras · Fulgor HD 4.1</a><a href="../../Fulgor/LEEME.html"> Fulgor 4.1 HD</a><a href="../../PRUEBAS.html"> Qué se probó en VFX de golpes 4.1 HD</a><a href="../../referencias/01-cortes.html">01 Un corte que tiene profundidad</a><a href="../../referencias/02-auras.html">02 Nueve capas y dieciséis siluetas</a><a href="../../referencias/03-impactos.html">03 Doce impactos con dirección</a><a href="../../referencias/04-anclaje.html">04 El cuerpo impulsa el efecto</a><a href="../../referencias/05-camara.html">05 La cámara entra en la pelea</a><a href="../../referencias/06-atlas.html">06 Pintura HD de dos canales</a><a href="../../referencias/07-publicar.html">07 Diagnosticar HD en una experiencia publicada</a><a href="../../referencias/08-continuidad.html">08 Continuidad del aura y apagado del golpe</a><a href="../GUIA.html"> Taller de dibujo de golpes</a><a href="1-dibujar.html">1 Dibujar en Blender</a><a href="2-exportar.html" aria-current=page>2 Exportar</a><a href="3-importar.html">3 Importar en Roblox</a><a href="4-llamar.html">4 Llamar los efectos desde un script</a><a href="5-armar-un-golpe.html">5 Armar un golpe (la receta)</a><a href="6-arreglar.html">6 Si se ve mal o no aparece</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../../guias.html">Guías</a> / vfx-golpes · <a download href="../../../../skills/vfx-golpes/taller/pasos/2-exportar.md">bajar el .md</a></p><h1 id="2-exportar">2. Exportar</h1>
+<pre><code class="language-bash">python3 herramientas/hace.py MIS_DIBUJOS.py SALIDA --nombre nova --receta mi_receta.luau
+</code></pre>
+<p>Hace todo: rinde cada dibujo en un Blender aparte, los junta en una hoja de 1024 y escribe en SALIDA:</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Archivo</th>
+<th>Qué es</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P_nova_h.luau</code></td>
+<td>la hoja, sólo opacidad, comprimida</td>
+</tr>
+<tr>
+<td><code>P_nova_m.luau</code></td>
+<td>las mallas, comprimidas</td>
+</tr>
+<tr>
+<td><code>hoja.jpg</code></td>
+<td>la hoja para mirarla; no va a Roblox</td>
+</tr>
+<tr>
+<td><code>dibujos/</code></td>
+<td>lo rendido, para no repetir: con <code>--solo garra</code> rehace uno y reusa el resto</td>
+</tr>
+</tbody>
+</table></div>
+<p>Si pasa de 190.000 letras lo parte solo (<code>P_nova_h_1</code>, <code>_2</code>...), porque un script de Roblox no admite más de 200.000. Van todas las partes juntas.</p>
+<ul>
+<li><code>--nombre</code> en minúsculas y sin espacios. <strong>No uses <code>golpes</code>, <code>uno</code> ni <code>dos</code></strong>: son las hojas de la biblioteca.</li>
+<li><code>--receta</code> escribe los recortes dentro de tu receta, entre las marcas <code>-- RECORTES</code> y <code>-- FIN RECORTES</code>. Son dos renglones; en una receta nueva van seguidos y debajo <code>E.recorta(E.COR_)</code>, como en el ejemplo 3.</li>
+<li>Corta con un mensaje si faltan las marcas, si un nombre ya existe en la biblioteca, o si un dibujo toca el borde, se sale de la hoja, pisa a otro o pasa de 20.000 caras. Arreglá eso: no lo saltees.</li>
+</ul>
+<p><strong>Por qué dos imágenes por hoja:</strong> color y centro. El motor pinta la primera con el color del poder y la segunda casi blanca encima. Así un dibujo sirve para todos los héroes.</p><div class="sigue"><a href="1-dibujar.html"><small>Anterior</small>Dibujar en Blender</a><a href="3-importar.html"><small>Siguiente</small>Importar en Roblox</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

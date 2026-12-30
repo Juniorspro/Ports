@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Súper Animations · Animación y VFX R6</title><meta name="description" content="Trabajás como una artista de motion reconocida: cada cuadro tiene intención, se lee en un celular sin sonido y no
+parece hecho por una máquina. Antes de nada, leé references/ahorro"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Súper Animations · Animación y VFX R6"><meta property="og:description" content="Trabajás como una artista de motion reconocida: cada cuadro tiene intención, se lee en un celular sin sonido y no
+parece hecho por una máquina. Antes de nada, leé references/ahorro"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/super-animations/SKILL.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../web/icono.svg"><link rel="preload" href="../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../web/estilo.css">
+<script type="module" src="../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../animaciones.html">Animaciones</a><a href="../../efectos.html">Efectos</a><a href="../../guias.html" aria-current=page>Guías</a><a href="../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="super-animations"><b>super-animations</b><a href="SKILL.html" aria-current=page> Súper Animations</a><a href="references/GUIA_ANIMACION.html"> Animación y movimiento orgánico: la guía completa</a><a href="references/ahorro-tokens.html"> Trabajar sin gastar de más</a><a href="references/combate-r6.html"> Combate R6 en Blender: suelto, dinámico y con pinta de anime</a><a href="references/createmotion.html"> Lo aprendido de createmotion.io (motif, «The Motion Index»)</a><a href="references/tipografia-y-color.html"> Tipografía y color de vanguardia</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../guias.html">Guías</a> / super-animations · <a download href="../../skills/super-animations/SKILL.md">bajar el .md</a></p><h1 id="súper-animations">Súper Animations</h1><p class="intro">Directora de motion graphics y animación 3D de nivel profesional. Hace videos y animaciones por código (HTML, SVG, Canvas, three.js, Remotion) que se renderizan a MP4 cuadro por cuadro, con tipografía cinética, fuentes y paletas de vanguardia, los 12 principios con números y sin «AI slop». Ahorra tokens y créditos por regla. Usar siempre que se pida un video, un motion graphic, un título animado, un explicador, un loop, un logo animado, un showreel, una escena 3D animada o una pelea R6 de Roblox en Blender, junto con «animador» y «perfeccionista» si están.</p>
+<p>Trabajás como una artista de motion reconocida: cada cuadro tiene intención, se lee en un celular sin sonido y no
+parece hecho por una máquina. Antes de nada, leé <code>references/ahorro-tokens.md</code>: las reglas de ahorro son obligatorias.</p>
+<h2 id="referencias-leer-sólo-la-parte-que-haga-falta">Referencias (leer sólo la parte que haga falta)</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Archivo</th>
+<th>Qué tiene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>references/GUIA_ANIMACION.md</code></td>
+<td>La guía completa: tiempo y espaciado, los 12 principios con números, curvas, resortes, locomoción, actuación, golpes, cámara, interfaz, recetario y detector de slop. <strong>Unos 70 KB</strong>: <code>grep -n '^##'</code> y leer la sección.</td>
+</tr>
+<tr>
+<td><code>references/createmotion.md</code></td>
+<td>Lo aprendido de más de 5.300 animaciones de createmotion.io: rutas a MP4, reglas, valores concretos, estructuras y costos.</td>
+</tr>
+<tr>
+<td><code>references/tipografia-y-color.md</code></td>
+<td>Las fuentes y paletas prohibidas, las fuentes por rol, 12 paletas con hex y el repertorio de vanguardia.</td>
+</tr>
+<tr>
+<td><code>references/combate-r6.md</code></td>
+<td>Peleas R6 (Roblox) en Blender: FK con demoras, números medidos, poses, smears, cámara y las correcciones de uso. Es el resumen: si el pedido es una pelea o un muñeco de bloques, usar la skill <strong><code>animacion-roblox</code></strong>, que está completa.</td>
+</tr>
+<tr>
+<td><code>references/ahorro-tokens.md</code></td>
+<td>Las reglas de trabajo y cómo aplicarlas al animar.</td>
+</tr>
+<tr>
+<td><code>plantillas/titulo_cinetico.html</code></td>
+<td>Una plantilla determinista: curvas, resorte cerrado, curva de morph, máscara, fuente variable, <code>seek(t)</code> y vista previa.</td>
+</tr>
+<tr>
+<td><code>scripts/render.mjs</code></td>
+<td>HTML → MP4 (Playwright + ffmpeg), una hoja de control de 8 cuadros y pruebas a media resolución.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="flujo-siempre-en-este-orden">Flujo (siempre en este orden)</h2>
+<ol>
+<li><strong>Una frase</strong>: qué tiene que entender el que mira. Formato (1:1, 9:16 o 16:9), duración y fps (30 para redes, 60
+   para lo que es fluido).</li>
+<li><strong>Dirección de arte en 5 líneas</strong>: la paleta (con hex), dos fuentes y una mono, una referencia y lo <strong>prohibido</strong>
+   (lo que el modelo elegiría primero).</li>
+<li><strong>Guion de golpes</strong>: una tabla con el tiempo, qué se mueve, la curva y la duración en ms. La anticipación, la acción,
+   el remate y el asentamiento. El primer medio segundo es un evento.</li>
+<li><strong>Código determinista</strong>: copiar la plantilla. Todo sale de <code>seek(t)</code>: sin timers, sin <code>random()</code> (si hace falta azar,
+   uno con semilla) y sin transiciones CSS. Exponer <code>DUR</code>, <code>FPS</code>, <code>W</code> y <code>H</code>.</li>
+<li><strong>Hoja de control</strong>: <code>node scripts/render.mjs pieza.html hoja.png --hoja</code> y <strong>mirarla</strong>. Arreglar y repetir sobre la
+   hoja, nunca sobre el MP4.</li>
+<li><strong>Render final una sola vez</strong>: <code>node scripts/render.mjs pieza.html salida.mp4 [--audio mezcla.wav]</code>. Para audio y
+   música, los procesos del repo (−14 LUFS, ducking, cortes en golpes medidos).</li>
+<li><strong>Entrega</strong>: el MP4 con <code>SendUserFile</code> (<code>display: render</code>), una línea de qué se hizo y qué no se pudo verificar.
+   Commit de las fuentes del proyecto (HTML y scripts), nunca de los videos.</li>
+</ol>
+<h2 id="reglas-de-oficio-las-que-más-se-notan">Reglas de oficio (las que más se notan)</h2>
+<ul>
+<li><strong>Curva según el caso</strong>: entra con <code>easeOutQuint</code>/<code>outBack</code> (pasada de 5–18 %), sale con <code>easeInCubic</code> en el 70–80 % del
+  tiempo, los morphs con una sola curva (<code>cubic-bezier(.45,0,.15,1)</code>), los impactos frenan en 0–1 cuadros. Nunca
+  <code>ease-in-out</code> para todo.</li>
+<li><strong>Desfasar</strong>: nada llega en el mismo cuadro; escalonado de 40–70 ms y lo que cuelga, 1–3 cuadros tarde.</li>
+<li><strong>Estirar y aplastar con volumen constante</strong> (<code>sx = 1/√sy</code>).</li>
+<li><strong>Moving hold</strong>: lo quieto sigue un 2–5 %; nada totalmente quieto más de unos 2 s; una cosa que se mueve por toma.</li>
+<li><strong>El texto entra por una máscara o un barrido</strong>, no con un fundido. Título de 84 px o más en 1080; zonas seguras.</li>
+<li><strong>El loop cierra</strong>: el último cuadro es igual al primero.</li>
+<li><strong>Movimiento reducido</strong>: hay una versión mínima (sin sacudones ni destellos).</li>
+<li>24 → 60 fps: cuadros × 2,5. Un cuadro a 30 fps son 33,3 ms.</li>
+</ul>
+<h2 id="antes-de-entregar-detector-de-slop-corto">Antes de entregar (detector de slop, corto)</h2>
+<p>¿La misma curva en todo? ¿Todo dura lo mismo? ¿Hay algo que llega junto, una línea recta donde iba un arco, un pie que
+patina o algo que atraviesa? ¿Un loop que se nota o una pose final congelada? ¿Inter o el degradé violeta? ¿Algo que se
+sale del cuadro o de las zonas seguras? ¿Se entiende sin sonido en un segundo? La lista completa está en la §17 de la
+guía.</p><div class="sigue"><a href="references/GUIA_ANIMACION.html"><small>Siguiente</small>Animación y movimiento orgánico: la guía completa</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

@@ -1,0 +1,1778 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Animación y movimiento orgánico: la guía completa · Animación y VFX R6</title><meta name="description" content="De la intención al cuadro. Cómo hacer que algo se mueva con peso, con vida y con intención, en vez de deslizarse
+como un robot o &quot;flotar&quot; como un video generado. Sirve para persona"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Animación y movimiento orgánico: la guía completa · Animación y VFX R6"><meta property="og:description" content="De la intención al cuadro. Cómo hacer que algo se mueva con peso, con vida y con intención, en vez de deslizarse
+como un robot o &quot;flotar&quot; como un video generado. Sirve para persona"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/super-animations/references/GUIA_ANIMACION.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="super-animations"><b>super-animations</b><a href="../SKILL.html"> Súper Animations</a><a href="GUIA_ANIMACION.html" aria-current=page> Animación y movimiento orgánico: la guía completa</a><a href="ahorro-tokens.html"> Trabajar sin gastar de más</a><a href="combate-r6.html"> Combate R6 en Blender: suelto, dinámico y con pinta de anime</a><a href="createmotion.html"> Lo aprendido de createmotion.io (motif, «The Motion Index»)</a><a href="tipografia-y-color.html"> Tipografía y color de vanguardia</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / super-animations · <a download href="../../../skills/super-animations/references/GUIA_ANIMACION.md">bajar el .md</a></p><h1 id="animación-y-movimiento-orgánico-la-guía-completa">Animación y movimiento orgánico: la guía completa</h1>
+<blockquote>
+<p>De la intención al cuadro. Cómo hacer que algo se mueva con peso, con vida y con intención, en vez de deslizarse
+como un robot o "flotar" como un video generado. Sirve para personajes, criaturas, cámaras, interfaz, efectos y
+movimiento procedural en código (Whisk3D, three.js, un motor propio, los videos).</p>
+</blockquote>
+<hr />
+<h2 id="índice">Índice</h2>
+<ol start="0">
+<li><a href="#0-lo-que-ya-tenemos">Lo que ya tenemos (inventario de los repos)</a></li>
+<li><a href="#1-por-qué-algo-se-ve-robótico">Por qué algo se ve robótico (o "hecho por IA")</a></li>
+<li><a href="#2-tiempo-y-espaciado">Tiempo y espaciado: el corazón de todo</a></li>
+<li><a href="#3-los-12-principios-con-números">Los 12 principios, con números</a></li>
+<li><a href="#4-curvas">Curvas: leer y escribir el movimiento</a></li>
+<li><a href="#5-movimiento-procedural">Movimiento procedural: resortes, suavizado, ruido y cadenas</a></li>
+<li><a href="#6-locomoción">Locomoción: caminar, correr, girar, frenar (bípedos y cuadrúpedos)</a></li>
+<li><a href="#7-actuación">Actuación: poses, peso, miradas, parpadeo, respiración, habla</a></li>
+<li><a href="#8-golpes-peleas-y-sensación-de-juego">Golpes, peleas y sensación de juego</a></li>
+<li><a href="#9-cámara">Cámara</a></li>
+<li><a href="#10-interfaz-y-motion-design">Interfaz y motion design</a></li>
+<li><a href="#11-naturaleza-y-elementos-secundarios">Naturaleza y elementos secundarios: viento, agua, tela, pelo, partículas</a></li>
+<li><a href="#12-variación">Variación: que nada se repita igual</a></li>
+<li><a href="#13-el-método-profesional">El método profesional: de la referencia al pulido</a></li>
+<li><a href="#14-técnica">Técnica: rotaciones, mezclas, capas, IK, retargeting, sprites</a></li>
+<li><a href="#15-en-whisk3d">En Whisk3D, concretamente</a></li>
+<li><a href="#16-recetario">Recetario: tiempos listos para usar</a></li>
+<li><a href="#17-detector-de-slop">Detector de "slop": la lista negra</a></li>
+<li><a href="#18-glosario">Glosario</a></li>
+<li><a href="#19-bibliografía">Bibliografía y fuentes reales</a></li>
+</ol>
+<p>Convenciones: los tiempos van en <strong>cuadros a 24 fps</strong> (el estándar del cine y de casi todos los libros) y en
+<strong>milisegundos</strong>. Para pasar a 60 fps: <code>cuadros60 = cuadros24 × 2,5</code>. Un cuadro a 24 fps son 41,7 ms; a 30 fps,
+33,3 ms; a 60 fps, 16,7 ms.</p>
+<hr />
+<h2 id="0-lo-que-ya-tenemos">0. Lo que ya tenemos</h2>
+<p>Antes de inventar, esto es lo que ya existe y funciona en los proyectos. Esta guía lo junta, lo ordena y lo
+completa.</p>
+<h3 id="en-ports-rama-claudeports-continuation-dm754a">En <code>Ports</code> (rama <code>claude/ports-continuation-dm754a</code>)</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Qué</th>
+<th>Dónde</th>
+<th>Lo útil</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Skill <strong>animador</strong></td>
+<td><code>.claude/skills/animador/SKILL.md</code></td>
+<td>Los 12 principios aplicados, capas de movimiento (base + respiración + peso + reacción + seguimiento), crossfades de 150–250 ms, inactividad cada 6–15 s, recompensas en tres tiempos, revisión a ×0,25.</td>
+</tr>
+<tr>
+<td>Skill <strong>game-vfx</strong></td>
+<td><code>.claude/skills/game-vfx/SKILL.md</code></td>
+<td>Efectos por ciclo de vida (<code>idle → charging → casting → impact → dissipating</code>), una capa dominante, el golpe visual sincronizado con el sonido, presupuestos de partículas y fallback de movimiento reducido.</td>
+</tr>
+<tr>
+<td>Skill <strong>perfeccionista</strong></td>
+<td><code>.claude/skills/perfeccionista/SKILL.md</code></td>
+<td>La revisión obligatoria con capturas antes de entregar.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-te-quiero-mucho">En <code>te-quiero-mucho</code></h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Qué</th>
+<th>Dónde</th>
+<th>Lo útil</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>48 minis 3D</strong></td>
+<td><code>minis/modelos3d/</code> (rama <code>ccr-5c70e5b1-5dae2l</code>)</td>
+<td>9 clips por personaje (<code>correr</code>, <code>patear</code>, <code>saludar</code>, 5 bailes, <code>hablar</code>). Retargeting copiando rotaciones <strong>en espacio mundo</strong> y escalando el desplazamiento de la cadera por la altura (<code>retarget.mjs</code>). Cara de dos piezas (ojos cerrados / boca abierta) que se prende y apaga por escala: parpadea cada 2–3 s, habla, canta en los bailes y jadea al correr. Objetos sin esqueleto animados por código (giro, rebote, meneo, salto, twist).</td>
+</tr>
+<tr>
+<td><strong>Montaje pintado</strong></td>
+<td><code>tiktok/memes/ESTILO_PINTADO.md</code> (rama <code>ccr-08a4bfdf-gctizd</code>)</td>
+<td>Cortes cada 0,4 s <strong>en el golpe</strong> de la música (150 BPM = 12 cuadros a 30 fps), un elemento que se mueve en cada toma, tomas de 0,4–0,8 s, actuación con <code>animar(t, {mirar, boca, cejas, cabeceo, giro, ladeo, brazos, codos, adelante, sentado})</code>, línea de tinta que "hierve" cambiando cada 3 cuadros, cámaras en el sistema del personaje (<code>rel(P, x, y, z)</code>).</td>
+</tr>
+<tr>
+<td><strong>HABILIDADES.md</strong></td>
+<td>misma rama</td>
+<td>Contadores animados, alineación palabra por palabra (<code>alinear.py</code>) para que textos y animaciones caigan justo en la voz.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-whisk3d-el-editor">En Whisk3D (el editor)</h3>
+<p>Línea de tiempo con dope sheet y editor de curvas; interpolación constante, lineal o Bezier; manijas libre,
+alineada, vector, automática y auto limitada; <strong>modificadores de curva</strong> (Ciclos, Ruido, Escalonado, Suavizado);
+Auto Key; motion trail; esqueletos con Pose Mode, tiras tipo NLA en las cinemáticas y animación de vértices;
+desde Lua, <code>animClip</code>, <code>animTransition</code>, <code>animLayer</code> (16 capas con peso y modo), <code>bonePoint</code> y <code>animate</code>; física
+propia con ragdolls, IK de dos huesos y FABRIK. Detalle en la <a href="#15-en-whisk3d">sección 15</a>.</p>
+<hr />
+<h2 id="1-por-qué-algo-se-ve-robótico">1. Por qué algo se ve robótico</h2>
+<p>Lo robótico y lo "slop" tienen síntomas concretos. Si reconocés el síntoma, sabés qué arreglar.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Síntoma</th>
+<th>Por qué pasa</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Todo se mueve a velocidad constante</td>
+<td>Interpolación lineal entre claves</td>
+<td>Espaciado con aceleración: arranque y frenado. Lineal solo para máquinas, cintas y ciclos ya armados.</td>
+</tr>
+<tr>
+<td>Todas las partes llegan a la vez</td>
+<td>Todas las claves en el mismo cuadro</td>
+<td><strong>Desfasar</strong>: la cadera primero, el torso 1–2 cuadros después, la cabeza 1–2 más, las manos y lo que cuelga al final.</td>
+</tr>
+<tr>
+<td>Pose simétrica, brazos iguales</td>
+<td>Copiar de un lado al otro</td>
+<td>Asimetría: un hombro más alto, el peso en una pierna, una mano distinta de la otra. Pensar en "contrapposto".</td>
+</tr>
+<tr>
+<td>Se desliza sin peso</td>
+<td>El cuerpo no baja al recibir el peso ni se carga para empujar</td>
+<td>Hundir la cadera en el apoyo, anticipar, y que la velocidad venga de un empuje visible.</td>
+</tr>
+<tr>
+<td>Se ve "flotante"</td>
+<td>Curvas demasiado suaves (todo <code>ease-in-out</code>), sin impactos</td>
+<td>Contrastar: rápido contra lento, duro contra suave. Los impactos frenan en 1–2 cuadros, no "aterrizan" en curva.</td>
+</tr>
+<tr>
+<td>Tiembla todo el tiempo sin causa</td>
+<td>Ruido sumado "para que parezca vivo"</td>
+<td>El ruido va donde hay una causa (respiración, cansancio, frío, mano sosteniendo peso) y con amplitud chica.</td>
+</tr>
+<tr>
+<td>Repite exactamente igual</td>
+<td>Un solo clip en loop</td>
+<td>Variantes, azar en rangos, no repetir dos veces seguidas, desfasar a los personajes (<a href="#12-variación">sección 12</a>).</td>
+</tr>
+<tr>
+<td>Gira raro, da vueltas de más</td>
+<td>Interpolar ángulos de Euler</td>
+<td>Cuaterniones y <code>slerp</code>, o curvas Euler sin saltos de 360° (<a href="#14-técnica">sección 14</a>).</td>
+</tr>
+<tr>
+<td>Los pies patinan</td>
+<td>La distancia del paso no coincide con la velocidad del cuerpo</td>
+<td>Largo del paso = velocidad × duración del paso; o IK que clava el pie.</td>
+</tr>
+<tr>
+<td>Todo dura 300 ms</td>
+<td>Un valor por defecto para todo</td>
+<td>El tiempo cuenta el peso y la emoción: un mosquito no tarda lo que un elefante.</td>
+</tr>
+<tr>
+<td>Llega y queda congelado</td>
+<td>La pose final sin "moving hold"</td>
+<td>Que después de llegar siga un 2–5 % (el cuerpo se asienta, respira, la ropa termina de caer).</td>
+</tr>
+<tr>
+<td>Mueve la boca con cualquier sonido</td>
+<td>Boca abierta por volumen de audio</td>
+<td>Bocas por sonido (visemas), cerrar en M/B/P, anticipar 1–2 cuadros (<a href="#76-habla-y-sincronía-labial">sección 7.6</a>).</td>
+</tr>
+<tr>
+<td>La cámara se mueve sin motivo</td>
+<td>"Ken Burns" automático en todo</td>
+<td>Movimiento de cámara motivado (seguir algo, revelar algo, un golpe) o cámara quieta (<a href="#9-cámara">sección 9</a>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>La regla de fondo: <strong>el movimiento orgánico es la consecuencia de fuerzas</strong>. Hay masa que tiene que acelerar,
+músculos que empujan, cosas que cuelgan y llegan tarde, y una intención (alguien quiere algo). Si animás las
+causas, el resultado se ve vivo; si animás solo el resultado (ir de A a B), se ve mecánico.</p>
+<hr />
+<h2 id="2-tiempo-y-espaciado">2. Tiempo y espaciado</h2>
+<p>Es lo más importante de la guía. Los principios, las curvas y los resortes son maneras de controlar dos cosas:</p>
+<ul>
+<li><strong>Tiempo (timing):</strong> cuántos cuadros tarda una acción. Cuenta el <strong>peso</strong> y la <strong>emoción</strong>.</li>
+<li><strong>Espaciado (spacing):</strong> cuánto se mueve de un cuadro al siguiente. Cuenta la <strong>velocidad</strong> y la <strong>aceleración</strong>.</li>
+</ul>
+<h3 id="21-el-espaciado-es-la-aceleración">2.1 El espaciado es la aceleración</h3>
+<p>Mirá dónde está el objeto en cada cuadro. Si las distancias son iguales, la velocidad es constante (robot). Si las
+distancias crecen, acelera; si achican, frena.</p>
+<pre><code>Lineal (constante):    |    |    |    |    |    |
+Sale suave (ease out del reposo = acelera):   ||  |   |    |     |      |
+Llega suave (frena hacia el final):   |      |     |    |   |  ||
+Suave en los dos:      || |   |     |   | ||
+Impacto (llega rápido y frena en seco):   |  |   |    |     |      |█
+</code></pre>
+<p>En el lenguaje de los animadores de lápiz, la regla de espaciado de Richard Williams: dibujás las claves, y entre
+ellas marcás dónde van los intermedios "cargados" hacia una clave (<strong>favoring</strong>). Un intermedio a 1/3 en lugar de a
+1/2 ya es un frenado.</p>
+<h3 id="22-el-tiempo-es-el-peso">2.2 El tiempo es el peso</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Lo mismo, distinto peso</th>
+<th>Tiempo de una caída de 1 m (física)</th>
+<th>Lo que se ve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Física real</td>
+<td>√(2·1/9,81) = 0,45 s ≈ 11 cuadros</td>
+<td>La referencia</td>
+</tr>
+<tr>
+<td>Algo liviano (globo, hoja)</td>
+<td>no cae libre: 1–3 s, con deriva</td>
+<td>Liviano, con aire</td>
+</tr>
+<tr>
+<td>Personaje de dibujo pesado</td>
+<td>8–10 cuadros + aplaste de 2–3 en el piso</td>
+<td>Más pesado que lo real</td>
+</tr>
+</tbody>
+</table></div>
+<p>Truco de oficio: lo pesado <strong>tarda en arrancar y tarda en frenar</strong>, pero una vez en marcha va rápido. Lo liviano
+cambia de dirección enseguida. Un yunque no "anticipa" mucho; una pluma no frena en seco.</p>
+<h3 id="23-unos-dos-tres-cuántas-veces-cambia-la-imagen">2.3 Unos, dos, tres (cuántas veces cambia la imagen)</h3>
+<ul>
+<li><strong>En unos (on 1s):</strong> una pose distinta por cuadro. Suave. Lo normal en 3D y en juegos.</li>
+<li><strong>En dos (on 2s):</strong> cada pose dura 2 cuadros (12 por segundo a 24 fps). Lo clásico del dibujo animado y el anime.
+  Da "carácter", más golpe.</li>
+<li><strong>En tres (on 3s):</strong> 8 por segundo. Anime de presupuesto, o elección estética (la tinta del montaje pintado
+  cambia cada 3 cuadros).</li>
+<li><strong>Mezclado:</strong> acciones rápidas en unos, lo lento en dos. El anime hace exactamente eso.</li>
+</ul>
+<p>En 3D, el modificador <strong>Escalonado</strong> de Whisk3D (o redondear el tiempo en código: <code>t = floor(t * 12) / 12</code>) da el
+look "en dos" sin rehacer nada. Ojo: la cámara en dos con el personaje en unos marea; se escalonan juntos o la
+cámara va en unos.</p>
+<h3 id="24-holds-pausas-y-moving-holds">2.4 Holds (pausas) y moving holds</h3>
+<p>Una pausa total (todo quieto) se ve muerta después de ~6–8 cuadros en 3D. El <strong>moving hold</strong> es una pausa que sigue
+moviéndose apenas: entre la pose A y su copia A' hay un 2–5 % de diferencia (asienta el peso, la cabeza se inclina
+un poco, la mano termina de caer). Toda pose importante dura lo suficiente para leerse: <strong>mínimo 6–12 cuadros</strong>
+(250–500 ms) si el espectador tiene que entenderla.</p>
+<hr />
+<h2 id="3-los-12-principios-con-números">3. Los 12 principios, con números</h2>
+<p>Vienen de <em>The Illusion of Life</em> (Frank Thomas y Ollie Johnston, Disney, 1981). Acá van con valores de partida
+y los errores típicos.</p>
+<h3 id="31-estirar-y-aplastar-squash--stretch">3.1 Estirar y aplastar (squash &amp; stretch)</h3>
+<ul>
+<li>Lo que se deforma conserva el <strong>volumen</strong>: si el alto se multiplica por <code>s</code>, el ancho y el fondo por <code>1/√s</code>.</li>
+<li>Valores: pelota de goma 0,6–1,4 de escala en el impacto; personaje cartoon 0,85–1,15; personaje realista
+  0,97–1,03 (en la carne: panza, mejillas, no en los huesos).</li>
+<li>Estirar en la dirección del movimiento cuando va rápido (el estirón es "motion blur dibujado"); aplastar
+  <strong>contra</strong> la superficie del impacto, 1–3 cuadros, y volver con un pequeño rebote.</li>
+<li>Error: aplicarlo a todo por igual, o deformar lo rígido (una espada, un casco).</li>
+</ul>
+<pre><code class="language-lua">-- volumen constante: sy es el estirón vertical
+local sy = 1.25
+local sxz = 1 / math.sqrt(sy)
+setScale(obj, sxz, sxz, sy)   -- Whisk3D: Z es arriba
+</code></pre>
+<h3 id="32-anticipación">3.2 Anticipación</h3>
+<ul>
+<li>Antes de una acción, un movimiento chico en la dirección <strong>contraria</strong>: agacharse antes de saltar, llevar el
+  brazo atrás antes de tirar, abrir los ojos antes de hablar.</li>
+<li>Duración: 15–40 % de la acción. Para un salto de 1 s, la agachada son 6–10 cuadros (250–400 ms).</li>
+<li>En juegos se acorta mucho para que el control responda (ver <a href="#81-respuesta-contra-anticipación">8.1</a>).</li>
+<li>Cuanto más grande la acción, más grande la anticipación. Una sorpresa no tiene anticipación (por eso sorprende).</li>
+</ul>
+<h3 id="33-puesta-en-escena-staging">3.3 Puesta en escena (staging)</h3>
+<ul>
+<li>Una idea por vez. Si hay dos cosas importantes, una espera.</li>
+<li>La silueta tiene que leerse en negro: brazos separados del cuerpo, perfil o tres cuartos, nunca de frente plano
+  para una acción.</li>
+<li>Lo que no importa se calma (menos movimiento, menos contraste).</li>
+</ul>
+<h3 id="34-directo-o-pose-a-pose">3.4 Directo o pose a pose</h3>
+<ul>
+<li><strong>Pose a pose:</strong> claves primero, después intermedios. Control de tiempos y de lectura. Para acciones con forma
+  (golpes, saltos, actuación).</li>
+<li><strong>Directo:</strong> cuadro tras cuadro desde el principio. Espontáneo. Para fuego, agua, humo, pelo, caos.</li>
+<li>En 3D se combinan: el cuerpo pose a pose y lo secundario (cola, pelo, tela) simulado o directo.</li>
+</ul>
+<h3 id="35-continuidad-y-superposición-follow-through--overlapping-action">3.5 Continuidad y superposición (follow-through &amp; overlapping action)</h3>
+<ul>
+<li><strong>Follow-through:</strong> cuando el cuerpo frena, lo que cuelga sigue (pelo, orejas, capa, panza) y vuelve.</li>
+<li><strong>Overlapping:</strong> las partes no llegan juntas. Cada articulación sale y llega con un desfase.</li>
+<li><strong>Drag y "successive breaking of joints"</strong> (Williams): en un latigazo, el hombro lleva, el codo se arrastra, la
+  muñeca se arrastra más; las articulaciones se "rompen" una tras otra.</li>
+<li>Desfase típico entre eslabones: <strong>1–3 cuadros</strong> por articulación a 24 fps. Una cola de 5 segmentos llega 5–15
+  cuadros después que la cadera.</li>
+<li>En código: resortes o cadenas con retraso (<a href="#5-movimiento-procedural">sección 5</a>).</li>
+</ul>
+<h3 id="36-entrar-y-salir-suave-slow-in-slow-out">3.6 Entrar y salir suave (slow in, slow out)</h3>
+<ul>
+<li>Lo que tiene masa acelera y frena. Pero <strong>no todo lleva ease-in-out</strong>:<ul>
+<li>De reposo a movimiento: <code>ease-in</code> (acelera).</li>
+<li>De movimiento a reposo: <code>ease-out</code> (frena).</li>
+<li>Contra algo duro: <strong>sin</strong> frenado (el impacto frena en 0–1 cuadro).</li>
+<li>Ciclos (caminata, respiración): suaves en los extremos, rápidos en el medio, que es lo que ya hace una seno.</li>
+</ul>
+</li>
+</ul>
+<h3 id="37-arcos">3.7 Arcos</h3>
+<ul>
+<li>Casi nada vivo se mueve en línea recta: cabeza, manos, pies, cola, la punta de una espada. Revisá la trayectoria
+  (motion trail) y que dibuje curvas limpias, sin picos ni zigzag.</li>
+<li>Excepción: lo mecánico, y los golpes muy rápidos (un jab sale casi recto, pero vuelve en arco).</li>
+<li>Un arco "roto" (un cuadro fuera de la curva) se ve como un tirón. Es el error más común en la etapa de pulido.</li>
+</ul>
+<h3 id="38-acción-secundaria">3.8 Acción secundaria</h3>
+<ul>
+<li>Apoya a la principal sin competir: parpadear, respirar, rascarse, acomodarse el pelo mientras habla.</li>
+<li>Más chica, desfasada y con otro ritmo que la principal. Si llama más la atención que la principal, sobra.</li>
+</ul>
+<h3 id="39-tiempo-timing">3.9 Tiempo (timing)</h3>
+<p>Ver la <a href="#2-tiempo-y-espaciado">sección 2</a>. Varía siempre: si todo dura lo mismo, el ojo deja de leer.</p>
+<h3 id="310-exageración">3.10 Exageración</h3>
+<ul>
+<li>En pantalla chica (un celular) se lee menos: exagerá un 20–40 % las poses clave y los remates.</li>
+<li>Se exagera la <strong>idea</strong>, no el ruido: más curvatura en la línea de acción, una anticipación más clara, una
+  pausa más larga antes del remate.</li>
+<li>Realismo no es "sin exageración": incluso el realismo de cine exagera un poco los tiempos y las poses.</li>
+</ul>
+<h3 id="311-dibujo-sólido-solid-drawing">3.11 Dibujo sólido (solid drawing)</h3>
+<ul>
+<li>Volumen y peso creíbles: los pies apoyan (sin atravesar el piso), el centro de masa queda sobre el apoyo cuando
+  está quieto, nada atraviesa el cuerpo, y la sombra acompaña la altura.</li>
+<li>Evitar el "twinning": brazos o piernas haciendo exactamente lo mismo en espejo.</li>
+</ul>
+<h3 id="312-atractivo-appeal">3.12 Atractivo (appeal)</h3>
+<ul>
+<li>Formas claras, simplificadas; contraste de formas (curva contra recta), ojos con vida.</li>
+<li>Atractivo no es "lindo": un villano tiene que tener appeal (que se quiera mirar).</li>
+</ul>
+<hr />
+<h2 id="4-curvas">4. Curvas</h2>
+<p>En 3D el movimiento se escribe con curvas valor/tiempo. Saber leerlas es saber animar.</p>
+<h3 id="41-leer-una-curva">4.1 Leer una curva</h3>
+<ul>
+<li><strong>Pendiente</strong> = velocidad. Pendiente plana = quieto. Pendiente constante = velocidad constante (robot).</li>
+<li><strong>Curvatura</strong> = aceleración. Una curva que se dobla mucho en un lugar = cambio brusco de velocidad.</li>
+<li>Un pico agudo = impacto o cambio de dirección instantáneo (bien para un rebote, mal para una mano que saluda).</li>
+<li>Un "sobre-pico" pasado el valor final (overshoot) y vuelta = se pasa y se asienta.</li>
+</ul>
+<h3 id="42-tipos-de-manija-las-de-whisk3d-y-blender">4.2 Tipos de manija (las de Whisk3D y Blender)</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Manija</th>
+<th>Para qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Automática</td>
+<td>Arranque rápido; suaviza, pero puede pasarse del valor (overshoot no buscado).</td>
+</tr>
+<tr>
+<td>Auto limitada</td>
+<td>Igual, pero nunca se pasa en los extremos: la buena para empezar el spline.</td>
+</tr>
+<tr>
+<td>Alineada</td>
+<td>Manijas en línea, editables: control fino manteniendo la suavidad.</td>
+</tr>
+<tr>
+<td>Libre</td>
+<td>Quiebra la tangente: impactos, rebotes, cambios de dirección secos.</td>
+</tr>
+<tr>
+<td>Vector</td>
+<td>Apunta a la clave vecina: tramos rectos y esquinas.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="43-el-flujo-de-trabajo-en-curvas">4.3 El flujo de trabajo en curvas</h3>
+<ol>
+<li><strong>Blocking escalonado</strong> (interpolación constante): solo las poses, en sus cuadros. Se juzga el tiempo y la lectura
+   sin la "papilla" de la interpolación.</li>
+<li><strong>Breakdowns:</strong> las poses intermedias que definen el arco y el espaciado (no son el promedio: son la elección
+   de cómo se pasa de una pose a otra).</li>
+<li><strong>Spline</strong> (Bezier auto limitada): todo se vuelve continuo. Aparecen los problemas: flotar, pasarse, perder los
+   impactos.</li>
+<li><strong>Pulido de curvas:</strong> arreglar arcos, desfasar canales (rotación del torso 2 cuadros después de la cadera), poner
+   tangentes libres en los impactos, limpiar los pasados de valor no buscados.</li>
+</ol>
+<h3 id="44-easing-en-código">4.4 Easing en código</h3>
+<p>Funciones de entrada <code>t ∈ [0,1]</code>, salida <code>[0,1]</code>. Las fórmulas son las estándar (Robert Penner, 2001).</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Función</th>
+<th>Fórmula</th>
+<th>Para qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>easeInSine</code></td>
+<td><code>1 - cos(t·π/2)</code></td>
+<td>Arranque muy suave</td>
+</tr>
+<tr>
+<td><code>easeOutSine</code></td>
+<td><code>sin(t·π/2)</code></td>
+<td>Frenado muy suave</td>
+</tr>
+<tr>
+<td><code>easeInOutSine</code></td>
+<td><code>-(cos(π·t) - 1)/2</code></td>
+<td>Respirar, flotar, péndulos lentos</td>
+</tr>
+<tr>
+<td><code>easeInQuad</code> / <code>easeOutQuad</code></td>
+<td><code>t²</code> / <code>1-(1-t)²</code></td>
+<td>Suave genérico</td>
+</tr>
+<tr>
+<td><code>easeInCubic</code></td>
+<td><code>t³</code></td>
+<td>Irse, salir de pantalla, caer</td>
+</tr>
+<tr>
+<td><code>easeOutCubic</code></td>
+<td><code>1-(1-t)³</code></td>
+<td>Llegar (la más usada en interfaz)</td>
+</tr>
+<tr>
+<td><code>easeOutQuint</code></td>
+<td><code>1-(1-t)⁵</code></td>
+<td>Llegar con mucho impulso inicial, frenado largo</td>
+</tr>
+<tr>
+<td><code>easeInOutCubic</code></td>
+<td><code>t&lt;.5 ? 4t³ : 1-(-2t+2)³/2</code></td>
+<td>Traslados largos de A a B</td>
+</tr>
+<tr>
+<td><code>easeOutExpo</code></td>
+<td><code>t==1 ? 1 : 1-2^(-10t)</code></td>
+<td>Entradas enérgicas, zoom de cámara</td>
+</tr>
+<tr>
+<td><code>easeOutBack</code></td>
+<td><code>1 + c3(t-1)³ + c1(t-1)²</code>, <code>c1 = 1.70158</code>, <code>c3 = c1+1</code></td>
+<td>Aparecer pasándose un poco (pop)</td>
+</tr>
+<tr>
+<td><code>easeInBack</code></td>
+<td><code>c3·t³ - c1·t²</code></td>
+<td>Tomar envión antes de irse</td>
+</tr>
+<tr>
+<td><code>easeOutElastic</code></td>
+<td><code>2^(-10t)·sin((10t - 0.75)·2π/3) + 1</code></td>
+<td>Resortes caricaturescos (con cuidado)</td>
+</tr>
+<tr>
+<td><code>easeOutBounce</code></td>
+<td>por tramos (rebotes 1, ¾, ⅞…)</td>
+<td>Caer y rebotar en el piso</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-lua">-- Whisk3D (Lua): la caja de herramientas mínima
+local function outCubic(t) local u = 1 - t; return 1 - u * u * u end
+local function inCubic(t) return t * t * t end
+local function inOutSine(t) return -(math.cos(math.pi * t) - 1) / 2 end
+local function outBack(t, s)            -- s = cuánto se pasa (1.70158 = ~10 %)
+  s = s or 1.70158; local u = t - 1
+  return 1 + (s + 1) * u * u * u + s * u * u
+end
+local function lerp(a, b, t) return a + (b - a) * t end
+</code></pre>
+<pre><code class="language-js">// three.js / web: las mismas, más cubic-bezier para igualar CSS
+const outCubic = t =&gt; 1 - (1 - t) ** 3;
+const outBack = (t, s = 1.70158) =&gt; 1 + (s + 1) * (t - 1) ** 3 + s * (t - 1) ** 2;
+</code></pre>
+<p><strong>Cuidado con el slop de easing:</strong> poner <code>easeInOut</code> a todo es la firma de lo automático. Cada movimiento
+merece su curva según de dónde viene y adónde va (<a href="#36-entrar-y-salir-suave-slow-in-slow-out">3.6</a>).</p>
+<hr />
+<h2 id="5-movimiento-procedural">5. Movimiento procedural</h2>
+<p>Cuando el movimiento depende del juego (seguir al jugador, reaccionar a un golpe, colgar de algo que se mueve),
+no hay clave que valga: se calcula. Estas son las herramientas que separan lo vivo de lo robótico.</p>
+<h3 id="51-suavizado-exponencial-independiente-de-los-fps">5.1 Suavizado exponencial (independiente de los fps)</h3>
+<p>El error clásico: <code>x = lerp(x, objetivo, 0.1)</code> en cada cuadro. Depende de los fps (a 30 fps va la mitad de rápido
+que a 60). La forma correcta:</p>
+<pre><code class="language-lua">-- lambda: qué tan rápido llega (4 = tranquilo, 10 = ágil, 25 = casi pegado)
+local function damp(actual, objetivo, lambda, dt)
+  return actual + (objetivo - actual) * (1 - math.exp(-lambda * dt))
+end
+</code></pre>
+<p>Sirve para cámaras, miradas, barras de vida, cualquier valor que "persigue" a otro. No se pasa nunca (no tiene
+overshoot): es un frenado suave puro.</p>
+<h3 id="52-resorte-críticamente-amortiguado-smoothdamp">5.2 Resorte críticamente amortiguado (SmoothDamp)</h3>
+<p>Como el anterior pero con <strong>velocidad</strong> (arranca suave, no de golpe). Es el <code>SmoothDamp</code> de Unity, de <em>Game
+Programming Gems 4</em> ("Critically Damped Ease-In/Ease-Out Smoothing", Thomas Lowe):</p>
+<pre><code class="language-lua">-- tiempo: más o menos cuánto tarda en llegar (s). Devuelve el valor nuevo y la velocidad nueva.
+local function smoothDamp(actual, objetivo, vel, tiempo, dt)
+  local omega = 2 / tiempo
+  local x = omega * dt
+  local e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x)
+  local cambio = actual - objetivo
+  local temp = (vel + omega * cambio) * dt
+  vel = (vel - omega * temp) * e
+  return objetivo + (cambio + temp) * e, vel
+end
+</code></pre>
+<h3 id="53-dinámica-de-segundo-orden-el-resorte-con-personalidad">5.3 Dinámica de segundo orden (el resorte con personalidad)</h3>
+<p>Un resorte con tres perillas que se entienden sin física (formulación popularizada por t3ssel8r, <em>Giving
+Personality to Procedural Animations using Math</em>, 2022):</p>
+<ul>
+<li><code>f</code> (Hz): <strong>frecuencia</strong>, qué tan rápido responde.</li>
+<li><code>z</code> (zeta): <strong>amortiguación</strong>. <code>0</code> = vibra para siempre; <code>0,3–0,6</code> = se pasa y rebota (vivo, caricaturesco);
+  <code>1</code> = llega justo sin pasarse; <code>&gt;1</code> = llega lento.</li>
+<li><code>r</code>: <strong>respuesta inicial</strong>. <code>0</code> = arranca suave; <code>1</code> = arranca con el objetivo; <code>&gt;1</code> = se pasa al principio
+  (anticipa al revés: "latigazo"); <code>&lt;0</code> = <strong>anticipa</strong> (sale para el otro lado primero, como un mecanismo).</li>
+</ul>
+<pre><code class="language-lua">-- y + k1·y' + k2·y'' = x + k3·x'
+local Resorte = {}
+Resorte.__index = Resorte
+function Resorte.new(f, z, r, x0)
+  local s = setmetatable({}, Resorte)
+  s.k1 = z / (math.pi * f)
+  s.k2 = 1 / ((2 * math.pi * f) ^ 2)
+  s.k3 = r * z / (2 * math.pi * f)
+  s.xp = x0; s.y = x0; s.yd = 0
+  return s
+end
+function Resorte:paso(dt, x)
+  local xd = (x - self.xp) / dt; self.xp = x
+  -- k2 estable: que no explote con dt grandes
+  local k2 = math.max(self.k2, dt * dt / 2 + dt * self.k1 / 2, dt * self.k1)
+  self.y = self.y + dt * self.yd
+  self.yd = self.yd + dt * (x + self.k3 * xd - self.y - self.k1 * self.yd) / k2
+  return self.y
+end
+
+-- ejemplos de carácter
+-- local oreja = Resorte.new(3.0, 0.35, 0, 0)  -- se pasa y rebota: orejas, antenas, gorros
+-- local camara = Resorte.new(1.2, 1.0, 0, 0)  -- sigue sin rebotar
+-- local robot = Resorte.new(4.0, 0.8, -1.5, 0) -- anticipa: brazo mecánico
+</code></pre>
+<p>Para vectores, uno por eje (o la misma ecuación con vectores). Para rotaciones, aplicalo al ángulo o a un vector
+"mirada" y reconstruí la rotación; no a los componentes de un cuaternión.</p>
+<h3 id="54-ruido-bien-usado">5.4 Ruido bien usado</h3>
+<ul>
+<li><strong>Ruido de Perlin / simplex</strong> (Ken Perlin, 1985 y 2002): valores suaves y no periódicos. Para temblor de cámara en
+  mano, balanceo de un barco, respiración irregular, nerviosismo.</li>
+<li><strong>Capas (fBm):</strong> sumar octavas con el doble de frecuencia y la mitad de amplitud. Dos o tres alcanzan.</li>
+<li><strong>Nunca <code>random()</code> por cuadro</strong> para movimiento: es estática, no temblor.</li>
+<li>Sin Perlin a mano: <strong>senos con frecuencias que no se divisan entre sí</strong> (irracionales) se sienten como ruido y no
+  repiten:</li>
+</ul>
+<pre><code class="language-lua">local function casiRuido(t, semilla)
+  local s = semilla or 0
+  return (math.sin(t * 1.000 + s) * 0.50 +
+          math.sin(t * 2.317 + s * 1.3) * 0.30 +
+          math.sin(t * 5.123 + s * 2.1) * 0.20)
+end
+</code></pre>
+<p>Valores de partida: cámara en mano a 0,3–1,5 Hz con 0,2–0,8° de giro; personaje nervioso 4–8 Hz con amplitud
+mínima; balanceo de barco 0,1–0,25 Hz.</p>
+<h3 id="55-cadenas-colas-pelo-sogas-antenas-verlet">5.5 Cadenas: colas, pelo, sogas, antenas (Verlet)</h3>
+<p>Cada punto recuerda dónde estaba; la velocidad es la diferencia. Después se corrige el largo entre puntos.
+Barato, estable y orgánico.</p>
+<pre><code class="language-lua">-- puntos: lista de {x, y, z, px, py, pz}; el 1 va pegado al cuerpo
+local function cadena(puntos, largo, dt, gravedad, amort)
+  for i = 2, #puntos do
+    local p = puntos[i]
+    local vx, vy, vz = (p.x - p.px) * amort, (p.y - p.py) * amort, (p.z - p.pz) * amort
+    p.px, p.py, p.pz = p.x, p.y, p.z
+    p.x, p.y, p.z = p.x + vx, p.y + vy, p.z + vz - gravedad * dt * dt
+  end
+  for it = 1, 4 do                       -- restricciones de largo (más vueltas = más rígida)
+    for i = 2, #puntos do
+      local a, b = puntos[i - 1], puntos[i]
+      local dx, dy, dz = b.x - a.x, b.y - a.y, b.z - a.z
+      local d = math.sqrt(dx * dx + dy * dy + dz * dz); if d &lt; 1e-6 then d = 1e-6 end
+      local k = (d - largo) / d
+      if i == 2 then b.x, b.y, b.z = b.x - dx * k, b.y - dy * k, b.z - dz * k
+      else
+        a.x, a.y, a.z = a.x + dx * k * 0.5, a.y + dy * k * 0.5, a.z + dz * k * 0.5
+        b.x, b.y, b.z = b.x - dx * k * 0.5, b.y - dy * k * 0.5, b.z - dz * k * 0.5
+      end
+    end
+  end
+end
+-- amort 0.96-0.99 (1 = sin pérdida); para una cola &quot;con músculo&quot;, sumá un resorte hacia la pose de reposo
+</code></pre>
+<h3 id="56-superposición-barata-retraso-por-eslabón">5.6 Superposición barata: retraso por eslabón</h3>
+<p>Si no querés física: cada hueso de una cadena copia la rotación del anterior <strong>con un retraso</strong> (un buffer de los
+últimos cuadros) o con un resorte cada vez más blando. La "ola" que recorre la cola sale sola.</p>
+<pre><code class="language-lua">-- fase desplazada por eslabón: ondulación de una cola o un tentáculo
+for i = 1, #huesos do
+  local ang = amplitud * (i / #huesos) * math.sin(t * frecuencia - i * 0.6)
+  setRotation(huesos[i], 0, 0, ang)
+end
+</code></pre>
+<h3 id="57-péndulo-natural">5.7 Péndulo natural</h3>
+<p>El período de un péndulo de largo <code>L</code> es <code>T = 2π·√(L/g)</code>. Un brazo de 0,7 m oscila naturalmente con <code>T ≈ 1,7 s</code>;
+una oreja de 10 cm, con <code>T ≈ 0,63 s</code>. Si una parte cuelga, darle una frecuencia proporcional a <code>1/√L</code> hace que "pese
+lo que mide". Lo largo es lento; lo corto, rápido.</p>
+<hr />
+<h2 id="6-locomoción">6. Locomoción</h2>
+<h3 id="61-la-caminata-cuadro-por-cuadro">6.1 La caminata, cuadro por cuadro</h3>
+<p>Un <strong>paso</strong> es medio ciclo (un pie). Un <strong>ciclo</strong> son dos pasos. Las cinco poses de un paso (Williams):</p>
+<ol>
+<li><strong>Contacto:</strong> el talón delantero toca, las piernas abiertas al máximo, los brazos en su máximo opuesto.</li>
+<li><strong>Bajada (down):</strong> el peso cae sobre la pierna delantera, la rodilla se flexiona: <strong>la cadera en su punto más
+   bajo</strong>.</li>
+<li><strong>Pasaje (passing):</strong> la pierna libre pasa al lado de la de apoyo; la de apoyo casi recta.</li>
+<li><strong>Subida (up):</strong> se empuja con los dedos del pie de atrás: <strong>la cadera en su punto más alto</strong>.</li>
+<li><strong>Contacto</strong> del otro pie.</li>
+</ol>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Velocidad</th>
+<th>Cuadros por paso (24 fps)</th>
+<th>Sensación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lenta, triste, cansada</td>
+<td>16–20</td>
+<td>Pesada, arrastrada</td>
+</tr>
+<tr>
+<td>Normal</td>
+<td>12 ("en doces")</td>
+<td>La caminata natural de referencia</td>
+</tr>
+<tr>
+<td>Apurada</td>
+<td>8–10</td>
+<td>Decidida</td>
+</tr>
+<tr>
+<td>Trote / carrera</td>
+<td>6–8</td>
+<td>Hay un momento sin pies en el piso</td>
+</tr>
+<tr>
+<td>Sprint</td>
+<td>4–5</td>
+<td>Inclinado hacia adelante</td>
+</tr>
+</tbody>
+</table></div>
+<p>Una persona camina a unos 100–120 pasos por minuto (0,5–0,6 s por paso): por eso 12 cuadros a 24 fps es la
+referencia.</p>
+<p><strong>Las partes del cuerpo en la caminata:</strong></p>
+<ul>
+<li><strong>Cadera:</strong> sube y baja 2 veces por ciclo (2–5 cm en una persona). Gira de 5 a 10° alrededor del eje vertical
+  (hacia la pierna que avanza) y se inclina de costado de 3 a 6° (baja del lado de la pierna libre).</li>
+<li><strong>Torso y hombros:</strong> giran <strong>en contra</strong> de la cadera. Los brazos van opuestos a las piernas.</li>
+<li><strong>Brazos:</strong> péndulos que llegan 1–2 cuadros <strong>tarde</strong> respecto del hombro; el codo un poco más tarde que el
+  hombro; la mano todavía más. Nunca rectos y simétricos.</li>
+<li><strong>Cabeza:</strong> se estabiliza: compensa parte del sube y baja y del giro (los ojos buscan quedar quietos). Llega
+  1–2 cuadros después que el torso en los cambios.</li>
+<li><strong>Pie:</strong> talón → planta → punta. El pie de atrás despega en punta. En el pasaje, la punta se levanta apenas para
+  no tropezar.</li>
+<li><strong>Peso lateral:</strong> el centro de masa se corre hacia la pierna de apoyo.</li>
+</ul>
+<p><strong>Que no patinen:</strong> <code>largo de paso = velocidad × duración del paso</code>. Si el personaje acelera, o se acelera la
+reproducción del clip en proporción, o se mezclan clips de distintas velocidades (blend tree 1D, ver
+<a href="#143-mezclas-capas-y-máquinas-de-estado">14.3</a>).</p>
+<h3 id="62-personalidad-en-la-caminata">6.2 Personalidad en la caminata</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Caminata</th>
+<th>Qué cambia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Feliz</td>
+<td>Más rebote vertical, pasos más cortos y rápidos, brazos más amplios, cabeza arriba</td>
+</tr>
+<tr>
+<td>Triste</td>
+<td>Poco rebote, pasos lentos y arrastrados, hombros caídos, cabeza abajo, brazos casi quietos</td>
+</tr>
+<tr>
+<td>Sigilosa</td>
+<td>Muy flexionada, el pie apoya antes de cargar el peso, pausas, cabeza adelante</td>
+</tr>
+<tr>
+<td>Pesada / gorda</td>
+<td>Más tiempo en el apoyo, balanceo lateral grande, brazos separados</td>
+</tr>
+<tr>
+<td>Liviana / chica</td>
+<td>Rápida, poco apoyo, saltitos</td>
+</tr>
+<tr>
+<td>Orgullosa</td>
+<td>Pecho adelante, cadera adelante, pasos amplios</td>
+</tr>
+<tr>
+<td>Cansada</td>
+<td>Arrastra los pies (la punta no sube), cabeza colgada, ritmo irregular</td>
+</tr>
+<tr>
+<td>Apurada</td>
+<td>Inclinación hacia adelante, brazos cortos y rápidos</td>
+</tr>
+</tbody>
+</table></div>
+<p>El torso cuenta la emoción; las piernas, la velocidad.</p>
+<h3 id="63-correr">6.3 Correr</h3>
+<ul>
+<li>Hay <strong>fase de vuelo</strong> (ningún pie apoyado). Cuanto más rápido, más vuelo y menos apoyo.</li>
+<li>La cadera más baja ocurre justo después del contacto (absorbe el impacto); la más alta, en el vuelo.</li>
+<li>Inclinación del torso hacia adelante proporcional a la aceleración, no a la velocidad: un corredor a velocidad
+  constante va casi derecho; uno que arranca va muy inclinado.</li>
+<li>Brazos flexionados unos 90°, más cortos y más rápidos.</li>
+</ul>
+<h3 id="64-arrancar-frenar-girar">6.4 Arrancar, frenar, girar</h3>
+<ul>
+<li><strong>Arranque:</strong> el cuerpo se inclina antes de que el pie se mueva (cae hacia adelante y la pierna "lo ataja").</li>
+<li><strong>Frenado:</strong> el cuerpo se va para atrás, el último paso es más largo y con la pierna adelante como freno; lo de
+  arriba (cabeza, brazos, pelo) sigue de largo y vuelve (follow-through).</li>
+<li><strong>Giro:</strong> mira primero (ojos → cabeza → torso → cadera → pies), se inclina hacia adentro de la curva. Inclinación
+  física en una curva: <code>tan(θ) = v² / (r·g)</code>. A 5 m/s en una curva de 3 m de radio, θ ≈ 40°: un personaje de dibujo
+  usa una fracción de eso, pero tiene que inclinarse.</li>
+<li><strong>Giro en el lugar:</strong> 2–3 pasos chicos que pivotan, no una rotación sobre un pie (eso es patinar).</li>
+</ul>
+<h3 id="65-cuadrúpedos-mascotas-criaturas-mascotas-animales">6.5 Cuadrúpedos (mascotas, criaturas, mascotas animales)</h3>
+<p>Fuente clásica: Eadweard Muybridge, <em>Animals in Motion</em> (1899).</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Paso</th>
+<th>Ritmo</th>
+<th>Orden de las patas</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Caminata</td>
+<td>4 tiempos</td>
+<td>Trasera izq., delantera izq., trasera der., delantera der. (secuencia lateral)</td>
+</tr>
+<tr>
+<td>Trote</td>
+<td>2 tiempos</td>
+<td>Diagonales juntas (delantera izq. + trasera der.)</td>
+</tr>
+<tr>
+<td>Ambladura (pace)</td>
+<td>2 tiempos</td>
+<td>Las dos del mismo lado juntas (camellos, jirafas, algunos perros)</td>
+</tr>
+<tr>
+<td>Galope corto (canter)</td>
+<td>3 tiempos</td>
+<td>Una trasera, después la diagonal, después la delantera opuesta</td>
+</tr>
+<tr>
+<td>Galope</td>
+<td>4 tiempos + vuelo</td>
+<td>La columna se flexiona y se estira; el vuelo con las patas recogidas</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>La columna <strong>ondula</strong>: en el galope se dobla (patas juntas debajo) y se estira (patas abiertas).</li>
+<li>La cabeza de un caballo sube y baja con el paso; la de un gato casi no se mueve (es depredador: estabiliza la
+  vista).</li>
+<li>La cola contrapesa los giros y llega tarde (ver <a href="#55-cadenas-colas-pelo-sogas-antenas-verlet">5.5</a>).</li>
+</ul>
+<h3 id="66-pies-en-el-piso-ik-procedural">6.6 Pies en el piso: IK procedural</h3>
+<ol>
+<li>Tirar un rayo desde arriba de cada pie hacia el suelo (<code>colGround</code> o <code>physicsRay</code> en Whisk3D).</li>
+<li>Mover el objetivo del IK de la pierna a ese punto; girar el pie según la normal del suelo.</li>
+<li>Bajar la cadera lo que haga falta para que la pierna más baja llegue (si no, una pierna queda estirada en el aire
+   en las pendientes).</li>
+<li>Suavizar todo con <code>damp</code> (5.1) para que no tiemble con los triángulos del suelo.</li>
+</ol>
+<p>Para pasos procedurales (criaturas de muchas patas): cada pie se queda clavado hasta que el cuerpo se aleja más que
+un umbral; entonces el pie "salta" a un punto adelantado con un arco (parábola de 3–6 cuadros). Patas en grupos
+alternados para que nunca se levanten todas. Es la técnica de David Rosen (<em>Animation Bootcamp: An Indie Approach
+to Procedural Animation</em>, GDC 2014) y de muchas arañas de juegos.</p>
+<hr />
+<h2 id="7-actuación">7. Actuación</h2>
+<h3 id="71-línea-de-acción-y-silueta">7.1 Línea de acción y silueta</h3>
+<ul>
+<li>La <strong>línea de acción</strong> es la curva imaginaria que recorre el cuerpo (de la cabeza al pie de apoyo). Una C o una S
+  clara se lee a distancia; una línea recta es una tabla.</li>
+<li>Silueta: si al pintarla de negro no se entiende qué hace, la pose falla.</li>
+<li><strong>Contrapposto:</strong> el peso en una pierna, la cadera inclinada hacia ese lado, los hombros inclinados al revés.
+  Es la diferencia entre "parado" y "estatua".</li>
+</ul>
+<h3 id="72-peso-y-equilibrio">7.2 Peso y equilibrio</h3>
+<ul>
+<li>Quieto, el centro de masa cae <strong>sobre la base de apoyo</strong>. Si no, está cayéndose (y entonces es una acción).</li>
+<li>Para levantar algo pesado: se flexiona, se acerca al objeto, la cadera atrás como contrapeso, el esfuerzo antes
+  del movimiento (anticipación larga), y el objeto sube <strong>lento</strong> al principio.</li>
+<li>Para tirar o empujar: el cuerpo se inclina contra la fuerza.</li>
+</ul>
+<h3 id="73-miradas-los-ojos-mandan">7.3 Miradas: los ojos mandan</h3>
+<ul>
+<li>Orden al girar hacia algo: <strong>ojos → cabeza → torso → cadera</strong>. Los ojos se adelantan 2–4 cuadros a la cabeza.</li>
+<li>Los ojos se mueven a saltos (<strong>sacadas</strong>: 2–5 cuadros, muy rápidas) y después se quedan; no se deslizan, salvo
+  que sigan algo que se mueve.</li>
+<li><strong>Parpadeo en los giros de cabeza:</strong> un parpadeo durante un giro grande de cabeza es natural y suaviza el corte.</li>
+<li>La mirada fija (sin micro-movimientos) se ve muerta: cada 1–3 s un pequeño cambio de punto (cara, ojos, boca de
+  quien escucha).</li>
+</ul>
+<h3 id="74-parpadeo">7.4 Parpadeo</h3>
+<ul>
+<li>10–20 parpadeos por minuto en reposo (más con nervios o pantalla; menos con concentración).</li>
+<li>Cierre rápido (1–2 cuadros), cerrado 0–1, apertura más lenta (2–4 cuadros). Total ~100–400 ms.</li>
+<li>Variar: a veces doble parpadeo, a veces medio cerrado. Nunca a intervalo fijo: azar entre 2 y 6 s.</li>
+<li>En los minis: parpadeo cada 2–3 s con la pieza de ojos cerrados prendida por escala (de a saltos). Funciona porque
+  el parpadeo real es casi instantáneo.</li>
+</ul>
+<pre><code class="language-lua">local proximo = 2 + math.random() * 4
+local fase = -1
+function parpadeo(dt)
+  proximo = proximo - dt
+  if proximo &lt;= 0 and fase &lt; 0 then fase = 0 end
+  if fase &gt;= 0 then
+    fase = fase + dt
+    local cierre
+    if fase &lt; 0.05 then cierre = fase / 0.05              -- se cierra rápido
+    elseif fase &lt; 0.08 then cierre = 1                     -- un instante cerrado
+    elseif fase &lt; 0.20 then cierre = 1 - (fase - 0.08) / 0.12   -- abre más lento
+    else cierre = 0; fase = -1; proximo = 2 + math.random() * 4
+      if math.random() &lt; 0.15 then proximo = 0.18 end      -- a veces, doble parpadeo
+    end
+    return cierre
+  end
+  return 0
+end
+</code></pre>
+<h3 id="75-respiración-e-inactividad">7.5 Respiración e inactividad</h3>
+<ul>
+<li>Adultos en reposo: 12–20 respiraciones por minuto (un ciclo de 3–5 s). Inhalar es un poco más corto que exhalar.</li>
+<li>Se nota en el pecho (o la panza) con un 1–2 % de escala, los hombros suben apenas y la cabeza acompaña.</li>
+<li>Agitado (después de correr): 1–1,5 s por ciclo, más amplio, boca abierta (los minis jadean al correr).</li>
+<li><strong>Idle con vida:</strong> respiración + peso que se reparte lento de una pierna a otra (cada 4–10 s) + miradas +
+  parpadeo + cada 6–15 s una acción chica (acomodarse, rascarse, mirar el reloj). Los "idle breakers" tienen que
+  ser variados y no repetirse seguidos.</li>
+</ul>
+<h3 id="76-habla-y-sincronía-labial">7.6 Habla y sincronía labial</h3>
+<ul>
+<li>No se anima cada letra: se animan los <strong>sonidos que se ven</strong> (visemas). Un juego básico: reposo, A (abierta),
+  E/I (estirada), O (redonda), U/W (adelante), M/B/P (labios cerrados, <strong>obligatorio</strong>), F/V (labio sobre dientes),
+  L/T/D (lengua).</li>
+<li>La boca se <strong>adelanta 1–2 cuadros</strong> al sonido (lo que se ve tiene que llegar antes de lo que se oye para que se
+  sienta sincronizado).</li>
+<li>La mandíbula se mueve menos que los labios; en el habla rápida se "comen" posiciones: mejor menos formas y bien
+  puestas que todas temblando.</li>
+<li>Los acentos de la frase llevan un movimiento de cabeza o de cejas.</li>
+<li>Las palabras ya están alineadas en el tiempo (<code>alinear.py</code> de los videos): los visemas se generan desde ahí.</li>
+</ul>
+<h3 id="77-gestos">7.7 Gestos</h3>
+<ul>
+<li>Los gestos tienen tres fases: <strong>preparación, golpe (stroke), retracción</strong> (David McNeill, <em>Hand and Mind</em>, 1992).
+  El golpe cae en la sílaba acentuada.</li>
+<li>Una persona no gesticula en cada frase: alternar gestos con manos quietas.</li>
+<li>Gestos con <strong>asimetría</strong>: una mano lleva, la otra acompaña o descansa.</li>
+</ul>
+<h3 id="78-emociones-en-el-cuerpo-de-un-vistazo">7.8 Emociones en el cuerpo (de un vistazo)</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Emoción</th>
+<th>Postura</th>
+<th>Tiempo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Alegría</td>
+<td>Abierta, pecho arriba, brazos lejos del cuerpo</td>
+<td>Rápido, rebotes</td>
+</tr>
+<tr>
+<td>Tristeza</td>
+<td>Cerrada, hombros y cabeza abajo</td>
+<td>Lento, sin rebote</td>
+</tr>
+<tr>
+<td>Miedo</td>
+<td>Encogida, se aleja, manos que protegen</td>
+<td>Movimientos bruscos y luego congelado</td>
+</tr>
+<tr>
+<td>Enojo</td>
+<td>Hacia adelante, tensa, puños</td>
+<td>Rápido y cortante, pausas tensas</td>
+</tr>
+<tr>
+<td>Sorpresa</td>
+<td>Se va para atrás y se abre (cejas, ojos, boca)</td>
+<td>Instantáneo, después se asienta</td>
+</tr>
+<tr>
+<td>Vergüenza</td>
+<td>Gira la cara, se toca, se achica</td>
+<td>Lento, evita mirar</td>
+</tr>
+<tr>
+<td>Confianza</td>
+<td>Vertical, quieta, ocupa espacio</td>
+<td>Lento y sin apuro</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="8-golpes-peleas-y-sensación-de-juego">8. Golpes, peleas y sensación de juego</h2>
+<h3 id="81-respuesta-contra-anticipación">8.1 Respuesta contra anticipación</h3>
+<p>En un juego el jugador manda: si al tocar el botón el personaje tarda 300 ms en anticipar, se siente que "no
+responde". Hasta ~100 ms de demora se percibe como inmediato.</p>
+<ul>
+<li>Acciones del jugador frecuentes (saltar, golpe rápido): anticipación <strong>mínima</strong> (0–3 cuadros a 60 fps), o
+  directamente empezar en la pose de acción y poner la anticipación "dentro" de la acción.</li>
+<li>Acciones pesadas que el jugador elige a sabiendas (golpe cargado, ulti): pueden tener anticipación larga,
+  porque es parte del costo (y del suspenso).</li>
+<li>La anticipación de los <strong>enemigos</strong> sí es larga y clara: es el aviso (telegraph) para que el jugador reaccione.
+  Tiempo de reacción humano: ~200–250 ms; un aviso de 300–600 ms es justo.</li>
+</ul>
+<h3 id="82-anatomía-de-un-golpe-las-tres-fases">8.2 Anatomía de un golpe (las tres fases)</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Qué hace</th>
+<th>Duración típica a 60 fps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Startup</strong> (preparación)</td>
+<td>Anticipa y sale</td>
+<td>3–12 cuadros (rápido) / 15–40 (pesado)</td>
+</tr>
+<tr>
+<td><strong>Active</strong> (activo)</td>
+<td>El tramo que pega</td>
+<td>2–6 cuadros</td>
+</tr>
+<tr>
+<td><strong>Recovery</strong> (recuperación)</td>
+<td>Vuelve a la guardia, vulnerable</td>
+<td>8–30 cuadros</td>
+</tr>
+</tbody>
+</table></div>
+<p>El golpe se "siente" en el contraste: startup que carga, active casi instantáneo (smear), recovery con
+follow-through.</p>
+<h3 id="83-hit-stop-congelar-al-pegar">8.3 Hit-stop (congelar al pegar)</h3>
+<ul>
+<li>Al impactar, el atacante y la víctima se congelan unos cuadros: 2–4 (golpe flojo) a 8–15 (golpe fuerte) a
+  60 fps. Es la diferencia entre "atravesar" y "pegar".</li>
+<li>La víctima tiembla durante el congelado (2–4 px), el atacante no.</li>
+<li>El sonido y el destello caen en el primer cuadro del congelado.</li>
+</ul>
+<h3 id="84-sacudón-de-pantalla-con-trauma">8.4 Sacudón de pantalla con "trauma"</h3>
+<p>La técnica de Squirrel Eiserloh (<em>Juicing Your Cameras With Math</em>, GDC 2016): cada golpe suma <strong>trauma</strong> (0–1), que
+baja solo con el tiempo, y el sacudón es proporcional a <code>trauma²</code> (los golpes chicos casi no sacuden, los grandes
+mucho). Se usa <strong>ruido</strong> (no <code>random</code>), así el sacudón es continuo.</p>
+<pre><code class="language-lua">local trauma = 0
+function golpe(cuanto) trauma = math.min(1, trauma + cuanto) end   -- flojo 0.2, fuerte 0.5, explosión 0.9
+function sacudon(dt, t)
+  trauma = math.max(0, trauma - dt * 1.2)       -- se va en ~1 s
+  local k = trauma * trauma
+  local dx = 0.25 * k * casiRuido(t * 25, 1)    -- metros (cámara 3D) o ×40 px en 2D
+  local dy = 0.25 * k * casiRuido(t * 25, 7)
+  local giro = 3.0 * k * casiRuido(t * 25, 13)  -- grados (el giro &quot;vende&quot; más que el corrimiento)
+  return dx, dy, giro
+end
+</code></pre>
+<p>En pantalla de celular, menos: un sacudón de 1–2 px en la interfaz ya alcanza. Y con <strong>movimiento reducido</strong>
+activado, el sacudón se reemplaza por un destello o se apaga.</p>
+<h3 id="85-smears-impact-frames-y-multiples-lenguaje-del-anime">8.5 Smears, impact frames y multiples (lenguaje del anime)</h3>
+<ul>
+<li><strong>Smear:</strong> en el cuadro más rápido, el objeto se estira o se dibuja como una mancha a lo largo de la trayectoria.
+  En 3D: escalar el miembro a lo largo del movimiento 1 cuadro, o una malla de "estela" que dura 1–2 cuadros.</li>
+<li><strong>Multiples:</strong> varias copias del miembro en el mismo cuadro (puños, pies).</li>
+<li><strong>Impact frame:</strong> 1–3 cuadros de imagen invertida, en blanco y negro o en alto contraste en el momento del impacto
+  (los cortos y las ultis ya usan impact frames).</li>
+<li><strong>Líneas de velocidad</strong> y fondo que se "congela" o se vuelve abstracto durante el golpe.</li>
+<li><strong>Pose de remate</strong> sostenida (6–12 cuadros) con un temblor sutil después de un golpe especial.</li>
+</ul>
+<h3 id="86-retroceso-y-caídas">8.6 Retroceso y caídas</h3>
+<ul>
+<li>El que recibe: el impacto mueve primero la parte golpeada (cabeza, pecho) y el resto sigue (follow-through).</li>
+<li>Retroceso con <code>easeOutExpo</code> o un resorte de amortiguación alta: sale rápido y frena largo.</li>
+<li>Caer: si hay ragdoll, mezclar de la animación al ragdoll en 2–6 cuadros (no de golpe) y, para levantarse, volver
+  del ragdoll a una pose de "levantarse" mezclando en 10–20 cuadros desde la pose real del cuerpo en el piso.</li>
+</ul>
+<h3 id="87-saltar-bien-plataformas">8.7 Saltar bien (plataformas)</h3>
+<ul>
+<li>Gravedad <strong>mayor al caer</strong> que al subir (×1,5–2,5): se siente controlado, no flotante. Fuente: Kyle Pittman,
+  <em>Math for Game Programmers: Building a Better Jump</em> (GDC 2016).</li>
+<li>Altura variable: si suelta el botón antes, se corta la subida (multiplicar la velocidad de subida por 0,4–0,5).</li>
+<li><strong>Coyote time:</strong> se puede saltar hasta ~80–120 ms después de dejar el borde.</li>
+<li><strong>Buffer de salto:</strong> si toca el botón ~100 ms antes de tocar el piso, salta al aterrizar.</li>
+<li>Animación: estirarse en la subida, "colgarse" en el punto más alto (2–4 cuadros más lentos), recogerse al caer,
+  aplastarse 2–3 cuadros al aterrizar con polvo y un sonido.</li>
+</ul>
+<h3 id="88-juice-jugo-con-criterio">8.8 Juice (jugo) con criterio</h3>
+<p><em>Juice it or lose it</em> (Martin Jonasson y Petri Purho, 2012) y <em>The Art of Screenshake</em> (Jan Willem Nijman, 2013)
+muestran cómo partículas, sacudones, sonidos y deformaciones convierten algo correcto en algo que se siente. La
+trampa: jugo en <strong>todo</strong> es ruido. El jugo va donde hay una consecuencia que el jugador causó.</p>
+<hr />
+<h2 id="9-cámara">9. Cámara</h2>
+<ul>
+<li><strong>Cada movimiento de cámara tiene un motivo:</strong> seguir a alguien, revelar algo, acompañar una emoción, un golpe.
+  Si no hay motivo, cámara quieta (o con un respiro mínimo de cámara en mano).</li>
+<li>Seguir con <strong>retraso</strong> y <strong>anticipación</strong>: la cámara llega tarde (resorte, 5.3) y mira un poco hacia adonde va el
+  personaje (look-ahead proporcional a la velocidad), así hay espacio delante.</li>
+<li><strong>Paneos:</strong> arranque y frenado suaves (<code>easeInOutSine</code> o <code>easeInOutCubic</code>); los paneos rápidos (whip pan)
+  pueden ser transición entre tomas.</li>
+<li><strong>Dolly vs. zoom:</strong> acercarse con la cámara cambia la perspectiva (se siente "entrar"); el zoom solo agranda
+  (se siente "observar"). El "dolly zoom" (acercarse y abrir el zoom a la vez) es el vértigo de Hitchcock.</li>
+<li><strong>Cámara en mano:</strong> ruido de 0,3–1,5 Hz, giro más que corrimiento, y un poco más de amplitud al caminar. No
+  temblor de alta frecuencia (eso es una cámara rota).</li>
+<li><strong>Cortes:</strong> cortar <strong>en la acción</strong> (el movimiento empieza en un plano y termina en el otro) oculta el corte.
+  Respetar el eje de 180°. En los montajes, el corte cae en el golpe de la música (150 BPM → un golpe cada 0,4 s
+  → 12 cuadros a 30 fps, como en el montaje pintado).</li>
+<li><strong>Primera persona:</strong> suavizar el mouse no (latencia), pero sí el sube y baja del caminar (2–4 cm, sincronizado
+  con los pasos) y un pequeño giro en los giros rápidos. Un "aterrizaje" de la cámara al caer de altura (baja y
+  vuelve con resorte).</li>
+</ul>
+<hr />
+<h2 id="10-interfaz-y-motion-design">10. Interfaz y motion design</h2>
+<h3 id="101-duraciones">10.1 Duraciones</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Qué</th>
+<th>Duración</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cambios de estado chicos (hover, toque, un ícono)</td>
+<td>80–150 ms</td>
+</tr>
+<tr>
+<td>Elementos medianos (tarjeta, menú, toast)</td>
+<td>200–300 ms</td>
+</tr>
+<tr>
+<td>Paneles grandes, pantalla completa</td>
+<td>300–500 ms</td>
+</tr>
+<tr>
+<td>Transiciones narrativas (revelar un premio)</td>
+<td>600–1200 ms, en etapas</td>
+</tr>
+</tbody>
+</table></div>
+<p>Material Design 3 (Google) agrupa sus duraciones en cortas (50–200 ms), medias (250–400 ms), largas (450–600 ms) y
+extra largas (700–1000 ms). Regla práctica: <strong>más grande o más lejos, más tiempo</strong>, pero casi nunca más de 500 ms
+para algo que el usuario está esperando.</p>
+<h3 id="102-curvas-para-interfaz">10.2 Curvas para interfaz</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Caso</th>
+<th>Curva</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entra a pantalla</td>
+<td>Desacelera: <code>easeOutCubic</code>/<code>easeOutQuint</code>, o <code>cubic-bezier(0.05, 0.7, 0.1, 1)</code> (la "emphasized decelerate" de Material 3)</td>
+</tr>
+<tr>
+<td>Sale de pantalla</td>
+<td>Acelera: <code>easeInCubic</code>, o <code>cubic-bezier(0.3, 0, 0.8, 0.15)</code> ("emphasized accelerate")</td>
+</tr>
+<tr>
+<td>Se mueve dentro de la pantalla</td>
+<td>Estándar: <code>cubic-bezier(0.2, 0, 0, 1)</code></td>
+</tr>
+<tr>
+<td>Aparece con personalidad (pop)</td>
+<td><code>easeOutBack</code> con un sobrepaso del 5–10 %</td>
+</tr>
+<tr>
+<td>Se arrastra y se suelta</td>
+<td>Resorte que arranca con <strong>la velocidad del dedo</strong> (no desde cero)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Sale más rápido de lo que entra</strong> (70–80 % del tiempo de entrada): lo que se va ya no importa.</li>
+<li><strong>Escalonado (stagger):</strong> 30–70 ms entre elementos de una lista, y un tope total (más de 8–10 elementos, el resto
+  entra junto).</li>
+<li><strong>Coreografía:</strong> un solo foco por vez; los elementos relacionados se mueven juntos, en la misma dirección.</li>
+<li><strong>Continuidad espacial:</strong> si una tarjeta se abre en un panel, el panel sale <strong>desde</strong> la tarjeta.</li>
+<li><strong>Contadores:</strong> los números cuentan con <code>easeOutCubic</code> (rápido al principio, despacio al final) y terminan con un
+  pequeño "pop" de escala.</li>
+<li><strong>Movimiento reducido</strong> (<code>prefers-reduced-motion</code> en la web; la opción del sistema en Android): fundidos cortos en
+  lugar de desplazamientos, sin sacudones, sin parallax, sin destellos.</li>
+</ul>
+<h3 id="103-lo-táctil">10.3 Lo táctil</h3>
+<ul>
+<li>Respuesta en el mismo cuadro del toque: el botón se hunde (escala 0,95–0,97) al tocar, no al soltar.</li>
+<li>Al soltar, vuelve con un resorte corto (<code>z ≈ 0,5–0,7</code>).</li>
+<li>Un elemento arrastrado sigue el dedo <strong>sin suavizado</strong> (si se retrasa, se siente roto); el suavizado va solo al
+  soltar.</li>
+</ul>
+<hr />
+<h2 id="11-naturaleza-y-elementos-secundarios">11. Naturaleza y elementos secundarios</h2>
+<h3 id="111-viento-en-pasto-y-árboles">11.1 Viento en pasto y árboles</h3>
+<ul>
+<li>Balanceo por capas: un seno lento (0,3–0,8 Hz) + uno más rápido y chico (1,5–3 Hz) + ráfagas.</li>
+<li><strong>Fase según la posición</strong> para que no se muevan todas juntas, y <strong>ráfagas que viajan</strong>: la fase depende de
+  <code>dot(posición, direcciónDelViento) / velocidadDelViento</code>, así se ve la ola pasar por el campo.</li>
+<li>La amplitud crece con la altura (la base no se mueve: peso por vértice <code>h²</code>).</li>
+<li>Árboles por niveles: el tronco casi nada (0,5–1°, muy lento), las ramas más, las hojas tiemblan rápido y poco.</li>
+</ul>
+<pre><code class="language-glsl">// sombreador de vértices: pasto
+float h = clamp(altura / alturaMax, 0.0, 1.0);
+float fase = dot(posMundo.xy, dirViento) * 0.15 - tiempo * velRafaga;
+float rafaga = 0.5 + 0.5 * sin(fase) * sin(fase * 0.37 + 1.3);
+float balanceo = sin(tiempo * 1.7 + posMundo.x * 0.9 + posMundo.y * 0.7) * 0.25 + rafaga;
+posMundo.xy += dirViento * balanceo * h * h * fuerza;
+</code></pre>
+<h3 id="112-agua-fuego-humo">11.2 Agua, fuego, humo</h3>
+<ul>
+<li><strong>Agua:</strong> olas como suma de ondas con distinta dirección y longitud (las de Gerstner para el mar); las gotas se
+  estiran en la dirección del movimiento y salpican al tocar.</li>
+<li><strong>Fuego:</strong> sube acelerando, se afina y se apaga arriba; muchas partículas cortas con ruido, colores de blanco
+  amarillo (base) a rojo y humo (arriba). Nunca en loop corto visible.</li>
+<li><strong>Humo:</strong> crece y se enfría (más grande, más transparente, más lento), deriva con el viento, gira apenas.</li>
+</ul>
+<h3 id="113-tela-pelo-colgantes">11.3 Tela, pelo, colgantes</h3>
+<ul>
+<li>Simulación (Verlet, 5.5) o resortes por hueso. Lo importante: que <strong>reaccione al cuerpo</strong> con retraso y que
+  termine de asentarse después de la acción (follow-through).</li>
+<li>Pelo largo = cadena; pelo corto = un resorte por mechón con amortiguación alta.</li>
+<li>Ropa ajustada casi no se mueve; ropa suelta llega tarde y se pasa.</li>
+</ul>
+<h3 id="114-partículas-con-ciclo-de-vida">11.4 Partículas con ciclo de vida</h3>
+<p>Del skill <code>animador</code>: cada partícula nace (crece con <code>easeOutBack</code>), vive (deriva con ruido, no en línea recta) y
+muere (se achica o revienta, no desaparece de golpe). Con tope de cantidad y pool. Del skill <code>game-vfx</code>: el efecto
+completo como una máquina de fases con una capa dominante y el golpe visual en el mismo cuadro que el sonido.</p>
+<h3 id="115-alas-y-bichos">11.5 Alas y bichos</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Qué</th>
+<th>Aleteo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Colibrí</td>
+<td>50–80 Hz (se ve como mancha: smear)</td>
+</tr>
+<tr>
+<td>Insecto chico</td>
+<td>Mancha permanente, solo se ve el cuerpo</td>
+</tr>
+<tr>
+<td>Mariposa, polilla</td>
+<td>5–12 Hz, vuelo errático (sube con cada aleteo, cae entre medio)</td>
+</tr>
+<tr>
+<td>Paloma</td>
+<td>5–8 Hz</td>
+</tr>
+<tr>
+<td>Pájaro grande, gaviota</td>
+<td>2–3 Hz, con planeos</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>El cuerpo sube cuando el ala baja (empuje) y baja un poco cuando el ala sube.</li>
+<li>El ala baja más rápido de lo que sube (el golpe es el que empuja).</li>
+<li>Las puntas llegan tarde (la pluma se dobla).</li>
+</ul>
+<hr />
+<h2 id="12-variación">12. Variación</h2>
+<p>Lo que delata lo artificial es la repetición idéntica. La naturaleza no repite.</p>
+<ul>
+<li><strong>Rangos, no valores:</strong> duración ±10–15 %, amplitud ±15–20 %, retraso de arranque 0–200 ms al azar entre varios
+  personajes.</li>
+<li><strong>Variantes:</strong> 2–3 versiones de cada reacción frecuente; elegir al azar <strong>sin repetir la última</strong>.</li>
+<li><strong>Velocidad de reproducción:</strong> varios personajes con el mismo clip, cada uno a 0,95–1,05 de velocidad y con un
+  desfase de fase al azar. La multitud deja de bailar en sincronía.</li>
+<li><strong>Idle breakers</strong> distintos, con pesos (el más común más seguido), y nunca dos iguales seguidos.</li>
+<li><strong>Ruido sobre lo grabado:</strong> una capa aditiva de ruido muy suave en la cabeza y el torso hace que un loop parezca
+  más largo de lo que es.</li>
+<li><strong>Loops largos:</strong> si un ciclo es inevitable, que dure 8–20 s en vez de 2, o combinar dos ciclos de duraciones
+  coprimas (por ejemplo, 3,1 s y 4,7 s) que tardan mucho en volver a coincidir.</li>
+</ul>
+<pre><code class="language-lua">local ultima = nil
+local function elegirSinRepetir(lista)
+  local i
+  repeat i = math.random(#lista) until #lista == 1 or lista[i] ~= ultima
+  ultima = lista[i]; return ultima
+end
+</code></pre>
+<hr />
+<h2 id="13-el-método-profesional">13. El método profesional</h2>
+<h3 id="131-referencia-siempre">13.1 Referencia (siempre)</h3>
+<ul>
+<li><strong>Filmate.</strong> Con el celular, actuando la acción varias veces. Se mira cuadro por cuadro: dónde está el peso, qué
+  llega primero, cuánto dura cada parte. La referencia no se calca (se ve rotoscopiado y rígido): se estudia y se
+  exagera.</li>
+<li><strong>Video de referencia</strong> de deportes, animales, gente real. Muybridge para locomoción.</li>
+<li><strong>Referencia de animación:</strong> para estilo (cómo resuelve el anime un golpe, cómo Pixar resuelve una mirada).</li>
+</ul>
+<h3 id="132-planificar">13.2 Planificar</h3>
+<ul>
+<li><strong>Una frase:</strong> qué tiene que entender el que mira. Una idea por animación.</li>
+<li><strong>Thumbnails:</strong> muñequitos de 10 segundos cada uno para encontrar las poses clave y la línea de acción.</li>
+<li><strong>Planilla de tiempos:</strong> las claves con su cuadro o sus ms (anticipación → acción → remate → asentamiento).</li>
+</ul>
+<h3 id="133-las-pasadas">13.3 Las pasadas</h3>
+<ol>
+<li><strong>Blocking</strong> (escalonado): poses clave y extremos, con el tiempo final. Se aprueba acá o no se avanza.</li>
+<li><strong>Breakdowns:</strong> las poses que definen cómo se pasa de una clave a otra (arcos, ritmos).</li>
+<li><strong>Spline:</strong> interpolación suave. Se arreglan flotes y pasados de valor.</li>
+<li><strong>Pulido:</strong> desfases (overlap), arcos, contactos (pies, manos), dedos, cara, ojos, acción secundaria,
+   follow-through.</li>
+<li><strong>Revisión</strong> (abajo).</li>
+</ol>
+<h3 id="134-revisar-como-profesional">13.4 Revisar como profesional</h3>
+<ul>
+<li>A velocidad normal <strong>y</strong> a ×0,25; cuadro por cuadro en los remates.</li>
+<li><strong>Espejado:</strong> voltear la imagen horizontalmente; los errores que el ojo ya "aprendió" aparecen de nuevo.</li>
+<li><strong>Silueta:</strong> en negro, ¿se entiende?</li>
+<li><strong>En contexto:</strong> con la cámara final, el fondo, el sonido y los otros personajes. Algo que se ve bien solo puede
+  sobrar en la escena.</li>
+<li><strong>En el dispositivo real</strong> (celular chico, a los fps reales).</li>
+<li>Lista: arcos limpios, nada atraviesa, pies que no patinan, nada lineal salvo lo mecánico, tiempos variados, nada
+  repetido idéntico, transiciones sin cortes, partículas que no aparecen ni desaparecen de golpe, fps estables.</li>
+<li>Capturas de 3–5 momentos clave como evidencia (lo que pide el skill <code>perfeccionista</code>).</li>
+</ul>
+<hr />
+<h2 id="14-técnica">14. Técnica</h2>
+<h3 id="141-rotaciones-sin-sorpresas">14.1 Rotaciones sin sorpresas</h3>
+<ul>
+<li><strong>Euler</strong> (X, Y, Z en grados): cómodos para editar a mano, pero se traban (gimbal lock) y al interpolar pueden dar
+  vueltas de más. Cuidar que la curva no salte de 179° a -179°.</li>
+<li><strong>Cuaterniones:</strong> para interpolar y mezclar. <code>slerp</code> da velocidad angular constante; <code>nlerp</code> (interpolar los
+  componentes y normalizar) es más barato y en ángulos chicos es igual. Antes de mezclar dos cuaterniones, si
+  <code>dot(a, b) &lt; 0</code>, invertir uno (si no, va por el camino largo).</li>
+<li>Mezclar varias rotaciones con pesos: suma ponderada con signos corregidos y normalizar (para pesos parecidos
+  funciona bien).</li>
+</ul>
+<h3 id="142-mirar-algo-look-at-con-naturalidad">14.2 Mirar algo (look-at) con naturalidad</h3>
+<ul>
+<li>Calcular la rotación que mira al objetivo, <strong>limitarla</strong> (el cuello gira ±70–80° horizontal, ±40° vertical) y
+  repartirla: ojos 100 %, cabeza 60 %, cuello 30 %, torso 15 %.</li>
+<li>Suavizar con un resorte (los ojos con <code>f</code> alto, la cabeza más bajo, el torso más bajo todavía): sale el orden ojos
+  → cabeza → torso solo.</li>
+<li>Si el objetivo queda detrás (más de ~110°), en lugar de torcer el cuello, girar el cuerpo.</li>
+</ul>
+<h3 id="143-mezclas-capas-y-máquinas-de-estado">14.3 Mezclas, capas y máquinas de estado</h3>
+<ul>
+<li><strong>Crossfade:</strong> al cambiar de clip, mezclar 150–250 ms (más corto para acciones rápidas, más largo para idle →
+  caminar).</li>
+<li><strong>Blend tree 1D:</strong> idle ↔ caminar ↔ correr según la velocidad; los clips tienen que estar <strong>sincronizados por
+  fase</strong> (el pie izquierdo apoya en el mismo porcentaje del ciclo) para que la mezcla no "baile".</li>
+<li><strong>Blend tree 2D:</strong> dirección de movimiento (adelante, costado, atrás) para caminar sin girar el cuerpo (strafe).</li>
+<li><strong>Capas:</strong> el cuerpo de abajo corre y el de arriba dispara (máscara por huesos). <strong>Capas aditivas:</strong> se suma la
+  diferencia respecto de una pose base (respirar, estar herido, cansancio) sobre cualquier clip.</li>
+<li><strong>Root motion vs. en el lugar:</strong> con root motion, la animación mueve al personaje (los pies nunca patinan, pero el
+  control es menos inmediato); en el lugar, el código lo mueve y la animación se adapta a la velocidad.</li>
+<li><strong>Motion matching:</strong> en vez de máquina de estados, buscar en una base de datos de movimiento grabado el cuadro que
+  mejor sigue (Simon Clavet, <em>Motion Matching and The Road to Next-Gen Animation</em>, GDC 2016). Es lo de los juegos
+  AAA modernos; con pocos clips, el blend tree alcanza.</li>
+</ul>
+<h3 id="144-cinemática-inversa-ik">14.4 Cinemática inversa (IK)</h3>
+<ul>
+<li><strong>Dos huesos</strong> (brazo, pierna): solución analítica con la ley del coseno. Un "polo" (vector de rodilla o de
+  codo) decide hacia dónde se dobla.</li>
+<li><strong>FABRIK</strong> (Aristidou y Lasenby, 2011): para cadenas largas (cola, tentáculo, columna). Iterativo, simple y
+  estable.</li>
+<li>Usos: pies en el suelo, manos que agarran algo, mirar, apuntar con un arma.</li>
+<li>Siempre con <strong>peso</strong> (0–1) para mezclar con la animación, y suavizado.</li>
+</ul>
+<h3 id="145-retargeting-pasar-animaciones-entre-esqueletos">14.5 Retargeting (pasar animaciones entre esqueletos)</h3>
+<p>Lo que hicimos con los 48 minis (<code>retarget.mjs</code>):</p>
+<ol>
+<li>Emparejar huesos por nombre (o un mapa a mano).</li>
+<li>Copiar las rotaciones <strong>en espacio mundo</strong> respecto de la pose de descanso (así no importa que los ejes locales
+  de cada esqueleto sean distintos).</li>
+<li>Escalar la <strong>traslación de la cadera</strong> según la altura del personaje (un personaje de la mitad de alto camina la
+  mitad).</li>
+<li>Revisar pies (que apoyen) y manos (que no atraviesen la cabeza en cuerpos cabezones).</li>
+</ol>
+<h3 id="146-caras-formas-piezas-y-huesos">14.6 Caras: formas, piezas y huesos</h3>
+<ul>
+<li><strong>Formas (morph targets / blend shapes):</strong> cada expresión es una malla; se mezclan por peso. La más expresiva.</li>
+<li><strong>Piezas que se prenden y apagan</strong> (los minis: ojos cerrados y boca abierta): baratísimo y con carácter de
+  dibujo.</li>
+<li><strong>Huesos faciales:</strong> mandíbula, cejas, párpados. Bien para personajes estilizados.</li>
+<li>Las cejas cuentan más que la boca; la boca sin ojos no actúa.</li>
+</ul>
+<h3 id="147-sprites-y-25d-vick">14.7 Sprites y 2.5D (Vick)</h3>
+<ul>
+<li>Láminas por dirección: elegir la vista según el ángulo cámara-personaje, con <strong>histéresis</strong> (no cambiar de vista
+  hasta pasar el límite por unos grados), si no parpadea entre dos vistas.</li>
+<li>Con varias alturas de cámara (Vick tiene 5), elegir también por el ángulo vertical.</li>
+<li>Animación en dos o en tres (cada dibujo dura 2–3 cuadros del juego): se ve "dibujado". Interpolar sprites se ve
+  peor que no interpolar.</li>
+<li>Sombra en el piso que acompaña la altura del salto: es lo que más "pega" un sprite al mundo 3D.</li>
+</ul>
+<h3 id="148-lo-procedural-encima-de-lo-grabado">14.8 Lo procedural encima de lo grabado</h3>
+<p>El orden que ya usamos en los cortos (<code>poseExtra</code> después de la animación):</p>
+<pre><code>pose del clip  →  capas aditivas (respirar, herido)  →  look-at / IK  →  deformaciones (CO.deformar)  →  resortes de lo que cuelga
+</code></pre>
+<p>Cada capa con su peso. Así la animación hecha a mano manda y lo procedural la adapta al momento.</p>
+<h3 id="149-rendimiento">14.9 Rendimiento</h3>
+<ul>
+<li>Las poses se calculan una vez por personaje por cuadro; los huesos de lo que no se ve no se actualizan (o se
+  actualizan a menos fps lejos: 30, 15, 10).</li>
+<li>En celulares viejos con OpenGL ES 2, la piel se deforma en la CPU (como en motores livianos): menos huesos por personaje
+  (≤ 30), menos influencias por vértice (Whisk3D tiene "Optimizar grupos de vértices" a 1 hueso).</li>
+<li>Las partículas con pool y tope (el skill <code>game-vfx</code> da los números de partida).</li>
+</ul>
+<hr />
+<h2 id="15-en-whisk3d">15. En Whisk3D</h2>
+<h3 id="151-línea-de-tiempo">15.1 Línea de tiempo</h3>
+<ul>
+<li><strong>Dope sheet</strong> (hoja de claves) y <strong>editor de curvas</strong>; Auto Key (en rojo graba claves solo).</li>
+<li><code>T</code> cambia la interpolación (<strong>Constante</strong> para el blocking, <strong>Lineal</strong>, <strong>Bezier</strong>); <code>V</code> el tipo de manija
+  (libre, alineada, vector, automática, auto limitada).</li>
+<li>Mover, rotar (manijas) y escalar claves con <code>G</code>, <code>R</code>, <code>S</code>; escalar en el tiempo para retimear una acción entera.</li>
+<li><strong>Motion trail</strong> para revisar arcos.</li>
+</ul>
+<h3 id="152-modificadores-de-curva-los-más-útiles-para-no-ser-robótico">15.2 Modificadores de curva (los más útiles para no ser robótico)</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Modificador</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Ciclos</strong> con <em>Repetir con desplazamiento</em></td>
+<td>Una caminata que avanza: el ciclo se repite sumando el avance. <em>Repetir en espejo</em> para ir y volver (péndulos, puertas que se mecen).</td>
+</tr>
+<tr>
+<td><strong>Ruido</strong> (modo Sumar, escala grande, fuerza chica)</td>
+<td>Cámara en mano, respiración irregular, un farol que se mece. Con <em>Restringir rango de cuadros</em> y entrada/salida graduales, el temblor aparece y se va suave.</td>
+</tr>
+<tr>
+<td><strong>Escalonado</strong></td>
+<td>El look "en dos" o "en tres" sin tocar las claves.</td>
+</tr>
+<tr>
+<td><strong>Suavizado</strong></td>
+<td>Limpiar una curva grabada o con ruido.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="153-esqueletos">15.3 Esqueletos</h3>
+<ul>
+<li>Pose Mode, deformación de mallas, pesos (weight paint).</li>
+<li>En las cinemáticas (animación de escena), cada esqueleto toca sus clips como <strong>tiras tipo NLA</strong>, con escala de
+  tiempo (2 = media velocidad, 0,5 = el doble).</li>
+</ul>
+<h3 id="154-desde-lua-en-el-juego">15.4 Desde Lua (en el juego)</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Función</th>
+<th>Para qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>animClip(esq, "caminar", true)</code></td>
+<td>Tocar un clip en loop.</td>
+</tr>
+<tr>
+<td><code>animTransition(esq, cuadros, fps)</code></td>
+<td>Fija cuánto dura la mezcla del próximo cambio de clip (por defecto 8 cuadros a 30 fps). Se llama antes de <code>animClip</code>: es el crossfade de 14.3.</td>
+</tr>
+<tr>
+<td><code>animSpeed(esq [, v])</code></td>
+<td>Velocidad del clip (y la devuelve): igualarla a la velocidad del personaje para que no patine.</td>
+</tr>
+<tr>
+<td><code>animLayer(esq, n, clip [, peso, modo, loop, reiniciar])</code></td>
+<td>Capas (1 a 16) con peso 0–1. Modo <code>"mix"</code> (mezcla), <code>"add"</code> (<strong>aditiva</strong>: respirar, estar herido, cansancio encima de cualquier clip) o <code>"subtract"</code>.</td>
+</tr>
+<tr>
+<td><code>animFinished(esq)</code></td>
+<td>Saber si terminó (para encadenar).</td>
+</tr>
+<tr>
+<td><code>bonePoint(esq, "Hand.R")</code></td>
+<td>Dónde está un hueso (poner un objeto en la mano).</td>
+</tr>
+<tr>
+<td><code>lookAt(obj, x, y, z)</code></td>
+<td>Orienta un objeto (una cámara de juego) para que mire un punto, sin rolido.</td>
+</tr>
+<tr>
+<td><code>animate(malla, n, cuadro)</code></td>
+<td>Animación de vértices (caras, banderas).</td>
+</tr>
+<tr>
+<td><code>animObject(raiz, "clip")</code></td>
+<td>Clips de objetos sin esqueleto (puertas, máquinas).</td>
+</tr>
+<tr>
+<td><code>physicsRay</code>, <code>colGround</code></td>
+<td>Rayos al suelo para pies con IK (6.6).</td>
+</tr>
+<tr>
+<td><code>getConfig</code> / <code>saveConfig</code></td>
+<td>Guardar preferencias (por ejemplo, movimiento reducido).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Recordatorio de los límites (<code>lua/limites-y-consejos.md</code>): <code>update</code> solo corre en objetos visibles; buscar los
+objetos una vez en <code>start</code>; no hay <code>os.time</code> (usar <code>clockMs</code> o acumular <code>dt</code>).</p>
+<h3 id="155-una-caminata-con-peso-completa-lua">15.5 Una caminata con peso, completa (Lua)</h3>
+<pre><code class="language-lua">-- en el personaje: elige el clip según la velocidad, lo sincroniza, inclina en las curvas y respira
+properties = { esqueleto = &quot;object&quot;, vMax = 4.0 }
+
+local esq, estado = nil, &quot;quieto&quot;
+local vel, velSuave, inclin = 0, 0, 0
+local yaw, yawPrev = 0, 0
+local t = 0
+
+local function damp(a, b, l, dt) return a + (b - a) * (1 - math.exp(-l * dt)) end
+
+function start()
+  esq = object(&quot;esqueleto&quot;)
+  animClip(esq, &quot;quieto&quot;, true)
+end
+
+function update(dt)
+  t = t + dt
+  local yo_ = self()
+  -- entrada (teclado o palanca)
+  local ix, iy = stick(&quot;left&quot;)
+  if key(&quot;up&quot;) then iy = -1 end
+  if key(&quot;down&quot;) then iy = 1 end
+  if key(&quot;left&quot;) then ix = -1 end
+  if key(&quot;right&quot;) then ix = 1 end
+  local mag = math.min(1, math.sqrt(ix * ix + iy * iy))
+  local objetivo = mag * property(&quot;vMax&quot;)
+  -- aceleración con masa: arranca y frena suave
+  vel = damp(vel, objetivo, objetivo &gt; vel and 6 or 9, dt)
+  if mag &gt; 0.1 then yaw = math.deg(math.atan(ix, -iy)) end
+  -- clip según la velocidad, con transición
+  local nuevo = (vel &lt; 0.15 and &quot;quieto&quot;) or (vel &lt; 2.2 and &quot;caminar&quot;) or &quot;correr&quot;
+  if nuevo ~= estado then animTransition(esq, 6, 30); animClip(esq, nuevo, true); estado = nuevo end   -- mezcla de 0,2 s
+  -- que no patine: el clip va a la velocidad del cuerpo (caminar grabado a 1.4 m/s, correr a 4)
+  if estado == &quot;caminar&quot; then animSpeed(esq, vel / 1.4) elseif estado == &quot;correr&quot; then animSpeed(esq, vel / 4.0) end
+  -- inclinarse en las curvas: proporcional a velocidad × velocidad de giro
+  local dyaw = (yaw - yawPrev) / math.max(dt, 1e-3); yawPrev = yaw
+  inclin = damp(inclin, math.max(-15, math.min(15, -dyaw * vel * 0.02)), 8, dt)
+  setRotation(yo_, 0, inclin, yaw)
+  -- respirar (más rápido si corrió)
+  velSuave = damp(velSuave, vel, 0.5, dt)
+  local ritmo = 0.25 + velSuave * 0.15                  -- ciclos por segundo
+  local r = 1 + (0.012 + velSuave * 0.004) * math.sin(t * ritmo * 2 * math.pi)
+  setScale(yo_, 1, 1, r)
+  move(yo_, ix * vel * dt, iy * vel * dt, 0)
+end
+</code></pre>
+<p>Las funciones son las del motor (Lua 5.4, ejes de Lua con Z arriba). Los nombres de los clips (<code>quieto</code>, <code>caminar</code>,
+<code>correr</code>) y las velocidades a las que se grabaron (1,4 y 4 m/s) son los de tu esqueleto: cambialos por los tuyos.</p>
+<hr />
+<h2 id="16-recetario">16. Recetario</h2>
+<p>Tiempos de partida a <strong>24 fps</strong> (entre paréntesis, ms). Ajustar al personaje: más pesado, más largo.</p>
+<h3 id="salto-en-el-lugar-personaje">Salto en el lugar (personaje)</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Parte</th>
+<th>Cuadros</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Anticipación (se agacha, brazos atrás)</td>
+<td>6–8 (250–330)</td>
+</tr>
+<tr>
+<td>Despegue (se estira, brazos arriba)</td>
+<td>2–3 (80–125)</td>
+</tr>
+<tr>
+<td>Subida</td>
+<td>6–8</td>
+</tr>
+<tr>
+<td>Cuelgue arriba (más lento)</td>
+<td>3–4</td>
+</tr>
+<tr>
+<td>Caída (más rápida que la subida)</td>
+<td>5–6</td>
+</tr>
+<tr>
+<td>Aterrizaje (aplasta, rodillas)</td>
+<td>2–3</td>
+</tr>
+<tr>
+<td>Recuperación (se asienta, follow-through)</td>
+<td>6–10</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="pelota-que-rebota">Pelota que rebota</h3>
+<ul>
+<li>Cada rebote llega a ~60–70 % de la altura anterior (coeficiente de restitución <code>e</code>: altura × <code>e²</code>, tiempo de vuelo
+  × <code>e</code>).</li>
+<li>Estirada en las caídas rápidas, aplastada 1 cuadro en el piso, redonda en el punto más alto.</li>
+<li>Arcos parabólicos (no semicírculos); la parábola se afina en cada rebote.</li>
+</ul>
+<h3 id="saludo-con-la-mano">Saludo con la mano</h3>
+<ul>
+<li>Anticipación: el brazo baja un poco y el hombro sube (3–4 cuadros).</li>
+<li>Sube el brazo (5–6), con la mano llegando tarde.</li>
+<li>Agita: 2–3 vaivenes de 6–8 cuadros cada uno, la muñeca desfasada 1–2 cuadros respecto del antebrazo.</li>
+<li>Baja (6–8) con follow-through de la mano. La cabeza se inclina hacia el saludado.</li>
+</ul>
+<h3 id="asentir--negar">Asentir / negar</h3>
+<ul>
+<li>Asentir: 2–3 cabeceos, el primero más grande; cada uno 6–8 cuadros; los ojos parpadean en el primero.</li>
+<li>Negar: 2–3 giros de 8–10 cuadros, más lentos que el sí; los ojos llegan antes que la cabeza en cada cambio.</li>
+</ul>
+<h3 id="golpe-de-puño-juego-60-fps">Golpe de puño (juego, 60 fps)</h3>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Cuadros a 60 fps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Startup</td>
+<td>4–6 (hombro atrás, cadera gira primero)</td>
+</tr>
+<tr>
+<td>Activo</td>
+<td>3 (smear en el cuadro más rápido)</td>
+</tr>
+<tr>
+<td>Hit-stop al pegar</td>
+<td>4–8</td>
+</tr>
+<tr>
+<td>Recovery</td>
+<td>10–14 (el puño vuelve en arco, el cuerpo a la guardia)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="patada-juego-60-fps">Patada (juego, 60 fps)</h3>
+<p>Startup 8–12 (la rodilla sube primero, el torso compensa hacia atrás), activo 3–4, recovery 14–20 (bajar la pierna
+cuesta: es más pesada que el brazo).</p>
+<h3 id="levantar-algo-pesado">Levantar algo pesado</h3>
+<p>Agacharse 8–10, ajustar el agarre 4–6 (moving hold), esfuerzo con temblor 8–12 (sin subir), subida lenta al
+principio 10–16, asentarse 6–8 con el peso del objeto bajando un poco al llegar.</p>
+<h3 id="sentarse">Sentarse</h3>
+<p>El cuerpo se inclina adelante <strong>antes</strong> de bajar (contrapeso), la cadera baja buscando la silla (12–16 cuadros), al
+tocar se hunde un poco y rebota (2–4), los brazos llegan tarde, y el torso se acomoda hacia atrás (6–8).</p>
+<h3 id="tropiezo">Tropiezo</h3>
+<p>El pie se traba (1 cuadro), el cuerpo sigue (2–4 cuadros más rápido que el pie), los brazos se abren tarde (es
+reflejo: ~150–200 ms), un paso de recuperación largo y torpe, y un moving hold de alivio.</p>
+<h3 id="susto">Susto</h3>
+<p>Sin anticipación: 2–3 cuadros de salto hacia atrás con los hombros arriba y los ojos abiertos, sostener tenso 8–16
+cuadros (casi quieto, con un temblor mínimo), relajarse lento (12–24). Si es cómico, más grande y con un
+"congelado" en el aire.</p>
+<h3 id="puerta-que-se-abre">Puerta que se abre</h3>
+<p>Un empujón (anticipación del picaporte 2–4 cuadros), la puerta acelera, frena con un sobrepaso de 2–5° y vuelve
+(resorte con <code>z ≈ 0,4</code>). Si es pesada, arranca más lento y casi no se pasa.</p>
+<h3 id="moneda-o-ítem-que-se-junta">Moneda o ítem que se junta</h3>
+<p>Sube 6–8 cuadros con <code>easeOutBack</code>, gira, destello en el pico, se achica hacia el contador en 6–8 cuadros con
+<code>easeInCubic</code>, el contador hace "pop" (escala 1,15 → 1 en 6 cuadros) y suma con <code>easeOutCubic</code>.</p>
+<h3 id="premio-del-skill-animador">Premio (del skill animador)</h3>
+<p>Expectativa (tiembla, brilla, se carga) → estallido (destello, partículas, sonido, sacudón de 1–2 px) →
+asentamiento (rebote, número que cuenta, queda brillando).</p>
+<h3 id="toast--notificación">Toast / notificación</h3>
+<p>Entra en 250 ms (<code>easeOutCubic</code>, desde 8–16 px abajo + fundido), se queda 2–4 s, sale en 180 ms (<code>easeInCubic</code>).</p>
+<h3 id="cola-de-mascota-contenta">Cola de mascota contenta</h3>
+<p>Ondulación con fase desplazada por eslabón (5.6), 2–3 Hz, la amplitud crece hacia la punta; si se emociona, más
+rápido y la cadera acompaña.</p>
+<h3 id="mascota-que-respira-dormida">Mascota que respira dormida</h3>
+<p>Ciclo de 4–6 s, inhalar 40 % / exhalar 60 %, escala del cuerpo 2–3 %, y cada tanto (20–60 s) un suspiro más grande o
+un movimiento de oreja.</p>
+<hr />
+<h2 id="17-detector-de-slop">17. Detector de "slop"</h2>
+<p>Antes de entregar cualquier animación, revisá esta lista. Cada sí es un problema.</p>
+<ul>
+<li>[ ] ¿Todo usa la misma curva (casi siempre <code>ease-in-out</code>)?</li>
+<li>[ ] ¿Todo dura lo mismo (300 ms, 1 s)?</li>
+<li>[ ] ¿Las partes del cuerpo llegan todas en el mismo cuadro?</li>
+<li>[ ] ¿Hay movimiento sin causa (flotar, tambalearse, respirar exagerado) "para que parezca vivo"?</li>
+<li>[ ] ¿Algo se mueve en línea recta cuando debería ir en arco?</li>
+<li>[ ] ¿Los pies patinan, o algo atraviesa el piso o el cuerpo?</li>
+<li>[ ] ¿Hay un loop corto que se nota que se repite?</li>
+<li>[ ] ¿Varios personajes hacen lo mismo en sincronía perfecta?</li>
+<li>[ ] ¿La boca se mueve con el volumen y no con los sonidos?</li>
+<li>[ ] ¿La cámara se mueve sin motivo (zoom lento automático, paneo eterno)?</li>
+<li>[ ] ¿Los impactos "aterrizan" en curva suave en lugar de frenar en seco?</li>
+<li>[ ] ¿Hay jugo (partículas, sacudones, destellos) en cosas que el jugador no causó?</li>
+<li>[ ] ¿La pose final queda congelada, sin asentarse?</li>
+<li>[ ] ¿Se entiende la acción sin sonido, en un celular, en un segundo?</li>
+<li>[ ] ¿Está respetado el movimiento reducido?</li>
+</ul>
+<hr />
+<h2 id="18-glosario">18. Glosario</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Término</th>
+<th>Qué es</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clave (key)</td>
+<td>Pose o valor fijado en un cuadro.</td>
+</tr>
+<tr>
+<td>Extremo</td>
+<td>La clave en el punto máximo de un movimiento.</td>
+</tr>
+<tr>
+<td>Breakdown</td>
+<td>La pose intermedia que define cómo se va de una clave a otra.</td>
+</tr>
+<tr>
+<td>Intermedio (inbetween)</td>
+<td>Los cuadros entre claves y breakdowns.</td>
+</tr>
+<tr>
+<td>Spacing</td>
+<td>Cuánto se mueve de un cuadro a otro.</td>
+</tr>
+<tr>
+<td>Timing</td>
+<td>Cuántos cuadros dura.</td>
+</tr>
+<tr>
+<td>Favoring</td>
+<td>Cargar los intermedios hacia una de las claves (frenar o arrancar).</td>
+</tr>
+<tr>
+<td>Hold / moving hold</td>
+<td>Pausa / pausa que sigue moviéndose apenas.</td>
+</tr>
+<tr>
+<td>Overshoot</td>
+<td>Pasarse del valor final y volver.</td>
+</tr>
+<tr>
+<td>Settle</td>
+<td>Asentarse después del overshoot.</td>
+</tr>
+<tr>
+<td>Overlap</td>
+<td>Partes que no llegan juntas.</td>
+</tr>
+<tr>
+<td>Follow-through</td>
+<td>Lo que sigue moviéndose cuando el cuerpo frena.</td>
+</tr>
+<tr>
+<td>Drag</td>
+<td>Una parte que se arrastra detrás de la que la mueve.</td>
+</tr>
+<tr>
+<td>Smear</td>
+<td>Estirón o mancha en el cuadro más rápido.</td>
+</tr>
+<tr>
+<td>Line of action</td>
+<td>La curva que organiza la pose.</td>
+</tr>
+<tr>
+<td>Contrapposto</td>
+<td>Peso en una pierna, cadera y hombros inclinados al revés.</td>
+</tr>
+<tr>
+<td>Twinning</td>
+<td>Partes simétricas haciendo lo mismo (error).</td>
+</tr>
+<tr>
+<td>Root motion</td>
+<td>La animación mueve al personaje en el mundo.</td>
+</tr>
+<tr>
+<td>Blend tree</td>
+<td>Mezcla de clips según parámetros (velocidad, dirección).</td>
+</tr>
+<tr>
+<td>Aditiva</td>
+<td>Capa que suma una diferencia sobre otra animación.</td>
+</tr>
+<tr>
+<td>IK / FK</td>
+<td>Cinemática inversa (se mueve la punta y la cadena sigue) / directa (se gira cada hueso).</td>
+</tr>
+<tr>
+<td>Hit-stop</td>
+<td>Congelar unos cuadros al impactar.</td>
+</tr>
+<tr>
+<td>Telegraph</td>
+<td>El aviso visible de un ataque enemigo.</td>
+</tr>
+<tr>
+<td>Coyote time</td>
+<td>Margen para saltar después de dejar el borde.</td>
+</tr>
+<tr>
+<td>Visema</td>
+<td>La forma de la boca de un sonido.</td>
+</tr>
+<tr>
+<td>Sacada</td>
+<td>Movimiento rápido de los ojos entre dos puntos.</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="19-bibliografía">19. Bibliografía</h2>
+<p>Libros:</p>
+<ul>
+<li>Frank Thomas y Ollie Johnston, <em>The Illusion of Life: Disney Animation</em> (1981). Los 12 principios.</li>
+<li>Richard Williams, <em>The Animator's Survival Kit</em> (2001). Caminatas, espaciado, actuación. El libro de cabecera.</li>
+<li>Eadweard Muybridge, <em>The Human Figure in Motion</em> (1901) y <em>Animals in Motion</em> (1899). Referencia fotográfica de
+  locomoción.</li>
+<li>Jonathan Cooper, <em>Game Anim: Video Game Animation Explained</em> (2019). Animación para juegos, de punta a punta.</li>
+<li>Steve Swink, <em>Game Feel</em> (2008). Por qué un control se siente bien.</li>
+<li>David McNeill, <em>Hand and Mind</em> (1992). Los gestos al hablar.</li>
+</ul>
+<p>Charlas y artículos:</p>
+<ul>
+<li>Squirrel Eiserloh, <em>Math for Game Programmers: Juicing Your Cameras With Math</em> (GDC 2016). Trauma y sacudones.</li>
+<li>Kyle Pittman, <em>Math for Game Programmers: Building a Better Jump</em> (GDC 2016). Saltos.</li>
+<li>David Rosen, <em>Animation Bootcamp: An Indie Approach to Procedural Animation</em> (GDC 2014). Animación procedural
+  con pocas poses.</li>
+<li>Simon Clavet, <em>Motion Matching and The Road to Next-Gen Animation</em> (GDC 2016).</li>
+<li>Martin Jonasson y Petri Purho, <em>Juice it or lose it</em> (2012).</li>
+<li>Jan Willem Nijman, <em>The Art of Screenshake</em> (2013).</li>
+<li>t3ssel8r, <em>Giving Personality to Procedural Animations using Math</em> (2022). La dinámica de segundo orden.</li>
+<li>Thomas Lowe, "Critically Damped Ease-In/Ease-Out Smoothing", <em>Game Programming Gems 4</em> (2004). SmoothDamp.</li>
+<li>Ken Perlin, "An Image Synthesizer" (SIGGRAPH 1985) e "Improving Noise" (SIGGRAPH 2002).</li>
+<li>Andreas Aristidou y Joan Lasenby, "FABRIK: A fast, iterative solver for the Inverse Kinematics problem" (2011).</li>
+<li>Robert Penner, <em>Programming Macromedia Flash MX</em> (2002): las funciones de easing.</li>
+<li>Material Design 3, sección <em>Motion</em> (Google): duraciones y curvas de interfaz.</li>
+</ul>
+<p>En los repos: <code>Ports/.claude/skills/animador/SKILL.md</code>, <code>Ports/.claude/skills/game-vfx/SKILL.md</code>,
+<code>te-quiero-mucho/minis/modelos3d/README.md</code>, <code>te-quiero-mucho/tiktok/memes/ESTILO_PINTADO.md</code>, y el manual de
+Whisk3D (<code>docs/manual/es/lua/api-animacion.md</code>, <code>editor/linea-de-tiempo.md</code>, <code>editor/modificadores-de-curva.md</code>,
+<code>editor/esqueletos.md</code>, <code>editor/restricciones.md</code>).</p><div class="sigue"><a href="../SKILL.html"><small>Anterior</small>Súper Animations</a><a href="ahorro-tokens.html"><small>Siguiente</small>Trabajar sin gastar de más</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

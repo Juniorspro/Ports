@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Anatomía de un golpe · Animación y VFX R6</title><meta name="description" content="Los golpes chicos usan sólo 2, 4, 5 y 7. Si todos los golpes tienen las ocho partes, ninguno es importante."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Anatomía de un golpe · Animación y VFX R6"><meta property="og:description" content="Los golpes chicos usan sólo 2, 4, 5 y 7. Si todos los golpes tienen las ocho partes, ninguno es importante."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/08-anatomia-de-un-golpe.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 58 lecciones"><b>Las 58 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html" aria-current=page>08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 58 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/08-anatomia-de-un-golpe.md">bajar el .md</a></p><h1 id="08--anatomía-de-un-golpe">08 · Anatomía de un golpe</h1>
+<h2 id="las-ocho-partes">Las ocho partes</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Parte</th>
+<th>Cuadros</th>
+<th>Qué hace el cuerpo</th>
+<th>Qué hace la cámara</th>
+<th>Efectos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Aviso</td>
+<td>4–8</td>
+<td>la cabeza mira el objetivo, los pies se acomodan</td>
+<td>quieta</td>
+<td>—</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Armado</td>
+<td>7–10</td>
+<td>raíz abajo y atrás, torso gira para el otro lado, brazo atrás</td>
+<td>se acerca apenas</td>
+<td>tela, polvo del pie</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Aguante</strong></td>
+<td>15–35</td>
+<td>deriva: todo un poco más atrás</td>
+<td>acercamiento lento, se inclina</td>
+<td>aura que crece</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Golpe</td>
+<td>2–4</td>
+<td>torso primero, brazo 1 cuadro después</td>
+<td>salta o gira con él</td>
+<td>smear, estela</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Contacto</strong></td>
+<td>1</td>
+<td>torso y puño exactos, pasados del eje</td>
+<td>se clava</td>
+<td>cuadro de impacto, núcleo del estallido</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Congelado</td>
+<td>4–5</td>
+<td><strong>nada</strong></td>
+<td><strong>nada</strong> (o tiembla)</td>
+<td>el estallido sigue</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Consecuencia</td>
+<td>10–25</td>
+<td>el que pegó sigue de largo y frena; el rival sale</td>
+<td>sigue al rival tarde</td>
+<td>anillo, chispas, polvo</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Remate de pose</td>
+<td>20–40</td>
+<td>deriva mínima, brazo libre que cae al final</td>
+<td>se aleja o se calma</td>
+<td>humo que se disuelve</td>
+</tr>
+</tbody>
+</table></div>
+<p>Los golpes chicos usan sólo 2, 4, 5 y 7. Si todos los golpes tienen las ocho partes, ninguno es importante.</p>
+<h2 id="el-contacto-con-precisión">El contacto, con precisión</h2>
+<ol>
+<li><strong>Elegí el cuadro.</strong> En el motor va con <code>!</code>: <code>43 A O | t! … | d!&gt; …</code>.</li>
+<li><strong>Las dos claves caen juntas</strong>: la del que pega y la del que recibe.</li>
+<li><strong>El puño atraviesa</strong> al rival medio stud. Que apenas lo toque se lee como que no llegó.</li>
+<li><strong>La reacción empieza en el mismo cuadro</strong>, no en el siguiente, y es del torso: se dobla alrededor del punto de contacto.</li>
+<li>Las extremidades del rival van <strong>para el lado contrario</strong> y llegan 2 o 3 cuadros después.</li>
+<li>La cabeza del rival latiguea: golpe a la panza → cabeza adelante; golpe a la cara → cabeza atrás y girada.</li>
+</ol>
+<h2 id="hacia-dónde-reacciona">Hacia dónde reacciona</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Golpe</th>
+<th>Torso del rival</th>
+<th>Cabeza</th>
+<th>Brazos y piernas</th>
+<th>Sale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recto a la panza</td>
+<td>se dobla adelante 30–40°</td>
+<td>adelante y arriba</td>
+<td>hacia adelante, sueltos</td>
+<td>atrás, bajo</td>
+</tr>
+<tr>
+<td>Recto a la cara</td>
+<td>se arquea atrás</td>
+<td>atrás y girada</td>
+<td>adelante y arriba</td>
+<td>atrás</td>
+</tr>
+<tr>
+<td>Gancho</td>
+<td>gira y ladea para el lado del golpe</td>
+<td>gira <strong>más</strong> que el torso</td>
+<td>en hélice</td>
+<td>de costado, girando</td>
+</tr>
+<tr>
+<td>Uppercut</td>
+<td>se arquea atrás y se estira</td>
+<td>mira al cielo</td>
+<td>cuelgan</td>
+<td>para arriba</td>
+</tr>
+<tr>
+<td>Hacia abajo</td>
+<td>se aplasta, z baja</td>
+<td>se hunde</td>
+<td>se abren en estrella</td>
+<td>piso y rebote</td>
+</tr>
+<tr>
+<td>Patada de costado</td>
+<td>se quiebra en el punto</td>
+<td>se queda atrás</td>
+<td>la siguen tarde</td>
+<td>de costado</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="congelado-del-golpe-hit-stop">Congelado del golpe (hit-stop)</h2>
+<p>221532 lo hace en estado puro: <strong>cinco cuadros idénticos</strong>. Es lo más barato y lo que más impacto agrega.</p>
+<ul>
+<li><strong>Cuántos</strong>: 2 en golpes medianos, 4 o 5 en el fuerte, 8 a 12 en el final; 28 sólo si la pose es un cuadro para enmarcar (221537).</li>
+<li><strong>Qué se congela</strong>: los dos personajes y la cámara. Los efectos pueden seguir.</li>
+<li><strong>Qué puede temblar</strong>: el rival, 0,05 a 0,1 studs de lado a lado, un cuadro sí y uno no.</li>
+</ul>
+<p>Tres maneras:</p>
+<ol>
+<li>En el video: <code>haz.py … --congela 58:4</code> (repite el cuadro y corre el sonido).</li>
+<li>En Blender o Moon: copiá la clave del contacto N cuadros más adelante y poné curva constante en el tramo.</li>
+<li>En el juego: <code>track:AdjustSpeed(0)</code> en un marcador del contacto y <code>AdjustSpeed(1)</code> después (lección 24).</li>
+</ol>
+<h2 id="diagnóstico-mi-golpe-no-pega">Diagnóstico: «mi golpe no pega»</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Síntoma</th>
+<th>Causa más común</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Se siente débil</td>
+<td>anticipación corta</td>
+<td>duplicala</td>
+</tr>
+<tr>
+<td>Se siente lento</td>
+<td>demasiados cuadros entre armado y contacto</td>
+<td>2 o 3</td>
+</tr>
+<tr>
+<td>Pasa sin que se note</td>
+<td>falta congelado</td>
+<td>4 cuadros</td>
+</tr>
+<tr>
+<td>Parece que lo empuja</td>
+<td>el rival arranca antes del contacto</td>
+<td><code>c</code> hasta el contacto</td>
+</tr>
+<tr>
+<td>Parece un baile</td>
+<td>los dos se mueven igual de rápido</td>
+<td>mientras uno ataca, el otro casi quieto</td>
+</tr>
+<tr>
+<td>No se entiende</td>
+<td>brazo tapado</td>
+<td>abrir el armado, mover la cámara</td>
+</tr>
+<tr>
+<td>Parece de goma</td>
+<td>el que pega vuelve enseguida a la guardia</td>
+<td>que se quede 20 cuadros</td>
+</tr>
+</tbody>
+</table></div><div class="sigue"><a href="07-exageracion-y-smears.html"><small>Anterior</small>Exageración y smears</a><a href="09-combos-y-coreografia.html"><small>Siguiente</small>Combos y coreografía de a dos</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

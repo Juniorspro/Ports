@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Luz, cielo y gráficos · Animación y VFX R6</title><meta name="description" content="Una sola función escribe Lighting, Bloom y corrección de color. Dos scripts peleando son la causa número uno de las pantallas blancas. Luz.luau tiene una base (Luz.dia(&quot;tarde&quot;)) y "><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Luz, cielo y gráficos · Animación y VFX R6"><meta property="og:description" content="Una sola función escribe Lighting, Bloom y corrección de color. Dos scripts peleando son la causa número uno de las pantallas blancas. Luz.luau tiene una base (Luz.dia(&quot;tarde&quot;)) y "><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/referencias/09-luz-y-graficos.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 18 guías"><b>Las 18 guías</b><a href="01-cuerpo-r6.html">01 El cuerpo R6 y sus poses</a><a href="02-tiempo-peso-smears.html">02 Tiempo, peso y smears</a><a href="03-golpes-y-combos.html">03 Golpes, combos, reacciones y caídas</a><a href="04-caminar-esperar-saltar.html">04 Esperas, caminata, carrera y saltos</a><a href="05-camara-y-cinematica.html">05 Cámara y cinemáticas</a><a href="06-vfx-de-golpes.html">06 VFX de golpes, por capas</a><a href="07-auras-y-fuego.html">07 Auras, fuego y energía</a><a href="08-polvo-tinta-y-destruccion.html">08 Polvo, humo, tinta y destrucción</a><a href="09-luz-y-graficos.html" aria-current=page>09 Luz, cielo y gráficos</a><a href="10-escenarios-y-modelado.html">10 Escenarios, objetos y modelado</a><a href="11-rendimiento-y-carga.html">11 Rendimiento y carga</a><a href="12-roblox-por-dentro.html">12 Llevarlo a Roblox</a><a href="13-publicar-y-claves.html">13 Publicar: imágenes, sonidos, versiones y claves</a><a href="14-sonido.html">14 Sonido</a><a href="15-pantalla-y-celular.html">15 Pantalla y celular</a><a href="16-blender.html">16 De un guion de texto a Blender (y a Roblox)</a><a href="17-estudiar-referencias.html">17 Estudiar un video sin copiarlo</a><a href="18-probar-y-corregir.html">18 Probar, y qué tocar cuando algo se ve mal</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 18 guías · <a download href="../../../skills/animacion-vfx-roblox/referencias/09-luz-y-graficos.md">bajar el .md</a></p><h1 id="09--luz-cielo-y-gráficos">09 · Luz, cielo y gráficos</h1>
+<h2 id="un-solo-dueño">Un solo dueño</h2>
+<p>Una sola función escribe Lighting, Bloom y corrección de color. Dos scripts peleando son la causa número uno de las pantallas blancas. <a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/roblox/Luz.luau"><code>Luz.luau</code></a> tiene una base (<code>Luz.dia("tarde")</code>) y una capa de escena (<code>Luz.escena({...})</code>) que al sacarla vuelve exacto a lo de antes.</p>
+<h2 id="bloom-sin-quemar">Bloom sin quemar</h2>
+<ul>
+<li><strong>Umbral mayor que 2.</strong> Sólo brilla lo que se pintó para brillar; piel y paredes claras quedan afuera. Intensidad .3–.4, tamaño 14–20.</li>
+<li>Tope de brillo en los dibujos: 2,2. El color sale del dibujo, no del brillo.</li>
+<li>Muchas capas aditivas juntas suman blanco. Bajá la opacidad de cada una cuando hay más de tres encima.</li>
+<li>Una luz a menos de 5 studs quema la piel. Va detrás del cuerpo y baja.</li>
+<li>Revisá <strong>cada</strong> escena con los gráficos al máximo: ahí es donde explota. En nivel bajo no hay Bloom y todo parece bien.</li>
+<li>Una capa oscura muy fina en pantalla (92–95 % transparente) baja los blancos sin tocar el color.</li>
+</ul>
+<h2 id="bases-que-funcionan">Bases que funcionan</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th></th>
+<th>Hora</th>
+<th>Brightness</th>
+<th>Sol</th>
+<th>Densidad del aire</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Día</td>
+<td>14,2</td>
+<td>2,1</td>
+<td>255 246 226</td>
+<td>.22</td>
+</tr>
+<tr>
+<td>Tarde</td>
+<td>17,1</td>
+<td>2,3</td>
+<td>255 214 164</td>
+<td>.28</td>
+</tr>
+<tr>
+<td>Noche</td>
+<td>21,5</td>
+<td>1,1</td>
+<td>170 190 255</td>
+<td>.30</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sombra fría y luz cálida. El ambiente nunca es gris neutro. Un sol bajo y de costado da más forma que uno alto. Technology: Future para sombras de luces; ShadowMap si el celular sufre.</p>
+<h2 id="tres-planos">Tres planos</h2>
+<p>Frente oscuro, medio con contraste, fondo claro y con niebla del color del cielo. El personaje se separa por <strong>valor</strong> (claro contra oscuro) antes que por color. Mirá la escena en gris: si no se lee, el color no la salva.</p>
+<h2 id="luz-volumétrica-volumetricaluau">Luz volumétrica (<a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/roblox/Volumetrica.luau"><code>Volumetrica.luau</code></a>)</h2>
+<p>Una grilla clavada en el mundo tira rayos al sol. Donde llega nace un haz; donde algo lo tapa, el haz se corta y abajo queda la franja de sombra.</p>
+<ul>
+<li>Los haces se ven en el <strong>borde</strong> entre sol y sombra. En un campo pelado no hay nada que mostrar.</li>
+<li>Contra el sol se ven mucho más: <code>m³</code> del producto entre la mirada y el sol.</li>
+<li>A menos de medio ancho de la cámara se apagan, si no lavan la pantalla.</li>
+<li>Nueve rayos por cuadro, repartidos. 84 celdas de 12 studs.</li>
+<li><strong>Sólo con la barra al máximo</strong>, y descansa 25 s si baja de 42 cuadros por segundo.</li>
+<li>Probalo con árboles: la sombra la hace la copa, no el tronco.</li>
+</ul>
+<h2 id="niveles-de-gráficos">Niveles de gráficos</h2>
+<p><code>UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value</code>: 0 es automático. Se lee cada segundo, porque el jugador lo cambia en vivo. 1–3 sin Bloom, sin sombras lejanas y mitad de partículas · 4–7 normal · 8–10 todo. <strong>Que cambie la riqueza, no la lectura</strong>: el golpe se entiende igual en nivel 1.</p>
+<h2 id="cielo-y-clima">Cielo y clima</h2>
+<p>Un cielo pintado (seis caras o una cúpula) da más carácter que el de fábrica. Clima = luz + niebla + partículas + sonido + suelo mojado, y todo cambia junto en 3 a 6 s. La lluvia no cae bajo techo: un rayo hacia arriba desde la cámara lo resuelve.</p>
+<p>Más: <a href="../lecciones/15-luz-color-y-cuadros-de-impacto.html">luz y color</a> · <a href="../lecciones/35-efectos-a-toda-calidad.html">efectos a toda calidad</a></p><div class="sigue"><a href="08-polvo-tinta-y-destruccion.html"><small>Anterior</small>Polvo, humo, tinta y destrucción</a><a href="10-escenarios-y-modelado.html"><small>Siguiente</small>Escenarios, objetos y modelado</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

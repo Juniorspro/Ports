@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Errores que ya se cometieron, y cómo se arreglaron · Animación y VFX R6</title><meta name="description" content="Todo se juzgó con cuadros quietos en hojas y con mediciones, nunca viendo el video correr. El ritmo se deduce contando. Por eso la opinión de una persona mirando el
+avance es parte"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Errores que ya se cometieron, y cómo se arreglaron · Animación y VFX R6"><meta property="og:description" content="Todo se juzgó con cuadros quietos en hojas y con mediciones, nunca viendo el video correr. El ritmo se deduce contando. Por eso la opinión de una persona mirando el
+avance es parte"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/27-errores-y-arreglos.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 58 lecciones"><b>Las 58 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html" aria-current=page>27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 58 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/27-errores-y-arreglos.md">bajar el .md</a></p><h1 id="27--errores-que-ya-se-cometieron-y-cómo-se-arreglaron">27 · Errores que ya se cometieron, y cómo se arreglaron</h1>
+<h2 id="de-movimiento">De movimiento</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Causa</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Robótico</td>
+<td>todo llega junto, IK</td>
+<td>FK + desfase + resortes</td>
+</tr>
+<tr>
+<td>Puño al piso con el torso volcado</td>
+<td>el ángulo es relativo al torso</td>
+<td>apuntar al mundo (<code>&gt;</code>)</td>
+</tr>
+<tr>
+<td>Brazo que tapa la pantalla</td>
+<td>abierto hacia la cámara</td>
+<td>moverlo en el plano de la vista, o correr la cámara</td>
+</tr>
+<tr>
+<td>Mano levantada como un poste</td>
+<td>mismo ángulo 12 cuadros</td>
+<td>tres poses distintas + rolido</td>
+</tr>
+<tr>
+<td>Martillo flotando durante la palanca</td>
+<td>el cuerpo subía y el arma con él</td>
+<td>cuenta <code>p − inclina</code>; comprobar la altura cuadro por cuadro</td>
+</tr>
+<tr>
+<td>Rival caído encima del atacante</td>
+<td>aterrizaba a 0,6 studs</td>
+<td>alejar la caída a 4 o más</td>
+</tr>
+<tr>
+<td>Rival fuera de encuadre al final</td>
+<td>la cámara no lo siguió</td>
+<td>segunda clave 25 cuadros después</td>
+</tr>
+<tr>
+<td>Espantapájaros al terminar</td>
+<td>los dos brazos colgando iguales</td>
+<td>torso a 3/4, un brazo adelante y otro atrás</td>
+</tr>
+<tr>
+<td>Tela que se da vuelta sobre la cabeza</td>
+<td>poca amortiguación</td>
+<td>más freno, más gravedad, y no dejarla plegarse</td>
+</tr>
+<tr>
+<td>Un brazo que cuelga aparece levantado al lado de la cabeza</td>
+<td>el torso ladeado para el otro lado: <code>ladea +</code> cae hacia su <strong>izquierda</strong> y sube el hombro derecho</td>
+<td>para bajar el hombro derecho, <code>ladea</code> negativo</td>
+</tr>
+<tr>
+<td>El rival sube derecho como un cohete</td>
+<td>recorre más en alto que en largo en los 2 primeros cuadros y ya no está doblado</td>
+<td>la clave de +2 cuadros sigue doblada (<code>inclina</code> 34) y avanza más en x que en z</td>
+</tr>
+<tr>
+<td>No se ve dónde pegó</td>
+<td>la guardia del rival, del lado de la cámara, tapa el contacto</td>
+<td>en el susto, que ese brazo quede abajo; cubrirse con el otro</td>
+</tr>
+<tr>
+<td>Esquive que es una pelota de brazos</td>
+<td>los dos cuerpos a la misma altura y el brazo cercano cruzado</td>
+<td>separar en altura (1,2 contra 2,9), el brazo cercano colgando y sostener el puño pasado 3 cuadros</td>
+</tr>
+<tr>
+<td>Las piernas se meten en el torso en las posturas bajas</td>
+<td>la pierna mide 2 y la cadera quedó a menos de 2 del pie</td>
+<td>subir el torso o abrir los pies; medirlo con <code>scripts/mide_espera.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="de-efectos">De efectos</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Destellos que tapan a los personajes</td>
+<td>3–5 studs como mucho, 3 a 5 cuadros</td>
+</tr>
+<tr>
+<td>El halo muestra un rectángulo</td>
+<td>la transparencia llega a cero 26 píxeles antes del borde</td>
+</tr>
+<tr>
+<td>Estallido colocado en la mano cuando ya se había ido</td>
+<td>en los golpes con cuadros de impacto, dar el lugar en coordenadas del mundo</td>
+</tr>
+<tr>
+<td>Fuego que cubre medio brazo</td>
+<td>elegir la carta (costado o frente) según el valor <strong>absoluto</strong> del ángulo con la cámara</td>
+</tr>
+<tr>
+<td>Fuego lavado de día</td>
+<td>bajar la intensidad a la mitad</td>
+</tr>
+<tr>
+<td>Anillo que se ve como una línea</td>
+<td>inclinar el eje hacia la cámara</td>
+</tr>
+<tr>
+<td>Smears en los cuadros de impacto</td>
+<td>excluirlos (<code>sin</code>)</td>
+</tr>
+<tr>
+<td>Rayo del color equivocado</td>
+<td>un color de poder por personaje, definido una sola vez</td>
+</tr>
+<tr>
+<td>Texto tapado por el protagonista</td>
+<td>revisar el texto con la pose de ese cuadro</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="de-herramientas">De herramientas</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sonido.py</code> falla con la primera línea <code>#</code></td>
+<td>sacar el comentario o usar <code>video.py --audio</code></td>
+</tr>
+<tr>
+<td>Un valor inválido deja mudo todo el audio</td>
+<td>una potencia de un número negativo diminuto da NaN: <code>max(0, …)</code> y comprobar que todo sea finito</td>
+</tr>
+<tr>
+<td>Cambié el guion y el video sale igual</td>
+<td>borrar la carpeta <code>cuadros</code></td>
+</tr>
+<tr>
+<td>Reemplazo de texto que no encuentra la línea</td>
+<td>los espacios varían: buscar por cuadro y personaje</td>
+</tr>
+<tr>
+<td>Búsqueda de loop que tarda minutos</td>
+<td>comparar miniaturas de 20×16, no el cuadro entero</td>
+</tr>
+<tr>
+<td>Optimizador que se pierde</td>
+<td>darle una pose de partida marcada a mano</td>
+</tr>
+<tr>
+<td>Un proceso con 4 hilos rinde menos que 4 procesos con 1</td>
+<td>uno por núcleo</td>
+</tr>
+<tr>
+<td><strong>El cocinador de golpes sólo andaba en una computadora</strong></td>
+<td>tenía una carpeta fija escrita adentro. Todo camino sale de donde está el archivo, y antes de entregar se prueba desde una copia en otra carpeta</td>
+</tr>
+<tr>
+<td>El guion dice una cosa y el juego toca otra</td>
+<td>había dos copias del dato. Una sola fuente y el resto se genera</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="del-juego">Del juego</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Caminar hasta el borde del techo te tira o te teletransporta</td>
+<td>mirar el piso del lugar nuevo antes de mover (lección 34)</td>
+</tr>
+<tr>
+<td>Una rendija de un metro frena al jugador</td>
+<td>si hay piso un paso más adelante, se pasa</td>
+</tr>
+<tr>
+<td>El auto te deja mirando la luneta</td>
+<td>la animación termina con el giro del asiento</td>
+</tr>
+<tr>
+<td>El aterrizaje se repite al saltar corriendo</td>
+<td>cada animación de una pasada avisa que terminó</td>
+</tr>
+<tr>
+<td>De noche los muñecos quedan negros</td>
+<td>luz puntual del lado de la cámara y ambiente mínimo 95</td>
+</tr>
+<tr>
+<td>Suelo o grietas flotando en la punta de un edificio</td>
+<td>recortar el dibujo contra el borde real de la superficie</td>
+</tr>
+<tr>
+<td>Se atraviesan techos en punta y colectivos</td>
+<td>la caja de choque sale de la malla, no de una caja a ojo</td>
+</tr>
+<tr>
+<td>Los pasos suenan a pasto en la vereda</td>
+<td>el mapa de suelos se genera del mismo plano que la ciudad</td>
+</tr>
+<tr>
+<td>Un efecto nuevo nunca aparece y no hay error</td>
+<td>el módulo cargó pero nadie lo llama: anotar cuando arranca</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="de-estudio">De estudio</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decir que algo cae «cada 9 cuadros» mirando de 2 en 2</td>
+<td>los golpes se miran de 1 en 1</td>
+</tr>
+<tr>
+<td>No anotar al autor</td>
+<td>ver la tarjeta final</td>
+</tr>
+<tr>
+<td>Confundir cuadros repetidos con cámara lenta</td>
+<td>medir con <code>analiza.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="límite-conocido">Límite conocido</h2>
+<p>Todo se juzgó con <strong>cuadros quietos en hojas</strong> y con mediciones, nunca viendo el video correr. El ritmo se deduce contando. Por eso la opinión de una persona mirando el
+avance es parte del proceso, no un trámite.</p>
+<h2 id="pruebas-nuevas-de-diagnóstico">Pruebas nuevas de diagnóstico</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Síntoma</th>
+<th>Comprobación</th>
+<th>Ajuste</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>El golpe pierde un dibujo al comprimir</td>
+<td>Decodificá el MP4 numerado con <code>pruebas/montaje.py</code></td>
+<td>Usá <code>video.py</code> con frecuencia de entrada explícita</td>
+</tr>
+<tr>
+<td>El torso retrocede medio cuadro en cada paso de cámara</td>
+<td>Proyectá un punto en la imagen final</td>
+<td>Usá <code>trayecto</code> en vuelo o corregí el seguimiento de la cámara</td>
+</tr>
+<tr>
+<td>Dos canales caen juntos al aplicar demora</td>
+<td>Revisá fechas antes y después de <code>retrasa</code></td>
+<td>Separá las claves libres y conservá el anclaje</td>
+</tr>
+<tr>
+<td>El rizo desaparece al exportar</td>
+<td>Compará el alfa a 63, 127 y 191</td>
+<td>Cambiá ancho y forma antes de aumentar el halo</td>
+</tr>
+<tr>
+<td>La patada al aire parece un acierto</td>
+<td>Quitá fogonazo, congelado y acento de choque</td>
+<td>Revisá la distancia, el sonido y la cabeza que esquiva</td>
+</tr>
+<tr>
+<td>Las filas del reloj difieren del encabezado</td>
+<td>Revisá PTS, último cuadro visible y lista de edición</td>
+<td>Informá ambas cuentas y anotá los cuadros presentados</td>
+</tr>
+</tbody>
+</table></div><div class="sigue"><a href="26-reglas-que-salieron-de-corregir.html"><small>Anterior</small>Reglas que salieron de corregir trabajos de verdad</a><a href="28-glosario.html"><small>Siguiente</small>Glosario</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

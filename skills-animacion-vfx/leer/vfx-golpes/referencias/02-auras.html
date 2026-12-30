@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nueve capas y dieciséis siluetas · Animación y VFX R6</title><meta name="description" content="Empezá con tres decisiones. Dónde nace la energía, qué parte del personaje deja libre y dónde se rompe. Una figura con los hombros cubiertos y los pies limpios se reconoce de lejos"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Nueve capas y dieciséis siluetas · Animación y VFX R6"><meta property="og:description" content="Empezá con tres decisiones. Dónde nace la energía, qué parte del personaje deja libre y dónde se rompe. Una figura con los hombros cubiertos y los pies limpios se reconoce de lejos"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/vfx-golpes/referencias/02-auras.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="vfx-golpes"><b>vfx-golpes</b><a href="../SKILL.html"> VFX de golpes y auras · Fulgor HD 4.1</a><a href="../Fulgor/LEEME.html"> Fulgor 4.1 HD</a><a href="../PRUEBAS.html"> Qué se probó en VFX de golpes 4.1 HD</a><a href="01-cortes.html">01 Un corte que tiene profundidad</a><a href="02-auras.html" aria-current=page>02 Nueve capas y dieciséis siluetas</a><a href="03-impactos.html">03 Doce impactos con dirección</a><a href="04-anclaje.html">04 El cuerpo impulsa el efecto</a><a href="05-camara.html">05 La cámara entra en la pelea</a><a href="06-atlas.html">06 Pintura HD de dos canales</a><a href="07-publicar.html">07 Diagnosticar HD en una experiencia publicada</a><a href="08-continuidad.html">08 Continuidad del aura y apagado del golpe</a><a href="../taller/GUIA.html"> Taller de dibujo de golpes</a><a href="../taller/pasos/1-dibujar.html">1 Dibujar en Blender</a><a href="../taller/pasos/2-exportar.html">2 Exportar</a><a href="../taller/pasos/3-importar.html">3 Importar en Roblox</a><a href="../taller/pasos/4-llamar.html">4 Llamar los efectos desde un script</a><a href="../taller/pasos/5-armar-un-golpe.html">5 Armar un golpe (la receta)</a><a href="../taller/pasos/6-arreglar.html">6 Si se ve mal o no aparece</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / vfx-golpes · <a download href="../../../skills/vfx-golpes/referencias/02-auras.md">bajar el .md</a></p><h1 id="2--nueve-capas-y-dieciséis-siluetas">2 · Nueve capas y dieciséis siluetas</h1>
+<p>Empezá con tres decisiones. Dónde nace la energía, qué parte del personaje deja libre y dónde se rompe. Una figura con los hombros cubiertos y los pies limpios se reconoce de lejos aunque se vuelva gris. Si la respuesta a las tres preguntas es la misma en dos auras, probá otras proporciones antes de cambiar la paleta.</p>
+<h2 id="mapa-de-fulgor">Mapa de Fulgor</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Posición</th>
+<th>Capa</th>
+<th>Qué resuelve</th>
+<th>Qué revisar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Manto</td>
+<td>Cierra la masa alrededor del eje</td>
+<td>Apertura frente al pecho</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Chorro</td>
+<td>Extiende el gesto en vertical</td>
+<td>Techo del encuadre</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Rayos</td>
+<td>Corta el contorno con ramas</td>
+<td>Punta y bifurcación duran tiempos diferentes</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Remolino</td>
+<td>Da profundidad a los pies</td>
+<td>Paso por delante y por detrás</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Signo</td>
+<td>Introduce un símbolo o motivo reconocible</td>
+<td>Silueta en perfil</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Sombra</td>
+<td>Sostiene el contraste interior</td>
+<td>Conservá cielo entre las puntas</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Cuerpo</td>
+<td>Ancla los detalles al rig</td>
+<td>El puño no se sale de la energía</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Niebla</td>
+<td>Une huecos localmente</td>
+<td>Evitá un plano de bruma a pantalla completa</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Ruptura</td>
+<td>Produce la salida de energía</td>
+<td>Alejá el pico del rostro</td>
+</tr>
+</tbody>
+</table></div>
+<p>Probá el código <strong>002200002</strong>. En esta mezcla sólo se encienden Rayos, Remolino y Ruptura en carmín. Probá después <strong>002200102</strong> para sumar el Cuerpo de hielo. Llama es un refuerzo independiente. La paleta usa 1 hielo, 2 carmín, 3 índigo, 4 oro, 5 violeta y 6 jade. Cada cero apaga su capa. Conservá los ceros del principio.</p>
+<h2 id="familias-de-movimiento">Familias de movimiento</h2>
+<ul>
+<li>Voltaje, Centella, Sobrecarga y Prisma exploran la línea veloz. Cambiá el ángulo del suelo, la frecuencia de bifurcaciones y el orden de los colores.</li>
+<li>Cobalto, Espectro, Velo violeta y Estelar permiten probar el peso de los antebrazos y el espacio negativo de la cintura.</li>
+<li>Marea azul, Rencor, Fragua, Umbral y Boreal se leen por las alturas, los vacíos y la forma de la corona.</li>
+<li>Floración, Latido y Sol negro dependen de que el símbolo tenga una silueta reconocible antes de encender las partículas.</li>
+</ul>
+<h2 id="cómo-acompaña-al-actor">Cómo acompaña al actor</h2>
+<p>El pie y el núcleo siguen la transformación actual. La cola responde a la velocidad del cuerpo, expresada en espacio local. Suavizá esa velocidad con un factor dependiente del tiempo, por ejemplo 1−exp(−12Δt). Un salto discontinuo de posición limpia el historial. En la implementación de referencia los desplazamientos de 12 studs o más en una sola muestra no alimentan la estela. Compará detenerse de golpe, correr en curva y reaparecer a distancia.</p>
+<p><strong>Ensayo.</strong> Activá Llama sobre Voltaje en un fondo oscuro. Probá Bloom apagado, suave y fuerte con la misma cámara. Bajá la opacidad de los dos fuegos frontales si los antebrazos se convierten en una mancha. El personaje tiene que seguir siendo reconocible con el brillo apagado.</p>
+<hr />
+<p><a href="../SKILL.html">Índice de la skill</a>  ·  <a href="01-cortes.html">Anterior</a>  ·  <a href="03-impactos.html">Siguiente</a></p><div class="sigue"><a href="01-cortes.html"><small>Anterior</small>Un corte que tiene profundidad</a><a href="03-impactos.html"><small>Siguiente</small>Doce impactos con dirección</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

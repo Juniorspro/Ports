@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Los brazos de R6: antebrazos sueltos · Animación y VFX R6</title><meta name="description" content="El brazo de R6 se trata de codo a mano, no como brazo entero. Muchas veces va suelto, gira sobre su eje, cruza el cuerpo o se separa de él. Mirando los clips cuadro por cuadro se c"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Los brazos de R6: antebrazos sueltos · Animación y VFX R6"><meta property="og:description" content="El brazo de R6 se trata de codo a mano, no como brazo entero. Muchas veces va suelto, gira sobre su eje, cruza el cuerpo o se separa de él. Mirando los clips cuadro por cuadro se c"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/05-los-brazos.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 58 lecciones"><b>Las 58 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html" aria-current=page>05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 58 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/05-los-brazos.md">bajar el .md</a></p><h1 id="05--los-brazos-de-r6-antebrazos-sueltos">05 · Los brazos de R6: antebrazos sueltos</h1>
+<p>El brazo de R6 se trata de codo a mano, no como brazo entero. Muchas veces va suelto, gira sobre su eje, cruza el cuerpo o se separa de él. Mirando los clips cuadro por cuadro se confirma en todos.</p>
+<h2 id="la-idea">La idea</h2>
+<p>El bloque del brazo mide 2 studs. Si lo pensás como un brazo entero, el personaje tiene brazos cortos y duros. Si lo pensás como <strong>el antebrazo</strong>, el
+extremo de arriba es <strong>el codo</strong>, el de abajo es <strong>la mano</strong>, y el brazo de arriba no se dibuja: se imagina.</p>
+<p>Entonces el extremo de arriba <strong>no tiene por qué estar en el hombro</strong>. Puede estar donde estaría el codo.</p>
+<h2 id="las-cuatro-libertades">Las cuatro libertades</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Libertad</th>
+<th>Cuándo se usa</th>
+<th>Cuánto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Separarse</strong> del hombro</td>
+<td>golpe largo, brazos arriba, guardia</td>
+<td>0,2 a 0,5 studs normal; hasta 1 o 1,6 en el golpe grande</td>
+</tr>
+<tr>
+<td><strong>Atravesar</strong> el torso o la cabeza</td>
+<td>cruzar un gancho, guardia cerrada, envolver</td>
+<td>sin límite; la silueta manda</td>
+</tr>
+<tr>
+<td><strong>Girar sobre su eje</strong></td>
+<td>cuando la orientación aclara el viaje</td>
+<td>30 a 90° por golpe; varias vueltas en un lanzamiento</td>
+</tr>
+<tr>
+<td><strong>Estirarse</strong></td>
+<td>1 cuadro, el más rápido</td>
+<td>hasta 40 %, afinándolo</td>
+</tr>
+</tbody>
+</table></div>
+<p>En el cuadro del contacto y en los aguantes largos, la separación baja: si no, se lee como un brazo cortado.</p>
+<h2 id="poses-de-antebrazo-que-funcionan">Poses de antebrazo que funcionan</h2>
+<p>Los números son <code>p a r [s f u]</code> (balanceo, abrir, rolido, y cuánto se despega hacia afuera, adelante y arriba).</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Pose</th>
+<th>Antebrazo</th>
+<th>Lectura</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Colgado natural</td>
+<td><code>4 10 0</code></td>
+<td>nunca exactamente 0: 4 a 10° afuera</td>
+</tr>
+<tr>
+<td>Guardia de boxeo</td>
+<td><code>148 -8 25 .05 .70 -.35</code></td>
+<td>codo adelante y abajo, puño a la altura de la cara</td>
+</tr>
+<tr>
+<td>Guardia baja, abierta</td>
+<td><code>100 -6 -35 .1 .55 .1</code></td>
+<td>más agresiva</td>
+</tr>
+<tr>
+<td>Armado de piña recta</td>
+<td><code>-82 54 72 .4 -.25 .42</code></td>
+<td>atrás, abierto para que se vea en silueta</td>
+</tr>
+<tr>
+<td>Armado por encima de la cabeza</td>
+<td><code>190 34 90 .4 -.5 .7</code></td>
+<td>hachazo, talón</td>
+</tr>
+<tr>
+<td>Piña recta</td>
+<td><code>&gt;! 92 6 200 .2 .9 .1</code></td>
+<td>apuntada al mundo, codo 0,9 adelante, puño girado</td>
+</tr>
+<tr>
+<td>Gancho</td>
+<td><code>-28 26</code> → <code>70 30</code> → <code>130 -30</code></td>
+<td>tres poses: atrás abajo, costado, cruzado</td>
+</tr>
+<tr>
+<td>Uppercut</td>
+<td><code>-44 30 50</code> → <code>150 -10 210</code></td>
+<td>de atrás abajo a arriba adelante</td>
+</tr>
+<tr>
+<td>Brazo libre al pegar</td>
+<td><code>-56 40 -88 .28 -.15 .1</code></td>
+<td><strong>se va para el lado contrario</strong> y gira al revés</td>
+</tr>
+<tr>
+<td>Relajado con intención</td>
+<td><code>28 32 34</code></td>
+<td>apenas adelante y abierto</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="los-errores-típicos">Los errores típicos</h2>
+<ol>
+<li><strong>Los dos brazos en cruz.</strong> Pasa cuando se abren a 90° los dos: parece un espantapájaros. Un brazo nunca copia al otro.</li>
+<li><strong>El brazo hacia la cámara.</strong> Se vuelve un cubo gigante que tapa todo. Movelo sobre todo en el plano que ve la cámara. Un cuadro o dos hacia la cámara
+   es un efecto buenísimo; diez son un estorbo.</li>
+<li><strong>Con el torso volcado, «90°» no es horizontal.</strong> El brazo está puesto respecto del torso: si el torso inclina 40°, un brazo a 90 apunta 40° para abajo y
+   el puño termina en el piso. Sumá la inclinación, o usá <code>&gt;</code> que apunta al mundo.</li>
+<li><strong>El hombro clavado.</strong> Si el extremo de arriba no se mueve nunca del hombro, el brazo rota como una aguja de reloj.</li>
+<li><strong>Rolido cero.</strong> El bloque siempre muestra la misma cara y parece pegado. Probá 20 a 40° en guardia y conservá el plano de la palma al sostener algo.</li>
+</ol>
+<h2 id="paso-a-paso-una-piña-con-antebrazo-suelto">Paso a paso: una piña con antebrazo suelto</h2>
+<ol>
+<li><strong>Torso</strong> en la pose armada: girado hacia el lado del brazo, hundido, inclinado atrás.</li>
+<li><strong>Antebrazo que pega</strong>: atrás y <strong>abierto</strong> (que se vea separado del cuerpo), codo despegado 0,4, rolido 70°.</li>
+<li><strong>Antebrazo libre</strong>: adelante, apuntando al rival. Es la mira.</li>
+<li>Contacto: el torso gira 130° en 3 o 4 cuadros. El antebrazo va <strong>detrás del torso</strong> 1 cuadro y llega junto en el contacto.</li>
+<li>En el contacto, el codo se adelanta 0,9 studs: la mano llega más lejos de lo que el cuerpo permite, y nadie lo cuestiona.</li>
+<li>El rolido pasa de 70 a 200: el puño entra girando.</li>
+<li>El libre sale disparado hacia atrás <strong>al mismo tiempo</strong>: es lo que le da torsión.</li>
+<li>Después: el que pegó sigue de largo, baja y cruza el cuerpo; el libre tarda 3 cuadros más en frenar.</li>
+</ol>
+<p>Está escrito en <code>ejercicios/03-pina-con-anticipacion.txt</code>.</p>
+<h2 id="en-studio-y-en-moon">En Studio y en Moon</h2>
+<ul>
+<li>Para separar el brazo, <strong>mové la pieza</strong>, no sólo la rotes. La pose guarda la posición.</li>
+<li>Para girar sobre su eje, rotá en el eje largo de la pieza en espacio <strong>local</strong>.</li>
+<li>Más de media vuelta entre dos claves: Studio toma el camino corto. Poné una clave intermedia cada 120° como mucho.</li>
+</ul><div class="sigue"><a href="04-soltura.html"><small>Anterior</small>Soltura: que no se sienta robótico</a><a href="06-poses-silueta-y-linea-de-accion.html"><small>Siguiente</small>Poses: silueta, línea de acción y peso</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

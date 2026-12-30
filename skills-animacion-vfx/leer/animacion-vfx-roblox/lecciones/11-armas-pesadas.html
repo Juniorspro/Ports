@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Armas pesadas (y livianas) · Animación y VFX R6</title><meta name="description" content="De 221535 (martillo), 221537 (hacha) y 221531 (espada)."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Armas pesadas (y livianas) · Animación y VFX R6"><meta property="og:description" content="De 221535 (martillo), 221537 (hacha) y 221531 (espada)."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/11-armas-pesadas.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 58 lecciones"><b>Las 58 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html" aria-current=page>11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 58 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/11-armas-pesadas.md">bajar el .md</a></p><h1 id="11--armas-pesadas-y-livianas">11 · Armas pesadas (y livianas)</h1>
+<p>De 221535 (martillo), 221537 (hacha) y 221531 (espada).</p>
+<h2 id="quién-manda">Quién manda</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Arma</th>
+<th>Quién manda</th>
+<th>Cómo se nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Daga, espada corta</td>
+<td>la mano</td>
+<td>el arma sigue al brazo 1 cuadro tarde</td>
+</tr>
+<tr>
+<td>Espada larga, hacha</td>
+<td>mitad y mitad</td>
+<td>el torso arranca, el arma llega 2 o 3 tarde, <strong>arrastra</strong> al final</td>
+</tr>
+<tr>
+<td>Martillo gigante</td>
+<td><strong>el arma</strong></td>
+<td>el cuerpo se inclina en contra y va a donde ella lo lleva</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="señales-de-peso">Señales de peso</h2>
+<ol>
+<li><strong>Tarda en arrancar.</strong> 8 a 18 cuadros para levantarla.</li>
+<li><strong>No frena en el aire.</strong> Si no golpea algo, da la vuelta.</li>
+<li><strong>El cuerpo compensa</strong>: cadera y torso para el lado opuesto.</li>
+<li><strong>Los pies se acomodan</strong> antes de cada esfuerzo.</li>
+<li><strong>Las vueltas aceleran</strong>: cada una 2 cuadros más corta que la anterior.</li>
+<li><strong>Sacarla cuesta</strong>: tirón de 2 cuadros después de haberla clavado (221537, 46–48).</li>
+<li><strong>Las dos manos</strong>, una sola en los cuadros más rápidos.</li>
+</ol>
+<h2 id="el-arco">El arco</h2>
+<p>Dibujá la punta del arma cuadro por cuadro. Tiene que ser una curva suave que <strong>se acelera hacia el golpe</strong>: en 221535 los puntos están a 47 (atrás), 48
+(arriba), 49 (encima) y 50 (piso). El arco entero tarda 5 cuadros, el armado 8 a 18.</p>
+<h2 id="después-del-golpe-la-palanca">Después del golpe: la palanca</h2>
+<p>El truco del martillo: el arma queda clavada y <strong>el cuerpo sigue</strong>. Sube por encima del mango, queda cabeza abajo estirado 12 cuadros y cae del otro lado.
+En números (ejercicio 06):</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Cuadro</th>
+<th>Torso</th>
+<th>Antebrazo</th>
+<th>Martillo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>24–30</td>
+<td>inclina −20 a −26, z 2,7</td>
+<td>por encima de la cabeza (196–208°)</td>
+<td>atrás, cerca del piso</td>
+</tr>
+<tr>
+<td>34</td>
+<td>se endereza</td>
+<td></td>
+<td>justo arriba</td>
+</tr>
+<tr>
+<td><strong>35</strong></td>
+<td>inclina 56, z 2,05</td>
+<td>66°</td>
+<td><strong>horizontal, cabeza en el piso</strong></td>
+</tr>
+<tr>
+<td>38</td>
+<td>inclina 84, z 3,2</td>
+<td>78°</td>
+<td>no se mueve</td>
+</tr>
+<tr>
+<td>46–54</td>
+<td><strong>inclina 148–152, z 5,5</strong></td>
+<td>96–99°</td>
+<td>en diagonal, apoyado</td>
+</tr>
+<tr>
+<td>60</td>
+<td>inclina 104, z 4,2</td>
+<td>92°</td>
+<td>apoyado</td>
+</tr>
+<tr>
+<td>65</td>
+<td>inclina 46, z 1,95: cae</td>
+<td>52°</td>
+<td>horizontal</td>
+</tr>
+</tbody>
+</table></div>
+<p>La cuenta que evita que flote: <strong>ángulo del mango respecto del piso = p − inclina</strong>. Con p = 98 e inclina = 148, el mango baja 50°; si mide 4,3 studs, la mano
+está a 0,6 + 4,3 · sen 50° ≈ 3,9 de altura, y de ahí sale dónde va el cuerpo.</p>
+<h2 id="cómo-se-pone-un-arma">Cómo se pone un arma</h2>
+<ul>
+<li><strong>En el motor</strong>: <code>@ arma A martillo</code> (o <code>hacha</code>, <code>espada</code>). Cuelga del antebrazo derecho, perpendicular a él.</li>
+<li><strong>En Studio</strong>: el mango es una <code>Part</code> unida con un <code>Motor6D</code> llamado, por ejemplo, <code>Handle</code>, con <code>Part0</code> = brazo derecho. Si es <code>Motor6D</code> y no
+  <code>WeldConstraint</code>, el arma <strong>se puede animar</strong> en el editor (girar en la mano, deslizarse, soltarse).</li>
+<li>Animala separada en los cuadros rápidos: 0,2 a 0,4 studs fuera de la mano.</li>
+</ul>
+<h2 id="estela">Estela</h2>
+<p>Una estela en la punta, no en el mango. Vida 4 a 7 cuadros. Sólo en el arco del golpe: si está siempre, deja de significar velocidad.</p><div class="sigue"><a href="10-lanzamientos-caidas-y-rebotes.html"><small>Anterior</small>Lanzamientos, caídas y rebotes</a><a href="12-idles-giros-caminata-y-saltos.html"><small>Siguiente</small>Esperas, giros, caminata, carrera y saltos</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

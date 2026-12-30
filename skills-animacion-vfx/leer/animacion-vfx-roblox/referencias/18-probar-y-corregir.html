@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Probar, y qué tocar cuando algo se ve mal · Animación y VFX R6</title><meta name="description" content="Decí qué se probó y dónde. «Anda en el emulador» no es «anda en Roblox»."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Probar, y qué tocar cuando algo se ve mal · Animación y VFX R6"><meta property="og:description" content="Decí qué se probó y dónde. «Anda en el emulador» no es «anda en Roblox»."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/referencias/18-probar-y-corregir.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 18 guías"><b>Las 18 guías</b><a href="01-cuerpo-r6.html">01 El cuerpo R6 y sus poses</a><a href="02-tiempo-peso-smears.html">02 Tiempo, peso y smears</a><a href="03-golpes-y-combos.html">03 Golpes, combos, reacciones y caídas</a><a href="04-caminar-esperar-saltar.html">04 Esperas, caminata, carrera y saltos</a><a href="05-camara-y-cinematica.html">05 Cámara y cinemáticas</a><a href="06-vfx-de-golpes.html">06 VFX de golpes, por capas</a><a href="07-auras-y-fuego.html">07 Auras, fuego y energía</a><a href="08-polvo-tinta-y-destruccion.html">08 Polvo, humo, tinta y destrucción</a><a href="09-luz-y-graficos.html">09 Luz, cielo y gráficos</a><a href="10-escenarios-y-modelado.html">10 Escenarios, objetos y modelado</a><a href="11-rendimiento-y-carga.html">11 Rendimiento y carga</a><a href="12-roblox-por-dentro.html">12 Llevarlo a Roblox</a><a href="13-publicar-y-claves.html">13 Publicar: imágenes, sonidos, versiones y claves</a><a href="14-sonido.html">14 Sonido</a><a href="15-pantalla-y-celular.html">15 Pantalla y celular</a><a href="16-blender.html">16 De un guion de texto a Blender (y a Roblox)</a><a href="17-estudiar-referencias.html">17 Estudiar un video sin copiarlo</a><a href="18-probar-y-corregir.html" aria-current=page>18 Probar, y qué tocar cuando algo se ve mal</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 18 guías · <a download href="../../../skills/animacion-vfx-roblox/referencias/18-probar-y-corregir.md">bajar el .md</a></p><h1 id="18--probar-y-qué-tocar-cuando-algo-se-ve-mal">18 · Probar, y qué tocar cuando algo se ve mal</h1>
+<h2 id="antes-de-mostrar">Antes de mostrar</h2>
+<ol>
+<li><code>horno.py</code>: contacto a menos de 0,05 studs, sin <code>PATINA</code> ni <code>ALTO</code>.</li>
+<li>Mirá la tira <strong>con los ojos</strong>, cuadro por cuadro. Los números no ven una pose fea.</li>
+<li><code>lune run scripts/prueba/compila.luau scripts ejemplos</code>: 0 errores.</li>
+<li>Perfil, frente, espalda y desde arriba. Cámara de juego, no la linda.</li>
+<li>Velocidad normal y 35 %. Tres veces seguidas y contra dos rivales distintos.</li>
+<li>Gráficos en 1 y en 10. Fondo claro y fondo oscuro.</li>
+<li>Cancelá a la mitad, morí en el medio y repetí 50 veces: las piezas y las luces vuelven a cero.</li>
+<li>Celular de verdad, con el juego publicado.</li>
+</ol>
+<p>Decí qué se probó y dónde. «Anda en el emulador» no es «anda en Roblox».</p>
+<h2 id="síntoma--causa--arreglo">Síntoma → causa → arreglo</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Se ve</th>
+<th>Casi siempre es</th>
+<th>Hacé</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Robótico</td>
+<td>todo llega junto y los intervalos son iguales</td>
+<td>desfase por pieza (guía 02), ráfaga despareja</td>
+</tr>
+<tr>
+<td>Sin peso</td>
+<td>falta carga o el cuerpo no se hunde</td>
+<td>bajá el torso en la carga, alargala y acortá la descarga</td>
+</tr>
+<tr>
+<td>«Parece un PNG»</td>
+<td>el bloque gira como palo, sin torsión</td>
+<td>codo → mano, rodilla → pie, más giro</td>
+</tr>
+<tr>
+<td>Flota</td>
+<td>cadera alta con la rodilla en el piso, o sin sombra</td>
+<td>cadera 1,0–1,3; pie clavado</td>
+</tr>
+<tr>
+<td>Patina</td>
+<td>el pie acelera durante el apoyo</td>
+<td>que retroceda parejo; atá el clip a la velocidad</td>
+</tr>
+<tr>
+<td>El golpe no llega</td>
+<td>se estiró el brazo en vez de acercar el cuerpo</td>
+<td>paso más largo, <code>medidas.txt</code></td>
+</tr>
+<tr>
+<td>El golpe no se entiende</td>
+<td>la cámara lo tapa</td>
+<td>perfil, FOV más cerrado, 2 cuadros más de clavada</td>
+</tr>
+<tr>
+<td>Todo blanco</td>
+<td>Bloom con umbral bajo, muchas capas aditivas o luz pegada</td>
+<td>guía 09</td>
+</tr>
+<tr>
+<td>Efecto plano</td>
+<td>un solo cartel grande</td>
+<td>capas con reloj propio y placas clavadas en el mundo</td>
+</tr>
+<tr>
+<td>Aura que rebota</td>
+<td>usa el reloj de la animación</td>
+<td>reloj propio y constante</td>
+</tr>
+<tr>
+<td>Aura que tapa</td>
+<td>altura pareja en todo el anillo</td>
+<td>atrás 1, costados .87, adelante .15</td>
+</tr>
+<tr>
+<td>Bordes oscuros en el dibujo</td>
+<td>color negro bajo el transparente</td>
+<td>extendé el color antes de guardar</td>
+</tr>
+<tr>
+<td>Hojas en blanco</td>
+<td>sin moderar, otro creador o sin permiso</td>
+<td>guía 13</td>
+</tr>
+<tr>
+<td>Efecto atrasado</td>
+<td>se dibuja en Heartbeat</td>
+<td>PreRender</td>
+</tr>
+<tr>
+<td>El cuerpo vuelve a la pose de antes</td>
+<td>Transform escrito antes del Animator</td>
+<td>PreSimulation</td>
+</tr>
+<tr>
+<td>Se congela después de una cinemática</td>
+<td>se apagó el control antes de un error</td>
+<td>validar primero, vigía de 2,6 s</td>
+</tr>
+<tr>
+<td>Baja a 20 cuadros en la pelea</td>
+<td>se crean cosas en el golpe</td>
+<td>reservar y reciclar</td>
+</tr>
+<tr>
+<td>Carga eterna</td>
+<td>se precarga todo el juego</td>
+<td>lista de lo usado, 95 % o 25 s</td>
+</tr>
+<tr>
+<td>Cuello roto</td>
+<td>cabeza a más de 62° del pecho</td>
+<td>girá el pecho</td>
+</tr>
+<tr>
+<td>Sonido tarde</td>
+<td>silencio al inicio del MP3</td>
+<td>OGG y medir el pico</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="trampas-de-roblox">Trampas de Roblox</h2>
+<ul>
+<li><code>BillboardGui</code> y <code>SurfaceGui</code> necesitan <code>Adornee</code> y estar en <code>PlayerGui</code> para recibir toques.</li>
+<li><code>Beam</code> se achata si los dos puntos y la cámara están en línea.</li>
+<li><code>CanvasGroup</code> se ve borroso en gráficos bajos.</li>
+<li><code>TweenService</code> y tu bucle sobre la misma propiedad pelean: elegí uno.</li>
+<li><code>Debris</code> no avisa: si el efecto se recicla, no lo uses.</li>
+<li><code>workspace:GetServerTimeNow()</code> para sincronizar entre jugadores; <code>os.clock()</code> para lo local.</li>
+<li><code>WaitForChild</code> sin tope cuelga la pantalla de carga para siempre.</li>
+<li>Escalar un Model mueve sus uniones: medí de nuevo los puntos.</li>
+</ul>
+<p>Más: <a href="../lecciones/39-trampas-de-roblox.html">trampas de Roblox</a> · <a href="../lecciones/27-errores-y-arreglos.html">errores y arreglos</a> · <a href="../lecciones/40-probar-sin-studio.html">probar sin Studio</a></p><div class="sigue"><a href="17-estudiar-referencias.html"><small>Anterior</small>Estudiar un video sin copiarlo</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

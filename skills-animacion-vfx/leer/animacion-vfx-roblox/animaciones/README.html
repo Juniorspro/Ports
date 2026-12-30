@@ -1,0 +1,1738 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Biblioteca de animaciones R6 · Animación y VFX R6</title><meta name="description" content="Animaciones propias, viejas y nuevas, para usar de referencia o llevar a un juego. Cada una trae el guion (el texto que se edita), la tira (para mirarla de un vistazo) y el clip li"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Biblioteca de animaciones R6 · Animación y VFX R6"><meta property="og:description" content="Animaciones propias, viejas y nuevas, para usar de referencia o llevar a un juego. Cada una trae el guion (el texto que se edita), la tira (para mirarla de un vistazo) y el clip li"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/animaciones/README.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="La skill y la biblioteca"><b>La skill y la biblioteca</b><a href="../SKILL.html"> Animación, VFX y gráficos para Roblox</a><a href="README.html" aria-current=page> Biblioteca de animaciones R6</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / La skill y la biblioteca · <a download href="../../../skills/animacion-vfx-roblox/animaciones/README.md">bajar el .md</a></p><h1 id="biblioteca-de-animaciones-r6">Biblioteca de animaciones R6</h1>
+<p>Animaciones propias, viejas y nuevas, para usar de referencia o llevar a un juego. Cada una trae <strong>el guion</strong> (el texto que se edita), <strong>la tira</strong> (para mirarla de un vistazo) y <strong>el clip</strong> listo para Studio.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Grupo</th>
+<th>Cantidad</th>
+<th>Guion</th>
+<th>Tiras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#esperas">Esperas de diez estilos</a></td>
+<td>10</td>
+<td><a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/blender/poses_estilos.py"><code>poses_estilos.py</code></a></td>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/tiras/esperas.webp">ver</a></td>
+</tr>
+<tr>
+<td><a href="#golpes">Golpes de once estilos</a></td>
+<td>120</td>
+<td><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/"><code>guiones/golpes/</code></a></td>
+<td>una por estilo</td>
+</tr>
+<tr>
+<td><a href="#juego">Cuerpo de un juego</a> (moverse, volar, manejar, gente, emotes)</td>
+<td>112</td>
+<td><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/juego/"><code>guiones/juego/</code></a></td>
+<td>una por grupo</td>
+</tr>
+<tr>
+<td><a href="#semis">Semiultis</a>, de a dos</td>
+<td>10</td>
+<td><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis/"><code>guiones/semis/</code></a></td>
+<td>una por estilo</td>
+</tr>
+<tr>
+<td><a href="#ultis">Ultis cinemáticas</a>, de a dos</td>
+<td>10</td>
+<td><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/"><code>guiones/ultis/</code></a></td>
+<td>una por estilo</td>
+</tr>
+<tr>
+<td><a href="#nuevos">Combos nuevos</a> (veloz, boxeo, tranquilo, tridente)</td>
+<td>30</td>
+<td><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/nuevas/"><code>guiones/nuevas/</code></a> y <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/tridente/"><code>guiones/tridente/</code></a></td>
+<td>una por grupo</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="meterlas-en-studio">Meterlas en Studio</h2>
+<ul>
+<li><strong>Todas juntas:</strong> bajá <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/Todas.rbxm"><code>clips/Todas.rbxm</code></a> y en Studio <em>clic derecho → Insert from File</em>. Trae una carpeta por grupo.</li>
+<li><strong>Una sola:</strong> el <code>.rbxm</code> de la tabla, igual. Es una <code>KeyframeSequence</code>: se abre desde el Animation Editor con un personaje <strong>R6</strong> elegido.</li>
+<li><strong>Con smears y miembros estirados:</strong> el Animation Editor no guarda el estiramiento. Los combos nuevos traen además <code>Clips.luau</code>, que se reproduce con <a href="../../../archivos.html#skills/animacion-vfx-roblox/scripts/roblox/Clip.luau"><code>Clip.luau</code></a>.</li>
+</ul>
+<h2 id="cómo-cambiarlas-y-volver-a-cocinarlas">Cómo cambiarlas y volver a cocinarlas</h2>
+<pre><code class="language-bash">python3 scripts/blender/biblioteca.py golpes:ka          # un estilo (necesita bpy)
+python3 scripts/blender/biblioteca.py juego:heroe        # un archivo del grupo juego
+python3 scripts/actuacion/nuevas.py boxeo                # combos nuevos (sólo numpy, scipy y opencv)
+lune run animaciones/guiones/tridente/hornea.luau t.json &amp;&amp; python3 scripts/actuacion/tridente.py t.json
+lune run scripts/nube/empaqueta.luau animaciones/clips # pasa todo a .rbxm y rehace Todas.rbxm
+</code></pre>
+<h2 id="las-dos-maneras-de-escribir">Las dos maneras de escribir</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th></th>
+<th>Vieja</th>
+<th>Nueva</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unidad</td>
+<td>30 dibujos por segundo</td>
+<td>60 cuadros por segundo</td>
+</tr>
+<tr>
+<td>Brazos y piernas</td>
+<td>ángulos + dónde pisa el pie</td>
+<td>dos puntos: codo → mano, rodilla → pie</td>
+</tr>
+<tr>
+<td>Le sale mejor</td>
+<td>poses fuertes, lectura de dibujo animado, ultis largas</td>
+<td>contactos exactos, ráfagas, fluidez</td>
+</tr>
+<tr>
+<td>Dónde se explica</td>
+<td>las cabeceras de cada guion y <a href="../lecciones/23-de-cero-a-una-pelea.html">de cero a una pelea</a></td>
+<td><a href="../referencias/01-cuerpo-r6.html">cuerpo R6</a> y <code>puntos.py</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Si empezás algo hoy, usá la nueva. La vieja sirve para robar <strong>poses, ideas y ritmo</strong>.</p>
+<p><a id="esperas"></a></p>
+<h2 id="esperas">Esperas</h2>
+<p><strong>Mirá:</strong> ninguna está quieta y ninguna respira igual. El estilo se reconoce por la silueta y por el gesto que interrumpe la respiración.</p>
+<p><img loading="lazy" decoding="async" width="1800" height="1850" alt="Las diez esperas" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/esperas.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/esperas/CALLEJERO.rbxm"><code>CALLEJERO</code></a></td>
+<td>5.00 · da la vuelta</td>
+<td>Pesado y tranquilo: afloja los hombros, se te viene un paso y amaga</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/esperas/BOXEO.rbxm"><code>BOXEO</code></a></td>
+<td>4.27 · da la vuelta</td>
+<td>Rebota, esquiva para los dos lados y marca el doble jab</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/esperas/KARATE.rbxm"><code>KARATE</code></a></td>
+<td>5.00 · da la vuelta</td>
+<td>Quieto como una piedra; junta, bloquea de golpe y gana medio paso</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/esperas/TAEKWONDO.rbxm"><code>TAEKWONDO</code></a></td>
+<td>4.20 · da la vuelta</td>
+<td>De costado, a los saltitos: entra, arma la pierna dos veces y sale</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/esperas/CAPOEIRA.rbxm"><code>CAPOEIRA</code></a></td>
+<td>3.73 · da la vuelta</td>
+<td>Ginga de verdad: un pie siempre va atrás, el brazo contrario cubre; a la cuarta se mete por abajo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/esperas/MUAY%20THAI.rbxm"><code>MUAY THAI</code></a></td>
+<td>4.40 · da la vuelta</td>
+<td>Alto, marca el compás con el pie de adelante, sube la rodilla y te mide con la mano larga</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/esperas/GRULLA.rbxm"><code>GRULLA</code></a></td>
+<td>5.20 · da la vuelta</td>
+<td>Equilibrio perfecto en un pie; las alas suben, y cae con los dos brazos en un solo golpe</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/esperas/LUCHA.rbxm"><code>LUCHA</code></a></td>
+<td>4.67 · da la vuelta</td>
+<td>Un ropero: busca el agarre, cambia de altura para tirarse a las piernas y manotea</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/esperas/TAMBALEO.rbxm"><code>TAMBALEO</code></a></td>
+<td>5.33 · da la vuelta</td>
+<td>Parece que se cae, y de golpe está plantado en guardia</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/esperas/BESTIA.rbxm"><code>BESTIA</code></a></td>
+<td>5.00 · da la vuelta</td>
+<td>De pie, encorvado sobre la presa: respira hondo, gira la cabeza de golpe y arma el zarpazo</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="golpes"></a></p>
+<h2 id="golpes">Golpes</h2>
+<p><strong>Mirá:</strong> el cuadro con <code>*</code> es el contacto. Contá cuántos cuadros hay antes (carga) y cuántos después (vuelta): ahí está el peso.</p>
+<h3 id="callejero">Callejero</h3>
+<p>Pesado, sin técnica: la fuerza sale de tirarse encima. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/calle.txt"><code>calle.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="5735" alt="Golpes de Callejero" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/golpes_calle.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_jab.rbxm"><code>g_jab</code></a></td>
+<td>0.50</td>
+<td>Recto de adelante, corto y seco: sale y vuelve por la misma línea</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_cruz.rbxm"><code>g_cruz</code></a></td>
+<td>0.60</td>
+<td>Derecha cruzada con el cuerpo entero</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_gancho.rbxm"><code>g_gancho</code></a></td>
+<td>0.67</td>
+<td>Gancho abierto de zurda</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_media.rbxm"><code>g_media</code></a></td>
+<td>0.63</td>
+<td>Circular a las costillas</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_rafaga.rbxm"><code>g_rafaga</code></a></td>
+<td>1.57</td>
+<td>Nueve manos sin aire y una última cargada</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_upper.rbxm"><code>g_upper</code></a></td>
+<td>1.03</td>
+<td>Cohete: se hunde y sale con el puño para el cielo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_luna.rbxm"><code>g_luna</code></a></td>
+<td>1.17</td>
+<td>Patada de luna: mortal para atrás y el pie sube con él</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_martillo.rbxm"><code>g_martillo</code></a></td>
+<td>1.17</td>
+<td>Yunque: las dos manos juntas, de arriba al piso</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_palma.rbxm"><code>g_palma</code></a></td>
+<td>1.03</td>
+<td>Cañonazo: palma con las piernas clavadas</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_onda.rbxm"><code>g_onda</code></a></td>
+<td>1.37</td>
+<td>Onda: junta las manos en la cadera, tiembla y empuja con las dos</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_cometa.rbxm"><code>g_cometa</code></a></td>
+<td>1.03</td>
+<td>Puño volador a la carrera</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/ga_puno.rbxm"><code>ga_puno</code></a></td>
+<td>0.47</td>
+<td>En el aire: puño cruzado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/ga_patada.rbxm"><code>ga_patada</code></a></td>
+<td>0.57</td>
+<td>En el aire: patada con la vuelta entera del cuerpo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/ga_azote.rbxm"><code>ga_azote</code></a></td>
+<td>0.63</td>
+<td>En el aire: los dos brazos juntos, de arriba para abajo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/ga_tijera.rbxm"><code>ga_tijera</code></a></td>
+<td>0.63</td>
+<td>En el aire: tijera, dos patadas seguidas</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_codo.rbxm"><code>g_codo</code></a></td>
+<td>0.60</td>
+<td>Codo horizontal: el antebrazo se cierra y la punta corta de afuera a adentro (el <code>mt2</code> de Muay thai, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_reves.rbxm"><code>g_reves</code></a></td>
+<td>0.73</td>
+<td>Vuelta entera con el dorso del ala (el <code>gr3</code> de Grulla, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_cuerpo.rbxm"><code>g_cuerpo</code></a></td>
+<td>0.53</td>
+<td>Derecha al cuerpo: se zambulle debajo de la guardia (el <code>bxk1</code> de Boxeo, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_zarpa.rbxm"><code>g_zarpa</code></a></td>
+<td>0.60</td>
+<td>Zarpazo de arriba a abajo (el <code>be1</code> de Bestia, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_baja.rbxm"><code>g_baja</code></a></td>
+<td>0.63</td>
+<td>Patada baja: la canilla corta el muslo, el brazo se va para atrás (el <code>mtk1</code> de Muay thai, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_alta.rbxm"><code>g_alta</code></a></td>
+<td>0.70</td>
+<td>Circular alta de atrás, con toda la cadera (el <code>tkk3</code> de Taekwondo, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_atras.rbxm"><code>g_atras</code></a></td>
+<td>0.77</td>
+<td>Patada hacia atrás: gira, mira por arriba del hombro y sale como una lanza (el <code>tk3</code> de Taekwondo, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_rodilla.rbxm"><code>g_rodilla</code></a></td>
+<td>0.67</td>
+<td>Rodilla con agarre: tira la cabeza para abajo y sube la rodilla (el <code>mtk3</code> de Muay thai, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_barrido.rbxm"><code>g_barrido</code></a></td>
+<td>0.90</td>
+<td>Barrida: se pliega hasta el piso y la pierna larga da la vuelta (el <code>grk3</code> de Grulla, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_hacha.rbxm"><code>g_hacha</code></a></td>
+<td>0.83</td>
+<td>Hachazo: la pierna sube derecha hasta el cielo y cae (el <code>tkk1</code> de Taekwondo, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_tornado.rbxm"><code>g_tornado</code></a></td>
+<td>1.30</td>
+<td>540: sube girando, primera patada, sigue girando y remata con la otra (el <code>tkf1</code> de Taekwondo, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_doblepata.rbxm"><code>g_doblepata</code></a></td>
+<td>1.23</td>
+<td>Patada voladora con los dos pies y cae de espaldas (el <code>luk3</code> de Lucha, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_molino.rbxm"><code>g_molino</code></a></td>
+<td>1.43</td>
+<td>Helicóptero: gira parado de manos con las piernas recogidas en L (el <code>cpf2</code> de Capoeira, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_talon.rbxm"><code>g_talon</code></a></td>
+<td>1.10</td>
+<td>Media luna: mortal de frente y los dos talones caen de arriba (el <code>cpf3</code> de Capoeira, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_vuela.rbxm"><code>g_vuela</code></a></td>
+<td>1.10</td>
+<td>Flecha: vuela de canto con una pierna clavada adelante y la otra recogida (el <code>tkf3</code> de Taekwondo, arrancando desde la guardia callejera)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/g_rueda.rbxm"><code>g_rueda</code></a></td>
+<td>0.97</td>
+<td>Rueda sin rodar: una mano al piso, el cuerpo se da vuelta y las dos piernas caen juntas (el <code>cpk3</code> de Capoeira, arrancando desde la guardia callejera)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="boxeo">Boxeo</h3>
+<p>Manos cortas, cadera y cabeza que nunca se quedan en el mismo lugar. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/bx.txt"><code>bx.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1665" alt="Golpes de Boxeo" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/golpes_bx.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bx1.rbxm"><code>bx1</code></a></td>
+<td>0.47</td>
+<td>Jab de zurda: se achica, mete el hombro y vuelve por otro lado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bx2.rbxm"><code>bx2</code></a></td>
+<td>0.57</td>
+<td>Directo de derecha: gira toda la cadera y el talón de atrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bx3.rbxm"><code>bx3</code></a></td>
+<td>0.60</td>
+<td>Gancho de zurda: se carga abajo, el codo sube y pivotea entero</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bxk1.rbxm"><code>bxk1</code></a></td>
+<td>0.53</td>
+<td>Derecha al cuerpo: se zambulle debajo de la guardia</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bxk2.rbxm"><code>bxk2</code></a></td>
+<td>0.67</td>
+<td>Gancho de abajo: la mano sale del piso y termina arriba de la cabeza</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bxk3.rbxm"><code>bxk3</code></a></td>
+<td>0.73</td>
+<td>Voleado: la derecha va por atrás, pasa por arriba y cae como un martillo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bxf1.rbxm"><code>bxf1</code></a></td>
+<td>1.50</td>
+<td>Ametralladora: cinco cortas sin volver y, después de un silencio, la larga</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bxf2.rbxm"><code>bxf2</code></a></td>
+<td>1.03</td>
+<td>Gancho estelar: salta adentro girando y pega con todo el cuerpo en el aire</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bxf3.rbxm"><code>bxf3</code></a></td>
+<td>1.17</td>
+<td>A la luna: baja hasta el piso y sube con las piernas, el hombro y la mano</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="karate">Karate</h3>
+<p>Líneas rectas, un golpe y se clava. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/ka.txt"><code>ka.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1665" alt="Golpes de Karate" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/golpes_ka.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/ka1.rbxm"><code>ka1</code></a></td>
+<td>0.53</td>
+<td>Puño avanzando: da el paso con la derecha</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/ka2.rbxm"><code>ka2</code></a></td>
+<td>0.60</td>
+<td>Puño invertido, abajo y profundo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/ka3.rbxm"><code>ka3</code></a></td>
+<td>0.60</td>
+<td>Filo de mano: se cruza al hombro contrario y abre como una puerta</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/kak1.rbxm"><code>kak1</code></a></td>
+<td>0.63</td>
+<td>Patada de frente: rodilla al pecho, látigo y vuelta</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/kak2.rbxm"><code>kak2</code></a></td>
+<td>0.70</td>
+<td>Patada de costado: se pone de canto y empuja con el talón</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/kak3.rbxm"><code>kak3</code></a></td>
+<td>0.87</td>
+<td>Talón girando: da la espalda y el talón pasa como una guadaña</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/kaf1.rbxm"><code>kaf1</code></a></td>
+<td>1.37</td>
+<td>Mil puños: tres secos clavados y el último con todo el cuerpo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/kaf2.rbxm"><code>kaf2</code></a></td>
+<td>1.17</td>
+<td>Patada dragón: una para subir y la otra en el aire</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/kaf3.rbxm"><code>kaf3</code></a></td>
+<td>1.17</td>
+<td>Rompepiedras: sube el puño, silencio, y lo baja hasta el suelo</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="taekwondo">Taekwondo</h3>
+<p>Todo piernas; la rodilla sube antes que el pie. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/tk.txt"><code>tk.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1665" alt="Golpes de Taekwondo" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/golpes_tk.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/tk1.rbxm"><code>tk1</code></a></td>
+<td>0.50</td>
+<td>Lateral con la de adelante, sin avisar</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/tk2.rbxm"><code>tk2</code></a></td>
+<td>0.60</td>
+<td>Circular con la de adelante, arriba</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/tk3.rbxm"><code>tk3</code></a></td>
+<td>0.77</td>
+<td>Patada hacia atrás: gira, mira por arriba del hombro y sale como una lanza</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/tkk1.rbxm"><code>tkk1</code></a></td>
+<td>0.83</td>
+<td>Hachazo: la pierna sube derecha hasta el cielo y cae</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/tkk2.rbxm"><code>tkk2</code></a></td>
+<td>0.83</td>
+<td>Doble circular sin bajar la pierna: a las costillas y a la cabeza</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/tkk3.rbxm"><code>tkk3</code></a></td>
+<td>0.70</td>
+<td>Circular alta de atrás, con toda la cadera</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/tkf1.rbxm"><code>tkf1</code></a></td>
+<td>1.30</td>
+<td>540: sube girando, primera patada, sigue girando y remata con la otra</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/tkf2.rbxm"><code>tkf2</code></a></td>
+<td>1.30</td>
+<td>Mil talones: cuatro cortas con la misma pierna, la carga atrás y la clava</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/tkf3.rbxm"><code>tkf3</code></a></td>
+<td>1.10</td>
+<td>Flecha: vuela de canto con una pierna clavada adelante y la otra recogida</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="capoeira">Capoeira</h3>
+<p>Nunca para: cada golpe sale de la vuelta anterior. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/cp.txt"><code>cp.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1665" alt="Golpes de Capoeira" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/golpes_cp.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/cp1.rbxm"><code>cp1</code></a></td>
+<td>0.57</td>
+<td>Galopante: cachetada larga que sale del balanceo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/cp2.rbxm"><code>cp2</code></a></td>
+<td>0.60</td>
+<td>Codazo de costado con paso cruzado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/cp3.rbxm"><code>cp3</code></a></td>
+<td>0.70</td>
+<td>Cabezazo: se agacha entre los brazos abiertos y sube con la frente</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/cpk1.rbxm"><code>cpk1</code></a></td>
+<td>0.67</td>
+<td>Media luna de frente: la pierna barre de afuera hacia adentro</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/cpk2.rbxm"><code>cpk2</code></a></td>
+<td>0.83</td>
+<td>Armada: gira de espaldas y la pierna sale recta como un aspa</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/cpk3.rbxm"><code>cpk3</code></a></td>
+<td>0.97</td>
+<td>Rueda sin rodar: una mano al piso, el cuerpo se da vuelta y las dos piernas caen juntas</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/cpf1.rbxm"><code>cpf1</code></a></td>
+<td>1.10</td>
+<td>Compás: las manos al piso, mira entre las piernas y el talón da la vuelta entera</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/cpf2.rbxm"><code>cpf2</code></a></td>
+<td>1.43</td>
+<td>Helicóptero: gira parado de manos con las piernas recogidas en L</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/cpf3.rbxm"><code>cpf3</code></a></td>
+<td>1.10</td>
+<td>Media luna: mortal de frente y los dos talones caen de arriba</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="muay-thai">Muay thai</h3>
+<p>Codos y rodillas, el cuerpo entero detrás. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/mt.txt"><code>mt.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1665" alt="Golpes de Muay thai" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/golpes_mt.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/mt1.rbxm"><code>mt1</code></a></td>
+<td>0.50</td>
+<td>Directo corto empujado por la cadera</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/mt2.rbxm"><code>mt2</code></a></td>
+<td>0.60</td>
+<td>Codo horizontal: el antebrazo se cierra y la punta corta de afuera a adentro</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/mt3.rbxm"><code>mt3</code></a></td>
+<td>0.80</td>
+<td>Codo girando: vuelta entera y el codo sale por atrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/mtk1.rbxm"><code>mtk1</code></a></td>
+<td>0.63</td>
+<td>Patada baja: la canilla corta el muslo, el brazo se va para atrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/mtk2.rbxm"><code>mtk2</code></a></td>
+<td>0.67</td>
+<td>Empujón de frente: rodilla arriba y la planta empuja</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/mtk3.rbxm"><code>mtk3</code></a></td>
+<td>0.67</td>
+<td>Rodilla con agarre: tira la cabeza para abajo y sube la rodilla</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/mtf1.rbxm"><code>mtf1</code></a></td>
+<td>1.03</td>
+<td>Rodilla voladora</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/mtf2.rbxm"><code>mtf2</code></a></td>
+<td>1.37</td>
+<td>Taladro: no suelta la nuca y mete rodilla, rodilla, rodilla… y la última lo levanta</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/mtf3.rbxm"><code>mtf3</code></a></td>
+<td>1.10</td>
+<td>Codo del tigre: salta y baja la punta del codo desde arriba</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="grulla">Grulla</h3>
+<p>Arcos largos y equilibrio en un pie. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/gr.txt"><code>gr.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1665" alt="Golpes de Grulla" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/golpes_gr.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/gr1.rbxm"><code>gr1</code></a></td>
+<td>0.53</td>
+<td>Pico: la mano sube y cae de punta</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/gr2.rbxm"><code>gr2</code></a></td>
+<td>0.60</td>
+<td>Ala que barre: el brazo entero, de atrás hacia adelante</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/gr3.rbxm"><code>gr3</code></a></td>
+<td>0.73</td>
+<td>Vuelta entera con el dorso del ala</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/grk1.rbxm"><code>grk1</code></a></td>
+<td>0.73</td>
+<td>La patada de la grulla: silencio con las alas arriba y sube de punta</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/grk2.rbxm"><code>grk2</code></a></td>
+<td>0.63</td>
+<td>Abanico: la pierna de adentro para afuera, el cuerpo echado atrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/grk3.rbxm"><code>grk3</code></a></td>
+<td>0.90</td>
+<td>Barrida: se pliega hasta el piso y la pierna larga da la vuelta</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/grf1.rbxm"><code>grf1</code></a></td>
+<td>1.17</td>
+<td>Vuelo de grulla</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/grf2.rbxm"><code>grf2</code></a></td>
+<td>1.30</td>
+<td>Mil plumas: trompo con las alas; sube girando</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/grf3.rbxm"><code>grf3</code></a></td>
+<td>1.30</td>
+<td>Pico de hierro: sube con las alas, se queda, y cae en picada</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="lucha">Lucha</h3>
+<p>Agarres y peso muerto. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/lu.txt"><code>lu.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1665" alt="Golpes de Lucha" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/golpes_lu.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/lu1.rbxm"><code>lu1</code></a></td>
+<td>0.67</td>
+<td>Cachetazo de oso: el brazo abierto de par en par</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/lu2.rbxm"><code>lu2</code></a></td>
+<td>0.67</td>
+<td>Hachazo de revés: cruza el brazo y lo abre de golpe</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/lu3.rbxm"><code>lu3</code></a></td>
+<td>0.77</td>
+<td>Cabezazo: lo agarra de los hombros, se echa atrás y baja la frente</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/luk1.rbxm"><code>luk1</code></a></td>
+<td>0.77</td>
+<td>La gran bota: tres pasos en uno y la suela a la cara</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/luk2.rbxm"><code>luk2</code></a></td>
+<td>0.77</td>
+<td>Carga de hombro: se hace chiquito y embiste</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/luk3.rbxm"><code>luk3</code></a></td>
+<td>1.23</td>
+<td>Patada voladora con los dos pies y cae de espaldas</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/luf1.rbxm"><code>luf1</code></a></td>
+<td>1.17</td>
+<td>Lazo: gira entero y pasa el brazo de largo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/luf2.rbxm"><code>luf2</code></a></td>
+<td>1.57</td>
+<td>Plancha: se tira de arriba con todo el cuerpo acostado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/luf3.rbxm"><code>luf3</code></a></td>
+<td>1.63</td>
+<td>Suplex: lo abraza, se arquea y lo revolea para atrás</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tambaleo">Tambaleo</h3>
+<p>Parece un error hasta que pega. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/bo.txt"><code>bo.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1665" alt="Golpes de Tambaleo" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/golpes_bo.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bo1.rbxm"><code>bo1</code></a></td>
+<td>0.77</td>
+<td>Se va para atrás, casi se cae, y la mano sale sola</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bo2.rbxm"><code>bo2</code></a></td>
+<td>0.70</td>
+<td>Gancho cayéndose de costado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bo3.rbxm"><code>bo3</code></a></td>
+<td>0.77</td>
+<td>Los dos puños juntos, de abajo, con un salto torcido</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bok1.rbxm"><code>bok1</code></a></td>
+<td>0.83</td>
+<td>Se cae de espaldas y la patada sube</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bok2.rbxm"><code>bok2</code></a></td>
+<td>0.67</td>
+<td>Tropieza y la planta sale de frente</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bok3.rbxm"><code>bok3</code></a></td>
+<td>1.10</td>
+<td>Se da vuelta entero y el talón cae como un borracho en la cama</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bof1.rbxm"><code>bof1</code></a></td>
+<td>1.57</td>
+<td>Molinete: los brazos como aspas, pierde el equilibrio y el último lo tira con el cuerpo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bof2.rbxm"><code>bof2</code></a></td>
+<td>1.30</td>
+<td>«perdón»: se resbala y lo choca con la espalda</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bof3.rbxm"><code>bof3</code></a></td>
+<td>1.30</td>
+<td>Qué mareo: trompo inclinado con los brazos y la pierna sueltos</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="bestia">Bestia</h3>
+<p>Zarpazos y saltos desde abajo. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/be.txt"><code>be.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1665" alt="Golpes de Bestia" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/golpes_be.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/be1.rbxm"><code>be1</code></a></td>
+<td>0.60</td>
+<td>Zarpazo de arriba a abajo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/be2.rbxm"><code>be2</code></a></td>
+<td>0.60</td>
+<td>El otro zarpazo, de costado y desde abajo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/be3.rbxm"><code>be3</code></a></td>
+<td>0.87</td>
+<td>Se abalanza con las dos garras</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bek1.rbxm"><code>bek1</code></a></td>
+<td>0.87</td>
+<td>Embiste con la cabeza como un toro</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bek2.rbxm"><code>bek2</code></a></td>
+<td>0.97</td>
+<td>Coz: las manos al piso y las dos patas salen para atrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bek3.rbxm"><code>bek3</code></a></td>
+<td>0.97</td>
+<td>Barrida en cuatro patas</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bef1.rbxm"><code>bef1</code></a></td>
+<td>1.57</td>
+<td>Desgarro: cinco zarpazos sin respirar y uno desde el cielo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bef2.rbxm"><code>bef2</code></a></td>
+<td>1.50</td>
+<td>Terremoto: se para en dos patas, ruge y clava los dos puños</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/bef3.rbxm"><code>bef3</code></a></td>
+<td>1.43</td>
+<td>Sierra: dos vueltas en el aire con las garras adelante y cae clavado</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="principiante">Principiante</h3>
+<p>Cómo pega alguien que no sabe: hombro duro, sin cadera. Sirve para el nivel 1 y para comparar. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/golpes/nv.txt"><code>nv.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1480" alt="Golpes de Principiante" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/golpes_nv.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/nv1.rbxm"><code>nv1</code></a></td>
+<td>0.87</td>
+<td>Trompada abierta: se tira para atrás y revolea el brazo entero</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/nv2.rbxm"><code>nv2</code></a></td>
+<td>0.90</td>
+<td>La otra mano, desde abajo del cinturón: gira tan fuerte que casi se cae</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/nv3.rbxm"><code>nv3</code></a></td>
+<td>1.10</td>
+<td>Mazazo a dos manos por arriba de la cabeza, con saltito</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/nvk1.rbxm"><code>nvk1</code></a></td>
+<td>0.97</td>
+<td>Patadón de puerta: junta la rodilla y empuja con la planta</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/nvk2.rbxm"><code>nvk2</code></a></td>
+<td>1.10</td>
+<td>Patada revoleada: pone todo, gira de más y sale trastabillando</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/nvf1.rbxm"><code>nvf1</code></a></td>
+<td>1.37</td>
+<td>Remate: agarra envión con todo el brazo en molinete y descarga</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/nvf2.rbxm"><code>nvf2</code></a></td>
+<td>1.23</td>
+<td>Remate: se tira entero de hombro</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/golpes/nvf3.rbxm"><code>nvf3</code></a></td>
+<td>1.37</td>
+<td>Remate de patada: salto con los dos pies adelante, cae sentado y se para</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="juego"></a></p>
+<h2 id="cuerpo-de-un-juego">Cuerpo de un juego</h2>
+<h3 id="moverse">Moverse</h3>
+<p>Caminar, correr, saltar, caer, trepar, barras, bordes y poderes. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/juego/heroe.txt"><code>heroe.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="5920" alt="Moverse" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/juego_heroe.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_quieto.rbxm"><code>m_quieto</code></a></td>
+<td>5.63 · da la vuelta</td>
+<td>Parado, suelto: carga un lado, mira, acomoda el hombro y vuelve</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_agacha.rbxm"><code>m_agacha</code></a></td>
+<td>3.23 · da la vuelta</td>
+<td>Agazapado, listo: respira con la espalda y espía a los costados</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_gateo.rbxm"><code>m_gateo</code></a></td>
+<td>0.97 · da la vuelta</td>
+<td>Gateando por abajo de algo: el lomo hace una ola, la cabeza mira adelante</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_frena.rbxm"><code>m_frena</code></a></td>
+<td>1.17</td>
+<td>Frena de golpe: se cruza, se clava, los brazos siguen de largo y vuelven</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_gira.rbxm"><code>m_gira</code></a></td>
+<td>0.50</td>
+<td>Cambio de dirección patinando</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_salto_c.rbxm"><code>m_salto_c</code></a></td>
+<td>1.03</td>
+<td>Salto corriendo: se estira en diagonal, junta todo, flota y abre para caer</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_salto_q.rbxm"><code>m_salto_q</code></a></td>
+<td>1.03</td>
+<td>Salto parado: dispara para arriba, los brazos primero</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_salto_i.rbxm"><code>m_salto_i</code></a></td>
+<td>0.97</td>
+<td>Salto con impulso: sale acostado como una flecha y se arma en el aire</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_caida.rbxm"><code>m_caida</code></a></td>
+<td>0.83 · da la vuelta</td>
+<td>Cayendo: el aire le levanta los brazos, las piernas buscan el piso</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_flip.rbxm"><code>m_flip</code></a></td>
+<td>0.83</td>
+<td>Mortal: se hace una bolita, no del todo pareja, y se abre (el giro lo pone el juego)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_aspa.rbxm"><code>m_aspa</code></a></td>
+<td>0.83</td>
+<td>Vuelta de costado: estirado, las piernas hacen tijera</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_dash.rbxm"><code>m_dash</code></a></td>
+<td>0.33</td>
+<td>Impulso en el aire: horizontal, brazos tirados para atrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_picada.rbxm"><code>m_picada</code></a></td>
+<td>0.43 · da la vuelta</td>
+<td>Clavada: una pierna es una lanza, todo lo demás queda atrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_heroe.rbxm"><code>m_heroe</code></a></td>
+<td>0.90</td>
+<td>Cae en tres apoyos, aguanta con el peso encima y se para despacio</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_aterra.rbxm"><code>m_aterra</code></a></td>
+<td>0.63</td>
+<td>Caída común: absorbe con todo el cuerpo, los brazos llegan tarde</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_aterra_f.rbxm"><code>m_aterra_f</code></a></td>
+<td>1.03</td>
+<td>Caída fuerte: casi toca el piso con la mano, sacude la cabeza y sube</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_rodada.rbxm"><code>m_rodada</code></a></td>
+<td>0.63</td>
+<td>Rodada por el hombro: mano, hombro, lomo y sale corriendo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_desliza0.rbxm"><code>m_desliza0</code></a></td>
+<td>0.33</td>
+<td>Se tira: la pierna sale antes que el cuerpo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_desliza.rbxm"><code>m_desliza</code></a></td>
+<td>0.90 · da la vuelta</td>
+<td>Deslizándose: la mano de atrás roza el piso, el otro brazo hace contrapeso</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_sube.rbxm"><code>m_sube</code></a></td>
+<td>0.50 · da la vuelta</td>
+<td>Trepa la pared a los manotazos</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_borde.rbxm"><code>m_borde</code></a></td>
+<td>3.23 · da la vuelta</td>
+<td>Colgado del borde: el cuerpo pesa, las piernas bailan cada una por su lado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_borde_a.rbxm"><code>m_borde_a</code></a></td>
+<td>0.70 · da la vuelta</td>
+<td>Agarrado, se corre de costado a los tirones</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_trepa.rbxm"><code>m_trepa</code></a></td>
+<td>1.53</td>
+<td>Del borde al techo: tirón, panza, rodilla y arriba</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_valla.rbxm"><code>m_valla</code></a></td>
+<td>0.70</td>
+<td>Pasa la baranda: una mano, las piernas van juntas por el costado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_cuelga.rbxm"><code>m_cuelga</code></a></td>
+<td>3.63 · da la vuelta</td>
+<td>Colgado de la barra, quieto: se bambolea solo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_balanceo.rbxm"><code>m_balanceo</code></a></td>
+<td>1.10 · da la vuelta</td>
+<td>Envión en la barra: patea adelante, se arquea atrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_mono.rbxm"><code>m_mono</code></a></td>
+<td>0.70</td>
+<td>Pasa de una barra a la otra: suelta la derecha y se tira</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_nado.rbxm"><code>m_nado</code></a></td>
+<td>1.10 · da la vuelta</td>
+<td>Crol: el hombro sale primero, el brazo entra estirado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_flota.rbxm"><code>m_flota</code></a></td>
+<td>2.03 · da la vuelta</td>
+<td>Flotando parado: los brazos reman abiertos y las piernas pedalean</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_bucea.rbxm"><code>m_bucea</code></a></td>
+<td>1.30 · da la vuelta</td>
+<td>Brazada de rana: junta, estira, desliza</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_recto.rbxm"><code>m_recto</code></a></td>
+<td>0.50 · da la vuelta</td>
+<td>Vuelta entera en la barra: todo el cuerpo es una línea que cimbra</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_estira.rbxm"><code>m_estira</code></a></td>
+<td>0.37</td>
+<td>Se estira para llegar a la barra: un brazo llega antes</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="marchas-calculadas">Marchas calculadas</h3>
+<p>Costado, atrás, agachado, por la pared: salen de una fórmula con zancada, rumbo y peso (<code>MAR</code> en <code>movidas.py</code>).</p>
+<p><img loading="lazy" decoding="async" width="1800" height="1665" alt="Marchas calculadas" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/juego_marchas.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_costado.rbxm"><code>m_costado</code></a></td>
+<td>0.83 · da la vuelta</td>
+<td>Paso de costado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_costado_c.rbxm"><code>m_costado_c</code></a></td>
+<td>0.57 · da la vuelta</td>
+<td>Carrera de costado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_atras.rbxm"><code>m_atras</code></a></td>
+<td>0.97 · da la vuelta</td>
+<td>Caminar para atrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_atras_c.rbxm"><code>m_atras_c</code></a></td>
+<td>0.60 · da la vuelta</td>
+<td>Correr para atrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_agacha_c.rbxm"><code>m_agacha_c</code></a></td>
+<td>0.83 · da la vuelta</td>
+<td>Avanzar agachado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_equil.rbxm"><code>m_equil</code></a></td>
+<td>1.03 · da la vuelta</td>
+<td>Equilibrio sobre una barra, brazos abiertos</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_camina.rbxm"><code>l_camina</code></a></td>
+<td>0.77 · da la vuelta</td>
+<td>Caminar cargando algo, espalda pesada</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_estrecho.rbxm"><code>m_estrecho</code></a></td>
+<td>0.70 · da la vuelta</td>
+<td>De costado y pegado a la pared</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/m_pared.rbxm"><code>m_pared</code></a></td>
+<td>0.53 · da la vuelta</td>
+<td>Correr por la pared</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="volar">Volar</h3>
+<p>Cada pose está parada; el juego la inclina hacia donde va. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/juego/vuelo.txt"><code>vuelo.txt</code></a></p>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="1800" height="1110" alt="Volar" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/juego_vuelo.webp" /></div>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/v_sale.rbxm"><code>v_sale</code></a></td>
+<td>0.70</td>
+<td>Segundo toque: se encoge en el aire, la energía lo levanta de los hombros y las piernas quedan colgando</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/v_flota.rbxm"><code>v_flota</code></a></td>
+<td>5.03 · da la vuelta</td>
+<td>Flotando: una pierna larga y la otra recogida, los brazos sueltos abajo; sube y baja respirando, y a mitad mira a un costado y se reacomoda</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/v_va.rbxm"><code>v_va</code></a></td>
+<td>1.63 · da la vuelta</td>
+<td>Vuelo tranquilo: pecho adelante, un puño busca y el otro brazo queda atrás; las piernas estelan</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/v_corre.rbxm"><code>v_corre</code></a></td>
+<td>0.90 · da la vuelta</td>
+<td>A fondo: una flecha. Los dos brazos pegados atrás, la cabeza corta el aire, el cuerpo vibra</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/v_frena.rbxm"><code>v_frena</code></a></td>
+<td>0.77</td>
+<td>Frena en el aire: las piernas pasan de largo para adelante, los brazos se abren como freno y vuelve a flotar</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/v_posa.rbxm"><code>v_posa</code></a></td>
+<td>1.03</td>
+<td>Roza el piso y se posa: baja una punta, la otra, dobla y se para con calma</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="golpes-volando">Golpes volando</h3>
+<p>El cuerpo entero va detrás del golpe. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/juego/golpes_vuelo.txt"><code>golpes_vuelo.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1295" alt="Golpes volando" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/juego_golpes_vuelo.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/gv_puno.rbxm"><code>gv_puno</code></a></td>
+<td>0.57</td>
+<td>Puñetazo de cometa: derecha adelante y el cuerpo estirado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/gv_gancho.rbxm"><code>gv_gancho</code></a></td>
+<td>0.63</td>
+<td>Gancho girando sobre sí mismo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/gv_patada.rbxm"><code>gv_patada</code></a></td>
+<td>0.63</td>
+<td>Patada lanza: acostado para atrás, una pierna adelante y la otra guardada</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/gv_talon.rbxm"><code>gv_talon</code></a></td>
+<td>0.73</td>
+<td>Mortal para adelante y talón de arriba</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/gv_meteoro.rbxm"><code>gv_meteoro</code></a></td>
+<td>0.83</td>
+<td>Se arquea con las dos manos atrás y baja el mazazo doblando todo el cuerpo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/gv_rafaga.rbxm"><code>gv_rafaga</code></a></td>
+<td>0.93</td>
+<td>Lluvia de puños acostado en el aire y el último con todo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/gv_helice.rbxm"><code>gv_helice</code></a></td>
+<td>0.87</td>
+<td>Hélice: tres vueltas con una pierna de aspa</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="autos">Autos</h3>
+<p>Subir, manejar, bajar, salir despedido. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/juego/autos.txt"><code>autos.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="2775" alt="Autos" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/juego_autos.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_maneja.rbxm"><code>x_maneja</code></a></td>
+<td>4.03</td>
+<td>La muestrea el juego: 0 todo a un lado, 60 derecho, 120 al otro (abajo se achica a 31 poses)</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_pasajero.rbxm"><code>x_pasajero</code></a></td>
+<td>3.03 · da la vuelta</td>
+<td>Acompañante: apoyado en la puerta, mira por la ventanilla y golpetea la rodilla</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_aterra.rbxm"><code>x_aterra</code></a></td>
+<td>0.43 · da la vuelta</td>
+<td>El conductor muerto de miedo, tirado contra la otra puerta</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_alto.rbxm"><code>x_alto</code></a></td>
+<td>1.17</td>
+<td>Le para el auto con la mano: planta el pie, la palma llega última y aguanta</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_manija.rbxm"><code>x_manija</code></a></td>
+<td>1.03</td>
+<td>Se asoma a la ventanilla, apoya un brazo en el techo y busca la manija sin mirar</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_jala.rbxm"><code>x_jala</code></a></td>
+<td>0.77</td>
+<td>Tironea la puerta con todo el cuerpo, no con el brazo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_arranca.rbxm"><code>x_arranca</code></a></td>
+<td>1.57</td>
+<td>Mete los dos brazos, lo saca de un tirón, gira entero y lo revolea</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_sube.rbxm"><code>x_sube</code></a></td>
+<td>1.30</td>
+<td>Se sienta de espaldas, agacha la cabeza y mete las piernas mientras gira</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_entra.rbxm"><code>x_entra</code></a></td>
+<td>1.30</td>
+<td>Sin chofer que sacar: pierna derecha adentro, se deja caer y mete la otra</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_cierra.rbxm"><code>x_cierra</code></a></td>
+<td>1.03</td>
+<td>Portazo con la zurda, llave con la derecha, las dos al volante</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_baja.rbxm"><code>x_baja</code></a></td>
+<td>1.03</td>
+<td>Sale de un empujón: pierna afuera, agacha la cabeza y se acomoda</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_abre.rbxm"><code>x_abre</code></a></td>
+<td>0.47</td>
+<td>Subida rápida: manotea la puerta y la abre de un tirón</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_saca.rbxm"><code>x_saca</code></a></td>
+<td>0.67</td>
+<td>Subida rápida: lo saca de la remera y lo tira para atrás sin mirar</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_mete.rbxm"><code>x_mete</code></a></td>
+<td>0.47</td>
+<td>Subida rápida: se tira adentro de costado y cae sentado al volante</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_sale.rbxm"><code>x_sale</code></a></td>
+<td>0.50</td>
+<td>Igual que bajar pero apurado</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="gente">Gente</h3>
+<p>Ladrones, vecinos y gimnasio: manos exactas donde agarran. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/juego/gente.txt"><code>gente.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="6105" alt="Gente" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/juego_gente.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_quieto.rbxm"><code>l_quieto</code></a></td>
+<td>3.03 · da la vuelta</td>
+<td>El que espera en la esquina: pierna floja, mira a los dos lados</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_cuenta.rbxm"><code>l_cuenta</code></a></td>
+<td>2.57 · da la vuelta</td>
+<td>Cuenta los billetes: la derecha pasa de a uno</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_guardia.rbxm"><code>l_guardia</code></a></td>
+<td>0.77 · da la vuelta</td>
+<td>Listo para pelear: rebota torcido, un puño adelante y el otro en la pera</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_susto.rbxm"><code>l_susto</code></a></td>
+<td>0.73</td>
+<td>Te vio: salto para atrás con los brazos sueltos y recién después levanta la guardia</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_cara.rbxm"><code>l_cara</code></a></td>
+<td>0.67</td>
+<td>Le dieron en la cara: la cabeza sale primero, el cuerpo la sigue</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_panza.rbxm"><code>l_panza</code></a></td>
+<td>0.67</td>
+<td>Al estómago: se dobla sobre el golpe, los pies casi se despegan</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_lado.rbxm"><code>l_lado</code></a></td>
+<td>0.67</td>
+<td>De costado: se pliega para un lado y trastabilla</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_vuela.rbxm"><code>l_vuela</code></a></td>
+<td>0.63 · da la vuelta</td>
+<td>En el aire, hecho un trapo: brazos y piernas van detrás del golpe</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_tirado.rbxm"><code>l_tirado</code></a></td>
+<td>0.53</td>
+<td>Pega contra el piso, rebota un poquito y queda despatarrado</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_levanta.rbxm"><code>l_levanta</code></a></td>
+<td>1.10</td>
+<td>Se levanta de verdad: rueda sobre un codo, rodilla, mano al muslo y arriba tambaleando</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_mareo.rbxm"><code>l_mareo</code></a></td>
+<td>1.30 · da la vuelta</td>
+<td>Mareado: el cuerpo hace un círculo y la cabeza va media vuelta atrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_susto.rbxm"><code>x_susto</code></a></td>
+<td>0.40 · da la vuelta</td>
+<td>Corre asustado en el lugar, manos en la cabeza</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_protesta.rbxm"><code>x_protesta</code></a></td>
+<td>0.93 · da la vuelta</td>
+<td>¡pero qué hacés!: tira el brazo de abajo para arriba y se le va el cuerpo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_sacado.rbxm"><code>x_sacado</code></a></td>
+<td>0.77</td>
+<td>Lo arrancan del asiento: se agarra de lo que puede</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_tumbo.rbxm"><code>x_tumbo</code></a></td>
+<td>1.37</td>
+<td>Trastabilla para atrás, cae sentado, rebota y se tapa</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_sentado.rbxm"><code>x_sentado</code></a></td>
+<td>0.93 · da la vuelta</td>
+<td>En el piso, con la mano adelante: ¡no me pegues!</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_para.rbxm"><code>x_para</code></a></td>
+<td>0.97</td>
+<td>Del piso a parado, sin apuro</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_palanca.rbxm"><code>x_palanca</code></a></td>
+<td>0.77 · da la vuelta</td>
+<td>Hace fuerza con la barreta: carga con todo el lomo y afloja</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_martillo.rbxm"><code>x_martillo</code></a></td>
+<td>0.93 · da la vuelta</td>
+<td>Martillazo a dos manos: arma despacio, baja de golpe y rebota</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_carga.rbxm"><code>x_carga</code></a></td>
+<td>0.70 · da la vuelta</td>
+<td>Mete todo en el bolso: agarra acá, tira allá, no para</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_vigila.rbxm"><code>x_vigila</code></a></td>
+<td>2.83 · da la vuelta</td>
+<td>El campana: brazos cruzados flojos, barre la calle con la mirada</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_manos.rbxm"><code>x_manos</code></a></td>
+<td>0.37 · da la vuelta</td>
+<td>Manos arriba, le tiemblan</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_festeja.rbxm"><code>x_festeja</code></a></td>
+<td>0.67 · da la vuelta</td>
+<td>Festeja saltando, un brazo primero y el otro después</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_corre.rbxm"><code>x_corre</code></a></td>
+<td>0.53 · da la vuelta</td>
+<td>Se escapa con el bolso: va mirando para atrás, un brazo revolea</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_jefe.rbxm"><code>x_jefe</code></a></td>
+<td>1.63 · da la vuelta</td>
+<td>El jefe: hace sonar los nudillos y se acomoda el cuello</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_llega.rbxm"><code>x_llega</code></a></td>
+<td>1.93</td>
+<td>El héroe cae del cielo delante de la banda: tres apoyos, se para y los mide</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_press.rbxm"><code>x_press</code></a></td>
+<td>1.00</td>
+<td>Peso muerto a la nuca: junta aire, lo tira con las piernas, traba y lo baja aguantando</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_domi.rbxm"><code>x_domi</code></a></td>
+<td>1.10</td>
+<td>Dominada: arranca con la espalda, patalea un poco y pasa la pera</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/x_medita.rbxm"><code>x_medita</code></a></td>
+<td>4.03 · da la vuelta</td>
+<td>Medita flotando: sube y baja con el aire, las manos dibujan un círculo chico</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_junta.rbxm"><code>l_junta</code></a></td>
+<td>1.17</td>
+<td>Junta energía en el costado: se enrosca, las manos se cierran sobre la bola y el cuerpo tiembla para abajo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_tira.rbxm"><code>l_tira</code></a></td>
+<td>0.70</td>
+<td>La suelta: la cadera llega antes que las manos, estira los dos brazos y queda colgado del tiro</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_carga.rbxm"><code>l_carga</code></a></td>
+<td>0.43 · da la vuelta</td>
+<td>Embiste: el hombro izquierdo adelante, la cabeza metida y las piernas empujan largo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/l_pisa.rbxm"><code>l_pisa</code></a></td>
+<td>1.37</td>
+<td>Pisotón: se agacha, salta hecho un bollo, abre los brazos arriba y cae con los dos pies y un puño</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="emotes">Emotes</h3>
+<p>Una idea sola que se lee en la silueta. Guion: <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/juego/emotes.txt"><code>emotes.txt</code></a></p>
+<p><img loading="lazy" decoding="async" width="1800" height="1850" alt="Emotes" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/juego_emotes.webp" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Clip</th>
+<th>Segundos</th>
+<th>Qué hace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/em_saluda.rbxm"><code>em_saluda</code></a></td>
+<td>1.83</td>
+<td>Saludo grande: el brazo sale del costado, barre todo el cielo y el cuerpo va detrás</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/em_aplaude.rbxm"><code>em_aplaude</code></a></td>
+<td>0.53 · da la vuelta</td>
+<td>Aplauso de cancha: se abre entero, choca arriba de la cabeza y el golpe le hunde las rodillas</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/em_heroe.rbxm"><code>em_heroe</code></a></td>
+<td>2.43 · da la vuelta</td>
+<td>Puños en la cintura, pecho al sol, la vista lejos: respira ancho y la cabeza barre el horizonte</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/em_baila.rbxm"><code>em_baila</code></a></td>
+<td>2.03 · da la vuelta</td>
+<td>La cadera manda y los puños giran arriba; en la vuelta señala el piso y el cielo</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/em_salsa.rbxm"><code>em_salsa</code></a></td>
+<td>2.83 · da la vuelta</td>
+<td>Paso básico: adelante, junta, atrás, junta; los hombros van en contra de la cadera</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/em_robot.rbxm"><code>em_robot</code></a></td>
+<td>4.57 · da la vuelta</td>
+<td>Un tirón por golpe de la música y quieto: cada parte se mueve sola, con un temblor chiquito al frenar</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/em_rie.rbxm"><code>em_rie</code></a></td>
+<td>2.13 · da la vuelta</td>
+<td>Carcajada: se dobla agarrándose la panza, se va para atrás y se pega en la pierna</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/em_flexiones.rbxm"><code>em_flexiones</code></a></td>
+<td>1.03 · da la vuelta</td>
+<td>Flexiones: baja pesado, toca con el pecho y sube de un tirón con la cadera un poquito tarde</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/em_mortal.rbxm"><code>em_mortal</code></a></td>
+<td>1.43</td>
+<td>Mortal para atrás en el lugar: se hunde, sale estirado, bolita, abre y clava con los brazos en cruz</td>
+</tr>
+<tr>
+<td><a href="../../../skills/animacion-vfx-roblox/animaciones/clips/juego/em_siesta.rbxm"><code>em_siesta</code></a></td>
+<td>3.23 · da la vuelta</td>
+<td>Siesta: tirado panza arriba, manos en la nuca, una pierna cruzada que lleva el ritmo</td>
+</tr>
+</tbody>
+</table></div>
+<p><a id="semis"></a></p>
+<h2 id="semiultis">Semiultis</h2>
+<p><strong>Mirá:</strong> una sola idea por secuencia, de a dos, y el último golpe es distinto a todos los anteriores. <code>_A</code> es el que pega y <code>_R</code> el que recibe.</p>
+<h3 id="bestia-jauría-cinco-zarpazos-sin-respirar-se-agazapa-ruge-y-entra-girando-como-una-sierra">Bestia «Jauría»: cinco zarpazos sin respirar, se agazapa, ruge y entra girando como una sierra</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis/be.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis_enteros/be.txt">guion entero</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/BESTIA_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/BESTIA_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="1800" height="740" alt="Bestia" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/semis/BESTIA.webp" /></div>
+</details>
+<h3 id="tambaleo-sin-querer-molinete-que-casi-lo-tira-a-él-se-resbala-y-al-buscar-equilibrio-lo-choca-con-toda-la-espalda">Tambaleo «Sin querer»: molinete que casi lo tira a él, se resbala, y al buscar equilibrio lo choca con toda la espalda</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis/bo.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis_enteros/bo.txt">guion entero</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/TAMBALEO_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/TAMBALEO_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="1800" height="925" alt="Tambaleo" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/semis/TAMBALEO.webp" /></div>
+</details>
+<h3 id="boxeo-el-ocho-se-mece-dibujando-un-ocho-y-cada-gancho-sale-más-pesado-que-el-anterior-la-última-es-una-recta-que-lo-parte">Boxeo «El ocho»: se mece dibujando un ocho y cada gancho sale más pesado que el anterior; la última es una recta que lo parte</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis/bx.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis_enteros/bx.txt">guion entero</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/BOXEO_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/BOXEO_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="1800" height="1110" alt="Boxeo" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/semis/BOXEO.webp" /></div>
+</details>
+<h3 id="callejero-esquina-nueve-manos-sin-aire-lo-levanta-de-un-gancho-salta-con-él-y-lo-baja-a-dos-puños">Callejero «Esquina»: nueve manos sin aire, lo levanta de un gancho, salta con él y lo baja a dos puños</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis/calle.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis_enteros/calle.txt">guion entero</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/CALLEJERO_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/CALLEJERO_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="1800" height="925" alt="Callejero" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/semis/CALLEJERO.webp" /></div>
+</details>
+<h3 id="capoeira-helicóptero-parado-de-manos-lo-levanta-girando-y-sale-de-la-rueda-con-los-dos-talones-desde-arriba">Capoeira «Helicóptero»: parado de manos lo levanta girando, y sale de la rueda con los dos talones desde arriba</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis/cp.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis_enteros/cp.txt">guion entero</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/CAPOEIRA_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/CAPOEIRA_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="1800" height="925" alt="Capoeira" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/semis/CAPOEIRA.webp" /></div>
+</details>
+<h3 id="grulla-mil-plumas-sube-girando-con-las-alas-abiertas-y-cada-vuelta-corta-arriba-se-queda-quieta-un-instante-y-cae-en-picada">Grulla «Mil plumas»: sube girando con las alas abiertas y cada vuelta corta; arriba se queda quieta un instante y cae en picada</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis/gr.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis_enteros/gr.txt">guion entero</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/GRULLA_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/GRULLA_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="1800" height="1110" alt="Grulla" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/semis/GRULLA.webp" /></div>
+</details>
+<h3 id="karate-una-sola-dos-bloqueos-secos-silencio-un-puño-el-golpe-llega-y-recién-después-explota">Karate «Una sola»: dos bloqueos secos, silencio, un puño; el golpe llega y recién después explota</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis/ka.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis_enteros/ka.txt">guion entero</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/KARATE_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/KARATE_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="1800" height="740" alt="Karate" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/semis/KARATE.webp" /></div>
+</details>
+<h3 id="lucha-vuelta-al-mundo-lo-parte-de-un-lazo-lo-agarra-de-los-pies-y-lo-revolea-dos-vueltas-y-media-antes-de-soltarlo">Lucha «Vuelta al mundo»: lo parte de un lazo, lo agarra de los pies y lo revolea dos vueltas y media antes de soltarlo</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis/lu.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis_enteros/lu.txt">guion entero</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/LUCHA_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/LUCHA_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="1800" height="925" alt="Lucha" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/semis/LUCHA.webp" /></div>
+</details>
+<h3 id="muay-thai-nudo-le-cierra-la-nuca-tres-rodillas-que-lo-doblan-la-cuarta-lo-despega-y-el-codo-lo-entierra">Muay thai «Nudo»: le cierra la nuca, tres rodillas que lo doblan, la cuarta lo despega y el codo lo entierra</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis/mt.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis_enteros/mt.txt">guion entero</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/MUAY%20THAI_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/MUAY%20THAI_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="1800" height="925" alt="Muay thai" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/semis/MUAY%20THAI.webp" /></div>
+</details>
+<h3 id="taekwondo-escalera-cuatro-patadas-con-la-misma-pierna-que-van-subiendo-y-una-vuelta-y-media-en-el-aire-para-cerrar">Taekwondo «Escalera»: cuatro patadas con la misma pierna que van subiendo, y una vuelta y media en el aire para cerrar</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis/tk.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/semis_enteros/tk.txt">guion entero</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/TAEKWONDO_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/semis/TAEKWONDO_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="1800" height="925" alt="Taekwondo" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/semis/TAEKWONDO.webp" /></div>
+</details>
+<p><a id="ultis"></a></p>
+<h2 id="ultis-cinemáticas">Ultis cinemáticas</h2>
+<p><strong>Mirá:</strong> cada una tiene su idea, su lugar y su plan de lentes, anotados en las tres primeras líneas del guion. <code>_A</code> es el que pega y <code>_R</code> el que recibe.</p>
+<h3 id="callejero-ajuste-de-cuentas-pelea-sucia-y-cortita-cámara-en-mano-pegada-a-los-cuerpos-y-una-sola-piña-que-se-ve-desde-toda-la-ciudad">Callejero «Ajuste de cuentas»: pelea sucia y cortita, cámara en mano pegada a los cuerpos, y una sola piña que se ve desde toda la ciudad</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/01-callejero.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/01-callejero.sonido.txt">sonido por cuadro</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/CALLEJERO_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/CALLEJERO_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<p><img loading="lazy" decoding="async" width="1800" height="2405" alt="Callejero" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/ultis/CALLEJERO.webp" /></p>
+</details>
+<h3 id="boxeo-último-round-esquiva-ráfaga-de-once-golpes-con-la-cámara-dando-la-vuelta-silencio-y-un-gancho-de-abajo-que-lo-saca-por-el-techo">Boxeo «Último round»: esquiva, ráfaga de once golpes con la cámara dando la vuelta, silencio, y un gancho de abajo que lo saca por el techo</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/02-boxeo.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/02-boxeo.sonido.txt">sonido por cuadro</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/BOXEO_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/BOXEO_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<p><img loading="lazy" decoding="async" width="1800" height="2405" alt="Boxeo" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/ultis/BOXEO.webp" /></p>
+</details>
+<h3 id="karate-un-solo-golpe-para-todo-con-una-sola-mano-sin-mover-los-pies-se-queda-quieto-y-una-piña-derecha-que-parte-el-mar-las-nubes-y-la-montaña">Karate «Un solo golpe»: para todo con una sola mano, sin mover los pies; se queda quieto; y una piña derecha que parte el mar, las nubes y la montaña</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/03-karate.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/03-karate.sonido.txt">sonido por cuadro</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/KARATE_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/KARATE_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<p><img loading="lazy" decoding="async" width="1800" height="2405" alt="Karate" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/ultis/KARATE.webp" /></p>
+</details>
+<h3 id="taekwondo-tornado-todo-para-arriba-doble-patada-sin-bajar-la-pierna-giro-lo-levanta-lo-revienta-girando-en-el-aire-y-lo-baja-de-un-hachazo-que-hace-un-tornado-del-tamaño-del-edificio">Taekwondo «Tornado»: todo para arriba. Doble patada sin bajar la pierna, giro, lo levanta, lo revienta girando en el aire y lo baja de un hachazo que hace un tornado del tamaño del edificio</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/04-taekwondo.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/04-taekwondo.sonido.txt">sonido por cuadro</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/TAEKWONDO_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/TAEKWONDO_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<p><img loading="lazy" decoding="async" width="1800" height="2590" alt="Taekwondo" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/ultis/TAEKWONDO.webp" /></p>
+</details>
+<h3 id="capoeira-rueda-nunca-para-ginga-esquiva-por-abajo-talón-girando-con-la-mano-en-la-arena-barrida-trompo-cabeza-abajo-y-una-patada-que-manda-al-rival-rebotando-por-el-mar">Capoeira «Rueda»: nunca para. Ginga, esquiva por abajo, talón girando con la mano en la arena, barrida, trompo cabeza abajo y una patada que manda al rival rebotando por el mar</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/05-capoeira.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/05-capoeira.sonido.txt">sonido por cuadro</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/CAPOEIRA_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/CAPOEIRA_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<p><img loading="lazy" decoding="async" width="1800" height="2775" alt="Capoeira" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/ultis/CAPOEIRA.webp" /></p>
+</details>
+<h3 id="muay-thai-ocho-puntos-marca-el-compás-aguanta-uno-y-devuelve-ocho-pie-puño-puño-canilla-codo-codo-rodilla-rodilla-después-el-codo-de-arriba-con-un-guerrero-dorado-que-copia-todo">Muay thai «Ocho puntos»: marca el compás, aguanta uno, y devuelve ocho: pie, puño, puño, canilla, codo, codo, rodilla, rodilla. Después el codo de arriba, con un guerrero dorado que copia todo</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/06-muaythai.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/06-muaythai.sonido.txt">sonido por cuadro</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/MUAY%20THAI_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/MUAY%20THAI_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<p><img loading="lazy" decoding="async" width="1800" height="3515" alt="Muay thai" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/ultis/MUAY%20THAI.webp" /></p>
+</details>
+<h3 id="grulla-mil-plumas-no-se-apura-nunca-en-un-pie-desvía-tres-golpes-en-una-sola-toma-sin-cortes-abre-las-alas-y-con-una-patada-en-el-aire-abre-una-flor-gigante-en-el-lago-de-donde-sale-volando-una-grulla-enorme">Grulla «Mil plumas»: no se apura nunca. En un pie, desvía tres golpes en una sola toma sin cortes, abre las alas y con una patada en el aire abre una flor gigante en el lago, de donde sale volando una grulla enorme</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/07-grulla.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/07-grulla.sonido.txt">sonido por cuadro</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/GRULLA_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/GRULLA_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<p><img loading="lazy" decoding="async" width="1800" height="1480" alt="Grulla" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/ultis/GRULLA.webp" /></p>
+</details>
+<h3 id="lucha-terremoto-camina-y-tiembla-todo-no-siente-los-golpes-lo-levanta-sobre-la-cabeza-salta-hasta-el-espacio-y-lo-clava-girando-el-cañón-entero-se-acuesta-y-dos-manos-de-piedra-salen-a-sostener-el-ring">Lucha «Terremoto»: camina y tiembla todo, no siente los golpes, lo levanta sobre la cabeza, salta hasta el espacio y lo clava girando. El cañón entero se acuesta y dos manos de piedra salen a sostener el ring</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/08-lucha.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/08-lucha.sonido.txt">sonido por cuadro</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/LUCHA_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/LUCHA_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<p><img loading="lazy" decoding="async" width="1800" height="3145" alt="Lucha" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/ultis/LUCHA.webp" /></p>
+</details>
+<h3 id="tambaleo-ocho-lunas-parece-que-se-cae-todo-el-tiempo-y-cada-caída-es-un-golpe-de-repente-se-queda-quieto-del-todo-la-cámara-también-y-con-las-dos-palmas-sale-un-dragón-que-recorre-el-pueblo-entero">Tambaleo «Ocho lunas»: parece que se cae todo el tiempo y cada caída es un golpe. De repente se queda quieto del todo, la cámara también, y con las dos palmas sale un dragón que recorre el pueblo entero</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/09-tambaleo.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/09-tambaleo.sonido.txt">sonido por cuadro</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/TAMBALEO_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/TAMBALEO_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<p><img loading="lazy" decoding="async" width="1800" height="2035" alt="Tambaleo" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/ultis/TAMBALEO.webp" /></p>
+</details>
+<h3 id="bestia-cacería-el-rival-está-solo-en-el-bosque-y-algo-lo-mira-lo-ataca-tres-veces-sin-que-alcance-a-girar-lo-saca-del-piso-lo-revolea-en-el-aire-y-suelta-al-lobo-el-zarpazo-corta-el-bosque-entero-y-raja-la-luna">Bestia «Cacería»: el rival está solo en el bosque y algo lo mira. Lo ataca tres veces sin que alcance a girar, lo saca del piso, lo revolea en el aire y suelta al lobo: el zarpazo corta el bosque entero y raja la luna</h3>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/10-bestia.txt">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/ultis/10-bestia.sonido.txt">sonido por cuadro</a> · clips <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/BESTIA_A.rbxm">A</a> y <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/ultis/BESTIA_R.rbxm">R</a></p>
+<details>
+<summary>Ver las tomas</summary>
+<p><img loading="lazy" decoding="async" width="1800" height="2775" alt="Bestia" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/ultis/BESTIA.webp" /></p>
+</details>
+<p><a id="nuevos"></a></p>
+<h2 id="combos-nuevos">Combos nuevos</h2>
+<p>Escritos con dos puntos por miembro, a 60 cuadros por segundo. <code>b</code> son combos de brazos, <code>l</code> de piernas y <code>g</code> la guardia.</p>
+<h3 id="veloz">Veloz</h3>
+<p>Liviano, casi no toca el piso; los de brazos rematan con una pierna. <strong>Mirá</strong> cómo el peso ya está en el pie que va a pivotar antes de que salga la patada.</p>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/nuevas/veloz.py">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/clips/veloz/Clips.luau"><code>Clips.luau</code></a> · clips: <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/veloz/b1.rbxm">b1</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/veloz/b2.rbxm">b2</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/veloz/b3.rbxm">b3</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/veloz/g.rbxm">g</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/veloz/l1.rbxm">l1</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/veloz/l2.rbxm">l2</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/veloz/l3.rbxm">l3</a></p>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="2380" height="1330" alt="Veloz" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/veloz.webp" /></div>
+<h3 id="boxeo_1">Boxeo</h3>
+<p>Todo sale del piso y de la cadera. <strong>Mirá</strong> el ocho que dibuja la cabeza en <code>b3</code> y <code>p</code>: entre golpe y golpe el cuerpo pasa por abajo.</p>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/nuevas/boxeo.py">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/clips/boxeo/Clips.luau"><code>Clips.luau</code></a> · clips: <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/boxeo/b1.rbxm">b1</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/boxeo/b2.rbxm">b2</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/boxeo/b3.rbxm">b3</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/boxeo/g.rbxm">g</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/boxeo/l1.rbxm">l1</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/boxeo/l2.rbxm">l2</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/boxeo/l3.rbxm">l3</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/boxeo/p.rbxm">p</a></p>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="2380" height="1520" alt="Boxeo" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/boxeo.webp" /></div>
+<h3 id="tranquilo">Tranquilo</h3>
+<p>Pelea sin apuro, una mano en el bolsillo. <strong>Mirá</strong> cuánto dura la pausa antes de cada golpe: la calma también es carga.</p>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/nuevas/tranquilo.py">guion</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/clips/tranquilo/Clips.luau"><code>Clips.luau</code></a> · clips: <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tranquilo/b1.rbxm">b1</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tranquilo/b2.rbxm">b2</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tranquilo/b3.rbxm">b3</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tranquilo/g.rbxm">g</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tranquilo/l1.rbxm">l1</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tranquilo/l2.rbxm">l2</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tranquilo/l3.rbxm">l3</a></p>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="2380" height="1330" alt="Tranquilo" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/tranquilo.webp" /></div>
+<h3 id="tridente">Tridente</h3>
+<p>Arma larga y pesada. <strong>Mirá</strong> cómo el cuerpo la sigue: primero va la punta, después las manos y al final la cadera. El motor de este grupo es distinto: cada pieza persigue a la pose con un resorte y llega tarde a propósito.</p>
+<p><a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/tridente/Golpes.luau">golpes</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/tridente/Claves.luau">qué significa cada número</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/guiones/tridente/Pose.luau">motor de resortes</a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/clips/tridente/Clips.luau"><code>Clips.luau</code></a> · <a href="../../../archivos.html#skills/animacion-vfx-roblox/animaciones/clips/tridente/Arma.json">dónde va el arma</a> (posición y giro medidos desde la mano derecha) · clips: <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tridente/1_corte.rbxm">1_corte</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tridente/2_levantada.rbxm">2_levantada</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tridente/3_torbellino.rbxm">3_torbellino</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tridente/4_embestida.rbxm">4_embestida</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tridente/5_garrocha.rbxm">5_garrocha</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tridente/6_picada.rbxm">6_picada</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tridente/correr.rbxm">correr</a> · <a href="../../../skills/animacion-vfx-roblox/animaciones/clips/tridente/guardia.rbxm">guardia</a></p>
+<div class="desliza" tabindex="0" role="group" aria-label="Tira de cuadros, se desliza"><img loading="lazy" decoding="async" width="2760" height="1760" alt="Tridente" src="../../../skills/animacion-vfx-roblox/animaciones/tiras/tridente.webp" /></div>
+<h2 id="qué-comparar-cuando-estudies">Qué comparar cuando estudies</h2>
+<ol>
+<li><strong>La misma patada en dos estilos</strong> (<code>tkk1</code> y <code>mtk1</code>): qué parte del cuerpo arranca y cuánto se inclina el torso.</li>
+<li><strong>Principiante contra callejero:</strong> mismo recto, distinta cadera. Eso es todo lo que separa un golpe flojo de uno fuerte.</li>
+<li><strong>Una espera a 0,25×:</strong> buscá el momento en que todo se queda quieto a la vez. No tendría que haber ninguno.</li>
+<li><strong>Semi y ulti del mismo estilo:</strong> la ulti no es más larga, es otra idea.</li>
+</ol><div class="sigue"><a href="../SKILL.html"><small>Anterior</small>Animación, VFX y gráficos para Roblox</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

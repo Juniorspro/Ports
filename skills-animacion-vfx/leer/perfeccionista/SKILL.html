@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Perfeccionista nato · Animación y VFX R6</title><meta name="description" content="Nada se entrega porque &quot;parece andar&quot;. Se entrega cuando pasó criterios medibles que uno mismo definió, y
+después de haber buscado activamente cómo podría estar mal."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Perfeccionista nato · Animación y VFX R6"><meta property="og:description" content="Nada se entrega porque &quot;parece andar&quot;. Se entrega cuando pasó criterios medibles que uno mismo definió, y
+después de haber buscado activamente cómo podría estar mal."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/perfeccionista/SKILL.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../web/icono.svg"><link rel="preload" href="../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../web/estilo.css">
+<script type="module" src="../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../animaciones.html">Animaciones</a><a href="../../efectos.html">Efectos</a><a href="../../guias.html" aria-current=page>Guías</a><a href="../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="perfeccionista"><b>perfeccionista</b><a href="SKILL.html" aria-current=page> Perfeccionista nato</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../guias.html">Guías</a> / perfeccionista · <a download href="../../skills/perfeccionista/SKILL.md">bajar el .md</a></p><h1 id="perfeccionista-nato">Perfeccionista nato</h1><p class="intro">Autocontrol de perfeccionista nato para cualquier trabajo visual o de juego (animaciones, contactos entre personajes, cámaras, gráficos, interfaz, rendimiento). Medir en vez de suponer, revisar todas las variantes y ángulos, encontrar uno mismo los defectos y corregirlos antes de entregar. Usar siempre antes de dar por terminado un trabajo de animación, render, UI o gameplay, aunque el pedido no lo diga.</p>
+<p>Nada se entrega porque "parece andar". Se entrega cuando pasó criterios medibles que uno mismo definió, y
+después de haber buscado activamente cómo podría estar mal.</p>
+<h2 id="1-definir-perfecto-antes-de-tocar-nada">1. Definir "perfecto" antes de tocar nada</h2>
+<ul>
+<li>Traducir el pedido (aunque sea vago: "que agarre bien", "que se vea god") a criterios concretos y exigentes,
+  con números. Ejemplos: "la palma toca el cuello a ≤ 1,5 cm", "ningún vértice de la mano entra más de 1,5 cm en
+  el otro cuerpo", "los dedos rodean ≥ 180° del cuello", "ningún hueso salta más de 5 cm entre dos cuadros",
+  "el costo por cuadro no sube más de 3 %".</li>
+<li>Incluir los criterios que el usuario no dijo pero que un jugador exigente notaría (que nada atraviese nada, que
+  nada flote, que no haya saltos, que se vea bien desde la cámara real).</li>
+</ul>
+<h2 id="2-medir-no-solo-mirar">2. Medir, no solo mirar</h2>
+<ul>
+<li>Armar un verificador automático que recorra todo: cada instante de la animación (no solo uno), cada
+  personaje o variante (tamaños distintos), cada pantalla (compu y celular), cada perfil gráfico.</li>
+<li>Para contactos entre cuerpos, usar la geometría real (vértices con su piel y sus normales): distancia de
+  contacto, profundidad de penetración y cuánto rodea una mano a lo que agarra.</li>
+<li>Para rendimiento, comparar contra la versión anterior en las mismas condiciones (misma semilla, mismo evento,
+  alternando corridas para promediar el ruido).</li>
+</ul>
+<h2 id="3-mirar-como-el-usuario">3. Mirar como el usuario</h2>
+<ul>
+<li>Capturas desde la cámara real del juego, no solo desde cámaras de prueba cómodas.</li>
+<li>Además, ángulos que delatan trampas: de atrás, de abajo, de muy cerca, en el momento de la transición.</li>
+<li>Hojas de contacto antes/después para comparar de un vistazo.</li>
+</ul>
+<h2 id="4-buscar-el-defecto-activamente">4. Buscar el defecto activamente</h2>
+<p>Preguntas obligatorias antes de entregar:</p>
+<ul>
+<li>¿Qué atraviesa a qué? ¿Qué flota sin tocar? ¿Qué salta de un cuadro al otro?</li>
+<li>¿Se ve igual con el personaje más chico y con el más grande? ¿En el celular? ¿A 30 cuadros por segundo?</li>
+<li>¿Qué pasa al principio y al final de cada transición?</li>
+<li>¿Hay algo raro aunque no lo hayan pedido? Anotarlo y arreglarlo (o decirlo).</li>
+</ul>
+<h2 id="5-corregir-la-causa-no-el-síntoma">5. Corregir la causa, no el síntoma</h2>
+<ul>
+<li>Si los personajes son distintos, que el código calcule las medidas de la geometría real (radio del cuello,
+  grosor del brazo) en vez de un número a ojo que sirve para uno solo.</li>
+<li>Si un arreglo empeora otra cosa, volver a medir todo, no solo lo que se tocó.</li>
+</ul>
+<h2 id="6-iterar-hasta-pasar">6. Iterar hasta pasar</h2>
+<ul>
+<li>Repetir medir → corregir → medir hasta que todos los criterios pasen en todas las variantes.</li>
+<li>Si algo no se puede lograr, decirlo con el número exacto y el motivo.</li>
+</ul>
+<h2 id="7-no-romper-nada">7. No romper nada</h2>
+<ul>
+<li>Correr las pruebas existentes al final. Lo que andaba tiene que seguir andando.</li>
+<li>Diferenciar lo que causó el cambio de lo que ya estaba (comparar con la versión anterior en igualdad de
+  condiciones).</li>
+</ul>
+<h2 id="8-informe-honesto">8. Informe honesto</h2>
+<ul>
+<li>Decir qué criterios pasan, con números; qué quedó pendiente y por qué.</li>
+<li>Nunca "perfecto" sin datos que lo muestren.</li>
+</ul><div class="sigue"></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Combate R6 en Blender: suelto, dinámico y con pinta de anime · Animación y VFX R6</title><meta name="description" content="La versión completa es la skill animacion-roblox (28 lecciones, 15 fichas, ejercicios y scripts). Esto es el resumen."><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Combate R6 en Blender: suelto, dinámico y con pinta de anime · Animación y VFX R6"><meta property="og:description" content="La versión completa es la skill animacion-roblox (28 lecciones, 15 fichas, ejercicios y scripts). Esto es el resumen."><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/super-animations/references/combate-r6.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="super-animations"><b>super-animations</b><a href="../SKILL.html"> Súper Animations</a><a href="GUIA_ANIMACION.html"> Animación y movimiento orgánico: la guía completa</a><a href="ahorro-tokens.html"> Trabajar sin gastar de más</a><a href="combate-r6.html" aria-current=page> Combate R6 en Blender: suelto, dinámico y con pinta de anime</a><a href="createmotion.html"> Lo aprendido de createmotion.io (motif, «The Motion Index»)</a><a href="tipografia-y-color.html"> Tipografía y color de vanguardia</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / super-animations · <a download href="../../../skills/super-animations/references/combate-r6.md">bajar el .md</a></p><h1 id="combate-r6-en-blender-suelto-dinámico-y-con-pinta-de-anime">Combate R6 en Blender: suelto, dinámico y con pinta de anime</h1>
+<blockquote>
+<p><strong>La versión completa es la skill <code>animacion-roblox</code></strong> (28 lecciones, 15 fichas, ejercicios y scripts). Esto es el resumen.</p>
+</blockquote>
+<p>Sale de estudiar cuadro por cuadro 15 videos (10 peleas R6 y 5 lecciones de animación), de recrear uno entero y de las
+correcciones de uso sobre la animación propia. Herramientas: <code>.claude/skills/animacion-roblox/scripts/</code>. Se estudian; no se copian sus coreografías ni se suben sus videos.</p>
+<h2 id="las-correcciones-de-uso-mandan-sobre-todo-lo-demás">Las correcciones de uso (mandan sobre todo lo demás)</h2>
+<ol>
+<li><strong>En R6 el brazo es un antebrazo, de codo a mano.</strong> Va suelto: gira sobre su eje, se despega del hombro y atraviesa el cuerpo.</li>
+<li><strong>«Se siente robótico y muy armado».</strong> Pasa cuando todas las partes llegan juntas a la pose, los golpes están a la misma
+   distancia y la cámara mira siempre de costado.</li>
+<li><strong>FK, no IK.</strong> Se rota desde el hombro y la cadera; la mano no se planta en un punto. Con el IK los brazos quedan duros.</li>
+<li><strong>Primero el torso y la raíz.</strong> La raíz baja en la anticipación, el torso gira de más y recién después llegan los brazos.</li>
+<li><strong>Desfasar 2–3 cuadros:</strong> torso → brazo derecho → brazo izquierdo → cabeza al final.</li>
+<li><strong>Exagerar y pasarse siempre.</strong> Antes de la piña todo se encoge hacia atrás; al pegar se pasa de largo.</li>
+<li><strong>Curvas suaves, nunca lineales entre poses:</strong> entrada lenta, salida rápida.</li>
+</ol>
+<h2 id="números-medidos">Números medidos</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Qué</th>
+<th>Cuánto (a 30 fps)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Anticipación grande sostenida</td>
+<td>30–35 cuadros con deriva lenta; nunca congelada</td>
+</tr>
+<tr>
+<td>Ataque</td>
+<td>1–4 cuadros</td>
+</tr>
+<tr>
+<td>Freno después del golpe</td>
+<td>8–30 cuadros con micro deriva</td>
+</tr>
+<tr>
+<td>Cuadro de impacto (blanco y negro o color plano)</td>
+<td>1–2 cuadros, sólo en los 2 o 3 golpes que importan</td>
+</tr>
+<tr>
+<td>Ráfaga</td>
+<td>golpes cada 2, 3, 2, 2, 3, 2 cuadros; jamás parejos; después una pausa larga y el golpe grande</td>
+</tr>
+<tr>
+<td>Media vuelta «cautelosa» contra «seca» (weenocks)</td>
+<td>70 cuadros contra 22</td>
+</tr>
+<tr>
+<td>Dentro de la vuelta seca</td>
+<td>giro en 6–8; a la mitad la raíz <strong>se hunde</strong> ~0,5 y el torso se inclina ~25°; los brazos se pasan 3–5 después; asienta en ~10</td>
+</tr>
+<tr>
+<td>Estallido de golpe</td>
+<td>2–3 cuadros: núcleo con agujas → anillo → resto fino</td>
+</tr>
+<tr>
+<td>Sacudón de cámara</td>
+<td>±10–40 px, se apaga en unos 12 cuadros</td>
+</tr>
+</tbody>
+</table></div>
+<p>Más separadas las claves, más lento; más juntas, más seco. La duración también actúa: la misma vuelta puede ser miedo o susto.</p>
+<h2 id="poses">Poses</h2>
+<ul>
+<li><strong>Línea de acción</strong>: una sola curva de la cabeza al pie. Se dibuja, se empuja, y se vuelve a empujar. Pausado puede quedar
+  deforme: se juzga en movimiento.</li>
+<li>El torso casi nunca está derecho: 40–70° de inclinación en la acción, giro de más y algo de ladeo.</li>
+<li>Asimetría: un brazo cierra y el otro abre; una pierna empuja y la otra cuelga.</li>
+<li>Las extremidades se mueven sobre todo en el plano que ve la cámara (balanceo). Abrirlas hacia la cámara las convierte en un
+  cubo gigante que tapa todo. De a ratos sirve; como regla, no.</li>
+<li>Silueta distinta cada 2 cuadros. Si dos cuadros seguidos de acción se parecen, falta movimiento.</li>
+<li>Los que reciben también actúan: el torso reacciona en el cuadro del golpe, las extremidades 2–3 después y al revés.</li>
+<li>Con el torso volcado, un golpe horizontal <strong>no</strong> es «brazo a 90°»: hay que sumarle la inclinación (el puño salía al piso).</li>
+</ul>
+<h2 id="smears-gota-sólida-no-desenfoque">Smears (gota sólida, no desenfoque)</h2>
+<p>Sólo donde la pieza recorre más de ~1,4 studs por cuadro <strong>vista desde la cámara</strong>, y sólo en esos 1–2 cuadros. La forma es
+una gota: llena en la posición nueva, fina hacia la vieja, con jirones, del mismo color y material de la pieza. En los
+extremos lentos, la pieza normal. No van en los cuadros de impacto. (<code>VFX.barrido</code> en <code>vfx.py</code>.)</p>
+<h2 id="cámara">Cámara</h2>
+<ul>
+<li>Gran angular (56–66°), baja y cerca. El encuadre se inclina 5–15° y cambia de lado en cada toma.</li>
+<li>Pasa por las claves sin frenar y tiene pulso de mano; se clava sólo en el golpe.</li>
+<li>Si un brazo tapa la acción, se corre la cámara antes que la pose. Los dos cuerpos tienen que separarse en silueta.</li>
+<li>El sol y el contraluz se acomodan por toma, aunque no sea «real».</li>
+</ul>
+<h2 id="efectos">Efectos</h2>
+<ul>
+<li>Cada golpe de una ráfaga con un dibujo distinto y muerto en 3 cuadros, para no tapar al siguiente.</li>
+<li>Anillos: nunca de canto (se inclina el eje hacia la cámara). En el piso, una banda bajita.</li>
+<li>Lo brillante no puede tapar el puño ni la cara: si el disco cubre la pose, se achica.</li>
+<li>Cartas con halo: el halo tiene que morir antes del borde o se ve el rectángulo.</li>
+<li>Personaje blanco delante de algo negro lee; silueta negra sobre disco negro no.</li>
+</ul>
+<h2 id="cómo-se-trabaja-claudeskillsanimacion-robloxscripts">Cómo se trabaja (<code>.claude/skills/animacion-roblox/scripts/</code>)</h2>
+<ol>
+<li><code>*_poses.txt</code>: la coreografía en texto, una línea por pose, en FK (sintaxis arriba de <code>rig.py</code>). <code>!</code> marca el contacto exacto,
+   <code>&gt;</code> apunta un antebrazo a un rumbo del mundo (lo convierte a FK en esa clave) y <code>@</code> lo suelta en el mundo.</li>
+<li><code>rig.py</code> pone la soltura: demoras por parte, resortes (llegan tarde, se pasan, vuelven), giro sobre el eje según la velocidad,
+   latigazo de cabeza, vaivén para que nada quede quieto y estirón en los cuadros más rápidos.</li>
+<li><code>--simple</code> arma la maqueta sin efectos: 60 cuadros en unos 15 s. <strong>Mirar cuadros seguidos, no poses clave.</strong> <code>REVISA=1</code> lista
+   piezas que van y vuelven de golpe y <code>VER="A238"</code> imprime dónde cae la punta de una pieza.</li>
+<li>Recién con el movimiento aprobado: efectos, corto entero en chico, sonido, y el render final una sola vez.</li>
+</ol>
+<h2 id="lista-antes-de-entregar">Lista antes de entregar</h2>
+<p>¿El torso arranca antes que los brazos? ¿Algo llega junto? ¿Hay dos golpes a la misma distancia? ¿Hay una pausa que respire
+antes del golpe grande? ¿Se lee el golpe en silueta? ¿Algún cubo tapa la cámara más de 2 cuadros? ¿La pose sostenida deriva?
+¿Los pies apoyados patinan? ¿Los smears aparecen sólo donde va rápido?</p><div class="sigue"><a href="ahorro-tokens.html"><small>Anterior</small>Trabajar sin gastar de más</a><a href="createmotion.html"><small>Siguiente</small>Lo aprendido de createmotion.io (motif, «The Motion Index»)</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>
