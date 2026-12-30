@@ -502,3 +502,5 @@ Qué estaba mal: los lugares de los recuerdos eran bloques lisos dibujados cuadr
 9. Tinta blanca hecha con esferas: si cada esfera recibe luz parecen uvas. Se pinta el tono según el lugar que ocupa en la masa: arriba clara y adelante, abajo violeta y atrás.
 10. Tope del blanco: una capa finita oscura sobre la imagen. El negro queda igual y el blanco nunca llega a 255, tenga el celular el bloom que tenga. Sirve también para las escenas en blanco y negro, sin tocarlas.
 11. Sentado en un bote, el pie apoya en el piso del bote: se gira la pierna desde la rodilla, no se la deja atravesar el casco.
+
+12. **Medir hasta el último golpe.** El remate de la ulti de Gojo (44,6 s) seguía 83 % quemado cuando todo lo anterior ya daba 0–3 %: los cuadros de impacto en blanco se miden aparte. Se arregla con un tope de pantalla (capa azul noche fina), no sacando la escena.
