@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edits de manga: skill para Claude</title>
+<meta name="description" content="Skill para Claude que convierte imágenes quietas en un edit de manga con ritmo: capas que se mueven, tres escenarios y todos los efectos. Descarga gratis.">
+<meta name="theme-color" content="#0a0c0e">
+<meta property="og:type" content="website"><meta property="og:title" content="Edits de manga: skill para Claude"><meta property="og:description" content="Le das imágenes quietas y te devuelve un edit con ritmo. Descarga gratis."><meta property="og:url" content="https://juniorspro.github.io/Ports/edits-manga/"><meta property="og:image" content="https://juniorspro.github.io/Ports/edits-manga/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fff'/%3E%3Cpath d='M2 2h16l-4 28H2zM21 2h9v28H17z' fill='%230a0c0e'/%3E%3C/svg%3E">
+<link rel="preload" href="titulo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:T;src:url(titulo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:C;src:url(cuerpo.woff2) format("woff2");font-display:swap}
+:root{--tinta:#0a0c0e;--papel:#fff;--mesa:#c9d0d4;--luz:#ff5a1f;--g:14px}
+*{box-sizing:border-box;margin:0}
+body{background:var(--mesa);color:var(--tinta);font:500 1.2rem/1.42 C,"Arial Narrow",system-ui,sans-serif;padding:clamp(10px,2.4vw,36px)}
+main{max-width:1240px;margin:0 auto;display:grid;gap:var(--g);background:var(--papel);padding:clamp(12px,2vw,26px)}
+.v{border:4px solid var(--tinta);position:relative;overflow:hidden;background:var(--papel)}
+h1,h2,h3{font-family:T,Impact,sans-serif;font-weight:400;line-height:.92}
+h1{font-size:clamp(3.9rem,8.6vw,7.4rem);letter-spacing:-.01em}
+h2{font-size:clamp(2.1rem,4vw,3.1rem)}
+a{color:inherit}
+:focus-visible{outline:4px solid var(--luz);outline-offset:3px}
+/* portada */
+.tapa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);min-height:660px}
+.dice{padding:clamp(20px,3.4vw,46px);display:flex;flex-direction:column;justify-content:flex-end;gap:20px;z-index:2}
+.dice p{font-size:1.38rem;line-height:1.34;max-width:30ch}
+.b{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:16px 20px;text-decoration:none;font-size:1.45rem;line-height:1.1;border:4px solid var(--tinta);max-width:440px;transition:background .15s,color .15s}
+.b small{font-size:1.05rem;white-space:nowrap}
+.b.uno{background:var(--tinta);color:#fff}.b.uno:hover{background:var(--luz);color:var(--tinta)}.b.dos:hover{background:var(--tinta);color:#fff}
+.dice .par{display:grid;gap:10px}
+.escena{position:relative;display:grid;place-items:center;padding:34px 10px 84px;background:radial-gradient(circle,var(--tinta) 27%,transparent 31%) 0 0/9px 9px,#fff;isolation:isolate;border-left:4px solid var(--tinta)}
+.escena:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 50% 46%,#fff 24%,#fff0 60%),repeating-conic-gradient(from 3deg at 50% 46%,#fff0 0 2.2deg,var(--tinta) 2.4deg 2.9deg,#fff0 3.1deg 5.7deg,#fff 6deg 9deg)}
+.cuarto{perspective:1300px;width:min(74%,400px)}
+.goku{position:relative;aspect-ratio:1060/1500;transform-style:preserve-3d;transform:rotateY(calc(var(--s)*-30deg)) rotateX(calc(var(--s)*7deg)) scale(calc(1 - var(--s)*.10))}
+.capa{position:absolute;inset:0;transform-style:preserve-3d;transform:translate3d(calc(var(--s)*var(--dx)*1%),calc(var(--s)*var(--dy)*1%),calc(var(--s)*var(--dz)*1px));pointer-events:none}
+.capa img{position:absolute;left:var(--x);top:var(--y);width:var(--w);transform-origin:var(--px) var(--py);filter:drop-shadow(0 0 1.5px var(--luz)) drop-shadow(0 0 1px var(--luz));animation:mece var(--d) ease-in-out infinite alternate}
+.capa b{position:absolute;left:var(--ex);top:var(--ey);background:var(--tinta);color:#fff;font-weight:500;font-size:1rem;line-height:1;padding:5px 8px;opacity:calc((var(--s) - .25)*3);white-space:nowrap}
+@keyframes mece{from{transform:rotate(calc(var(--r)*-1deg))}to{transform:rotate(calc(var(--r)*1deg))}}
+.mando{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:4px solid var(--tinta);display:flex;align-items:center;gap:16px;padding:12px 18px}
+.mando label{white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:32px;background:none;cursor:grab;min-width:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--tinta)}
+input[type=range]::-moz-range-track{height:6px;background:var(--tinta)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;background:var(--luz);border:4px solid var(--tinta);border-radius:50%}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;background:var(--luz);border:4px solid var(--tinta);border-radius:50%}
+/* de una imagen a un edit */
+.paso{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:var(--g)}
+.tira{position:relative;border:0;aspect-ratio:1.136;background:none}
+.tira figure{position:absolute;inset:0}
+.tira .m{position:absolute;inset:0;background:var(--tinta)}
+.tira .m img{position:absolute;top:0;height:100%;width:60%;object-fit:cover;object-position:50% 12%}
+.tira .a .m,.tira .a .m img{clip-path:none}
+.tira .a{clip-path:polygon(0 0,55% 0,45% 100%,0 100%)}.tira .z{clip-path:polygon(calc(55% + var(--g)) 0,100% 0,100% 100%,calc(45% + var(--g)) 100%)}
+.tira .a .m img{left:4px;top:4px;height:calc(100% - 8px);clip-path:polygon(0 0,calc(91.6% - 9px) 0,calc(75% - 9px) 100%,0 100%)}
+.tira .z .m img{right:4px;top:4px;height:calc(100% - 8px);clip-path:polygon(calc(25% + var(--g) + 9px) 0,100% 0,100% 100%,calc(8.400% + var(--g) + 9px) 100%)}
+figcaption{position:absolute;background:var(--papel);border:4px solid var(--tinta);padding:7px 12px;line-height:1.1;z-index:2}
+.tira .a figcaption{left:16px;bottom:16px}.tira .z figcaption{right:16px;top:16px}
+.cine{aspect-ratio:4/5;background:#000}
+.cine video{display:block;width:100%;height:100%;object-fit:cover}
+.cine figcaption{left:12px;top:12px}.jugando figcaption,.jugando #play{display:none}
+#play{position:absolute;inset:0;border:0;background:none;cursor:pointer;display:grid;place-items:end center;padding-bottom:8%}
+#play span{width:88px;height:88px;border-radius:50%;background:var(--luz);border:4px solid var(--tinta);display:grid;place-items:center;transition:transform .15s}#play:hover span{transform:scale(1.07)}#play svg{width:32px;margin-left:6px}
+/* carpetas */
+.carpetas{display:grid;grid-template-columns:1.1fr .8fr 1.25fr}
+.carpetas>div{padding:clamp(18px,2.4vw,32px)}.carpetas>div+div{border-left:4px solid var(--tinta)}
+.carpetas h3{font-size:clamp(1.8rem,2.8vw,2.35rem);margin-bottom:12px}
+.carpetas p{max-width:36ch}.carpetas p+p{margin-top:10px}
+/* instalar */
+.poner{display:grid;grid-template-columns:1fr 1fr;gap:var(--g)}
+.poner>div{padding:clamp(18px,2.6vw,36px)}
+.poner h2,.pedir h2{margin-bottom:16px}
+ol{padding-left:1.25em;display:grid;gap:8px}
+code,pre{font:500 .95rem/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre{background:var(--tinta);color:#fff;padding:14px 16px;margin:0 0 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.nota{margin-top:14px}
+/* prompts */
+.pedir{background:var(--tinta);color:#fff;padding:clamp(18px,2.6vw,36px)}
+.pedir ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,2.4vw,34px)}
+.pedir li{display:grid;grid-template-rows:auto 1fr auto;gap:12px;align-content:start}
+.pedir h3{font-size:1.65rem}
+.pedir button{justify-self:start;font:inherit;background:#fff;color:var(--tinta);border:0;padding:11px 18px;min-height:44px;cursor:pointer}.pedir button:hover{background:var(--luz)}
+footer{font-size:1.05rem;line-height:1.42;display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,3vw,40px);padding:8px 4px}
+@media(max-width:860px){
+ body{font-size:1.15rem;padding:0}main{padding:10px;--g:10px}
+ .tapa,.paso,.carpetas,.poner,.pedir ul,footer{grid-template-columns:minmax(0,1fr)}
+ .tapa{min-height:0}.escena{order:-1;border-left:0;padding:22px 6px 76px;border-bottom:4px solid var(--tinta)}.cuarto{width:min(70%,300px)}
+ h1{font-size:clamp(3.5rem,18.5vw,6rem)}.b{max-width:none}
+ .carpetas>div+div{border-left:0;border-top:4px solid var(--tinta)}
+ figcaption{font-size:1.02rem;padding:5px 9px;border-width:3px}
+}
+@media(prefers-reduced-motion:reduce){.capa img{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section class="v tapa">
+<div class="dice">
+<h1>Edits de manga</h1>
+<p>Una skill para Claude. Le das imágenes quietas y te devuelve un edit con ritmo, con el pelo y los brazos en movimiento.</p>
+<div class="par">
+<a class="b uno" href="edits-manga.zip" download><span>Descargar completa</span><small>ZIP, 88 MB</small></a>
+<a class="b dos" href="edits-manga-liviana.zip" download><span>Descargar liviana</span><small>ZIP, 25 MB</small></a>
+</div>
+<p style="font-size:1.12rem;max-width:42ch">La liviana es para subirla a la app de Claude. La completa trae también las capas de los 18 Goku del edit. <a href="../goku/">Mirá el edit</a></p>
+</div>
+<div class="escena">
+<div class="cuarto"><div class="goku" id="goku" style="--s:0" role="img" aria-label="Goku de chico separado en cinco capas: cola, cuerpo, brazo, pelo y mano"></div></div>
+<div class="mando"><label for="sep">Separar las capas</label><input id="sep" type="range" min="0" max="100" value="0"></div>
+</div>
+</section>
+<section class="paso">
+<div class="v tira">
+<figure class="a"><div class="m"><img src="foto.jpg" alt="Dibujo original de Goku de chico, a color" loading="lazy"></div><figcaption>La imagen</figcaption></figure>
+<figure class="z"><div class="m"><img src="lazos.jpg" alt="El mismo dibujo con una grilla y el contorno del pelo, los brazos y la cola marcados" loading="lazy"></div><figcaption>Los lazos</figcaption></figure>
+</div>
+<figure class="v cine" id="cine"><video id="v" src="una-imagen-720p60.mp4" poster="una-imagen.jpg" playsinline preload="none"></video><figcaption>El edit</figcaption><button id="play" aria-label="Reproducir el edit hecho con una sola imagen"><span><svg viewBox="0 0 24 24" fill="#0a0c0e" aria-hidden="true"><path d="M5 2.500v19L22 12z"/></svg></span></button></figure>
+</section>
+<section class="v carpetas" aria-label="Qué trae el zip">
+<div><h3>referencias</h3><p>El video que se imitó, el edit de Goku terminado y la música, la original y la limpia.</p><p>Un estudio de la transición cuadro por cuadro, con el número que logra cada efecto.</p></div>
+<div><h3>prompts</h3><p>Nueve textos listos: pedir un edit, buscar imágenes, dibujar los lazos, estudiar otro video y corregir.</p></div>
+<div><h3>imagenes</h3><p>Los Goku, las nubes y la página de donde salió cada foto.</p><p>Los pasos para animar una sola imagen y el taller que lo hace: pasto, ciudad de noche, mar de nubes y todos los efectos.</p></div>
+</section>
+<section class="poner">
+<div class="v"><h2>En Claude Code</h2>
+<pre id="cmd">mkdir -p ~/.claude/skills
+unzip edits-manga.zip -d ~/.claude/skills</pre>
+<p>Después pedile el edit. Si no la encuentra, escribí <code>/reload-skills</code>.</p>
+<p class="nota">Necesita Node, ffmpeg, Python 3 y Chromium. No hace falta placa de video.</p></div>
+<div class="v"><h2>En la app</h2>
+<ol><li>Descargá la versión liviana y no la descomprimas.</li><li>En Settings, Capabilities, activá la creación de archivos.</li><li>Entrá a <a href="https://claude.ai/plugins">claude.ai/plugins</a>, tocá Add, Upload plugin, y subí el ZIP. Si ves Customize en el menú, está en Skills, +, Upload a skill.</li></ol>
+<p class="nota">Desde el celular es más cómodo hacerlo en el navegador.</p></div>
+</section>
+<section class="v pedir">
+<h2>Qué pedirle</h2>
+<ul>
+<li><h3>Animar una imagen</h3><p>Usá la skill edits-manga. Animá esta imagen: recortala, separá pelo, brazos y manos en capas y armá el edit corto con los tres escenarios. Mostrame la hoja de capas antes del video final.</p><button>Copiar</button></li>
+<li><h3>Un edit entero</h3><p>Usá la skill edits-manga. Quiero un edit de [personaje] con todos los efectos, 720 × 900 a 60 fps, con esta música. Buscá 14 imágenes con poses distintas, animalas por capas y cortá en cada golpe. Revisalo entero antes de dármelo.</p><button>Copiar</button></li>
+<li><h3>Copiar otro estilo</h3><p>Usá la skill edits-manga. Estudiá este video cuadro por cuadro, medí los cortes y pasá sus transiciones al edit de [personaje]. Mostrame una hoja con la transición del video y la nuestra.</p><button>Copiar</button></li>
+</ul>
+</section>
+<footer>
+<p>El video y el edit tienen destellos fuertes y seguidos. Evitalos si te hace mal la luz intermitente.</p>
+<p>Hecho por fans, sin fines de lucro. Dragon Ball es de Akira Toriyama, Shueisha y Toei Animation. El estilo sale de un edit de @eyhurtie y varias imágenes son de artistas: la lista está en FUENTES.md. Para algo comercial, usá imágenes y música propias.</p>
+</footer>
+</main>
+<script>
+// n: capa, caja en %, pivote en % de la capa, desplazamiento al separar, giro del vaivén y lugar de la etiqueta
+const C=[
+ {n:'cola',t:'cola',x:80.57,y:45.53,w:17.74,px:13.7,py:91.5,d:[26,4,-190],r:3.5,s:1.6,e:[84,61]},
+ {n:'cuerpo',t:'cuerpo',x:1.7,y:18,w:96.6,px:50,py:64.4,d:[0,3,-70],r:0,s:3,e:[12,87]},
+ {n:'brazo_izq',t:'brazo',x:18.11,y:34,w:21.79,px:95.8,py:81.9,d:[-26,2,40],r:1.6,s:1.3,e:[2,46]},
+ {n:'pelo',t:'pelo',x:20.85,y:1.67,w:61.04,px:44.5,py:65.3,d:[-4,-13,130],r:1.1,s:1.1,e:[60,6]},
+ {n:'mano_der',t:'mano',x:55.09,y:38.2,w:33.68,px:14.6,py:30.9,d:[15,2,230],r:1.8,s:1.5,e:[72,31]}];
+const G=document.getElementById('goku'),R=document.getElementById('sep');
+G.innerHTML=C.map(c=>`<div class="capa" style="--x:${c.x}%;--y:${c.y}%;--w:${c.w}%;--px:${c.px}%;--py:${c.py}%;--dx:${c.d[0]};--dy:${c.d[1]};--dz:${c.d[2]};--r:${c.r};--d:${c.s}s;--ex:${c.e[0]}%;--ey:${c.e[1]}%"><img src="capa-${c.n}.webp" alt=""><b>${c.t}</b></div>`).join('');
+const pon=v=>{G.style.setProperty('--s',v/100);R.value=v};let toco=false;
+R.addEventListener('input',()=>{toco=true;pon(+R.value)});
+const FIN=62;if(matchMedia('(prefers-reduced-motion:reduce)').matches)pon(FIN);else setTimeout(()=>{const a=performance.now(),f=n=>{if(toco)return;const k=Math.min(1,(n-a)/1100);pon(FIN*(1-(1-k)**4));if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)},700);
+const v=document.getElementById('v'),m=document.getElementById('cine');
+document.getElementById('play').onclick=()=>{v.controls=true;v.play().catch(()=>{})};
+v.onplay=()=>m.classList.add('jugando');v.onended=()=>{m.classList.remove('jugando');v.controls=false};
+document.querySelectorAll('.pedir button').forEach(b=>b.onclick=async()=>{const t=b.previousElementSibling.textContent;try{await navigator.clipboard.writeText(t)}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()}b.textContent='Copiado';setTimeout(()=>b.textContent='Copiar',1600)});
+</script>
+</body>
+</html>
