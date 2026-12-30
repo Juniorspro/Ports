@@ -432,3 +432,26 @@ Técnica que quedó:
 - **Árboles sin masa.** Un golpe fuerte les daba velocidad hacia arriba. Un árbol nunca sale disparado: gira sobre su pie, arranca despacio, acelera por el peso, pega, rebota apenas y queda. Más fuerza significa que cae más rápido y con más astillas, no que vuela.
 - **Fantasmas.** Las familias nuevas de plantas y muebles caían en la clase «bicicleta»: volaban enteras y su choque seguía en el lugar. Además, el temblor guardaba cada vez la posición ya corrida y la forma se iba alejando. Al agregar objetos al mapa hay que decir qué son (planta, árbol, mueble pesado, poste, construcción) y al sacarlos hay que sacar también sus choques y su sombra.
 - **Pedazos blancos.** Las mallas pintadas con textura tienen color blanco: el color de los pedazos sale del material, no de la malla.
+
+### Órbita 18 · «Mucho bloom, extremadamente alto en gráficos al máximo y da lag la cantidad de auras recuerda que no necesariamente deben seguir la cámara o sea fíjate las auras que hacíamos antes la de asgore cosas así rodean y son gotys hay que encontrar el punto justo y que no estorbe tampoco el aura perfecto para todo»
+- **Brillo.** Con los gráficos al máximo todo lo que pasa de 1 explota en blanco. Se teñía el fuego rojo de azul subiéndole el brillo a 26, cada poder sumaba su propio bloom con umbral 1 y la cabeza llevaba una copia blanca encendida. Causa general: el brillo se decide en un solo lugar (el pincel) y ahí tiene techo; el color sale del dibujo, nunca del brillo. Un solo bloom en todo el juego, con umbral mayor que 2.
+- **Lag.** Un aura llegaba a 199 dibujos y 243 cintas. Más piezas no es más lindo: con 7 llamas y unas 30 cintas se lee mejor. Contar las piezas antes de entregar.
+- **Forma.** Lo que funcionó: una gota de tela que sube sola y envuelve el cuerpo, llamas paradas en ronda (altas atrás, bajitas adelante) y un resplandor suave en el piso. Las llamas quedan fijas en el mundo; la cámara sólo decide cuáles son bajas.
+- **Cintas (Beam).** El primer punto es la parte de arriba del dibujo: para que una llama suba, el punto 0 va arriba y la velocidad de la textura es negativa.
+- **Lugares dibujados.** Si la escena pasa en un gimnasio o en el mar, la lluvia de la calle se apaga.
+
+## Órbita 18 · auras: ni 400 piezas ni tres
+
+> «Se ven algo simplonas esas auras»
+
+Pasó porque, para sacar el lag, se recortó la riqueza en vez de recortar el costo. Son cosas distintas.
+
+- **Dónde estaba el costo:** en piezas sueltas (199 dibujos + 243 cintas) que se recalculaban todas. Un panel con tres capas de fuego adentro cuesta como uno y se ve como tres.
+- **Capas que no se sacan:** cuerpo de fuego grande detrás, anillo de llamas, anillo interior que gira al revés, lenguas que se sueltan, llamitas en los brazos, espirales, piso, polvo de luz. Con eso alcanzan unos 65 dibujos y 60 cintas.
+- **Que no tape:** las llamas quedan fijas alrededor del cuerpo (no miran a la cámara), casi nada delante del pecho y las que se ven de canto se apagan solas.
+- **Que no dé lag:** si el juego baja de 40 cuadros por segundo, el aura pasa sola a la versión liviana y vuelve cuando se recupera.
+
+> «Necesito flamas hermosas divinas astrales todo eso bueno depende del poder por ejemplo Goku y asgore con gojo si pero ippo ya es nivel de fuerza bajo ya 500 nomás ah si, según su porcentaje de que te salgaz será su fuerza base»
+
+- **La rareza se ve y se siente.** El más raro lleva lo divino (remolino, espirales, estrellas, piedras que flotan); el común lleva fuego terrenal, más bajo y sin adornos.
+- **La fuerza base sale de la probabilidad con una sola fórmula**, no de números puestos a mano: `log(N) / log(500)`, con techo en 6. Un poder nuevo queda ubicado solo.
