@@ -455,3 +455,32 @@ Pasó porque, para sacar el lag, se recortó la riqueza en vez de recortar el co
 
 - **La rareza se ve y se siente.** El más raro lleva lo divino (remolino, espirales, estrellas, piedras que flotan); el común lleva fuego terrenal, más bajo y sin adornos.
 - **La fuerza base sale de la probabilidad con una sola fórmula**, no de números puestos a mano: `log(N) / log(500)`, con techo en 6. Un poder nuevo queda ubicado solo.
+
+## Órbita 19 · auras con masa, desde todas las direcciones
+> «Le falta más cariño logra buenas auras flamas ya estilo AAA goty»
+> «Sigue siendo exageradamente flaco y raro , estas auras si que daban aura pero el tema es lograrlo bien en todas las direcciones» (con una captura del aura de la cinemática: pared de fuego de tinta)
+
+- **Causa general:** armar el aura con tiras sueltas. Muchas llamas finas nunca suman masa: se leen como cintas. El aura que «da aura» es una PARED: unas 2,2 veces el ancho del cuerpo y más del doble de alto, maciza, con borde y huecos de tinta.
+- **Cómo se logra desde cualquier lado:** una ronda de fogatas ANCHAS plantadas en puntos fijos del mundo alrededor del cuerpo. Cada una gira sólo sobre su propio eje vertical para mostrar la cara (`an = y:Cross(haciaLaCamara)`). No siguen a la cámara: al girar hay paralaje de verdad y nunca hay un dibujo de canto.
+- **Que se vea el cuerpo:** la altura depende de la posición respecto de la cámara. Atrás, el máximo; a los costados, 0,87; adelante, 0,15 a 0,2 (hasta la rodilla). La caída del frente tiene que ser rápida o tapa los brazos.
+- **Desde arriba:** los dibujos se abren hacia afuera (0,55 × cuánto mira para abajo la cámara) y queda una flor de fuego con el cuerpo en el medio.
+- **Profundidad:** fondo oscuro con borde vivo atrás de todo (radio 3), tinta en el medio (2,4), acentos afuera (3,1 a 3,7), falda baja en el piso (3,3). Si el fondo va más cerca que la tinta, le tapa los huecos negros y todo queda de un solo color.
+- **El rojo necesita naranja y oro.** Una pared roja sola, vista desde arriba, parece una mancha de sangre. Fuego de tres tonos debajo de la tinta y nada de discos rojos en el piso.
+- **Corriendo se achica un tercio y se tira para atrás,** para no tapar el camino.
+- **Al probar:** fotografiar siempre con la cámara quieta. Si se congela el juego justo después de mover la cámara, los dibujos quedan mirando a la anterior y parece que faltan.
+
+### «Que no se vea como papel recuerda que no debe ser solamente un Sprite sino muchas capas»
+
+**Por qué parecía papel:** cada dibujo terminaba con un borde nítido y parejo, todo en un mismo plano, y algunos atravesaban el cuerpo o el piso en línea recta.
+
+**Regla general para cualquier aura o muro de fuego:**
+
+1. La punta se deshace en el aire y el pie nace de la luz (transparencia por altura). Nunca un corte parejo.
+2. Detrás de cada llama va una copia más grande, un poco adelantada en el tiempo y casi transparente: ablanda el contorno.
+3. Las llamas del fondo van más oscuras que las del frente. Esa diferencia de luz es la que da profundidad.
+4. Entre los dibujos suben corrientes: cintas 3D que se doblan con una onda que viaja del pie a la punta.
+5. Hay luz adentro, bruma al ras del piso y llamitas que se sueltan de la punta y suben.
+6. Ninguna capa atraviesa el cuerpo: va entera por detrás o entera por delante, y al cambiar de lado se apaga un instante.
+7. La que se inclina hacia la cámara sube un poco, para que el piso no la corte en línea recta.
+8. El aura propia se abre en el medio al moverse o pegar, porque se juega con la cámara atrás. Quieto, arde entera. Los demás la ven siempre entera.
+9. Con muchas auras juntas, las ajenas llevan menos capas.
