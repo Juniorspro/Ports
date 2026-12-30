@@ -30,15 +30,15 @@ def reset(p):
 def quieto(p,t,mir=0,inc=0):
     reset(p);r=math.sin(t*2.6);p.g('tor',1.5*r,0,0,(0,0,.12*r));p.g('cab',inc+2*math.sin(t*2.6-.6),1.5*math.sin(t*1.3),mir);p.g('bi',3*r,-4-2*r,0);p.g('bd',-3*r,4+2*r,0);petalos(p,t,0,3,1.);capa(p,t,0,3)
 def corre(p,t,f=2.6,a=1.,inc=14):
-    w=t*f*6.2832;s,c=math.sin(w),math.cos(w);p.g('tor',inc*a,0,6*s*a,(0,0,1.6*abs(c)*a));p.g('cab',-inc*.75*a+4*math.sin(2*w)*a,3*s*a,-5*s*a);p.g('pi',54*s*a);p.g('pd',-54*s*a);p.g('bi',-54*s*a,-16,0);p.g('bd',54*s*a,16,0);petalos(p,t,-16*a,8,5);capa(p,t,42*a,12)
+    w=t*f*6.2832;s,c=math.sin(w),math.cos(w);p.g('tor',inc*a,0,6*s*a,(0,0,1.6*abs(c)*a));p.g('cab',-inc*.75*a+4*math.sin(2*w)*a,3*s*a,-5*s*a);p.g('pi',54*s*a);p.g('pd',-54*s*a);ba=lambda v:v*(.70 if v<0 else 1);p.g('bi',ba(-54*s*a),-16,0);p.g('bd',ba(54*s*a),16,0);petalos(p,t,-16*a,8,5);capa(p,t,42*a,12)
 def sienta(p,t,mir=0,inc=0):
-    reset(p);p.g('tor',-6,0,0,(0,0,-5.2));p.g('cab',4+inc+2*math.sin(t*2.4),2*math.sin(t*1.2),mir);p.g('pi',-84+10*math.sin(t*2.2),0,4,(0,0,-5.2));p.g('pd',-84-10*math.sin(t*2.2),0,-4,(0,0,-5.2));p.g('bi',14,-14,0);p.g('bd',14,14,0);petalos(p,t,0,3,1.);capa(p,t,0,2)
+    reset(p);p.g('tor',-6,0,0,(0,0,-6));p.g('cab',4+inc+2*math.sin(t*2.4),2*math.sin(t*1.2),mir);p.g('pi',-84+10*math.sin(t*2.2),0,4,(0,0,-6));p.g('pd',-84-10*math.sin(t*2.2),0,-4,(0,0,-6));p.g('bi',14,-14,0);p.g('bd',14,14,0);petalos(p,t,0,3,1.);capa(p,t,0,2)
 def salta(p,t,k,ab=1):  # k: 0 agachado → 1 estirado
     p.g('tor',mix(26,-10,k),0,0,(0,0,mix(-2.6,0,k)));p.g('cab',mix(-14,-10,k));s=mix(-74,22,k);p.g('pi',s,0,6);p.g('pd',mix(-74,-34,k),0,-6);y=mix(30,-168,k);v=mix(-18,20,k);p.g('bi',y*ab,v,0);p.g('bd',y*ab,-v,0);petalos(p,t,mix(16,-24,k),9,6);capa(p,t,mix(-6,48,k),12)
 def colgado(p,t,b=0):
     p.g('tor',14+6*math.sin(t*3),0,5*math.sin(t*2.2));p.g('cab',-22,0,6*math.sin(t*1.7)+b);p.g('bi',-172,-10,0);p.g('bd',-172,10,0);p.g('pi',24+14*math.sin(t*4));p.g('pd',30-14*math.sin(t*4));petalos(p,t,-12,8,5);capa(p,t,34,12)
 def monta(p,t,giro=0,arr=0):  # sentado arriba de Zum, con un brazo en alto si arr>0
-    sienta(p,t,giro,2);p.g('tor',10,3*math.sin(t*2.2),0,(0,0,-5.2));p.g('pi',-62,0,22,(0,0,-5.2));p.g('pd',-62,0,-22,(0,0,-5.2));p.g('bi',mix(-52,-165,arr),mix(-12,26+14*math.sin(t*11),arr),0);p.g('bd',-52,12,0);petalos(p,t,-14,8,5);capa(p,t,34,12)
+    sienta(p,t,giro,2);p.g('tor',10,3*math.sin(t*2.2),0,(0,0,-6));p.g('pi',-62,0,22,(0,0,-6));p.g('pd',-62,0,-22,(0,0,-6));p.g('bi',mix(-52,-165,arr),mix(-12,26+14*math.sin(t*11),arr),0);p.g('bd',-52,12,0);petalos(p,t,-14,8,5);capa(p,t,34,12)
 def alas(z,t,f=11):
     a=38*math.sin(t*f*6.2832);z.g('ai',-14,-a-8,-24);z.g('ad',-14,a+8,24);z.g('cu',6,3*math.sin(t*3),0,(0,0,1.2*math.sin(t*5)))
     for k,s in(('t1',1),('t2',-1)):z.g(k,8*math.sin(t*6+s))

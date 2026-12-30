@@ -47,7 +47,7 @@ def D2():
             for o,x,y,z,w in P1:o.location=(x*(1+2*v),y*.5,1.3+z*(1+2*v));o.rotation_euler=tuple(w*v+x)
             c.v((.25,mix(-2.9,-3.3,oq(u,2)),1.40),(0,0,1.18),mix(-10,-2,oq(u,3)),mix(41,43,u),t,.8)
         elif i==1:
-            rayos(-l,5,1.4,ry2);Q.r.location=(0,0,0);Q.r.rotation_euler=(0,0,-.12);quieto(Q,t);Q.g('cab',-4,mix(14,-4,oq(u,3)),mix(16,-4,oq(u,3)));Q.g('bd',-20,150-30*re(v*3),0);Q.g('lun',0,16*math.exp(-5*v)*math.sin(v*40),0,(0,0,1.6*math.exp(-6*v)))
+            rayos(-l,5,1.4,ry2);Q.r.location=(0,0,0);Q.r.rotation_euler=(0,0,-.12);quieto(Q,t);Q.g('cab',-4,mix(14,-4,oq(u,3)),mix(16,-4,oq(u,3)));Q.g('bd',-20,150-30*re(v*3),0)
             for o,x,y,z,w in P2:o.location=(x*(1+2*v),y*.5,1.3+z*(1+2*v));o.rotation_euler=tuple(w*v+x);o.scale=(1.3,)*3
             c.v((-.25,mix(-2.9,-3.3,oq(u,2)),1.45),(0,0,1.24),mix(10,2,oq(u,3)),mix(41,43,u),t,.8)
         elif i==2:

@@ -3,23 +3,25 @@
 Un edit vertical de 37,5 s (900 cuadros a 24 fps) en un mundo de bloques propio. El 3D se hace en Blender (bpy, Cycles por
 CPU) y los efectos, las transiciones y los textos en WebGL2. Todo sale del número de cuadro: se puede cortar y retomar.
 
-Todo lo que se ve es original: el atlas de bloques se dibuja por código (`tex.py`) y las dos skins también (`pj.py`).
+Todo lo que se ve es original: el atlas de bloques se dibuja por código (`tex.py`) y las dos skins también (`pieles.py`).
 No se usó ninguna textura, personaje ni archivo de otro juego.
 
 ## Las skins
 
-- **Gira**: pelo castaño desmechado, auriculares naranjas, buzo crema con un girasol y zapatillas amarillas.
-- **Noa**: pelo plateado largo que se mueve, una luna en el pelo, buzo lavanda, mangas a rayas y botas claras.
-- Cada parte se pinta píxel por píxel con una rampa de cinco tonos (`rampa`): sombra fría, luz cálida.
-- Codos y rodillas se doblan solos según el ángulo del hombro o la cadera (clase `Sk`).
-- Para hacer otra: copiar `gira()` y cambiar colores, dibujo del pecho y largos del flequillo. `foto.py` y `pru.py` la muestran.
+Seis cajas lisas (cabeza 8×8×8, torso 8×4×12, brazos y piernas 4×4×12) y todo lo demás pintado en un PNG de 64×64:
+pelo, cara, auriculares, buzo, mangas y zapatillas. Los diseños son propios.
+
+- **Gira**: pelo castaño, auriculares naranjas, buzo crema con un girasol, cargo azul y zapatillas amarillas.
+- **Noa**: pelo plateado largo pintado sobre la cara y la espalda, una luna en el pelo, buzo lavanda, mangas a rayas y botas claras.
+- `pieles.py` las dibuja: letras para los colores, dígitos del 0 al 4 para el tono (sombra fría, luz cálida).
+- Para hacer otra: copiar `gira()` en `pieles.py`, cambiar los dibujos y sumarla en `pj.py`. `foto.py` y `pru.py` la muestran.
 
 ## Archivos
 
 | Archivo | Qué hace |
 |---|---|
 | `tex.py`, `vox.py` | atlas de texturas propio y mallas de bloques |
-| `pj.py`, `comun.py` | skins, bicho, plantas, poses, cámara y curvas |
+| `pieles.py`, `pj.py`, `comun.py` | skins, cuerpos, bicho, plantas, poses, cámara y curvas |
 | `esc1.py` … `esc4.py`, `esc.txt` | las 17 escenas y sus cuadros |
 | `tira.py`, `lanza.sh` | render por tramos (`./lanza.sh r 810 1440 8 4 11`) |
 | `m/` | montaje: `plano.js` (efectos), `piezas.js` (textos y gráficos), `guion.js` (línea de tiempo) |
@@ -37,5 +39,6 @@ No se usó ninguna textura, personaje ni archivo de otro juego.
 
 - Los golpes reales de la batería caían unos 40 ms antes de la grilla de 65 pulsos: conviene medir y mover el cero.
 - 810×1440 a 8 muestras con limpieza de ruido, ampliado en el montaje, rinde casi igual que 1080 y tarda la mitad.
-- Una boca con las puntas para arriba en una cara de 8 píxeles se lee como bigote: mejor dos píxeles y nada más.
+- Una boca con las puntas para arriba en una cara de 8 píxeles se lee como bigote, y un cuello oscuro como barba.
+- El pelo en relieve arruina el estilo: con seis cajas y la textura pintada se lee mucho mejor.
 - Al levantar los brazos, abrirlos: rectos hacia arriba tapan la cara.
