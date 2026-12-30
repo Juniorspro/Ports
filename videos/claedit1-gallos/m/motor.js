@@ -36,7 +36,7 @@ void main(){vec2 p=mix(caja.xy,caja.zw,g);uv=mix(uvr.xy,uvr.zw,vec2(g.x,1.-g.y))
  if(ala.x!=0.){float d=max(0.,abs(p.x-ala.y)-ala.z);float e=pow(d/ala.w,1.35);p.y+=ala.x*e;p.x-=sign(p.x-ala.y)*abs(ala.x)*e*.32;}
  p.x+=skew*p.y;vec3 P=vec3(p,0.),n=vec3(0,0,1);if(cil>0.){float a=p.x/cil;P=vec3(cil*sin(a),p.y,cil*cos(a));n=vec3(sin(a),0.,cos(a));}
  vec4 w=MM*vec4(P,1.);cara=dot(mat3(MM)*n,ojo-w.xyz);gl_Position=VPM*w;}`,
-RU+`in vec2 uv,lo;in float cara;out vec4 o;uniform sampler2D T;uniform vec2 tpx,dim;uniform vec4 sol,circ,grad0,grad1,rim,rim2;uniform vec2 rdir,pie;uniform vec3 tin;uniform float op,bl,gris,con,bri,ht,inv,red,suma,mitad,plano,Kk,lod,gam,filo;
+RU+`in vec2 uv,lo;in float cara;out vec4 o;uniform sampler2D T;uniform vec2 tpx,dim;uniform vec4 sol,circ,grad0,grad1,rim,rim2,esf,esf2;uniform vec2 rdir,pie;uniform vec3 tin;uniform float op,bl,gris,con,bri,ht,inv,red,suma,mitad,plano,Kk,lod,gam,filo;
 void main(){if(mitad!=0.&&cara*mitad<0.)discard;vec4 t;
  if(plano>.5){t=vec4(1.);}
  else if(bl>0.){float l=max(0.,log2(bl*max(tpx.x,1e-6)/1.0)-1.2);t=textureLod(T,uv,l)*.16;for(int i=0;i<12;i++){float f=float(i),r=sqrt((f+.7)/12.),a=f*2.39996;vec2 d=vec2(cos(a),sin(a))*r*bl*tpx.y;t+=textureLod(T,uv+d*vec2(tpx.x/tpx.x,1.)*vec2(1.,dim.x/dim.y),l)*.07;}}
@@ -46,18 +46,19 @@ void main(){if(mitad!=0.&&cara*mitad<0.)discard;vec4 t;
  float L=dot(c,vec3(.3,.56,.14));c=mix(c,vec3(L),gris);if(gam!=1.)c=pow(max(c,0.),vec3(gam));c=(c-.5)*con+.5+bri;
  if(ht>0.){float l=clamp(dot(c,vec3(.33)),0.,1.);vec2 q=gl_FragCoord.xy/Kk;q=mat2(.7071,.7071,-.7071,.7071)*q/9.;q=fract(q)-.5;float d=length(q)*1.42,r=sqrt(1.-l);c=mix(c,vec3(smoothstep(r-.13,r+.13,d))*mix(.75,1.,l)+.02,ht);}
  c=mix(c,1.-c,inv);c*=tin;if(pie.x>0.)c*=mix(1.,smoothstep(pie.y,0.,uv.y-(1.-pie.y)),pie.x);c=mix(c,sol.rgb,sol.a);
+ if(esf.a>0.){vec2 e=uv*2.-1.;float r=clamp(dot(e,e),0.,1.),f=pow(r,3.2);vec2 n=e/max(length(e),1e-3),l=normalize(rdir);c*=mix(1.,.62+.38*sqrt(1.-r*.96),.7);c+=esf.rgb*esf.a*(f*pow(clamp(dot(n,l)*.6+.4,0.,1.),1.6)+.10*pow(clamp(dot(e,l)+.35,0.,1.),2.))*(.5+L)+esf2.rgb*esf2.a*f*pow(clamp(dot(n,-l)*.6+.4,0.,1.),2.)*(.5+L);}
  if(rim.a>0.||rim2.a>0.){vec2 e=1./vec2(textureSize(T,0));vec2 r=rdir;float b=texture(T,uv+r*.35,.5).a*.5+texture(T,uv+r,1.2).a*.5;float f=smoothstep(.1,.95,a-b);c+=rim.rgb*rim.a*f*(.55+.9*L);if(rim2.a>0.){float b2=texture(T,uv-r*.35,.5).a*.5+texture(T,uv-r,1.2).a*.5;c+=rim2.rgb*rim2.a*smoothstep(.1,.95,a-b2)*(.55+.9*L);}}
  if(red>0.){vec2 q=abs(lo-dim*.5)-dim*.5+red;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-red;a*=1.-smoothstep(-1.2,1.2,d);c+=filo*smoothstep(-7.,-1.,d);}
  if(circ.z!=0.){float d=length(gl_FragCoord.xy/Kk-circ.xy)-abs(circ.z);a*=circ.z>0.?1.-smoothstep(-circ.w,circ.w,d):smoothstep(-circ.w,circ.w,d);}
  a*=op;o=vec4(max(c,0.)*a,a*(1.-suma));}`);
-const B0m=I4();const nul={VPM:VP,MM:B0m,caja:[0,0,1,1],uvr:[0,0,1,1],onda:[0,0,0,0],ala:[0,0,0,1],rim:[0,0,0,0],rim2:[0,0,0,0],rdir:[.02,-.02],pie:[0,.5],cil:0,skew:0,eje:0,ojo:[0,0,0],tpx:[1,1],dim:[1,1],sol:[0,0,0,0],circ:[0,0,0,1],grad0:[1,1,1,1],grad1:[1,1,1,1],tin:[1,1,1],op:1,bl:0,gris:0,con:1,bri:0,ht:0,inv:0,red:0,suma:0,mitad:0,plano:0,Kk:K,lod:-.35,gam:1,filo:0};
+const B0m=I4();const nul={VPM:VP,MM:B0m,caja:[0,0,1,1],uvr:[0,0,1,1],onda:[0,0,0,0],ala:[0,0,0,1],rim:[0,0,0,0],rim2:[0,0,0,0],esf:[0,0,0,0],esf2:[0,0,0,0],rdir:[.02,-.02],pie:[0,.5],cil:0,skew:0,eje:0,ojo:[0,0,0],tpx:[1,1],dim:[1,1],sol:[0,0,0,0],circ:[0,0,0,1],grad0:[1,1,1,1],grad1:[1,1,1,1],tin:[1,1,1],op:1,bl:0,gris:0,con:1,bri:0,ht:0,inv:0,red:0,suma:0,mitad:0,plano:0,Kk:K,lod:-.35,gam:1,filo:0};
 let circG=null;export const recCirc=c=>{circG=c};// recorte circular global [x,y,r,suave] en pantalla (centro 0,0)
 /** dibuja una capa. tx: textura {t,w,h} o null (color liso). w|h: tamaño en mundo */
 export function q(tx,o={}){if(tx&&o.bl>0){const w=o.w??o.h*tx.w/tx.h,h=o.h??w*tx.h/tx.w,F=1+2*SM,r=Math.max(1,Math.round(o.bl/w*1800)),S=(tx.b||={})[r]||=sombra(tx,r/1800,1);const{bl,ax=.5,ay=.5,...z}=o;return q(S,{...z,w:w*F,h:h*F,ax:(ax+SM)/F,ay:(ay+SM)/F})}let w=o.w,h=o.h;if(tx){const r=tx.w/tx.h;if(w==null&&h==null){w=tx.w;h=tx.h}else if(w==null)w=h*r;else if(h==null)h=w/r}
  if((o.op??1)<=.003)return;const ax=o.ax??.5,ay=o.ay??.5,ex=o.bl>0&&!o.u?o.bl*1.25:0,u=o.u||[-ex/w,-ex/h,1+ex/w,1+ex/h];let m=M(o);if(o.P)m=mul(o.P,m);const x0=-ax*w,y0=-(1-ay)*h,Wc=w*(u[2]-u[0]),Hc=h*(u[3]-u[1]);const X0=x0+w*u[0],Y1=y0+h*(1-u[1]);
  const c=o.circ||circG;const U={...nul,VPM:o.pant?OR:VP,MM:m,caja:[X0,Y1-Hc,X0+Wc,Y1],uvr:u,T:tx?tx.t:bl1.t,plano:tx?0:1,dim:[Wc,Hc],op:o.op??1};
  if(!tx){const g=o.col||[1,1,1];U.grad0=[...(o.col0||g),1];U.grad1=[...(o.col1||g),1]}
- for(const k of['cil','skew','eje','onda','gris','con','bri','ht','inv','red','suma','mitad','tin','sol','gam','filo','lod','ala','rim','rim2','rdir','pie'])if(o[k]!==undefined)U[k]=o[k];
+ for(const k of['cil','skew','eje','onda','gris','con','bri','ht','inv','red','suma','mitad','tin','sol','gam','filo','lod','ala','rim','rim2','esf','esf2','rdir','pie'])if(o[k]!==undefined)U[k]=o[k];
  if(o.bl>0&&tx){U.bl=o.bl;U.tpx=[tx.w/w,1/w]}if(U.cil||U.mitad){const R=M({rx:cam.rx,ry:cam.ry,rz:cam.rz}),v=[cam.x,cam.y,D+cam.z];U.ojo=[R[0]*v[0]+R[1]*v[1]+R[2]*v[2]+cam.px,R[4]*v[0]+R[5]*v[1]+R[6]*v[2]+cam.py,R[8]*v[0]+R[9]*v[1]+R[10]*v[2]+cam.pz]}
  if(c)U.circ=[c[0]+W0/2,c[1]+H0/2,c[2],c[3]||1];usa(PQ,U);gl.bindVertexArray(vao);gl.drawElements(gl.TRIANGLES,ig.length,gl.UNSIGNED_SHORT,0)}
 /** sombra suave de una capa */
