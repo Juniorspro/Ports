@@ -38,7 +38,7 @@ def _noche(R,agua=True):
 def _faroles(R,n,ar,es=(.5,.9)):
     A=redon(cubo(5,5,6),0);A[(A>=0)]=0;A[:,:,0]=np.where(A[:,:,0]>=0,1,-1);A[:,:,5]=np.where(A[:,:,5]>=0,1,-1);m=micro('far',A,['#ffb14a','#e8672c'],.12,(2.5,2.5,3),em={0:4.5,1:.6});return [(ob('fa',m,None,(R.uniform(*ar[:2]),R.uniform(*ar[2:4]),R.uniform(*ar[4:6])),esc=R.uniform(*es)),R.uniform(0,6),R.uniform(.5,1.2)) for _ in range(n)]
 def B2():
-    R=np.random.RandomState(21);E=_noche(R);m,f_=_luna();L=ob('lu',None,None,(0,0,9));ob('l',m,L);sz=9+f_(3);lz=[punto((-.5,-4.5,sz+1.5),150,'#fff0c8',1.5),punto((6.5,-3.5,sz+4),130,'#cfd4ff',2)];Q=noa();Q.r.location=(3.,-1.05,sz-.24);F=_faroles(R,34,(-16,16,2,46,1,22));nb=[ob('n',nube(f'n{i}',i),loc=(R.uniform(-50,50),R.uniform(40,120),R.uniform(4,40)),esc=2.) for i in range(9)];c=Cam(34,60,'#cdd2ff',3);t0=B(17)
+    R=np.random.RandomState(21);E=_noche(R);m,f_=_luna();L=ob('lu',None,None,(0,0,9));ob('l',m,L);sz=9+f_(3);lz=[punto((-.5,-4.5,sz+1.5),300,'#fff0c8',1.5),punto((6.5,-3.5,sz+4),240,'#cfd4ff',2)];Q=noa();Q.r.location=(3.,-1.05,sz-.24);F=_faroles(R,34,(-16,16,2,46,1,22));nb=[ob('n',nube(f'n{i}',i),loc=(R.uniform(-50,50),R.uniform(40,120),R.uniform(4,40)),esc=2.) for i in range(9)];c=Cam(34,60,'#cdd2ff',3);t0=B(17)
     for q in nb:q.data.materials.clear();q.data.materials.append(mat_color('nun','#6a62c0',0,.9))
     def up(t):
         l=t-t0;w=l/(2*P);L.rotation_euler=(0,math.radians(1.2*math.sin(t*1.1)),0)
@@ -47,7 +47,7 @@ def B2():
         k=ss(.42,.75,w);sienta(Q,t,mix(-28,14,k),mix(-12,8,k));Q.r.rotation_euler=(0,0,mix(-.35,.1,k));e=io(w,2);c.v(mz((7.0,-11.5,sz+3.2),(3.7,-4.6,sz+.95),e),mz((1.6,0,sz+2.4),(3.0,-.6,sz+.95),e),mix(6,-2,e),mix(25,31,e),t,1.)
     return up
 def B3():
-    R=np.random.RandomState(22);E=_noche(R);m,f_=_luna();L=ob('lu',None,None,(1.5,34,13.5));ob('l',m,L);Q=noa(1.5);Q.r.location=(4.5,33.0,13.5+f_(3)-.36);punto((4,29.5,13),420,'#ffe9c0',1)
+    R=np.random.RandomState(22);E=_noche(R);m,f_=_luna();L=ob('lu',None,None,(1.5,34,13.5));ob('l',m,L);Q=noa(1.5);Q.r.location=(4.5,33.0,13.5+f_(3)-.36);punto((4,29.5,14.5),800,'#ffe9c0',1)
     V_=np.full((4,16,1),N['tabla'],np.int16);ob('mu',bloques('mu',V_,(-2,-12,0),False),loc=(0,0,.45))
     for y in(-9,-4,1,3.4):
         for x in(-2.3,2.3):ob('po',bloques('po',np.full((1,1,4),N['tronco'],np.int16),(-.5,-.5,0),False),loc=(x,y,-2.0),esc=(.6,.6,1.))
@@ -63,7 +63,7 @@ def B3():
         e=io(w,2);c.v(mz((-.9,-7.0,2.3),(-.35,-2.9,3.0),e),mz((.6,20,6.6),(1.5,30,10.6),e),mix(-3,2,e),mix(26,30,e),t,1.)
     return up
 def B4():
-    R=np.random.RandomState(23);E=_noche(R);m,f_=_luna();L=ob('lu',None,None,(0,52,24));ob('l',m,L,esc=1.25);Q=noa(1.4);Q.r.location=(3.75,50.8,24+1.25*f_(3)-.34);punto((3.5,47,22),500,'#ffe9c0',1)
+    R=np.random.RandomState(23);E=_noche(R);m,f_=_luna();L=ob('lu',None,None,(0,52,24));ob('l',m,L,esc=1.25);Q=noa(1.4);Q.r.location=(3.75,50.8,24+1.25*f_(3)-.34);punto((3.5,47,24),950,'#ffe9c0',1)
     F=_faroles(R,60,(-22,22,4,60,1,30),(.5,1.1));nt=46;pa=[]
     for i in range(nt):
         y=i*1.0;z=.4+(i/nt)**1.25*14.6;x=1.5*math.sin(i*.21);b=['amar','crema','menta','rosa'][i%4];pa.append((ob('pa',bloques('pa'+b,np.full((3,1,1),N[b],np.int16),(-1.5,-.5,-1),False),None,(x,y,z),(0,0,-.18*math.cos(i*.21))),x,y,z))

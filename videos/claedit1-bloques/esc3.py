@@ -71,7 +71,7 @@ def C3():
                 o.append((ob('lo',lose[k],None,(i-nx/2+.5,y0+j-ny/2+.5,z)),i-nx/2+.5,j-ny/2+.5,R.rand(),R.uniform(-3,3,3)))
         return o
     A=piso(0,'blanco','crema');L1=palabra('DAY','carbon','amar',2.2,0,.385,3);G=gira(.95);s1=solc('s1','#ffb814',.95,.80,(0,14,6.2))
-    B_=piso(200,'negro','carbon');L2=palabra('NIGHT','blanco','lila',202.2,0,.245,3);Q=noa(.95);G.r.location=(0,0,-60);Q.r.location=(0,200,-60);m,_=_luna();lu=ob('lu',m,None,(1.4,216,8.4),(0,0,0),.62)
+    B_=piso(200,'negro','carbon');L2=palabra('NIGHT','blanco','lila',202.2,0,.245,3);Q=noa(.95);punto((-1.6,197.5,4.6),170,'#fff0d8',1);G.r.location=(0,0,-60);Q.r.location=(0,200,-60);m,_=_luna();lu=ob('lu',m,None,(1.4,216,8.4),(0,0,0),.62)
     Cc=piso(400,'amar','carbon',16,16);L3=[];G2=gira();Q2=noa();G2.r.location=Q2.r.location=(0,400,1);c=Cam(28,120,'#ffffff',3);t0=B(27);f1,f2=round(B(27.5)*24),round(B(28)*24);vol=[(R.uniform(-4,4),R.uniform(-5,5),R.uniform(-9,-3),R.uniform(-3,3,3)) for _ in L3]
     pn=lambda c0,a,b,f=1.:(pon_cielo(c0,c0,c0,.95,f),pon_niebla(c0,a,b,1.,f))
     def up(t):
@@ -129,7 +129,7 @@ def C4():
     A=cubo(9,6,1);A[:,:,0]=1;A[4,:,0]=2;A[0]=0;A[-1]=0;lb=micro('lb',A,['#e2603f','#fffaf0','#d8cdb8'],.06,(4.5,3,0));G2,Q2=gira(1.05),noa(1.05);Q2.r.location=(1.6,.95,z+1.42);Q2.r.rotation_euler=(0,0,-.25);lbo=ob('lbo',lb,Q2.r,(0,-.62,.75),(math.radians(52),0,0));G2.r.location=(-2.1,1.4,z+1);G2.r.rotation_euler=(0,0,.4);LB=[ob('lv',lb,None,(0,0,0)) for _ in range(5)]
     z=-2*H_;fl=[girasol('s0',14,.0625,5,inc=62),florc('d1','#ff8fb0'),florc('d2','#ffffff','#ffb02e'),mata('m0',s=1)]
     for k in range(9):x=-4+k;y=3.7 if k%2 else 2.9;pz(mac,x,y,z+1,0,1.4);pz(fl[[0,1,0,2,0,1,0,2,0][k]],x,y,z+1.45,.0,1.35 if k%2==0 else 2.)
-    G3,Q3=gira(1.05),noa(1.05);G3.r.location=(-1.5,.8,z+1);G3.r.rotation_euler=(0,0,.7);Q3.r.location=(1.9,.6,z+1);Q3.r.rotation_euler=(0,0,-.4);rg=ob('rg',reg,G3.p['bd'],(0,-.2,-.5),(math.radians(80),0,math.radians(60)));gt=micro('gt',np.zeros((1,1,1),np.int16),['#8fdcff'],.07,(.5,.5,.5),em={0:.6});GT=[ob('gt',gt) for _ in range(22)];bn=pz(mac,.0,.3,z+1,0,1.6);bf=ob('bf',fl[0],None,(0,.3,z+1.55),(0,0,0),1.)
+    G3,Q3=gira(1.05),noa(1.05);G3.r.location=(-1.5,.8,z+1);G3.r.rotation_euler=(0,0,.7);Q3.r.location=(1.9,.6,z+1);Q3.r.rotation_euler=(0,0,-.4);rg=ob('rg',reg,G3.p['bd'],(0,.16,-.5),(math.radians(80),0,math.radians(60)));gt=micro('gt',np.zeros((1,1,1),np.int16),['#8fdcff'],.07,(.5,.5,.5),em={0:.6});GT=[ob('gt',gt) for _ in range(22)];bn=pz(mac,.0,.3,z+1,0,1.6);bf=ob('bf',fl[0],None,(0,.3,z+1.55),(0,0,0),1.)
     z=-3*H_;pz(toc,-3.2,2.6,z+2);ob('me',bloques('me',np.full((2,2,1),N['tabla'],np.int16),(-1,-1,0),False),None,(-3.2,2.6,z+1));ob('me',bloques('me2',np.full((3,2,1),N['tabla'],np.int16),(-1.5,-1,0),False),None,(2.6,2.7,z+1));pz(tor,2.6,2.6,z+2,0,1.15);G4,Q4=gira(1.05),noa(1.05);co=corazon('co4');HC=[(ob('hc',co),R.uniform(-4,4),R.uniform(0,3),R.rand()) for _ in range(12)];gu=micro('gu',np.arange(6,dtype=np.int16).reshape(6,1,1),['#e2603f','#ffc62e','#57cdb6','#8f7be0','#ff8fb0','#3a72d8'],.35,(3,.5,0))
     for k in range(4):ob('gu',gu,None,(-3.4+k*2.25,3.7,z+5.1-.25*(k%2)),(0,math.radians(10*(-1)**k),0))
     es=micro('ez',np.zeros((1,1,1),np.int16),['#ffffff'],1,(.5,.5,.5),em={0:1.4})

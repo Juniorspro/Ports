@@ -17,20 +17,30 @@ def cara(A,piel,ojo,br,rub,bo,y=0,ox=(4,10),oz=5,neg=None):
     for x in ox:
         A[x:x+2,y,oz:oz+4]=ojo;A[x+1 if x<8 else x+1,y,oz+2:oz+4]=br
     A[ox[0]-2:ox[0],y,oz-2]=rub;A[ox[1]+2:ox[1]+4,y,oz-2]=rub;A[7:9,y,oz-2]=bo
-# --- skins propias: seis cajas lisas (cabeza, torso, brazos, piernas); todo lo demás está pintado en un PNG de 64×64 (pieles.py)
-from pieles import zona
+# --- cualquier skin de 64×64 (tex/skin_<nombre>.png) sobre seis cajas: segunda capa inflada y brazos de 3 o 4 px según el PNG
+from cajas import zona,planos,fina
 def mat_piel(n):
     if D.materials.get('piel_'+n):return D.materials['piel_'+n]
-    m,t,p=_mat('piel_'+n);i=t.nodes.new('ShaderNodeTexImage');i.image=D.images.load(AQ+f'/tex/skin_{n}.png');i.interpolation='Closest';t.links.new(i.outputs[0],p.inputs['Base Color']);p.inputs['Roughness'].default_value=.75;return m
-def caja(nom,piel,k,cen,m=.02):  # caja con las caras de la skin; m: achique mínimo para que no se pisen dos caras
-    w,d,h={'cab':(8,8,8),'tor':(8,4,12)}.get(k,(4,4,12));x0,y0,z0=[-c+m for c in cen];x1,y1,z1=x0+w-2*m,y0+d-2*m,z0+h-2*m
-    F={'fr':((x0,y0,z0),(x1,y0,z0),(x1,y0,z1),(x0,y0,z1)),'at':((x1,y1,z0),(x0,y1,z0),(x0,y1,z1),(x1,y1,z1)),'de':((x0,y1,z0),(x0,y0,z0),(x0,y0,z1),(x0,y1,z1)),'iz':((x1,y0,z0),(x1,y1,z0),(x1,y1,z1),(x1,y0,z1)),'ar':((x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)),'ab':((x0,y1,z0),(x1,y1,z0),(x1,y0,z0),(x0,y0,z0))}
-    co=[];uv=[];e=.03
-    for c,q in F.items():u,v,a,b=zona(k,c);co.append(q);uv+=[(u+e,v+b-e),(u+a-e,v+b-e),(u+a-e,v+e),(u+e,v+e)]
+    m,t,p=_mat('piel_'+n);i=t.nodes.new('ShaderNodeTexImage');i.image=D.images.load(AQ+f'/tex/skin_{n}.png');i.interpolation='Closest';t.links.new(i.outputs[0],p.inputs['Base Color']);t.links.new(i.outputs[1],p.inputs['Alpha']);p.inputs['Roughness'].default_value=.75;return m
+PX={}
+def opaco(piel):
+    if piel not in PX:im=D.images.load(AQ+f'/tex/skin_{piel}.png',check_existing=True);PX[piel]=np.array(im.pixels[:]).reshape(64,64,4)[::-1,:,3]>.5
+    return PX[piel]
+def caja(nom,piel,k,cen,m=.02):
+    CA,CB=planos(fina(opaco(piel)));w,d,h=CA[k][2:];co=[];uv=[];e=.03
+    for C,q in((CA,-m),(CB,.5 if k=='cab' else .27)):
+        x0,y0,z0=[-c-q for c in cen];x1,y1,z1=x0+w+2*q,y0+d+2*q,z0+h+2*q
+        if C is CB and k=='pi':x0=-cen[0]+m
+        if C is CB and k=='pd':x1=w-cen[0]-m
+        F={'fr':((x0,y0,z0),(x1,y0,z0),(x1,y0,z1),(x0,y0,z1)),'at':((x1,y1,z0),(x0,y1,z0),(x0,y1,z1),(x1,y1,z1)),'de':((x0,y1,z0),(x0,y0,z0),(x0,y0,z1),(x0,y1,z1)),'iz':((x1,y0,z0),(x1,y1,z0),(x1,y1,z1),(x1,y0,z1)),'ar':((x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)),'ab':((x0,y1,z0),(x1,y1,z0),(x1,y0,z0),(x0,y0,z0))}
+        for c,f in F.items():
+            u,v,a,b=zona(k,c,C)
+            if C is CB and (not PX[piel][v:v+b,u:u+a].any() or (k,c) in(('pi','de'),('pd','iz'))):continue
+            co.append(f);uv+=[(u+e,v+b-e),(u+a-e,v+b-e),(u+a-e,v+e),(u+e,v+e)]
     M=malla(nom,np.array(co,np.float32)*U);l=M.uv_layers.new(name='uv');l.data.foreach_set('uv',np.array([(a/64,1-b/64) for a,b in uv],np.float32).reshape(-1));M.materials.append(mat_piel(piel));return M
 def cuerpo(n,e=1):
-    P=Pj(n,e);P.npet=0;f=lambda k,c,pa,loc:P.pon(k,caja(n+k,n,k,c),pa,loc);f('tor',(4,2,0),None,(0,0,12));f('cab',(4,4,0),'tor',(0,0,12))
-    for q,b,p in((1,'bi','pi'),(-1,'bd','pd')):f(b,(2,2,10),'tor',(6*q,0,10));f(p,(2,2,12),None,(2*q,0,12))
+    P=Pj(n,e);P.npet=0;b_=3 if fina(opaco(n)) else 4;f=lambda k,c,pa,loc:P.pon(k,caja(n+k,n,k,c),pa,loc);f('tor',(4,2,0),None,(0,0,12));f('cab',(4,4,0),'tor',(0,0,12))
+    for q,b,p in((1,'bi','pi'),(-1,'bd','pd')):f(b,(b_/2,2,10),'tor',((4+b_/2)*q,0,10));f(p,(2,2,12),None,(2*q,0,12))
     return P
 def gira(e=1):return cuerpo('gira',e)
 def noa(e=1):return cuerpo('noa',e)

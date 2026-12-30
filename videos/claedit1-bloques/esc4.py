@@ -51,7 +51,7 @@ def D2():
             for o,x,y,z,w in P2:o.location=(x*(1+2*v),y*.5,1.3+z*(1+2*v));o.rotation_euler=tuple(w*v+x);o.scale=(1.3,)*3
             c.v((-.25,mix(-2.9,-3.3,oq(u,2)),1.45),(0,0,1.24),mix(10,2,oq(u,3)),mix(41,43,u),t,.8)
         elif i==2:
-            lej(ray);X=-6+11*v;pi.location=(0,0,0);G.r.location=(X,-.2,.04);G.r.rotation_euler=(0,0,math.pi/2);corre(G,t,1/P*2.,1.15);Q.r.location=(X-1.3,.9,.04);Q.r.rotation_euler=(0,0,math.pi/2);corre(Q,t+.2,1/P*2.,1.15);c.v((X+1.5,-2.0,.28),(X-.25,0,.62),mix(-14,-6,u),mix(26,30,u),t,2.5)
+            lej(ray);X=-6+11*v;pi.location=(0,0,0);G.r.location=(X,-.2,.04);G.r.rotation_euler=(0,0,math.pi/2);corre(G,t,1/P*2.,1.15);G.p['bd'].rotation_euler.x=max(G.p['bd'].rotation_euler.x,-.35);Q.r.location=(X-1.3,.9,.04);Q.r.rotation_euler=(0,0,math.pi/2);corre(Q,t+.2,1/P*2.,1.15);c.v((X+1.5,-2.0,.28),(X-.25,0,.62),mix(-14,-6,u),mix(26,30,u),t,2.5)
         else:
             rayos(l,6,1.4,ry3);k=oq(v/.16,3);b=.12*math.exp(-8*max(0,v-.12))
             for p,s in((G,-1),(Q,1)):p.r.location=(s*mix(1.7,.66,k),0,.25*math.sin(min(1,v/.3)*math.pi));p.r.rotation_euler=(0,s*.1,-s*.95);salta(p,t,.9);p.g('bi' if s<0 else 'bd',-150,-s*34,0);p.g('bd' if s<0 else 'bi',30,-s*24,0);p.g('cab',-10,0,s*24)
