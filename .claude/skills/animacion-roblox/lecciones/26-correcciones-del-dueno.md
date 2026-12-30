@@ -504,3 +504,25 @@ Qué estaba mal: los lugares de los recuerdos eran bloques lisos dibujados cuadr
 11. Sentado en un bote, el pie apoya en el piso del bote: se gira la pierna desde la rodilla, no se la deja atravesar el casco.
 
 12. **Medir hasta el último golpe.** El remate de la ulti de Gojo (44,6 s) seguía 83 % quemado cuando todo lo anterior ya daba 0–3 %: los cuadros de impacto en blanco se miden aparte. Se arregla con un tope de pantalla (capa azul noche fina), no sacando la escena.
+
+## Órbita 21 · pistolero propio, yegua y accesorios de verdad
+
+Palabras del dueño: «No es necesario que sea literalmente un entorno nuevo puede ser el mismo que el mundo del bloxhaven y el cura puede ser un R6 y vos buscas los accesorios no hagas procedural». Y sobre el sombrero: que lo modele yo en Blender y lo pase.
+
+- **Las escenas pasan donde está parado el jugador.** Nada de decorados nuevos en el cielo: el lugar lo elige el código (piso parejo, cámara sin paredes) y sólo se suma lo que el personaje usa (acá, un banco).
+- **Los personajes secundarios son R6 de Roblox vestidos con el catálogo**, armados por el servidor con `HumanoidDescription` (camisa, pantalón) y con pelo, barba y anteojos puestos como mallas del catálogo. Barba o pelo hechos con óvalos se ven baratos. Para encanecer un pelo del catálogo: misma malla, sin textura y con el color de la pieza.
+- **Un animal no se arma con óvalos sueltos.** Se modela como un solo volumen sobre el esqueleto en reposo (sumas suaves + piel lisa), se corta por hueso con un poco de solape y cada pieza lleva las normales del volumen entero. Así no se ven las uniones. Lo que se mueve suelto no se lleva pliegues del vecino (si no, al galope aparecen solapitas en la garganta y en los codos).
+- **La ropa sale del cuerpo:** manta, montura y correas son cáscaras a pocos centímetros de la piel. Los dibujos tejidos van en cuadros parejos con color por cara; el color por vértice sobre una malla reducida los borronea. Los bordes (ribete) van como un cordón aparte.
+- **Original antes que copia:** si piden un personaje, su sombrero o su escena de otro juego, se hace uno propio con otra forma, otros colores y otra historia, y se avisa al principio.
+- Toda tabla «por poder» necesita su fila para el poder nuevo: faltó la del volumen del aura y eso apagó el dibujo entero (sombrero, revólver y yegua invisibles).
+- Los estados del jugador no se cortan por reloj de pared: un tirón de un segundo hacía que la yegua «abandonara» al jinete. Se cuentan cuadros sin mando con el paso limitado a 0,05 s.
+- Adentro de una cinemática no salen números de daño, aunque un disparo de la escena toque a alguien.
+- La ropa del catálogo puede tardar: el cuerpo de abajo va del color de la ropa, así nunca se lo ve desnudo.
+
+### «Quiero que añadas en gráficos altos o sea máximos, iluminación volumétrica con sombras volumétricas»
+
+- Va sólo con la barra de gráficos entera (`SavedQualityLevel` 10) y se apaga sola 25 s si el teléfono baja de 42 cuadros.
+- **La luz con cuerpo se corta de verdad:** una grilla clavada en el mundo (no en la cámara) mira hacia el sol desde cada punto del piso. Si llega, nace un haz; si algo tapa, el haz termina en lo que tapa y abajo queda la franja de sombra en el aire. Las celdas de borde (una con luz al lado de una sin luz) pesan más: ahí el ojo lee el volumen.
+- Contra el sol se ve mucho más que de espaldas; cerca de la cámara cada haz se apaga para no tapar.
+- La ciudad no responde a `workspace:Raycast` (`CanQuery` apagado): se mira con sus cajas de choque (`Choque.rayo`). La gente se mira como cápsulas.
+- Las luces de una escena: cálidas pero casi blancas. Un naranja saturado convierte la piel en naranja.

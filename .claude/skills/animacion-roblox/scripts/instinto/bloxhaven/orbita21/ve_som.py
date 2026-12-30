@@ -1,0 +1,4 @@
+"""ve_som.py salida yaw,pitch,dist … : mira el sombrero puesto en una cabeza"""
+import sys; A=sys.argv; import numpy as np; Z=np.load('o21/sombrero.npz')
+s=open('o21/yegua_ve.py').read().replace("Z=np.load('o21/yegua.npz')","Z={'n':1,'0_v':Z0['v'],'0_f':Z0['f'],'0_n':Z0['n'],'0_c':Z0['c'],'0_m':'pelo','0_b':1}"); s=s.replace("S=json.load(open('o21/yegua_h.json'))","S={'x':[[0,0,0,1,0,0,0,1,0,0,0,1]]}; Z0=np.load('o21/sombrero.npz')").replace("(-60,0,-60),(60,0,-60),(60,0,60),(-60,0,60)","(-60,-3,-60),(60,-3,-60),(60,-3,60),(-60,-3,60)").replace("(0,3.2,-.4)","(0,.45,0)").replace('h_yegua/v','h_yegua/s').replace("I=[]","bpy.ops.mesh.primitive_cylinder_add(vertices=40,radius=.62,depth=1.2,rotation=(1.5708,0,0)); hh=bpy.context.object; hh.data.materials.append(bpy.data.materials.new('p')); hh.data.materials[0].use_nodes=True; hh.data.materials[0].node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.8,.55,.4,1)\nI=[]",1)
+exec(s)
