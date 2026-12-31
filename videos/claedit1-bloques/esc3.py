@@ -59,7 +59,7 @@ def C2():
             a=tw+(0 if s>0 else math.pi);R_=.95+.15*math.sin(l*4);p.r.location=(R_*math.cos(a),y+.4*math.sin(l*5+s),R_*math.sin(a)-.8);p.r.rotation_euler=(math.radians(-24+8*math.sin(l*4)),math.radians(-s*18)+.5*math.sin(tw),.25*s);k=math.sin(t*8+s);p.g('tor',10,0,0);p.g('cab',-8,8*s,0);p.g('bi',-24+10*k,-104,0);p.g('bd',-24-10*k,104,0);p.g('pi',30+14*k,-16,0);p.g('pd',30-14*k,16,0);petalos(p,t,-18,10,6);capa(p,t,56,14)
         alas(Z,t);Z.r.location=(1.9*math.cos(-tw*1.4),y+1.2,1.9*math.sin(-tw*1.4));pl.location=(0,y-3,0);d_=mix(5.6,4.0,io(w,2));c.v((.5*math.sin(l*3),y-d_,.4*math.cos(l*2.6)),(0,y+6,0),40*l+10*math.sin(l*4),mix(19,23,w),t,1.5);pon_cielo('#fff2c0','#fff2c0','#fff2c0',.5,1.6)
     return up
-# ---------- C3 · 27–29: DAY / NIGHT y el piso que se cae
+# ---------- C3 · 27–29: día, noche y el piso que se cae
 def C3():
     R=np.random.RandomState(33);cielo('#ffffff','#ffffff','#ffffff',1.,1.);S=sol((38,0,-30),3.2,'#ffffff',2);lose={}
     def piso(y0,a,b,nx=16,ny=16,z=0.):
@@ -70,8 +70,8 @@ def C3():
                 if k not in lose:lose[k]=bloques('lo'+k,np.full((1,1,1),N[k],np.int16),(-.5,-.5,-1),False)
                 o.append((ob('lo',lose[k],None,(i-nx/2+.5,y0+j-ny/2+.5,z)),i-nx/2+.5,j-ny/2+.5,R.rand(),R.uniform(-3,3,3)))
         return o
-    A=piso(0,'blanco','crema');L1=palabra('DAY','carbon','amar',2.2,0,.385,3);G=gira(.95);s1=solc('s1','#ffb814',.95,.80,(0,14,6.2))
-    B_=piso(200,'negro','carbon');L2=palabra('NIGHT','blanco','lila',202.2,0,.245,3);Q=noa(.95);punto((-1.6,197.5,4.6),170,'#fff0d8',1);G.r.location=(0,0,-60);Q.r.location=(0,200,-60);m,_=_luna();lu=ob('lu',m,None,(1.4,216,8.4),(0,0,0),.62)
+    A=piso(0,'blanco','crema');L1=[];G=gira(.95);s1=solc('s1','#ffb814',.95,.80,(0,14,6.2))
+    B_=piso(200,'negro','carbon');L2=[];Q=noa(.95);punto((-1.6,197.5,4.6),170,'#fff0d8',1);G.r.location=(0,0,-60);Q.r.location=(0,200,-60);m,_=_luna();lu=ob('lu',m,None,(1.4,216,8.4),(0,0,0),.62)
     Cc=piso(400,'amar','carbon',16,16);L3=[];G2=gira();Q2=noa();G2.r.location=Q2.r.location=(0,400,1);c=Cam(28,120,'#ffffff',3);t0=B(27);f1,f2=round(B(27.5)*24),round(B(28)*24);vol=[(R.uniform(-4,4),R.uniform(-5,5),R.uniform(-9,-3),R.uniform(-3,3,3)) for _ in L3]
     pn=lambda c0,a,b,f=1.:(pon_cielo(c0,c0,c0,.95,f),pon_niebla(c0,a,b,1.,f))
     def up(t):

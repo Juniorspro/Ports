@@ -72,27 +72,28 @@ class Aro:
         g0=s.f0+s.vel*l
         if s.foco:p=C.translation-Vector(c);g0=math.atan2(p.x,-p.y)-s.am+s.foco[1]*(t-s.foco[0])  # la primera palabra mira a cámara en foco[0] y pasa a foco[1] rad/s
         for o,a,i in s.L:b=a+g0;k=max(.001,re(l-.02*i,2,6));o.location=(R*math.sin(b),-R*math.cos(b),.12*math.sin(t*4+i));o.rotation_euler=(0,0,b);o.scale=(s.e*k*pu,)*3
-def palabras(E,up,c):
+def palabras(E,up,c):  # solo palabras que se cantan en ese momento, una por frase; las filas repiten la misma palabra
     W=lambda *a,**k:Pal(up,c,*a,**k)
-    if E=='A0':return[W('WAKE',.80,3.36,-.12,.66,.62,16,'crema','brasa',en='sube',sa='explota',sg=.93,dt=.08,tr=2.1),W('UP',1.80,3.36,.50,.40,.30,16,'amar','teja',en='cae',sa='explota',sg=.93,dt=.10,tr=2.1),W("DON'T",3.45,4.62,.02,.50,.74,13,'blanco','rosa',en='zoom',sg=.97,dt=.05)]
-    if E=='A2':return[W('RUN',6.50,7.36,0,.56,.60,9,'blanco','tierra','pasto',en='cae',sa='explota',sg=.90,yaw=-14),W('HOT',7.40,8.30,0,.56,.60,9,'crema','teja','brasa',en='gira',sa='explota',sg=.90,yaw=-14),W('FEEL',8.62,9.60,0,.56,.72,9,'noche','lila','nieve',en='sube',sa='explota',sg=.90,yaw=-14,dt=.04),W('EMPTY',9.62,10.16,0,.58,.80,9,'blanco','noche',en='cae',sg=.90,yaw=-14,dt=.03)]
-    if E=='A3':return[W('JUMP',10.17,11.02,0,.50,.74,11,'blanco','teja',en='pop',sg=.55,dt=.03,tr=10.5,luz=.7),W('FLY',11.10,12.0,0,.60,.60,9,'amar','teja',en='sube',sg=.93,modo='cam',dt=.06)]
-    if E=='B0':return[W('L*VE',12.34,13.30,0,.60,.72,9,'blanco','rosa',en='pop',sa='explota',sg=.9,col={'*':('teja','rosa')}),W('DAY',13.32,13.85,0,.62,.60,9,'amar','teja',en='zoom',sg=.95,dt=.04,luz=.8)]
-    if E=='B1':return[W('FOREVER',14.30,15.70,.02,.58,.78,15,'crema','brasa',en='domino',sg=1,dt=.07,luz=.7)]
-    if E=='B2':return[W('DREAM',16.00,17.55,.06,.62,.72,9,'crema','lila',en='gira',sg=.6,tr=17.1,luz=.6,dt=.10)]
-    if E=='B3':return[W('MAYBE',18.17,19.40,0,.68,.78,24,'rosa','lila',en='sube',sg=.93,luz=1.2,dt=.08)]
-    if E=='B4':return[W('RIGHT',19.79,20.52,0,.70,.76,13,'menta','noche',en='zoom',sa='explota',sg=.95,luz=1.,dt=.04),W('HIGHER',20.55,21.24,0,.70,.84,13,'rosa','noche',en='sube',sg=.97,luz=1.2,dt=.05)]
-    if E=='C1':return[Aro('FINALLY * FINALLY * FINALLY * ',21.46,23.09,(0,0,.62),2.4,.086,(5,-5),-1.5,'blanco','teja',en=.6,luz=.7,foco=(22.35,-.50),col={'*':('teja','rosa')})]
-    if E=='C2':return[W('FEEL',23.38,24.28,0,.56,.70,6.2,'blanco','noche',en='lejos',sa='pasa',sg=1,modo='cam',dt=.02,luz=.7),W('FREE',24.20,24.93,0,-.62,.64,3.5,'amar','teja',en='lejos',sg=1,modo='cam',dt=.02,luz=.7)]
-    if E=='C3':return[W('BOOM',25.90,26.78,0,.60,.80,6.5,'blanco','negro',en='zoom',sa='explota',sg=1,modo='cam',dt=.03)]
+    def F(txt,t1,w,d,filas,**k):  # filas: (entrada, v, frente, costado)
+        k.setdefault('tr',filas[0][0]+.12);return[W(txt,t0,t1,k.get('u',0),v,w,d,fr,la,**{a:b for a,b in k.items() if a!='u'}) for t0,v,fr,la in filas]
+    if E=='A0':return F("DON'T",4.62,.70,13,[(3.47,.66,'blanco','rosa'),(3.78,.43,'amar','teja'),(4.09,.20,'blanco','rosa')],u=.02,en='zoom',sg=.97,dt=.04,luz=.6)
+    if E=='A2':return F('FEEL',9.60,.66,9,[(8.64,.64,'blanco','noche'),(8.95,.38,'amar','teja')],en='cae',sa='explota',sg=.90,yaw=-14,dt=.04,luz=.8)+[W('EMPTINESS',9.62,10.16,0,.58,.92,9,'blanco','noche',en='cae',sg=.92,yaw=-10,dt=.02,luz=.8)]
+    if E=='A3':return F('EMPTINESS',11.05,.80,11,[(10.17,.66,'blanco','teja'),(10.29,.48,'amar','teja'),(10.41,.30,'blanco','teja')],u=.05,en='pop',sa='explota',sg=.75,dt=.015,luz=.8)
+    if E=='B0':return F('L*VE',13.30,.60,9,[(12.34,.76,'blanco','rosa'),(12.57,.52,'amar','teja'),(12.80,.28,'blanco','rosa')],en='pop',sa='explota',sg=.93,luz=.7,dt=.04,col={'*':('teja','rosa')})+F('DAY',13.85,.58,9,[(13.30,.74,'amar','teja'),(13.50,.43,'blanco','teja')],en='zoom',sg=.95,dt=.04,luz=.8)
+    if E=='B1':return F('DIE',15.72,.52,15,[(14.34,.64,'crema','brasa'),(14.80,.36,'teja','noche')],en='domino',sg=1,dt=.10,luz=.8)
+    if E=='B3':return F('MAYBE',19.40,.78,24,[(18.17,.67,'rosa','lila'),(18.63,.46,'menta','noche')],en='sube',sg=.93,luz=1.2,dt=.08)
+    if E=='B4':return F('RIGHT',21.24,.76,13,[(19.79,.72,'menta','noche'),(20.25,.48,'rosa','noche'),(20.71,.24,'menta','noche')],en='zoom',sg=.96,luz=1.1,dt=.04)
+    if E=='C1':return[Aro("'CAUSE * "*3,21.60,23.09,(0,0,.62),2.4,.098,(5,-5),-1.5,'blanco','teja',en=.6,luz=.7,foco=(22.45,-.50),col={'*':('teja','rosa')})]
+    if E=='C2':return[W('FEEL',23.40,24.93,0,.58,.72,6.2,'blanco','noche',en='lejos',sa='pasa',sg=1,modo='cam',dt=.02,luz=.7),W('FEEL',23.86,24.93,0,-.62,.72,3.5,'amar','teja',en='lejos',sa='pasa',sg=1,modo='cam',dt=.02,luz=.7)]
     if E=='C4':
         o=[]
-        for x,t0,t1,k,e,f,l_ in(('WISH',26.60,28.7,0,.24,'amar','lila'),('HONEST',26.92,28.7,1,.215,'blanco','brasa'),('GROW',27.38,28.7,2,.24,'amar','hoja'),('HOME',27.86,28.7,3,.24,'teja','amar')):
-            w=W(x,t0,t1,0,0,.5,9,f,l_,en='cae',sg=0,dt=.035);w.e=e;w.M0=Tr((0,-1.1,-6*k+4.35));o.append(w)
+        for t0,k,f,l_ in((27.16,1,'blanco','brasa'),(27.60,2,'amar','hoja'),(27.98,3,'teja','amar')):w=W('HONEST',t0,28.7,0,0,.5,9,f,l_,en='cae',sg=0,dt=.03);w.e=.215;w.M0=Tr((0,-1.1,-6*k+4.35));o.append(w)
         return o
-    if E=='D1':return[W('WHY',28.96,29.70,-.12,.68,.58,10,'blanco','lila',en='pop',sa='vuela',sg=.8,dt=.05),W('OUR',29.66,30.48,0,.76,.40,20,'blanco','lila',en='zoom',sg=1,dt=.04,luz=.7),W('WORLD',29.74,30.48,0,.54,.76,20,'amar','teja',en='zoom',sg=1,dt=.04,luz=.7)]
-    if E=='D2':return[W('HIM',30.49,30.94,0,-.52,.70,2.45,'teja','negro',en='zoom',sg=1,dt=.03,cab=-8,luz=.6),W('HER',30.95,31.40,0,-.52,.70,2.45,'amar','noche',en='zoom',sg=1,dt=.03,cab=-8,luz=.6),W('GO!',31.40,31.87,.06,-.50,.60,1.45,'blanco','noche',en='pop',sg=.98,modo='cam',dt=.03),W('US',31.96,32.32,0,.60,.46,7,'amar','teja',en='pop',sg=1,dt=.03,luz=.6)]
-    if E=='D3':return[W('FIRST',32.70,33.68,0,.66,.80,26,'blanco','lila',en='sube',sa='chupa',sg=.85,dt=.04),W('PLACE',33.66,34.17,0,.66,.80,26,'amar','teja',en='zoom',sg=.85,dt=.02,luz=.6)]
+    if E=='D1':return F('WHY',30.48,.44,14,[(28.98,.66,'blanco','lila'),(29.44,.43,'amar','teja')],u=-.12,en='pop',sg=1,dt=.05,luz=.7)
+    if E=='D2':return[W('MYSELF',31.00,31.40,0,-.52,.86,2.45,'amar','noche',en='zoom',sg=1,dt=.015,cab=-8,luz=.6),W('MYSELF',31.40,31.87,0,-.52,.78,1.45,'blanco','noche',en='pop',sg=.98,modo='cam',dt=.015)]+F('DOWN',32.32,.66,7,[(31.88,.70,'amar','teja'),(31.98,.43,'blanco','noche')],en='cae',sg=1,dt=.03,luz=.6)
+    if E=='D3':return F('FIRST',33.68,.76,26,[(32.72,.74,'blanco','lila'),(33.18,.50,'amar','teja')],en='sube',sa='chupa',sg=.88,dt=.04,luz=.7)+F('PLACE',34.17,.78,26,[(33.66,.74,'amar','teja'),(33.88,.50,'blanco','lila')],en='zoom',sg=.88,dt=.02,luz=.7)
     if E=='D4':
-        w=W('YOU*ME',34.22,37.5,0,.5,.8,6,'blanco','noche',en='cae',sg=0,dt=.045,luz=1.,col={'*':('blanco','teja')});w.e=.080;w.M0=Tr((.12,1.0,2.80));return[w]
+        o=[]
+        for t0,z,l_ in((34.22,2.80,'noche'),(34.68,3.66,'teja')):w=W('PLACE',t0,37.5,0,.5,.8,6,'blanco',l_,en='cae',sg=0,dt=.045,luz=1.);w.e=.098;w.M0=Tr((.12,1.0,z));o.append(w)
+        return o
     return[]

@@ -16,12 +16,11 @@ pelo, cara, auriculares, buzo, mangas y zapatillas. Los diseños son propios.
 - `pieles.py` las dibuja: letras para los colores, dígitos del 0 al 4 para el tono (sombra fría, luz cálida).
 - **Para usar otra skin**: reemplazar `tex/skin_gira.png` o `tex/skin_noa.png` por cualquier PNG de 64×64. `cajas.py` conoce el
   plano estándar, detecta solo si los brazos son de 3 o 4 píxeles y suma la segunda capa. `foto.py` las muestra.
-- Las palabras HIM y HER se cambian en `letras3d.py`, como todas las demás.
 
 ## Palabras 3D
 
-35 palabras de bloques metidas en las escenas: caen, saltan, giran, explotan y laten con el pulso. Son palabras sueltas de la
-canción y de lo que pasa en cada escena; la letra completa no va porque tiene derechos.
+Palabras de bloques metidas en las escenas: caen, saltan, giran, explotan y laten con el pulso. Son 15 palabras clave, todas
+cantadas en ese momento y repetidas en filas o en aro, más el título. La letra completa no va porque tiene derechos.
 
 - `letras3d.py` tiene la tabla `palabras()`: texto, entrada, salida, lugar en pantalla, ancho, distancia, colores y animación.
 - `tl.py` renderiza **solo las letras** con la misma cámara, luces y desenfoque, y el mundo como máscara: los personajes las tapan
