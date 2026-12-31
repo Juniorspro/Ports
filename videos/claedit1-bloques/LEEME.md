@@ -16,7 +16,18 @@ pelo, cara, auriculares, buzo, mangas y zapatillas. Los diseños son propios.
 - `pieles.py` las dibuja: letras para los colores, dígitos del 0 al 4 para el tono (sombra fría, luz cálida).
 - **Para usar otra skin**: reemplazar `tex/skin_gira.png` o `tex/skin_noa.png` por cualquier PNG de 64×64. `cajas.py` conoce el
   plano estándar, detecta solo si los brazos son de 3 o 4 píxeles y suma la segunda capa. `foto.py` las muestra.
-- Los carteles dicen HIM y HER; se cambian en `m/guion.js` y sus letras en `m/piezas.js`.
+- Las palabras HIM y HER se cambian en `letras3d.py`, como todas las demás.
+
+## Palabras 3D
+
+35 palabras de bloques metidas en las escenas: caen, saltan, giran, explotan y laten con el pulso. Son palabras sueltas de la
+canción y de lo que pasa en cada escena; la letra completa no va porque tiene derechos.
+
+- `letras3d.py` tiene la tabla `palabras()`: texto, entrada, salida, lugar en pantalla, ancho, distancia, colores y animación.
+- `tl.py` renderiza **solo las letras** con la misma cámara, luces y desenfoque, y el mundo como máscara: los personajes las tapan
+  y, donde hay piso cerca, reciben su sombra. `une.py` las suma en luz lineal a los cuadros ya hechos.
+- Así se cambia una palabra sin rehacer el 3D: borrar sus cuadros de `lt/`, `rt/` y `g/`, y correr
+  `./letras.sh 4 12 && CU=rt ./monta.sh 0 900 4`.
 
 ## Archivos
 
@@ -26,6 +37,7 @@ pelo, cara, auriculares, buzo, mangas y zapatillas. Los diseños son propios.
 | `pieles.py`, `cajas.py`, `pj.py`, `comun.py` | skins, cuerpos, bicho, plantas, poses, cámara y curvas |
 | `esc1.py` … `esc4.py`, `esc.txt` | las 17 escenas y sus cuadros |
 | `tira.py`, `lanza.sh` | render por tramos (`./lanza.sh r 810 1440 8 4 11`) |
+| `letras3d.py`, `tl.py`, `une.py`, `letras.sh` | palabras 3D: tabla, capa con transparencia y unión |
 | `m/` | montaje: `plano.js` (efectos), `piezas.js` (textos y gráficos), `guion.js` (línea de tiempo) |
 | `monta.sh`, `arma.sh` | cuadros con efectos y video final (`1080` o `720`) |
 | `ver.sh`, `hj.sh`, `todo.py`, `rev.py` | hojas de control y búsqueda de errores |
@@ -47,3 +59,6 @@ pelo, cara, auriculares, buzo, mangas y zapatillas. Los diseños son propios.
 - Pixelify Sans une «fl» (parece una A), cierra la C (parece una O) y su H parece una W: `esp` corta la ligadura, `abre` abre la C
   y los carteles grandes usan letras de bloque propias.
 - En las piernas, la segunda capa de los lados internos se superpone y titila: `pj.py` la recorta.
+- Para una capa de letras, renderizar solo el rectángulo donde caen y usar `is_holdout` en vez de `is_shadow_catcher` donde no hay
+  piso cerca: bajó de unos 40 a unos 4 segundos por cuadro.
+- Una palabra en aro se lee completa solo si gira pegada a la cámara (`foco`) y entra entera en el arco de adelante.

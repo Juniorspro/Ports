@@ -36,8 +36,8 @@ window.cuadro=async t=>{const f=Math.max(0,Math.min(NF-1,Math.round(t*FPS)));t=f
   if(en(28,29))Z.lluvia(ts,0,10,57,{vx:0,vy:1500,tam:.9});
   if(en(29,31))Z.lluvia(ts,0,7,58,{vx:40,vy:-150,tam:.7});
   if(en(31,33))Z.brillos(ts,16,60,{y0:-700,y1:940,tam:.55,op:.8});
-  if(en(33,33.5)){Z.cartel('HIM',ts,B(33)+.02,[1,.97,.9],[.90,.42,.10],1);Z.marco([1,.97,.9],24,26)}
-  if(en(33.5,34)){Z.cartel('HER',ts,B(33.5)+.02,[1,.97,.9],[.20,.13,.48],-1);Z.marco([1,.97,.9],24,26)}
+  if(en(33,33.5)){Z.marco([1,.97,.9],24,26)}
+  if(en(33.5,34)){Z.marco([1,.97,.9],24,26)}
   if(en(34,34.5)){Z.lluvia(ts,0,16,61,{vx:-2200,vy:-60,tam:.9});Z.marco([1,.97,.9],24,26)}
   if(en(34.5,35)){Z.rafaga(ts,B(34.5)+.17,46,62,{T:['pe0','es0','pe1','es1'],v:2700,y0:40});Z.marco([1,.97,.9],24,26)}
   if(en(35,37)){Z.fuga(160,-60,1000,[1,.66,.3],.26);Z.lluvia(ts*.42,0,15,63,{T:['pe0','es1','pe1'],vx:-160,vy:-90})}
