@@ -13,3 +13,4 @@
 | Dedos que vibran | resorte sin tope de paso de tiempo | paso máximo de .03 s y recorte del rebote |
 | Corte seco al cambiar de gesto | cada gesto arrancaba de cero | se guarda la diferencia con la pose anterior y se apaga en .2 s |
 | El puño con el pulgar metido adentro | las direcciones del pulgar pasaban por el índice | la primera falange sale hacia la palma y la segunda cruza |
+| La espada pega de plano, como con la palma | se animó hacia dónde apunta la hoja y no el giro sobre su eje | «El filo va adelante» en la 04 |

@@ -11,7 +11,7 @@ que el dueño rechazó dos veces («los dedos no se animan», «la espada se va 
 
 ![las 14 poses](laminas/poses.jpg)
 
-## Memoria · las diez reglas
+## Memoria · las once reglas
 
 1. **Los cuatro dedos nunca hacen lo mismo a la vez.** Distinto ángulo, distinto momento. Si los cuatro nudillos dan
    igual, es un tenedor.
@@ -25,6 +25,7 @@ que el dueño rechazó dos veces («los dedos no se animan», «la espada se va 
 8. **Cada gesto lleva su línea de tiempo de mano**, escrita aparte de la del cuerpo, con 4 a 8 cambios.
 9. **Una pose se sostiene, no se congela**: respira, tamborilea sobre el mango, aprieta un poco antes del golpe.
 10. **Se mira de cerca, en tira de cuadros, y se mide.** De lejos todas las manos parecen buenas.
+11. **El filo va adelante, nunca el plano.** El giro de la hoja sale de hacia dónde viaja, no de la pose de la mano (04).
 
 ## Camino de trabajo
 

@@ -34,3 +34,27 @@ Recorré cada gesto a 60 cuadros por segundo y anotá:
 
 En el trabajo de origen, antes de estos límites la hoja se iba para atrás en la carrera y en todas las cargas. Después, 0 % en
 todos los gestos menos dos: 5 % en el tajo y 8 % al salir de la tierra, donde no se ve.
+
+## El filo va adelante, nunca el plano
+
+Lo que corrigió el dueño: «el filo siempre es hacia adelante, no se pega con la palma». Que la hoja apunte bien no alcanza:
+también gira sobre su propio eje, y ese giro decide si corta o si da un planazo.
+
+1. Tomá la velocidad de un punto a mitad de la hoja (no la de la mano) y quitale la parte que corre a lo largo de la hoja.
+2. Esa dirección es adonde tiene que mirar el filo. El ángulo entre la normal del filo y ella es lo que falta girar:
+   `giro = atan2((n × u) · eje, n · u)`.
+3. Lo gira el antebrazo entero, no la mano sola: hasta unos 95° (1,65 rad). Si la espada tiene un solo filo y hacen falta más,
+   está mal el recorrido, no la muñeca. Con doble filo, elegí el lado más cercano.
+4. En la carga el filo ya apunta a donde va a entrar. Si gira recién durante el corte, se ve el plano justo en el golpe.
+5. En primera persona escribí el recorrido desde los ojos (mano, hacia dónde apunta la hoja, hacia dónde queda el codo) y sacá
+   el giro de ese mismo recorrido. Así nunca se contradicen.
+
+| Medida en el cuadro del contacto | Bien |
+|---|---|
+| ángulo entre el filo y la dirección en que viaja la hoja | hasta 10° |
+| en el resto del corte | hasta 25° |
+
+En el trabajo de origen quedó en 6°, 0–2° y 2–3° en los tres tajos.
+
+**La guardia en primera persona.** Mano abajo a la derecha y lejos (en studs desde el ojo: 1,5 al costado, 1,9 abajo, 2,3 adelante),
+hoja casi vertical e inclinada unos 7° hacia adelante. Más cerca o más acostada, tapa los botones del celular.
