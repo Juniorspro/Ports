@@ -36,6 +36,7 @@ No leas todo: abrí la lección que corresponde.
 | «El golpe no pega» | `lecciones/08` (tabla de diagnóstico) y `03` |
 | Poses flojas, no se entiende | `lecciones/06`, `07` |
 | Lanzamiento, caída, rebote | `lecciones/10` |
+| Manos, dedos, agarres, un arma en la mano | la skill [animacion-dedos](../animacion-dedos/SKILL.md) |
 | Una ulti cinemática | `lecciones/29` y `ejercicios/ultis/` |
 | Martillo, hacha, espada | `lecciones/11` |
 | Idle, giro, caminata, carrera, salto | `lecciones/12` |
