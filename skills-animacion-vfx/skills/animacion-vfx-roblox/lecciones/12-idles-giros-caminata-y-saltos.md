@@ -23,7 +23,7 @@ Para que no canse: cada 3 o 4 ciclos, un gesto (mirar al costado, acomodar el ho
 | 4. Pasos | el pie viaja en arco en 6 o 7 cuadros; el resto del tiempo no se mueve | medio paso: 0,4 studs |
 | 5. Amague | anticipación que carga (`i`), 4 a 5 cuadros, frena (`o`) | la onda se apaga mientras dura |
 
-**Piernas: nunca abiertas de costado.** La pierna R6 mide 2 y no dobla la rodilla, así que al bajar el cuerpo sobra pierna. Es el mismo truco que los brazos:
+**Piernas: nunca abiertas de costado.** El bloque de la pierna es la **canilla, de rodilla a pie** (lección 63). Al bajar el cuerpo la rodilla se adelanta o se mete debajo de la panza; el muslo no se dibuja. Es el mismo criterio que los brazos:
 
 - **La de adelante hace de canilla:** pie a 0,7 o más adelante, casi parada, con la punta de arriba delante del cuerpo.
 - **La de atrás mete la rodilla debajo de la panza** y el pie queda atrás. La punta de arriba no cruza la línea del medio.
@@ -63,11 +63,13 @@ En combate, para girar **atacando**, el orden se invierte: torso, brazo, cabeza 
 
 `ejercicios/05-caminata.txt`: un paso cada 14 cuadros, 2,4 studs por paso.
 
+Las piernas de la tabla son canillas: la que pasa **levanta la rodilla y deja el pie colgado atrás**; recién al final el pie busca el piso (lección 63).
+
 | Fase | Cuadro | Torso (z) | Piernas | Brazos |
 |---|---|---|---|---|
 | Contacto | 0 | 2,72 | una adelante 1,2, otra atrás 1,2 | al revés que las piernas |
 | Bajo | 3 | **2,56** | la de adelante recibe el peso | |
-| Pase | 7 | 2,78 | se cruzan | cuelgan |
+| Pase | 7 | 2,78 | la rodilla libre cruza adelante, a la altura de la panza; el pie viene atrás | cuelgan |
 | Alto | 11 | **2,90** | empuja la de atrás | |
 | Contacto | 14 | 2,72 | espejado | |
 
@@ -81,11 +83,13 @@ En combate, para girar **atacando**, el orden se invierte: torso, brazo, cabeza 
 
 De la entrada de una ulti de práctica (0–12):
 
-| Cuadro | Torso | Piernas | Brazos |
+| Cuadro | Torso | Piernas (rodilla → pie) | Brazos (codo → mano) |
 |---|---|---|---|
-| 0 | giro −122, inclina 62, z 2,15 | una a 104°, otra a −6° | −72 y −30 |
-| 2 | giro −92, inclina 56, **z 2,65** | se cruzan | |
+| 0 | giro −122, inclina 62, z 2,15 | adelante `rodilla`: rodilla al pecho, pie colgado · atrás `estira`: empuja con la punta | codo atrás y mano a la cintura · el otro, codo abajo y mano a la cara |
+| 2 | giro −92, inclina 56, **z 2,65** | la rodilla baja y el pie sale · el talón de atrás sube solo | se cruzan **rodando** sobre su eje |
 | 4 | giro −58, inclina 62, z 2,15 | al revés | al revés |
+
+El guion viejo de «Eclipse» estaba escrito con ángulos (una pierna a 104° y otra a −6°). Servían porque además corría la punta de arriba. **No copies los ángulos solos**: dan piernas de compás.
 
 - **4 cuadros por zancada**, unos 5 studs. Inclinación de 55 a 62°.
 - El torso gira ±32° de una zancada a otra. La cabeza mira para arriba para no perder al rival (−46 respecto del torso).
@@ -99,8 +103,8 @@ Agacharse 6 cuadros → **1 a 3 cuadros de viaje**, estirado y casi horizontal �
 ## Saltar
 
 1. Agacharse 6 a 10 cuadros (z 1,8), brazos atrás.
-2. Estirarse en 2: brazos arriba, piernas rectas.
-3. Punto alto: juntar todo y **flotar** (más cuadros arriba que en la subida).
+2. Estirarse en 2: brazos arriba, canillas tendidas (`estira`).
+3. Punto alto: rodillas adelante y pies recogidos (`pliega`), juntar todo y **flotar** (más cuadros arriba que en la subida).
 4. Bajar acelerando.
 5. Aterrizar (lección 10).
 

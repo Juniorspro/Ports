@@ -41,7 +41,7 @@ Todo lo que se hace acá se juzga **en movimiento y mirando la imagen**, no leye
 | Estudiar un video sin copiarlo | [17](referencias/17-estudiar-referencias.md) |
 | **Algo se ve mal** | [18 · síntoma → causa → arreglo](referencias/18-probar-y-corregir.md) |
 
-Para ir a fondo en un solo tema están las [58 lecciones](lecciones/README.md). Leé sólo la que haga falta.
+Para ir a fondo en un solo tema están las [61 lecciones](lecciones/README.md). Las que mandan: [62](lecciones/62-animar-r6-goty.md) y [65](lecciones/65-suelto-pesado-y-rapido.md) (suelto, pesado y rápido), [05](lecciones/05-los-brazos.md) y [63](lecciones/63-las-piernas-canillas-sueltas.md) (brazos y piernas) y [64](lecciones/64-vfx-de-punta-a-punta.md) (VFX). Del resto, leé sólo la que haga falta.
 
 ## Herramientas
 | Quiero | Corro |

@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VFX de punta a punta (todo en un solo lugar) · Animación y VFX R6</title><meta name="description" content="Ordena lo que estaba repartido en las lecciones 14, 15, 21, 35, 45, 51 y 53 a 55, y lo que dejó cada devolución. Si algo de esas lecciones choca con esto, vale esto. Ellas quedan p"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="VFX de punta a punta (todo en un solo lugar) · Animación y VFX R6"><meta property="og:description" content="Ordena lo que estaba repartido en las lecciones 14, 15, 21, 35, 45, 51 y 53 a 55, y lo que dejó cada devolución. Si algo de esas lecciones choca con esto, vale esto. Ellas quedan p"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/64-vfx-de-punta-a-punta.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 61 lecciones"><b>Las 61 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a><a href="63-las-piernas-canillas-sueltas.html">63 Las piernas de R6: canillas sueltas (rodilla → pie)</a><a href="64-vfx-de-punta-a-punta.html" aria-current=page>64 VFX de punta a punta (todo en un solo lugar)</a><a href="65-suelto-pesado-y-rapido.html">65 Suelto, pesado y rápido: estilo GOTY</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 61 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/64-vfx-de-punta-a-punta.md">bajar el .md</a></p><h1 id="64--vfx-de-punta-a-punta-todo-en-un-solo-lugar">64 · VFX de punta a punta (todo en un solo lugar)</h1>
+<p>Ordena lo que estaba repartido en las lecciones 14, 15, 21, 35, 45, 51 y 53 a 55, y lo que dejó cada devolución. <strong>Si algo de esas lecciones choca con esto, vale esto.</strong> Ellas quedan para profundizar.</p>
+<h2 id="1-qué-es-un-efecto-y-qué-no">1. Qué es un efecto (y qué no)</h2>
+<ul>
+<li>El efecto <strong>explica</strong> el golpe: dónde pegó, con cuánta fuerza y para dónde sale. No tapa una pose muerta. Primero la animación aprobada sin efectos, después los efectos.</li>
+<li>Un golpe es una <strong>pila de capas y cada una tiene su reloj</strong>. Una estrella que crece y se apaga no es un efecto; agrandarla o iluminarla no la arregla.</li>
+<li>Tres familias que no se mezclan: <strong>cuerpo</strong> (smear: el bloque se deforma), <strong>trazo</strong> (estela o tajo: dibujo que sigue el camino) y <strong>contacto</strong> (lo que nace del choque).</li>
+</ul>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th></th>
+<th>Es</th>
+<th>Color</th>
+<th>Dura</th>
+<th>Dónde</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Smear</td>
+<td>el mismo bloque, deformado</td>
+<td>el del bloque</td>
+<td>2–3 cuadros de 60</td>
+<td>en la descarga, nunca en el contacto</td>
+</tr>
+<tr>
+<td>Estela, tajo</td>
+<td>luz o tinta sobre el camino</td>
+<td>el del poder</td>
+<td>0,12–0,46 s</td>
+<td>en la punta, no en el brazo</td>
+</tr>
+<tr>
+<td>Contacto</td>
+<td>la pila de abajo</td>
+<td>el del poder + tinta</td>
+<td>0,05–1,3 s</td>
+<td>en el punto exacto del choque</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-la-pila-de-un-golpe-con-su-reloj">2. La pila de un golpe, con su reloj</h2>
+<p><img loading="lazy" decoding="async" width="1710" height="2406" alt="Cada capa sola y todas juntas" src="../../../skills/animacion-vfx-roblox/ejemplos/laminas/capas-de-un-golpe.jpg" /></p>
+<p><code>u</code> = segundos desde el contacto. Todo se calcula con <code>u</code>, así sirve igual en la pelea y en una escena que se adelanta o se frena.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Nace</th>
+<th>Capa</th>
+<th>Muere</th>
+<th>Para qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 ms</td>
+<td><strong>Tinta</strong> con filo claro y <strong>núcleo</strong> blanco</td>
+<td>50–115 ms</td>
+<td>contraste: el ojo registra el golpe</td>
+</tr>
+<tr>
+<td>0 ms</td>
+<td><strong>Masa de color</strong>, hacia donde va la fuerza, detrás del cuerpo</td>
+<td>380 ms</td>
+<td>dirección</td>
+</tr>
+<tr>
+<td>15 ms</td>
+<td><strong>Aire</strong>: aros rotos parados en el mundo (otros a los 80 y 150)</td>
+<td>340 ms</td>
+<td>presión</td>
+</tr>
+<tr>
+<td>20 ms</td>
+<td><strong>Chispas</strong> largas, con peso, desparejas</td>
+<td>0,5–0,9 s</td>
+<td>energía suelta</td>
+</tr>
+<tr>
+<td>20 ms</td>
+<td><strong>Piso</strong>: rajaduras, aro bajo, polvo, cascotes (sólo cerca del suelo)</td>
+<td>1,3 s</td>
+<td>peso</td>
+</tr>
+<tr>
+<td>30 ms</td>
+<td><strong>Descarga</strong> que cambia de dibujo cada 2 cuadros</td>
+<td>330 ms</td>
+<td>tensión</td>
+</tr>
+<tr>
+<td>35 ms</td>
+<td><strong>Segunda masa</strong>, más chica y girada</td>
+<td>400 ms</td>
+<td>volumen</td>
+</tr>
+<tr>
+<td>70 ms</td>
+<td><strong>Humo</strong> que se abre en anillo y se deshace por huecos</td>
+<td>700 ms</td>
+<td>final</td>
+</tr>
+</tbody>
+</table></div>
+<p>Fuerza: <strong>.7</strong> toque · <strong>1</strong> golpe · <strong>1,35</strong> remate. Si todos son remate, ninguno lo es. Los fuertes <strong>suman capas</strong>, no sólo tamaño.</p>
+<pre><code class="language-lua">Dibujo.ini()
+Impacto.golpe({ p = punto, d = haciaDondeSale, fz = 1.2, z = semilla, piso = alturaDelPiso, juego = &quot;azul&quot; }, u, cam.CFrame)
+Dibujo.fin()
+</code></pre>
+<p>Módulos: <code>scripts/roblox/Impacto.luau</code>, <code>Polvo.luau</code>, <code>Aura.luau</code>, <code>Dibujo.luau</code>. Hojas: <code>scripts/atlas/golpes.py</code>.</p>
+<h2 id="3-reglas-que-no-se-negocian">3. Reglas que no se negocian</h2>
+<ol>
+<li><strong>Nada nace ni muere junto</strong>, y nada se apaga parejo: se abre por huecos o se afina.</li>
+<li><strong>Todo apunta.</strong> La masa y las agujas largas van hacia donde sale la fuerza; queda un lado con menos información. Nada de coronas de triángulos parejos ni anillos completos repetidos.</li>
+<li><strong>El cuerpo se lee siempre.</strong> Lo grande va detrás; adelante, sólo cosas finas o de 1 o 2 cuadros. Cara, puño y contacto se tienen que ver.</li>
+<li><strong>El blanco es la cresta.</strong> El color saturado y la sombra dan el volumen. Primero agrandá el área pintada; el Bloom, al final.</li>
+<li><strong>Copia oscura atrás</strong> del destello claro: el mismo dibujo, 10 a 15 % más grande y un cuadro atrasado. Contra el cielo hace toda la diferencia.</li>
+<li><strong>Nace del puño o del pie en el contacto</strong>, no del centro del torso, y queda <strong>en el mundo</strong>: no sigue al cuerpo ni a la cámara.</li>
+<li><strong>Cada golpe es distinto</strong>: semilla, giro y qué capas entran.</li>
+<li><strong>La cámara encima achica el dibujo.</strong> A 6 studs de distancia va al 40–60 %. Tope: radio del 36 % de la distancia a la cámara.</li>
+<li>Golpe común, 3 a 5 studs. Ulti, enorme y con la cámara lejos.</li>
+</ol>
+<h2 id="4-golpe-corto-golpe-largo-y-corte">4. Golpe corto, golpe largo y corte</h2>
+<ul>
+<li><strong>Corto</strong> (gancho, codo): medias lunas dobles que giran alrededor de lo que pega y se cortan en pedacitos; aire por fuera. 0,34 s.</li>
+<li><strong>Largo</strong> (recto, patada, arma): un haz que cruza el contacto de lado a lado, se deshace en hebras, queda una línea fina y termina en dos o tres destellos. 0,46 s. <code>Impacto.recto</code>.</li>
+<li><strong>Corte de arma</strong>: curva con profundidad, vientre ancho y dos puntas. Se ve de canto y por detrás. <code>Impacto.tajo</code>.</li>
+<li><strong>Bloqueo</strong>: poca masa, mucha chispa y el aro del lado del que ataca. La fuerza se frena, no atraviesa.</li>
+<li><strong>En el aire</strong>: sin piso; en su lugar, un desgarro de presión.</li>
+</ul>
+<h2 id="5-cuadro-de-impacto-en-blanco-y-negro">5. Cuadro de impacto en blanco y negro</h2>
+<p>Un cuadro o dos, sólo en los 2 o 3 golpes que importan. Tinta mayormente negra, los dos cuerpos en silueta, fondo parejo sin piso. Sin smears, sin aura y sin copias en ese cuadro. El color vuelve con inercia. El segundo cuadro puede ser el inverso. <strong>Nunca una serie de destellos:</strong> no más de 2 por segundo y con opción de apagarlos (epilepsia fotosensible).</p>
+<h2 id="6-aura-y-fuego">6. Aura y fuego</h2>
+<p>Lo que sale mal: un dibujo grande atrás del personaje que gira con la cámara. De costado es plano, de atrás tapa y al moverse parece una calcomanía.</p>
+<p><img loading="lazy" decoding="async" width="1700" height="1275" alt="Tres familias de llama, ocho dibujos cada una" src="../../../skills/animacion-vfx-roblox/ejemplos/laminas/llamas-de-aura.jpg" /></p>
+<ol>
+<li><strong>Anillo de fogatas</strong> clavadas en el mundo: 12 a 16 llamas anchas a 1,7–1,9 studs del centro.</li>
+<li>La altura depende de la cámara: atrás 1 · costados .87 · adelante .15 a .20. Rodea sin tapar la cara ni las manos.</li>
+<li>Cada placa gira sólo sobre su eje vertical y se queda en su lugar.</li>
+<li>Cada llama tiene reloj, vida y familia propios. Dos vecinas nunca muestran el mismo dibujo.</li>
+<li>Ocho dibujos por llama: nace, crece, se corta y se va. La base se despega antes de apagarse.</li>
+<li><strong>Reloj propio y constante.</strong> No se frena con la pausa del golpe, no rebota y no respira con el cuerpo.</li>
+<li>La alimentación sigue al cuerpo con un filtro corto; las puntas se atrasan; las brasas sueltas quedan en el mundo.</li>
+<li>Colores: borde hondo, cuerpo saturado, corazón claro. El blanco es una hebra.</li>
+<li>Para jugar, la mitad que en la cinemática.</li>
+<li><strong>Identidad por movimiento, no por color:</strong> hebras finas y altas = veloz · mechones anchos y bajos = pesado · anillos lentos = control · rayos por la ropa = tensión.</li>
+</ol>
+<h2 id="7-polvo-humo-tinta-y-destrucción">7. Polvo, humo, tinta y destrucción</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th></th>
+<th>Nace</th>
+<th>Se mueve</th>
+<th>Muere</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Golpe seco</td>
+<td>aro bajo en el contacto</td>
+<td>corre por el piso y se frena</td>
+<td>0,5–1,1 s</td>
+</tr>
+<tr>
+<td>Arrastre</td>
+<td>donde pasó el pie</td>
+<td>queda atrás</td>
+<td>0,6 s</td>
+</tr>
+<tr>
+<td>Humo</td>
+<td>después del golpe</td>
+<td>sube y se abre</td>
+<td>se deshace por huecos</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>El color del polvo sale <strong>del suelo</strong> (<code>raycast.Instance.Color</code>).</li>
+<li>Se rompe en trozos de su mismo color y material. El original desaparece <strong>en el mismo cuadro</strong> en que nacen los trozos, con su sombra y su choque.</li>
+<li>Lo que pierde el apoyo se cae. Las grietas se cortan en el borde del piso.</li>
+<li>Un palo que vuelca sobre su base tarda en arrancar y acelera solo (<code>Caida.luau</code>).</li>
+</ul>
+<h2 id="8-con-qué-se-dibuja-en-roblox">8. Con qué se dibuja en Roblox</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Usá</th>
+<th>Para</th>
+<th>Cuidado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Dibujo.cartel</code> (BillboardGui)</td>
+<td>chispas, núcleo corto, fondo</td>
+<td>gira con la cámara: grande y largo se nota</td>
+</tr>
+<tr>
+<td><code>Dibujo.plano</code> (SurfaceGui)</td>
+<td>aros, tajos, llamas, grietas</td>
+<td>de canto desaparece: cruzá dos o usá malla</td>
+</tr>
+<tr>
+<td><code>Dibujo.cinta</code> (Beam)</td>
+<td>filos, rayos, estelas, haces</td>
+<td>sin textura queda de bordes duros</td>
+</tr>
+<tr>
+<td><code>Dibujo.forma</code> (Part, MeshPart)</td>
+<td>cascotes, ondas con volumen, tinta</td>
+<td>transparente sobre transparente cuesta caro</td>
+</tr>
+<tr>
+<td><code>ParticleEmitter</code></td>
+<td>brasas, polvo fino, lluvia</td>
+<td>no sirve para la forma principal: no se controla cuadro a cuadro</td>
+</tr>
+<tr>
+<td><code>Highlight</code></td>
+<td>cuerpo de un color plano 1 cuadro</td>
+<td>Roblox pone un tope de cuántos se ven a la vez: usalo poco</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Dibujo.luau</code> es dibujo inmediato: cada cuadro se pide lo que hace falta y lo que no se pidió se guarda. Nada queda colgado si se corta el golpe.</p>
+<h2 id="9-pintar-las-hojas">9. Pintar las hojas</h2>
+<ol>
+<li>Tamaño <strong>máximo en que se va a ver</strong>. Una imagen de Roblox llega a 1024 × 1024; cuatro dibujos de 512 por hoja.</li>
+<li>Cada cuadro <strong>se dibuja de nuevo</strong>: la cabeza del trazo corre, la cola la alcanza y la forma se abre. No es el mismo dibujo escalado.</li>
+<li>El borde llega a transparente antes del límite, y los píxeles transparentes llevan el color del borde. Si no, halo gris.</li>
+<li>Mirarlas sobre fondo <strong>claro y oscuro</strong> antes de subir. Los scripts dejan <code>*_ver.jpg</code> para eso.</li>
+</ol>
+<pre><code>python3 scripts/atlas/golpes.py --juego azul --sale hojas
+python3 scripts/atlas/golpes.py --juego &quot;rosa=#fff6fb,#ffd6ea,#ff9ac8,#ff3f92,#c02ad0,#5a0f66,#1a0820&quot; --sale hojas
+python3 scripts/atlas/llamas.py --juego brasa --sale hojas
+</code></pre>
+<h2 id="10-luz-y-bloom">10. Luz y Bloom</h2>
+<ul>
+<li><strong>Un solo dueño de la iluminación</strong> (<code>Luz.luau</code>). Dos scripts escribiendo Bloom o Brightness es la causa número uno de pantallas blancas.</li>
+<li>El color sale del dibujo, no del brillo. Techo de brillo en <code>Dibujo.brilloMax</code>.</li>
+<li>Probar siempre con los gráficos <strong>al máximo</strong>: ahí es donde quema.</li>
+<li>La luz del golpe dura 60 a 120 ms y toca el piso y al rival. Que no tiña la piel del héroe (alcance 8, fuerza 0,5).</li>
+</ul>
+<h2 id="11-cámara-y-sonido-son-capas-también">11. Cámara y sonido son capas también</h2>
+<ul>
+<li>Sacudida: <strong>un envión hacia donde va el golpe y una vuelta</strong>, no un temblor. <code>Camara.golpe(.25 | .5 | 1, dirección)</code>.</li>
+<li>Pausa de impacto en juego hasta 0,045 s. Cámara lenta, sólo en cinemáticas.</li>
+<li>El pico del sonido cae en el cuadro del contacto: compensá el aire del archivo (lección 57).</li>
+</ul>
+<h2 id="12-presupuesto">12. Presupuesto</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Nivel de gráficos</th>
+<th>Trozos vivos</th>
+<th>Duran</th>
+<th>Aura</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1–3</td>
+<td>25</td>
+<td>3 s</td>
+<td>6–8 llamas, las de atrás</td>
+</tr>
+<tr>
+<td>4–7</td>
+<td>60</td>
+<td>5 s</td>
+<td>10–12</td>
+</tr>
+<tr>
+<td>8–10</td>
+<td>120</td>
+<td>8 s</td>
+<td>12–16</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nada en cola: lo que no entra, no nace. Todo muere aunque se cancele el ataque. Son puntos de partida: se miden en el teléfono.</p>
+<h2 id="13-diagnóstico">13. Diagnóstico</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Dicen</th>
+<th>Pasa</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«Simplón», «png»</td>
+<td>una sola capa o todas con el mismo reloj</td>
+<td>la pila de la sección 2</td>
+</tr>
+<tr>
+<td>«Cartoon»</td>
+<td>mallas lisas o estrella pareja</td>
+<td>hojas pintadas, dirección, tinta rota</td>
+</tr>
+<tr>
+<td>«Pantalla blanca»</td>
+<td>dos dueños de la luz o brillo en vez de color</td>
+<td>un dueño, techo de brillo, bajar Bloom</td>
+</tr>
+<tr>
+<td>«No se ve»</td>
+<td>sin contraste con el fondo</td>
+<td>copia oscura atrás, tinta 2 cuadros</td>
+</tr>
+<tr>
+<td>«Tapa todo»</td>
+<td>lo grande está adelante</td>
+<td>mandarlo atrás, bajar al 40–60 % de cerca</td>
+</tr>
+<tr>
+<td>«Sigue la cámara»</td>
+<td>carteles donde iban planos</td>
+<td><code>plano</code> girando sólo en vertical</td>
+</tr>
+<tr>
+<td>«El aura rebota / se frena»</td>
+<td>usa el reloj de la animación</td>
+<td>reloj propio constante</td>
+</tr>
+<tr>
+<td>«Se ve cuadrado»</td>
+<td>la imagen no llega a cero en el borde</td>
+<td>margen transparente</td>
+</tr>
+<tr>
+<td>«Anda en Studio y publicado no»</td>
+<td>permiso o moderación de la imagen</td>
+<td><code>vfx-golpes/referencias/07-publicar.md</code></td>
+</tr>
+<tr>
+<td>«No pega»</td>
+<td>nace antes o después del contacto, o lejos del puño</td>
+<td><code>u = 0</code> en el cuadro exacto y en el punto exacto</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="14-antes-de-dar-por-bueno-un-efecto">14. Antes de dar por bueno un efecto</h2>
+<ol>
+<li>¿Se entiende la dirección con el efecto en negro sólido?</li>
+<li>¿Se ven cara, puño y contacto? ¿De frente, de costado, de atrás y de arriba?</li>
+<li>¿Sobre fondo claro y sobre oscuro? ¿Con Bloom apagado?</li>
+<li>¿A velocidad normal, a la mitad y cuadro por cuadro?</li>
+<li>¿Tres veces seguidas y cancelado a la mitad? ¿No quedó nada prendido?</li>
+<li>¿Dos golpes seguidos se ven distintos?</li>
+</ol>
+<p><strong>Compañeras que vienen con el paquete:</strong> <code>vfx-golpes</code> (Fulgor HD: 16 auras, 12 golpes, taller de dibujo en Blender) y <code>vfx-roblox</code> (35 efectos por malla, climas, destrucción, cielos).</p><div class="sigue"><a href="63-las-piernas-canillas-sueltas.html"><small>Anterior</small>Las piernas de R6: canillas sueltas (rodilla → pie)</a><a href="65-suelto-pesado-y-rapido.html"><small>Siguiente</small>Suelto, pesado y rápido: estilo GOTY</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Las piernas de R6: canillas sueltas (rodilla → pie) · Animación y VFX R6</title><meta name="description" content="La hermana de la lección 05. La regla, textual: «las piernas r6 y brazos r6 se las toman de codo a mano y rodillas a pies». Y la otra mitad, también suya: «la parte invisible de ca"><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Las piernas de R6: canillas sueltas (rodilla → pie) · Animación y VFX R6"><meta property="og:description" content="La hermana de la lección 05. La regla, textual: «las piernas r6 y brazos r6 se las toman de codo a mano y rodillas a pies». Y la otra mitad, también suya: «la parte invisible de ca"><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/63-las-piernas-canillas-sueltas.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 61 lecciones"><b>Las 61 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a><a href="63-las-piernas-canillas-sueltas.html" aria-current=page>63 Las piernas de R6: canillas sueltas (rodilla → pie)</a><a href="64-vfx-de-punta-a-punta.html">64 VFX de punta a punta (todo en un solo lugar)</a><a href="65-suelto-pesado-y-rapido.html">65 Suelto, pesado y rápido: estilo GOTY</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 61 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/63-las-piernas-canillas-sueltas.md">bajar el .md</a></p><h1 id="63--las-piernas-de-r6-canillas-sueltas-rodilla--pie">63 · Las piernas de R6: canillas sueltas (rodilla → pie)</h1>
+<p>La hermana de la <a href="05-los-brazos.html">lección 05</a>. La regla, textual: <em>«las piernas r6 y brazos r6 se las toman de codo a mano y rodillas a pies»</em>. Y la otra mitad, también suya: <em>«la parte invisible de cadera a rodilla y hombros a codos sigue existiendo invisible»</em>.</p>
+<p><img loading="lazy" decoding="async" width="2400" height="1742" alt="Todas las poses, con sus dos puntas" src="../../../skills/animacion-vfx-roblox/ejemplos/laminas/poses-codo-mano-rodilla-pie.jpg" /></p>
+<p><strong>Mirá la lámina antes de seguir.</strong> Punto blanco: codo o rodilla. Punto de color: mano o pie. Línea de puntos: el muslo o el brazo de arriba, que no se dibuja pero manda dónde puede estar la rodilla o el codo.</p>
+<h2 id="la-idea">La idea</h2>
+<p>El bloque de la pierna mide 2 studs. Si lo pensás como la pierna entera, el personaje camina como un compás. Si lo pensás como <strong>la canilla</strong>, la punta de arriba es <strong>la rodilla</strong> y la de abajo <strong>el pie</strong>. El muslo se imagina.</p>
+<ul>
+<li>La punta de arriba <strong>no vive en la cadera</strong>. Vive donde estaría la rodilla: adelante cuando la pierna se levanta, abajo de la panza cuando empuja de atrás.</li>
+<li>Una pierna se escribe con <strong>rodilla + pie + torsión</strong>. Nunca con un ángulo de cadera.</li>
+<li>El muslo invisible pone el límite: de la cadera a la rodilla hay <strong>0,1 a 0,6 studs parado o tendido y 1,1 a 1,9 con la pierna levantada</strong> (medido en las 13 poses). Si la rodilla se va más lejos sin ser un golpe, la pierna parece cortada. En el brazo es igual: hombro a codo, hasta 1,9.</li>
+</ul>
+<h2 id="las-cuatro-libertades-en-piernas">Las cuatro libertades, en piernas</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Libertad</th>
+<th>Cuándo</th>
+<th>Cuánto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Despegarse</strong> de la cadera</td>
+<td>patada, zancada, salto</td>
+<td>0,2 a 0,5 studs; hasta 1,2 en el cuadro más rápido de una patada</td>
+</tr>
+<tr>
+<td><strong>Meterse</strong> en la panza</td>
+<td>rodilla al pecho, agacharse</td>
+<td>sólo la tapa de la rodilla; que se siga viendo volumen en dos vistas</td>
+</tr>
+<tr>
+<td><strong>Girar sobre su eje</strong></td>
+<td>patada lateral, pivote</td>
+<td>−70° en la lateral; el pie apoyado gira 40 a 90° en la punta</td>
+</tr>
+<tr>
+<td><strong>Estirarse</strong></td>
+<td>1 cuadro, el más rápido</td>
+<td>hasta 1,34 y vuelve a 1 en el contacto</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="biblioteca-afuera-arriba-adelante-en-studs-desde-el-centro-del-torso">Biblioteca (afuera, arriba, adelante, en studs desde el centro del torso)</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Pose</th>
+<th>Rodilla</th>
+<th>Pie</th>
+<th>Para qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>medio</code></td>
+<td>.50 −.85 .55</td>
+<td>.52 −2.65 −.25</td>
+<td>parado vivo</td>
+</tr>
+<tr>
+<td><code>cuelga</code></td>
+<td>.50 −1.0 .10</td>
+<td>.55 −2.95 −.12</td>
+<td>en el aire, floja</td>
+</tr>
+<tr>
+<td><code>pliega</code></td>
+<td>.52 −.55 1.05</td>
+<td>.55 −2.05 −.18</td>
+<td>punto alto del salto</td>
+</tr>
+<tr>
+<td><code>hace</code></td>
+<td>.50 −.25 1.30</td>
+<td>.52 −1.55 −.15</td>
+<td>ovillo, voltereta</td>
+</tr>
+<tr>
+<td><code>rodilla</code></td>
+<td>.42 −.10 1.65</td>
+<td>.50 −1.75 .60</td>
+<td>armado de toda patada, rodillazo</td>
+</tr>
+<tr>
+<td><code>patea</code></td>
+<td>.35 −.45 1.10</td>
+<td>.20 −.05 3.05</td>
+<td>frontal</td>
+</tr>
+<tr>
+<td><code>pateaA</code></td>
+<td>.38 .05 1.05</td>
+<td>.25 1.55 2.40</td>
+<td>alta</td>
+</tr>
+<tr>
+<td><code>lado</code></td>
+<td>1.05 −.65 .35</td>
+<td>3.0 −.35 .45</td>
+<td>lateral, torsión −70</td>
+</tr>
+<tr>
+<td><code>hacha</code></td>
+<td>.32 .55 .85</td>
+<td>.25 2.35 1.55</td>
+<td>hachazo, arriba de todo</td>
+</tr>
+<tr>
+<td><code>talon</code></td>
+<td>.40 −.60 1.05</td>
+<td>.35 −1.55 2.85</td>
+<td>clavar el talón, frenar</td>
+</tr>
+<tr>
+<td><code>atras</code></td>
+<td>.50 −1.15 −.05</td>
+<td>.58 −1.95 −1.80</td>
+<td>la que quedó atrás al correr</td>
+</tr>
+<tr>
+<td><code>estira</code></td>
+<td>.50 −1.25 −.35</td>
+<td>.55 −2.20 −2.10</td>
+<td>empuje final, vuelo largo</td>
+</tr>
+<tr>
+<td><code>encoge</code></td>
+<td>.55 −.35 1.15</td>
+<td>.60 −1.75 −.45</td>
+<td>esquive, recibir en el aire</td>
+</tr>
+</tbody>
+</table></div>
+<p>Están en <code>scripts/actuacion/puntos.py</code> (<code>PI</code>) y en <code>scripts/roblox/R6.luau</code> (<code>R6.PIERNA</code>). Un pie <strong>apoyado</strong> no se escribe así: se clava en el mundo con <code>w(x, z, giro, rodilla…)</code> y sólo se mueve la rodilla.</p>
+<h2 id="parado-y-en-guardia">Parado y en guardia</h2>
+<ol>
+<li>La de adelante hace de canilla: casi vertical, rodilla un poco adelantada. La de atrás se tiende: rodilla debajo de la panza y pie atrás.</li>
+<li><strong>Nunca se baja el cuerpo abriendo las piernas de costado.</strong> Menos de 20° vistas de frente.</li>
+<li>La guardia no es la pose más baja (2,6 a 2,75). Si ya está hundida, no queda nada para cargar.</li>
+<li>El peso cambia de pie cada 4 a 6 s: se ve en las dos rodillas, que no se mueven igual.</li>
+</ol>
+<h2 id="caminar">Caminar</h2>
+<p>El pie de apoyo retrocede parejo (54 % del ciclo). El otro <strong>levanta la rodilla y deja el pie colgado atrás</strong>; recién al final el pie pasa y busca el piso con el talón.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Momento</th>
+<th>Fase</th>
+<th>Torso</th>
+<th>Rodilla de la que pasa</th>
+<th>Pie de la que pasa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contacto</td>
+<td>0</td>
+<td>2,72</td>
+<td></td>
+<td>talón 1,35 adelante</td>
+</tr>
+<tr>
+<td>Bajo</td>
+<td>.12</td>
+<td>2,60</td>
+<td>la de apoyo cede 0,1</td>
+<td></td>
+</tr>
+<tr>
+<td>Pase</td>
+<td>.25</td>
+<td>2,76</td>
+<td>arriba y adelante (−.4, +1.0)</td>
+<td>atrás, a 0,9 del piso</td>
+</tr>
+<tr>
+<td>Alto</td>
+<td>.38</td>
+<td>2,86</td>
+<td>baja</td>
+<td>se estira y busca</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="correr">Correr</h2>
+<p>8 cuadros de 60 por zancada, dos contactos y dos vuelos.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Cuadro</th>
+<th>Torso</th>
+<th>Pierna que va adelante</th>
+<th>Pierna que queda atrás</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 · empuja</td>
+<td>incl. 35–62°, alto 2,15–2,6</td>
+<td><code>rodilla</code>: rodilla al pecho, pie colgado</td>
+<td><code>estira</code>: empuja con la punta</td>
+</tr>
+<tr>
+<td>2 · vuela</td>
+<td>sube 0,3–0,5</td>
+<td>la rodilla baja y el pie sale</td>
+<td><code>atras</code>: el talón sube solo</td>
+</tr>
+<tr>
+<td>4 · empuja</td>
+<td>igual al 0, del otro lado</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Los antebrazos van doblados, suben y bajan <strong>rodando</strong> sobre su eje; no se hamacan enteros desde el hombro.</p>
+<h2 id="una-patada-paso-a-paso">Una patada, paso a paso</h2>
+<ol>
+<li><strong>Pie de apoyo</strong>: pivotea en la punta 40 a 90° <em>antes</em> de que salga la otra pierna. Es lo que deja girar a la cadera.</li>
+<li><strong>Rodilla primero</strong>: <code>rodilla</code>. El pie todavía está abajo y atrás. 5 a 9 cuadros, y ahí un aguante de 3 a 5 que deriva.</li>
+<li><strong>Torso al revés</strong>: se tira para atrás 15 a 25° y los dos brazos salen para el lado contrario del pie.</li>
+<li><strong>Sale el pie</strong>: la rodilla casi no se mueve, el pie recorre todo. 4 a 7 cuadros, con smear si pasa de 1,45 studs por cuadro.</li>
+<li><strong>Contacto exacto</strong> en un punto del cuerpo del otro: la punta se escribe en el mundo y se acerca la cadera, no se estira la pierna.</li>
+<li><strong>Vuelve por la rodilla</strong>: se dobla y baja, o sigue de largo y se convierte en el paso siguiente. No vuelve por el mismo camino.</li>
+</ol>
+<h2 id="saltar-y-caer">Saltar y caer</h2>
+<p>Agacha (rodillas adelante, torso baja) → estira en 2–3 cuadros (<code>estira</code>) → pliega (<code>pliega</code>) → una canilla busca el piso (<code>talon</code>) → pies clavados y <strong>el torso sigue bajando 6 cuadros</strong> con las rodillas que se adelantan → vuelve pasándose apenas. Una rodilla al piso es canilla <strong>acostada</strong> y base del torso entre 1,0 y 1,3.</p>
+<h2 id="errores--arreglo">Errores → arreglo</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Se ve</th>
+<th>Es</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Camina como un compás</td>
+<td>la rodilla no sale de la cadera</td>
+<td>escribir rodilla y pie; en el pase, rodilla a +1,0 adelante</td>
+</tr>
+<tr>
+<td>«Piernas cortas» o metidas en el torso</td>
+<td>cadera muy baja para la pose</td>
+<td>subir el torso; doblar el pecho, no bajar la cadera</td>
+</tr>
+<tr>
+<td>La patada sale de costado como una tabla</td>
+<td>el pie y la rodilla viajan juntos</td>
+<td>rodilla primero, pie después</td>
+</tr>
+<tr>
+<td>La pierna parece despegada</td>
+<td>rodilla a más de 2 studs de la cadera en una pose quieta</td>
+<td>acercarla; la separación grande dura 1 o 2 cuadros</td>
+</tr>
+<tr>
+<td>El pie resbala</td>
+<td>el pie está escrito en el cuerpo y no en el mundo</td>
+<td><code>w(...)</code>; corrimiento máximo 0,12 studs</td>
+</tr>
+<tr>
+<td>El bloque da un latigazo raro</td>
+<td>rodilla y pie se cruzaron entre dos claves</td>
+<td>clave intermedia; más de 52° por cuadro es error</td>
+</tr>
+</tbody>
+</table></div>
+<p>Comprobalo con <code>python3 scripts/actuacion/horno.py guion.py salida/</code>: marca <code>← PATINA</code>, <code>← ALTO</code> y <code>← NO LLEGA</code>, y dibuja la tira de cuadros.</p><div class="sigue"><a href="62-animar-r6-goty.html"><small>Anterior</small>MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a><a href="64-vfx-de-punta-a-punta.html"><small>Siguiente</small>VFX de punta a punta (todo en un solo lugar)</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>

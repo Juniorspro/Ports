@@ -1,5 +1,7 @@
 # 07 · Exageración y smears
 
+> Las cifras de acá son por **dibujo de 30**. A 60 cuadros el umbral es 1,45 studs por cuadro y dura 2 o 3 cuadros: [lección 65](65-suelto-pesado-y-rapido.md).
+
 ## Exagerar (de 221650, comprobado en una ulti de práctica)
 
 La animación puede verse deformada cuando la pausás. No importa: se mira en movimiento. Lo que en una foto parece demasiado, en 1/30 de segundo apenas se nota.
