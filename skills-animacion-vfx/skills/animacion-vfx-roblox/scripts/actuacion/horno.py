@@ -3,7 +3,7 @@ Deja en la carpeta de salida:
   <clip>.jpg        tira de cuadros (mirarla SIEMPRE antes de entregar)
   <clip>.rbxmx      KeyframeSequence para el Animation Editor de Studio (el largo estirado y los smears no viajan)
   Clips.luau        ModuleScript con todos los clips a 60 por segundo, para scripts/roblox/Clip.luau
-  medidas.txt       giros bruscos, pies que patinan, frenadas juntas y distancia de cada contacto
+  medidas.txt       giros bruscos, pies que patinan, tramos congelados, cuadros con smear, descarga y distancia de cada contacto
 El guion define:  CU={nombre: Toma}  ·  GOLPES={nombre:[(cuadro, 'd|i|D|I', (x,y,z))]}  ·  PAREJA={nombre: nombre del otro}  ·  CICLO={nombres que dan la vuelta}"""
 import sys,os,math,base64,importlib.util,numpy as np,cv2
 from concurrent.futures import ProcessPoolExecutor as PP
@@ -21,6 +21,17 @@ def giro_suave(R,tope=52,fijos=()): # el bloque nunca se da vuelta en un cuadro:
     return R
 def uno(a): n,T,g=a; R,p,l=resuelve(T); return n,giro_suave(R.copy(),fijos=[int(round(x[0])) for x in g]),p,l # el cuadro del contacto no se toca
 def punta(R,p,l,k): return p[:,k]-R[:,k,:,1]*l[:,k,None]
+UMB=1.45 # studs por cuadro de 60: desde acá el ojo pierde la pieza y hace falta smear (el mismo umbral de scripts/roblox/Smear.luau)
+def barrido(q,i): # el MISMO bloque, de su color, pasado por donde estuvo en los últimos 3 cuadros y afinándose hacia la cola
+    R,p,l=q; o=[]
+    if i<1: return o
+    from scipy.spatial.transform import Rotation as RO, Slerp
+    for k in range(2,6):
+        t=punta(R[max(0,i-3):i+1],p[max(0,i-3):i+1],l[max(0,i-3):i+1],k)
+        if np.linalg.norm(t[-1]-t[-2])<UMB: continue
+        n=len(t)-1; sl=Slerp(np.arange(n+1),RO.from_matrix(R[i-n:i+1,k]))
+        for j in range(1,13): u=n-n*j/12; a=int(min(n-1,math.floor(u))); g=1-j/14; pa=t[a]+(t[a+1]-t[a])*(u-a); M=sl(u).as_matrix(); h=l[i,k]*(.5+.5*g); o.append((k,pa+M[:,1]*h,M,h,.3+.7*g))
+    return o
 def mide(n,R,p,l,golpes,ciclo):
     o=[]; T=len(R)/60
     for k in range(2,6):
@@ -29,7 +40,15 @@ def mide(n,R,p,l,golpes,ciclo):
         q=punta(R,p,l,k); piso=(q[1:,1]<.14)&(q[:-1,1]<.14); d=np.linalg.norm(np.diff(q[:,[0,2]],axis=0),axis=1)*piso
         if piso.any() and not ciclo: o.append(f'{NOM[k]}: corrimiento mayor con el pie en el piso {d.max():.2f} studs (cuadro {int(d.argmax())})'+(' ← PATINA' if d.max()>.12 else ''))
     V=np.stack([np.convolve(np.linalg.norm(np.diff(x,axis=0),axis=1)*60,np.ones(3)/3,'same') for x in [p[:,0],p[:,1]]+[punta(R,p,l,k) for k in(2,3)]]); tot=V.sum(0)
-    pk=[i for i in range(4,len(tot)-4) if tot[i]==tot[i-4:i+5].max() and tot[i]>4]; fr=sum(tot[a:b+1].min()<.25*min(tot[a],tot[b]) for a,b in zip(pk,pk[1:])); o.append(f'frenadas de todo el cuerpo: {fr} en {T:.1f} s')
+    pk=[i for i in range(4,len(tot)-4) if tot[i]==tot[i-4:i+5].max() and tot[i]>4]; fr=sum(tot[a:b+1].min()<.25*min(tot[a],tot[b]) for a,b in zip(pk,pk[1:])); q=0; mx=0
+    for v in tot: q=q+1 if v<2.2 else 0; mx=max(mx,q)
+    o.append(f'bajones de velocidad: {fr} en {T:.1f} s · tramo más largo con TODO el cuerpo quieto: {mx} cuadros'+(' ← CONGELADO' if mx>5 and golpes else ''))
+    ve=[np.r_[0,np.linalg.norm(np.diff(punta(R,p,l,k),axis=0),axis=1)] for k in range(2,6)]; k=int(np.argmax([v.max() for v in ve])); sm=sorted({int(i) for v in ve for i in np.nonzero(v>UMB)[0]}); o.append(f'punta más rápida: {NOM[k+2]}, {ve[k].max():.2f} studs por cuadro en el {int(ve[k].argmax())} · cuadros con smear: {sm or "ninguno"}')
+    gi=np.degrees(np.arccos(np.clip((np.einsum('nij,nij->n',R[1:,0],R[:-1,0])-1)/2,-1,1)))
+    for f,c,q in golpes: # peso: cuánto tarda en cargar y cuánto en soltar (desde que la punta pasa el 20 % de su velocidad mayor)
+        i=min(int(round(f)),len(R)-1); v=ve[MI[c]-2][max(0,i-14):i+1]; pi=v.max(); j=len(v)-1
+        while j>0 and v[j-1]>.2*pi: j-=1
+        o.append(f'descarga {c} del {f}: {len(v)-j} cuadros, punta a {pi*60:.0f} studs/s, torso girando a {gi[max(0,i-8):i+1].max()*60:.0f}°/s')
     for f,c,q in golpes: i=int(round(f)); x=punta(R,p,l,MI[c])[min(i,len(R)-1)]; d=np.linalg.norm(x-np.array(q)); o.append(f'contacto {c} en el cuadro {f}: a {d:.2f} studs del blanco'+(' ← NO LLEGA' if d>.45 else ''))
     return [f'== {n} ({len(R)} cuadros)']+['  '+x for x in o]
 # ───── tira de cuadros
@@ -38,7 +57,7 @@ CO=[[(60,150,245),(190,215,240),(70,165,250),(70,165,250),(170,95,50),(170,95,50
 class Cam:
     def __init__(s,o,q,f=38): s.o=np.array(o,float); z=s.o-np.array(q,float); s.z=z/np.linalg.norm(z); x=np.cross((0,1,0),s.z); s.x=x/np.linalg.norm(x); s.y=np.cross(s.z,s.x); s.f=1/math.tan(math.radians(f)/2)
     def pr(s,P,W,H): d=P-s.o; z=-(d@s.z); k=s.f*H/2/np.maximum(z,.05); return np.stack([W/2+(d@s.x)*k,H/2-(d@s.y)*k],1),z
-def pinta(im,cam,cuerpos,sil=False):
+def pinta(im,cam,cuerpos,sil=False,colas=()):
     H,W=im.shape[:2]; L=[]
     for q,(R,p,l) in enumerate(cuerpos):
         for k in range(6):
@@ -49,22 +68,29 @@ def pinta(im,cam,cuerpos,sil=False):
                 for f,n in zip(FAZ,NN):
                     v=R[k]@np.array(n,float); me=e[list(f)].mean(0)
                     if (cam.o-me)@v>0: L.append((np.linalg.norm(cam.o-me),s[list(f)],(20,20,20) if sil else np.array(col,float)*(.45+.55*max(0,v@np.array([.35,.8,.5]))),ca and n==(0,0,-1)))
+    for q,co in enumerate(colas):
+        for k,c,M,h,g in co:
+            e=c+(S8*np.array([.5*g,h,.5*g]))@M.T; s,z=cam.pr(e,W,H)
+            if z.min()<.1: continue
+            for f,n in zip(FAZ,NN):
+                v=M@np.array(n,float); me=e[list(f)].mean(0)
+                if (cam.o-me)@v>0: L.append((np.linalg.norm(cam.o-me)+.02,s[list(f)],np.array(PU[q%2][0 if k<4 else 1] if g>.62 else CO[q%2][k],float)*(.6+.4*max(0,v@np.array([.35,.8,.5]))),False))
     for z,s,c,ca in sorted(L,key=lambda v:-v[0]):
         q=np.round(np.clip(s,-3e4,3e4)*8).astype(np.int32); c=tuple(map(float,c)); cv2.fillConvexPoly(im,q,c,cv2.LINE_AA,3)
         if not sil: cv2.polylines(im,[q],True,tuple(.55*v for v in c),1,cv2.LINE_AA,3)
         if ca and not sil: a,b,e,d=s; f=lambda u,v:tuple(int(w) for w in (a*(1-u)+d*u)*(1-v)+(b*(1-u)+e*u)*v); r=max(1,int(np.linalg.norm(d-a)*.08)); [cv2.circle(im,f(u,.6),r,(20,20,20),-1,cv2.LINE_AA) for u in(.3,.7)]
-def tira(arch,cuerpos,paso,vista=None,W=300,H=230,col=8):
+def tira(arch,cuerpos,paso,vista=None,W=300,H=230,col=8,cua=None):
     n=len(cuerpos[0][0]); T=[]; vista=vista or (98 if len(cuerpos)>1 else 62) # de a dos, de perfil: si uno tapa al otro no se ve el contacto
-    for i in range(0,n,paso):
+    for i in (cua or range(0,n,paso)):
         im=np.full((H,W,3),(196,190,184),np.uint8); C=[tuple(x[min(i,len(x)-1)] for x in c) for c in cuerpos]; ce=np.mean([c[1][0] for c in C],0); ce[1]=2.6; D=11.5+(4 if len(C)>1 else 0); az=math.radians(vista); cam=Cam(ce+D*np.array([math.sin(az)*.98,.17,math.cos(az)*-.98]),ce)
         for g in range(-10,11,2):
             for u,v in(((g,0,-12),(g,0,10)),((-10,0,g),(10,0,g))):
                 P=np.linspace(u,v,14).astype(float); s,z=cam.pr(P,W,H)
                 for j in range(13):
                     if z[j]>.4 and z[j+1]>.4: cv2.line(im,tuple(int(q) for q in np.clip(s[j],-9e3,9e3)),tuple(int(q) for q in np.clip(s[j+1],-9e3,9e3)),(172,166,160),1,cv2.LINE_AA)
-        pinta(im,cam,C); cv2.putText(im,str(i),(6,18),0,.5,(30,30,30),1,cv2.LINE_AA); T.append(im)
+        pinta(im,cam,C,colas=[barrido(c,min(i,len(c[0])-1)) for c in cuerpos]); cv2.putText(im,str(i),(6,18),0,.5,(30,30,30),1,cv2.LINE_AA); T.append(im)
     while len(T)%col: T.append(np.full((H,W,3),40,np.uint8))
-    cv2.imwrite(arch,np.vstack([np.hstack(T[i:i+col]) for i in range(0,len(T),col)]),[1,90])
+    cv2.imwrite(arch,np.vstack([np.hstack(T[i:i+col]) for i in range(0,len(T),col)]),[cv2.IMWRITE_JPEG_QUALITY,90])
 # ───── a Roblox
 def luau(clips,ciclo):
     o=['-- Hecho por horno.py: clips R6 a 60 cuadros por segundo, para Clip.luau. Medidos desde el punto del piso bajo el personaje, mirando a -Z.','return {']

@@ -9,6 +9,8 @@ extremo de arriba es **el codo**, el de abajo es **la mano**, y el brazo de arri
 
 Entonces el extremo de arriba **no tiene por qué estar en el hombro**. Puede estar donde estaría el codo.
 
+> Las piernas tienen la misma regla, de **rodilla a pie**: [lección 63](63-las-piernas-canillas-sueltas.md).
+
 ## Las cuatro libertades
 
 | Libertad | Cuándo se usa | Cuánto |
@@ -22,7 +24,7 @@ En el cuadro del contacto y en los aguantes largos, la separación baja: si no, 
 
 ## Poses de antebrazo que funcionan
 
-Los números son `p a r [s f u]` (balanceo, abrir, rolido, y cuánto se despega hacia afuera, adelante y arriba).
+Los números son `p a r [s f u]` (balanceo, abrir, rolido, y cuánto se despega **el codo** hacia afuera, adelante y arriba). Son del motor de texto. Las mismas poses escritas por codo y mano, dibujadas, están en la [lámina](../ejemplos/laminas/poses-codo-mano-rodilla-pie.jpg) y en `scripts/actuacion/puntos.py` (`BR`).
 
 | Pose | Antebrazo | Lectura |
 |---|---|---|

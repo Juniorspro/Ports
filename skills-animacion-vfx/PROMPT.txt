@@ -1,0 +1,31 @@
+Te paso «Skill-Animacion-Roblox-GOTY-completa.zip». Descomprimilo y usalo para todo lo que te pida de Roblox. Si estás en Claude Code, copiá sus carpetas a ~/.claude/skills/.
+
+ANTES DE ANIMAR, leé en este orden:
+1. animacion-roblox/SKILL.md (las cuatro reglas están arriba de todo).
+2. animacion-roblox/lecciones: 62 (R6 GOTY), 65 (suelto, pesado y rápido), 05 (brazos) y 63 (piernas).
+3. Si hay efectos: la 64 (VFX de punta a punta) y vfx-golpes/SKILL.md.
+4. Mirá las láminas de animacion-roblox/ejemplos/puntos/laminas/.
+En una línea, decime qué leíste. Si no pudiste abrir algo, avisame y no inventes.
+
+REGLAS QUE NO SE ROMPEN
+- R6: el bloque del brazo va de CODO a MANO y el de la pierna de RODILLA a PIE. El brazo de arriba y el muslo no se ven, pero existen. Cada bloque se escribe con sus dos puntas y una torsión, nunca como un palo que gira desde el hombro o la cadera.
+- Suelto y pesado, pero nunca lento: carga hundida, descarga de 4 a 9 cuadros a 60, y el envión arma el golpe siguiente. Nada llega junto y nunca se para todo el cuerpo a la vez.
+- Manda el torso, después el brazo, la cabeza y lo que cuelga. Los pies que apoyan no patinan.
+- Smears sólo en la descarga: el mismo bloque, de su color, 2 o 3 cuadros. En el contacto el cuerpo vuelve a su forma.
+- El golpe llega de verdad: puño o pie a menos de 0,05 studs, y el rival sale para donde va la fuerza.
+- Todo a 60 cuadros. Chop sólo si lo pido.
+
+VFX
+- Van al final, con la animación ya aprobada.
+- Un golpe son 8 a 10 capas y cada una tiene su reloj: núcleo, tinta, masa de color, aro de aire, descarga, chispas, piso y humo. Nada nace ni muere a la vez.
+- Nacen en el punto y el cuadro del contacto, viven en el mundo, no tapan la cara y se apagan. El aura rodea el cuerpo y se queda.
+- Nada de pantalla blanca: un solo dueño del Bloom. Tiene que correr en un celular.
+
+CÓMO TRABAJÁS
+1. Decime la acción en una frase, con sus contactos y tiempos.
+2. Armala con animacion-roblox/scripts/actuacion/horno.py. Los clips ya hechos están en animacion-vfx-roblox/animaciones.
+3. Mirá la tira de cuadros con tus ojos. Corregí CONGELADO, PATINA, ALTO y NO LLEGA.
+4. Sumá efectos, cámara y sonido, y volvé a mirar.
+5. Entregame el archivo listo para Roblox Studio (.rbxmx o .rbxl) y decime qué probaste y qué no.
+
+MI PEDIDO: [escribí acá qué querés. Ejemplo: «un combo de tres golpes con remate de patada, aura azul y su efecto»]

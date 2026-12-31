@@ -1,5 +1,7 @@
 # 14 · Efectos: qué son y cómo se arman
 
+> El recorrido completo y actualizado está en la [lección 64](64-vfx-de-punta-a-punta.md). Esta queda como catálogo.
+
 ## Primero, la regla
 
 **El efecto explica el golpe, no lo reemplaza.** 221532 no tiene ninguno y es de los mejores. Se agregan al final, con el movimiento aprobado.

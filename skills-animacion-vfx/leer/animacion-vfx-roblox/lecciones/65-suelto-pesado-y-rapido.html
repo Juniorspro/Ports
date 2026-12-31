@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Suelto, pesado y rápido: estilo GOTY · Animación y VFX R6</title><meta name="description" content="El pedido, textual: «animaciones sueltas pesadas pero no lentas con smears y estilo goty». Y antes: «que no sea tan lento robótico que se sigan usando smears entre otros es pesado "><meta name="theme-color" content="#0E131F">
+<meta property="og:type" content="website"><meta property="og:title" content="Suelto, pesado y rápido: estilo GOTY · Animación y VFX R6"><meta property="og:description" content="El pedido, textual: «animaciones sueltas pesadas pero no lentas con smears y estilo goty». Y antes: «que no sea tan lento robótico que se sigan usando smears entre otros es pesado "><meta property="og:url" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/leer/animacion-vfx-roblox/lecciones/65-suelto-pesado-y-rapido.html"><meta property="og:image" content="https://juniorspro.github.io/Ports/skills-animacion-vfx/web/compartir.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../../web/icono.svg"><link rel="preload" href="../../../web/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="../../../web/estilo.css">
+<script type="module" src="../../../web/sitio.js"></script></head><body>
+<a class="salta" href="#cuerpo">Ir al contenido</a><nav class="barra" aria-label="Principal"><a class="marca" href="../../../index.html" aria-label="Inicio"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="6" fill="#2457D6"/><path d="M5 17.500h16M6.5 17.500v-3M11 17.500v-5M15.5 17.500v-3" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><circle cx="19" cy="9" r="3.4" fill="#F2563F"/></svg><span>Animación y VFX R6</span></a><a href="../../../animaciones.html">Animaciones</a><a href="../../../efectos.html">Efectos</a><a href="../../../guias.html" aria-current=page>Guías</a><a href="../../../archivos.html">Archivos</a></nav>
+<div class="lector"><nav class="indice" aria-label="Las 61 lecciones"><b>Las 61 lecciones</b><a href="README.html"> Lecciones</a><a href="01-rig-r6-y-coordenadas.html">01 El cuerpo R6 y las coordenadas</a><a href="02-doce-principios-en-r6.html">02 Los 12 principios, traducidos a R6</a><a href="03-tiempo-y-espaciado.html">03 Tiempo y espaciado, con números</a><a href="04-soltura.html">04 Soltura: que no se sienta robótico</a><a href="05-los-brazos.html">05 Los brazos de R6: antebrazos sueltos</a><a href="06-poses-silueta-y-linea-de-accion.html">06 Poses: silueta, línea de acción y peso</a><a href="07-exageracion-y-smears.html">07 Exageración y smears</a><a href="08-anatomia-de-un-golpe.html">08 Anatomía de un golpe</a><a href="09-combos-y-coreografia.html">09 Combos y coreografía de a dos</a><a href="10-lanzamientos-caidas-y-rebotes.html">10 Lanzamientos, caídas y rebotes</a><a href="11-armas-pesadas.html">11 Armas pesadas (y livianas)</a><a href="12-idles-giros-caminata-y-saltos.html">12 Esperas, giros, caminata, carrera y saltos</a><a href="13-camara.html">13 Cámara</a><a href="14-efectos.html">14 Efectos: qué son y cómo se arman</a><a href="15-luz-color-y-cuadros-de-impacto.html">15 Luz, color y cuadros de impacto</a><a href="16-interfaz.html">16 Animación de interfaz</a><a href="17-sonido.html">17 Sonido</a><a href="18-estudiar-un-video.html">18 Estudiar una animación cuadro por cuadro</a><a href="20-motor-de-poses.html">20 El motor: escribir una animación en texto</a><a href="21-catalogo-de-efectos.html">21 Catálogo de efectos por código (vfx.py y fx_base.py)</a><a href="22-render-y-entrega.html">22 Render y entrega</a><a href="23-de-cero-a-una-pelea.html">23 Paso a paso: de cero a una pelea terminada</a><a href="24-pasarlo-a-roblox.html">24 Llevarlo a Roblox Studio</a><a href="26-reglas-que-salieron-de-corregir.html">26 Reglas que salieron de corregir trabajos de verdad</a><a href="27-errores-y-arreglos.html">27 Errores que ya se cometieron, y cómo se arreglaron</a><a href="28-glosario.html">28 Glosario</a><a href="30-del-guion-al-juego.html">30 Del guion al juego: esperas, golpes, semiultis y ultis en vivo</a><a href="31-todo-el-cuerpo-del-juego.html">31 Todo el cuerpo del juego: que ninguna animación quede vieja</a><a href="32-golpes-de-principiante-y-progreso.html">32 Golpes de principiante y cómo se ve el progreso</a><a href="33-actuacion-fuera-de-la-pelea.html">33 Actuar fuera de la pelea: menú, vitrina, historieta y nacimiento</a><a href="34-el-jugador-en-la-mano.html">34 Lo que se siente en la mano: movimiento, bordes, cámara y congelados</a><a href="35-efectos-a-toda-calidad.html">35 Efectos en Roblox a toda calidad</a><a href="36-sonido-de-verdad.html">36 Sonido de verdad: nada sintetizado</a><a href="37-interfaz-e-iconos.html">37 Interfaz del juego e íconos</a><a href="38-modelar-objetos-que-no-parezcan-ia.html">38 Modelar objetos y escenarios en Blender sin que parezcan hechos por una máquina</a><a href="39-trampas-de-roblox.html">39 Trampas de Roblox y Luau que ya costaron tiempo</a><a href="40-probar-sin-studio.html">40 Probar sin Studio, medir y decir la verdad</a><a href="41-archivos-de-otros.html">41 Archivos de otros: estudiar sin copiar y sin contagiarse</a><a href="42-trabajar-en-grande.html">42 Sostener un proyecto largo sin perder calidad (ni gastar de más)</a><a href="43-ritmo-y-legibilidad.html">43 Hacer legible una secuencia frenética</a><a href="44-estudio-de-una-referencia.html">44 Cómo estudiar una referencia de principio a fin</a><a href="45-arquitectura-de-un-efecto.html">45 Dibujar la vida entera de un efecto</a><a href="46-camara-y-trayecto.html">46 El cuerpo cae y la imagen sube</a><a href="48-revision-y-continuidad.html">48 Cómo dejar una corrección que otra persona pueda usar</a><a href="49-apoyo-y-altura.html">49 Peso, altura y una rodilla a tierra</a><a href="50-giro-y-antebrazo.html">50 Antebrazo libre y giro completo</a><a href="51-smear-del-cuerpo.html">51 Deformar la pieza que se mueve</a><a href="52-ritmo-y-muestreo.html">52 El ritmo sobrevive al cambio de pantalla</a><a href="53-aura-con-volumen.html">53 El aura viaja con el personaje</a><a href="54-fuego-que-se-rompe.html">54 Dibujar materia que nace y se separa</a><a href="55-impacto-en-tinta.html">55 El golpe se entiende con la luz apagada</a><a href="56-camara-recuerdos-y-escala.html">56 Cámara que recuerda el espacio</a><a href="57-la-muestra-que-pega.html">57 Un sonido empieza antes de que pegue</a><a href="58-del-dibujo-al-atlas.html">58 Del dibujo a una superficie jugable</a><a href="59-integrar-sin-romper.html">59 Integrar una mejora sin perder el juego</a><a href="60-una-decision-por-referencia.html">60 De una referencia a una decisión de animación</a><a href="61-peso-continuo-en-el-motor.html">61 Peso continuo: que no haga «pum pum pum»</a><a href="62-animar-r6-goty.html">62 MEMORIA: cómo se anima bien un R6 (leer esto ANTES de tocar una pieza)</a><a href="63-las-piernas-canillas-sueltas.html">63 Las piernas de R6: canillas sueltas (rodilla → pie)</a><a href="64-vfx-de-punta-a-punta.html">64 VFX de punta a punta (todo en un solo lugar)</a><a href="65-suelto-pesado-y-rapido.html" aria-current=page>65 Suelto, pesado y rápido: estilo GOTY</a></nav><main class="t" id="cuerpo"><p class="migas"><a href="../../../guias.html">Guías</a> / Las 61 lecciones · <a download href="../../../skills/animacion-vfx-roblox/lecciones/65-suelto-pesado-y-rapido.md">bajar el .md</a></p><h1 id="65--suelto-pesado-y-rápido-estilo-goty">65 · Suelto, pesado y rápido: estilo GOTY</h1>
+<p>El pedido, textual: <em>«animaciones sueltas pesadas pero no lentas con smears y estilo goty»</em>. Y antes: <em>«que no sea tan lento robótico que se sigan usando smears entre otros es pesado pero hay rápidos»</em>.</p>
+<p><strong>Las cuatro cosas van juntas.</strong> Pesado sin rápido es lento. Rápido sin pesado es un parpadeo. Suelto sin causa es gelatina. El smear une la carga con el contacto.</p>
+<h2 id="1-pesado-no-es-lento">1. Pesado NO es lento</h2>
+<p>El peso no está en cuánto tarda el golpe: está en <strong>cuánto tarda en arrancar, cuánto cuesta frenarlo y qué arrastra</strong>.</p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th></th>
+<th>Pesado</th>
+<th>Lento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Carga</td>
+<td>larga, hundida, con el peso en un pie</td>
+<td>larga y sin cambio de altura</td>
+</tr>
+<tr>
+<td>Descarga</td>
+<td>4 a 9 cuadros, se come el espacio</td>
+<td>repartida, pareja</td>
+</tr>
+<tr>
+<td>Después del contacto</td>
+<td>sigue de largo, el cuerpo se va atrás del golpe</td>
+<td>frena en el contacto</td>
+</tr>
+<tr>
+<td>Entre golpes</td>
+<td>el envión de uno arma el otro</td>
+<td>vuelve a la guardia y empieza de nuevo</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ejemplo para ver y tocar:</strong> <code>ejemplos/pesado_no_lento.py</code>. Son <strong>las mismas poses</strong>, gancho y gancho de abajo, con dos relojes:</p>
+<p><img loading="lazy" decoding="async" width="3250" height="550" alt="Mismas poses, dos relojes" src="../../../skills/animacion-vfx-roblox/ejemplos/laminas/pesado-contra-lento.jpg" /></p>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Medido por <code>horno.py</code></th>
+<th><code>pesado</code></th>
+<th><code>lento</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Primer contacto</td>
+<td>cuadro 33 (0,55 s)</td>
+<td>cuadro 48 (0,80 s)</td>
+</tr>
+<tr>
+<td>Segundo contacto</td>
+<td>cuadro 55 (0,92 s)</td>
+<td>cuadro 84 (1,40 s)</td>
+</tr>
+<tr>
+<td>Descarga de cada golpe</td>
+<td>5 cuadros</td>
+<td>7 cuadros</td>
+</tr>
+<tr>
+<td>Punta del primer golpe</td>
+<td>140 studs/s</td>
+<td>119 studs/s</td>
+</tr>
+<tr>
+<td>Torso girando, primer golpe</td>
+<td>2460°/s</td>
+<td>1790°/s</td>
+</tr>
+<tr>
+<td>Torso girando, segundo golpe</td>
+<td>2721°/s</td>
+<td>1864°/s</td>
+</tr>
+</tbody>
+</table></div>
+<p>La diferencia grande está en <strong>el torso</strong>: 37 % más rápido en el primero y 46 % en el segundo. La mano sola no alcanza para que se sienta el golpe.</p>
+<h2 id="2-los-tiempos-cuadros-de-60">2. Los tiempos (cuadros de 60)</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Tramo</th>
+<th>En juego</th>
+<th>En cinemática</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Carga</td>
+<td>8–14</td>
+<td>20–40 (hasta 70 la del final)</td>
+</tr>
+<tr>
+<td>Aguante antes de soltar, derivando</td>
+<td>3–5</td>
+<td>4–12</td>
+</tr>
+<tr>
+<td><strong>Descarga</strong></td>
+<td><strong>4–7</strong></td>
+<td><strong>4–9</strong></td>
+</tr>
+<tr>
+<td>Contacto exacto</td>
+<td>1–2</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Pausa de impacto</td>
+<td>hasta 0,045 s</td>
+<td>la que pida la escena</td>
+</tr>
+<tr>
+<td>Clavada, con algo moviéndose siempre</td>
+<td>5–8</td>
+<td>8–10</td>
+</tr>
+<tr>
+<td>Recuperación</td>
+<td>10–16, y se corta con la entrada siguiente</td>
+<td>15–25</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>La carga dura al menos el doble que la descarga en juego y el triple o más en cinemática.</strong> Si duran lo mismo, es lento aunque dure poco.</li>
+<li>En juego la respuesta es inmediata: el torso ya se mueve en el primer cuadro después del botón. La carga corta se compensa con más seguimiento.</li>
+<li>Ráfaga despareja (2-3-2-2-3-2), pausa que flota y recién ahí el fuerte. <strong>Intervalos iguales = robot.</strong></li>
+</ul>
+<h2 id="3-suelto">3. Suelto</h2>
+<ol>
+<li><strong>Nada llega junto.</strong> Torso → brazo derecho (+2 a 4) → izquierdo (+4 a 6) → cabeza (+4 a 8) → tela y pelo (+6 a 12). Excepciones: en el contacto torso y miembro llegan exactos; en un susto o una mirada la cabeza sale primero.</li>
+<li><strong>Todo se pasa y vuelve</strong> una vez. Dos veces es gelatina.</li>
+<li><strong>Nunca el cuerpo entero quieto.</strong> <code>horno.py</code> marca <code>← CONGELADO</code> si pasa más de 5 cuadros. El aguante deriva 0,1 a 0,3 studs y 3 a 8°, siempre a favor de la intención.</li>
+<li><strong>Codo y rodilla recorren camino propio.</strong> Apagá todo menos esas cuatro puntas: si no se mueven, el cuerpo es un palo (<a href="05-los-brazos.html">05</a>, <a href="63-las-piernas-canillas-sueltas.html">63</a>).</li>
+<li><strong>El bloque rueda sobre su eje</strong>: 30 a 90° por golpe, hasta 200 en un recto.</li>
+<li><strong>Un brazo nunca copia al otro.</strong> El libre sale para el lado contrario en el mismo cuadro.</li>
+<li><strong>Se escriben intenciones, no paradas:</strong> carga, sale, se hunde, sube. El resorte pone el atraso.</li>
+</ol>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Pieza</th>
+<th>Frecuencia (rad/s)</th>
+<th>Amortiguación</th>
+<th>Se siente</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Torso</td>
+<td>14–20</td>
+<td>.75–.9</td>
+<td>masa</td>
+</tr>
+<tr>
+<td>Cabeza</td>
+<td>11–15</td>
+<td>.55–.7</td>
+<td>llega tarde</td>
+</tr>
+<tr>
+<td>Brazos libres</td>
+<td>10–14</td>
+<td>.5–.65</td>
+<td>sueltos</td>
+</tr>
+<tr>
+<td>Tela, pelo</td>
+<td>6–9</td>
+<td>.35–.5</td>
+<td>cuelgan</td>
+</tr>
+</tbody>
+</table></div>
+<p>Más frecuencia = más liviano y nervioso. Menos amortiguación = más suelto. Un personaje grande baja la frecuencia del torso 20–30 % y <strong>no</strong> la velocidad de la descarga. En el contacto el resorte se apaga (<code>T.golpe(cuadro)</code>).</p>
+<h2 id="4-smears">4. Smears</h2>
+<ol>
+<li><strong>Sólo en la descarga</strong>, 2 o 3 cuadros de 60, y sólo si la punta corrió <strong>más de 1,45 studs entre dos cuadros de 60</strong>.</li>
+<li>Es <strong>el mismo bloque, del mismo color</strong>, pasado por su camino real de los últimos 0,05 s: cabeza llena, cola que se afina. No es una línea recta ni una estela de luz.</li>
+<li>El bloque se estira hasta <strong>1,34</strong> y en el contacto vuelve a 1.</li>
+<li><strong>Nunca en el contacto</strong>: ahí se tiene que ver el puño.</li>
+<li><strong>Sin aguante no hay smear.</strong> Si la mano empieza a moverse 10 cuadros antes, llega despacio. En <code>puntos.py</code>: <code>queda(T, desde, hasta)</code>.</li>
+<li>Para cruzar la pantalla: el cuerpo entero en rayas de sus propios colores, 1 o 2 dibujos, y del otro lado ya en pose.</li>
+</ol>
+<p>En el juego lo hace solo <code>scripts/roblox/Smear.luau</code>. <code>horno.py</code> lo dibuja en la tira y dice en qué cuadros va («cuadros con smear: 31, 32, 53, 54»). Más formas: <a href="07-exageracion-y-smears.html">07</a> y <a href="51-smear-del-cuerpo.html">51</a>.</p>
+<h2 id="5-la-receta-de-un-golpe-pesado-y-rápido">5. La receta de un golpe pesado y rápido</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Cuadro</th>
+<th>Qué</th>
+<th>Cuánto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–2</td>
+<td>sale de la guardia: primero la cadera</td>
+<td>ya se mueve</td>
+</tr>
+<tr>
+<td>2–18</td>
+<td><strong>carga</strong>: baja, gira hacia atrás y se le ve la espalda</td>
+<td>altura −0,4 · giro −56° · inclina −6°</td>
+</tr>
+<tr>
+<td>18–27</td>
+<td>aguante que deriva: sigue bajando y girando un poco más</td>
+<td>−0,08 · −6°</td>
+</tr>
+<tr>
+<td>27–33</td>
+<td><strong>descarga</strong>: el torso arrastra, el codo sigue y la mano llega última y exacta</td>
+<td>138° de torso · smear en 31 y 32</td>
+</tr>
+<tr>
+<td>33</td>
+<td><strong>contacto</strong>: exacto y sin smear</td>
+<td>mano a 0,00 studs del blanco</td>
+</tr>
+<tr>
+<td>33–49</td>
+<td>sigue de largo: gira 49° más y se hunde. <strong>Es la carga del segundo</strong></td>
+<td>altura 2,02</td>
+</tr>
+<tr>
+<td>49–55</td>
+<td>sube con todo: piernas, torso, codo, mano</td>
+<td>+1,0 de altura en 6 cuadros</td>
+</tr>
+<tr>
+<td>55–63</td>
+<td>flota arriba, abierto</td>
+<td>deriva 0,1</td>
+</tr>
+<tr>
+<td>63–92</td>
+<td>baja y vuelve a la guardia pasándose apenas</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Lo que lo hace encadenar:</strong> el giro de más del primero deja el hombro izquierdo cargado. Nadie vuelve a la guardia entre golpes.</p>
+<p>El que recibe: se dobla <strong>en el mismo cuadro y donde le pegaron</strong>, la cabeza hace latigazo, los brazos salen al revés y llegan tarde. Si vuela, es con gravedad (<code>y = y₀ + v·t − ½·g·t²</code>): nada de subir y bajar parejo. Toca primero un costado y rebota una vez.</p>
+<h2 id="6-recetas-cortas">6. Recetas cortas</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Acción</th>
+<th>Carga</th>
+<th>Descarga</th>
+<th>El detalle que la vende</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recto</td>
+<td>8–12, codo atrás</td>
+<td>4–5</td>
+<td>el puño rueda 70 → 200°</td>
+</tr>
+<tr>
+<td>Gancho</td>
+<td>10–16, espalda visible</td>
+<td>5–6</td>
+<td>el cuerpo gira de más</td>
+</tr>
+<tr>
+<td>De abajo</td>
+<td>se hunde a 2,0</td>
+<td>5–6</td>
+<td>suben las piernas primero</td>
+</tr>
+<tr>
+<td>Patada</td>
+<td>7–12, rodilla al pecho</td>
+<td>4–7</td>
+<td>pivote antes; brazos al revés</td>
+</tr>
+<tr>
+<td>Hachazo</td>
+<td>12–20</td>
+<td>5–7</td>
+<td>el pie se clava y el torso sigue</td>
+</tr>
+<tr>
+<td>Martillo, hacha</td>
+<td>14–24, manda el arma</td>
+<td>5–6</td>
+<td>el arma no frena en el aire</td>
+</tr>
+<tr>
+<td>Embestida</td>
+<td>6 agachado</td>
+<td>1–3 de viaje</td>
+<td>aparece ya en pose</td>
+</tr>
+<tr>
+<td>Esquive</td>
+<td>0–2</td>
+<td>3–5</td>
+<td>la cabeza primero, los brazos quedan</td>
+</tr>
+<tr>
+<td>Aterrizaje</td>
+<td></td>
+<td>pies en 1</td>
+<td>el torso baja 6 cuadros más</td>
+</tr>
+<tr>
+<td>Espera</td>
+<td></td>
+<td></td>
+<td>ningún período coincide entre piezas</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-qué-lo-hace-goty">7. Qué lo hace «GOTY»</h2>
+<ul>
+<li><strong>Causa.</strong> Cada movimiento sale del anterior. Si se puede cortar un pedazo sin que se note, sobraba.</li>
+<li><strong>Contraste.</strong> Alto y bajo, abierto y cerrado, quieto y rayo. Tres poses con la misma línea son una.</li>
+<li><strong>Silueta.</strong> Se entiende en negro y a tamaño de teléfono.</li>
+<li><strong>Contacto real.</strong> El puño entra 0,3 a 0,5 studs en el lugar exacto y el otro responde ahí.</li>
+<li><strong>Las figuras ocupan media pantalla.</strong> Si son chiquitas no hay animación que valga.</li>
+<li><strong>Los efectos salen de la fuerza</strong> y llegan después de la animación aprobada (<a href="64-vfx-de-punta-a-punta.html">64</a>).</li>
+<li><strong>Todo el cuerpo del juego al mismo nivel.</strong> Un golpe nuevo al lado de una caminata vieja empeora los dos.</li>
+</ul>
+<h2 id="8-diagnóstico">8. Diagnóstico</h2>
+<div class="ancha" tabindex="0" role="group" aria-label="Tabla"><table>
+<thead>
+<tr>
+<th>Dicen</th>
+<th>Pasa</th>
+<th>Arreglo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«Lento»</td>
+<td>la descarga dura más de 9 cuadros o la carga no tiene altura</td>
+<td>acortar la descarga; hundir y girar más la carga</td>
+</tr>
+<tr>
+<td>«Robótico»</td>
+<td>dos o más piezas frenan en el mismo cuadro</td>
+<td>escalonar; resortes</td>
+</tr>
+<tr>
+<td>«Pum pum pum»</td>
+<td>cada clave es una pose completa con parada</td>
+<td>intenciones encadenadas (<a href="61-peso-continuo-en-el-motor.html">61</a>)</td>
+</tr>
+<tr>
+<td>«Png»</td>
+<td>bloque que no rueda o visto de canto</td>
+<td>torsión; mostrar dos caras</td>
+</tr>
+<tr>
+<td>«Sin peso»</td>
+<td>no baja antes, no sigue de largo después</td>
+<td>carga −0,3 a −0,6 de altura; pasarse 30–45°</td>
+</tr>
+<tr>
+<td>«Gelatina»</td>
+<td>todo rebota dos o tres veces</td>
+<td>subir la amortiguación; una sola vuelta</td>
+</tr>
+<tr>
+<td>«Flota»</td>
+<td>cae parejo o los pies no apoyan</td>
+<td>gravedad; pies clavados en el mundo</td>
+</tr>
+<tr>
+<td>«No pega»</td>
+<td>falta el hueco con aire o el que recibe tarda</td>
+<td>un cuadro con aire antes; reacción en el mismo cuadro</td>
+</tr>
+<tr>
+<td>«Se teletransporta»</td>
+<td>descarga rápida sin smear</td>
+<td>aguante + smear</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-chop">9. Chop</h2>
+<p>No es costumbre: <strong>es una decisión de cada pieza</strong>. Si no se pide, cuerpo, cámara y efectos van a 60. Si se pide «chop», 27 a 34 dibujos por segundo en los muñecos y 60 en todo lo demás.</p>
+<h2 id="10-cómo-se-trabaja">10. Cómo se trabaja</h2>
+<ol>
+<li>Escribí el guion con <code>puntos.py</code> (mirá <code>ejemplos/practica.py</code> y <code>pesado_no_lento.py</code>).</li>
+<li><code>python3 scripts/actuacion/horno.py guion.py salida/</code> → tira de cuadros, medidas, <code>.rbxmx</code> para Studio y <code>Clips.luau</code> para el juego.</li>
+<li>Leé las medidas: que no diga <code>CONGELADO</code>, <code>PATINA</code>, <code>ALTO</code> ni <code>NO LLEGA</code>.</li>
+<li><strong>Mirá la tira con los ojos.</strong> Las medidas encuentran errores; no dicen si es linda.</li>
+<li>Recién ahí, smears en el juego, efectos y sonido.</li>
+</ol><div class="sigue"><a href="64-vfx-de-punta-a-punta.html"><small>Anterior</small>VFX de punta a punta (todo en un solo lugar)</a></div></main></div>
+<footer class="pie"><p>Las animaciones son originales y se pueden usar y cambiar. No hay personajes, música ni videos de otros. <a href="../../../index.html#clave">La clave de Roblox no está acá</a>: esta página es pública.</p></footer></body></html>
