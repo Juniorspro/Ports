@@ -32,6 +32,8 @@ Una skill principal y siete de apoyo para hacer **peleas R6 con peso**, **efecto
 | `animacion-dedos` | Manos y dedos con falanges, y agarre de armas |
 | `animador`, `perfeccionista`, `decorador`, `game-vfx`, `super-animations` | Apoyo |
 
+**¿También los videos?** El estudio completo de las 96 referencias, con sus clips y escenas, está [aparte (1,48 GB)](https://animacion-roblox.holasoyjuniors365.workers.dev/animacion-roblox-orbita.zip).
+
 <a id="instalar"></a>
 ## Instalar
 
